@@ -37,6 +37,7 @@ import { authRouter } from './routes/auth.js';
 import { oidcRouter } from './routes/oidc.js';
 import { observationsRouter } from './routes/observations.js';
 import { libraryRouter } from './routes/library.js';
+import { libraryStacksRouter } from './routes/libraryStacks.js';
 import { uploadsRouter } from './routes/uploads.js';
 import { annotateRouter } from './routes/annotate.js';
 import { restoreSpaceStrippedFolders, repairAliasDirectories, sweepStaleTmpFiles } from './lib/library/objects.js';
@@ -54,10 +55,18 @@ import { spaFallback } from './middleware/spaFallback.js';
 import { plannerRouter } from './routes/planner.js';
 import { skyEventsRouter } from './routes/skyEvents.js';
 import { gearRouter } from './routes/gear.js';
+import { albumsRouter } from './routes/albums.js';
+import { sharesRouter } from './routes/shares.js';
+import { createShareApp, shareOnlyGate, startShareSweeper } from './lib/share/publicPages.js';
 import { journalRouter } from './routes/journal.js';
+import { seasonRouter } from './routes/season.js';
 import { stopAllAsiairLive } from './lib/asiair/live.js';
 import { plannedSessionsRouter } from './routes/plannedSessions.js';
 import { wishlistRouter } from './routes/wishlist.js';
+import { pluginsRouter } from './routes/plugins.js';
+import { booksRouter } from './routes/books.js';
+import { projectsRouter } from './routes/projects.js';
+import { imageEditsRouter } from './routes/imageEdits.js';
 import { clientMetricsRouter } from './routes/clientMetrics.js';
 import { reportsRouter } from './routes/reports.js';
 import { preferencesRouter } from './routes/preferences.js';
@@ -67,6 +76,7 @@ import { metaRouter } from './routes/meta.js';
 import { catalogsRouter } from './routes/catalogs.js';
 import { exploreRouter } from './routes/explore.js';
 import { systemLogRouter } from './routes/systemLog.js';
+import { healthDetailsRouter } from './routes/healthDetails.js';
 import { pixinsightRepoRouter } from './routes/pixinsightRepo.js';
 import { startPackUpdateChecker } from './lib/catalogPack/updater.js';
 import { startPlannerNightlyScheduler } from './lib/plannerNightlyPrefetch.js';
@@ -109,6 +119,7 @@ import db, { startupBackupOutcome } from './lib/db.js';
 import { logEvent } from './lib/systemLog.js';
 import { resolveUnder, safeCdnRelPath } from './lib/stellariumCdnPath.js';
 import { StellariumCdnCache, cacheLimitFromEnv, isPlausibleTilePath } from './lib/stellariumCdn.js';
+import { isStacking, recoverStacksOnBoot, stopStacks } from './lib/stacking/stackJobs.js';
 import { tightenDataPermissions } from './lib/dataPermissions.js';
 import fs from 'fs';
 import dgram from 'dgram';
@@ -227,6 +238,12 @@ const IN_CONTAINER = isRunningInContainer();
 // Counts open requests so a shutdown can wait for them (lib/shutdown.ts).
 const requestTracker = createRequestTracker();
 app.use(requestTracker.middleware);
+
+// Shared album pages. The gate comes first, so a request to the public share
+// name reaches nothing else; both sit ahead of the request log, which would
+// otherwise record each link's secret.
+app.use(shareOnlyGate);
+app.use('/s', createShareApp());
 
 // Request timing logger
 app.use((req, res, next) => {
@@ -446,15 +463,24 @@ v1.use('/telescopes', telescopesRouter);
 v1.use('/sites', sitesRouter);
 v1.use('/forecast', forecastRouter);
 v1.use('/observations', observationsRouter);
+// Before the library's own router, whose write guard would also refuse to cancel a stack while the drive is away.
+v1.use('/library', libraryStacksRouter);
 v1.use('/library', libraryRouter);
 v1.use('/uploads', uploadsRouter);
 v1.use('/annotate', annotateRouter);
 v1.use('/planner', plannerRouter);
 v1.use('/sky-events', skyEventsRouter);
 v1.use('/gear', gearRouter);
+v1.use('/albums', albumsRouter);
+v1.use('/shares', sharesRouter);
 v1.use('/journal', journalRouter);
+v1.use('/season', seasonRouter);
 v1.use('/dso', plannerRouter);   // alias: /api/v1/dso for catalog browsing
 v1.use('/wishlist', wishlistRouter);
+v1.use('/plugins', pluginsRouter);
+v1.use('/books', booksRouter);
+v1.use('/projects', projectsRouter);
+v1.use('/image-edits', imageEditsRouter);
 v1.use('/planned-sessions', plannedSessionsRouter);
 v1.use('/reports', reportsRouter);
 v1.use('/preferences', preferencesRouter);
@@ -467,6 +493,8 @@ v1.use('/client-metrics', clientMetricsRouter);
 v1.use('/catalogs', catalogsRouter);
 v1.use('/explore', exploreRouter);
 v1.use('/system-log', systemLogRouter);
+// Admin-only numbers behind the public /health: event-loop delay and memory (see lib/eventLoopMonitor.ts).
+v1.use('/health/details', healthDetailsRouter);
 v1.use('/alerts', alertsRouter);
 
 // Mount the one route table at both prefixes. The web app calls /api and the
@@ -993,6 +1021,7 @@ const activeServers: import('http').Server[] = [];
 // bundle produced for the native installer builds stays valid.
 async function startListening(): Promise<void> {
   purgeSampleObject();
+  startShareSweeper();
 
   const server = app.listen(Number(PORT), '::', onListening);
   configureServerTimeouts(server);
@@ -1029,7 +1058,11 @@ const shutdown = createShutdown({
     if (isArchiveRunning()) cancelArchiveRun();
     stopAllAsiairLive();
   },
-  onStart: requestTracker.markClosing,
+  onStart: () => {
+    requestTracker.markClosing();
+    // Marked while the database is still open; the page then offers to stack again.
+    if (isStacking()) stopStacks();
+  },
   closeDatabase: () => {
     db.pragma('wal_checkpoint(TRUNCATE)');
     db.close();
@@ -1048,6 +1081,8 @@ void purgeJunkFiles().catch(err => console.error('[library] purgeJunkFiles faile
 
 // Delete abandoned folder-import wizard temp dirs older than 24 hours
 purgeStaleImportTmp();
+// Stacks the last run of the server did not finish, and their work folders.
+recoverStacksOnBoot();
 scheduleImportTmpCleanup();
 
 // Start auto-import scheduler (checks settings on each tick)

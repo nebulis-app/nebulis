@@ -22,6 +22,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
+import { Tip } from '../components/ui/Tip';
 import { AlertCircle, Aperture, ChevronRight, Download, File, Link2, Loader2, RotateCw, Telescope, Trash2, X } from 'lucide-react';
 import { useTheme } from '../hooks/useTheme';
 import {
@@ -258,26 +259,28 @@ function SettingsGroupTable({
                         </span>
                       )}
                       {set.camera !== null && (
-                        <span
-                          title={t('calibrations.table.cameraTitle')}
-                          className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg text-[0.625rem] font-semibold uppercase tracking-wide ${
-                            isDark ? 'bg-slate-800 text-slate-400' : 'bg-slate-100 text-slate-500'
-                          }`}
-                        >
-                          <Aperture className="w-2.5 h-2.5" />
-                          {formatCamera(set.camera)}
-                        </span>
+                        <Tip text={t('calibrations.table.cameraTitle')} describe={false} className="inline-flex">
+                          <span
+                            className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg text-[0.625rem] font-semibold uppercase tracking-wide ${
+                              isDark ? 'bg-slate-800 text-slate-400' : 'bg-slate-100 text-slate-500'
+                            }`}
+                          >
+                            <Aperture className="w-2.5 h-2.5" />
+                            {formatCamera(set.camera)}
+                          </span>
+                        </Tip>
                       )}
                       {set.cameraAngleDeg != null && (
-                        <span
-                          title={t('calibrations.table.angleTitle')}
-                          className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg text-[0.625rem] font-semibold tracking-wide tabular-nums ${
-                            isDark ? 'bg-slate-800 text-slate-400' : 'bg-slate-100 text-slate-500'
-                          }`}
-                        >
-                          <RotateCw className="w-2.5 h-2.5" />
-                          {formatAngle(set.cameraAngleDeg)}
-                        </span>
+                        <Tip text={t('calibrations.table.angleTitle')} describe={false} className="inline-flex">
+                          <span
+                            className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg text-[0.625rem] font-semibold tracking-wide tabular-nums ${
+                              isDark ? 'bg-slate-800 text-slate-400' : 'bg-slate-100 text-slate-500'
+                            }`}
+                          >
+                            <RotateCw className="w-2.5 h-2.5" />
+                            {formatAngle(set.cameraAngleDeg)}
+                          </span>
+                        </Tip>
                       )}
                     </div>
                   </td>
@@ -300,28 +303,32 @@ function SettingsGroupTable({
                               }`}
                             >
                               <span className="truncate max-w-[9rem]">{a.objectName}{a.date ? ` · ${a.date}` : ''}</span>
-                              <button
-                                type="button"
-                                onClick={() => onDetach(a.id)}
-                                disabled={detachingId === a.id}
-                                title={t('calibrations.attachment.detach')}
-                                className={`p-0.5 rounded-full transition disabled:opacity-40 ${isDark ? 'hover:bg-emerald-500/20' : 'hover:bg-emerald-100'}`}
-                              >
-                                {detachingId === a.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <X className="w-3 h-3" />}
-                              </button>
+                              <Tip text={t('calibrations.attachment.detach')} describe={false} className="inline-flex shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => onDetach(a.id)}
+                                  disabled={detachingId === a.id}
+                                  aria-label={t('calibrations.attachment.detach')}
+                                  className={`p-0.5 rounded-full transition disabled:opacity-40 ${isDark ? 'hover:bg-emerald-500/20' : 'hover:bg-emerald-100'}`}
+                                >
+                                  {detachingId === a.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <X className="w-3 h-3" />}
+                                </button>
+                              </Tip>
                             </span>
                           ))}
-                          <button
-                            type="button"
-                            onClick={() => onAttach(group, set)}
-                            title={t('calibrations.attachment.attachToObject')}
-                            className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium transition ${
-                              isDark ? 'text-slate-400 hover:bg-slate-800' : 'text-slate-500 hover:bg-slate-100'
-                            }`}
-                          >
-                            <Link2 className="w-3 h-3" />
-                            {(set.attachments ?? []).length === 0 ? t('calibrations.attachment.attach') : ''}
-                          </button>
+                          <Tip text={t('calibrations.attachment.attachToObject')} describe={false} className="inline-flex">
+                            <button
+                              type="button"
+                              onClick={() => onAttach(group, set)}
+                              aria-label={t('calibrations.attachment.attachToObject')}
+                              className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium transition ${
+                                isDark ? 'text-slate-400 hover:bg-slate-800' : 'text-slate-500 hover:bg-slate-100'
+                              }`}
+                            >
+                              <Link2 className="w-3 h-3" />
+                              {(set.attachments ?? []).length === 0 ? t('calibrations.attachment.attach') : ''}
+                            </button>
+                          </Tip>
                         </div>
                       ) : null}
                     </td>
@@ -329,68 +336,74 @@ function SettingsGroupTable({
                   {showStatusColumn && (
                     <td className="px-4 py-3">
                       {!rowAges ? null : set.isExpired ? (
-                        <span
-                          title={t('calibrations.status.expiredTitle')}
-                          className={`inline-flex items-center gap-1.5 text-xs font-medium ${
-                            isDark ? 'text-amber-400' : 'text-amber-700'
-                          }`}
-                        >
-                          <span className="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden="true" />
-                          {t('calibrations.status.expired')}
-                        </span>
+                        <Tip text={t('calibrations.status.expiredTitle')} describe={false} className="inline-flex">
+                          <span
+                            className={`inline-flex items-center gap-1.5 text-xs font-medium ${
+                              isDark ? 'text-amber-400' : 'text-amber-700'
+                            }`}
+                          >
+                            <span className="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden="true" />
+                            {t('calibrations.status.expired')}
+                          </span>
+                        </Tip>
                       ) : set.capturedAt ? (
-                        <span
-                          title={t('calibrations.status.validTitle')}
-                          className={`inline-flex items-center gap-1.5 text-xs font-medium ${
-                            isDark ? 'text-emerald-400' : 'text-emerald-700'
-                          }`}
-                        >
-                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
-                          {t('calibrations.status.valid')}
-                        </span>
+                        <Tip text={t('calibrations.status.validTitle')} describe={false} className="inline-flex">
+                          <span
+                            className={`inline-flex items-center gap-1.5 text-xs font-medium ${
+                              isDark ? 'text-emerald-400' : 'text-emerald-700'
+                            }`}
+                          >
+                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+                            {t('calibrations.status.valid')}
+                          </span>
+                        </Tip>
                       ) : (
-                        <span
-                          title={t('calibrations.status.unknownTitle')}
-                          className={`inline-flex items-center gap-1.5 text-xs font-medium ${
-                            isDark ? 'text-slate-500' : 'text-slate-400'
-                          }`}
-                        >
-                          <span className="h-1.5 w-1.5 rounded-full bg-slate-500" aria-hidden="true" />
-                          {t('calibrations.status.unknown')}
-                        </span>
+                        <Tip text={t('calibrations.status.unknownTitle')} describe={false} className="inline-flex">
+                          <span
+                            className={`inline-flex items-center gap-1.5 text-xs font-medium ${
+                              isDark ? 'text-slate-500' : 'text-slate-400'
+                            }`}
+                          >
+                            <span className="h-1.5 w-1.5 rounded-full bg-slate-500" aria-hidden="true" />
+                            {t('calibrations.status.unknown')}
+                          </span>
+                        </Tip>
                       )}
                     </td>
                   )}
                   <td className="px-4 py-3">
                     <div className="flex items-center justify-end gap-1.5">
-                      <button
-                        type="button"
-                        onClick={e => { e.stopPropagation(); onDownload(group, set); }}
-                        disabled={isDownloading}
-                        title={t('calibrations.actions.downloadZip')}
-                        className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium transition disabled:opacity-50 ${
-                          isDark
-                            ? 'text-slate-400 hover:bg-slate-800 hover:text-slate-100'
-                            : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'
-                        }`}
-                      >
-                        {isDownloading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
-                        <span className="hidden sm:inline">{t('calibrations.actions.zip')}</span>
-                      </button>
-                      {rowDeletable && (
+                      <Tip text={t('calibrations.actions.downloadZip')} describe={false} className="inline-flex">
                         <button
                           type="button"
-                          onClick={e => { e.stopPropagation(); onDeleteRequest(group, set); }}
-                          disabled={isDeleting}
-                          title={t('calibrations.actions.delete')}
+                          onClick={e => { e.stopPropagation(); onDownload(group, set); }}
+                          disabled={isDownloading}
                           className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium transition disabled:opacity-50 ${
                             isDark
-                              ? 'text-slate-500 hover:bg-red-500/10 hover:text-red-400'
-                              : 'text-slate-400 hover:bg-red-50 hover:text-red-700'
+                              ? 'text-slate-400 hover:bg-slate-800 hover:text-slate-100'
+                              : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'
                           }`}
                         >
-                          {isDeleting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+                          {isDownloading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+                          <span className="hidden sm:inline">{t('calibrations.actions.zip')}</span>
                         </button>
+                      </Tip>
+                      {rowDeletable && (
+                        <Tip text={t('calibrations.actions.delete')} describe={false} className="inline-flex">
+                          <button
+                            type="button"
+                            onClick={e => { e.stopPropagation(); onDeleteRequest(group, set); }}
+                            disabled={isDeleting}
+                            aria-label={t('calibrations.actions.delete')}
+                            className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium transition disabled:opacity-50 ${
+                              isDark
+                                ? 'text-slate-500 hover:bg-red-500/10 hover:text-red-400'
+                                : 'text-slate-400 hover:bg-red-50 hover:text-red-700'
+                            }`}
+                          >
+                            {isDeleting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+                          </button>
+                        </Tip>
                       )}
                     </div>
                   </td>
@@ -690,14 +703,19 @@ export function CalibrationLibrary() {
                               <span aria-hidden="true">{' · '}</span>
                               {/* The scope in the row header doubles as a
                                   shortcut to that telescope's frames. */}
-                              <button
-                                type="button"
-                                onClick={() => selectScope(scopeValueOf(group.scope))}
-                                title={t('calibrations.scope.filterBy', { name: scopeName(group.scope) })}
-                                className="hover:underline focus-visible:underline"
+                              <Tip
+                                text={t('calibrations.scope.filterBy', { name: scopeName(group.scope) })}
+                                describe={false}
+                                className="inline-flex"
                               >
-                                {scopeName(group.scope)}
-                              </button>
+                                <button
+                                  type="button"
+                                  onClick={() => selectScope(scopeValueOf(group.scope))}
+                                  className="hover:underline focus-visible:underline"
+                                >
+                                  {scopeName(group.scope)}
+                                </button>
+                              </Tip>
                             </>
                           )}
                         </div>

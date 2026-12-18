@@ -235,7 +235,7 @@ and development costs. Everything they do can also be done for free in the brows
 - API keys for scripts and PixInsight
 - Alerts to ntfy, Discord, Slack or any webhook
 - Light, dark and red night modes
-- English, German, French, Spanish and Dutch
+- English, German, French, Spanish, Italian, Dutch, Polish and Brazilian Portuguese
 
 ## Supported telescopes
 
@@ -284,7 +284,6 @@ It prints a new password. The macOS and Windows commands are in [docs/ACCOUNT_RE
 ## Documentation
 
 - [User guide](docs/USER_GUIDE.md). The app also has a built-in Help page
-- [Multiple telescopes](docs/multi-telescope.md)
 - [PixInsight connector](docs/PIXINSIGHT.md)
 - [Account recovery](docs/ACCOUNT_RECOVERY.md) and [downgrading](docs/DOWNGRADE.md)
 - [Changelog](CHANGELOG.md)
@@ -292,6 +291,7 @@ It prints a new password. The macOS and Windows commands are in [docs/ACCOUNT_RE
 ## Support and thanks
 
 Found a bug or have an idea? [Open an issue](https://github.com/nebulis-app/nebulis/issues).
+Want to send code or a translation? Read [CONTRIBUTING.md](CONTRIBUTING.md) first.
 Thanks to everyone who has helped with code and testing, including
 [@jjmartres](https://github.com/jjmartres) and [@tomansi](https://github.com/tomansi).
 Image and data credits are in [CREDITS.md](CREDITS.md).

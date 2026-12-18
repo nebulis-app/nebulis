@@ -98,3 +98,11 @@ documentation and measurements of the open-source
 seestarpy code is used: the client in `server/lib/seestar/scopeLink.ts` is written
 from scratch for Nebulis. No ZWO key or file ships with Nebulis. The connection key
 is read, on the user's own server, from the Seestar app file the user supplies.
+
+## Deep-sky catalog data
+
+The deep-sky catalog was built from [OpenNGC](https://github.com/mattiaverga/OpenNGC) by
+Mattia Verga and contributors, licensed
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). It has been edited and
+extended here. The shorter width of each object (`minorArcmin` in
+`server/data/dso-catalog.json`) is OpenNGC's axis ratio applied to the size recorded here.

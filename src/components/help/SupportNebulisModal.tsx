@@ -49,7 +49,7 @@ export function SupportNebulisModal({ isOpen, onClose }: Props) {
 
   return (
     <Modal isOpen={isOpen} onClose={finish} title={t('supportAsk.title')} className="w-full max-w-2xl">
-      <div className={`rounded-2xl border shadow-xl overflow-hidden flex flex-col max-h-[90vh] ${bg} ${border}`}>
+      <div className={`rounded-3xl border shadow-xl overflow-hidden flex flex-col max-h-[90vh] ${bg} ${border}`}>
         <div className={`flex items-center gap-4 px-6 py-5 border-b ${divider} ${hero}`}>
           <div className={`shrink-0 flex items-center justify-center w-11 h-11 rounded-xl ${isDark ? 'bg-accent-500/15 text-accent-400' : 'bg-accent-100 text-accent-700'}`}>
             <Coffee className="w-5 h-5" />

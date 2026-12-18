@@ -1,14 +1,16 @@
 import { useTranslation } from 'react-i18next';
-import { Columns, Crown, Download, Star, ChevronLeft, ChevronRight, FileImage, Sparkles } from 'lucide-react';
+import { Columns, Crown, Download, Star, ChevronLeft, ChevronRight, FileImage, Sparkles, Trash2 } from 'lucide-react';
 import { FitsThumbnail } from '../FitsThumbnail';
 import { useTheme } from '../../hooks/useTheme';
-import type { SessionFile } from '../../types';
+import type { ProcessedImage, SessionFile } from '../../types';
+import { StackBadge } from '../stacking/StackBadge';
 import type { CompareItem } from './types';
 import type { CompareFile } from '../ImageCompareModal';
 import { thumbSrcFor, canPreviewImage } from '../../lib/sessionImageSrc';
 import { processedFormatLabel as formatLabel } from '../../lib/processedFormats';
 import { formatBytes } from '../../lib/utils';
 import { SESSION_FILE_DRAG_TYPE } from './ObservationTabs';
+import { Tip } from '../ui/Tip';
 import { choiceSelected, segment, segmentGroup } from '../filters/selection';
 import { buttonClass } from '../ui/buttonClass';
 
@@ -40,7 +42,6 @@ export function SessionFileControls({ viewMode, onViewModeChange, compareMode, o
         className={compareMode
           ? `inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/60 ${choiceSelected(isDark)}`
           : buttonClass('ghost', 'md', isDark, 'gap-1.5')}
-        title={compareMode ? t('observationDetail.sessionFileGrid.exitCompareTitle') : t('observationDetail.sessionFileGrid.compareTitle')}
       >
         <Columns className="w-4 h-4" aria-hidden="true" />
         {compareMode ? t('observationDetail.sessionFileGrid.exitCompare') : t('observationDetail.sessionFileGrid.compare')}
@@ -68,6 +69,9 @@ export function SessionFileControls({ viewMode, onViewModeChange, compareMode, o
  *  session-image designation, and per-image favoriting. */
 export function SessionFileGrid({
   files,
+  stacks,
+  onOpenStack,
+  onDeleteStack,
   galleryPage,
   setGalleryPage,
   compareMode,
@@ -86,6 +90,10 @@ export function SessionFileGrid({
   onDragPathChange,
 }: {
   files: SessionFile[];
+  /** Pictures Nebulis stacked from this night. They lead the first page. */
+  stacks: ProcessedImage[];
+  onOpenStack: (index: number) => void;
+  onDeleteStack: (id: string) => void;
   galleryPage: number;
   setGalleryPage: React.Dispatch<React.SetStateAction<number>>;
   compareMode: boolean;
@@ -110,11 +118,61 @@ export function SessionFileGrid({
 
   return (
     <div className={`rounded-2xl border ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'}`}>
-      {files.length > 0 ? (
+      {files.length > 0 || stacks.length > 0 ? (
         <>
           {/* Two columns on a phone; from sm, auto-fill rather than auto-fit, so a night with two files keeps two
               tile-sized columns instead of stretching each across half the page. */}
           <div className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-[repeat(auto-fill,minmax(200px,1fr))]">
+            {galleryPage === 0 && stacks.map((stack, i) => (
+              <div key={stack.id} className={`group min-w-0 ${compareMode ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}>
+                <div className={`relative aspect-square overflow-hidden rounded-lg ${isDark ? 'bg-slate-800' : 'bg-slate-100'}`}>
+                  <button
+                    type="button"
+                    onClick={() => { if (!compareMode) onOpenStack(i); }}
+                    aria-label={stack.title || stack.originalName}
+                    className="w-full h-full block cursor-pointer [&_canvas]:object-cover"
+                  >
+                    <FitsThumbnail url={stack.url} thumbUrl={stack.previewUrl ?? stack.thumbUrl ?? undefined} alt={stack.title || stack.originalName} stretch={1.0} isDark={isDark} />
+                  </button>
+                  <Tip
+                    text={t('observationDetail.sessionFileGrid.download')}
+                    describe={false}
+                    className={`absolute top-1.5 ${isAdmin ? 'right-9' : 'right-1.5'} inline-flex`}
+                  >
+                    <a
+                      href={stack.url}
+                      download={stack.originalName}
+                      aria-label={t('observationDetail.sessionFileGrid.download')}
+                      className="p-1.5 rounded-full bg-black/45 text-white opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-black/70 focus-visible:ring-2 focus-visible:ring-accent-500"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                    </a>
+                  </Tip>
+                  {isAdmin && (
+                    <Tip text={t('observationDetail.processedImagesGrid.delete')} describe={false} className="absolute top-1.5 right-1.5 inline-flex">
+                      <button
+                        type="button"
+                        onClick={() => onDeleteStack(stack.id)}
+                        aria-label={t('observationDetail.processedImagesGrid.delete')}
+                        className="p-1.5 rounded-full bg-black/45 text-white opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-red-500 focus-visible:ring-2 focus-visible:ring-accent-500"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </Tip>
+                  )}
+                  <div className="absolute bottom-1.5 right-1.5 rounded-full bg-slate-950/70 px-2 py-0.5 text-[0.6875rem] font-medium text-white ring-1 ring-inset ring-white/15 pointer-events-none">
+                    FIT
+                  </div>
+                </div>
+                <div className="px-0.5 pt-1.5">
+                  <p className={`flex items-center justify-between gap-2 text-[0.6875rem] ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+                    <span className="truncate font-medium" title={stack.originalName}>{stack.title || stack.originalName}</span>
+                    <span className={`shrink-0 tabular-nums text-[0.625rem] ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>{formatBytes(stack.size)}</span>
+                  </p>
+                  <StackBadge image={stack} className={`mt-0.5 inline-flex max-w-full items-center gap-1 text-[0.6875rem] font-medium ${isDark ? 'text-accent-400' : 'text-accent-600'}`} />
+                </div>
+              </div>
+            ))}
             {files.slice(galleryPage * GALLERY_PAGE_SIZE, (galleryPage + 1) * GALLERY_PAGE_SIZE).map((file, localIdx) => {
               const globalIdx = galleryPage * GALLERY_PAGE_SIZE + localIdx;
               const isSessionImage = sessionImagePath
@@ -140,7 +198,7 @@ export function SessionFileGrid({
                   }}
                   onDragEnd={() => onDragPathChange(null)}
                   // A thumbnail with its caption under it, not a card inside the panel's card: 8px corners
-                  // (design-reference section 5). Compare picks ring the picture.
+                  // (docs/DESIGN.md section 5). Compare picks ring the picture.
                   className={`group min-w-0 cursor-pointer transition-opacity ${draggingPath === file.path ? 'opacity-40' : ''} ${
                     isFitsInCompareMode ? 'opacity-40 cursor-not-allowed' : ''
                   }`}
@@ -189,58 +247,75 @@ export function SessionFileGrid({
 
                     {/* Set as session image button (visible on hover) */}
                     {isImageFile && !isSessionImage && isAdmin && (
-                      <button
-                        onClick={e => { e.stopPropagation(); handleSetSessionImage(file.path); }}
-                        disabled={settingSessionImage}
-                        className="absolute top-1.5 left-1.5 p-1.5 rounded-full bg-black/45 text-white opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-black/70 hover:text-accent-400 focus-visible:ring-2 focus-visible:ring-accent-500"
-                        title={t('observationDetail.sessionFileGrid.setAsSessionImage')}
-                      >
-                        <Crown className="w-3.5 h-3.5" />
-                      </button>
+                      <Tip text={t('observationDetail.sessionFileGrid.setAsSessionImage')} describe={false} className="absolute top-1.5 left-1.5 inline-flex">
+                        <button
+                          type="button"
+                          onClick={e => { e.stopPropagation(); handleSetSessionImage(file.path); }}
+                          disabled={settingSessionImage}
+                          aria-label={t('observationDetail.sessionFileGrid.setAsSessionImage')}
+                          className="p-1.5 rounded-full bg-black/45 text-white opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-black/70 hover:text-accent-400 focus-visible:ring-2 focus-visible:ring-accent-500"
+                        >
+                          <Crown className="w-3.5 h-3.5" />
+                        </button>
+                      </Tip>
                     )}
 
                     {/* Mark as processed (admin, on hover). Same place and look as on the
                         object's All view, left of the star; the drag onto the Processed
                         tab is the shortcut for the same thing. */}
                     {canMarkProcessed && isAdmin && !compareMode && (
-                      <button
-                        onClick={e => { e.stopPropagation(); onMarkProcessed(file.path); }}
-                        className="absolute top-1.5 right-9 p-1.5 rounded-full bg-black/45 text-white opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-black/70 focus-visible:ring-2 focus-visible:ring-accent-500"
-                        title={t('observationDetail.sessionFileGrid.markAsProcessed')}
-                        aria-label={t('observationDetail.sessionFileGrid.markAsProcessed')}
-                      >
-                        <Sparkles className="w-3.5 h-3.5" />
-                      </button>
+                      <Tip text={t('observationDetail.sessionFileGrid.markAsProcessed')} describe={false} className="absolute top-1.5 right-9 inline-flex">
+  <button
+                          onClick={e => { e.stopPropagation(); onMarkProcessed(file.path); }}
+                          className="p-1.5 rounded-full bg-black/45 text-white opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-black/70 focus-visible:ring-2 focus-visible:ring-accent-500"
+                          aria-label={t('observationDetail.sessionFileGrid.markAsProcessed')}
+                        >
+                          <Sparkles className="w-3.5 h-3.5" />
+                        </button>
+                    </Tip>
                     )}
 
                     {/* Download button (images only, on hover), left of the other top-right buttons */}
                     {file.type === 'image' && (
-                      <a
-                        href={file.downloadUrl}
-                        download={file.name}
-                        onClick={e => e.stopPropagation()}
-                        className={`absolute top-1.5 ${canMarkProcessed && isAdmin && !compareMode ? 'right-[66px]' : 'right-9'} p-1.5 rounded-full bg-black/45 text-white opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-black/70 focus-visible:ring-2 focus-visible:ring-accent-500`}
-                        title={t('observationDetail.sessionFileGrid.download')}
+                      <Tip
+                        text={t('observationDetail.sessionFileGrid.download')}
+                        describe={false}
+                        className={`absolute top-1.5 ${canMarkProcessed && isAdmin && !compareMode ? 'right-[66px]' : 'right-9'} inline-flex`}
                       >
-                        <Download className="w-3.5 h-3.5" />
-                      </a>
+                        <a
+                          href={file.downloadUrl}
+                          download={file.name}
+                          onClick={e => e.stopPropagation()}
+                          aria-label={t('observationDetail.sessionFileGrid.download')}
+                          className="p-1.5 rounded-full bg-black/45 text-white opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-black/70 focus-visible:ring-2 focus-visible:ring-accent-500"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                        </a>
+                      </Tip>
                     )}
 
                     {/* Favorite button (images only), top right like the object's All view */}
                     {file.type === 'image' && !file.isThumbnail && (
-                      <button
-                        onClick={e => {
-                          e.stopPropagation();
-                          onToggleFavorite(file.path, !imageFavoriteSet.has(file.path));
-                        }}
-                        aria-pressed={imageFavoriteSet.has(file.path)}
-                        title={imageFavoriteSet.has(file.path) ? t('observationDetail.sessionFileGrid.removeFromFavorites') : t('observationDetail.sessionFileGrid.addToFavorites')}
-                        className={`absolute top-1.5 right-1.5 p-1.5 rounded-full bg-black/45 transition-opacity focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-accent-500 ${
-                          imageFavoriteSet.has(file.path) ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
-                        }`}
+                      <Tip
+                        text={imageFavoriteSet.has(file.path) ? t('observationDetail.sessionFileGrid.removeFromFavorites') : t('observationDetail.sessionFileGrid.addToFavorites')}
+                        describe={false}
+                        className="absolute top-1.5 right-1.5 inline-flex"
                       >
-                        <Star className={`w-3.5 h-3.5 ${imageFavoriteSet.has(file.path) ? 'fill-accent-400 text-accent-400' : 'text-white'}`} />
-                      </button>
+                        <button
+                          type="button"
+                          onClick={e => {
+                            e.stopPropagation();
+                            onToggleFavorite(file.path, !imageFavoriteSet.has(file.path));
+                          }}
+                          aria-pressed={imageFavoriteSet.has(file.path)}
+                          aria-label={imageFavoriteSet.has(file.path) ? t('observationDetail.sessionFileGrid.removeFromFavorites') : t('observationDetail.sessionFileGrid.addToFavorites')}
+                          className={`p-1.5 rounded-full bg-black/45 transition-opacity focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-accent-500 ${
+                            imageFavoriteSet.has(file.path) ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+                          }`}
+                        >
+                          <Star className={`w-3.5 h-3.5 ${imageFavoriteSet.has(file.path) ? 'fill-accent-400 text-accent-400' : 'text-white'}`} />
+                        </button>
+                      </Tip>
                     )}
 
                     {/* File type, bottom left like the object's All view: FIT and TIFF are always labeled
@@ -302,20 +377,26 @@ export function SessionFileGrid({
                 })}
               </span>
               <div className="flex items-center gap-1">
-                <button
-                  onClick={() => setGalleryPage(p => Math.max(0, p - 1))}
-                  disabled={galleryPage === 0}
-                  className={`min-w-[44px] min-h-[44px] p-1.5 rounded-lg transition disabled:opacity-30 ${isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-100'}`}
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
+                <Tip text={t('list.previousPage')} describe={false} className="inline-flex">
+                  <button
+                    type="button"
+                    onClick={() => setGalleryPage(p => Math.max(0, p - 1))}
+                    disabled={galleryPage === 0}
+                    aria-label={t('list.previousPage')}
+                    className={`min-w-[44px] min-h-[44px] p-1.5 rounded-lg transition disabled:opacity-30 ${isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-100'}`}
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                </Tip>
                 {Array.from({ length: Math.ceil(files.length / GALLERY_PAGE_SIZE) }, (_, i) => (
                   <button
                     key={i}
+                    type="button"
+                    aria-current={galleryPage === i ? 'page' : undefined}
                     onClick={() => setGalleryPage(i)}
                     className={`min-w-[44px] min-h-[44px] rounded-lg text-xs font-medium transition ${
                       galleryPage === i
-                        ? isDark ? 'bg-accent-500/15 text-accent-400' : 'bg-accent-300 text-accent-700'
+                        ? choiceSelected(isDark)
                         : isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-100'
                     }`}
                   >
@@ -325,19 +406,23 @@ export function SessionFileGrid({
                   Math.max(0, galleryPage - 2),
                   Math.min(Math.ceil(files.length / GALLERY_PAGE_SIZE), galleryPage + 3)
                 )}
-                <button
-                  onClick={() => setGalleryPage(p => Math.min(Math.ceil(files.length / GALLERY_PAGE_SIZE) - 1, p + 1))}
-                  disabled={galleryPage >= Math.ceil(files.length / GALLERY_PAGE_SIZE) - 1}
-                  className={`min-w-[44px] min-h-[44px] p-1.5 rounded-lg transition disabled:opacity-30 ${isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-100'}`}
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
+                <Tip text={t('list.nextPage')} describe={false} className="inline-flex">
+                  <button
+                    type="button"
+                    onClick={() => setGalleryPage(p => Math.min(Math.ceil(files.length / GALLERY_PAGE_SIZE) - 1, p + 1))}
+                    disabled={galleryPage >= Math.ceil(files.length / GALLERY_PAGE_SIZE) - 1}
+                    aria-label={t('list.nextPage')}
+                    className={`min-w-[44px] min-h-[44px] p-1.5 rounded-lg transition disabled:opacity-30 ${isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-100'}`}
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </Tip>
               </div>
             </div>
           )}
         </>
       ) : (
-        <div className={`p-8 text-center ${isDark ? 'text-slate-600' : 'text-slate-400'}`}>
+        <div className={`p-8 text-center ${isDark ? 'text-slate-400' : 'text-slate-400'}`}>
           {t('observationDetail.sessionFileGrid.empty')}
         </div>
       )}

@@ -25,6 +25,7 @@ import {
   getBuiltinArtUrl,
 } from '../lib/catalogImage';
 import { Modal } from './ui/Modal';
+import { Tip } from './ui/Tip';
 import { ImageFramer } from './ImageFramer';
 import type { GalleryCrop } from '../types';
 
@@ -240,12 +241,14 @@ export function GalleryImageModal({
             {t('galleryImageModal.title')}
           </h3>
           <button
+            type="button"
             onClick={onClose}
-            className={`p-1.5 rounded-lg transition ${
+            aria-label={t('importModal.close')}
+            className={`p-2 rounded-xl transition ${
               isDark ? 'hover:bg-slate-800 text-slate-400' : 'hover:bg-slate-100 text-slate-500'
             }`}
           >
-            <X className="w-5 h-5" />
+            <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
 
@@ -271,7 +274,6 @@ export function GalleryImageModal({
                 <button
                   onClick={() => refetchMutation.mutate()}
                   disabled={refetchMutation.isPending}
-                  title={t('galleryImageModal.refetchTitle')}
                   className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium transition disabled:opacity-50 ${
                     isDark
                       ? 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
@@ -426,27 +428,29 @@ export function GalleryImageModal({
           )}
           {/* Built-in artwork for objects with no sky match (data folders etc.).
               Kept small and last: a fallback, not a headline choice. */}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2" title={t('galleryImageModal.otherHint')}>
-            <span className={`text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
-              {t('galleryImageModal.otherHeading')}
-            </span>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <Tip text={t('galleryImageModal.otherHint')} describe={false} className="inline-flex">
+              <span className={`text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+                {t('galleryImageModal.otherHeading')}
+              </span>
+            </Tip>
             {BUILTIN_ART_IDS.map(id => (
-              <button
-                key={id}
-                onClick={() => chooseImage(makeBuiltinSentinel(id))}
-                disabled={selectMutation.isPending}
-                title={t(`galleryImageModal.art_${id}`)}
-                aria-label={t(`galleryImageModal.art_${id}`)}
-                className={`relative w-10 h-10 rounded-lg overflow-hidden border transition ${
-                  effectiveBuiltin === id
-                    ? 'border-accent-500 ring-2 ring-accent-500/30'
-                    : isDark
-                      ? 'border-slate-800 opacity-70 hover:opacity-100 hover:border-slate-600'
-                      : 'border-slate-200 opacity-70 hover:opacity-100 hover:border-slate-300'
-                }`}
-              >
-                <img src={getBuiltinArtUrl(id)} alt="" className="w-full h-full object-cover" />
-              </button>
+              <Tip key={id} text={t(`galleryImageModal.art_${id}`)} describe={false} className="inline-flex">
+                <button
+                  onClick={() => chooseImage(makeBuiltinSentinel(id))}
+                  disabled={selectMutation.isPending}
+                  aria-label={t(`galleryImageModal.art_${id}`)}
+                  className={`relative w-10 h-10 rounded-lg overflow-hidden border transition ${
+                    effectiveBuiltin === id
+                      ? 'border-accent-500 ring-2 ring-accent-500/30'
+                      : isDark
+                        ? 'border-slate-800 opacity-70 hover:opacity-100 hover:border-slate-600'
+                        : 'border-slate-200 opacity-70 hover:opacity-100 hover:border-slate-300'
+                  }`}
+                >
+                  <img src={getBuiltinArtUrl(id)} alt="" className="w-full h-full object-cover" />
+                </button>
+              </Tip>
             ))}
           </div>
         </div>
@@ -477,10 +481,14 @@ export function GalleryImageModal({
           isDark ? 'border-slate-800' : 'border-slate-200'
         }`}>
           <div className="flex items-center gap-3">
+            <Tip
+              text={framingSrc ? undefined : t('galleryImageModal.framingPickFirst')}
+              describe={false}
+              className="inline-flex"
+            >
             <button
               onClick={openFraming}
               disabled={!framingSrc || selectMutation.isPending}
-              title={framingSrc ? undefined : t('galleryImageModal.framingPickFirst')}
               className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium border-2 transition disabled:opacity-40 disabled:cursor-not-allowed ${
                 isDark
                   ? 'border-accent-500/70 text-accent-300 hover:bg-accent-500/15'
@@ -490,6 +498,7 @@ export function GalleryImageModal({
               <Crop className="w-4 h-4" />
               {t('galleryImageModal.frameButton')}
             </button>
+            </Tip>
             {crop && (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-500/15 px-2.5 py-1 text-xs font-medium text-accent-400">
                 <Crop className="w-3 h-3" />
@@ -600,7 +609,7 @@ function ImageOption({
 
       {framed && <FramedBadge />}
       {isSelected && (
-        <div className="absolute top-1.5 right-1.5 p-0.5 rounded-full bg-accent-500 text-white">
+        <div className="absolute top-1.5 right-1.5 p-0.5 rounded-full bg-accent-500 text-slate-950">
           <Check className="w-3 h-3" />
         </div>
       )}

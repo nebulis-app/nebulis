@@ -24,4 +24,12 @@ test.describe('Language setting', () => {
     await page.reload();
     await expect(page.getByRole('combobox', { name: 'Anzeigesprache' })).toBeVisible();
   });
+
+  for (const [code, label] of [['pl', 'Język interfejsu'], ['pt', 'Idioma de exibição']] as const) {
+    test(`switching to ${code} shows the app in that language`, async ({ page }) => {
+      await page.getByRole('combobox', { name: /display language/i }).selectOption(code);
+      await expect(page.getByRole('combobox', { name: label })).toBeVisible();
+      await expect(page.locator('html')).toHaveAttribute('lang', code);
+    });
+  }
 });

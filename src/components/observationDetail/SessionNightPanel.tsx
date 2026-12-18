@@ -78,7 +78,7 @@ export function SessionNightPanel({
       <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[0.75rem] text-white/70">
         {timeRange && (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] px-2.5 py-1 ring-1 ring-inset ring-white/10 tabular-nums">
-            <span className={`h-2 w-2 rounded-sm ${captureSpans ? 'bg-emerald-400/70' : 'bg-amber-400/70'}`} aria-hidden="true" />
+            <span className={`h-2 w-2 rounded-full ${captureSpans ? 'bg-emerald-400/70' : 'bg-amber-400/70'}`} aria-hidden="true" />
             {t('observationDetail.nightPanel.imaged', { range: timeRange })}
           </span>
         )}

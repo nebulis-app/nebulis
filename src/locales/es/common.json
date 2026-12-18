@@ -1,4 +1,5 @@
 {
+  "noPicture": "Aún sin imagen",
   "notFoundPage": {
     "title": "Página no encontrada",
     "body": "No hay nada en esta dirección.",
@@ -10,6 +11,8 @@
     }
   },
   "nav": {
+    "projects": "Proyectos",
+    "home": "Inicio",
     "library": "Biblioteca",
     "gallery": "Galería",
     "observations": "Observaciones",
@@ -21,8 +24,14 @@
     "catalogs": "Catálogos",
     "calibrations": "Calibraciones",
     "logbook": "Bitácora",
+    "season": "Retrospectiva",
     "settings": "Configuración",
-    "help": "Ayuda"
+    "help": "Ayuda",
+    "objects": "Objetos",
+    "albums": "Álbumes",
+    "libraryViews": "Vistas de la biblioteca",
+    "nights": "Noches",
+    "observationViews": "Vistas de observaciones"
   },
   "confirmModal": {
     "cancel": "Cancelar",
@@ -118,7 +127,7 @@
   },
   "scoreRecommendation": {
     "overcast": "Quédate en casa: cielo cubierto o condiciones muy deficientes.",
-    "marginal": "Marginal: quizás planetas brillantes entre claros de nubes.",
+    "marginal": "Quizás planetas brillantes entre claros de nubes.",
     "partlyCloudy": "Parcialmente nublado: prueba objetivos brillantes como la Luna o los planetas.",
     "brightMoon": "Luna brillante: ideal para planetas, detalle lunar y cúmulos estelares. Evita nebulosas tenues.",
     "darkSkies": "Cielo oscuro: ideal para cielo profundo: galaxias, nebulosas y objetivos tenues.",

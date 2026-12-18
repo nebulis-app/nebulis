@@ -3,6 +3,7 @@ import { requireAdmin } from '../middleware/auth.js';
 import * as Wishlist from '../lib/wishlist.js';
 import { WishlistPatchBodySchema, WishlistPostBodySchema } from '../lib/wishlistSchemas.js';
 import { clearSkyDomeCache } from '../lib/skyDome.js';
+import { getById as getDsoById } from '../lib/dsoCatalog.js';
 
 const router = Router();
 
@@ -14,7 +15,8 @@ router.use((req: Request, res: Response, next) => {
 
 // GET /api/v1/wishlist
 router.get('/', (_req: Request, res: Response) => {
-  res.apiSuccess(Wishlist.getAll());
+  // The short axis is read off the catalog, so items saved before it existed carry it too.
+  res.apiSuccess(Wishlist.getAll().map(item => ({ ...item, minorAxisArcmin: getDsoById(item.objectId)?.minorAxisArcmin ?? null })));
 });
 
 // POST /api/v1/wishlist

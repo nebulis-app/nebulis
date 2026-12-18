@@ -14,6 +14,7 @@ import '../../server/lib/library/objects'; // creates the tables other modules o
 // The reset used to clear 8 of 57 tables and then delete the library folder, leaving ghost cards and duplicated
 // re-imports. A new table that points at an object must be added to the reset, or deliberately kept here.
 const KEPT = new Set([
+  'books',                       // the user's own writing; an object imported again takes its old place
   'catalogOverrides',            // the user's corrections to catalog data, independent of what is imported
   'objectDesignationRedirects',  // "Remember this" reclassify choices
   'journalEntries',              // the user's own text; the links are cleared instead

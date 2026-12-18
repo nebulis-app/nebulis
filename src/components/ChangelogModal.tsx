@@ -168,7 +168,7 @@ export function ChangelogModal({ isOpen, onClose, onAcknowledge, acknowledging, 
       // column on high-resolution displays.
       className={`w-full ${showRail ? 'max-w-2xl xl:max-w-4xl 2xl:max-w-5xl' : 'max-w-lg xl:max-w-2xl 2xl:max-w-3xl'} max-h-[80vh] 2xl:max-h-[85vh] flex flex-col`}
     >
-      <div className={`flex flex-col rounded-2xl border shadow-xl overflow-hidden ${bg} ${border}`}>
+      <div className={`flex flex-col rounded-3xl border shadow-xl overflow-hidden ${bg} ${border}`}>
         {/* Header */}
         <div className={`flex items-center justify-between px-5 py-4 border-b ${divider}`}>
           <div>
@@ -276,7 +276,7 @@ export function ChangelogModal({ isOpen, onClose, onAcknowledge, acknowledging, 
               <button
                 onClick={onClose}
                 disabled={acknowledging}
-                className={`px-3 py-2 rounded-lg text-sm font-medium transition disabled:opacity-50 ${
+                className={`px-3 py-2 rounded-xl text-sm font-medium transition disabled:opacity-50 ${
                   isDark ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-slate-100 text-slate-600'
                 }`}
               >

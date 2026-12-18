@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { Tip } from '../ui/Tip';
+import { Checkbox } from '../ui/Checkbox';
 import { leadLabel } from './alertLead';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -53,7 +55,7 @@ interface ChannelDraft {
 
 const MIN_CLEAR_CHOICES = [2, 3, 4, 5, 6];
 const CLOUD_CHOICES = [10, 20, 30, 45, 60];
-const LANGUAGE_NAMES: Record<string, string> = { en: 'English', fr: 'Français', de: 'Deutsch', es: 'Español', nl: 'Nederlands', it: 'Italiano' };
+const LANGUAGE_NAMES: Record<string, string> = { en: 'English', fr: 'Français', de: 'Deutsch', es: 'Español', nl: 'Nederlands', it: 'Italiano', pl: 'Polski', pt: 'Português (Brasil)' };
 
 const ALERTS_KEY = ['alerts'];
 
@@ -283,26 +285,28 @@ export function AlertsSection({ isDark }: { isDark: boolean }) {
                         <button
                           onClick={() => test.mutate(c.id)}
                           disabled={busy}
-                          title={t('alerts.test')}
+                          aria-label={t('alerts.test')}
                           className={`${btn} ${neutral}`}
                         >
                           <Send className={`w-4 h-4 ${test.isPending && test.variables === c.id ? 'animate-pulse' : ''}`} />
                           <span className="hidden sm:inline">{t('alerts.test')}</span>
                         </button>
-                        <button
-                          onClick={() => openEdit(c)}
-                          disabled={busy}
-                          title={t('alerts.edit')}
-                          aria-label={t('alerts.edit')}
-                          className={`${btn} ${neutral}`}
-                        ><Pencil className="w-4 h-4" /></button>
-                        <button
-                          onClick={() => setConfirmingId(c.id)}
-                          disabled={busy}
-                          title={t('alerts.delete')}
-                          aria-label={t('alerts.delete')}
-                          className={`${btn} ${isDark ? 'bg-red-500/10 hover:bg-red-500/20 text-red-300' : 'bg-red-50 hover:bg-red-100 text-red-700'}`}
-                        ><Trash2 className="w-4 h-4" /></button>
+                        <Tip text={t('alerts.edit')} describe={false} className="inline-flex">
+                          <button
+                            onClick={() => openEdit(c)}
+                            disabled={busy}
+                            aria-label={t('alerts.edit')}
+                            className={`${btn} ${neutral}`}
+                          ><Pencil className="w-4 h-4" /></button>
+                        </Tip>
+                        <Tip text={t('alerts.delete')} describe={false} className="inline-flex">
+                          <button
+                            onClick={() => setConfirmingId(c.id)}
+                            disabled={busy}
+                            aria-label={t('alerts.delete')}
+                            className={`${btn} ${isDark ? 'bg-red-500/10 hover:bg-red-500/20 text-red-300' : 'bg-red-50 hover:bg-red-100 text-red-700'}`}
+                          ><Trash2 className="w-4 h-4" /></button>
+                        </Tip>
                       </div>
                     </div>
                     {confirmingId === c.id && (
@@ -378,14 +382,18 @@ export function AlertsSection({ isDark }: { isDark: boolean }) {
                 <Eye className="w-4 h-4" /> {t('alerts.clearNight.preview')}
               </button>
               {devices.some(d => d.enabled) && (
-                <button onClick={() => sendToPhones.mutate()} disabled={sendToPhones.isPending} className={`${btn} ${neutral}`} title={t('alerts.clearNight.sendToPhonesHelp')}>
-                  <Smartphone className={`w-4 h-4 ${sendToPhones.isPending ? 'animate-pulse' : ''}`} /> {t('alerts.clearNight.sendToPhones')}
-                </button>
+                <Tip text={t('alerts.clearNight.sendToPhonesHelp')} describe={false} className="inline-flex">
+                  <button onClick={() => sendToPhones.mutate()} disabled={sendToPhones.isPending} className={`${btn} ${neutral}`}>
+                    <Smartphone className={`w-4 h-4 ${sendToPhones.isPending ? 'animate-pulse' : ''}`} /> {t('alerts.clearNight.sendToPhones')}
+                  </button>
+                </Tip>
               )}
               {devices.some(d => d.enabled && d.events.includes('night.dew')) && (
-                <button onClick={() => sendDew.mutate()} disabled={sendDew.isPending} className={`${btn} ${neutral}`} title={t('alerts.clearNight.sendDewHelp')}>
-                  <Droplets className={`w-4 h-4 ${sendDew.isPending ? 'animate-pulse' : ''}`} /> {t('alerts.clearNight.sendDew')}
-                </button>
+                <Tip text={t('alerts.clearNight.sendDewHelp')} describe={false} className="inline-flex">
+                  <button onClick={() => sendDew.mutate()} disabled={sendDew.isPending} className={`${btn} ${neutral}`}>
+                    <Droplets className={`w-4 h-4 ${sendDew.isPending ? 'animate-pulse' : ''}`} /> {t('alerts.clearNight.sendDew')}
+                  </button>
+                </Tip>
               )}
               <span className={`text-[0.75rem] ${subtle}`}>
                 {clearNightListeners === 0
@@ -442,7 +450,7 @@ export function AlertsSection({ isDark }: { isDark: boolean }) {
           isOpen
           onClose={() => { if (!save.isPending) setDraft(null); }}
           title={draft.id ? t('alerts.editTitle') : t('alerts.addTitle')}
-          className={`relative w-full max-w-lg max-h-[88vh] flex flex-col rounded-2xl border shadow-2xl ${
+          className={`relative w-full max-w-lg max-h-[88vh] flex flex-col rounded-3xl border shadow-2xl ${
             isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
           }`}
         >
@@ -516,15 +524,13 @@ export function AlertsSection({ isDark }: { isDark: boolean }) {
                 />
                 <span className={`mt-1 block text-[0.75rem] ${faint}`}>{t('alerts.secretHelp')}</span>
                 {draft.hasSecret && (
-                  <label className={`mt-1.5 flex items-center gap-2 text-[0.75rem] ${subtle}`}>
-                    <input
-                      type="checkbox"
-                      checked={draft.clearSecret}
-                      onChange={e => setDraft({ ...draft, clearSecret: e.target.checked, secret: '' })}
-                      className="accent-amber-500"
-                    />
-                    {t('alerts.secretClear')}
-                  </label>
+                  <Checkbox
+                    className="mt-1.5 !min-h-0 !gap-2 !text-xs"
+                    checked={draft.clearSecret}
+                    onChange={on => setDraft({ ...draft, clearSecret: on, secret: '' })}
+                  >
+                    <span className={subtle}>{t('alerts.secretClear')}</span>
+                  </Checkbox>
                 )}
               </label>
             )}

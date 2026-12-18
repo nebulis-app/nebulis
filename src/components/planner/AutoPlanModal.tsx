@@ -29,6 +29,7 @@ import { BodyScrollLock } from '../ui/BodyScrollLock';
 import { choiceSelected, segment, segmentGroup } from '../filters/selection';
 import { buttonClass } from '../ui/buttonClass';
 import { Select } from '../ui/Select';
+import { Checkbox } from '../ui/Checkbox';
 import { FitBadge } from '../FitBadge';
 import { usePlannerTelescope } from '../../hooks/usePlannerTelescope';
 import { classifyFit, fitDisplayStrings, objectExtentArcmin, type FitAssessment } from '../../lib/telescopeFov';
@@ -199,7 +200,7 @@ export function AutoPlanModal({
   const fitById = useMemo(() => {
     const map = new Map<string, FitAssessment>();
     for (const target of targets) {
-      const fit = classifyFit(fov, objectExtentArcmin(null, target.majorAxisArcmin));
+      const fit = classifyFit(fov, objectExtentArcmin(null, target.majorAxisArcmin, target.minorAxisArcmin));
       if (fit) map.set(target.id, fit);
     }
     return map;
@@ -405,8 +406,7 @@ export function AutoPlanModal({
   const divider = isDark ? 'border-slate-800' : 'border-slate-200';
   const sectionHeading = 'text-sm font-medium flex items-center gap-2';
   const headingIcon = 'w-4 h-4 text-accent-400';
-  const checkbox = 'accent-accent-500';
-  const errorText = `text-xs ${isDark ? 'text-danger-500' : 'text-danger-600'}`;
+    const errorText = `text-xs ${isDark ? 'text-danger-500' : 'text-danger-600'}`;
 
   return (
     <div
@@ -533,7 +533,7 @@ export function AutoPlanModal({
                       value={objectCount}
                       onChange={(e) => setObjectCount(Number(e.target.value))}
                       aria-label={t('autoPlanModal.numberOfObjects')}
-                      className={`flex-1 ${checkbox}`}
+                      className="flex-1 accent-accent-500"
                     />
                     <span className="text-sm font-medium w-20 text-right tabular-nums">
                       {t('autoPlanModal.objectCount', { count: objectCount })}
@@ -565,40 +565,22 @@ export function AutoPlanModal({
               </section>
 
               {/* Unimaged only */}
-              <label className="flex items-center gap-2 text-sm cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={unimagedOnly}
-                  onChange={(e) => setUnimagedOnly(e.target.checked)}
-                  className={checkbox}
-                />
+              <Checkbox checked={unimagedOnly} onChange={setUnimagedOnly}>
                 <span>{t('autoPlanModal.unimagedOnly')}</span>
-              </label>
+              </Checkbox>
 
               {/* Integration goals: favor unfinished campaigns. */}
               {anyGoals && (
-                <label className="flex items-center gap-2 text-sm cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={favorGoals}
-                    onChange={(e) => setFavorGoals(e.target.checked)}
-                    className={checkbox}
-                  />
+                <Checkbox checked={favorGoals} onChange={setFavorGoals}>
                   <span>{t('autoPlanModal.favorGoals')}</span>
-                </label>
+                </Checkbox>
               )}
 
               {/* Weather: skip slots the forecast says are cloudy. */}
               <div className="flex flex-wrap items-center gap-2 text-sm">
-                <label className="flex items-center gap-2 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={avoidClouds}
-                    onChange={(e) => setAvoidClouds(e.target.checked)}
-                    className={checkbox}
-                  />
+                <Checkbox checked={avoidClouds} onChange={setAvoidClouds}>
                   <span>{t('autoPlanModal.avoidClouds')}</span>
-                </label>
+                </Checkbox>
                 {avoidClouds && (
                   <Select
                     isDark={isDark}
@@ -613,18 +595,15 @@ export function AutoPlanModal({
                   </Select>
                 )}
               </div>
-              <label className="flex items-center gap-2 text-sm cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={narrowband}
-                  onChange={(e) => {
-                    setNarrowband(e.target.checked);
-                    try { setUiSetting(NARROWBAND_KEY, e.target.checked ? '1' : '0'); } catch { /* private mode: the choice just won't persist */ }
-                  }}
-                  className={checkbox}
-                />
+              <Checkbox
+                checked={narrowband}
+                onChange={on => {
+                  setNarrowband(on);
+                  try { setUiSetting(NARROWBAND_KEY, on ? '1' : '0'); } catch { /* private mode: the choice just won't persist */ }
+                }}
+              >
                 <span>{t('autoPlanModal.narrowbandCapable')}</span>
-              </label>
+              </Checkbox>
               {buildError && <p className={errorText}>{buildError}</p>}
             </>
           ) : (
@@ -763,17 +742,11 @@ export function AutoPlanModal({
               )}
 
               {blocks.length > 0 && existingPlanCount > 0 && (
-                <label className="flex items-center gap-2 text-xs cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={clearFirst}
-                    onChange={(e) => setClearFirst(e.target.checked)}
-                    className={checkbox}
-                  />
+                <Checkbox className="!min-h-0 !gap-2 !text-xs" checked={clearFirst} onChange={setClearFirst}>
                   <span className={subtle}>
                     {t('autoPlanModal.replaceExisting', { count: existingPlanCount, nightLabel })}
                   </span>
-                </label>
+                </Checkbox>
               )}
             </>
           )}

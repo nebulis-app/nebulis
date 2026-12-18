@@ -1198,6 +1198,8 @@ router.get('/:id', (req: Request, res: Response) => {
   if (entry) {
     res.apiSuccess({
       ...entry,
+      // The hand-written layer and the OpenNGC rows do not carry it, so it is read off the catalog record.
+      minorAxisArcmin: getDsoById(id)?.minorAxisArcmin ?? null,
       description: override?.description ?? (curated?.extract || wikiExtract || entry.description || ''),
       wikiUrl: curated?.wikiUrl || wikiUrl || undefined,
       alsoKnownAs: getAlsoKnownAs(id),

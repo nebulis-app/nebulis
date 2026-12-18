@@ -12,11 +12,13 @@ import { SETTINGS_NAV, normalizeSettingsSection, visibleSettingsNav } from '../c
 import { SettingsHeader } from '../components/settings/SettingsHeader';
 import { GeneralSection } from '../components/settings/GeneralSection';
 import { PlannerSection } from '../components/settings/PlannerSection';
+import { SharingSection } from '../components/settings/SharingSection';
 import { LibrarySection, type LibraryPane } from '../components/settings/LibrarySection';
 import { SoftwareUpdateCard } from '../components/settings/SoftwareUpdateCard';
 import { UsersSection } from '../components/settings/UsersSection';
 import { ConnectedDevicesSection } from '../components/settings/ConnectedDevicesSection';
 import { ApiKeySection } from '../components/settings/ApiKeySection';
+import { PluginsSection } from '../components/settings/PluginsSection';
 import { SingleSignOnPage } from '../components/settings/SingleSignOnPage';
 import { FeaturesSection } from '../components/settings/FeaturesSection';
 import { ConnectionSection } from '../components/settings/ConnectionSection';
@@ -200,6 +202,8 @@ export function SettingsPage() {
         return <SkySection isDark={isDark} />;
       case 'integrations':
         return <FeaturesSection isDark={isDark} form={form} setForm={setForm} onOpenApiKeys={() => navigateSection('api-keys')} />;
+      case 'sharing':
+        return <SharingSection isDark={isDark} />;
       case 'storage':
         if (resolvedSection === 'archive') return <ArchiveSection isDark={isDark} />;
         if (resolvedSection === 'linked') return <LinkedFoldersSection isDark={isDark} />;
@@ -209,6 +213,8 @@ export function SettingsPage() {
         return <StorageLocationSection isDark={isDark} />;
       case 'alerts':
         return <AlertsSection isDark={isDark} />;
+      case 'plugins':
+        return <PluginsSection isDark={isDark} />;
       case 'log':
         return <SystemLogSection isDark={isDark} />;
       case 'danger':
@@ -230,7 +236,7 @@ export function SettingsPage() {
       {/* One column for the header, sidebar and section content: the page is a
           two-column form, so the heading belongs over it rather than stretched
           across the full frame like the banner it replaces. */}
-      <div className="mx-auto max-w-[77.5rem] space-y-6 pt-8 pb-16">
+      <div className="mx-auto max-w-[112.5rem] space-y-6 pt-8 pb-16">
         <SettingsHeader
           isDark={isDark}
           isAdmin={isAdmin}
@@ -306,7 +312,7 @@ export function SettingsPage() {
                 <button
                   onClick={handleSave}
                   disabled={saveMutation.isPending}
-                  className="inline-flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-semibold bg-action text-action-ink hover:bg-action-hover transition-all duration-150 disabled:opacity-50 shadow-sm shadow-accent-500/20"
+                  className="inline-flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-semibold bg-action text-action-ink hover:bg-action-hover transition-all duration-150 disabled:opacity-50"
                 >
                   {saveMutation.isPending && <RotateCw className="w-3.5 h-3.5 animate-spin" />}
                   {t('page.saveChanges')}

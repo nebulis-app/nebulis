@@ -87,7 +87,7 @@ export function ArchiveSetupWizard(props: WizardProps) {
                 <span
                   className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[0.6875rem] font-semibold ${
                     current
-                      ? 'bg-accent-500 text-white'
+                      ? 'bg-action text-action-ink'
                       : done
                         ? isDark
                           ? 'bg-emerald-500/20 text-emerald-300'

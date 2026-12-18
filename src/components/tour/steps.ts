@@ -67,7 +67,7 @@ const TOUR_STEPS: TourStep[] = [
   {
     id: 'library',
     anchorKey: 'library',
-    route: '/',
+    route: '/library',
     placement: { side: 'bottom', align: 'start' },
     icon: 'library',
   },
@@ -122,7 +122,7 @@ const TOUR_STEPS: TourStep[] = [
   {
     id: 'gallery',
     anchorKey: 'gallery',
-    route: '/image-gallery',
+    route: '/library/gallery',
     placement: { side: 'bottom', align: 'start' },
     icon: 'gallery',
   },

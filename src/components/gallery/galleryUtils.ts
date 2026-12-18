@@ -5,6 +5,8 @@ import { getLibraryFileThumbnailUrl } from '../../lib/api/library';
 const DISPLAY_MS = 9000;          // fully visible time per slide
 export const FADE_MS = 2500;             // crossfade duration
 export const TOTAL_MS = DISPLAY_MS + FADE_MS;
+/** A Zoom out slide stays longer, so the pull back and the turn are slow. */
+export const ZOOM_TOTAL_MS = 22_000;
 export const KB_MS = TOTAL_MS * 2;       // Ken Burns runs for two full slide cycles
 
 export function fisherYates<T>(arr: T[]): T[] {
@@ -51,8 +53,10 @@ export function preload(url: string): void {
  * so the preload actually warms the URL that gets shown.
  */
 export const SLIDE_MAX_DIMENSION = 1200;
-export function slideImageUrl(image: { path: string; downloadUrl: string }): string {
-  const url = getLibraryFileThumbnailUrl(image.path, SLIDE_MAX_DIMENSION, SLIDE_MAX_DIMENSION);
+/** Zoom out enlarges the picture, so it asks for the server's largest tier. */
+export const ZOOM_SLIDE_MAX_DIMENSION = 2048;
+export function slideImageUrl(image: { path: string; downloadUrl: string }, max: number = SLIDE_MAX_DIMENSION): string {
+  const url = getLibraryFileThumbnailUrl(image.path, max, max);
   const version = pictureVersion(image.downloadUrl);
   return version ? `${url}&v=${encodeURIComponent(version)}` : url;
 }

@@ -19,6 +19,7 @@ export function FileTypeToggle({
         type="button"
         role="switch"
         aria-checked={checked}
+        aria-label={label}
         onClick={() => onChange(!checked)}
         className={`mt-0.5 relative inline-flex h-4 w-7 items-center rounded-full transition shrink-0 ${
           checked ? 'bg-teal-500' : isDark ? 'bg-slate-700' : 'bg-slate-300'

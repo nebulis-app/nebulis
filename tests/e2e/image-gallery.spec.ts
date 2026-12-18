@@ -9,7 +9,7 @@ test.describe('Image Gallery', () => {
   test.beforeEach(async ({ page }) => {
     await mockAdminAuth(page);
     await mockAllRoutes(page);
-    await page.goto('/image-gallery');
+    await page.goto('/library/gallery');
   });
 
   test('shows page heading or gallery title', async ({ page }) => {
@@ -44,7 +44,7 @@ test.describe('Image Gallery', () => {
         body: JSON.stringify(ok({ items: MOCK.libraryImages, total: 2, nextOffset: null })),
       })), 200)));
 
-    await page.goto('/image-gallery');
+    await page.goto('/library/gallery');
     // Content appears eventually
     await expect(page.getByText('Orion Nebula')).toBeVisible();
   });
@@ -68,7 +68,7 @@ test.describe('Image Gallery', () => {
           nextOffset: null,
         })),
       }));
-    await page.goto('/image-gallery');
+    await page.goto('/library/gallery');
 
     const favBtn = page.getByRole('button', { name: 'Favorites', exact: true });
     await expect(favBtn).toHaveAttribute('aria-pressed', 'false');
@@ -106,7 +106,7 @@ test.describe('Image Gallery', () => {
     // MOCK: one processed image (NGC7000), one favorite (M31).
     await expect(chip(page, 'Processed')).toContainText('1');
     await expect(chip(page, 'Favorites')).toContainText('1');
-    await expect(page.getByText('3 Images')).toBeVisible();
+    await expect(page.getByText('3 Images').locator('visible=true')).toBeVisible();
   });
 
   test('processed shows only the processed images', async ({ page }) => {
@@ -277,7 +277,7 @@ test.describe('Image Gallery', () => {
     // Every tile is on screen, so the highlighted tile already says where you are: no "1 / 3" pill.
     await expect(dialog.getByText(/^\d+\s*\/\s*\d+$/)).toHaveCount(0);
 
-    // design-reference 2.5: picking which picture to view is a choice, so the ring is white, never the accent.
+    // docs/DESIGN.md 2.5: picking which picture to view is a choice, so the ring is white, never the accent.
     const shadow = await current.evaluate(el => getComputedStyle(el).boxShadow);
     expect(shadow).not.toMatch(/251,\s*191,\s*36|245,\s*158,\s*11/);
   });
@@ -322,7 +322,8 @@ test.describe('Image Gallery', () => {
 
     const copy = dialog.getByRole('complementary', { name: 'Details' }).getByRole('button', { name: 'Copy file path' });
     await expect(copy).toBeVisible();
-    await expect(copy).toHaveAttribute('title', 'Copy file path');
+    await copy.hover();
+    await expect(page.getByRole('tooltip')).toHaveText('Copy file path');
     expect(Math.min(...Object.values(await copy.boundingBox() ?? { w: 0 }).slice(2) as number[])).toBeGreaterThanOrEqual(36);
 
     await copy.click();
@@ -374,7 +375,7 @@ test.describe('Image Gallery', () => {
         contentType: 'application/json',
         body: JSON.stringify(ok({ items: [], total: 0, nextOffset: null })),
       }));
-    await page.goto('/image-gallery');
+    await page.goto('/library/gallery');
 
     await expect(
       page.getByText(/no images|empty|nothing here/i)
@@ -386,12 +387,12 @@ test.describe('Image Gallery', () => {
 // ─── Gallery nav link ─────────────────────────────────────────────────────────
 
 test.describe('Image Gallery navigation', () => {
-  test('Gallery nav link routes to /image-gallery', async ({ page }) => {
+  test('the Gallery tab of Library routes to /library/gallery', async ({ page }) => {
     await mockAdminAuth(page);
     await mockAllRoutes(page);
-    await page.goto('/');
+    await page.goto('/library');
 
     await page.getByRole('link', { name: /^gallery$/i }).click();
-    await expect(page).toHaveURL('/image-gallery');
+    await expect(page).toHaveURL('/library/gallery');
   });
 });

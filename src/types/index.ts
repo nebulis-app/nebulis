@@ -1,3 +1,5 @@
+export type SlideshowStyle = 'kenBurns' | 'zoomOut' | 'mix';
+
 export interface Settings {
   apiKey: string;
   hasApiKey: boolean;
@@ -42,6 +44,8 @@ export interface Settings {
    *  'sky-survey' = catalog reference imagery (Hubble, DSS2, NASA, Caldwell, etc.) — default
    *  'telescope'  = a telescope image from the user's own observations */
   galleryImageSource: 'sky-survey' | 'telescope';
+  /** How slideshow pictures move. `mix` alternates the two. */
+  slideshowStyle: SlideshowStyle;
   /** Rotate all images 90° CCW in slideshow / slideshow mode */
   slideshowRotateCCW: boolean;
   /** Initial state of the "Processed only" filter on the Image Gallery page
@@ -107,6 +111,8 @@ export interface Settings {
   cometEphemerides: boolean;
   /** Settings → Library: the stacked signal-to-noise that counts as a clean result. */
   snrGoal: number;
+  /** Days an object stays marked New in the library after its first night; 0 = no badge. */
+  libraryNewDays: number;
   /** Admin opt-in: serve the PixInsight update repository at /plugins/pixinsight/. Default off. */
   pixinsightEnabled: boolean;
   /** Object page layout: 'nights' (grid of observations) or 'media' (every picture on one page). Default 'nights'. */
@@ -126,6 +132,7 @@ export interface CatalogEntry {
   /** Major axis in arcminutes — used by the client to match the prefetch's
    *  size-scaled thumbnail FOV so image requests cache-hit the disk. */
   majorAxisArcmin?: number | null;
+  minorAxisArcmin?: number | null;
   /** Source URL for the curated description. Mirrors server/lib/types/catalog.ts. */
   wikiUrl?: string | null;
   /** Formatted angular size string, e.g. "13.2' x 7.9'" (arcminutes). */
@@ -163,6 +170,8 @@ export interface AstroObject {
    *  0/absent for an object with none. Batched server-side the same way
    *  sessionCount is, not a per-object query. */
   projectArchiveCount?: number;
+  /** The night (YYYY-MM-DD) of the object's first session. */
+  firstSessionDate?: string | null;
   lastSessionDate?: string | null;
   lastImport?: string;
   source?: 'local' | 'smb';
@@ -325,9 +334,9 @@ export interface ProcessedImage {
   /** Session dates the run covers, when this image combines more than one
    *  night. Null for ordinary single-session images. */
   runDates: string[] | null;
-  /** 'dwarf-restack' for an auto-imported Dwarf RESTACKED file; 'user' for
-   *  everything else. */
-  source: 'user' | 'dwarf-restack';
+  /** 'dwarf-restack' for an auto-imported Dwarf RESTACKED file, 'nebulis-stack'
+   *  for a stack this server made, 'user' for everything else. */
+  source: 'user' | 'dwarf-restack' | 'nebulis-stack';
   /** True when the picture has recoverable prior states (see the History item in
    *  the viewer). Absent on older responses, which is treated as "no history". */
   hasHistory?: boolean;

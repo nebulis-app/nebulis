@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode }
 import { useTranslation } from 'react-i18next';
 import { Info, Plus } from 'lucide-react';
 import { useClickOutside } from '../../hooks/useClickOutside';
-import { segment, segmentGroup } from '../filters/selection';
+import { choiceSelected, segment, segmentGroup } from '../filters/selection';
 
 /* ─────────────────────────────────────────────────────────────────────────── */
 /* Existing primitives — kept identical in shape so other sections still work. */
@@ -35,8 +35,7 @@ export function Toggle({
       }`}
     >
       <span
-        style={{ backgroundColor: '#fff' }}
-        className={`pointer-events-none inline-block h-[18px] w-[18px] rounded-full shadow-sm transition-transform duration-200 ease-in-out ${
+        className={`pointer-events-none inline-block h-[18px] w-[18px] rounded-full bg-white transition-transform duration-200 ease-in-out ${
           checked ? 'translate-x-[22px]' : 'translate-x-[2px]'
         }`}
       />
@@ -89,7 +88,7 @@ export function Sec({
           which matters once six of these are stacked on one page. */}
       <div
         className={`rounded-2xl border ${fill ? 'flex-1 ' : ''}${
-          isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200 shadow-sm'
+          isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'
         }`}
       >
         {children}
@@ -250,7 +249,7 @@ export function InfoTooltip({ text, isDark }: { text: string; isDark: boolean })
         onFocus={() => setHovering(true)}
         onBlur={() => setHovering(false)}
         onClick={() => setPinned(p => !p)}
-        className={`flex items-center justify-center w-4 h-4 rounded-full transition-colors ${
+        className={`relative flex items-center justify-center w-4 h-4 rounded-full transition-colors after:absolute after:-inset-2.5 ${
           isDark ? 'text-slate-600 hover:text-slate-300' : 'text-slate-400 hover:text-slate-600'
         }`}
       >
@@ -380,12 +379,12 @@ export function RadioCard<T extends string>({
 }) {
   return (
     <button
+      type="button"
+      aria-pressed={active}
       onClick={() => onSelect(id)}
       className={`text-left rounded-xl border p-3 transition-all duration-150 ${
         active
-          ? isDark
-            ? 'bg-accent-500/5 border-accent-500/40 ring-1 ring-accent-500/30'
-            : 'bg-accent-50/60 border-accent-300 ring-1 ring-accent-200'
+          ? `${choiceSelected(isDark)} border-transparent`
           : isDark
             ? 'bg-slate-900/40 border-slate-800 hover:border-slate-700'
             : 'bg-white border-slate-200 hover:border-slate-300'
@@ -396,11 +395,11 @@ export function RadioCard<T extends string>({
           {preview}
         </div>
       )}
-      <div className={`text-[0.8125rem] font-semibold ${isDark ? 'text-slate-100' : 'text-slate-800'}`}>
+      <div className={`text-[0.8125rem] font-semibold ${active ? '' : isDark ? 'text-slate-100' : 'text-slate-800'}`}>
         {title}
       </div>
       {description && (
-        <p className={`text-[0.75rem] mt-0.5 ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>
+        <p className={`text-[0.75rem] mt-0.5 ${active ? 'opacity-70' : isDark ? 'text-slate-400' : 'text-slate-500'}`}>
           {description}
         </p>
       )}

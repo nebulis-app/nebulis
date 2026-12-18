@@ -8,6 +8,7 @@
  * is the one the eye stops on. A row that has detail opens the detail modal.
  */
 import { useState } from 'react';
+import { Tip } from '../ui/Tip';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -56,7 +57,7 @@ export function SyncHistoryPanel({ isDark }: { isDark: boolean }) {
   return (
     <>
       <section className={`rounded-2xl border ${
-        isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200 shadow-sm'
+        isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
       }`}>
         <header className={`flex items-center gap-3 border-b px-5 py-3.5 ${
           isDark ? 'border-slate-800' : 'border-slate-100'
@@ -252,10 +253,14 @@ function RunRow({
 
   return (
     <li className="px-2">
+      <Tip
+        text={entry.canceled ? t('syncHistoryPanel.viewCancellationDetails') : entry.error ? t('syncHistoryPanel.viewErrorDetails') : t('syncHistoryPanel.viewSyncDetails')}
+        describe={false}
+        className="block"
+      >
       <button
         type="button"
         onClick={onOpen}
-        title={entry.canceled ? t('syncHistoryPanel.viewCancellationDetails') : entry.error ? t('syncHistoryPanel.viewErrorDetails') : t('syncHistoryPanel.viewSyncDetails')}
         className={`${ROW} transition-colors ${
           entry.error && !entry.canceled
             ? (isDark ? 'bg-red-500/5 hover:bg-red-500/10' : 'bg-red-50/60 hover:bg-red-50')
@@ -264,6 +269,7 @@ function RunRow({
       >
         {body}
       </button>
+      </Tip>
     </li>
   );
 }

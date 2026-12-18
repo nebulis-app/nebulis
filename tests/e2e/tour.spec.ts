@@ -25,8 +25,8 @@ test.describe('Guided tour', () => {
 
     await page.getByRole('button', { name: 'Start the tour' }).click();
 
-    // Should navigate to / (Library) and show the library step.
-    await expect(page).toHaveURL(/\/$/);
+    // Should navigate to /library and show the library step.
+    await expect(page).toHaveURL(/\/library$/);
     await expect(page.getByText('Your library, front and center')).toBeVisible();
     // The spotlight highlight ring + tooltip are present.
     await expect(page.locator('.nbl-tour-card')).toBeVisible();

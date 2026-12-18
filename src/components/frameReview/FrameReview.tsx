@@ -15,10 +15,11 @@ import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle, Ban, CheckCircle2, ChevronDown, ChevronUp, Download, Image as ImageIcon, Info, Layers, Link2, Loader2, Maximize2, MoreHorizontal, Play,
-  RefreshCw, RotateCw,
+  RefreshCw, RotateCw, SquareStack,
 } from 'lucide-react';
 import { useTheme } from '../../hooks/useTheme';
 import { Tip } from '../ui/Tip';
+import { Checkbox } from '../ui/Checkbox';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { formatTimeAuto } from '../../lib/formatLocale';
 import { formatDuration } from '../../lib/captureMetrics';
@@ -46,6 +47,7 @@ import {
   sharedPrefixLength, summaryOf, timelineTicks, type FrameFilter, type SortKey,
 } from '../../lib/frameReview/logic';
 import { setUiSetting } from '../../lib/uiSettings';
+import { usePopupKeys } from '../../hooks/usePopupKeys';
 
 const PREVIEWS_KEY = 'nebulis_frame_list_previews';
 /** Above this many rows the list scrolls, so the bar is worth pinning; below it, it sits in the flow. */
@@ -79,6 +81,10 @@ interface Props {
   moreItems?: FrameMoreItem[];
   /** Opens stacking export for this night. Offered in place of Review once every frame is decided. */
   onExportForStacking?: () => void;
+  /** Opens the Stack dialog on this night. Offered in the same place; export is then the quieter of the two. */
+  onStack?: () => void;
+  /** News about this night's work, shown between the header row and the filters. */
+  status?: ReactNode;
   /**
    * Where the status and the main actions go when the page already has a heading for this night (the object page):
    * they are drawn into it, so the night has one row of controls. An element draws them there; `null` is a slot that
@@ -88,13 +94,16 @@ interface Props {
   /** A review asked for from outside the list (the object banner): the viewer opens as soon as the frames are in. */
   autoReview?: boolean;
   onAutoReviewStarted?: () => void;
+  /** Another night with frames to decide, offered when this night's queue is finished. */
+  nextNight?: { date: string; toDecide: number; onGo: () => void };
 }
 
 export function FrameReview({
   objectId, objectName, date, includeVariants = false, isAdmin, onFramesDeleted, variant = 'panel',
-  extraActions, moreItems = [], onExportForStacking, headerSlot, autoReview = false, onAutoReviewStarted,
+  extraActions, moreItems = [], onExportForStacking, onStack, status, headerSlot, autoReview = false, onAutoReviewStarted, nextNight,
 }: Props) {
   const { t } = useTranslation('observations');
+  const { t: tLibrary } = useTranslation('library');
   const { isDark } = useTheme();
   const queryClient = useQueryClient();
   const queryKey = useMemo(() => ['frame-analysis', objectId, date, includeVariants], [objectId, date, includeVariants]);
@@ -449,7 +458,7 @@ export function FrameReview({
   const muted = isDark ? 'text-slate-500' : 'text-slate-400';
   const border = isDark ? 'border-slate-800' : 'border-slate-200';
   const container = variant === 'panel'
-    ? `rounded-2xl border ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200 shadow-sm'} p-3`
+    ? `rounded-2xl border ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'} p-3`
     : '';
   // The minimums add up to 55.5rem with previews on, which is what the table has beside the object page's
   // sidebar. Widening one past that cuts off the right-hand columns there. The flags wrap rather than spill.
@@ -495,6 +504,7 @@ export function FrameReview({
       ? t(`${BASE}.queue.none`, { count: summary.total })
       : t(`${BASE}.queue.some`, { count: summary.toDecide });
   const queueClear = fullyChecked && summary.toDecide === 0;
+  const readyToStack = !graded || (queueClear && data.measured > 0);
   const reference = data.reference;
   const nightSky = data.sky ?? null;
 
@@ -526,12 +536,28 @@ export function FrameReview({
   const actions = (
     <>
           {/* Everything decided: the next step is stacking, so it takes Review's place as the main button. */}
-          {onExportForStacking && (!graded || (queueClear && data.measured > 0)) && (
+          {onStack && readyToStack && (
+            <Tip text={t('stacking.intro')} describe={false} className="inline-flex">
+              <button
+                type="button"
+                onClick={onStack}
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ring-1 ring-inset transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${
+                  isDark ? 'bg-accent-500/15 text-accent-400 ring-accent-500/30 hover:bg-accent-500/25' : 'bg-accent-50 text-accent-700 ring-accent-200 hover:bg-accent-100'
+                }`}
+              >
+                <SquareStack className="h-3.5 w-3.5" />
+                {t('stacking.stack')}
+              </button>
+            </Tip>
+          )}
+          {onExportForStacking && readyToStack && (
             <button
               type="button"
               onClick={onExportForStacking}
               className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${
-                isDark ? 'bg-accent-500 text-slate-900 hover:bg-accent-400' : 'bg-action text-action-ink hover:bg-action-hover'
+                onStack
+                  ? isDark ? 'text-slate-200 ring-1 ring-inset ring-slate-700 hover:bg-slate-800' : 'text-slate-700 ring-1 ring-inset ring-slate-200 hover:bg-slate-50'
+                  : 'bg-action text-action-ink hover:bg-action-hover'
               }`}
             >
               <Layers className="h-3.5 w-3.5" />
@@ -543,7 +569,7 @@ export function FrameReview({
               type="button"
               onClick={startReview}
               className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${
-                isDark ? 'bg-accent-500 text-slate-900 hover:bg-accent-400' : 'bg-action text-action-ink hover:bg-action-hover'
+                'bg-action text-action-ink hover:bg-action-hover'
               }`}
             >
               <Play className="h-3.5 w-3.5" />
@@ -551,34 +577,36 @@ export function FrameReview({
             </button>
           )}
           {isAdmin && badToDecide.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setConfirmRejectBad(true)}
-              disabled={reviewBusy}
-              title={t(`${BASE}.rejectBadTitle`)}
-              className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${
-                isDark ? 'border-red-500/30 text-red-300 hover:bg-red-500/10' : 'border-red-200 text-red-700 hover:bg-red-50'
-              }`}
-            >
-              <Ban className="h-3.5 w-3.5" />
-              {t(`${BASE}.rejectBad`, { count: badToDecide.length })}
-            </button>
+            <Tip text={t(`${BASE}.rejectBadTitle`)} describe={false} className="inline-flex">
+              <button
+                type="button"
+                onClick={() => setConfirmRejectBad(true)}
+                disabled={reviewBusy}
+                className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${
+                  isDark ? 'border-red-500/30 text-red-300 hover:bg-red-500/10' : 'border-red-200 text-red-700 hover:bg-red-50'
+                }`}
+              >
+                <Ban className="h-3.5 w-3.5" />
+                {t(`${BASE}.rejectBad`, { count: badToDecide.length })}
+              </button>
+            </Tip>
           )}
           {/* Nothing is queued and frames are still unmeasured: the background pass has stopped short
               (its own budget), so offer to put the rest in front of it. */}
           {isAdmin && graded && !measuring && data.pending === 0 && data.measured + failureCount < data.total && (
-            <button
-              type="button"
-              onClick={measureBacklog}
-              disabled={measuringAll}
-              title={t(`${BASE}.measureAllTitle`)}
-              className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 disabled:opacity-60 ${
-                isDark ? 'border-slate-700 text-slate-300 hover:bg-slate-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50'
-              }`}
-            >
-              {measuringAll ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
-              {t(`${BASE}.measureAll`)}
-            </button>
+            <Tip text={t(`${BASE}.measureAllTitle`)} describe={false} className="inline-flex">
+              <button
+                type="button"
+                onClick={measureBacklog}
+                disabled={measuringAll}
+                className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 disabled:opacity-60 ${
+                  isDark ? 'border-slate-700 text-slate-300 hover:bg-slate-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                {measuringAll ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
+                {t(`${BASE}.measureAll`)}
+              </button>
+            </Tip>
           )}
           {extraActions}
           <FrameMoreMenu
@@ -608,7 +636,7 @@ export function FrameReview({
   );
 
   return (
-    <div className={`space-y-3 ${container}`} style={{ '--frame-strip-h': `${stripHeight}px` } as CSSProperties}>
+    <div data-testid="frame-review" className={`space-y-3 ${container}`} style={{ '--frame-strip-h': `${stripHeight}px` } as CSSProperties}>
       {/* Under a heading that holds the actions, the note has its own line. Otherwise it shares the actions' row. */}
       {!graded && headerSlot !== undefined && <p role="status" className={`text-sm ${muted}`}>{t(`${BASE}.notGraded`)}</p>}
 
@@ -617,7 +645,7 @@ export function FrameReview({
         // The pill only while it says something the buttons do not: checking progress, or that the night is done.
         // With frames to decide, Review already carries the count.
         headerSlot && createPortal(
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">{graded && (!fullyChecked || queueClear) && pill}{actions}</div>,
+          <div data-frame-actions className="flex flex-wrap items-center gap-1.5 sm:gap-2">{graded && (!fullyChecked || queueClear) && pill}{actions}</div>,
           headerSlot,
         )
       ) : (
@@ -636,9 +664,11 @@ export function FrameReview({
           </p>}
           {/* Wraps rather than scrolls: on a phone the last button would otherwise be clipped off the
               edge, which is a button nobody can press. */}
-          <div className="flex flex-wrap items-center gap-1.5 sm:shrink-0 sm:gap-2">{actions}</div>
+          <div data-frame-actions className="flex flex-wrap items-center gap-1.5 sm:shrink-0 sm:gap-2">{actions}</div>
         </div>
       )}
+
+      {status}
 
       {/* The pinned strip: filters (the counts ARE the summary), Select, and the night's map. */}
       <div
@@ -659,7 +689,7 @@ export function FrameReview({
                   aria-pressed={active}
                   className={`rounded-lg border px-2.5 py-1 text-xs font-medium tabular-nums transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${
                     active
-                      ? isDark ? 'border-amber-500/50 bg-amber-500/15 text-amber-300' : 'border-amber-400 bg-amber-50 text-amber-700'
+                      ? isDark ? 'border-accent-500/50 bg-accent-500/15 text-accent-300' : 'border-accent-400 bg-accent-50 text-accent-700'
                       : isDark ? 'border-slate-700 text-slate-400 hover:bg-slate-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                   }`}
                 >
@@ -956,6 +986,10 @@ export function FrameReview({
             rejected: summary.rejected,
             keptBad: rows.filter(r => r.verdict?.grade === 'bad' && currentState(r.path) === 'keep').length,
             onExport: onExportForStacking,
+            next: nextNight && {
+              label: tLibrary('galleryModal.finished.next', { date: formatObservationDate(nextNight.date), count: nextNight.toDecide }),
+              onNext: nextNight.onGo,
+            },
           },
         }}
         onClose={() => {
@@ -1070,9 +1104,6 @@ function FrameLine({ graded, row, failure, retrying, onRetry, trim, previews, fl
   // accessibility tree and would still match a test's `.first()` selector.
   const phone = useMediaQuery('(max-width: 639px)');
   const flags = v?.flags ?? [];
-  const tooltip = failure
-    ? t(`${MODAL}.unreadable`, { reason: failure })
-    : [row.name, ...(v ? [`${t(`${MODAL}.grades.${v.grade}`)} · ${v.score}`] : [])].join('\n');
 
   return (
     <li
@@ -1101,14 +1132,13 @@ function FrameLine({ graded, row, failure, retrying, onRetry, trim, previews, fl
           onMenu(row, e.clientX, e.clientY);
         }}
       >
-        <input
-          type="checkbox"
+        <Checkbox
+          ariaLabel={t(`${MODAL}.selectFrame`, { name: row.name })}
           checked={selected}
-          onChange={e => onToggle(row.path, (e.nativeEvent as MouseEvent).shiftKey === true)}
-          // Shift + click would also select the text between the two rows.
-          onMouseDown={e => { if (e.shiftKey) e.preventDefault(); }}
-          aria-label={t(`${MODAL}.selectFrame`, { name: row.name })}
-          className="h-3.5 w-3.5 accent-accent-500"
+          onChange={() => onToggle(row.path, false)}
+          onChangeEvent={e => onToggle(row.path, (e.nativeEvent as MouseEvent).shiftKey === true)}
+          inputProps={{ onMouseDown: e => { if (e.shiftKey) e.preventDefault(); } }}
+          className="!m-0 !min-h-0 shrink-0"
         />
         {previews && (
           <button
@@ -1124,7 +1154,6 @@ function FrameLine({ graded, row, failure, retrying, onRetry, trim, previews, fl
         <button
           type="button"
           onClick={() => onOpen(row.path)}
-          title={tooltip}
           // The cell shows a clock time; the name is what tells a screen reader (and a test) which
           // frame this opens.
           aria-label={`${t(`${COLUMN}.openFrame`)} ${row.name}`}
@@ -1218,12 +1247,12 @@ function FrameLine({ graded, row, failure, retrying, onRetry, trim, previews, fl
         // tell you which one that was). The numbers stay in the viewer, one tap away.
         <div className={`flex flex-col gap-1 px-3 py-2 text-xs ${tinted} ${selected ? 'bg-accent-500/15' : ''}`}>
         <div className="flex items-center gap-2">
-          <input
-            type="checkbox"
+          <Checkbox
+            ariaLabel={t(`${MODAL}.selectFrame`, { name: row.name })}
             checked={selected}
-            onChange={e => onToggle(row.path, (e.nativeEvent as MouseEvent).shiftKey === true)}
-            aria-label={t(`${MODAL}.selectFrame`, { name: row.name })}
-            className="h-4 w-4 flex-shrink-0 accent-accent-500"
+            onChange={() => onToggle(row.path, false)}
+            onChangeEvent={e => onToggle(row.path, (e.nativeEvent as MouseEvent).shiftKey === true)}
+            className="!m-0 !min-h-0 shrink-0"
           />
           <button
             type="button"
@@ -1435,6 +1464,7 @@ function FrameMenu({ row, x, y, isDark, onOpen, onClose }: {
   const { t } = useTranslation('observations');
   const [copied, setCopied] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const onMenuKeyDown = usePopupKeys({ open: true, containerRef: ref, onClose, focusOnOpen: false });
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -1461,6 +1491,7 @@ function FrameMenu({ row, x, y, isDark, onOpen, onClose }: {
   return createPortal(
     <div
       ref={ref}
+      onKeyDown={onMenuKeyDown}
       role="menu"
       className={`fixed z-[70] min-w-[11rem] overflow-hidden rounded-lg border py-1 shadow-xl ${
         isDark ? 'border-slate-700 bg-slate-900' : 'border-slate-200 bg-white'

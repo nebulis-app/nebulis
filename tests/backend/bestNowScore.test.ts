@@ -98,6 +98,19 @@ describe('best right now: server reference and browser copy agree', () => {
     expect(web.selectBestNow([sets], NOW, { minAlt: 20, darkEnd })).toHaveLength(0);
   });
 
+  it('says an object is still up when the dark ends, not that it sets then', () => {
+    const darkEnd = at(90);
+    const phase = (patch: Partial<PlannerTarget>, end: string | null = darkEnd) =>
+      web.selectBestNow([target('A', patch)], NOW, { darkEnd: end })[0]?.phase;
+    // Past its peak and still above the limit when the dark ends: the planner reports that moment as `setsAt`.
+    expect(phase({ maxAltTime: at(-60), setsAt: darkEnd })).toBe('upAtDawn');
+    expect(phase({ maxAltTime: at(-60), setsAt: at(80) })).toBe('setting');
+    // A "peak" in the last 5 minute step is only where the planner stopped looking.
+    expect(phase({ maxAltTime: at(88), setsAt: darkEnd })).toBe('climbingAtDawn');
+    expect(phase({ maxAltTime: at(40), setsAt: darkEnd })).toBe('rising');
+    expect(phase({ maxAltTime: at(-60), setsAt: darkEnd }, null)).toBe('setting');
+  });
+
   it('give the same order', () => {
     const r = rng(7);
     const list = Array.from({ length: 60 }, (_, i) => target(`T${i}`, {

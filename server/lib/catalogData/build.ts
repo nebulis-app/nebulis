@@ -62,6 +62,7 @@ export async function buildCatalogData() {
       id: entry.id, name: entry.name, type: entry.type, constellation: entry.constellation,
       magnitude: entry.magnitude, description: entry.description || undefined, ra: entry.ra, dec: entry.dec,
       distanceLy: entry.distanceLy, wikiUrl: entry.wikiUrl ?? undefined, majorAxisArcmin: entry.majorAxisArcmin ?? undefined,
+      minorAxisArcmin: dso.getById(key)?.minorAxisArcmin ?? undefined,
       size: entry.size ?? undefined,
       alsoKnownAs: (cat.getAlsoKnownAs(key) as string[]).length ? cat.getAlsoKnownAs(key) : undefined,
       curatedExtract: curatedHit?.extract || undefined, curatedWikiUrl: curatedHit?.wikiUrl || undefined,
@@ -182,6 +183,7 @@ export async function buildCatalogData() {
           name: entry?.name ?? rawId, type, typeClass: classify(type),
           constellation: entry?.constellation ?? undefined, magnitude: entry?.magnitude ?? undefined,
           majorAxisArcmin: entry?.majorAxisArcmin ?? undefined,
+          minorAxisArcmin: dso.getById(rawId)?.minorAxisArcmin ?? undefined,
           ra: entry?.ra != null ? astro.raToHours(entry.ra) : undefined, dec: entry?.dec != null ? astro.decToDegs(entry.dec) : undefined,
         });
       }),
@@ -198,8 +200,9 @@ export async function buildCatalogData() {
 
   // ---- planner targets -------------------------------------------------------------------------------------------------------
   // The list /planner/tonight actually walks: OpenNGC plus the curated extras OpenNGC filtering dropped plus Sharpless (getPlannerCatalog).
+  // Position 11 is the apps' "lookup only" flag (1), so it stays 0 here and the short axis goes after it, where older apps do not read.
   const plannerCatalog = dso.getPlannerCatalog();
-  const plannerRows = plannerCatalog.map(e => [e.id, e.ngcName, e.name, e.type, e.typeCode, e.constellation, e.ra, e.dec, e.magnitude, e.majorAxisArcmin, e.commonNames]);
+  const plannerRows = plannerCatalog.map(e => [e.id, e.ngcName, e.name, e.type, e.typeCode, e.constellation, e.ra, e.dec, e.magnitude, e.majorAxisArcmin, e.commonNames, 0, e.minorAxisArcmin ?? null]);
   const plannerJson = Buffer.from(JSON.stringify(plannerRows));
   const plannerPacked = zlib.deflateRawSync(plannerJson, { level: 9 });
 

@@ -93,6 +93,7 @@ import {
 } from './libraryLayout.js';
 import { getSessionTelescopeId, deletedFileKeys } from './observations.js';
 import { adoptAsiairMosaicPanels, asiairPanelsOf } from './asiairMosaicAdopt.js';
+import { adoptNebulisMosaicPanels } from './nebulisMosaicAdopt.js';
 import {
   countSkip,
   summarizeSkips,
@@ -700,6 +701,12 @@ export async function runImport(
   // Vendor-specific object discovery.
     let toImport: ObjectToImport[];
     const adoptedObjectIds: string[] = [];
+    // Mosaic panels an earlier import filed on their own move to their mosaic first, so this run finds them in place.
+    try {
+      adoptedObjectIds.push(...adoptNebulisMosaicPanels(objectIdOf));
+    } catch (err) {
+      log.warn({ err: err instanceof Error ? err.message : String(err) }, '[import] could not merge mosaic panels into their mosaic');
+    }
     if (isDwarf) {
       debugLog('import:discover', `Dwarf: scanning ${transportAddress} for objects`);
       const discovered = await discoverDwarfObjects(profile);

@@ -10,7 +10,7 @@
 import { Cloud, CloudRain, Droplets, Wind } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { ForecastHour, NightRating } from '../../lib/api/planner';
-import { formatWind, scoreHex, scoreLabel } from '../../lib/forecastScore';
+import { formatWind, scoreHex, scoreInkHex, scoreLabel } from '../../lib/forecastScore';
 import { formatDate } from '../../lib/formatLocale';
 import { useTheme } from '../../hooks/useTheme';
 
@@ -74,7 +74,7 @@ function Metric({ icon, label, value, warn, isDark }: {
         {label}
       </span>
       <span className={`tabular-nums font-medium ${
-        warn ? 'text-amber-500' : isDark ? 'text-slate-300' : 'text-slate-600'
+        warn ? (isDark ? 'text-amber-400' : 'text-accent-700') : isDark ? 'text-slate-300' : 'text-slate-600'
       }`}>
         {value}
       </span>
@@ -85,7 +85,7 @@ function Metric({ icon, label, value, warn, isDark }: {
 export function NightOutlookCard({ night, hours, isDark, windUnit, timeZone }: Props) {
   const { t } = useTranslation('forecast');
   const { isNight } = useTheme();
-  const hex = scoreHex(night.score, isNight);
+  const hex = isDark ? scoreHex(night.score, isNight) : scoreInkHex(night.score, isNight);
   const lowConfidence = night.confidence === 'low';
 
   const date = new Date(night.date + 'T12:00:00');
@@ -95,8 +95,8 @@ export function NightOutlookCard({ night, hours, isDark, windUnit, timeZone }: P
   return (
     <div
       className={`group relative overflow-hidden rounded-2xl border p-5 transition-transform duration-300 ease-out hover:-translate-y-0.5 ${
-        isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200 shadow-sm'
-      } ${lowConfidence ? 'opacity-80' : ''}`}
+        isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+      } ${lowConfidence ? 'border-dashed' : ''}`}
     >
       {/* Score-tinted wash so a run of good nights is visible without reading. */}
       <div

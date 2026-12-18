@@ -41,9 +41,15 @@ export function localHourOfDay(ms: number, timeZone?: string): number {
 }
 
 export function nextDateKey(dateKey: string): string {
+  return addDaysToDateKey(dateKey, 1);
+}
+
+/** Shift a YYYY-MM-DD key by a whole number of calendar days. Noon UTC is a carrier for the
+ *  key, not a real moment: it keeps the date from slipping across a DST boundary. */
+export function addDaysToDateKey(dateKey: string, days: number): string {
   const d = new Date(dateKey + 'T12:00:00Z');
-  d.setUTCDate(d.getUTCDate() + 1);
-  // eslint-disable-next-line local/no-utc-date-key -- d is a noon-UTC carrier for the key, not a real moment
+  d.setUTCDate(d.getUTCDate() + days);
+  // eslint-disable-next-line local/no-utc-date-key -- noon-UTC carrier for the key, not a real moment
   return d.toISOString().slice(0, 10);
 }
 

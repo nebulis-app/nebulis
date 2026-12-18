@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Checkbox } from '../ui/Checkbox';
 import { useQuery, skipToken } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Check, Database, Loader2, X } from 'lucide-react';
@@ -12,6 +13,7 @@ import {
 } from '../../lib/api/storage';
 import { formatBytes } from '../../lib/utils';
 import { Modal } from '../ui/Modal';
+import { ConfirmModal } from '../ConfirmModal';
 
 /**
  * What is on the archive disk, and bringing it back.
@@ -38,6 +40,18 @@ export function ArchiveDiskModal({ isDark, onClose }: { isDark: boolean; onClose
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [pendingConfirm, setPendingConfirm] = useState<{
+    title: string; message: string; confirmLabel: string; resolve: (ok: boolean) => void;
+  } | null>(null);
+
+  const askConfirm = (ask: { title: string; message: string; confirmLabel: string }) =>
+    new Promise<boolean>(resolve => setPendingConfirm({ ...ask, resolve }));
+  const answerConfirm = (ok: boolean) => {
+    const current = pendingConfirm;
+    if (!current) return;
+    setPendingConfirm(null);
+    current.resolve(ok);
+  };
 
   const objects = useQuery({ queryKey: ['archive-contents'], queryFn: getArchivedObjects });
   const files = useQuery({
@@ -74,12 +88,14 @@ export function ArchiveDiskModal({ isDark, onClose }: { isDark: boolean; onClose
       if (first.conflicts.length > 0) {
         // Named rather than counted: the user is agreeing to replace these specific
         // files, and those files are their only copy of whatever they changed.
-        const confirmed = window.confirm(
-          t('archiveDisk.overwriteConfirm', {
+        const confirmed = await askConfirm({
+          title: t('archiveDisk.restoreSelected', { count: first.conflicts.length }),
+          message: t('archiveDisk.overwriteConfirm', {
             count: first.conflicts.length,
             files: first.conflicts.slice(0, 5).join('\n'),
           }),
-        );
+          confirmLabel: t('archiveDisk.restoreSelected', { count: first.conflicts.length }),
+        });
         if (confirmed) {
           const retry = await restoreArchivedFiles(items, true);
           restored += retry.restored;
@@ -110,7 +126,13 @@ export function ArchiveDiskModal({ isDark, onClose }: { isDark: boolean; onClose
    *  replacing local files is a per-file decision made in the object's own view. */
   async function restoreEverything(): Promise<void> {
     const todo = listedObjects.filter(object => object.willCreate || object.missingLocally > 0);
-    if (todo.length === 0 || !window.confirm(t('archiveDisk.restoreAllConfirm', { count: todo.length }))) return;
+    if (todo.length === 0) return;
+    const confirmed = await askConfirm({
+      title: t('archiveDisk.restoreAll', { count: todo.length }),
+      message: t('archiveDisk.restoreAllConfirm', { count: todo.length }),
+      confirmLabel: t('archiveDisk.restoreAll', { count: todo.length }),
+    });
+    if (!confirmed) return;
     setBusy(true);
     setNotice('');
     setError('');
@@ -158,7 +180,7 @@ export function ArchiveDiskModal({ isDark, onClose }: { isDark: boolean; onClose
       isOpen
       onClose={onClose}
       title={t('archiveDisk.ariaLabel')}
-      className={`w-full max-w-lg rounded-2xl border shadow-xl ${
+      className={`w-full max-w-lg rounded-3xl border shadow-xl ${
         isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
       }`}
     >
@@ -272,18 +294,14 @@ export function ArchiveDiskModal({ isDark, onClose }: { isDark: boolean; onClose
         ) : (
           <div className="space-y-1.5">
             {listedFiles.map(file => (
-              <label
+              <Checkbox
                 key={file.relPath}
-                className={`flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 ${
+                checked={selected.has(file.relPath)}
+                onChange={() => toggle(file.relPath)}
+                className={`w-full !min-h-0 !gap-3 rounded-lg border px-3 py-2 ${
                   isDark ? 'border-slate-800 bg-slate-800/30' : 'border-slate-200 bg-slate-50'
                 }`}
               >
-                <input
-                  type="checkbox"
-                  checked={selected.has(file.relPath)}
-                  onChange={() => toggle(file.relPath)}
-                  className="h-4 w-4 shrink-0 rounded-lg accent-accent-500"
-                />
                 <span className="min-w-0 flex-1">
                   <span className={`block truncate text-[0.8125rem] ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
                     {file.relPath}
@@ -294,7 +312,7 @@ export function ArchiveDiskModal({ isDark, onClose }: { isDark: boolean; onClose
                     {file.presentLocally ? ` · ${t('archiveDisk.presentLocally')}` : ` · ${t('archiveDisk.missing')}`}
                   </span>
                 </span>
-              </label>
+              </Checkbox>
             ))}
           </div>
         )}
@@ -341,6 +359,15 @@ export function ArchiveDiskModal({ isDark, onClose }: { isDark: boolean; onClose
           </button>
         )}
       </div>
+      {pendingConfirm && (
+        <ConfirmModal
+          title={pendingConfirm.title}
+          message={pendingConfirm.message}
+          confirmLabel={pendingConfirm.confirmLabel}
+          onConfirm={() => answerConfirm(true)}
+          onCancel={() => answerConfirm(false)}
+        />
+      )}
     </Modal>
   );
 }

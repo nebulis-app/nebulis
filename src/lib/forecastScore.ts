@@ -92,8 +92,8 @@ export function scoreHex(score: number, isNight = false): string {
   return bandFor(score, isNight).hex;
 }
 
-/** The same bands in ink dark enough to read on the pale light-theme panel (WCAG 3:1 or better for large text). */
-const LIGHT_PANEL_HEX = ['#047857', '#047857', '#2563eb', '#b45309', '#c2410c', '#b91c1c'];
+/** The same bands in ink dark enough to read on both the pale light-theme panel and the page canvas (WCAG 4.5:1 or better). */
+const LIGHT_PANEL_HEX = ['#065f46', '#065f46', '#1d4ed8', '#92400e', '#9a3412', '#991b1b'];
 
 /** The band's color for text drawn on a pale panel. Night keeps its red ladder, which is already dark enough. */
 export function scoreInkHex(score: number, isNight = false): string {

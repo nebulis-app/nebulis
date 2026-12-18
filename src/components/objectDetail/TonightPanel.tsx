@@ -74,8 +74,8 @@ function TonightShell({ hero, title, aside, footer, children }: {
   return (
     <section className="h-full rounded-2xl bg-white/[0.03] p-4 ring-1 ring-inset ring-white/[0.07]">
       <div className="mb-3 flex items-center gap-2">
-        <Telescope className="h-3.5 w-3.5 shrink-0 text-white/40" />
-        <h2 className="text-[0.6875rem] font-medium text-white/50">{title}</h2>
+        <Telescope className="h-3.5 w-3.5 shrink-0 text-slate-500" />
+        <h2 className="text-[0.6875rem] font-medium text-slate-500">{title}</h2>
         {aside && <div className="ml-auto min-w-0">{aside}</div>}
       </div>
       {children}
@@ -86,10 +86,10 @@ function TonightShell({ hero, title, aside, footer, children }: {
 
 export function TonightPanel({ raHours, decDegrees, objectType, site: activeSite, pending = false, variant = 'card', children }: Props) {
   const { t } = useTranslation('library');
-  const { isDark: themeDark, isNight, isSpace } = useTheme();
+  const { isDark: themeDark } = useTheme();
   const hero = variant === 'hero';
   const isDark = hero || themeDark;
-  const accentText = isNight ? 'text-red-400' : isSpace ? 'text-violet-400' : 'text-accent-500';
+  const accentText = 'text-accent-500';
 
   // Previewing a different site here is local to this panel and never
   // touches the app-wide active site (Planner/Forecast) — you're asking "how

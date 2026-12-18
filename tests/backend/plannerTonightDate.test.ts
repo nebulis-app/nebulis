@@ -61,3 +61,30 @@ describe('GET /planner/tonight — date must be a real calendar date', () => {
     expect(code).not.toBe('VALIDATION_ERROR');
   });
 });
+
+// Home and Control only want the night's window from this endpoint. Without a
+// way to say so they downloaded every visible target (2 MB) to read two times.
+describe('GET /planner/tonight?windowOnly=true', () => {
+  const get = async (query: string) => {
+    const res = await fetch(`${baseUrl}/planner/tonight?date=2026-12-16&lat=40&lon=-74${query}`);
+    expect(res.status).toBe(200);
+    const body = await res.json() as { data: { targets: unknown[]; timelineStart: string | null; timelineEnd: string | null; nightStart: string | null; nightEnd: string | null; observerTimezone: string | null } };
+    return body.data;
+  };
+
+  it('answers with the same night window as the full call and no targets', async () => {
+    const window = await get('&windowOnly=true');
+    expect(window.targets).toEqual([]);
+    const full = await get('');
+    expect(full.targets.length).toBeGreaterThan(0);
+    for (const key of ['timelineStart', 'timelineEnd', 'nightStart', 'nightEnd', 'observerTimezone'] as const) {
+      expect(window[key], key).not.toBeNull();
+      expect(window[key], key).toBe(full[key]);
+    }
+  });
+
+  it('does not put its empty answer in the cache the full call reads', async () => {
+    await get('&minAlt=31&windowOnly=true');
+    expect((await get('&minAlt=31')).targets.length).toBeGreaterThan(0);
+  });
+});

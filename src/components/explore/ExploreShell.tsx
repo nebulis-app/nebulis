@@ -1,16 +1,16 @@
 import { useEffect, type ReactNode, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { Map as MapIcon } from 'lucide-react';
 import { useTheme } from '../../hooks/useTheme';
 import { formatNumber } from '../../lib/formatLocale';
 import type { ExploreRow, FovParam } from '../../lib/api/explore';
 import { TourAnchor } from '../tour/TourAnchor';
 import { ExploreHeader } from './ExploreHeader';
 import { ExploreSearch } from './ExploreSearch';
-import { TAB_ACTIVE, TAB_COUNT_ACTIVE } from '../filters/selection';
+import { TAB_COUNT_ACTIVE } from '../filters/selection';
+import { pageTabClass } from '../ui/pageTabClass';
 
-export type ExploreTab = 'discover' | 'wishlist';
+export type ExploreTab = 'discover' | 'wishlist' | 'catalogs';
 
 interface Props {
   /** The app's active observing site, from the top-nav location control. */
@@ -35,7 +35,7 @@ interface Props {
 
 /**
  * What every Explore view sits inside: one header row holding the title, the
- * Discover / Wishlist tabs and the catalog search. The landing page and the category lists
+ * Discover / Wishlist / Catalogs tabs and the catalog search. The landing page and the category lists
  * (/explore/:category) both render through it, so drilling into Galaxies keeps
  * the search and the tabs on screen and reads as a view of Explore rather than
  * a separate page.
@@ -68,9 +68,10 @@ export function ExploreShell({
         <ExploreHeader
           isDark={isDark}
           tabs={
-            <div className="flex items-center gap-1">
+            // Four entries are wider than a phone: tighter there, and the strip scrolls where that is still not enough.
+            <div className="flex items-center gap-1 overflow-x-auto max-sm:gap-0 max-sm:[&_:is(a,button)]:px-2">
             <div role="tablist" aria-label={t('explore.tabs.label')} className="flex items-center gap-1">
-              {(['discover', 'wishlist'] as const).map(id => {
+              {(['discover', 'wishlist', 'catalogs'] as const).map(id => {
                 const isActive = activeTab === id;
                 return (
                   <button
@@ -81,13 +82,9 @@ export function ExploreShell({
                     aria-selected={isActive}
                     aria-controls={`explore-panel-${id}`}
                     onClick={() => onSelectTab(id)}
-                    className={`font-display inline-flex h-12 items-center gap-2 whitespace-nowrap border-b-2 px-3.5 text-sm font-medium transition ${
-                      isActive
-                        ? TAB_ACTIVE
-                        : `border-transparent ${isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-slate-800'}`
-                    }`}
+                    className={pageTabClass(isActive, isDark)}
                   >
-                    {t(`explore.tabs.${id}`)}
+                    {id === 'catalogs' ? tc('nav.catalogs') : t(`explore.tabs.${id}`)}
                     {id === 'wishlist' && wishlistCount > 0 && (
                       <span className={`rounded-full px-1.5 py-0.5 text-[0.6875rem] font-semibold tabular-nums ${isActive ? TAB_COUNT_ACTIVE : isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-600'}`}>
                         {formatNumber(wishlistCount)}
@@ -101,9 +98,8 @@ export function ExploreShell({
             <Link
               to="/sky"
               state={{ from: '/explore' }}
-              className={`font-display inline-flex h-12 items-center gap-2 whitespace-nowrap border-b-2 border-transparent px-3.5 text-sm font-medium transition ${isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-slate-800'}`}
+              className={pageTabClass(false, isDark)}
             >
-              <MapIcon className="h-4 w-4" aria-hidden="true" />
               {tc('nav.sky')}
             </Link>
             </div>

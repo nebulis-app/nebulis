@@ -37,7 +37,7 @@ export function PrintDocument({ title, subtitle, loading, children }: {
         className="mx-auto max-w-[210mm] rounded-lg bg-white px-[14mm] py-[12mm] text-[10.5pt] leading-snug text-slate-900 shadow-xl print:max-w-none print:rounded-none print:p-0 print:shadow-none"
       >
         <header className="mb-5 border-b border-slate-300 pb-3">
-          <h1 className="text-[18pt] font-bold leading-tight">{title}</h1>
+          <h1 className="font-display text-[18pt] font-bold leading-tight">{title}</h1>
           {subtitle && <p className="mt-1 text-[10pt] text-slate-600">{subtitle}</p>}
         </header>
         {loading ? <Loader2 className="h-5 w-5 animate-spin text-slate-400" /> : children}

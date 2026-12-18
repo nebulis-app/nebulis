@@ -79,7 +79,7 @@ export function MediaTabs({ state, update, counts, isAdmin, solar = false, canSy
               <span className={`text-[0.6875rem] font-sans tabular-nums px-1.5 py-px rounded-full ${
                 active
                   ? TAB_COUNT_ACTIVE
-                  : isDark ? 'bg-slate-800 text-slate-500' : 'bg-slate-100 text-slate-500'
+                  : isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-500'
               }`}>
                 {count}
               </span>
@@ -259,7 +259,7 @@ function ViewPopover({ state, update, size, onSizeChange, nightsLayout = 'list',
                 disabled={!tileSizeApplies}
                 aria-label={t('objectMedia.toolbar.tileSize')}
                 aria-describedby={tileSizeApplies ? undefined : 'tile-size-unused'}
-                className="flex-1 cursor-pointer accent-amber-400 disabled:cursor-not-allowed"
+                className="flex-1 cursor-pointer accent-accent-500 disabled:cursor-not-allowed"
               />
               <LayoutGrid className={`h-4 w-4 ${isDark ? 'text-slate-500' : 'text-slate-400'}`} />
             </div>

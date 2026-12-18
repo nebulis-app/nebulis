@@ -6,8 +6,8 @@
   },
   {
     "path": "/",
-    "module": "./pages/Gallery",
-    "export": "Gallery"
+    "module": "./pages/Home",
+    "export": "Home"
   },
   {
     "path": "/backup",
@@ -21,8 +21,8 @@
   },
   {
     "path": "/catalogs",
-    "module": "./pages/CatalogsHub",
-    "export": "CatalogsHub"
+    "module": "./pages/ExplorePage",
+    "export": "ExplorePage"
   },
   {
     "path": "/catalogs/:catalog",
@@ -45,6 +45,11 @@
     "export": "ControlCenter"
   },
   {
+    "path": "/edit/:imageId",
+    "module": "./pages/EditImage",
+    "export": "EditImage"
+  },
+  {
     "path": "/explore",
     "module": "./pages/ExplorePage",
     "export": "ExplorePage"
@@ -65,7 +70,27 @@
     "export": "HelpPage"
   },
   {
-    "path": "/image-gallery",
+    "path": "/library",
+    "module": "./pages/Gallery",
+    "export": "Gallery"
+  },
+  {
+    "path": "/library/albums",
+    "module": "./pages/Albums",
+    "export": null
+  },
+  {
+    "path": "/library/albums/:albumId",
+    "module": "./pages/Albums",
+    "export": null
+  },
+  {
+    "path": "/library/books/:id",
+    "module": "./pages/BookEditor",
+    "export": "BookEditor"
+  },
+  {
+    "path": "/library/gallery",
     "module": "./pages/ImageGalleryPage",
     "export": "ImageGalleryPage"
   },
@@ -110,6 +135,11 @@
     "export": "PlannerPage"
   },
   {
+    "path": "/print/book/:id",
+    "module": "./pages/print/BookPrint",
+    "export": "BookPrint"
+  },
+  {
     "path": "/print/logbook",
     "module": "./pages/print/LogbookReport",
     "export": "LogbookReport"
@@ -123,6 +153,26 @@
     "path": "/print/object/:objectId",
     "module": "./pages/print/ObjectReport",
     "export": "ObjectReport"
+  },
+  {
+    "path": "/print/story/:objectId",
+    "module": "./pages/print/ObjectStory",
+    "export": "ObjectStory"
+  },
+  {
+    "path": "/projects",
+    "module": "./pages/ProjectsPage",
+    "export": "ProjectsPage"
+  },
+  {
+    "path": "/projects/:id",
+    "module": "./pages/ProjectDetail",
+    "export": "ProjectDetail"
+  },
+  {
+    "path": "/season",
+    "module": "./pages/SeasonPage",
+    "export": "SeasonPage"
   },
   {
     "path": "/settings",

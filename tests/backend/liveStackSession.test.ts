@@ -355,3 +355,78 @@ describe('live stack session: a stacked frame is fetched when the telescope says
     expect(link.listenerCount('event')).toBe(0);
   });
 });
+
+describe('live stack session: when the picture was taken', () => {
+  // The scope hands over the last frame it holds, hours old or not, and the frame carries no time.
+  const run = async (camera: 'main' | 'view' = 'main') => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-12T10:37:00Z'));
+    const s = new LiveStackSession(profile, camera);
+    sessions.push(s);
+    s.watch();
+    await vi.advanceTimersByTimeAsync(10);
+    return s;
+  };
+  const idle = () => getTelemetry.mockResolvedValue({ mount: { armClosed: false }, activity: { stack: null } });
+
+  it('gives no time for the first frame of an idle telescope, however many times it sends it again', async () => {
+    idle();
+    fetchScopeStack.mockImplementation(async () => stack(1));
+    const s = await run();
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(s.status()).toMatchObject({ hasImage: true, imageAt: null });
+  });
+
+  it('gives a time once the picture changes while being watched', async () => {
+    idle();
+    let seed = 1;
+    fetchScopeStack.mockImplementation(async () => stack(seed));
+    const s = await run('view');
+    expect(s.status().imageAt).toBeNull();
+    seed = 2;
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(s.status().imageAt).toMatch(/^2026-12-12T10:37:0/);
+  });
+
+  it('gives a time for a frame that appears after the telescope said it had none', async () => {
+    idle();
+    fetchScopeStack.mockResolvedValueOnce(null);
+    fetchScopeStack.mockImplementation(async () => stack(1));
+    const s = await run();
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(s.status().imageAt).not.toBeNull();
+  });
+
+  it('gives a time for the first picture of a telescope that is stacking', async () => {
+    getTelemetry.mockResolvedValue({ mount: { armClosed: false }, activity: { stack: { state: 'working', exposureSec: 10 } } });
+    fetchScopeStack.mockImplementation(async () => stack(1));
+    const s = await run();
+    expect(s.status().imageAt).toBe('2026-12-12T10:37:00.000Z');
+  });
+
+  it('does not call a different frame new on the first ask after nobody was watching', async () => {
+    getTelemetry.mockResolvedValue({ mount: { armClosed: false }, activity: { stack: { state: 'working', exposureSec: 10 } } });
+    fetchScopeStack.mockImplementation(async () => stack(1));
+    const s = await run();
+    await vi.advanceTimersByTimeAsync(200_000);
+    expect(s.status().running).toBe(false);
+
+    // The next morning: the run is over and the scope holds some other frame from the night.
+    idle();
+    fetchScopeStack.mockImplementation(async () => stack(2));
+    s.watch();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(s.status()).toMatchObject({ version: 2, imageAt: null });
+  });
+
+  it('keeps the time it knows when the same picture is still there after a gap', async () => {
+    getTelemetry.mockResolvedValue({ mount: { armClosed: false }, activity: { stack: { state: 'working', exposureSec: 10 } } });
+    fetchScopeStack.mockImplementation(async () => stack(1));
+    const s = await run();
+    await vi.advanceTimersByTimeAsync(200_000);
+    idle();
+    s.watch();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(s.status()).toMatchObject({ version: 1, imageAt: '2026-12-12T10:37:00.000Z' });
+  });
+});

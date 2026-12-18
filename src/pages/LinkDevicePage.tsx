@@ -100,7 +100,7 @@ export default function LinkDevicePage() {
           />
         </p>
         <Link
-          to="/"
+          to="/library"
           className="mt-8 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold bg-action text-action-ink hover:bg-action-hover active:scale-[0.99] transition-all"
         >
           {t('linkDevicePage.backToLibrary')} <ArrowRight className="w-4 h-4" />

@@ -75,7 +75,7 @@ export function DebugLoggingSection({ isDark }: { isDark: boolean }) {
           <button
             onClick={handleToggle}
             disabled={isPending}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-150 disabled:opacity-40 disabled:cursor-not-allowed shadow-sm ${
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-150 disabled:opacity-40 disabled:cursor-not-allowed ${
               isEnabled
                 ? isDark
                   ? 'bg-slate-700 text-slate-200 hover:bg-slate-600'
@@ -100,7 +100,7 @@ export function DebugLoggingSection({ isDark }: { isDark: boolean }) {
           <button
             onClick={handleDownload}
             disabled={!hasLog || downloading}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-150 disabled:opacity-40 disabled:cursor-not-allowed bg-slate-600 text-white hover:bg-slate-500 shadow-sm"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-150 disabled:opacity-40 disabled:cursor-not-allowed bg-slate-600 text-white hover:bg-slate-500"
           >
             {downloading ? <RotateCw className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
             {t('dangerSection.debugLogging.downloadButton')}

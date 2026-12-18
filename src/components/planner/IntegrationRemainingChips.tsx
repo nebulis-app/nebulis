@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { Tip } from '../ui/Tip';
 import { CalendarDays, Check, Hourglass } from 'lucide-react';
 import { usePlannerTelescope } from '../../hooks/usePlannerTelescope';
 import { nightsNeeded } from '../../lib/nightsNeeded';
@@ -74,7 +75,7 @@ function RemainingChips({
 
   if (progress.complete) {
     return (
-      <span className={`${chipBase} ${done}`} title={t('integrationRemaining.completeTitle')}>
+      <span className={`${chipBase} ${done}`}>
         <Check className="h-2.5 w-2.5" />
         {t('integrationRemaining.complete')}
       </span>
@@ -91,30 +92,36 @@ function RemainingChips({
   return (
     <>
       {shown.map(f => (
-        <span
+        <Tip
           key={f.filter ?? '\u0000none'}
-          className={`${chipBase} ${pending}`}
-          title={t('integrationRemaining.title', {
+          text={t('integrationRemaining.title', {
             filter: filterName(f.filter),
             done: formatDuration(f.exposureSec),
             goal: formatDuration(f.goalSec),
           })}
+          describe={false}
+          className="inline-flex"
         >
-          <Hourglass className="h-2.5 w-2.5" />
-          {t('integrationRemaining.left', { duration: formatDuration(f.remainingSec), filter: filterName(f.filter) })}
-        </span>
+          <span className={`${chipBase} ${pending}`}>
+            <Hourglass className="h-2.5 w-2.5" />
+            {t('integrationRemaining.left', { duration: formatDuration(f.remainingSec), filter: filterName(f.filter) })}
+          </span>
+        </Tip>
       ))}
       {hidden > 0 && <span className={`${chipBase} ${pending}`}>+{hidden}</span>}
       {estimate && (
-        <span
-          className={`${chipBase} ${pending}`}
-          title={nightRate?.keptRatio != null
+        <Tip
+          text={nightRate?.keptRatio != null
             ? t('integrationRemaining.nightsTitleKept', { duration: formatDuration(Math.round(estimate.usableNightSec)), pct: Math.round(nightRate.keptRatio * 100) })
             : t('integrationRemaining.nightsTitle', { duration: formatDuration(Math.round(estimate.usableNightSec)) })}
+          describe={false}
+          className="inline-flex"
         >
-          <CalendarDays className="h-2.5 w-2.5" />
-          {t('integrationRemaining.nights', { count: estimate.nights })}
-        </span>
+          <span className={`${chipBase} ${pending}`}>
+            <CalendarDays className="h-2.5 w-2.5" />
+            {t('integrationRemaining.nights', { count: estimate.nights })}
+          </span>
+        </Tip>
       )}
     </>
   );

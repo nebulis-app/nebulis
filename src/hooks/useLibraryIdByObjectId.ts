@@ -14,8 +14,8 @@ import { getLibraryObjects } from '../lib/api/library';
  * Shared query key (`['library-objects']`) means every caller reuses one
  * cached fetch rather than paying for it again.
  */
-export function useLibraryIdByObjectId() {
-  const libraryQuery = useQuery({ queryKey: ['library-objects'], queryFn: getLibraryObjects, staleTime: 60_000 });
+export function useLibraryIdByObjectId(enabled = true) {
+  const libraryQuery = useQuery({ queryKey: ['library-objects'], queryFn: getLibraryObjects, staleTime: 60_000, enabled });
   return useMemo(() => {
     const map = new Map<string, string>();
     for (const obj of libraryQuery.data ?? []) {

@@ -8,7 +8,8 @@
  * away, and it has to work for a 400-object board as well as a 110-object one.
  */
 import { useRef, useState } from 'react';
-import { Check, Filter, Search, X } from 'lucide-react';
+import { Checkbox } from '../ui/Checkbox';
+import { Filter, Search, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useClickOutside } from '../../hooks/useClickOutside';
 import { POPOVER, TOOLBAR_BTN, popoverSurface } from '../filters/toolbarStyles';
@@ -210,33 +211,18 @@ export function CatalogToolbar({
                 </FilterSection>
               )}
               <div className={`border-t pt-2 ${visibleTypes.length > 1 ? 'mt-3' : ''} ${isDark ? 'border-slate-800' : 'border-slate-100'}`}>
-                <label
-                  title={hasLocation
-                    ? t('catalogToolbar.observableOnlyHelp', { deg: minAlt })
-                    : t('catalogToolbar.observableOnlyNoLocation')}
-                  className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm ${
-                    hasLocation
-                      ? `cursor-pointer ${isDark ? 'text-slate-200 hover:bg-slate-800' : 'text-slate-700 hover:bg-slate-50'}`
-                      : 'cursor-not-allowed opacity-45'
-                  }`}
+                <Checkbox
+                  checked={observableOnly}
+                  disabled={!hasLocation}
+                  onChange={onObservableOnlyChange}
+                  inputProps={{ title: hasLocation ? t('catalogToolbar.observableOnlyHelp', { deg: minAlt }) : t('catalogToolbar.observableOnlyNoLocation') }}
+                  className={`w-full !min-h-0 gap-3 rounded-xl px-3 py-2.5 !text-sm ${hasLocation ? (isDark ? '!text-slate-200 hover:bg-slate-800' : '!text-slate-700 hover:bg-slate-50') : '!opacity-45'}`}
                 >
-                  <input
-                    type="checkbox"
-                    className="peer sr-only"
-                    checked={observableOnly}
-                    disabled={!hasLocation}
-                    onChange={() => onObservableOnlyChange(!observableOnly)}
-                  />
-                  <span
-                    className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] ring-1 ring-inset peer-focus-visible:ring-2 peer-focus-visible:ring-accent-500 ${
-                      observableOnly ? 'bg-accent-500 ring-transparent' : isDark ? 'ring-slate-600' : 'ring-slate-300'
-                    }`}
-                  >
-                    {observableOnly && <Check className="h-3 w-3 text-slate-950" strokeWidth={3.5} />}
+                  <span className="flex min-w-0 flex-1 items-center gap-3">
+                    <span className="flex-1">{t('catalogToolbar.observableOnly', { deg: minAlt })}</span>
+                    <span className={`text-xs tabular-nums ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>{observableCount}</span>
                   </span>
-                  <span className="flex-1">{t('catalogToolbar.observableOnly', { deg: minAlt })}</span>
-                  <span className={`text-xs tabular-nums ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>{observableCount}</span>
-                </label>
+                </Checkbox>
                 <p className={`px-3 pb-1.5 pt-0.5 text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
                   {hasLocation
                     ? t('catalogToolbar.observableOnlyHelp', { deg: minAlt })

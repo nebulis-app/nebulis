@@ -10,6 +10,7 @@
  * already uses).
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Tip } from '../ui/Tip';
 import { useQuery } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { X, ExternalLink, Telescope, CalendarDays, CalendarPlus, MapPin, ZoomIn, EyeOff, Plus, Trash2, Star, ChevronLeft, ChevronRight, Frame, MoreHorizontal, Map as MapIcon } from 'lucide-react';
@@ -38,6 +39,7 @@ import type { WishlistCandidate } from '../../hooks/useWishlist';
 import { WISHLIST_PRIORITIES, type WishlistItem, type WishlistPriority } from '../../lib/api/wishlist';
 import { BodyScrollLock } from '../ui/BodyScrollLock';
 import { choiceSelected } from '../filters/selection';
+import { usePopupKeys } from '../../hooks/usePopupKeys';
 
 const PRIORITY_DOT: Record<WishlistPriority, string> = {
   high: 'bg-red-500',
@@ -133,6 +135,9 @@ export function WishlistObjectModal({
   const [framingOpen, setFramingOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const moreRef = useRef<HTMLDivElement>(null);
+  const moreMenuRef = useRef<HTMLDivElement>(null);
+  const moreTriggerRef = useRef<HTMLButtonElement>(null);
+  const onMoreKeyDown = usePopupKeys({ open: moreOpen, containerRef: moreMenuRef, triggerRef: moreTriggerRef, onClose: () => setMoreOpen(false) });
   const [notesDraft, setNotesDraft] = useState(item.notes);
   // Preview-only: a not-yet-added candidate has no server row to persist a
   // priority pick against, so the picked priority lives here instead until
@@ -155,7 +160,7 @@ export function WishlistObjectModal({
   // Planner's (i) popup) — Wishlist has no precomputed per-object fit map
   // the way CatalogBoard does, so it resolves the active rig itself.
   const fov = useResolvedFov();
-  const fit = useMemo(() => classifyFit(fov, objectExtentArcmin(null, item.majorAxisArcmin)), [fov, item.majorAxisArcmin]);
+  const fit = useMemo(() => classifyFit(fov, objectExtentArcmin(null, item.majorAxisArcmin, item.minorAxisArcmin)), [fov, item.majorAxisArcmin, item.minorAxisArcmin]);
   const fitStrings = useMemo(() => (fit ? fitDisplayStrings(fit, tCatalogs) : null), [fit, tCatalogs]);
 
   useEffect(() => {
@@ -278,7 +283,7 @@ export function WishlistObjectModal({
         </button>
 
         <div
-          className={`flex flex-1 min-w-0 flex-col rounded-2xl shadow-2xl max-h-[92vh] ${
+          className={`flex flex-1 min-w-0 flex-col rounded-3xl shadow-2xl max-h-[92vh] ${
             isDark ? 'bg-slate-900 text-slate-100' : 'bg-white text-slate-900'
           }`}
         >
@@ -555,14 +560,17 @@ export function WishlistObjectModal({
             return (
               <div className={`shrink-0 flex flex-wrap items-center gap-2 p-5 pt-3 border-t ${borderColor}`}>
                 {visible.map(a => (
-                  <button key={a.key} onClick={a.onClick} disabled={a.disabled} title={a.title} className={a.disabled ? disabledCls : outline}>
-                    {a.icon}
-                    {a.label}
-                  </button>
+                  <Tip key={a.key} text={a.title} describe={false} className="inline-flex">
+                    <button onClick={a.onClick} disabled={a.disabled} className={a.disabled ? disabledCls : outline}>
+                      {a.icon}
+                      {a.label}
+                    </button>
+                  </Tip>
                 ))}
                 {overflow.length > 0 && (
                   <div ref={moreRef} className="relative">
                     <button
+                      ref={moreTriggerRef}
                       onClick={() => setMoreOpen(o => !o)}
                       aria-haspopup="menu"
                       aria-expanded={moreOpen}
@@ -573,37 +581,41 @@ export function WishlistObjectModal({
                     </button>
                     {moreOpen && (
                       <div
+                        ref={moreMenuRef}
+                        onKeyDown={onMoreKeyDown}
                         role="menu"
                         className={`absolute bottom-full left-0 z-10 mb-1.5 min-w-[13rem] rounded-xl border p-1 shadow-xl ${
                           isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'
                         }`}
                       >
                         {overflow.map(a => (
-                          <button
-                            key={a.key}
-                            role="menuitem"
-                            disabled={a.disabled}
-                            title={a.title}
-                            onClick={() => { setMoreOpen(false); a.onClick(); }}
-                            className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition disabled:cursor-not-allowed disabled:opacity-50 ${
-                              a.danger
-                                ? isDark ? 'text-slate-300 hover:bg-slate-800 hover:text-red-400' : 'text-slate-600 hover:bg-slate-100 hover:text-red-600'
-                                : isDark ? 'text-slate-300 hover:bg-slate-800' : 'text-slate-600 hover:bg-slate-100'
-                            }`}
-                          >
-                            {a.icon}
-                            {a.label}
-                          </button>
+                          <Tip key={a.key} text={a.title} describe={false} className="block w-full">
+                            <button
+                              role="menuitem"
+                              disabled={a.disabled}
+                              onClick={() => { setMoreOpen(false); a.onClick(); }}
+                              className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                                a.danger
+                                  ? isDark ? 'text-slate-300 hover:bg-slate-800 hover:text-red-400' : 'text-slate-600 hover:bg-slate-100 hover:text-red-600'
+                                  : isDark ? 'text-slate-300 hover:bg-slate-800' : 'text-slate-600 hover:bg-slate-100'
+                              }`}
+                            >
+                              {a.icon}
+                              {a.label}
+                            </button>
+                          </Tip>
                         ))}
                       </div>
                     )}
                   </div>
                 )}
                 {primary && (
-                  <button onClick={primary.onClick} disabled={primary.disabled} title={primary.title} className={`${filled} ml-auto`}>
-                    {primary.icon}
-                    {primary.label}
-                  </button>
+                  <Tip text={primary.title} describe={false} className="inline-flex ml-auto">
+                    <button onClick={primary.onClick} disabled={primary.disabled} className={filled}>
+                      {primary.icon}
+                      {primary.label}
+                    </button>
+                  </Tip>
                 )}
               </div>
             );

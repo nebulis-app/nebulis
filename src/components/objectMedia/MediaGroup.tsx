@@ -1,4 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Tip } from '../ui/Tip';
 import { useTranslation } from 'react-i18next';
 import { useSunWording } from './solarObjectContext';
 import { ChevronDown, ChevronRight } from 'lucide-react';
@@ -38,6 +39,7 @@ interface Props {
     onFramesDeleted: () => void;
     /** Opens stacking export for one night, offered once the night's frames are all decided. */
     onExportNight?: (date: string) => void;
+    onStackNight?: (date: string) => void;
     /** The night whose review the object banner asked for. */
     reviewNight?: string | null;
     onReviewStarted?: () => void;
@@ -144,17 +146,18 @@ export const MediaGroupSection = memo(function MediaGroupSection({
       {meta.map(m => <span key={m}>{m}</span>)}
       {fitsAsChip && (
         // The pseudo-element makes the hit area taller than the chip without making the row taller.
-        <button
-          type="button"
-          onClick={() => onOpen(fitsFiles[0])}
-          aria-label={t('objectMedia.group.openFits', { count: fitsFiles.length })}
-          title={t('objectMedia.group.openFits', { count: fitsFiles.length })}
-          className={`relative rounded-full border px-2 font-medium transition-colors before:absolute before:-inset-x-1 before:-inset-y-2.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${
-            isDark ? 'border-slate-700 text-slate-300 hover:bg-slate-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50'
-          }`}
-        >
-          {fitsFiles.length > 1 ? `FITS · ${fitsFiles.length}` : 'FITS'}
-        </button>
+        <Tip text={t('objectMedia.group.openFits', { count: fitsFiles.length })} describe={false} className="inline-flex">
+          <button
+            type="button"
+            onClick={() => onOpen(fitsFiles[0])}
+            aria-label={t('objectMedia.group.openFits', { count: fitsFiles.length })}
+            className={`relative rounded-full border px-2 font-medium transition-colors before:absolute before:-inset-x-1 before:-inset-y-2.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${
+              isDark ? 'border-slate-700 text-slate-300 hover:bg-slate-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+            }`}
+          >
+            {fitsFiles.length > 1 ? `FITS · ${fitsFiles.length}` : 'FITS'}
+          </button>
+        </Tip>
       )}
     </p>
   ) : null;
@@ -179,7 +182,6 @@ export const MediaGroupSection = memo(function MediaGroupSection({
         type="button"
         onClick={onToggleFits}
         aria-expanded={!fitsHidden}
-        title={fitsHidden ? t('objectMedia.group.showFits') : t('objectMedia.group.hideFits')}
         className="inline-flex items-center gap-1 rounded-lg hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
       >
         {fitsHidden ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
@@ -315,6 +317,7 @@ export const MediaGroupSection = memo(function MediaGroupSection({
                 isAdmin={list.isAdmin}
                 onFramesDeleted={list.onFramesDeleted}
                 onExportForStacking={list.onExportNight && group.date ? () => list.onExportNight?.(group.date as string) : undefined}
+                onStack={list.onStackNight && group.date ? () => list.onStackNight?.(group.date as string) : undefined}
                 headerSlot={showHeader ? actionsSlot : undefined}
                 autoReview={list.reviewNight === group.date}
                 onAutoReviewStarted={list.onReviewStarted}

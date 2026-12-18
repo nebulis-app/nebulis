@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X, Columns, GripVertical, ImageOff, Layers, Clock } from 'lucide-react';
 import { Modal } from './ui/Modal';
+import { Tip } from './ui/Tip';
+import { segment, segmentGroup } from './filters/selection';
 import { previewSrcFor } from '../lib/sessionImageSrc';
 
 /** Minimal interface accepted by the compare modal — both SessionFile and ProcessedImage satisfy this. */
@@ -49,36 +51,35 @@ export function ImageCompareModal({ leftFile, rightFile, onClose, isDark }: Imag
         </div>
 
         {/* Mode toggle */}
-        <div className={`flex rounded-xl overflow-hidden border ${isDark ? 'border-slate-700' : 'border-slate-200'}`}>
+        <div className={segmentGroup(isDark)}>
           <button
+            type="button"
+            aria-pressed={mode === 'side-by-side'}
             onClick={() => setMode('side-by-side')}
-            className={`px-4 py-1.5 text-sm font-medium transition ${
-              mode === 'side-by-side'
-                ? isDark ? 'bg-accent-500/15 text-accent-400' : 'bg-accent-300 text-accent-700'
-                : isDark ? 'bg-slate-900 text-slate-400 hover:bg-slate-800' : 'bg-white text-slate-500 hover:bg-slate-50'
-            }`}
+            className={segment(isDark, mode === 'side-by-side')}
           >
-            <Columns className="w-3.5 h-3.5 inline mr-1.5" />{t('compareView.sideBySide')}
+            <Columns className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{t('compareView.sideBySide')}
           </button>
           <button
+            type="button"
+            aria-pressed={mode === 'slider'}
             onClick={() => setMode('slider')}
-            className={`px-4 py-1.5 text-sm font-medium transition ${
-              mode === 'slider'
-                ? isDark ? 'bg-accent-500/15 text-accent-400' : 'bg-accent-300 text-accent-700'
-                : isDark ? 'bg-slate-900 text-slate-400 hover:bg-slate-800' : 'bg-white text-slate-500 hover:bg-slate-50'
-            }`}
+            className={segment(isDark, mode === 'slider')}
           >
-            <GripVertical className="w-3.5 h-3.5 inline mr-1.5" />{t('compareView.slider')}
+            <GripVertical className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{t('compareView.slider')}
           </button>
         </div>
 
-        <button
-          onClick={onClose}
-          className={`p-2 rounded-lg transition ${isDark ? 'hover:bg-slate-800 text-slate-400' : 'hover:bg-slate-100 text-slate-500'}`}
-          title={t('imageCompareModal.closeTitle')}
-        >
-          <X className="w-5 h-5" />
-        </button>
+        <Tip text={t('imageCompareModal.closeTitle')} describe={false} className="inline-flex">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t('imageCompareModal.closeTitle')}
+            className={`p-2 rounded-lg transition ${isDark ? 'hover:bg-slate-800 text-slate-400' : 'hover:bg-slate-100 text-slate-500'}`}
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </Tip>
       </div>
 
       {/* Labels bar */}

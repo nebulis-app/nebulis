@@ -14,8 +14,10 @@ export interface DriveBlock {
   profileId: string;
   /** The saved path the wrong drive is sitting at. */
   path: string;
-  /** The ID found on that drive. */
-  foundDeviceId: string;
+  /** The ID found on that drive. Null on an unmarked drive of another kind of telescope. */
+  foundDeviceId: string | null;
+  /** Set when the drive's folders are another family's, such as a DWARF drive where a Seestar's is expected. */
+  looksLike: string | null;
   /** The telescope that owns it, when Nebulis knows one. */
   ownerName: string | null;
 }

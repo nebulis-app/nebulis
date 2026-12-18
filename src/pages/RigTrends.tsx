@@ -4,6 +4,7 @@
  * against temperature. The maintenance log is drawn on every chart, so the effect of a cleaning or a collimation shows.
  */
 import { useMemo, useState } from 'react';
+import { Tip } from '../components/ui/Tip';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -232,16 +233,17 @@ export function RigTrends() {
                       )}
                     </div>
                     {isAdmin && (
-                      <button
-                        type="button"
-                        onClick={() => remove.mutate(m.id)}
-                        disabled={remove.isPending}
-                        title={t('rigTrends.maintenance.delete')}
-                        aria-label={t('rigTrends.maintenance.delete')}
-                        className={`rounded-lg p-1.5 transition ${isDark ? 'text-slate-500 hover:bg-slate-800 hover:text-red-400' : 'text-slate-400 hover:bg-slate-100 hover:text-red-500'}`}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                      <Tip text={t('rigTrends.maintenance.delete')} describe={false} className="inline-flex">
+                        <button
+                          type="button"
+                          onClick={() => remove.mutate(m.id)}
+                          disabled={remove.isPending}
+                          aria-label={t('rigTrends.maintenance.delete')}
+                          className={`rounded-lg p-1.5 transition ${isDark ? 'text-slate-500 hover:bg-slate-800 hover:text-red-400' : 'text-slate-400 hover:bg-slate-100 hover:text-red-500'}`}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </Tip>
                     )}
                   </li>
                 ))}

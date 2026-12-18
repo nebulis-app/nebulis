@@ -43,18 +43,25 @@ jobs:
           cache-from: type=gha,scope=amd64
 
       # Pinned by commit: a moved tag cannot change what runs here.
-      - name: Scan the image (all findings, to the Security tab)
+      - name: Scan the image (fixable findings, to the Security tab)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: nebulis:scan
           format: sarif
           output: trivy.sarif
           severity: CRITICAL,HIGH,MEDIUM
+          # A finding with no fix released cannot be acted on, and Debian leaves hundreds open. They show up once a fix exists.
+          ignore-unfixed: true
+          # Without this the SARIF report ignores `severity` and uploads every level.
+          limit-severities-for-sarif: true
           exit-code: '0'
 
       - name: Upload to code scanning
         # A pull request from a fork gets a read-only token: its findings stay in the log.
         if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        # Code scanning is not available on every repository (a private one without GitHub Code
+        # Security). A failed upload must not skip the critical-finding gate below.
+        continue-on-error: true
         uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: trivy.sarif

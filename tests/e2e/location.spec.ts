@@ -47,7 +47,7 @@ test.describe('App-wide location', () => {
     await expect(picker).toBeVisible();
 
     await picker.click();
-    await page.getByRole('button', { name: 'Roof', exact: true }).click();
+    await page.getByRole('menuitemradio', { name: 'Roof', exact: true }).click();
 
     await expect(page.getByRole('button', { name: /Switch observing site: Roof/ })).toBeVisible();
     expect(writes).toEqual([{ siteId: 'site-2' }]);
@@ -62,7 +62,7 @@ test.describe('App-wide location', () => {
     await page.goto('/forecast');
 
     await page.getByRole('button', { name: /Switch observing site: Backyard/ }).click();
-    await page.getByRole('button', { name: 'Add location' }).click();
+    await page.getByRole('menuitem', { name: 'Add location' }).click();
 
     await expect(page.getByRole('dialog', { name: 'Add observing site' })).toBeVisible();
   });
@@ -76,7 +76,7 @@ test.describe('App-wide location', () => {
     const compact = page.getByRole('button', { name: /Switch observing site: Backyard/ });
     await expect(compact).toBeVisible();
     await compact.click();
-    await expect(page.getByRole('button', { name: 'Roof', exact: true })).toBeVisible();
+    await expect(page.getByRole('menuitemradio', { name: 'Roof', exact: true })).toBeVisible();
   });
 
   test('a long site name truncates instead of stretching the menu off screen', async ({ page }) => {
@@ -99,7 +99,7 @@ test.describe('App-wide location', () => {
     expect(pill!.x + pill!.width).toBeLessThanOrEqual(390 + 0.5);
 
     await picker.click();
-    const menu = page.getByRole('listbox');
+    const menu = page.getByRole('menu');
     await expect(menu).toBeVisible();
     const box = await menu.boundingBox();
     expect(box).not.toBeNull();

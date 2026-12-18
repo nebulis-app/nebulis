@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Image tag to publish, e.g. 2.0.1 (":latest" also moves unless it has a pre-release suffix like -beta).'
+        description: 'Image tag to publish, e.g. 2.0.1 (":beta" moves too; ":latest" only without a pre-release suffix).'
         required: true
         type: string
 
@@ -191,10 +191,12 @@ jobs:
           # Both architectures must be present, or a user on the missing one would get a broken pull.
           test "$(ls | wc -l)" -eq 2 || { echo "expected 2 digests (amd64, arm64), found: $(ls)"; exit 1; }
           tags="-t ${IMAGE}:${VERSION}"
-          # :latest never moves for a pre-release such as 2.2.0-beta.
+          # :latest never moves for a pre-release such as 2.2.0-beta. :beta follows the newest build,
+          # beta or stable, so someone on it is never left behind :latest.
           case "$VERSION" in
+            *-beta) tags="$tags -t ${IMAGE}:beta" ;;
             *-*) ;;
-            *) tags="$tags -t ${IMAGE}:latest" ;;
+            *) tags="$tags -t ${IMAGE}:latest -t ${IMAGE}:beta" ;;
           esac
           docker buildx imagetools create $tags $(printf "${IMAGE}@sha256:%s " *)
 
@@ -202,3 +204,31 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: docker buildx imagetools inspect "${IMAGE}:${VERSION}"
+
+  # A GitHub pre-release for each beta tag, so testers have one page to look at. It runs after the
+  # image is published, so the page never names an image that does not exist.
+  prerelease:
+    name: publish beta pre-release
+    if: github.repository == 'nebulis-app/nebulis' && github.ref_type == 'tag' && endsWith(github.ref_name, '-beta')
+    needs: merge
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Replace the pre-release for this tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          node scripts/beta-release-notes.mjs > "${RUNNER_TEMP}/notes.md"
+          # Moving a tag leaves its old release behind as a draft. Remove it first (never the tag).
+          gh release delete "$TAG" --yes || true
+          gh release create "$TAG" --verify-tag --prerelease --latest=false --title "$TAG" --notes-file "${RUNNER_TEMP}/notes.md"

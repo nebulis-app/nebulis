@@ -12,6 +12,7 @@
  * straight into the dark window.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Tip } from '../ui/Tip';
 import { useQuery, useQueryClient, skipToken } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -35,6 +36,7 @@ import { usePlanObject, type PlanResult } from './usePlanObject';
 import { WishlistList } from '../planner/WishlistList';
 import { WISHLIST_PRIORITIES, type WishlistItem, type WishlistPriority } from '../../lib/api/wishlist';
 import { isOneOf, isRecord } from '../../lib/typeGuards';
+import { usePopupKeys } from '../../hooks/usePopupKeys';
 
 /** Portable shape for export/import: the server-assigned id and addedAt are
  *  left out on export (a re-import mints its own) and ignored on import if
@@ -108,7 +110,10 @@ export function ExploreWishlist() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const menuPanelRef = useRef<HTMLDivElement>(null);
+  const menuTriggerRef = useRef<HTMLButtonElement>(null);
   useClickOutside(menuRef, () => setMenuOpen(false), { enabled: menuOpen, closeOnEscape: true });
+  const onMenuKeyDown = usePopupKeys({ open: menuOpen, containerRef: menuPanelRef, triggerRef: menuTriggerRef, onClose: () => setMenuOpen(false) });
 
   const plannerQuery = useQuery({
     queryKey: ['planner-targets', 'wishlist-page'],
@@ -335,23 +340,27 @@ export function ExploreWishlist() {
           e.target.value = '';
         }}
       />
-      <button
-        type="button"
-        onClick={() => setMenuOpen(o => !o)}
-        aria-haspopup="menu"
-        aria-expanded={menuOpen}
-        aria-label={t('wishlistPage.moreActions')}
-        title={t('wishlistPage.moreActions')}
-        className={`inline-flex h-10 w-10 items-center justify-center rounded-xl ring-1 ring-inset transition-colors ${
-          menuOpen
-            ? 'bg-accent-500/15 text-accent-400 ring-accent-500/30'
-            : toolbarIdle(isDark)
-        }`}
-      >
-        <Ellipsis className="h-4 w-4" />
-      </button>
+      <Tip text={t('wishlistPage.moreActions')} describe={false} className="inline-flex">
+        <button
+          ref={menuTriggerRef}
+          type="button"
+          onClick={() => setMenuOpen(o => !o)}
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
+          aria-label={t('wishlistPage.moreActions')}
+          className={`inline-flex h-10 w-10 items-center justify-center rounded-xl ring-1 ring-inset transition-colors ${
+            menuOpen
+              ? 'bg-accent-500/15 text-accent-400 ring-accent-500/30'
+              : toolbarIdle(isDark)
+          }`}
+        >
+          <Ellipsis className="h-4 w-4" />
+        </button>
+      </Tip>
       {menuOpen && (
         <div
+          ref={menuPanelRef}
+          onKeyDown={onMenuKeyDown}
           role="menu"
           aria-label={t('wishlistPage.moreActions')}
           className={`absolute right-0 top-full z-30 mt-1.5 w-40 rounded-xl border p-1.5 shadow-xl ${

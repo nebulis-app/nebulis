@@ -21,6 +21,7 @@
  *                 Absent on lookup-only records: faint objects kept so any NGC
  *                 or IC number resolves to a real object, but not browsed.
  *   curated       has the hand-written layer (description, Wikipedia link)
+ *   sizeArcmin    the longest width; minorArcmin the width across it (OpenNGC, CC BY-SA 4.0)
  *   sharpless     the Sharpless catalog's own footprint, when it is a member
  *   sources       where a hand-added name or cross-reference came from
  *
@@ -56,6 +57,8 @@ export interface DsoRecord {
   dec: number | null;
   magnitude: number | null;
   sizeArcmin: number | null;
+  /** The shorter axis, from OpenNGC's axis ratio applied to `sizeArcmin`. Null when only one width is known. */
+  minorArcmin: number | null;
   distanceLy: number | null;
   listed: string | null;
   curated: boolean;
@@ -148,6 +151,7 @@ export function parseDsoRecord(value: unknown): DsoRecord | null {
     dec: num(value.dec),
     magnitude: num(value.magnitude),
     sizeArcmin: num(value.sizeArcmin),
+    minorArcmin: num(value.minorArcmin),
     distanceLy: num(value.distanceLy),
     listed: str(value.listed),
     curated: value.curated === true,
@@ -212,6 +216,7 @@ export interface ListedRow {
   dec: number;
   magnitude: number | null;
   majorAxisArcmin: number | null;
+  minorAxisArcmin: number | null;
   /** Common names, then the NGC/IC numbers besides `id` and `ngcName`. */
   commonNames: string[];
 }
@@ -236,6 +241,7 @@ export const LISTED_ROWS: readonly ListedRow[] = DSO_RECORDS.flatMap((r): Listed
     dec: r.dec,
     magnitude: r.magnitude,
     majorAxisArcmin: r.sizeArcmin,
+    minorAxisArcmin: r.minorArcmin,
     commonNames: [...(bare ? [] : [r.name]), ...r.names, ...r.designations.filter(d => isNgcIc(d) && !own.has(d))],
   }];
 });
@@ -269,6 +275,7 @@ export interface CuratedRow {
   dec?: string;
   distanceLy?: number;
   majorAxisArcmin: number | null;
+  minorAxisArcmin: number | null;
   wikiUrl: string | null;
   designations: string[];
   reviewedAt: string | null;
@@ -284,6 +291,7 @@ export const CURATED_ROWS: readonly CuratedRow[] = DSO_RECORDS.filter(r => r.cur
   ...(r.ra != null && r.dec != null ? { ra: formatRaText(r.ra), dec: formatDecText(r.dec) } : {}),
   ...(r.distanceLy != null ? { distanceLy: r.distanceLy } : {}),
   majorAxisArcmin: r.sizeArcmin,
+  minorAxisArcmin: r.minorArcmin,
   wikiUrl: r.wikiUrl,
   designations: r.designations,
   reviewedAt: r.reviewedAt,

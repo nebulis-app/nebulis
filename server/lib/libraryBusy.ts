@@ -2,7 +2,8 @@
  * One exclusive "the library is being worked on" lock, shared by everything that
  * reads or rewrites a lot of the library at once: copy import and sub-frame sync,
  * linked-folder scans, the archive run, archive restore and pruning, sub-frame
- * purge, Library Health repair and reorganize, and deleting a calibration set.
+ * purge, Library Health repair and reorganize, deleting a calibration set, and saving a
+ * finished stack.
  *
  * Each of those used to check only the parts it knew about (the archive looked at
  * the import flag when it started, nothing looked at the archive), so an archive
@@ -24,7 +25,9 @@ export type LibraryWork =
   | 'purge'
   | 'repair'
   | 'reorganize'
-  | 'calibration-delete';
+  | 'calibration-delete'
+  | 'stack-save'
+  | 'edit-save';
 
 interface Holder {
   kind: LibraryWork;
@@ -66,6 +69,8 @@ const WORK_LABEL: Record<LibraryWork, string> = {
   repair: 'A library repair',
   reorganize: 'A library reorganize',
   'calibration-delete': 'A calibration delete',
+  'stack-save': 'Saving a stack',
+  'edit-save': 'Saving a processed picture',
 };
 
 /** The reason a request was refused, in words the user can act on. */

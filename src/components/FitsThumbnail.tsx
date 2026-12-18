@@ -9,6 +9,8 @@ interface FitsThumbnailProps {
   url: string;
   /** Pre-rendered JPEG from the server — skips the full FITS download when present. */
   thumbUrl?: string;
+  /** Names the server picture for a screen reader, where no text beside it does. */
+  alt?: string;
   colormap?: Colormap;
   stretch?: number;
   isDark: boolean;
@@ -23,6 +25,7 @@ interface FitsThumbnailProps {
 export const FitsThumbnail = memo(function FitsThumbnail({
   url,
   thumbUrl,
+  alt = '',
   colormap = 'gray',
   stretch = 0.5,
   isDark,
@@ -97,7 +100,7 @@ export const FitsThumbnail = memo(function FitsThumbnail({
     return (
       <img
         src={thumbUrl}
-        alt=""
+        alt={alt}
         loading="lazy"
         className="w-full h-full object-cover"
         onError={() => setServerThumbFailed(true)}

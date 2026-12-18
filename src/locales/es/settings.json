@@ -1,6 +1,31 @@
 {
   "sidebarHeading": "Configuración",
+  "sharingSection": {
+    "title": "Álbumes compartidos",
+    "description": "Publica álbumes como enlaces, servidos por este servidor.",
+    "openPage": "Abrir álbumes",
+    "enable": "Páginas compartidas",
+    "enableHelp": "Sirve las páginas compartidas y sus imágenes a cualquiera que tenga un enlace. Si está desactivado, ningún enlace funciona.",
+    "publicUrl": "Dirección pública",
+    "publicUrlHelp": "Da a compartir un nombre propio, como share.tudominio.com, y dirígelo a Nebulis con un Cloudflare Tunnel o un proxy inverso. El proxy debe conservar el nombre de host original.",
+    "localOnly": "Sin definir: los enlaces solo funcionan en tu red.",
+    "save": "Guardar",
+    "removed": "Compartir está desactivado en este servidor (NEBULIS_SHARING=off).",
+    "publicUrlExample": "photos.example.com",
+    "noPortForward": "No redirijas un puerto del router directamente a Nebulis: tu dirección IP daría acceso a toda la aplicación.",
+    "shareOnly": "Solo páginas compartidas en esta dirección",
+    "shareOnlyHelp": "Bloquea el inicio de sesión, la biblioteca y la API a quien entre por este nombre. Tus otras direcciones siguen funcionando.",
+    "shareOnlyOn": "Quien entre por esta dirección solo ve las páginas compartidas.",
+    "shareOnlyOff": "Toda la aplicación es accesible en esta dirección, tras su inicio de sesión.",
+    "test": "Comprobar la dirección",
+    "testRun": "Probar",
+    "testing": "Probando…",
+    "testGood": "Las páginas compartidas responden y la aplicación no.",
+    "testAppOpen": "La aplicación responde en esta dirección. Si no debería, activa el interruptor de arriba y comprueba que tu proxy conserve el nombre de host.",
+    "testNoAnswer": "Este servidor no pudo abrir una página compartida ahí. Algunas redes lo bloquean desde dentro, así que prueba también un enlace desde fuera."
+  },
   "nav": {
+    "sharing": "Compartir",
     "general": "General",
     "library": "Biblioteca",
     "updates": "Actualizaciones",
@@ -33,7 +58,8 @@
     "sectionSystem": "Sistema",
     "sectionAdvanced": "Avanzado",
     "sso": "Inicio de sesión único",
-    "planner": "Planificador"
+    "planner": "Planificador",
+    "plugins": "Complementos"
   },
   "page": {
     "viewOnlyBanner": "Modo de solo lectura. Contacta con un administrador para hacer cambios.",
@@ -315,6 +341,11 @@
         "nights": "Clásica",
         "media": "Combinada"
       },
+      "newObjects": {
+        "label": "Marcar objetos nuevos",
+        "description": "Un objeto lleva la etiqueta Nuevo en la biblioteca durante este número de días tras su primera noche. 0 la desactiva.",
+        "unit": "días"
+      },
       "slideshowShowInfo": {
         "label": "Mostrar información del objeto",
         "description": "Muestra el nombre, tipo y distancia mientras se reproducen las imágenes."
@@ -326,7 +357,14 @@
     },
     "slideshow": {
       "title": "Presentación",
-      "description": "Cómo muestra la presentación las imágenes y la información."
+      "description": "Cómo muestra la presentación las imágenes y la información.",
+      "style": {
+        "label": "Estilo de la presentación",
+        "description": "Cómo se mueve cada imagen. Alejar empieza cerca del objeto y se aleja mientras gira.",
+        "kenBurns": "Ken Burns",
+        "zoomOut": "Alejar",
+        "mix": "Mezcla"
+      }
     },
     "imageBehavior": {
       "title": "Comportamiento de imagen",
@@ -1072,7 +1110,8 @@
     "connectedFound_one": "Conectado. Se encontró {{count}} carpeta.",
     "connectedFound_other": "Conectado. Se encontraron {{count}} carpetas.",
     "pairThisDrive": "Emparejar esta unidad en su lugar",
-    "unmarkedNote": "Esa unidad USB es de solo lectura, así que Nebulis no pudo marcarla. Se reconoce solo por su ruta, que puede intercambiarse cuando hay dos telescopios conectados a la vez."
+    "unmarkedNote": "Esa unidad USB es de solo lectura, así que Nebulis no pudo marcarla. Se reconoce solo por su ruta, que puede intercambiarse cuando hay dos telescopios conectados a la vez.",
+    "close": "Cerrar"
   },
   "settingsUI": {
     "moreInfoAriaLabel": "Más información: {{text}}"
@@ -1127,7 +1166,8 @@
     "endOffsetLabel": "Fin, minutos antes del amanecer",
     "imagingWindowHelp": "Cuenta como esta noche en el Pronóstico, la puntuación de la noche, el Planificador y la alerta de noche despejada. Positivo: empieza más tarde o termina antes; negativo: al revés. Los filtros de banda estrecha cortan el brillo del crepúsculo, así que empezar desde la noche náutica suele servir.",
     "windowPreview": "Esta noche: de {{start}} a {{end}} ({{hours}} h)",
-    "windowPreviewNone": "Con estos ajustes no queda ventana de captura esta noche."
+    "windowPreviewNone": "Con estos ajustes no queda ventana de captura esta noche.",
+    "close": "Cerrar"
   },
   "enterCodeModal": {
     "title": "Vincular un Apple TV",
@@ -1968,6 +2008,7 @@
       "bugs": "¿Has encontrado un error? Escribe a"
     },
     "notFound": "No se encontró el telescopio.",
+    "cardError": "No se pudo mostrar esta tarjeta. El resto de la página sigue funcionando.",
     "notSeestar": "El control en vivo solo está disponible para telescopios Seestar.",
     "viewOnly": "Solo lectura. Inicia sesión como administrador para controlar el telescopio.",
     "unreachableHelp": "Nebulis no puede conectar con el telescopio en {{host}}. Comprueba que está encendido y en la misma red.",
@@ -2139,7 +2180,9 @@
       },
       "state": {
         "live": "En vivo",
-        "stale": "Sin imagen nueva desde las {{time}}"
+        "stale": "Sin imagen nueva desde las {{time}}",
+        "unknown": "Imagen antigua, hora desconocida",
+        "unknownHint": "El telescopio ya tenía guardada esta imagen y no indica cuándo se tomó."
       },
       "parked": {
         "title": "El telescopio está aparcado",
@@ -3085,6 +3128,7 @@
       "emptyTitle": "Añade un telescopio para usar Control",
       "emptySeestar": "Inicia, detén y planifica las capturas desde aquí.",
       "emptyAsiair": "Sigue la noche en directo. Los mandos siguen en la app de ASIAIR.",
+      "emptyDwarf": "Envía el plan de la noche y mira la planificación que guarda.",
       "adminTitle": "Pide a un admin que vea el ASIAIR",
       "adminBody": "La vista en directo del ASIAIR es solo para admins.",
       "emptyButton": "Abrir Ajustes"
@@ -3369,6 +3413,7 @@
       "close": "Cerrar",
       "noDescription": "No hay descripción disponible.",
       "tonight": "Ahora {{now}}°. Sale a las {{riseTime}}, máxima {{peak}}° hacia las {{peakTime}}, se pone a las {{setTime}}.",
+      "tonightUpAtDawn": "Ahora {{now}}°. Sale a las {{riseTime}}, máximo {{peak}}° hacia las {{peakTime}}, sigue visible cuando termina la oscuridad a las {{setTime}}.",
       "filters": "Filtrar la lista",
       "hideImaged": "Aún sin fotografiar",
       "noneFiltered": "Ahora mismo nada coincide con estos filtros.",
@@ -3381,6 +3426,8 @@
       "phase": {
         "rising": "Aún sube. Máxima de {{peak}}° hacia las {{peakTime}}.",
         "setting": "Ya pasó su máximo, se pone a las {{setTime}}.",
+        "upAtDawn": "Ya pasó su punto más alto; sigue visible cuando termina la oscuridad a las {{darkEnd}}.",
+        "climbingAtDawn": "Sigue subiendo cuando termina la oscuridad a las {{darkEnd}}.",
         "peaking": "En su punto más alto, {{peak}}° hacia las {{peakTime}}."
       },
       "imageHint": "Va hasta él, centra, enfoca y empieza a apilar",
@@ -3758,5 +3805,77 @@
       "label": "Recordar mis opciones de Planificar mi noche",
       "description": "Planificar mi noche se abre con la duración, el enfoque, el límite de nubes y las demás opciones que usaste la última vez, en lugar de sus valores predeterminados."
     }
+  },
+  "plugins": {
+    "title": "Complementos",
+    "description": "Herramientas que funcionan por su cuenta (un agente que revisa tus noches, un vigilante, un puente con otra aplicación) y leen Nebulis con su propia clave.",
+    "add": "Añadir un complemento",
+    "note": "La clave de un complemento solo lee, y solo lo que apruebes aquí. Nunca actúa como un usuario ni llega a los usuarios, las claves, el almacenamiento o la configuración del servidor.",
+    "keyTitle": "Clave de {{name}}",
+    "dismiss": "Cerrar",
+    "keyOnce": "Copia esta clave en el complemento ahora: no se volverá a mostrar.",
+    "keyLabel": "Clave del complemento",
+    "copied": "Copiada",
+    "copy": "Copiar",
+    "urlLabel": "Dirección del manifiesto del complemento",
+    "urlPlaceholder": "https://ejemplo.dev/nebulis-plugin.json",
+    "localLabel": "Permitir la red local",
+    "localHint": "Permite que Nebulis llame a un complemento en este equipo o en tu red doméstica. Déjalo desactivado para un complemento en Internet.",
+    "read": "Leer el manifiesto",
+    "cancel": "Cancelar",
+    "asks": "Pide leer:",
+    "consentNote": "Desmarca lo que no quieras conceder. Puedes pausar el complemento, crear una clave nueva o quitarlo en cualquier momento.",
+    "install": "Instalar",
+    "loading": "Cargando…",
+    "none": "Ningún complemento",
+    "noneHint": "Pega la dirección del manifiesto de un complemento para añadirlo.",
+    "removeTitle": "¿Quitar {{name}}?",
+    "removeMessage": "Su clave deja de funcionar al instante y se borra su registro de actividad.",
+    "remove": "Quitar",
+    "rotateTitle": "¿Nueva clave para {{name}}?",
+    "rotateMessage": "La clave actual deja de funcionar al instante. Copia la nueva en el complemento.",
+    "rotate": "Nueva clave",
+    "failed": "Algo salió mal.",
+    "paused": "En pausa",
+    "up": "Activo, {{ms}} ms",
+    "down": "No responde",
+    "noHealth": "Sin comprobación de estado",
+    "lastUsed": "última llamada {{when}}",
+    "neverUsed": "ninguna llamada",
+    "pause": "Pausar",
+    "resume": "Reanudar",
+    "removeAria": "Quitar {{name}}",
+    "pending": "La versión {{version}} espera tu aprobación.",
+    "pendingScopes": "También pide leer: {{scopes}}.",
+    "pendingHost": "Ahora funciona en {{host}}.",
+    "approve": "Aprobar",
+    "activity": "Actividad",
+    "check": "Buscar actualización",
+    "noActivity": "Ninguna llamada en los últimos 7 días.",
+    "activityKept": "Las llamadas se guardan 7 días.",
+    "scope": {
+      "library_read": "Biblioteca: objetos, noches, integración, notas",
+      "location_read": "Ubicaciones: sitios de observación y dónde se tomaron las noches",
+      "planner_read": "Planes y lista de deseos",
+      "forecast_read": "Tiempo registrado (necesita también Ubicaciones)",
+      "equipment_read": "Equipo"
+    }
+  },
+  "processingTools": {
+    "title": "Herramientas de procesado",
+    "description": "Programas opcionales que amplían el procesado de imágenes. Instálalos en el ordenador que ejecuta Nebulis, no en el que muestra esta página.",
+    "checkAgain": "Comprobar de nuevo",
+    "checking": "Buscando…",
+    "failed": "No se pudieron buscar las herramientas.",
+    "ready": "Listo",
+    "notFound": "No encontrado",
+    "found": "Encontrado, versión {{version}}",
+    "graxpertUses": "Mejor eliminación del fondo.",
+    "starnetUses": "Eliminación de estrellas. Se usará en una versión posterior.",
+    "astapUses": "Resolución astrométrica. Nebulis lo instala por sí mismo.",
+    "pathLabel": "Ruta de {{name}}",
+    "pathPlaceholder": "Ruta completa del programa, si Nebulis no lo encuentra",
+    "save": "Guardar ruta",
+    "download": "Descargar"
   }
 }

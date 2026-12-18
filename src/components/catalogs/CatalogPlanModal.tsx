@@ -228,7 +228,7 @@ export function CatalogPlanModal({
     >
       <BodyScrollLock />
       <div
-        className={`relative rounded-2xl shadow-2xl max-w-2xl w-full max-h-[92vh] overflow-hidden flex flex-col ${surface}`}
+        className={`relative rounded-3xl shadow-2xl max-w-2xl w-full max-h-[92vh] overflow-hidden flex flex-col ${surface}`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -280,7 +280,7 @@ export function CatalogPlanModal({
                   step={1}
                   value={Math.min(count, maxCount)}
                   onChange={(e) => setCount(Number(e.target.value))}
-                  className="w-full accent-amber-500"
+                  className="w-full accent-accent-500"
                 />
               </section>
 

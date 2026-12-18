@@ -163,7 +163,7 @@ export function SettingsSearch({ isDark, isAdmin, onSelect }: Props) {
           </button>
         ) : (
           <kbd className={`hidden lg:block shrink-0 rounded-lg border px-1.5 text-[0.625rem] font-medium ${
-            isDark ? 'border-slate-700 text-slate-600' : 'border-slate-200 text-slate-400'
+            isDark ? 'border-slate-700 text-slate-400' : 'border-slate-200 text-slate-500'
           }`}>/</kbd>
         )}
       </div>
@@ -181,9 +181,11 @@ export function SettingsSearch({ isDark, isAdmin, onSelect }: Props) {
               {t('search.noResults')}
             </li>
           ) : results.map((r, i) => (
-            <li key={r.key} role="option" aria-selected={i === cursor}>
+            <li key={r.key} role="presentation">
               <button
                 type="button"
+                role="option"
+                aria-selected={i === cursor}
                 onClick={() => choose(r)}
                 onMouseEnter={() => setCursor(i)}
                 className={`block w-full px-3 py-2 text-left ${

@@ -13,6 +13,7 @@
  * or below the horizon.
  */
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { Tip } from '../ui/Tip';
 import { useDraggable } from '@dnd-kit/core';
 import { AlertTriangle, ArrowUp, FlipHorizontal2, Frame, GripVertical, Info, Moon, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -307,34 +308,37 @@ export const ScheduledImagingBlock = memo(function ScheduledImagingBlock({
         <div className="absolute right-1 top-1 z-10 flex items-center gap-0.5 opacity-70 transition group-hover:opacity-100">
           <PlanOutcomeActions session={session} />
           {session.framingSetup && onShowFraming && (
-            <button
-              onClick={(e) => { e.stopPropagation(); onShowFraming(session); }}
-              onPointerDown={(e) => e.stopPropagation()}
-              className="flex h-5 w-5 items-center justify-center rounded-full bg-white/10 text-sky-300 transition hover:bg-white/20"
-              aria-label={t('scheduledImagingBlock.showFraming')}
-              title={t('scheduledImagingBlock.showFraming')}
-            >
-              <Frame className="h-3 w-3" />
-            </button>
+            <Tip text={t('scheduledImagingBlock.showFraming')} describe={false} className="inline-flex">
+              <button
+                onClick={(e) => { e.stopPropagation(); onShowFraming(session); }}
+                onPointerDown={(e) => e.stopPropagation()}
+                className="flex h-5 w-5 items-center justify-center rounded-full bg-white/10 text-sky-300 transition hover:bg-white/20"
+                aria-label={t('scheduledImagingBlock.showFraming')}
+              >
+                <Frame className="h-3 w-3" />
+              </button>
+            </Tip>
           )}
-          <button
-            onClick={(e) => { e.stopPropagation(); onShowDetails(session); }}
-            onPointerDown={(e) => e.stopPropagation()}
-            className="flex h-5 w-5 items-center justify-center rounded-full bg-white/10 transition hover:bg-white/20"
-            aria-label={t('scheduledImagingBlock.showObjectDetails')}
-            title={t('scheduledImagingBlock.showDetails')}
-          >
-            <Info className="h-3 w-3" />
-          </button>
-          <button
-            onClick={(e) => { e.stopPropagation(); onDelete(session.id); }}
-            onPointerDown={(e) => e.stopPropagation()}
-            className="flex h-5 w-5 items-center justify-center rounded-full transition hover:bg-white/20"
-            aria-label={t('scheduledImagingBlock.removeScheduledBlock')}
-            title={t('scheduledImagingBlock.remove')}
-          >
-            <X className="h-3 w-3" />
-          </button>
+          <Tip text={t('scheduledImagingBlock.showDetails')} describe={false} className="inline-flex">
+            <button
+              onClick={(e) => { e.stopPropagation(); onShowDetails(session); }}
+              onPointerDown={(e) => e.stopPropagation()}
+              className="flex h-5 w-5 items-center justify-center rounded-full bg-white/10 transition hover:bg-white/20"
+              aria-label={t('scheduledImagingBlock.showObjectDetails')}
+            >
+              <Info className="h-3 w-3" />
+            </button>
+          </Tip>
+          <Tip text={t('scheduledImagingBlock.remove')} describe={false} className="inline-flex">
+            <button
+              onClick={(e) => { e.stopPropagation(); onDelete(session.id); }}
+              onPointerDown={(e) => e.stopPropagation()}
+              className="flex h-5 w-5 items-center justify-center rounded-full transition hover:bg-white/20"
+              aria-label={t('scheduledImagingBlock.removeScheduledBlock')}
+            >
+              <X className="h-3 w-3" />
+            </button>
+          </Tip>
         </div>
       )}
 

@@ -73,7 +73,7 @@ export function FrameActionBar({
         onClick={onKeep}
         disabled={busy || nothingSelected}
         className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition disabled:opacity-40 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${
-          isDark ? 'bg-accent-500 text-slate-900 hover:bg-accent-400' : 'bg-action text-action-ink hover:bg-action-hover'
+          'bg-action text-action-ink hover:bg-action-hover'
         }`}
       >
         {t('observationDetail.frameReview.action.keep')}

@@ -14,6 +14,7 @@ export interface WishlistItem {
   constellation: string | null;
   magnitude: number | null;
   majorAxisArcmin: number | null;
+  minorAxisArcmin?: number | null;
   priority: WishlistPriority;
   notes: string;
   addedAt: string;

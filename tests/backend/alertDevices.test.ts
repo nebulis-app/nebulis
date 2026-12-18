@@ -448,13 +448,13 @@ describe('the relay address', () => {
   });
 });
 
-describe('phone alerts before the apps ship', () => {
-  it('hides stored phones, refuses registration and sends nothing until NEBULIS_PHONE_ALERTS is on', async () => {
+describe('phone alerts switched off', () => {
+  it('hides stored phones, refuses registration and sends nothing while NEBULIS_PHONE_ALERTS is 0', async () => {
     const created = await register();
     expect(created.status).toBe(201);
     const id = json(created).id;
 
-    delete process.env.NEBULIS_PHONE_ALERTS;
+    process.env.NEBULIS_PHONE_ALERTS = '0';
     try {
       expect(listAlertDevices()).toEqual([]);
       expect(getAlertDevice(id)).toBeNull();
@@ -465,8 +465,14 @@ describe('phone alerts before the apps ship', () => {
     } finally {
       process.env.NEBULIS_PHONE_ALERTS = '1';
     }
-    // Nothing was deleted: switching it on brings the phone back.
-    expect(getAlertDevice(id)).not.toBeNull();
+    // Nothing was deleted: the default is on, and it brings the phone back.
+    delete process.env.NEBULIS_PHONE_ALERTS;
+    try {
+      expect(getAlertDevice(id)).not.toBeNull();
+      expect((await call('GET', '/push-info')).status).toBe(200);
+    } finally {
+      process.env.NEBULIS_PHONE_ALERTS = '1';
+    }
   });
 });
 

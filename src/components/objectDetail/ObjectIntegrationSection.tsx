@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePanelHalfOpen } from './usePanelHalfOpen';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -58,6 +58,7 @@ export function ObjectIntegrationSection({
   autoEdit = false,
   fallbackIntegrationSec = null,
   compact = false,
+  lead,
 }: {
   objectId: string;
   isAdmin: boolean;
@@ -73,6 +74,8 @@ export function ObjectIntegrationSection({
   fallbackIntegrationSec?: number | null;
   /** For a narrow column: tighter padding, and the summary drops under the heading instead of being cut off. */
   compact?: boolean;
+  /** Shown at the top inside the card, above the heading (the project page's next step). */
+  lead?: ReactNode;
 }) {
   const { isDark } = useTheme();
   const { t } = useTranslation('library');
@@ -221,10 +224,13 @@ export function ObjectIntegrationSection({
   }`;
 
   const hasGoals = filters.some(f => f.goalSec);
+  // In the narrow column a filter with under a minute and no goal is a stray frame, not something to read.
+  const worthShowing = compact ? filters.filter(f => f.goalSec || f.exposureSec >= 60) : filters;
+  const shown = worthShowing.length > 0 ? worthShowing : filters;
   const summary = data && data.totalFrames > 0
     ? t('objectDetail.integrationSection.summary', {
       total: formatDuration(data.totalExposureSec),
-      count: filters.filter(f => f.frames > 0).length,
+      count: shown.filter(f => f.frames > 0).length,
     })
     : fallbackIntegrationSec
       ? t('objectDetail.integrationSection.summaryFromStacks', { total: formatDuration(fallbackIntegrationSec) })
@@ -233,7 +239,8 @@ export function ObjectIntegrationSection({
   return (
     <div ref={rootRef} className={bare
       ? 'min-w-0'
-      : `rounded-2xl border ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200 shadow-sm'}`}>
+      : `rounded-2xl border ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'}`}>
+      {lead && <div className={`border-b ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>{lead}</div>}
       <div className={`flex items-center gap-2 ${compact ? 'p-3.5' : 'p-4 min-h-[68px]'} ${isOpen ? `border-b ${isDark ? 'border-slate-800' : 'border-slate-200'}` : ''}`}>
         <button
           type="button"
@@ -267,7 +274,7 @@ export function ObjectIntegrationSection({
           )}
           {hasContent && (
             <div className={`divide-y ${isDark ? 'divide-slate-800' : 'divide-slate-100'}`}>
-              {filters.map(f => (
+              {shown.map(f => (
                 <FilterRow
                   key={rowKey(f.filter)}
                   row={f}
@@ -335,18 +342,19 @@ export function ObjectIntegrationSection({
                 className={`w-20 text-right ${inputCls}`}
               />
               <span className={`text-xs w-3 ${muted}`}>{t('objectDetail.integrationSection.hoursUnit')}</span>
-              <button
-                type="button"
-                onClick={() => clearDraft(i)}
-                disabled={!d.isNew && !d.hours.trim()}
-                className={`p-1.5 rounded-lg disabled:opacity-30 disabled:cursor-default ${isDark ? 'text-slate-500 hover:bg-slate-800' : 'text-slate-400 hover:bg-slate-100'}`}
-                aria-label={d.isNew
-                  ? t('objectDetail.integrationSection.removeRow')
-                  : t('objectDetail.integrationSection.clearGoalFor', { filter: filterLabel(d.filter) })}
-                title={d.isNew ? undefined : t('objectDetail.integrationSection.clearGoal')}
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
+              <Tip text={d.isNew ? undefined : t('objectDetail.integrationSection.clearGoal')} describe={false} className="inline-flex">
+                <button
+                  type="button"
+                  onClick={() => clearDraft(i)}
+                  disabled={!d.isNew && !d.hours.trim()}
+                  className={`p-1.5 rounded-lg disabled:opacity-30 disabled:cursor-default ${isDark ? 'text-slate-500 hover:bg-slate-800' : 'text-slate-400 hover:bg-slate-100'}`}
+                  aria-label={d.isNew
+                    ? t('objectDetail.integrationSection.removeRow')
+                    : t('objectDetail.integrationSection.clearGoalFor', { filter: filterLabel(d.filter) })}
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </Tip>
             </div>
           ))}
           {error && <p className={`text-xs ${isDark ? 'text-red-400' : 'text-red-600'}`}>{error}</p>}
@@ -447,7 +455,7 @@ function FilterRow({
           </>
         )}
       </button>
-      {snr && snr.measuredFrames > 0 && <SnrLine snr={snr} isDark={isDark} />}
+      {snr && snr.measuredFrames > 0 && (!compact || row.goalSec) && <SnrLine snr={snr} isDark={isDark} />}
       {open && hasNights && (
         <ul className={`mt-2 space-y-0.5 text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
           {row.nights.map(n => (

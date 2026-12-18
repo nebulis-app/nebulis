@@ -1,3 +1,5 @@
+import { DwarfExportBodySchema } from '../lib/dwarfSchedule/schemas.js';
+import { StackPlanBodySchema, StackPlanResponseSchema, StackRunResponseSchema, StackRunsResponseSchema, StackStartBodySchema } from '../lib/stacking/stackSchemas.js';
 import { Router, Request, Response } from 'express';
 import { z } from 'zod';
 import {
@@ -9,6 +11,7 @@ import {
   JournalEntryResponseSchema, JournalAttachmentResponseSchema,
 } from '../lib/journalSchemas.js';
 import { ImportBodySchema } from '../lib/library/importSchemas.js';
+import { ShareSettingsSchema } from '../lib/share/schemas.js';
 import { MAINTENANCE_KINDS, MaintenanceBodySchema } from '../lib/telescopeMaintenanceSchemas.js';
 import { geometryEditSchema } from '../lib/annotate/geometryEditSchema.js';
 import { imageEditRequestSchema } from '../lib/library/imageEditSchema.js';
@@ -27,6 +30,13 @@ import {
   WIND_SPEED_UNITS,
 } from '../lib/types/appSettings.js';
 import { WISHLIST_PRIORITIES } from '../lib/wishlist.js';
+import { installPluginSchema, pluginSchemas } from '../lib/plugins/manifest.js';
+import { BookPatchBodySchema, BookPostBodySchema, BookResponseSchema } from '../lib/bookSchemas.js';
+import {
+  LooseObjectsResponseSchema, ProjectDetailResponseSchema, ProjectNightsBodySchema, ProjectPatchBodySchema,
+  ProjectPostBodySchema, ProjectSummaryResponseSchema,
+} from '../lib/projectSchemas.js';
+import { ExportBodySchema, PreviewBodySchema, RecipeBodySchema, ToolPathBodySchema } from '../lib/imageEdit/schemas.js';
 import { FILE_CATEGORIES } from '../lib/telescopeFiles.js';
 import { CATALOG_TIERS, CREDIT_SOURCES } from '../lib/catalogPack/manifest.js';
 import { SYSTEM_LOG_CATEGORIES, SYSTEM_LOG_LEVELS } from '../lib/systemLog.js';
@@ -316,6 +326,7 @@ export const spec = {
           dec:             { type: 'number', description: 'Declination in decimal degrees', example: 69.065 },
           magnitude:       nullable({ type: 'number', example: 6.9 }),
           majorAxisArcmin: nullable({ type: 'number', description: 'Angular size in arcminutes', example: 26.9 }),
+          minorAxisArcmin: nullable({ type: 'number', description: 'Width across the longest one, in arcminutes; null when only one is known' }),
           commonNames:     { type: 'array', items: { type: 'string' } },
           messier:         nullable({ type: 'integer', example: 81 }),
           altNow:          nullable({ type: 'number', description: 'Altitude in degrees at time of request (if location set)' }),
@@ -1358,6 +1369,7 @@ export const spec = {
           dec:             { type: 'number' },
           magnitude:       nullable({ type: 'number' }),
           majorAxisArcmin: nullable({ type: 'number' }),
+          minorAxisArcmin: nullable({ type: 'number', description: 'Width across the longest one, in arcminutes; null when only one is known' }),
           constellation:   nullable({ type: 'string' }),
           commonNames:     { type: 'array', items: { type: 'string' } },
           isAlreadyImaged: { type: 'boolean' },
@@ -2181,7 +2193,7 @@ export const spec = {
       },
       LibraryObject: {
         type: 'object',
-        required: ['id', 'catalogId', 'folderName', 'name', 'type', 'filterTags', 'constellation', 'description', 'magnitude', 'ra', 'dec', 'distanceLy', 'wikiUrl', 'sizeArcmin', 'hasSubFrames', 'thumbnailUrl', 'hasThumbnail', 'sessionsUrl', 'filesUrl', 'subFramesUrl', 'sessionCount', 'projectArchiveCount', 'lastSessionDate', 'lastImport', 'source', 'isFavorite', 'galleryImage', 'galleryImageUserSet', 'galleryImageVersion', 'galleryCrop', 'primaryTelescopeId', 'telescopeIds', 'aliases', 'nicknames', 'processingStatus', 'variants'],
+        required: ['id', 'catalogId', 'folderName', 'name', 'type', 'filterTags', 'constellation', 'description', 'magnitude', 'ra', 'dec', 'distanceLy', 'wikiUrl', 'sizeArcmin', 'hasSubFrames', 'thumbnailUrl', 'hasThumbnail', 'sessionsUrl', 'filesUrl', 'subFramesUrl', 'sessionCount', 'projectArchiveCount', 'firstSessionDate', 'lastSessionDate', 'lastImport', 'source', 'isFavorite', 'galleryImage', 'galleryImageUserSet', 'galleryImageVersion', 'galleryCrop', 'primaryTelescopeId', 'telescopeIds', 'aliases', 'nicknames', 'processingStatus', 'variants'],
         properties: {
           id:            { type: 'string' },
           catalogId:     { type: 'string' },
@@ -2205,6 +2217,7 @@ export const spec = {
           subFramesUrl:  nullable({ type: 'string' }),
           sessionCount:  { type: 'integer' },
           projectArchiveCount: { type: 'integer' },
+          firstSessionDate: nullable({ type: 'string', description: 'The night (YYYY-MM-DD) of the object\u2019s first session. The library marks it New for `libraryNewDays` (Settings) days after that night.' }),
           lastSessionDate: nullable({ type: 'string' }),
           lastImport:    { type: 'string' },
           source:        { type: 'string', const: 'local' },
@@ -2577,12 +2590,17 @@ export const spec = {
           previewUrl:   nullable({ type: 'string' }),
           runId:        nullable({ type: 'string' }),
           runDates:     { oneOf: [{ type: 'array', items: { type: 'string' } }, { type: 'null' }] },
-          source:       { type: 'string', description: 'user, dwarf-restack, or another recorded source' },
+          source:       { type: 'string', description: 'user, dwarf-restack, nebulis-stack (made on this server from sub-frames, linear and not processed), or another recorded source' },
           hasHistory:   { type: 'boolean', description: 'The picture has recoverable prior states, so the viewer offers History.' },
           isFavorite:   { type: 'boolean' },
           movedOriginal: { type: 'boolean', description: 'Set by the from-file route when the original was moved into the processed folder' },
         },
       },
+      LibraryStackPlanInput: jsonSchemaOf(StackPlanBodySchema, 'input'),
+      LibraryStackPlan: jsonSchemaOf(StackPlanResponseSchema),
+      LibraryStackStartInput: jsonSchemaOf(StackStartBodySchema, 'input'),
+      LibraryStackRun: jsonSchemaOf(StackRunResponseSchema),
+      LibraryStackRuns: jsonSchemaOf(StackRunsResponseSchema),
       LibraryProcessingRun: {
         type: 'object',
         required: ['id', 'objectId', 'title', 'notes', 'software', 'createdAt', 'dates'],
@@ -3145,11 +3163,42 @@ export const spec = {
           constellation:   nullable(strEx('Andromeda')),
           magnitude:       nullable({ type: 'number', example: 3.4 }),
           majorAxisArcmin: nullable({ type: 'number', example: 192.4 }),
+          minorAxisArcmin: nullable({ type: 'number', description: 'Width across the longest one, in arcminutes; null when only one is known' }),
           priority:        { type: 'string', enum: [...WISHLIST_PRIORITIES], default: 'medium' },
           notes:           { type: 'string', default: '' },
           addedAt:         isoDate,
         },
       },
+
+      // Books
+      Book: jsonSchemaOf(BookResponseSchema),
+      ProjectList: jsonSchemaOf(z.object({ projects: z.array(ProjectSummaryResponseSchema) })),
+      ProjectDetail: jsonSchemaOf(ProjectDetailResponseSchema),
+      ProjectLooseObjects: jsonSchemaOf(LooseObjectsResponseSchema),
+      ProjectDeleted: jsonSchemaOf(z.object({ deleted: z.boolean() })),
+      ImageEdit: { type: 'object', description: 'A FITS picture, how it is processed now and what Auto would set' },
+      ProcessingTools: { type: 'object', description: 'Which outside processing programs were found on the server' },
+      ToolPathBody: jsonSchemaOf(ToolPathBodySchema, 'input'),
+      ImageEditSaved: jsonSchemaOf(z.object({ saved: z.boolean() })),
+      ImageEditRecipeBody: jsonSchemaOf(RecipeBodySchema, 'input'),
+      ImageEditPreviewBody: jsonSchemaOf(PreviewBodySchema, 'input'),
+      ImageEditExportBody: jsonSchemaOf(ExportBodySchema, 'input'),
+      ProjectBody: jsonSchemaOf(ProjectPostBodySchema, 'input'),
+      ProjectPatchBody: jsonSchemaOf(ProjectPatchBodySchema, 'input'),
+      ProjectNightsBody: jsonSchemaOf(ProjectNightsBodySchema, 'input'),
+      BookBody: jsonSchemaOf(BookPostBodySchema, 'input'),
+      BookPatchBody: jsonSchemaOf(BookPatchBodySchema, 'input'),
+      BookDeleted: {
+        type: 'object',
+        required: ['deleted'],
+        properties: { deleted: { type: 'boolean' } },
+      },
+
+      // Plugins
+      PluginManifest: jsonSchemaOf(pluginSchemas.manifest, 'input'),
+      Plugin: jsonSchemaOf(pluginSchemas.plugin),
+      PluginInstallBody: jsonSchemaOf(installPluginSchema, 'input'),
+      PluginWithKey: jsonSchemaOf(pluginSchemas.withKey),
 
       // Integration / session report
       IntegrationStats: {
@@ -3799,6 +3848,7 @@ export const spec = {
           constellation: nullable({ type: 'string' }),
           magnitude:   nullable({ type: 'number' }),
           majorAxisArcmin: nullable({ type: 'number' }),
+          minorAxisArcmin: nullable({ type: 'number', description: 'Width across the longest one, in arcminutes; null when only one is known' }),
           ra:          nullable({ type: 'number', description: 'Decimal hours' }),
           dec:         nullable({ type: 'number', description: 'Decimal degrees' }),
           isImaged:    { type: 'boolean' },
@@ -3889,6 +3939,7 @@ export const spec = {
           name:            { type: 'string' },
           typeClass:       { type: 'string', enum: ['galaxy', 'nebula', 'cluster', 'other'] },
           majorAxisArcmin: nullable({ type: 'number' }),
+          minorAxisArcmin: nullable({ type: 'number', description: 'Width across the longest one, in arcminutes; null when only one is known' }),
           libraryObjectId: nullable({ type: 'string' }),
           imaged:          { type: 'boolean' },
           inFrame:         { type: 'boolean' },
@@ -4192,8 +4243,14 @@ export const spec = {
       // Planned sessions and their plan-vs-actual outcomes.
       PlannedSession: {
         type: 'object',
-        required: ['id', 'objectId', 'objectName', 'ra', 'dec', 'startTime', 'endTime', 'notes', 'framingSetup', 'filterBand', 'filter', 'skipped', 'createdAt', 'updatedAt'],
+        required: ['id', 'objectId', 'objectName', 'ra', 'dec', 'startTime', 'endTime', 'notes', 'framingSetup', 'filterBand', 'filter', 'skipped', 'telescopeId', 'exposureSec', 'gain', 'dwarfScheduleId', 'dwarfExportedAt', 'dwarfExportHash', 'createdAt', 'updatedAt'],
         properties: {
+          telescopeId:     nullable({ type: 'string' }),
+          exposureSec:     nullable({ type: 'number' }),
+          gain:            nullable({ type: 'integer' }),
+          dwarfScheduleId: nullable({ type: 'string', description: 'DWARF shooting schedule the block was last sent in' }),
+          dwarfExportedAt: nullable({ type: 'string' }),
+          dwarfExportHash: nullable({ type: 'string', description: 'Hash of the task as sent; differs from a fresh preview after an edit' }),
           id:          { type: 'integer' },
           objectId:    { type: 'string' },
           objectName:  { type: 'string' },
@@ -4256,6 +4313,7 @@ export const spec = {
           notes:      { type: 'string' },
           filterBand: nullable({ type: 'string', enum: ['broadband', 'narrowband'] }),
           filter:     nullable({ type: 'string' }),
+          telescopeId: nullable({ type: 'string', description: 'Telescope profile that will shoot the block' }),
         },
       },
       PlannedSessionUpdateInput: {
@@ -4270,6 +4328,108 @@ export const spec = {
           skipped:      { type: 'boolean' },
           ra:           { type: 'number', minimum: 0, exclusiveMaximum: 24, description: 'Hours. A new position, for a comet or asteroid block moved to another time.' },
           dec:          { type: 'number', minimum: -90, maximum: 90, description: 'Degrees.' },
+          telescopeId:  nullable({ type: 'string' }),
+          exposureSec:  nullable({ type: 'number', description: 'Sub exposure in seconds' }),
+          gain:         nullable({ type: 'integer' }),
+        },
+      },
+      DwarfExportInput: jsonSchemaOf(DwarfExportBodySchema, 'input'),
+      DwarfTelescope: {
+        type: 'object',
+        required: ['id', 'name', 'kind', 'modelLabel', 'host', 'exposures', 'gainMin', 'gainMax', 'gainStep', 'gains', 'filters', 'fieldTested'],
+        properties: {
+          id:         { type: 'string' },
+          name:       { type: 'string' },
+          kind:       { type: 'string' },
+          modelLabel: { type: 'string' },
+          host:       nullable({ type: 'string' }),
+          exposures:  { type: 'array', items: { type: 'number' }, description: 'Exposures the model accepts, in seconds' },
+          gainMin:    { type: 'integer' },
+          gainMax:    { type: 'integer' },
+          gainStep:   { type: 'integer' },
+          gains:      { type: 'array', items: { type: 'integer' }, description: 'Gains the model accepts' },
+          filters:    { type: 'array', items: { type: 'string' }, description: 'Built-in filters; empty for a model with none' },
+          fieldTested: { type: 'boolean', description: 'False for a model no schedule has been sent to yet' },
+        },
+      },
+      DwarfSchedulePreview: {
+        type: 'object',
+        description: 'The schedule as it would be sent, with errors (blocking) and warnings. `tasks` holds the blocks that passed.',
+        required: ['scheduleId', 'scheduleName', 'startSec', 'endSec', 'tasks', 'errors', 'warnings', 'telescope', 'siteName'],
+        properties: {
+          scheduleId:   { type: 'string' },
+          scheduleName: { type: 'string' },
+          startSec:     nullable({ type: 'integer' }),
+          endSec:       nullable({ type: 'integer' }),
+          tasks:        { type: 'array', items: { type: 'object' } },
+          errors:       { type: 'array', items: { type: 'object' } },
+          warnings:     { type: 'array', items: { type: 'object' } },
+          telescope:    { $ref: '#/components/schemas/DwarfTelescope' },
+          siteName:     { type: 'string' },
+        },
+      },
+      DwarfExportResult: {
+        type: 'object',
+        required: ['status', 'preview'],
+        properties: {
+          status:  { type: 'string', enum: ['sent', 'conflict', 'invalid', 'refused'] },
+          preview: { $ref: '#/components/schemas/DwarfSchedulePreview' },
+          scheduleId: { type: 'string' },
+          deviceId:   { type: 'integer' },
+          replaced:   { type: 'array', items: { type: 'string' } },
+          conflictScheduleIds: { type: 'array', items: { type: 'string' } },
+          canReplace: { type: 'boolean' },
+          deviceCode: { type: 'integer', description: 'The DWARF error code, e.g. -16301' },
+          previousLost: { type: 'boolean', description: 'With conflict or refused: the schedule the DWARF held for this night was deleted to make room and could not be stored again' },
+        },
+      },
+      DwarfScheduleLoaded: {
+        type: 'object',
+        required: ['night', 'created', 'updated', 'removed'],
+        properties: {
+          night:   { type: 'string', format: 'date', description: 'Observing night the blocks were put on.' },
+          created: { type: 'integer' },
+          updated: { type: 'integer' },
+          removed: { type: 'integer' },
+        },
+      },
+      DwarfDeviceSchedule: {
+        type: 'object',
+        required: ['scheduleId', 'name', 'state', 'result', 'startTime', 'endTime', 'locked', 'fromNebulis', 'tasks'],
+        properties: {
+          scheduleId:  { type: 'string' },
+          name:        { type: 'string' },
+          state:       { type: 'integer' },
+          result:      { type: 'integer' },
+          startTime:   { type: 'string' },
+          endTime:     { type: 'string' },
+          locked:      { type: 'boolean' },
+          fromNebulis: { type: 'boolean' },
+          tasks: {
+            type: 'array',
+            items: {
+              type: 'object',
+              description: 'Read back from the task on the device. filter is the model label (VIS / Astro / HO) for a built-in filter.',
+              properties: {
+                name:        { type: 'string' },
+                startTime:   { type: 'string', nullable: true },
+                endTime:     { type: 'string', nullable: true },
+                state:       { type: 'integer' },
+                filter:      { type: 'string', nullable: true },
+                exposureSec: { type: 'number', nullable: true },
+                gain:        { type: 'integer', nullable: true },
+                count:       { type: 'integer', nullable: true },
+              },
+            },
+          },
+        },
+      },
+      DwarfScheduleDeleted: {
+        type: 'object',
+        required: ['deleted', 'blocksRemoved'],
+        properties: {
+          deleted: { type: 'boolean', const: true },
+          blocksRemoved: { type: 'integer', description: 'Blocks removed from the planner. 0 without removeBlocks.' },
         },
       },
       PlannedSessionDeleted: {
@@ -4352,6 +4512,7 @@ export const spec = {
           importVideos:     { type: 'boolean', description: 'Legacy global default; superseded by TelescopeProfile.importVideos for newer installs' },
           archiveAllFiles:  { type: 'boolean', description: 'Legacy global default; superseded by TelescopeProfile.archiveAllFiles for newer installs' },
           galleryProcessedOnlyDefault: { type: 'boolean', description: 'Gallery opens showing processed images. With galleryFavoritesDefault also on, it shows images that are either; with both off, every image' },
+          libraryNewDays: { type: 'integer', minimum: 0, maximum: 365, description: 'Days an object stays marked New in the library after its first night; 0 turns the badge off. Default 7.' },
           galleryFavoritesDefault: { type: 'boolean', description: 'Gallery opens showing favorite images. With galleryProcessedOnlyDefault also on, it shows images that are either' },
           planetariumProcessedOnlyDefault: { type: 'boolean', description: 'Slideshow opens with the processed-only filter on' },
           autofocusAfterGoto: { type: 'boolean', default: true, description: 'Focus the telescope after it goes to a target, for every start and every plan sent from any app. When on, a request that asks for no autofocus still gets one. Moon, Sun and planet views are not affected.' },
@@ -4364,6 +4525,7 @@ export const spec = {
           prefetchCatalogAssets: { type: 'boolean', description: 'Toggles the bulk background prefetch job that warms catalog imagery/descriptions in the cache' },
           planetariumShowInfo: { type: 'boolean' },
           galleryImageSource: { type: 'string', enum: [...GALLERY_IMAGE_SOURCES], description: 'Default image shown on library cards when no custom image is set' },
+          slideshowStyle: { type: 'string', enum: ['kenBurns', 'zoomOut', 'mix'], description: 'How slideshow pictures move' },
           slideshowRotateCCW: { type: 'boolean', description: 'Rotate all images 90° CCW in slideshow / slideshow mode' },
           preferredCatalog: { type: 'string', enum: [...PREFERRED_CATALOGS], description: 'Preferred nomenclature for new object folder names when an object has both an NGC/IC and a Caldwell designation' },
           groupObservingNights: { type: 'boolean', description: 'Whether a session crossing local midnight groups as one observing night or splits at the calendar date' },
@@ -4429,6 +4591,18 @@ export const spec = {
         summary: 'Health check',
         tags: ['System'],
         responses: { 200: { description: 'API status and uptime' } },
+      },
+    },
+    '/health/details': {
+      get: {
+        summary: 'Server health figures (admin)',
+        tags: ['System'],
+        description: 'Admin only. How late the server\'s event loop ran, in one-minute windows over the last quarter hour (the 99th percentile and the slowest tick, in milliseconds), the process memory in megabytes, and whether a library import or scan is running. A slow tick means something blocked the server for that long. `/health` stays the unauthenticated probe.',
+        responses: {
+          200: { description: 'uptime, nodeVersion, eventLoop { windowSeconds, lastWindow, worstP99Ms, worstMaxMs, windowsKept }, memory { rssMb, heapUsedMb, heapTotalMb, externalMb }, libraryBusy, timestamp' },
+          401: { description: 'NO_TOKEN or AUTH_FAILED' },
+          403: { description: 'FORBIDDEN. The signed-in user is not an admin.' },
+        },
       },
     },
 
@@ -5522,6 +5696,97 @@ export const spec = {
           200: jsonResponse('The new block', 'PlannedSession'),
           403: { description: 'FORBIDDEN. Admin only.' },
           422: { description: 'VALIDATION_ERROR' },
+        },
+      },
+    },
+    '/planned-sessions/dwarf-telescopes': {
+      get: {
+        summary: 'Telescopes that can receive a shooting schedule',
+        tags: ['Planner'],
+        description: 'DWARF 3 and DWARF mini profiles, with the exposures, gain range and filters the model accepts.',
+        responses: { 200: jsonResponse('The telescopes', 'DwarfTelescope', true) },
+      },
+    },
+    '/planned-sessions/dwarf-export/preview': {
+      post: {
+        summary: 'Preview a DWARF shooting schedule',
+        tags: ['Planner'],
+        description: 'Admin only. Builds the on-device schedule for the given blocks, leaving out those assigned to another telescope, and checks it (exposure and gain the model accepts, filter, whole minutes, overlaps, altitude). Does not contact the telescope.',
+        requestBody: jsonBody('DwarfExportInput'),
+        responses: {
+          200: jsonResponse('The schedule as it would be sent', 'DwarfSchedulePreview'),
+          403: { description: 'FORBIDDEN. Admin only.' },
+          404: { description: 'DWARF_NOT_FOUND. No such telescope.' },
+          422: { description: 'VALIDATION_ERROR, or DWARF_NOT_DWARF when the telescope cannot take a schedule' },
+        },
+      },
+    },
+    '/planned-sessions/dwarf-export': {
+      post: {
+        summary: 'Send a shooting schedule to a DWARF',
+        tags: ['Planner'],
+        description: 'Admin only. Sets the DWARF’s clock, time zone and location from the active site, then syncs the schedule (DWARF command 16100). A time conflict with another schedule returns `status: conflict`; send again with `replace: true` to replace it. Blocks assigned to another telescope are not sent. Blocks that were sent record the schedule id and a hash of their task.',
+        requestBody: jsonBody('DwarfExportInput'),
+        responses: {
+          200: jsonResponse('sent, conflict, invalid (see preview.errors) or refused (deviceCode)', 'DwarfExportResult'),
+          403: { description: 'FORBIDDEN. Admin only.' },
+          404: { description: 'DWARF_NOT_FOUND' },
+          422: { description: 'VALIDATION_ERROR, DWARF_NOT_DWARF or DWARF_NO_HOST' },
+          502: { description: 'DWARF_PREVIOUS_LOST. The send failed and the schedule the DWARF held for this night could not be stored again.' },
+          504: { description: 'DWARF_UNREACHABLE or DWARF_TIMEOUT' },
+        },
+      },
+    },
+    '/planned-sessions/dwarf-schedules': {
+      get: {
+        summary: 'Shooting schedules stored on a DWARF',
+        tags: ['Planner'],
+        description: 'Admin only. Asks the telescope for every schedule it holds (DWARF command 16102).',
+        parameters: [{ name: 'telescopeId', in: 'query', required: true, schema: { type: 'string' } }],
+        responses: {
+          200: jsonResponse('The schedules', 'DwarfDeviceSchedule', true),
+          403: { description: 'FORBIDDEN. Admin only.' },
+          422: { description: 'VALIDATION_ERROR' },
+          504: { description: 'DWARF_UNREACHABLE or DWARF_TIMEOUT' },
+        },
+      },
+    },
+    '/planned-sessions/dwarf-schedules/{scheduleId}': {
+      delete: {
+        summary: 'Delete a shooting schedule from a DWARF',
+        tags: ['Planner'],
+        description: 'Admin only. Deletes it on the telescope (DWARF command 16108), unless the telescope is shooting it, and clears the sent mark of the blocks that were in it. With removeBlocks=1, the blocks sent in it that have not started are removed from the planner too.',
+        parameters: [
+          { name: 'scheduleId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'telescopeId', in: 'query', required: true, schema: { type: 'string' } },
+          { name: 'removeBlocks', in: 'query', required: false, schema: { type: 'string', enum: ['1'] } },
+        ],
+        responses: {
+          200: jsonResponse('Deleted', 'DwarfScheduleDeleted'),
+          403: { description: 'FORBIDDEN. Admin only.' },
+          422: { description: 'VALIDATION_ERROR' },
+          502: { description: 'DWARF_DEVICE_ERROR. The telescope refused.' },
+          504: { description: 'DWARF_UNREACHABLE or DWARF_TIMEOUT' },
+        },
+      },
+    },
+    '/planned-sessions/dwarf-schedules/{scheduleId}/load': {
+      post: {
+        summary: 'Load a shooting schedule from a DWARF into the planner',
+        tags: ['Planner'],
+        description: 'Admin only. Reads the schedule from the telescope and makes it that telescope\u2019s plan for the schedule\u2019s night: blocks it came from are updated, the other tasks become new blocks, and the other blocks assigned to the telescope that night are removed. Blocks of other telescopes, or with none set, are never removed.',
+        parameters: [
+          { name: 'scheduleId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'telescopeId', in: 'query', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          200: jsonResponse('Loaded', 'DwarfScheduleLoaded'),
+          403: { description: 'FORBIDDEN. Admin only.' },
+          404: { description: 'DWARF_NOT_FOUND. No such telescope, or no such schedule on it.' },
+          409: { description: 'DWARF_OCCUPIED. Another client holds the telescope.' },
+          422: { description: 'VALIDATION_ERROR' },
+          502: { description: 'DWARF_DEVICE_ERROR. The telescope refused, or the schedule has no readable task.' },
+          504: { description: 'DWARF_UNREACHABLE or DWARF_TIMEOUT' },
         },
       },
     },
@@ -7012,6 +7277,32 @@ export const spec = {
         },
       },
     },
+    '/library/focus': {
+      get: {
+        summary: 'Where the pictured object sits',
+        tags: ['Library (Local)'],
+        description: 'For the slideshow Zoom out style. From the plate solve and catalog position, else the bright area of the picture. `focus` is null when neither is confident.',
+        parameters: [{ name: 'path', in: 'query', required: true, schema: { type: 'string' } }],
+        responses: {
+          200: {
+            description: 'The focus point, 0 to 1 from the top left of the picture',
+            content: { 'application/json': { schema: { type: 'object', properties: { focus: {
+              type: 'object',
+              nullable: true,
+              properties: {
+                x: { type: 'number' },
+                y: { type: 'number' },
+                size: { type: 'number', nullable: true, description: 'Object long axis over picture width' },
+                source: { type: 'string', enum: ['solve', 'image'] },
+              },
+            } } } } },
+          },
+          400: { description: 'Missing path' },
+          404: { description: 'File not found' },
+          415: { description: 'Not a picture' },
+        },
+      },
+    },
     '/library/fits-thumbnail': {
       get: {
         summary: 'Server-rendered preview of a FITS file',
@@ -7151,7 +7442,7 @@ export const spec = {
       get: {
         summary: 'Every image in the library',
         tags: ['Library (Local)'],
-        description: 'Raw telescope files and processed results together, with favorite state and a next offset for paging.',
+        description: 'Raw telescope files and processed results together, with favorite state and a next offset for paging. `albumImageId` is what to put in an album, null for a picture that cannot go in one.',
         parameters: [
           { name: 'limit', in: 'query', schema: { type: 'integer' } },
           { name: 'offset', in: 'query', schema: { type: 'integer' } },
@@ -8121,6 +8412,65 @@ export const spec = {
         },
       },
     },
+    '/library/objects/{objectId}/stacks/plan': {
+      post: {
+        summary: 'Which stacks these nights make',
+        tags: ['Library (Local)'],
+        description: 'One stack per telescope setup, filter, gain, binning and mosaic panel, across all the nights. Frames and calibration are the ones the stacking export picks.',
+        parameters: [subIdParam('objectId')],
+        requestBody: jsonBody('LibraryStackPlanInput'),
+        responses: {
+          200: jsonResponse('The stacks, with the free space', 'LibraryStackPlan'),
+          403: { description: 'FORBIDDEN. Admin only.' },
+          404: { description: 'NOT_FOUND' },
+          422: { description: 'VALIDATION_ERROR, or NOT_STACKABLE for the Sun, the Moon and planets' },
+          503: { description: 'LIBRARY_UNAVAILABLE or LIBRARY_MIGRATING' },
+        },
+      },
+    },
+    '/library/objects/{objectId}/stacks': {
+      post: {
+        summary: 'Stack sub-frames on the server',
+        tags: ['Library (Local)'],
+        description: 'Starts the chosen stacks, one after another. Each makes a linear 32-bit FITS in Processed. A stack that is already waiting or running is returned, not started again. Poll GET /library/stacks for progress.',
+        parameters: [subIdParam('objectId')],
+        requestBody: jsonBody('LibraryStackStartInput'),
+        responses: {
+          200: jsonResponse('The runs', 'LibraryStackRuns'),
+          403: { description: 'FORBIDDEN. Admin only.' },
+          404: { description: 'NOT_FOUND: no such object, or these nights do not make such a stack' },
+          422: { description: 'VALIDATION_ERROR, NOT_STACKABLE or TOO_FEW_FRAMES' },
+          503: { description: 'LIBRARY_UNAVAILABLE or LIBRARY_MIGRATING' },
+          507: { description: 'INSUFFICIENT_SPACE' },
+        },
+      },
+    },
+    '/library/stacks': {
+      get: {
+        summary: 'Stacks, newest first',
+        tags: ['Library (Local)'],
+        description: 'At most 50, running and finished.',
+        parameters: [{ name: 'objectId', in: 'query', required: false, schema: { type: 'string' } }],
+        responses: { 200: jsonResponse('The runs', 'LibraryStackRuns') },
+      },
+    },
+    '/library/stacks/{runId}': {
+      get: {
+        summary: 'One stack',
+        tags: ['Library (Local)'],
+        parameters: [subIdParam('runId')],
+        responses: { 200: jsonResponse('The run', 'LibraryStackRun'), 404: { description: 'NOT_FOUND' } },
+      },
+    },
+    '/library/stacks/{runId}/cancel': {
+      post: {
+        summary: 'Cancel a stack',
+        tags: ['Library (Local)'],
+        description: 'Stops it and removes what it had made so far. A stack that has ended is returned as it is.',
+        parameters: [subIdParam('runId')],
+        responses: { 200: jsonResponse('The run', 'LibraryStackRun'), 403: { description: 'FORBIDDEN. Admin only.' }, 404: { description: 'NOT_FOUND' } },
+      },
+    },
     '/library/objects/{objectId}/stacking-export/plan': {
       post: {
         summary: 'What a stacking export would contain',
@@ -8402,6 +8752,96 @@ export const spec = {
     },
 
     // ── Gear ──────────────────────────────────────────────────────────
+    '/albums': {
+      get: { summary: 'List albums', tags: ['Sharing'], responses: { 200: { description: 'Array of albums' } } },
+      post: {
+        summary: 'Create an album',
+        tags: ['Sharing'],
+        description: 'Admin only. An album is an ordered set of processed images, with a title, a description and a cover.',
+        requestBody: { required: true, content: { 'application/json': { schema: { type: 'object' } } } },
+        responses: { 200: { description: 'The new album' }, 422: { description: 'VALIDATION_ERROR' } },
+      },
+    },
+    '/albums/smart-preview': {
+      post: {
+        summary: 'Count the pictures a set of smart album rules holds now',
+        description: 'Body: { rules: { type?, year?, catalog?, favorites?, processed?, bestPerObject? } }. A smart album is created with POST /albums { rules } and its rules changed with PATCH /albums/{id} { rules }; its imageIds and coverImageId are worked out on read and cannot be set.',
+        tags: ['Sharing'],
+        responses: { 200: { description: '{ count }' }, 422: { description: 'Unknown rule value' } },
+      },
+    },
+    '/albums/from-object': {
+      post: {
+        summary: 'Create an album from one object',
+        tags: ['Sharing'],
+        description: 'Admin only. A new album of the object\'s processed pictures and one telescope stacked image per night, up to the album limit. `leftOut` counts what did not fit.',
+        requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['objectId'], properties: { objectId: { type: 'string' } } } } } },
+        responses: { 200: { description: 'The new album and leftOut' }, 422: { description: 'VALIDATION_ERROR: no pictures to share' } },
+      },
+    },
+    '/albums/{id}/download': {
+      get: {
+        summary: 'Download an album',
+        tags: ['Sharing'],
+        description: 'The original files of the album in one ZIP, numbered in album order.',
+        parameters: [idParam],
+        responses: { 200: { description: 'A ZIP file', content: { 'application/zip': { schema: { type: 'string', format: 'binary' } } } }, 404: { description: 'Not found, or no files' } },
+      },
+    },
+    '/albums/{id}': {
+      get: { summary: 'One album', tags: ['Sharing'], parameters: [idParam], responses: { 200: { description: 'The album and its ordered pictures, each with its library path and object name' }, 404: { description: 'Not found' } } },
+      patch: {
+        summary: 'Change an album',
+        tags: ['Sharing'],
+        description: 'Admin only. Title, description, ordered pictures and cover. The cover must be in the album.',
+        parameters: [idParam],
+        requestBody: { required: true, content: { 'application/json': { schema: { type: 'object' } } } },
+        responses: { 200: { description: 'The updated album' }, 404: { description: 'Not found' }, 422: { description: 'VALIDATION_ERROR' } },
+      },
+      delete: {
+        summary: 'Delete an album',
+        tags: ['Sharing'],
+        description: 'Admin only. Also revokes its shared links.',
+        parameters: [idParam],
+        responses: { 200: { description: 'Deleted' }, 404: { description: 'Not found' } },
+      },
+    },
+    '/shares': {
+      get: { summary: 'List shared links', tags: ['Sharing'], responses: { 200: { description: 'Array of links with their current addresses. changed is true when the album would now publish something else than the link shows. pageMissing is true for an unexpired link whose published page is gone from disk; POST /shares/{id}/update rebuilds it at the same address.' } } },
+      post: {
+        summary: 'Publish an album',
+        tags: ['Sharing'],
+        description: 'Admin only. Prepares a frozen copy of the album that this server serves under /s.',
+        requestBody: { required: true, content: { 'application/json': { schema: { type: 'object' } } } },
+        responses: { 200: { description: 'The link' }, 422: { description: 'VALIDATION_ERROR' } },
+      },
+    },
+    '/shares/{id}/update': {
+      post: {
+        summary: 'Update a published album',
+        tags: ['Sharing'],
+        description: 'Admin only. Prepares the album again under the same link and resets its expiry.',
+        parameters: [idParam],
+        requestBody: { required: false, content: { 'application/json': { schema: { type: 'object', properties: { lifetimeDays: { type: 'integer', enum: [7, 30, 90] } } } } } },
+        responses: { 200: { description: 'The updated link' }, 404: { description: 'Not found' } },
+      },
+    },
+    '/shares/{id}': {
+      delete: { summary: 'Revoke a link', tags: ['Sharing'], description: 'Admin only.', parameters: [idParam], responses: { 200: { description: 'Deleted' }, 404: { description: 'Not found' } } },
+    },
+    '/shares/settings': {
+      get: { summary: 'Sharing settings', tags: ['Sharing'], description: 'Admin only. The switch, the public address and whether that name is limited to share pages.', responses: { 200: { description: 'available, enabled, publicUrl, shareOnly' } } },
+      put: {
+        summary: 'Change sharing settings',
+        tags: ['Sharing'],
+        description: 'Admin only. Share pages live under /s on this server and answer only while sharing is on.',
+        requestBody: { required: true, content: { 'application/json': { schema: jsonSchemaOf(ShareSettingsSchema) } } },
+        responses: { 200: { description: 'The settings' }, 422: { description: 'VALIDATION_ERROR: not a web address, or it would block the caller' } },
+      },
+    },
+    '/shares/settings/test': {
+      post: { summary: 'Check the public address', tags: ['Sharing'], description: 'Admin only. Requests the public address and reports whether share pages and the app answer there.', responses: { 200: { description: 'sharePages, appReachable' }, 422: { description: 'No public address' } } },
+    },
     '/gear': {
       get: {
         summary: 'List gear',
@@ -8537,6 +8977,26 @@ export const spec = {
     '/journal/attachments/{id}': {
       get: { summary: 'An attached file', tags: ['Journal'], description: 'Pictures, PDFs and plain text are served inline; anything else, or any file with `download=1`, as a download.', parameters: [idParam], responses: { 200: { description: 'The file' }, 404: { description: 'Not found' } } },
       delete: { summary: 'Remove an attached file', tags: ['Journal'], description: 'Admin only.', parameters: [idParam], responses: { 200: { description: 'Deleted' }, 404: { description: 'Not found' } } },
+    },
+    // ── Season ────────────────────────────────────────────────────────
+    '/season': {
+      get: {
+        summary: 'A season looked back on',
+        tags: ['Observations'],
+        description: [
+          'A range of observing nights (the evening\'s date) added up from the library: hours, frames and nights by month, telescope and filter (the same breakdown as the object pages); every object imaged, with `isNew` (no night before `from`) and `finished` (a processed picture added in the range); the processed pictures added; and the best imaged nights.',
+          '`weather` counts the nights of the range so far as clear (average cloud at or under 30%), partly cloudy or cloudy (70% or more), imaged or not, at the active site. Nights the server has no record of are filled in from the Open-Meteo archive on the first request, except the last six, which the archive does not have yet.',
+          'Pictures are dated by when they were first added, in observing nights at the site; a Dwarf re-stack does not count. `totals.finishedNotImaged` counts finished objects with no night in the range. An image `url` is null when its format cannot be shown.',
+          '`weatherStatus` is `ok`, `unavailable` (the archive could not be asked) or `no-site`. `unreadableFrames` counts sub-frames left out of the hours.',
+          '`previous` totals the year before for a calendar year (to the same date while it runs), else the same number of nights just before; null when nothing was imaged then. `moments` are `longestNight`, `firstLight` (first night on record with a telescope) and `hours` (a hundred hours passed). `highlights` are up to four pictures, no object twice, each with a `kind`: `mostTime`, `mostNights`, `favorite` (the caller\'s newest), `bestNight`, or `latest` when none of those applies.',
+          'Nothing in the response says where the site is. Ranges span at most ten years.',
+        ].join('\n'),
+        parameters: [
+          { name: 'from', in: 'query', required: true, schema: { type: 'string', format: 'date' } },
+          { name: 'to', in: 'query', required: true, schema: { type: 'string', format: 'date' } },
+        ],
+        responses: { 200: { description: 'The season: totals, months, byTelescope, byFilter, objects, bestNights, weather, images, previous, moments, highlights, weatherStatus, unreadableFrames' }, 400: { description: 'INVALID_RANGE' }, 503: { description: 'LIBRARY_UNAVAILABLE or LIBRARY_MIGRATING' } },
+      },
     },
     // ── Alerts ────────────────────────────────────────────────────────
     '/alerts': {
@@ -9312,6 +9772,7 @@ export const spec = {
           { name: 'minAlt', in: 'query', schema: { type: 'number' }, description: 'Override the saved minAlt setting (degrees)' },
           { name: 'type', in: 'query', schema: { type: 'string' }, description: 'Filter by DSO type code or label' },
           { name: 'limit', in: 'query', schema: { type: 'integer', default: 200, maximum: 500 } },
+          { name: 'windowOnly', in: 'query', schema: { type: 'string', enum: ['true', 'false'] }, description: 'With `true`, the night window and Moon only: `targets` is empty and the catalog is not evaluated' },
         ],
         responses: {
           200: {
@@ -9350,6 +9811,245 @@ export const spec = {
           404: { description: 'Object not in DSO catalog' },
         },
       },
+    },
+
+    // ── Projects ──────────────────────────────────────────────────────
+    '/projects': {
+      get: {
+        summary: 'List projects',
+        tags: ['Projects'],
+        description: 'A project is a named set of nights of one object. Newest activity first.',
+        parameters: [{ name: 'objectId', in: 'query', required: false, schema: { type: 'string' }, description: 'Only this object\'s projects' }],
+        responses: { 200: jsonResponse('The projects', 'ProjectList') },
+      },
+      post: {
+        summary: 'Create a project',
+        tags: ['Projects'],
+        description: 'Admin only. The name falls back to the object\'s, the nights to all the object has.',
+        requestBody: jsonBody('ProjectBody'),
+        responses: { 200: jsonResponse('The new project', 'ProjectDetail'), 422: { description: 'Invalid body, unknown object or unknown night' } },
+      },
+    },
+    '/projects/unassigned': {
+      get: {
+        summary: 'List data that is in no project',
+        tags: ['Projects'],
+        description: 'Objects with sub-frames no project holds, or a goal still short and no project. Newest data first.',
+        parameters: [{ name: 'limit', in: 'query', required: false, schema: { type: 'integer', default: 20 } }],
+        responses: { 200: jsonResponse('The objects, and how many there are in all', 'ProjectLooseObjects') },
+      },
+    },
+    '/projects/{id}': {
+      get: {
+        summary: 'Get a project',
+        tags: ['Projects'],
+        parameters: [idParam],
+        responses: { 200: jsonResponse('The project', 'ProjectDetail'), 404: { description: 'Project not found' } },
+      },
+      patch: {
+        summary: 'Change a project',
+        tags: ['Projects'],
+        description: 'Admin only. A field left out keeps its value. Changing includeNewNights changes none of the nights already there.',
+        parameters: [idParam],
+        requestBody: jsonBody('ProjectPatchBody'),
+        responses: { 200: jsonResponse('The changed project', 'ProjectDetail'), 404: { description: 'Project not found' }, 422: { description: 'Invalid body' } },
+      },
+      delete: {
+        summary: 'Delete a project',
+        tags: ['Projects'],
+        description: 'Admin only. Deletes the project only: frames, pictures, stacks and goals stay.',
+        parameters: [idParam],
+        responses: { 200: jsonResponse('Deleted', 'ProjectDeleted'), 404: { description: 'Project not found' } },
+      },
+    },
+    '/projects/{id}/nights': {
+      put: {
+        summary: 'Add nights to a project, or leave them out',
+        tags: ['Projects'],
+        description: 'Admin only.',
+        parameters: [idParam],
+        requestBody: jsonBody('ProjectNightsBody'),
+        responses: { 200: jsonResponse('The changed project', 'ProjectDetail'), 404: { description: 'Project not found' }, 422: { description: 'A date the object has no night for' } },
+      },
+    },
+
+    // ── Image processing ──────────────────────────────────────────────
+    '/image-edits/tools': {
+      get: {
+        summary: 'List the processing programs found on the server',
+        tags: ['Image processing'],
+        description: 'Admin only.',
+        responses: { 200: jsonResponse('The programs', 'ProcessingTools') },
+      },
+    },
+    '/image-edits/tools/check': {
+      post: {
+        summary: 'Look for the processing programs again',
+        tags: ['Image processing'],
+        description: 'Admin only.',
+        responses: { 200: jsonResponse('The programs', 'ProcessingTools') },
+      },
+    },
+    '/image-edits/tools/{tool}': {
+      put: {
+        summary: 'Save or clear where a processing program is',
+        tags: ['Image processing'],
+        description: 'Admin only. The server runs this file, so it must be named like the program and lie outside the Nebulis folders.',
+        parameters: [{ name: 'tool', in: 'path', required: true, schema: { type: 'string', enum: ['graxpert', 'starnet'] } }],
+        requestBody: jsonBody('ToolPathBody'),
+        responses: { 200: jsonResponse('The programs', 'ProcessingTools'), 422: { description: 'Not a usable program path' } },
+      },
+    },
+    '/image-edits/{imageId}': {
+      get: {
+        summary: 'Open a FITS picture for processing',
+        tags: ['Image processing'],
+        description: 'Admin only. The source file is only ever read.',
+        parameters: [{ name: 'imageId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { 200: jsonResponse('The picture and its recipe', 'ImageEdit'), 404: { description: 'Picture not found' }, 422: { description: 'Not a FITS picture' } },
+      },
+      put: {
+        summary: 'Save how a picture is processed',
+        tags: ['Image processing'],
+        description: 'Admin only.',
+        parameters: [{ name: 'imageId', in: 'path', required: true, schema: { type: 'string' } }],
+        requestBody: jsonBody('ImageEditRecipeBody'),
+        responses: { 200: jsonResponse('Saved', 'ImageEditSaved'), 422: { description: 'Invalid body' } },
+      },
+    },
+    '/image-edits/{imageId}/preview': {
+      post: {
+        summary: 'Draw a reduced JPEG of the processed picture',
+        tags: ['Image processing'],
+        description: 'Admin only.',
+        parameters: [{ name: 'imageId', in: 'path', required: true, schema: { type: 'string' } }],
+        requestBody: jsonBody('ImageEditPreviewBody'),
+        responses: {
+          200: { description: 'A JPEG', content: { 'image/jpeg': { schema: { type: 'string', format: 'binary' } } } },
+          202: { description: 'GraXpert is still working on the picture. Ask again shortly.' },
+        },
+      },
+    },
+    '/image-edits/{imageId}/stages': {
+      post: {
+        summary: 'Small pictures of what each processing step does',
+        tags: ['Image processing'],
+        description: 'Admin only. A JPEG data URL for each step, made from a reduced copy.',
+        parameters: [{ name: 'imageId', in: 'path', required: true, schema: { type: 'string' } }],
+        requestBody: jsonBody('ImageEditRecipeBody'),
+        responses: { 200: { description: 'Data URLs by step' } },
+      },
+    },
+    '/image-edits/{imageId}/export': {
+      post: {
+        summary: 'Save the processed picture to the library',
+        tags: ['Image processing'],
+        description: 'Admin only. Makes a JPEG or 16-bit TIFF under the source picture\'s nights.',
+        parameters: [{ name: 'imageId', in: 'path', required: true, schema: { type: 'string' } }],
+        requestBody: jsonBody('ImageEditExportBody'),
+        responses: { 200: { description: 'The new processed picture' }, 503: { description: 'The library is busy' } },
+      },
+    },
+
+    // ── Books ─────────────────────────────────────────────────────────
+    '/books': {
+      get: {
+        summary: 'List saved books',
+        tags: ['Books'],
+        description: 'A book of objects: a cover, contents and one chapter per object, printed by the web app. Newest change first.',
+        responses: { 200: jsonResponse('Saved books', 'Book', true) },
+      },
+      post: {
+        summary: 'Save a new book',
+        tags: ['Books'],
+        description: 'Admin only. `title` is required; the rest falls back to its default. The same object listed twice is kept once.',
+        requestBody: jsonBody('BookBody'),
+        responses: { 200: jsonResponse('The saved book', 'Book'), 422: { description: 'Invalid body' } },
+      },
+    },
+    '/books/{id}': {
+      get: {
+        summary: 'Get a book',
+        tags: ['Books'],
+        parameters: [idParam],
+        responses: { 200: jsonResponse('The book', 'Book'), 404: { description: 'Book not found' } },
+      },
+      patch: {
+        summary: 'Change a book',
+        tags: ['Books'],
+        description: 'Admin only. A field left out keeps its value; null clears it or puts its default back. A new cover object drops the picture picked for the old one.',
+        parameters: [idParam],
+        requestBody: jsonBody('BookPatchBody'),
+        responses: { 200: jsonResponse('The changed book', 'Book'), 404: { description: 'Book not found' }, 422: { description: 'Invalid body' } },
+      },
+      delete: {
+        summary: 'Delete a book',
+        tags: ['Books'],
+        description: 'Admin only. Deletes the book, not the objects in it.',
+        parameters: [idParam],
+        responses: { 200: jsonResponse('Deleted', 'BookDeleted'), 404: { description: 'Book not found' } },
+      },
+    },
+
+    // ── Plugins ───────────────────────────────────────────────────────
+    '/plugins': {
+      get: { summary: 'List installed plugins', tags: ['Plugins'], description: 'Admin only.', responses: { 200: jsonResponse('Plugins', 'Plugin', true) } },
+      post: {
+        summary: 'Install a plugin',
+        tags: ['Plugins'],
+        description: 'Admin only. Reads the manifest at manifestUrl (no redirects; private addresses only with allowLocalNetwork) and returns the plugin with its key, shown once. A plugin key carries no user and no role: it may call only the read routes its scopes list.',
+        requestBody: jsonBody('PluginInstallBody'),
+        responses: { 201: jsonResponse('Installed', 'PluginWithKey'), 409: { description: 'Already installed' }, 422: { description: 'Manifest unreachable or invalid' } },
+      },
+    },
+    '/plugins/preview': {
+      post: {
+        summary: 'Read a manifest for the consent screen',
+        tags: ['Plugins'],
+        description: 'Admin only. Nothing is saved.',
+        requestBody: jsonBody('PluginInstallBody'),
+        responses: { 200: { description: '{ manifest, installed }' }, 422: { description: 'Manifest unreachable or invalid' } },
+      },
+    },
+    '/plugins/me': {
+      get: { summary: "A plugin's own id, name and scopes", tags: ['Plugins'], description: 'Called with a plugin key.', responses: { 200: { description: '{ id, name, scopes }' }, 403: { description: 'Not a plugin key' } } },
+    },
+    '/plugins/{id}': {
+      patch: {
+        summary: 'Pause or resume a plugin, or allow the local network',
+        tags: ['Plugins'],
+        description: "Admin only. A paused plugin's key is refused at once (403 PLUGIN_PAUSED). Body: { status?: active|paused|null, allowLocalNetwork?: boolean|null }.",
+        parameters: [idParam],
+        responses: { 200: jsonResponse('The plugin', 'Plugin'), 404: { description: 'No such plugin' } },
+      },
+      delete: {
+        summary: 'Remove a plugin',
+        tags: ['Plugins'],
+        description: 'Admin only. Deletes its key and activity; its key stops working at once.',
+        parameters: [idParam],
+        responses: { 200: { description: '{ id, deleted: true }' }, 404: { description: 'No such plugin' } },
+      },
+    },
+    '/plugins/{id}/key': {
+      post: { summary: 'Make a new key', tags: ['Plugins'], description: 'Admin only. The old key stops working at once.', parameters: [idParam], responses: { 200: jsonResponse('The plugin and its new key', 'PluginWithKey') } },
+    },
+    '/plugins/{id}/check': {
+      post: {
+        summary: 'Read the manifest again',
+        tags: ['Plugins'],
+        description: 'Admin only. A version that asks for a new scope or moves to another host waits in pendingManifest for approval; any other change applies at once.',
+        parameters: [idParam],
+        responses: { 200: jsonResponse('The plugin', 'Plugin'), 422: { description: 'Manifest unreachable or invalid' } },
+      },
+    },
+    '/plugins/{id}/approve': {
+      post: { summary: 'Approve the waiting update', tags: ['Plugins'], description: 'Admin only. Body: { scopes?: string[]|null } (all asked for when left out).', parameters: [idParam], responses: { 200: jsonResponse('The plugin', 'Plugin'), 409: { description: 'Nothing waiting' } } },
+    },
+    '/plugins/{id}/health': {
+      get: { summary: "Call the plugin's health path", tags: ['Plugins'], description: 'Admin only. { ok, status, ms, message }.', parameters: [idParam], responses: { 200: { description: 'Health' } } },
+    },
+    '/plugins/{id}/activity': {
+      get: { summary: 'Calls made with the plugin key', tags: ['Plugins'], description: 'Admin only. Newest first, kept 7 days.', parameters: [idParam], responses: { 200: { description: '[{ at, method, path, status }]' } } },
     },
 
     // ── Wishlist ──────────────────────────────────────────────────────

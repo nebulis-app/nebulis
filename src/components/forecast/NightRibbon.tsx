@@ -590,7 +590,7 @@ export function NightRibbon({
                   {w > 130 && (
                     <text
                       x={xOf(a) + MOON_H + 6} y={MOON_Y + MOON_H - 4}
-                      fontSize="8.5" fill={isNight ? 'rgba(204,51,51,0.9)' : onLight ? '#92400e' : 'rgba(253,246,227,0.9)'}
+                      fontSize="10" fill={isNight ? 'rgba(204,51,51,0.9)' : onLight ? '#92400e' : 'rgba(253,246,227,0.9)'}
                       letterSpacing="0.12em" fontWeight="600"
                       style={{ textTransform: 'uppercase' }}
                     >

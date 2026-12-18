@@ -34,10 +34,10 @@ export function ObservationTabs({ active, onChange, counts, onDropFileOnProcesse
   trailing?: React.ReactNode;
 }) {
   const { t } = useTranslation('observations');
-  const { isDark, isNight, isSpace } = useTheme();
-  const accentText = isNight ? 'text-red-400' : isSpace ? 'text-violet-400' : 'text-accent-500';
+  const { isDark } = useTheme();
+  const accentText = 'text-accent-500';
   const [dropTarget, setDropTarget] = useState(false);
-  const accentBorder = isNight ? 'border-red-400' : isSpace ? 'border-violet-400' : 'border-accent-500';
+  const accentBorder = 'border-accent-500';
 
   const tabs: { id: ObservationTab; label: string; count?: number }[] = [
     { id: 'images', label: t('observationDetail.tabs.images'), count: counts.images },
@@ -89,7 +89,6 @@ export function ObservationTabs({ active, onChange, counts, onDropFileOnProcesse
               e.preventDefault();
               onDropFileOnProcessed?.(filePath);
             } : undefined}
-            title={isDropTarget ? t('observationDetail.tabs.dropToMarkProcessed') : undefined}
             className={`font-display text-sm font-medium inline-flex items-center gap-2 px-3.5 py-2.5 border-b-2 -mb-px whitespace-nowrap transition ${
               acceptsDrop && dragActive && !isDropTarget ? `rounded-t-lg outline-dashed outline-2 -outline-offset-2 outline-accent-500/60 animate-pulse ${accentText}` : ''
             } ${
@@ -105,7 +104,7 @@ export function ObservationTabs({ active, onChange, counts, onDropFileOnProcesse
               <span className={`text-[0.6875rem] font-sans tabular-nums px-1.5 py-px rounded-full ${
                 isActive
                   ? TAB_COUNT_ACTIVE
-                  : isDark ? 'bg-slate-800 text-slate-500' : 'bg-slate-100 text-slate-500'
+                  : isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-500'
               }`}>
                 {formatNumber(count)}
               </span>

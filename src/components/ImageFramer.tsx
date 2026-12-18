@@ -13,6 +13,7 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Minus, Plus, RotateCcw, RectangleVertical, RectangleHorizontal } from 'lucide-react';
 import type { GalleryCrop } from '../types';
+import { Tip } from './ui/Tip';
 
 const MAX_ZOOM = 8;
 const clamp = (n: number, lo: number, hi: number) => Math.min(Math.max(n, lo), hi);
@@ -195,7 +196,7 @@ export function ImageFramer({
             <span
               key={`${k.sx}${k.sy}`}
               onPointerDown={startResize(k)}
-              className={`absolute w-4 h-4 rounded-sm bg-accent-400 border border-black/40 ${k.cls}`}
+              className={`absolute w-4 h-4 rounded-full bg-accent-400 border border-black/40 ${k.cls}`}
               style={{ cursor: k.cursor }}
             />
           ))}
@@ -221,27 +222,33 @@ export function ImageFramer({
         </button>
         <span className={`w-12 text-right text-xs tabular-nums ${muted}`}>{c.zoom.toFixed(1)}×</span>
         {frameAspect == null && (
+          <Tip
+            text={t(rotated ? 'galleryImageModal.frameLandscape' : 'galleryImageModal.framePortrait')}
+            describe={false}
+            className="inline-flex"
+          >
+            <button
+              type="button"
+              onClick={toggleRotated}
+              aria-label={t(rotated ? 'galleryImageModal.frameLandscape' : 'galleryImageModal.framePortrait')}
+              className={btn}
+            >
+              {/* Shows the shape you will get by pressing it. */}
+              {rotated ? <RectangleHorizontal className="w-4 h-4" /> : <RectangleVertical className="w-4 h-4" />}
+            </button>
+          </Tip>
+        )}
+        <Tip text={t('galleryImageModal.resetFraming')} describe={false} className="inline-flex">
           <button
             type="button"
-            onClick={toggleRotated}
-            title={t(rotated ? 'galleryImageModal.frameLandscape' : 'galleryImageModal.framePortrait')}
-            aria-label={t(rotated ? 'galleryImageModal.frameLandscape' : 'galleryImageModal.framePortrait')}
+            onClick={() => onChange(null)}
+            disabled={!crop}
+            aria-label={t('galleryImageModal.resetFraming')}
             className={btn}
           >
-            {/* Shows the shape you will get by pressing it. */}
-            {rotated ? <RectangleHorizontal className="w-4 h-4" /> : <RectangleVertical className="w-4 h-4" />}
+            <RotateCcw className="w-4 h-4" />
           </button>
-        )}
-        <button
-          type="button"
-          onClick={() => onChange(null)}
-          disabled={!crop}
-          title={t('galleryImageModal.resetFraming')}
-          aria-label={t('galleryImageModal.resetFraming')}
-          className={btn}
-        >
-          <RotateCcw className="w-4 h-4" />
-        </button>
+        </Tip>
       </div>
       <p className={`text-xs text-center ${muted}`}>{hint ?? t('galleryImageModal.framingHint')}</p>
     </div>

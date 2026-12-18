@@ -8,10 +8,10 @@ import { listPlannedSessions, type PlannedSession } from '../lib/api/plannedSess
  * one cache and a block added there shows here within the poll. Skipped blocks are left out: they are not sent to the telescope.
  */
 export function useTonightsBlocks(enabled: boolean): { blocks: PlannedSession[]; timeZone: string | undefined; nightStart: string | null; isPending: boolean; readAt: number } {
-  // Only the night's window is wanted from the planner call, not its targets, so it asks for one.
+  // Only the night's window is wanted from the planner call, so it asks the server to leave the targets out.
   const planner = useQuery({
     queryKey: ['control-night-window'],
-    queryFn: () => getPlannerTargets({ limit: 1 }),
+    queryFn: () => getPlannerTargets({ windowOnly: true }),
     enabled,
     staleTime: 5 * 60_000,
     retry: false,

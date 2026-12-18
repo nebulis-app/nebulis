@@ -85,7 +85,7 @@ export function ApiKeySection({ isDark }: { isDark: boolean }) {
           <button
             type="button"
             onClick={() => { setName(''); setCreating(true); setFresh(null); }}
-            className="shrink-0 inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-[0.8125rem] font-medium bg-action text-action-ink hover:bg-action-hover transition-colors shadow-sm"
+            className="shrink-0 inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-[0.8125rem] font-medium bg-action text-action-ink hover:bg-action-hover transition-colors"
           >
             <Plus className="w-4 h-4" />
             {t('apiKeys.newKey')}

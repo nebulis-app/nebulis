@@ -60,7 +60,7 @@ function mount(...drives: DetectedDrive[]) {
 }
 
 /** A telescope with one USB connection and, optionally, an ID already paired to it. */
-function telescope(name: string, usbPath: string, deviceId?: string, kind: 'seestar-s50' | 'seestar-s30' = 'seestar-s50'): TelescopeProfile {
+function telescope(name: string, usbPath: string, deviceId?: string, kind: TelescopeProfile['kind'] = 'seestar-s50'): TelescopeProfile {
   const profile = createProfile({ name, kind, hostname: '' });
   db.prepare('DELETE FROM telescopeTransports WHERE profileId = ?').run(profile.id);
   addTransport(profile.id, { kind: 'local', localPath: usbPath });
@@ -244,7 +244,7 @@ describe('an ASIAIR stick, however the telescope points at it', () => {
 
   it('pairs a path inside ASIAir with the ID the Mac wrote at the root, without writing a second one', async () => {
     const { root, sub } = stick('mac-id');
-    const asiair = telescope('ASIAIR', sub, undefined, 'seestar-s50');
+    const asiair = telescope('ASIAIR', sub, undefined, 'asiair');
     const result = await bindProfileToDrive(asiair, sub);
     expect(result).toMatchObject({ status: 'paired', deviceId: 'mac-id', wrote: false });
     expect(getProfileById(asiair.id)?.deviceId).toBe('mac-id');
@@ -254,7 +254,7 @@ describe('an ASIAIR stick, however the telescope points at it', () => {
 
   it('marks an unmarked stick at the root, from either path', async () => {
     const { root, sub } = stick();
-    const asiair = telescope('ASIAIR', sub, undefined, 'seestar-s50');
+    const asiair = telescope('ASIAIR', sub, undefined, 'asiair');
     await bindProfileToDrive(asiair, sub);
     expect(fs.existsSync(path.join(root, '.nebulis.dat'))).toBe(true);
     expect(fs.existsSync(path.join(sub, '.nebulis.dat'))).toBe(false);
@@ -262,7 +262,7 @@ describe('an ASIAIR stick, however the telescope points at it', () => {
 
   it('does not call the same stick a second drive when the telescope points at the volume and detection reports the folder', async () => {
     const { root, sub } = stick();
-    const asiair = telescope('ASIAIR', root, 'id-asiair', 'seestar-s50');
+    const asiair = telescope('ASIAIR', root, 'id-asiair', 'asiair');
     mount({ ...detected(root, 'id-asiair'), asiairSubPath: 'ASIAir' });
     expect(sub.startsWith(root)).toBe(true);
     const result = await bindProfileToDrive(asiair, root);
@@ -271,7 +271,7 @@ describe('an ASIAIR stick, however the telescope points at it', () => {
 
   it('recognizes the stick as the telescope\'s own whichever way its path was saved', async () => {
     const { root, sub } = stick('asiair-id');
-    const asiair = telescope('ASIAIR', sub, 'asiair-id', 'seestar-s50');
+    const asiair = telescope('ASIAIR', sub, 'asiair-id', 'asiair');
     expect(await checkDriveMatchesProfile(asiair, sub)).toEqual({ ok: true });
     expect(await checkDriveMatchesProfile(asiair, root)).toEqual({ ok: true });
     const other = telescope('Other', makeDrive(), 'other-id', 'seestar-s30');
@@ -421,5 +421,82 @@ describe('getting out of a refused drive', () => {
 
     expect(result.error).toContain('S30 Pro');
     expect(result.mismatch ?? null).toBeNull();
+  });
+});
+
+// A Dwarf plugged in at the drive letter a Seestar was saved with. The Seestar must not treat it as its own, and a mark
+// it left there before this was checked must not stop the Dwarf being added.
+describe('a drive of another kind of telescope', () => {
+  function makeDwarfDrive(deviceId?: string): string {
+    const dir = makeDrive(deviceId);
+    fs.rmdirSync(path.join(dir, 'MyWorks'));
+    fs.mkdirSync(path.join(dir, 'Astronomy'));
+    fs.mkdirSync(path.join(dir, 'CALI_FRAME'));
+    return dir;
+  }
+  const idOn = (dir: string): string | null => {
+    const file = path.join(dir, '.nebulis.dat');
+    return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')).deviceId : null;
+  };
+
+  it('refuses to import from it, leaves it unmarked and offers no "use this drive"', async () => {
+    const dwarf = makeDwarfDrive();
+    const s50 = telescope('S50', dwarf, 'id-s50');
+
+    const result = await prepareActiveTransport(s50);
+
+    expect(result.transport).toBeNull();
+    expect(result.error).toContain('looks like a DWARF drive');
+    expect(result.mismatch).toBeUndefined();
+    expect(idOn(dwarf)).toBeNull();
+    expect(selectActiveTransport(s50.id)).toBeNull();
+  });
+
+  it('refuses it even when it already carries this telescope\'s ID, and does not follow that ID there', async () => {
+    const dwarf = makeDwarfDrive('id-s50');
+    const s50 = telescope('S50', path.join(H.dir, 'unplugged'), 'id-s50');
+    mount(detected(dwarf, 'id-s50'));
+
+    await refreshDriveBindings({ force: true });
+
+    expect(selectActiveTransport(s50.id)).toBeNull();
+    expect(await checkDriveMatchesProfile(s50, dwarf)).toMatchObject({ ok: false });
+  });
+
+  it('lets the Dwarf be added despite a mistaken mark, and gives the drive its own ID', async () => {
+    const dwarf = makeDwarfDrive('id-s50');
+    telescope('S50', dwarf, 'id-s50');
+
+    expect(await checkDriveForNewProfile(dwarf)).toBeNull();
+    const mini = createProfile({ name: 'Mini', kind: 'dwarf-mini', hostname: '' });
+    const bound = await bindProfileToDrive(mini, dwarf);
+
+    expect(bound).toMatchObject({ status: 'paired', wrote: true });
+    expect(idOn(dwarf)).not.toBe('id-s50');
+    expect(getProfileById(mini.id)!.deviceId).toBe(idOn(dwarf));
+  });
+
+  it('will not pair a Seestar with it', async () => {
+    const dwarf = makeDwarfDrive();
+    const s50 = telescope('S50', path.join(H.dir, 'unplugged'));
+
+    expect(await bindProfileToDrive(s50, dwarf, { replace: true })).toMatchObject({ status: 'conflict', reason: 'wrong-kind' });
+    expect(idOn(dwarf)).toBeNull();
+  });
+
+  it('still refuses a mistaken mark when the new telescope is the wrong kind too', async () => {
+    const dwarf = makeDwarfDrive('id-s50');
+    telescope('S50', dwarf, 'id-s50');
+    const s30 = createProfile({ name: 'S30', kind: 'seestar-s30', hostname: '' });
+
+    expect(await bindProfileToDrive(s30, dwarf)).toMatchObject({ status: 'conflict' });
+    expect(idOn(dwarf)).toBe('id-s50');
+  });
+
+  it('leaves a drive with no telescope folders, or a telescope of no fixed layout, as it was', async () => {
+    const empty = fs.mkdtempSync(path.join(H.dir, 'empty-'));
+    expect(await checkDriveMatchesProfile(telescope('S50', empty, 'id-s50'), empty)).toEqual({ ok: true });
+    const custom = createProfile({ name: 'Rig', kind: 'other', hostname: '' });
+    expect(await checkDriveMatchesProfile(custom, makeDwarfDrive())).toEqual({ ok: true });
   });
 });

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
+import { Tip } from './ui/Tip';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { ZoomIn, ZoomOut, RotateCw, Contrast, Loader2 } from 'lucide-react';
@@ -26,7 +27,7 @@ interface FitsViewerProps {
    *  size its own layout to the frame's shape (the lightbox sizes its panel). */
   onNaturalSize?: (width: number, height: number) => void;
   /** With `hideControls`: asked for a new zoom by a wheel or trackpad pinch over the frame. */
-  onZoomChange?: (zoom: number) => void;
+  onZoomChange?: (zoom: number | null) => void;
   /** Initial uncontrolled zoom (e.g. 0.32 for 32%). Overridden once the user zooms. */
   initialZoom?: number;
 }
@@ -34,30 +35,24 @@ interface FitsViewerProps {
 /**
  * The server's FITS preview, shown at the size the real frame will have.
  *
- * Every FITS thumbnail the server renders is a square with the frame scaled to fit it and centered on black, whatever
- * the frame's shape. Stretching that square to the frame's own proportions would squeeze the picture, so the whole
- * square is drawn at true proportions and the surrounding black is cropped away, leaving exactly the frame's box:
- * the same size the canvas that replaces it will be.
+ * The preview is the whole frame at its own shape, with no black bars, so it fills the frame's box: the same size the
+ * canvas that replaces it will be. `object-fit: contain` keeps it in proportion even if that size is briefly wrong,
+ * as it can be while the next frame's header is still loading.
  */
 function PreviewPicture({ src, frameW, frameH, zoom }: { src: string | undefined; frameW: number; frameH: number; zoom: number }) {
-  // The frame size comes from the header and may not have arrived yet. The square is drawn with its black bars, which
-  // would flash, so it stays hidden until the size is known.
+  // The frame size comes from the header and may not have arrived yet. The picture stays hidden until it is known, so it
+  // does not appear at one size and then jump to another.
   if (frameW <= 0 || frameH <= 0) {
     return <img src={src} alt="" draggable={false} className="select-none" style={{ display: 'block', maxWidth: '100%', maxHeight: '100%', visibility: 'hidden' }} />;
   }
-  const boxW = Math.round(frameW * zoom);
-  const boxH = Math.round(frameH * zoom);
-  const side = Math.round(Math.max(frameW, frameH) * zoom);
   return (
-    <div className="relative flex-shrink-0 overflow-hidden" style={{ width: boxW, height: boxH }}>
-      <img
-        src={src}
-        alt=""
-        draggable={false}
-        className="absolute select-none"
-        style={{ width: side, height: side, maxWidth: 'none', left: Math.round((boxW - side) / 2), top: Math.round((boxH - side) / 2) }}
-      />
-    </div>
+    <img
+      src={src}
+      alt=""
+      draggable={false}
+      className="flex-shrink-0 select-none"
+      style={{ display: 'block', width: Math.round(frameW * zoom), height: Math.round(frameH * zoom), maxWidth: 'none', objectFit: 'contain' }}
+    />
   );
 }
 
@@ -171,10 +166,12 @@ export function FitsViewer({
   useLayoutEffect(() => { zoomRef.current = zoom; }, [zoom]);
   const zoomMax = hideControls ? 16 : 4;
   const applyZoom = useCallback((next: number) => {
-    const clamped = Math.min(zoomMax, Math.max(0.05, next));
+    // Never smaller than Fit, the same as the image viewer: past it the frame only shrinks inside an empty stage.
+    // Reaching Fit hands control back to it, so the frame re-fits with its pane and a preview stays a preview.
+    const clamped = fitZoom !== null && next <= fitZoom + 1e-6 ? null : Math.min(zoomMax, next);
     if (hideControls) onZoomChange?.(clamped);
     else setUserZoom(clamped);
-  }, [hideControls, onZoomChange, zoomMax]);
+  }, [fitZoom, hideControls, onZoomChange, zoomMax]);
   const pendingAnchor = useRef<{ fx: number; fy: number; clientX: number; clientY: number } | null>(null);
   const gestureStartZoom = useRef<number | null>(null);
 
@@ -296,19 +293,27 @@ export function FitsViewer({
       {fitsData && !hideControls && (
         <div className={`flex flex-wrap items-center gap-4 p-3 rounded-xl ${isDark ? 'bg-slate-900' : 'bg-slate-100'}`}>
           <div className="flex items-center gap-2">
-            <button
-              onClick={() => setUserZoom(Math.max(0.05, internalZoom - 0.1))}
-              className={`p-2 rounded-lg transition ${isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-200'}`}
-            >
-              <ZoomOut className="w-4 h-4" />
-            </button>
+            <Tip text={t('fitsViewer.zoomOut')} describe={false} className="inline-flex">
+              <button
+                type="button"
+                onClick={() => applyZoom(internalZoom - 0.1)}
+                aria-label={t('fitsViewer.zoomOut')}
+                className={`p-2 rounded-lg transition ${isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-200'}`}
+              >
+                <ZoomOut className="w-4 h-4" />
+              </button>
+            </Tip>
             <span className="text-sm font-medium w-14 text-center">{Math.round(internalZoom * 100)}%</span>
-            <button
-              onClick={() => setUserZoom(Math.min(4, internalZoom + 0.1))}
-              className={`p-2 rounded-lg transition ${isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-200'}`}
-            >
-              <ZoomIn className="w-4 h-4" />
-            </button>
+            <Tip text={t('fitsViewer.zoomIn')} describe={false} className="inline-flex">
+              <button
+                type="button"
+                onClick={() => setUserZoom(Math.min(4, internalZoom + 0.1))}
+                aria-label={t('fitsViewer.zoomIn')}
+                className={`p-2 rounded-lg transition ${isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-200'}`}
+              >
+                <ZoomIn className="w-4 h-4" />
+              </button>
+            </Tip>
             <button
               onClick={() => setUserZoom(null)}
               className={`px-2 py-1 rounded-lg text-xs font-medium transition ${isDark ? 'hover:bg-slate-800 text-slate-400' : 'hover:bg-slate-200 text-slate-500'}`}

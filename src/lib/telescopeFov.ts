@@ -90,26 +90,30 @@ export interface ObjectExtentArcmin {
 
 /**
  * Best-effort object angular extent in arcminutes. Prefers the formatted size
- * string (e.g. "13.2' x 7.9'"), then falls back to the major axis (treated as
- * a circle). Returns null when nothing is known.
+ * string (e.g. "13.2' x 7.9'"), then falls back to the major axis. A single
+ * width is paired with the catalog's short axis, and treated as a circle
+ * without one. Returns null when nothing is known.
  */
 export function objectExtentArcmin(
   size: string | null | undefined,
   majorAxisArcmin: number | null | undefined,
+  minorAxisArcmin?: number | null,
 ): ObjectExtentArcmin | null {
+  const across = (width: number) =>
+    minorAxisArcmin != null && minorAxisArcmin > 0 && minorAxisArcmin < width ? minorAxisArcmin : width;
   if (size) {
     // Match one or two arcminute figures: "13.2' x 7.9'", "45'", "1.5' × 1.5'".
     const nums = size.match(/(\d+(?:\.\d+)?)/g);
     if (nums && nums.length >= 1) {
       const w = parseFloat(nums[0]);
-      const h = nums.length >= 2 ? parseFloat(nums[1]) : w;
+      const h = nums.length >= 2 ? parseFloat(nums[1]) : across(w);
       if (Number.isFinite(w) && Number.isFinite(h) && w > 0) {
         return { widthArcmin: w, heightArcmin: h > 0 ? h : w };
       }
     }
   }
   if (majorAxisArcmin != null && Number.isFinite(majorAxisArcmin) && majorAxisArcmin > 0) {
-    return { widthArcmin: majorAxisArcmin, heightArcmin: majorAxisArcmin };
+    return { widthArcmin: majorAxisArcmin, heightArcmin: across(majorAxisArcmin) };
   }
   return null;
 }
@@ -152,8 +156,9 @@ export function autoMosaicForObject(
   overlap: number,
   maxTilesPerAxis = 6,
 ): { cols: number; rows: number } {
-  const objWDeg = object.widthArcmin / 60;
-  const objHDeg = object.heightArcmin / 60;
+  const laid = layAlongField(fov, object);
+  const objWDeg = laid.widthArcmin / 60;
+  const objHDeg = laid.heightArcmin / 60;
   const need = (objDeg: number, fovDeg: number) => {
     if (objDeg <= fovDeg) return 1;
     const step = fovDeg * (1 - overlap);
@@ -198,13 +203,22 @@ export interface FitAssessment {
   mosaicRows?: number;
 }
 
-/** Fraction of the frame's limiting axis the object's bounding box fills,
- *  ignoring rotation (same approximation `autoMosaicForObject` uses — we
- *  rarely know the object's position angle). >1 means it overflows that axis. */
+/** The object's long side along the frame's long side. Position angles are not used: the framing assumes the frame
+ *  can be turned to suit the object. */
+function layAlongField(fov: { widthDeg: number; heightDeg: number }, object: ObjectExtentArcmin): ObjectExtentArcmin {
+  const long = Math.max(object.widthArcmin, object.heightArcmin);
+  const short = Math.min(object.widthArcmin, object.heightArcmin);
+  return fov.widthDeg >= fov.heightDeg
+    ? { widthArcmin: long, heightArcmin: short }
+    : { widthArcmin: short, heightArcmin: long };
+}
+
+/** Fraction of the frame's limiting axis the object fills once laid along it. >1 means it overflows that axis. */
 function frameFillRatio(fov: { widthDeg: number; heightDeg: number }, object: ObjectExtentArcmin): number {
+  const laid = layAlongField(fov, object);
   return Math.max(
-    (object.widthArcmin / 60) / fov.widthDeg,
-    (object.heightArcmin / 60) / fov.heightDeg,
+    (laid.widthArcmin / 60) / fov.widthDeg,
+    (laid.heightArcmin / 60) / fov.heightDeg,
   );
 }
 
@@ -232,7 +246,9 @@ export function classifyFit(
     return { tag: 'mosaic', fillRatio, mosaicCols: cols, mosaicRows: rows };
   }
   if (fillRatio >= 0.75) return { tag: 'tight', fillRatio };
-  if (fillRatio < 0.15) return { tag: 'tiny', fillRatio };
+  // By its length against the short side, so a long thin object is not called tiny for being thin.
+  const length = Math.max(object.widthArcmin, object.heightArcmin) / 60;
+  if (length / Math.min(fov.widthDeg, fov.heightDeg) < 0.15) return { tag: 'tiny', fillRatio };
   return { tag: 'fits', fillRatio };
 }
 

@@ -1,4 +1,6 @@
 import { useTranslation } from 'react-i18next';
+import { Checkbox } from '../ui/Checkbox';
+import { Tip } from '../ui/Tip';
 import { ChevronsLeft, Download, Info, Loader2, RotateCw, ScanSearch } from 'lucide-react';
 import type { AnnotateQuality, SolarSystemData } from '../../lib/api/annotate';
 import type { useImageAnnotations } from './useImageAnnotations';
@@ -80,15 +82,16 @@ export function AnnotationPanel({ annotations, canInstall, zoomedPastEstimate = 
         <ScanSearch className="h-3.5 w-3.5 flex-shrink-0 text-accent-400" aria-hidden="true" />
         <span className="font-medium text-white">{t('annotate.title')}</span>
         {onMinimize && (
-          <button
-            type="button"
-            onClick={onMinimize}
-            aria-label={t('annotate.minimize')}
-            title={t('annotate.minimize')}
-            className="-mr-1 ml-auto rounded-full p-1 text-white/60 outline-none transition hover:bg-white/15 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60"
-          >
-            <ChevronsLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
+          <Tip text={t('annotate.minimize')} describe={false} className="-mr-1 ml-auto inline-flex">
+            <button
+              type="button"
+              onClick={onMinimize}
+              aria-label={t('annotate.minimize')}
+              className="rounded-full p-1 text-white/60 outline-none transition hover:bg-white/15 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60"
+            >
+              <ChevronsLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </Tip>
         )}
       </div>
       {data && (
@@ -123,17 +126,13 @@ export function AnnotationPanel({ annotations, canInstall, zoomedPastEstimate = 
           {data.quality !== 'unavailable' && (
             <div className="space-y-0.5">
               {hasNotable && (
-                <label className="flex cursor-pointer items-center gap-2 rounded-lg px-1 py-0.5 hover:bg-white/5">
-                  <input type="checkbox" checked={layers.notable} onChange={e => setLayer('notable', e.target.checked)}
-                    className="h-3.5 w-3.5 flex-shrink-0 accent-violet-400" />
+                <Checkbox checked={layers.notable} onChange={on => setLayer('notable', on)} className="!min-h-0 !gap-2 rounded-lg px-1 py-0.5 !text-xs hover:bg-white/5">
                   <span className="text-white/90">{t('annotate.layers.notable')}</span>
-                </label>
+                </Checkbox>
               )}
-              <label className="flex cursor-pointer items-center gap-2 rounded-lg px-1 py-0.5 hover:bg-white/5">
-                <input type="checkbox" checked={layers.solarSystem} onChange={e => setLayer('solarSystem', e.target.checked)}
-                  className="h-3.5 w-3.5 flex-shrink-0 accent-orange-400" />
+              <Checkbox checked={layers.solarSystem} onChange={on => setLayer('solarSystem', on)} className="!min-h-0 !gap-2 rounded-lg px-1 py-0.5 !text-xs hover:bg-white/5">
                 <span className="text-white/90">{t('annotate.layers.solarSystem')}</span>
-              </label>
+              </Checkbox>
               {layers.solarSystem && (
                 <p className="px-1 text-[0.6875rem] leading-snug text-white/60" role="status">
                   {solarSystemStatusText(t, data.quality, solarSystem, solarSystemLoading, solarSystemError)}
@@ -157,27 +156,28 @@ export function AnnotationPanel({ annotations, canInstall, zoomedPastEstimate = 
                   const on = !hiddenIds.has(a.id);
                   return (
                     <li key={a.id} className="flex items-center gap-1">
-                      <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg px-1 py-0.5 hover:bg-white/5">
-                        <input type="checkbox" checked={on} onChange={e => setShown(a.id, e.target.checked)}
-                          className="h-3.5 w-3.5 flex-shrink-0 accent-accent-400" />
-                        <span className={`min-w-0 truncate ${on ? 'text-white/90' : 'text-white/40'}`}>{a.label}</span>
-                        {a.designation && <span className="flex-shrink-0 text-white/50">{a.designation}</span>}
-                        {a.isTarget && <span className="ml-auto flex-shrink-0 text-accent-300">{t('annotate.target')}</span>}
-                      </label>
+                      <Checkbox checked={on} onChange={next => setShown(a.id, next)} className="!min-h-0 min-w-0 flex-1 !gap-2 rounded-lg px-1 py-0.5 !text-xs hover:bg-white/5">
+                        <span className="flex min-w-0 flex-1 items-center gap-2">
+                          <span className={`min-w-0 truncate ${on ? 'text-white/90' : 'text-white/40'}`}>{a.label}</span>
+                          {a.designation && <span className="flex-shrink-0 text-white/50">{a.designation}</span>}
+                          {a.isTarget && <span className="ml-auto flex-shrink-0 text-accent-300">{t('annotate.target')}</span>}
+                        </span>
+                      </Checkbox>
                       {/* The ring's own (i) is out of reach when zoomed past it, so every row can open its details too. */}
-                      <button
-                        type="button"
-                        disabled={!on}
-                        onClick={() => select(selectedId === a.id ? null : a.id)}
-                        title={t('annotate.info.open', { name: a.label })}
-                        aria-label={t('annotate.info.open', { name: a.label })}
-                        aria-pressed={selectedId === a.id}
-                        className="inline-flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full text-white/60 outline-none transition
-                          hover:bg-white/15 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60 disabled:pointer-events-none disabled:opacity-30
-                          aria-pressed:bg-accent-500 aria-pressed:text-black"
-                      >
-                        <Info className="h-3 w-3" aria-hidden="true" />
-                      </button>
+                      <Tip text={t('annotate.info.open', { name: a.label })} describe={false} className="inline-flex shrink-0">
+                        <button
+                          type="button"
+                          disabled={!on}
+                          onClick={() => select(selectedId === a.id ? null : a.id)}
+                          aria-label={t('annotate.info.open', { name: a.label })}
+                          aria-pressed={selectedId === a.id}
+                          className="inline-flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full text-white/60 outline-none transition
+                            hover:bg-white/15 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60 disabled:pointer-events-none disabled:opacity-30
+                            aria-pressed:bg-accent-500 aria-pressed:text-black"
+                        >
+                          <Info className="h-3 w-3" aria-hidden="true" />
+                        </button>
+                      </Tip>
                     </li>
                   );
                 })}

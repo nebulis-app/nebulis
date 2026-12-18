@@ -1,3 +1,4 @@
+import { Tip } from '../ui/Tip';
 import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -33,6 +34,8 @@ interface Props {
    *  Left out for the object already being imaged: the popup is then information only, with no actions. */
   imaging?: { busy: boolean; blockedReason: string | null; error: string | null; start: (mosaic: ImageNowMosaic) => void };
   onClose: () => void;
+  /** Where the planner stopped looking. A set time equal to it means the object is still up then. */
+  darkEnd?: string | null;
 }
 
 /**
@@ -40,7 +43,7 @@ interface Props {
  * tonight's altitude, the Moon, and where it sits in the sky. Its two actions are for the telescope in front of you: Image now, and
  * Framing & Mosaic, which offers the Seestar's native mosaic and an Image now of its own.
  */
-export function ControlObjectModal({ isDark, target, site, imaging, onClose }: Props) {
+export function ControlObjectModal({ isDark, target, site, imaging, onClose, darkEnd }: Props) {
   const { t } = useTranslation('settings');
   const { t: tPlanner } = useTranslation('planner');
   const { t: tCatalogs } = useTranslation('catalogs');
@@ -66,7 +69,7 @@ export function ControlObjectModal({ isDark, target, site, imaging, onClose }: P
   ].filter(Boolean);
 
   const fov = useResolvedFov();
-  const fit = useMemo(() => classifyFit(fov, objectExtentArcmin(null, target.majorAxisArcmin)), [fov, target.majorAxisArcmin]);
+  const fit = useMemo(() => classifyFit(fov, objectExtentArcmin(null, target.majorAxisArcmin, target.minorAxisArcmin)), [fov, target.majorAxisArcmin, target.minorAxisArcmin]);
   const fitStrings = useMemo(() => (fit ? fitDisplayStrings(fit, tCatalogs) : null), [fit, tCatalogs]);
 
   // The sky is drawn at the highest point tonight, as the Planner does, or now when that is not known.
@@ -95,7 +98,7 @@ export function ControlObjectModal({ isDark, target, site, imaging, onClose }: P
         // The Framing & Mosaic window is a second overlay with its own Escape handler; one press must not close both.
         onClose={() => { if (!framingOpen) onClose(); }}
         title={title}
-        className={`flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl shadow-2xl ${isDark ? 'bg-slate-900 text-slate-100' : 'bg-white text-slate-900'}`}
+        className={`flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl shadow-2xl ${isDark ? 'bg-slate-900 text-slate-100' : 'bg-white text-slate-900'}`}
       >
         <div className={`flex shrink-0 items-start justify-between gap-4 border-b p-5 ${borderColor}`}>
           <div className="min-w-0">
@@ -156,7 +159,7 @@ export function ControlObjectModal({ isDark, target, site, imaging, onClose }: P
                 />
               )}
               <p className={`text-xs tabular-nums ${muted}`}>
-                {m('tonight', { now: Math.round(target.altNow), peak: Math.round(target.maxAlt), peakTime: time(target.maxAltTime), riseTime: time(target.risesAt), setTime: time(target.setsAt) })}
+                {m(darkEnd && target.setsAt === darkEnd ? 'tonightUpAtDawn' : 'tonight', { now: Math.round(target.altNow), peak: Math.round(target.maxAlt), peakTime: time(target.maxAltTime), riseTime: time(target.risesAt), setTime: time(target.setsAt) })}
               </p>
               {moon && (
                 <div className={`flex items-start gap-1.5 rounded-lg px-2.5 py-1.5 text-xs leading-snug ${
@@ -207,15 +210,17 @@ export function ControlObjectModal({ isDark, target, site, imaging, onClose }: P
 
         {imaging && <div className={`shrink-0 border-t p-5 pt-3 ${borderColor}`}>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => imaging.start(null)} disabled={imaging.busy || imaging.blockedReason !== null} title={imaging.blockedReason ?? undefined} className={filled}>
+            <button type="button" onClick={() => imaging.start(null)} disabled={imaging.busy || imaging.blockedReason !== null} className={filled}>
               {imaging.busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Camera className="h-4 w-4" aria-hidden="true" />}
               {m('imageNow')}
             </button>
             {FRAMING_MOSAIC_ENABLED && (
-              <button type="button" onClick={() => setFramingOpen(true)} title={tCatalogs('catalogObjectModal.framingButtonTitle')} className={outline}>
+              <Tip text={tCatalogs('catalogObjectModal.framingButtonTitle')} describe={false} className="inline-flex">
+                <button type="button" onClick={() => setFramingOpen(true)} className={outline}>
                 <Frame className="h-4 w-4 text-slate-500" aria-hidden="true" />
                 {tCatalogs('catalogObjectModal.framingButton')}
-              </button>
+                </button>
+              </Tip>
             )}
           </div>
           {imaging.blockedReason && <p className={`mt-2 text-xs ${muted}`}>{imaging.blockedReason}</p>}

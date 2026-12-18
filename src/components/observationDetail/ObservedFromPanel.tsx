@@ -5,6 +5,7 @@ import { Check, ChevronDown, Loader2, Image as ImageIcon } from 'lucide-react';
 import { useTheme } from '../../hooks/useTheme';
 import { useClickOutside } from '../../hooks/useClickOutside';
 import { getSites, reassignSessionSite } from '../../lib/api/sites';
+import { usePopupKeys } from '../../hooks/usePopupKeys';
 
 /**
  * Where this session was captured from, with a dropdown to change it.
@@ -152,7 +153,10 @@ function ObservedFromDropdown({
 }) {
   const { t } = useTranslation('observations');
   const wrapRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const listRef = useRef<HTMLUListElement | null>(null);
   useClickOutside(wrapRef, () => setOpen(false), { closeOnEscape: true });
+  const onListKeyDown = usePopupKeys({ open, containerRef: listRef, triggerRef, onClose: () => setOpen(false) });
 
   const current = options.find(o => o.value === selected);
   const label = current?.label ?? t('observationDetail.observedFromPanel.defaultSite');
@@ -169,6 +173,7 @@ function ObservedFromDropdown({
   return (
     <div className="relative" ref={wrapRef}>
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => setOpen(!open)}
         disabled={isPending}
@@ -187,13 +192,15 @@ function ObservedFromDropdown({
       </button>
       {open && (
         <ul
+          ref={listRef}
           role="listbox"
+          onKeyDown={onListKeyDown}
           className={`absolute z-20 left-0 right-0 mt-1 max-h-56 overflow-auto rounded-lg border shadow-lg py-1 ${
             isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'
           }`}
         >
           {options.map((option, i) => (
-            <li key={option.value}>
+            <li key={option.value} role="presentation">
               {/* A rule under the file option separates "what the camera said"
                   from the saved sites, which are a different kind of answer. */}
               {i > 0 && options[i - 1].fromFile && (
@@ -201,6 +208,8 @@ function ObservedFromDropdown({
               )}
               <button
                 type="button"
+                role="option"
+                aria-selected={option.value === selected}
                 onClick={() => onSelect(option.value)}
                 className={`w-full text-left px-3 py-2 text-sm transition-colors flex items-center justify-between gap-2 ${
                   option.value === selected

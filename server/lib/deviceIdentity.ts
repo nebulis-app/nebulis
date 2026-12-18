@@ -69,7 +69,7 @@ const ASIAIR_USB_FOLDER = 'asiair';
  * volume root, so both ways of pointing at the stick read and write the same one.
  */
 export function identityRootOf(localPath: string): string {
-  const trimmed = localPath.replace(/[\\/]+$/, '');
+  const trimmed = localPath.replace(/(?<![\\/])[\\/]+$/, '');
   return path.basename(trimmed).toLowerCase() === ASIAIR_USB_FOLDER ? path.dirname(trimmed) : localPath;
 }
 
@@ -156,6 +156,14 @@ export async function writeIdentityIfMissing(
   if (existing) {
     return { identity: existing, wrote: false, readonly: false };
   }
+  return writeIdentity(transport, fallback);
+}
+
+/** Write an ID, over any already there. Only for storage that is unmarked or carries a mark known to be mistaken. */
+export async function writeIdentity(
+  transport: TelescopeTransport,
+  fallback: { model: string; deviceId?: string },
+): Promise<{ identity: DeviceIdentity; wrote: boolean; readonly: boolean }> {
   const identity: DeviceIdentity = {
     // A telescope that already has an ID (stamped over Wi-Fi) hands the same one to its USB drive, which is the same
     // storage, so the two connections name one device.

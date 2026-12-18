@@ -150,7 +150,7 @@ export function SessionChart({ isDark, session, samples, targets, events, tempUn
           <div
             key={`${run.from}-${run.label}`}
             title={run.label}
-            className={`absolute inset-y-0 flex items-center overflow-hidden whitespace-nowrap rounded-sm px-1.5 text-[0.6875rem] ${run.imaging ? 'bg-accent-500/20 text-accent-500' : isDark ? 'bg-slate-700/40 text-slate-300' : 'bg-slate-300/50 text-slate-600'}`}
+            className={`absolute inset-y-0 flex items-center overflow-hidden whitespace-nowrap rounded-lg px-1.5 text-[0.6875rem] ${run.imaging ? 'bg-accent-500/20 text-accent-500' : isDark ? 'bg-slate-700/40 text-slate-300' : 'bg-slate-300/50 text-slate-600'}`}
             style={{ left: `${x(run.from)}%`, width: `${Math.max(0.6, x(run.to) - x(run.from) + (15_000 / span) * 100)}%` }}
           >
             {run.label}
@@ -163,7 +163,7 @@ export function SessionChart({ isDark, session, samples, targets, events, tempUn
           {heaterRuns.map(run => (
             <div
               key={run.from}
-              className="absolute inset-y-0 flex items-center overflow-hidden whitespace-nowrap rounded-sm bg-orange-500/25 px-1.5 text-[0.625rem] text-orange-400"
+              className="absolute inset-y-0 flex items-center overflow-hidden whitespace-nowrap rounded-lg bg-orange-500/25 px-1.5 text-[0.625rem] text-orange-400"
               style={{ left: `${x(run.from)}%`, width: `${Math.max(0.6, x(run.to) - x(run.from) + (15_000 / span) * 100)}%` }}
             >
               {t('telescopeControl.scope.heater.label')}

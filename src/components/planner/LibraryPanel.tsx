@@ -13,6 +13,7 @@
  * their details but cannot schedule them.
  */
 import { memo, useCallback, useDeferredValue, useMemo, useState, type ReactNode, useId } from 'react';
+import { Tip } from '../ui/Tip';
 import { useQuery } from '@tanstack/react-query';
 import { useDraggable } from '@dnd-kit/core';
 import { Search, Info, MoonStar, ArrowUp, Check, Plus, Star, ChevronRight, Compass, Telescope, X } from 'lucide-react';
@@ -328,15 +329,16 @@ export function LibraryPanel({
           <h2 className={`text-sm font-semibold ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>{t('libraryPanel.targets')}</h2>
           <div className="flex min-w-0 items-center gap-2">
             {onOpenExplore && (
-              <button
-                type="button"
-                onClick={onOpenExplore}
-                title={t('libraryPanel.openExploreTitle')}
-                aria-label={t('libraryPanel.openExploreTitle')}
-                className={`rounded-lg p-1 transition ${isDark ? 'text-slate-400 hover:bg-slate-800 hover:text-slate-100' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'}`}
-              >
-                <Compass className="h-4 w-4" />
-              </button>
+              <Tip text={t('libraryPanel.openExploreTitle')} describe={false} className="inline-flex">
+                <button
+                  type="button"
+                  onClick={onOpenExplore}
+                  aria-label={t('libraryPanel.openExploreTitle')}
+                  className={`rounded-lg p-1 transition ${isDark ? 'text-slate-400 hover:bg-slate-800 hover:text-slate-100' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'}`}
+                >
+                  <Compass className="h-4 w-4" />
+                </button>
+              </Tip>
             )}
             <span className={`truncate text-[0.6875rem] tabular-nums ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
               {filter === 'comets'
@@ -522,7 +524,7 @@ const LibraryRow = memo(function LibraryRow({
 }: LibraryRowProps) {
   const { t } = useTranslation('planner');
   const { t: tCatalogs } = useTranslation('catalogs');
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+  const { listeners, setNodeRef, isDragging } = useDraggable({
     id: `library:${target.id}`,
     data: {
       kind: 'library',
@@ -536,8 +538,8 @@ const LibraryRow = memo(function LibraryRow({
   const thumbnailUrl = getCatalogThumbnailUrl(target.id, target.majorAxisArcmin);
   const peakAt = target.maxAltTime ? formatHm(new Date(target.maxAltTime), observerTimezone) : null;
   const fit = useMemo(
-    () => classifyFit(fov, objectExtentArcmin(null, target.majorAxisArcmin)),
-    [fov, target.majorAxisArcmin],
+    () => classifyFit(fov, objectExtentArcmin(null, target.majorAxisArcmin, target.minorAxisArcmin)),
+    [fov, target.majorAxisArcmin, target.minorAxisArcmin],
   );
   const fitStrings = useMemo(() => (fit ? fitDisplayStrings(fit, tCatalogs) : null), [fit, tCatalogs]);
   // Filter guidance for this target's type, as the compact chip so the row
@@ -559,26 +561,27 @@ const LibraryRow = memo(function LibraryRow({
     <div
       ref={setNodeRef}
       {...listeners}
-      {...attributes}
+      data-planner-drag={target.name}
       className={`group flex cursor-grab items-center gap-3 px-3 py-2 transition active:cursor-grabbing ${
         isDark ? 'hover:bg-slate-800/60' : 'hover:bg-slate-50'
       } ${isDragging ? 'opacity-40' : ''} ${blockedBySky ? 'opacity-50' : ''}`}
     >
-      <button
-        type="button"
-        onClick={(e) => { e.stopPropagation(); onToggleExpand(target.id); }}
-        onPointerDown={(e) => e.stopPropagation()}
-        aria-expanded={isExpanded}
-        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition ${
-          isDark ? 'text-slate-400 hover:bg-slate-800 hover:text-slate-200' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700'
-        }`}
-        aria-label={isExpanded
-          ? t('libraryPanel.hideDetailsFor', { name: target.name })
-          : t('libraryPanel.showMoreFor', { name: target.name })}
-        title={isExpanded ? t('libraryPanel.hideMore') : t('libraryPanel.showMore')}
-      >
-        <ChevronRight className={`h-3.5 w-3.5 transition-transform ${isExpanded ? 'rotate-90' : ''}`} />
-      </button>
+      <Tip text={isExpanded ? t('libraryPanel.hideMore') : t('libraryPanel.showMore')} describe={false} className="inline-flex shrink-0">
+        <button
+          type="button"
+          onClick={(e) => { e.stopPropagation(); onToggleExpand(target.id); }}
+          onPointerDown={(e) => e.stopPropagation()}
+          aria-expanded={isExpanded}
+          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition ${
+            isDark ? 'text-slate-400 hover:bg-slate-800 hover:text-slate-200' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700'
+          }`}
+          aria-label={isExpanded
+            ? t('libraryPanel.hideDetailsFor', { name: target.name })
+            : t('libraryPanel.showMoreFor', { name: target.name })}
+        >
+          <ChevronRight className={`h-3.5 w-3.5 transition-transform ${isExpanded ? 'rotate-90' : ''}`} />
+        </button>
+      </Tip>
       <div className="relative shrink-0">
         <img
           src={thumbnailUrl}
@@ -588,12 +591,11 @@ const LibraryRow = memo(function LibraryRow({
           draggable={false}
         />
         {target.isAlreadyImaged && (
-          <span
-            className="absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-slate-950 text-white/90 ring-1 ring-inset ring-white/20"
-            title={t('libraryPanel.alreadyInLibrary')}
-          >
-            <Telescope className="h-2.5 w-2.5" />
-          </span>
+          <Tip text={t('libraryPanel.alreadyInLibrary')} describe={false} className="absolute -right-1.5 -top-1.5 inline-flex">
+            <span className="flex h-4 w-4 items-center justify-center rounded-full bg-slate-950 text-white/90 ring-1 ring-inset ring-white/20">
+              <Telescope className="h-2.5 w-2.5" />
+            </span>
+          </Tip>
         )}
       </div>
       <div className="min-w-0 flex-1">
@@ -602,7 +604,7 @@ const LibraryRow = memo(function LibraryRow({
             {formatObjectName(target.id, target.name)}
           </span>
           {inWishlist && (
-            <Star className="h-3 w-3 shrink-0 fill-current text-amber-400" aria-label={t('libraryPanel.removeFromWishlist')} />
+            <Star className="h-3 w-3 shrink-0 fill-current text-accent-400" aria-label={t('libraryPanel.removeFromWishlist')} />
           )}
         </div>
         {metaParts.length > 0 && (
@@ -610,19 +612,13 @@ const LibraryRow = memo(function LibraryRow({
             {metaParts.join(' · ')}
           </div>
         )}
-        {/* The altitude reads as just the two numbers the row actually needs;
-            the sentence that explains them moves into the tooltip, which is
-            what keeps this line from wrapping once the filter chip is on it. */}
+        {/* The altitude reads as just the two numbers the row needs. There is
+            no tooltip repeating the same figures as a sentence. */}
         <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
           {blockedBySky ? (
             <span className="text-[0.625rem] text-amber-500">{t('libraryPanel.notInVisibleSky')}</span>
           ) : (
-            <span
-              title={peakAt
-                ? t('libraryPanel.peaksAtAroundTitle', { deg: Math.round(target.maxAlt), time: peakAt })
-                : t('libraryPanel.peaksAtTitle', { deg: Math.round(target.maxAlt) })}
-              className={`flex items-center gap-1 text-[0.625rem] tabular-nums ${isDark ? 'text-slate-500' : 'text-slate-500'}`}
-            >
+            <span className={`flex items-center gap-1 text-[0.625rem] tabular-nums ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>
               <ArrowUp className="h-2.5 w-2.5" />
               {peakAt ? t('libraryPanel.peaksAtAround', { deg: Math.round(target.maxAlt), time: peakAt }) : t('libraryPanel.peaksAt', { deg: Math.round(target.maxAlt) })}
             </span>
@@ -649,53 +645,59 @@ const LibraryRow = memo(function LibraryRow({
       <div className="relative flex shrink-0 items-center gap-1">
         {/* Star and info appear on hover (and stay put on touch screens, where there is no hover), so the name keeps the room. */}
         <div className={`lib-row-secondary flex items-center gap-1 rounded-full ${isDark ? 'bg-slate-900/95' : 'bg-white'}`}>
-        <button
-          type="button"
-          onClick={(e) => { e.stopPropagation(); onToggleWishlist(target.id); }}
-          onPointerDown={(e) => e.stopPropagation()}
-          aria-pressed={inWishlist}
-          className={`flex h-7 w-7 items-center justify-center rounded-full transition ${
-            inWishlist
-              ? 'bg-amber-500/15 text-amber-400'
-              : isDark ? 'bg-slate-800 text-slate-300 hover:bg-slate-700' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-          }`}
-          aria-label={inWishlist
-            ? t('libraryPanel.removeFromWishlistFor', { name: target.name })
-            : t('libraryPanel.addToWishlistFor', { name: target.name })}
-          title={inWishlist ? t('libraryPanel.removeFromWishlist') : t('libraryPanel.addToWishlist')}
-        >
-          <Star className={`h-3.5 w-3.5 ${inWishlist ? 'fill-current' : ''}`} />
-        </button>
-        <button
-          type="button"
-          onClick={(e) => { e.stopPropagation(); onShowDetails(target); }}
-          onPointerDown={(e) => e.stopPropagation()}
-          className={`hidden h-7 w-7 items-center justify-center rounded-full transition sm:flex ${
-            isDark ? 'bg-slate-800 text-slate-300 hover:bg-slate-700' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-          }`}
-          aria-label={t('libraryPanel.showDetailsFor', { name: target.name })}
-          title={t('libraryPanel.showDetails')}
-        >
-          <Info className="h-3.5 w-3.5" />
-        </button>
-        </div>
-        {onQuickAdd && (
+        <Tip text={inWishlist ? t('libraryPanel.removeFromWishlist') : t('libraryPanel.addToWishlist')} describe={false} className="inline-flex">
           <button
             type="button"
-            onClick={(e) => { e.stopPropagation(); onQuickAdd(target); }}
+            onClick={(e) => { e.stopPropagation(); onToggleWishlist(target.id); }}
             onPointerDown={(e) => e.stopPropagation()}
-            className={`relative flex h-7 w-7 items-center justify-center rounded-full ring-1 ring-inset transition ${
-              isScheduled
-                ? isDark
-                  ? 'bg-emerald-500/15 text-emerald-400 ring-emerald-500/25 hover:bg-emerald-500/25'
-                  : 'bg-emerald-600/10 text-emerald-700 ring-emerald-600/25 hover:bg-emerald-600/20'
-                : isDark
-                  ? 'text-slate-300 ring-slate-600 hover:bg-accent-500 hover:text-slate-950 hover:ring-accent-500'
-                  : 'text-slate-600 ring-slate-300 hover:bg-accent-500 hover:text-white hover:ring-accent-500'
+            aria-pressed={inWishlist}
+            className={`flex h-7 w-7 items-center justify-center rounded-full transition ${
+              inWishlist
+                ? 'bg-accent-500/15 text-accent-400'
+                : isDark ? 'bg-slate-800 text-slate-300 hover:bg-slate-700' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
             }`}
-            aria-label={t('libraryPanel.addToSchedule', { name: target.name })}
-            title={isScheduled ? t('libraryPanel.alreadyScheduled') : t('libraryPanel.scheduleAtHighest')}
+            aria-label={inWishlist
+              ? t('libraryPanel.removeFromWishlistFor', { name: target.name })
+              : t('libraryPanel.addToWishlistFor', { name: target.name })}
           >
+            <Star className={`h-3.5 w-3.5 ${inWishlist ? 'fill-current' : ''}`} />
+          </button>
+        </Tip>
+        <Tip text={t('libraryPanel.showDetails')} describe={false} className="hidden sm:inline-flex">
+          <button
+            type="button"
+            onClick={(e) => { e.stopPropagation(); onShowDetails(target); }}
+            onPointerDown={(e) => e.stopPropagation()}
+            className={`flex h-7 w-7 items-center justify-center rounded-full transition ${
+              isDark ? 'bg-slate-800 text-slate-300 hover:bg-slate-700' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            }`}
+            aria-label={t('libraryPanel.showDetailsFor', { name: target.name })}
+          >
+            <Info className="h-3.5 w-3.5" />
+          </button>
+        </Tip>
+        </div>
+        {onQuickAdd && (
+          <Tip
+            text={isScheduled ? t('libraryPanel.alreadyScheduled') : t('libraryPanel.scheduleAtHighest')}
+            describe={false}
+            className="inline-flex shrink-0"
+          >
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); onQuickAdd(target); }}
+              onPointerDown={(e) => e.stopPropagation()}
+              className={`relative flex h-7 w-7 items-center justify-center rounded-full ring-1 ring-inset transition ${
+                isScheduled
+                  ? isDark
+                    ? 'bg-emerald-500/15 text-emerald-400 ring-emerald-500/25 hover:bg-emerald-500/25'
+                    : 'bg-emerald-600/10 text-emerald-700 ring-emerald-600/25 hover:bg-emerald-600/20'
+                  : isDark
+                    ? 'text-slate-300 ring-slate-600 hover:bg-accent-500 hover:text-slate-950 hover:ring-accent-500'
+                    : 'text-slate-600 ring-slate-300 hover:bg-accent-500 hover:text-white hover:ring-accent-500'
+              }`}
+              aria-label={t('libraryPanel.addToSchedule', { name: target.name })}
+            >
             {isScheduled ? <Check className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
             {/* On the night already, but another block is one tap away. */}
             {isScheduled && (
@@ -705,7 +707,8 @@ const LibraryRow = memo(function LibraryRow({
                 <Plus className="h-2.5 w-2.5" strokeWidth={3} />
               </span>
             )}
-          </button>
+            </button>
+          </Tip>
         )}
       </div>
     </div>
@@ -787,17 +790,18 @@ const UnobservableRow = memo(function UnobservableRow({ entry, onShowDetails, is
         </div>
         <div className="text-[0.625rem] text-slate-500 mt-0.5">{entry.reason}</div>
       </div>
-      <button
-        type="button"
-        onClick={(e) => { e.stopPropagation(); onShowDetails(entry); }}
-        className={`shrink-0 w-6 h-6 rounded-full flex items-center justify-center transition ${
-          isDark ? 'bg-slate-800 text-slate-300 hover:bg-slate-700' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-        }`}
-        aria-label={t('libraryPanel.showDetailsFor', { name: entry.name })}
-        title={t('libraryPanel.showDetails')}
-      >
-        <Info className="w-3.5 h-3.5" />
-      </button>
+      <Tip text={t('libraryPanel.showDetails')} describe={false} className="inline-flex shrink-0">
+        <button
+          type="button"
+          onClick={(e) => { e.stopPropagation(); onShowDetails(entry); }}
+          className={`shrink-0 w-6 h-6 rounded-full flex items-center justify-center transition ${
+            isDark ? 'bg-slate-800 text-slate-300 hover:bg-slate-700' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+          }`}
+          aria-label={t('libraryPanel.showDetailsFor', { name: entry.name })}
+        >
+          <Info className="w-3.5 h-3.5" />
+        </button>
+      </Tip>
     </div>
   );
 });

@@ -157,7 +157,7 @@ export function PlanNightModal({ row, siteId, isDark, plan, onClose }: Props) {
             <Link
               to="/planner"
               state={{ searchQuery: row.id, focusDate: plannedDates[plannedDates.length - 1] }}
-              className="font-medium text-accent-500 hover:underline"
+              className="font-medium text-accent-600 hover:underline"
               onClick={onClose}
             >
               {t('explore.planNight.openPlanner')}

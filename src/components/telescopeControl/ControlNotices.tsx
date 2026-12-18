@@ -105,17 +105,18 @@ export function useControlNotices(): (notices: ControlNotice[]) => { pill: React
 
     const waiting = sorted.length - active.length;
     const bell = !lead && waiting > 0 && (
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-label={t('telescopeControl.bar.showMessages', { count: waiting })}
-        title={t('telescopeControl.bar.showMessages', { count: waiting })}
-        onClick={() => setOpen(previous => !previous)}
-        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset transition ${pillColor.info}`}
-      >
-        <Bell className="h-3.5 w-3.5" aria-hidden="true" />
-        {waiting}
-      </button>
+      <Tip text={t('telescopeControl.bar.showMessages', { count: waiting })} describe={false} className="inline-flex">
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-label={t('telescopeControl.bar.showMessages', { count: waiting })}
+          onClick={() => setOpen(previous => !previous)}
+          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset transition ${pillColor.info}`}
+        >
+          <Bell className="h-3.5 w-3.5" aria-hidden="true" />
+          {waiting}
+        </button>
+      </Tip>
     );
 
     const announcements = (

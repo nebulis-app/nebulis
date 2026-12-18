@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react';
 import { Info } from 'lucide-react';
 import { Tip } from '../ui/Tip';
+import { Checkbox } from '../ui/Checkbox';
 import { MICRO_LABEL, buttonClasses } from './styles';
 
 /** A label that has more to say: a small info mark after it. A dotted underline read as a link. */
@@ -52,14 +53,18 @@ export function ChoiceRow<T>({ isDark, label, hint, aside, disabled, options, se
   );
 }
 
-export function OptionCheck({ isDark, label, hint, checked, disabled, onChange }: { isDark: boolean; label: string; hint?: string; checked: boolean; disabled: boolean; onChange: () => void }) {
+export function OptionCheck({ label, hint, checked, disabled, onChange }: { isDark: boolean; label: string; hint?: string; checked: boolean; disabled: boolean; onChange: () => void }) {
   return (
-    <span className={`flex items-center gap-2 text-sm ${disabled ? 'opacity-50' : ''}`}>
-      <label className="contents">
-        <input type="checkbox" checked={checked} disabled={disabled} onChange={onChange} className={`h-4 w-4 shrink-0 ${isDark ? 'accent-slate-200' : 'accent-slate-700'}`} />
+    <span className="flex items-center gap-1.5 text-sm">
+      <Checkbox
+        ariaLabel={hint ? label : undefined}
+        checked={checked}
+        disabled={disabled}
+        onChange={onChange}
+        className="!min-h-0 !gap-2"
+      >
         {!hint && <span>{label}</span>}
-        {hint && <span className="sr-only">{label}</span>}
-      </label>
+      </Checkbox>
       {hint && (
         <Tip text={hint} focusable className="inline-flex cursor-help items-center gap-1">
           <span aria-hidden="true">{label}</span>

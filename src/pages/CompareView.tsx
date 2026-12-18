@@ -6,6 +6,7 @@ import { Columns, Layers, Calendar, GripVertical, ImageOff } from 'lucide-react'
 import { getLibrarySessions } from '../lib/api/library';
 import { useTheme } from '../hooks/useTheme';
 import { PageHeader } from '../components/ui/PageHeader';
+import { segment, segmentGroup } from '../components/filters/selection';
 import { formatDate } from '../lib/formatLocale';
 import { Select } from '../components/ui/Select';
 import { sessionPictureUrl } from '../lib/sessionPicture';
@@ -49,26 +50,22 @@ export function CompareView() {
       />
 
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-end gap-4">
-        <div className={`flex rounded-xl overflow-hidden border ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
+        <div className={segmentGroup(isDark)}>
           <button
+            type="button"
+            aria-pressed={mode === 'side-by-side'}
             onClick={() => setMode('side-by-side')}
-            className={`px-4 py-2 text-sm font-medium transition ${
-              mode === 'side-by-side'
-                ? isDark ? 'bg-accent-500/15 text-accent-400' : 'bg-accent-300 text-accent-700'
-                : isDark ? 'bg-slate-900 text-slate-400' : 'bg-white text-slate-500'
-            }`}
+            className={segment(isDark, mode === 'side-by-side')}
           >
-            <Columns className="w-3.5 h-3.5 inline mr-1.5" />{t('compareView.sideBySide')}
+            <Columns className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{t('compareView.sideBySide')}
           </button>
           <button
+            type="button"
+            aria-pressed={mode === 'slider'}
             onClick={() => setMode('slider')}
-            className={`px-4 py-2 text-sm font-medium transition ${
-              mode === 'slider'
-                ? isDark ? 'bg-accent-500/15 text-accent-400' : 'bg-accent-300 text-accent-700'
-                : isDark ? 'bg-slate-900 text-slate-400' : 'bg-white text-slate-500'
-            }`}
+            className={segment(isDark, mode === 'slider')}
           >
-            <GripVertical className="w-3.5 h-3.5 inline mr-1.5" />{t('compareView.slider')}
+            <GripVertical className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{t('compareView.slider')}
           </button>
         </div>
       </div>
@@ -83,7 +80,7 @@ export function CompareView() {
             <option value="">{t('compareView.selectSession')}</option>
             {sessionOptions.map(s => (
               <option key={`l-${s.value}`} value={s.value}>
-                {t('compareView.sessionOption', { label: s.label, stacked: s.stackedCount, files: s.fileCount })}
+                {t('compareView.sessionOption', { label: s.label, stacked: s.stackedCount, count: s.fileCount })}
               </option>
             ))}
           </Select>
@@ -96,7 +93,7 @@ export function CompareView() {
             <option value="">{t('compareView.selectSession')}</option>
             {sessionOptions.map(s => (
               <option key={`r-${s.value}`} value={s.value}>
-                {t('compareView.sessionOption', { label: s.label, stacked: s.stackedCount, files: s.fileCount })}
+                {t('compareView.sessionOption', { label: s.label, stacked: s.stackedCount, count: s.fileCount })}
               </option>
             ))}
           </Select>
@@ -162,7 +159,7 @@ function CompareImage({ src, alt, isDark }: { src: string; alt: string; isDark: 
   return (
     <div className={`rounded-xl overflow-hidden border ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
       {error ? (
-        <div className={`flex flex-col items-center justify-center py-20 ${isDark ? 'bg-slate-900 text-slate-600' : 'bg-slate-50 text-slate-400'}`}>
+        <div className={`flex flex-col items-center justify-center py-20 ${isDark ? 'bg-slate-900 text-slate-400' : 'bg-slate-50 text-slate-400'}`}>
           <ImageOff className="w-8 h-8 mb-2" />
           <span className="text-sm">{t('compareView.loadFailed')}</span>
           <span className="text-xs opacity-60 mt-1">{t('compareView.loadFailedHint')}</span>

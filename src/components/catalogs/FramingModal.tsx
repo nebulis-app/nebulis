@@ -8,6 +8,7 @@
  * gives an exact degrees-per-unit scale for the SVG overlay.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Tip } from '../ui/Tip';
 import { useQuery } from '@tanstack/react-query';
 import { X, RotateCw, Plus, Minus, Crosshair, Check, Save, BookmarkPlus, Bookmark, Trash2, Camera, Loader2, ZoomIn, ZoomOut } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -42,6 +43,7 @@ import {
   type SavedCustomRig,
 } from '../../lib/telescopeFov';
 import { Select } from '../ui/Select';
+import { ConfirmModal } from '../ConfirmModal';
 
 interface FramingModalProps {
   catalogId: string;
@@ -126,6 +128,7 @@ export function FramingModal({ catalogId, objectName, isDark, onClose, savedFram
     staleTime: 5 * 60 * 1000,
   });
   const majorAxisArcmin = catalogEntry?.majorAxisArcmin ?? null;
+  const minorAxisArcmin = catalogEntry?.minorAxisArcmin ?? null;
   const sizeStr = catalogEntry?.size ?? null;
 
   // Saved framing setup (telescope pick + custom optics), persisted to
@@ -174,6 +177,7 @@ export function FramingModal({ catalogId, objectName, isDark, onClose, savedFram
   // Named custom-optics presets ("save this rig and reuse it later"),
   // localStorage-backed like the rest of FovSetup — see telescopeFov.ts.
   const [savedRigs, setSavedRigs] = useState<SavedCustomRig[]>(readSavedCustomRigs);
+  const [rigToDelete, setRigToDelete] = useState<SavedCustomRig | null>(null);
   const [namingRig, setNamingRig] = useState(false);
   const [rigNameDraft, setRigNameDraft] = useState('');
   const [rigFlash, setRigFlash] = useState<'saved' | 'updated' | null>(null);
@@ -235,10 +239,7 @@ export function FramingModal({ catalogId, objectName, isDark, onClose, savedFram
   };
   const handleDeleteCurrentRig = () => {
     if (!currentRig) return;
-    if (!window.confirm(t('framingModal.deleteRigConfirm', { name: currentRig.name }))) return;
-    deleteCustomRig(currentRig.id);
-    setSavedRigs(prev => prev.filter(r => r.id !== currentRig.id));
-    setProfileId(CUSTOM_FOV_PROFILE_ID);
+    setRigToDelete(currentRig);
   };
 
   useEffect(() => {
@@ -265,7 +266,7 @@ export function FramingModal({ catalogId, objectName, isDark, onClose, savedFram
     && (selectedTelescope.kind === 'other' || selectedTelescope.kind === 'asiair')
     && selectedTelescope.opticalConfigs.length === 0;
 
-  const object = useMemo(() => objectExtentArcmin(sizeStr, majorAxisArcmin), [sizeStr, majorAxisArcmin]);
+  const object = useMemo(() => objectExtentArcmin(sizeStr, majorAxisArcmin, minorAxisArcmin), [sizeStr, majorAxisArcmin, minorAxisArcmin]);
   // A native mosaic is drawn as the grid that covers the same area, so the preview and the telescope agree on the size.
   const isNative = nativeScale > MOSAIC_SCALE_MIN;
   // The Seestar app shows a native mosaic as one larger frame, the field times the scale. Its panel layout is the telescope's own, so
@@ -384,10 +385,11 @@ export function FramingModal({ catalogId, objectName, isDark, onClose, savedFram
   const inputCls = `w-full text-sm px-2 py-1.5 rounded-lg border ${isDark ? 'bg-slate-800 border-slate-700 text-slate-200' : 'bg-white border-slate-200 text-slate-700'}`;
 
   return (
+    <>
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
       <BodyScrollLock />
       <div
-        className={`relative rounded-2xl shadow-2xl max-w-4xl w-full max-h-[92vh] overflow-hidden flex flex-col ${isDark ? 'bg-slate-900 text-slate-100' : 'bg-white text-slate-900'}`}
+        className={`relative rounded-3xl shadow-2xl max-w-4xl w-full max-h-[92vh] overflow-hidden flex flex-col ${isDark ? 'bg-slate-900 text-slate-100' : 'bg-white text-slate-900'}`}
         onClick={e => e.stopPropagation()}
       >
         <div className={`flex items-center justify-between p-5 border-b ${isDark ? 'border-slate-700/40' : 'border-slate-200'}`}>
@@ -659,14 +661,15 @@ export function FramingModal({ catalogId, objectName, isDark, onClose, savedFram
                         {currentRig ? t('framingModal.saveRigAsNew') : t('framingModal.saveRigAs')}
                       </button>
                       {currentRig && (
-                        <button
-                          onClick={handleDeleteCurrentRig}
-                          className={`shrink-0 p-1.5 rounded-lg border transition ${isDark ? 'border-slate-700 hover:bg-slate-800 text-red-400' : 'border-slate-200 hover:bg-slate-100 text-red-500'}`}
-                          aria-label={t('framingModal.deleteRig')}
-                          title={t('framingModal.deleteRig')}
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        <Tip text={t('framingModal.deleteRig')} describe={false} className="inline-flex shrink-0">
+                          <button
+                            onClick={handleDeleteCurrentRig}
+                            className={`p-1.5 rounded-lg border transition ${isDark ? 'border-slate-700 hover:bg-slate-800 text-red-400' : 'border-slate-200 hover:bg-slate-100 text-red-500'}`}
+                            aria-label={t('framingModal.deleteRig')}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </Tip>
                       )}
                       {rigFlash && (
                         <span className={`inline-flex items-center gap-1 text-xs ${isDark ? 'text-emerald-400' : 'text-emerald-600'}`}>
@@ -688,14 +691,15 @@ export function FramingModal({ catalogId, objectName, isDark, onClose, savedFram
               {!seestarImaging && (<>
               <div className="flex items-center justify-between">
                 <span className={`text-xs font-medium ${panelText}`}>{t('framingModal.mosaic')}</span>
-                <button
-                  onClick={autoFit}
-                  disabled={!object}
-                  className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-lg border transition disabled:opacity-40 ${isDark ? 'border-slate-700 hover:bg-slate-800 text-accent-400' : 'border-slate-200 hover:bg-slate-100 text-accent-600'}`}
-                  title={object ? t('framingModal.autoFitTitle') : t('framingModal.angularSizeUnknown')}
-                >
-                  <Crosshair className="w-3 h-3" /> {t('framingModal.autoFit')}
-                </button>
+                <Tip text={object ? t('framingModal.autoFitTitle') : t('framingModal.angularSizeUnknown')} describe={false} className="inline-flex">
+                  <button
+                    onClick={autoFit}
+                    disabled={!object}
+                    className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-lg border transition disabled:opacity-40 ${isDark ? 'border-slate-700 hover:bg-slate-800 text-accent-400' : 'border-slate-200 hover:bg-slate-100 text-accent-600'}`}
+                  >
+                    <Crosshair className="w-3 h-3" /> {t('framingModal.autoFit')}
+                  </button>
+                </Tip>
               </div>
               {stepper(cols, setCols, 1, 8, t('framingModal.columns'))}
               {stepper(rows, setRows, 1, 8, t('framingModal.rows'))}
@@ -796,6 +800,21 @@ export function FramingModal({ catalogId, objectName, isDark, onClose, savedFram
         </div>
       </div>
     </div>
+    {rigToDelete && (
+      <ConfirmModal
+        title={t('framingModal.deleteRig')}
+        message={t('framingModal.deleteRigConfirm', { name: rigToDelete.name })}
+        onConfirm={() => {
+          const rig = rigToDelete;
+          setRigToDelete(null);
+          deleteCustomRig(rig.id);
+          setSavedRigs(prev => prev.filter(r => r.id !== rig.id));
+          setProfileId(CUSTOM_FOV_PROFILE_ID);
+        }}
+        onCancel={() => setRigToDelete(null)}
+      />
+    )}
+    </>
   );
 }
 

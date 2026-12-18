@@ -13,6 +13,7 @@
  * left as dead space. The canvas is dark in every theme: it is a picture of
  * the night, like the Sky Forecast hero.
  */
+import { Tip } from '../ui/Tip';
 import { formatHourLabel } from '../../lib/timeFormat';
 import { browserHourCycle } from '../../lib/formatLocale';
 import { forwardRef, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -204,9 +205,9 @@ export const ScheduleTimeline = forwardRef<HTMLDivElement, ScheduleTimelineProps
   const { t } = useTranslation('planner');
   const { isNight, isDark } = useTheme();
   // The timeline's sky is lifted to a mid blue in the light theme, where the quiet white text needs to be stronger to read.
-  const dimText = isDark || isNight ? 'text-white/65' : 'text-white/90';
+  const dimText = isDark || isNight ? 'text-white/65' : 'text-white';
   // The header row carries the night's summary and its actions, so it reads one step stronger than the labels on the canvas.
-  const headText = isDark || isNight ? 'text-white/70' : 'text-white/90';
+  const headText = isDark || isNight ? 'text-white/70' : 'text-white';
   const fmtHm = (d: Date) => formatHm(d, observerTimezone);
   const { setNodeRef: setDropRef, isOver } = useDroppable({ id: 'schedule' });
 
@@ -358,29 +359,33 @@ export const ScheduleTimeline = forwardRef<HTMLDivElement, ScheduleTimelineProps
             const bottom = Math.min(totalHeight, yFor(b.to));
             if (bottom <= top) return null;
             return (
-              <button
+              <Tip
                 key={b.from}
-                type="button"
-                onClick={onSelectWeatherHour ? () => onSelectWeatherHour(b.hour) : undefined}
-                disabled={!onSelectWeatherHour}
-                aria-label={t('scheduleTimeline.forecastFor', { time: fmtHm(new Date(b.from)) })}
-                className="absolute rounded-full transition hover:scale-x-[2.2] disabled:pointer-events-none"
-                style={{
-                  top: `${top + 1}px`,
-                  height: `${Math.max(2, bottom - top - 2)}px`,
-                  left: `${TIMELINE_GUTTER_PX - 9}px`,
-                  width: '5px',
-                  background: scoreHex(b.vis.score, isNight),
-                  opacity: 0.85,
-                }}
-                title={t('scheduleTimeline.weatherTitle', {
+                text={t('scheduleTimeline.weatherTitle', {
                   time: fmtHm(new Date(b.from)),
                   label: b.vis.label,
                   score: b.vis.score,
                   cloud: b.hour.cloudCover,
                   tail: onSelectWeatherHour ? t('scheduleTimeline.clickForForecast') : '',
                 })}
-              />
+                describe={false}
+                className="absolute rounded-full transition hover:scale-x-[2.2]"
+                style={{
+                  top: `${top + 1}px`,
+                  height: `${Math.max(2, bottom - top - 2)}px`,
+                  left: `${TIMELINE_GUTTER_PX - 9}px`,
+                  width: '5px',
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={onSelectWeatherHour ? () => onSelectWeatherHour(b.hour) : undefined}
+                  disabled={!onSelectWeatherHour}
+                  aria-label={t('scheduleTimeline.forecastFor', { time: fmtHm(new Date(b.from)) })}
+                  className="block h-full w-full rounded-full disabled:pointer-events-none"
+                  style={{ background: scoreHex(b.vis.score, isNight), opacity: 0.85 }}
+                />
+              </Tip>
             );
           })}
 

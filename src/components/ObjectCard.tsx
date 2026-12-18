@@ -1,12 +1,15 @@
 import { useState, memo } from 'react';
+import { Tip } from './ui/Tip';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Sparkles, CalendarDays, Heart, FileArchive } from 'lucide-react';
 import { useQueryClient, useMutation } from '@tanstack/react-query';
+import { NoPicture } from './ui/NoPicture';
 import { toggleFavorite, getLibraryObjectThumbnailUrl } from '../lib/api/library';
 import type { TelescopeProfile } from '../lib/api/telescopes';
 import type { AstroObject } from '../types';
 import { processingStatusLabel } from '../lib/processingStatus';
+import { formatDate } from '../lib/formatLocale';
 import { useTheme } from '../hooks/useTheme';
 import { nightSafeColor } from '../lib/nightSafeColor';
 import { LibraryIntegrationRemainingChips } from './planner/IntegrationRemainingChips';
@@ -22,6 +25,8 @@ interface ObjectCardProps {
   telescopes: TelescopeProfile[];
   /** Dense grid: square-ish preview, name only, no type/session chips. */
   compact?: boolean;
+  /** First night within Settings → Library → "Mark new objects": shows the New pill. Worked out by the page. */
+  isNew?: boolean;
 }
 
 /** The type is a quiet label with one small class dot, not a filled badge in
@@ -46,7 +51,13 @@ function getTypeDot(type: string, isDark: boolean): string {
   return isDark ? TYPE_DOT[cls].dark : TYPE_DOT[cls].light;
 }
 
-export const ObjectCard = memo(function ObjectCard({ object, isDark, telescopes, compact = false }: ObjectCardProps) {
+/** A night (YYYY-MM-DD) as a local date in the reader's language; the raw text when it is not a date. */
+function formatNight(night: string): string {
+  const [y, m, d] = night.split('-').map(Number);
+  return y && m && d ? formatDate(new Date(y, m - 1, d), { day: 'numeric', month: 'short', year: 'numeric' }) : night;
+}
+
+export const ObjectCard = memo(function ObjectCard({ object, isDark, telescopes, compact = false, isNew = false }: ObjectCardProps) {
   const { isNight } = useTheme();
   const { t } = useTranslation('library');
   // Other names for the same object, so a card called "NGC188" can still be
@@ -134,7 +145,7 @@ export const ObjectCard = memo(function ObjectCard({ object, isDark, telescopes,
       className={`group card-hover flex flex-col h-full rounded-2xl overflow-hidden border transition-all ${
         isDark
           ? 'bg-slate-900 border-slate-800 hover:border-accent-400'
-          : 'bg-white border-slate-200 hover:border-accent-400 shadow-sm hover:shadow-md'
+          : 'bg-white border-slate-200 hover:border-accent-400 hover:shadow-md'
       }`}
     >
       {/* Preview area with sky image. In the light theme it is inset like a print on a mat, so a dark sky reads as a picture on the card
@@ -163,14 +174,19 @@ export const ObjectCard = memo(function ObjectCard({ object, isDark, telescopes,
             photograph is never captioned twice. */}
         <div className="absolute inset-0 flex items-center justify-center z-10">
           {(!imgLoaded || imgError) && (
-            <div className="text-center max-w-full px-2">
-              <Sparkles className={`${compact ? 'w-6 h-6 sm:w-6 sm:h-6' : 'w-6 h-6 sm:w-10 sm:h-10'} mx-auto mb-1 sm:mb-2 ${isDark ? 'text-accent-500/40' : 'text-accent-400/50'}`} />
-              <span className={`block truncate font-display font-bold text-lg ${compact ? 'sm:text-base' : 'sm:text-3xl'} tracking-tight ${
-                isDark ? 'text-slate-300' : 'text-slate-600'
-              }`}>
-                {object.catalogId}
-              </span>
-            </div>
+            imgError ? (
+              // The name is under the picture already; saying it again here is what made an unpictured card read three times.
+              <NoPicture small={compact} />
+            ) : (
+              <div className="text-center max-w-full px-2">
+                <Sparkles className={`${compact ? 'w-6 h-6 sm:w-6 sm:h-6' : 'w-6 h-6 sm:w-10 sm:h-10'} mx-auto mb-1 sm:mb-2 ${isDark ? 'text-accent-500/40' : 'text-accent-400/50'}`} />
+                <span className={`block truncate font-display font-bold text-lg ${compact ? 'sm:text-base' : 'sm:text-3xl'} tracking-tight ${
+                  isDark ? 'text-slate-300' : 'text-slate-600'
+                }`}>
+                  {object.catalogId}
+                </span>
+              </div>
+            )
           )}
         </div>
 
@@ -195,6 +211,19 @@ export const ObjectCard = memo(function ObjectCard({ object, isDark, telescopes,
               pure noise, same reasoning the session-count line already
               follows. Always visible (not hover-gated like the heart above):
               this is a status to be seen at a glance, not an action to keep quiet. */}
+          {/* New: the first night is recent (see lib/newObjects.ts). Plain glass like the other chrome on the photo:
+              the accent is the same amber as the Processing pill beside it, and the two must not read alike. */}
+          {isNew && (
+            <Tip
+              text={object.firstSessionDate ? t('objectCard.newSince', { date: formatNight(object.firstSessionDate) }) : undefined}
+              describe={false}
+              className="inline-flex"
+            >
+              <span className="px-2 py-1 rounded-full text-[0.6875rem] font-medium leading-none whitespace-nowrap backdrop-blur-sm ring-1 ring-inset bg-black/40 text-white ring-white/30">
+                {t('objectCard.new')}
+              </span>
+            </Tip>
+          )}
           {object.processingStatus && object.processingStatus !== 'unprocessed' && (
             <span
               className={`px-2 py-1 rounded-full text-[0.6875rem] font-medium leading-none whitespace-nowrap backdrop-blur-sm ring-1 ring-inset ${
@@ -211,18 +240,21 @@ export const ObjectCard = memo(function ObjectCard({ object, isDark, telescopes,
         {/* Telescope dot stack — one dot per telescope that captured this
             object, only rendered when ≥2 telescopes are configured. */}
         {dotEntries.length > 0 && (
-          <div
-            className="absolute top-2 left-2 z-10 flex items-center gap-0.5 px-1.5 py-1 rounded-full bg-black/40 backdrop-blur-sm"
-            title={scopeNames}
-          >
-            {dotEntries.map((t, i) => (
-              <span
-                key={t.id}
-                className="w-1.5 h-1.5 rounded-full ring-1 ring-white/20"
-                style={{ backgroundColor: nightSafeColor(t.color, isNight, i) }}
-              />
-            ))}
-          </div>
+          <Tip text={scopeNames} describe={false} className="absolute top-2 left-2 z-10 inline-flex">
+            <div
+              className="flex items-center gap-0.5 px-1.5 py-1 rounded-full bg-black/40 backdrop-blur-sm"
+              role="img"
+              aria-label={scopeNames}
+            >
+              {dotEntries.map((t, i) => (
+                <span
+                  key={t.id}
+                  className="w-1.5 h-1.5 rounded-full ring-1 ring-white/20"
+                  style={{ backgroundColor: nightSafeColor(t.color, isNight, i) }}
+                />
+              ))}
+            </div>
+          </Tip>
         )}
       </div>
 
@@ -264,25 +296,37 @@ export const ObjectCard = memo(function ObjectCard({ object, isDark, telescopes,
 {((object.sessionCount ?? 0) > 0 || (object.projectArchiveCount ?? 0) > 0) && (
             <span className="ml-auto shrink-0 whitespace-nowrap flex flex-col items-end gap-0.5 sm:flex-row sm:items-center sm:gap-2.5">
               {object.sessionCount !== undefined && object.sessionCount > 0 && (
-                <span title={t('objectCard.observationCount', { count: object.sessionCount })} className={`inline-flex items-center gap-1 text-xs tabular-nums ${
-                  isDark ? 'text-slate-400' : 'text-slate-500'
-                }`}>
-                  <CalendarDays className="w-3 h-3" aria-hidden="true" />
-                  <span className="sm:hidden">{t('objectCard.observationCount', { count: object.sessionCount })}</span>
-                  <span className="hidden sm:inline">{object.sessionCount}</span>
-                </span>
+                <Tip
+                  text={t('objectCard.observationCount', { count: object.sessionCount })}
+                  describe={false}
+                  className="inline-flex"
+                >
+                  <span className={`inline-flex items-center gap-1 text-xs tabular-nums ${
+                    isDark ? 'text-slate-400' : 'text-slate-500'
+                  }`}>
+                    <CalendarDays className="w-3 h-3" aria-hidden="true" />
+                    <span className="sm:hidden">{t('objectCard.observationCount', { count: object.sessionCount })}</span>
+                    <span className="hidden sm:inline">{object.sessionCount}</span>
+                  </span>
+                </Tip>
               )}
               {/* Only shown once a processing project (Siril/PixInsight .zip) has
                   actually been archived for this object — most objects have none,
                   and a permanent "0 projects" line would just be noise. */}
               {(object.projectArchiveCount ?? 0) > 0 && (
-                <span title={t('objectCard.projectArchiveCount', { count: object.projectArchiveCount })} className={`inline-flex items-center gap-1 text-xs tabular-nums ${
-                  isDark ? 'text-slate-400' : 'text-slate-500'
-                }`}>
-                  <FileArchive className="w-3 h-3" aria-hidden="true" />
-                  <span className="sm:hidden">{t('objectCard.projectArchiveCount', { count: object.projectArchiveCount })}</span>
-                  <span className="hidden sm:inline">{object.projectArchiveCount}</span>
-                </span>
+                <Tip
+                  text={t('objectCard.projectArchiveCount', { count: object.projectArchiveCount })}
+                  describe={false}
+                  className="inline-flex"
+                >
+                  <span className={`inline-flex items-center gap-1 text-xs tabular-nums ${
+                    isDark ? 'text-slate-400' : 'text-slate-500'
+                  }`}>
+                    <FileArchive className="w-3 h-3" aria-hidden="true" />
+                    <span className="sm:hidden">{t('objectCard.projectArchiveCount', { count: object.projectArchiveCount })}</span>
+                    <span className="hidden sm:inline">{object.projectArchiveCount}</span>
+                  </span>
+                </Tip>
               )}
             </span>
           )}

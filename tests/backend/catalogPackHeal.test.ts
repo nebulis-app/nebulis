@@ -16,6 +16,7 @@ import {
   findStaleHubbleMasters,
   localHubbleMasterPath,
   purgeResizedThumbnails,
+  repairOldScraperPictures,
 } from '../../server/lib/catalogPack/heal';
 
 const sha = (s: string) => crypto.createHash('sha256').update(s).digest('hex');
@@ -80,5 +81,50 @@ describe('purgeResizedThumbnails', () => {
 
   it('returns 0 when there is no resized directory', () => {
     expect(purgeResizedThumbnails(skyCache, 'M44', 'hubble')).toBe(0);
+  });
+});
+
+describe('repairOldScraperPictures', () => {
+  // The bytes of the Crab picture are stood in for by their hash, passed in.
+  const crab = sha('crab');
+  const file = (name: string) => path.join(skyCache, name);
+  const write = (name: string, body: string) => {
+    fs.mkdirSync(path.dirname(file(name)), { recursive: true });
+    fs.writeFileSync(file(name), body);
+  };
+
+  it('removes a master that is the Crab, which the pack no longer replaces, and its thumbnails', () => {
+    write('hubble_M67.webp', 'crab');
+    write('resized/M67_hubble_384x384.jpg', 'crab small');
+    write('resized/M67_dss2_384x384.jpg', 'plate');
+    repairOldScraperPictures(skyCache, crab);
+    expect(fs.existsSync(file('hubble_M67.webp'))).toBe(false);
+    expect(fs.existsSync(file('resized/M67_hubble_384x384.jpg'))).toBe(false);
+    expect(fs.existsSync(file('resized/M67_dss2_384x384.jpg'))).toBe(true);
+  });
+
+  it('drops the old thumbnails of a master that was already replaced, and keeps the master', () => {
+    write('hubble_M46.webp', 'the real M46');
+    write('resized/M46_hubble_384x384.jpg', 'crab small');
+    repairOldScraperPictures(skyCache, crab);
+    expect(fs.existsSync(file('hubble_M46.webp'))).toBe(true);
+    expect(fs.existsSync(file('resized/M46_hubble_384x384.jpg'))).toBe(false);
+  });
+
+  it('leaves the Crab itself and every other object alone', () => {
+    write('hubble_M1.webp', 'crab');
+    write('resized/M1_hubble_384x384.jpg', 'crab small');
+    write('resized/M42_hubble_384x384.jpg', 'orion');
+    repairOldScraperPictures(skyCache, crab);
+    expect(fs.existsSync(file('hubble_M1.webp'))).toBe(true);
+    expect(fs.existsSync(file('resized/M1_hubble_384x384.jpg'))).toBe(true);
+    expect(fs.existsSync(file('resized/M42_hubble_384x384.jpg'))).toBe(true);
+  });
+
+  it('runs once', () => {
+    repairOldScraperPictures(skyCache, crab);
+    write('resized/M46_hubble_384x384.jpg', 'made after the repair');
+    repairOldScraperPictures(skyCache, crab);
+    expect(fs.existsSync(file('resized/M46_hubble_384x384.jpg'))).toBe(true);
   });
 });

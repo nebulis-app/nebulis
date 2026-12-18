@@ -1,3 +1,4 @@
+import { Tip } from './Tip';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
@@ -51,20 +52,22 @@ function PathRow({
           {value}
         </div>
       </div>
-      <button
-        onClick={copy}
-        title={t('fileLocationModal.copyPath')}
-        className={`shrink-0 rounded-lg p-2 transition ${
-          copied
-            ? 'text-emerald-500'
-            : isDark
-              ? 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
-              : 'text-slate-400 hover:bg-slate-100 hover:text-slate-600'
-        }`}
-      >
-        {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-        <span className="sr-only">{t('fileLocationModal.copyPath')}</span>
-      </button>
+      <Tip text={t('fileLocationModal.copyPath')} describe={false} className="inline-flex shrink-0">
+        <button
+          onClick={copy}
+          aria-label={t('fileLocationModal.copyPath')}
+          className={`shrink-0 rounded-lg p-2 transition ${
+            copied
+              ? 'text-emerald-500'
+              : isDark
+                ? 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+                : 'text-slate-400 hover:bg-slate-100 hover:text-slate-600'
+          }`}
+        >
+          {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+          <span className="sr-only">{t('fileLocationModal.copyPath')}</span>
+        </button>
+      </Tip>
     </div>
   );
 }
@@ -120,7 +123,7 @@ export function FileLocationModal({
       isOpen
       onClose={onClose}
       title={t('fileLocationModal.titleFor', { name: displayName })}
-      className={`mx-4 w-full max-w-lg rounded-2xl border shadow-2xl ${
+      className={`mx-4 w-full max-w-lg rounded-3xl border shadow-2xl ${
         isDark ? 'border-slate-700 bg-slate-900' : 'border-slate-200 bg-white'
       }`}
     >

@@ -24,6 +24,8 @@ import { isKnownEnvelope, openSession, SEALED_PREFIX, type ScopeSession, type Se
 export const CONTROL_PORT = 4700;
 const CONNECT_TIMEOUT_MS = 10_000;
 const REQUEST_TIMEOUT_MS = 10_000;
+const SILENT_TIMEOUTS_BEFORE_DROP = 2;
+const KEEPALIVE_INITIAL_DELAY_MS = 5_000;
 /** Well inside the firmware's idle limit. */
 const KEEPALIVE_MS = 5_000;
 /** The scope's answer for a method it does not have, which is how old firmware says it wants no sign-in. */
@@ -120,6 +122,8 @@ export class ScopeLink extends EventEmitter {
   private holders = 0;
   /** Counts the closes, so a hold taken before one cannot release a hold taken after it. */
   private closes = 0;
+  /** Requests that timed out in a row with nothing heard from the telescope between them. */
+  private silentTimeouts = 0;
   private keepaliveTimer: NodeJS.Timeout | null = null;
   /** The newest event of each kind, so a status page can read the last PiStatus without waiting for the next one. */
   private readonly latest = new Map<string, ScopeEvent>();
@@ -248,6 +252,9 @@ export class ScopeLink extends EventEmitter {
     });
 
     socket.setNoDelay(true);
+    // Lets the operating system notice a telescope that is gone within seconds rather than minutes.
+    socket.setKeepAlive(true, KEEPALIVE_INITIAL_DELAY_MS);
+    this.silentTimeouts = 0;
     socket.on('data', chunk => this.onData(socket, chunk));
     socket.on('error', () => undefined);
     socket.on('close', () => this.onClose(socket));
@@ -320,6 +327,13 @@ export class ScopeLink extends EventEmitter {
       const timer = setTimeout(() => {
         this.pending.delete(id);
         reject(new ScopeLinkError('timeout', 'The telescope did not answer in time.'));
+        // A telescope that vanishes (battery out, Wi-Fi gone) never closes the socket. Two timeouts with nothing heard between them is the
+        // sign: drop the connection so the next command reconnects and says "unreachable" at once, not "no answer" after 10 s each time.
+        this.silentTimeouts += 1;
+        if (this.silentTimeouts >= SILENT_TIMEOUTS_BEFORE_DROP && this.socket === socket) {
+          log.warn({ host: this.host }, '[scope-link] no answer twice in a row: dropping the connection');
+          socket.destroy();
+        }
       }, timeoutMs);
       this.pending.set(id, { resolve, reject, timer });
       const text = JSON.stringify({ id, ...message });
@@ -338,6 +352,7 @@ export class ScopeLink extends EventEmitter {
 
   private onData(socket: net.Socket, chunk: Buffer): void {
     if (socket !== this.socket) return;
+    this.silentTimeouts = 0;
     this.buffer += this.decoder.write(chunk);
     for (;;) {
       const end = this.buffer.indexOf('\n');

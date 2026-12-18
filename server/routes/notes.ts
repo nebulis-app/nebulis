@@ -9,23 +9,24 @@ import {
   deleteNote,
 } from '../lib/notes.js';
 import { NoteBodySchema, NoteUpdateBodySchema } from '../lib/noteSchemas.js';
+import { noteFor } from '../lib/plugins/redact.js';
 
 const router = Router();
 
 // List all notes
-router.get('/', (_req: Request, res: Response) => {
-  res.apiSuccess(getAllNotes());
+router.get('/', (req: Request, res: Response) => {
+  res.apiSuccess(getAllNotes().map(note => noteFor(req.plugin, note)));
 });
 
 // List notes for an object
 router.get('/object/:objectId', (req: Request, res: Response) => {
-  res.apiSuccess(getNotesForObject(String(req.params.objectId)));
+  res.apiSuccess(getNotesForObject(String(req.params.objectId)).map(note => noteFor(req.plugin, note)));
 });
 
 // Get note for a specific object + date — returns null when no note exists yet
 router.get('/object/:objectId/:date', (req: Request, res: Response) => {
   const note = getNote(String(req.params.objectId), String(req.params.date)) ?? null;
-  res.apiSuccess(note);
+  res.apiSuccess(note && noteFor(req.plugin, note));
 });
 
 // Create a note

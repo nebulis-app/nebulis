@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Tip } from '../ui/Tip';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Tv, Trash2, Pencil, Check, X, Loader2, QrCode, Smartphone, Tablet, Laptop, type LucideIcon } from 'lucide-react';
@@ -124,7 +125,7 @@ export function ConnectedDevicesSection({ isDark }: { isDark: boolean }) {
         <button
           type="button"
           onClick={() => setShowConnect(true)}
-          className="shrink-0 inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-[0.8125rem] font-medium bg-action text-action-ink hover:bg-action-hover transition-colors shadow-sm"
+          className="shrink-0 inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-[0.8125rem] font-medium bg-action text-action-ink hover:bg-action-hover transition-colors"
         >
           <QrCode className="w-4 h-4" />
           {t('connectedDevices.connectDevice')}
@@ -280,13 +281,16 @@ export function ConnectedDevicesSection({ isDark }: { isDark: boolean }) {
                         >
                           {t('connectedDevices.disconnect')}
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmingId(null)}
-                          className={`p-2.5 rounded-lg transition-colors ${isDark ? 'hover:bg-slate-800 text-slate-400' : 'hover:bg-slate-100 text-slate-500'}`}
-                        >
-                          <X className="w-4 h-4" />
-                        </button>
+                        <Tip text={t('connectedDevices.cancel')} describe={false} className="inline-flex">
+                          <button
+                            type="button"
+                            onClick={() => setConfirmingId(null)}
+                            aria-label={t('connectedDevices.cancel')}
+                            className={`p-2.5 rounded-lg transition-colors ${isDark ? 'hover:bg-slate-800 text-slate-400' : 'hover:bg-slate-100 text-slate-500'}`}
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </Tip>
                       </>
                     ) : (
                       <>

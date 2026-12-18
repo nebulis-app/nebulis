@@ -12,6 +12,7 @@ import { createHash } from 'crypto';
 import db from '../db.js';
 import { getLibraryDir, statLibraryFileIfPresent } from '../libraryPath.js';
 import { resolveLibraryFile } from './fileResolver.js';
+import { isAlbumStackName, stackAlbumId } from '../share/stackId.js';
 import { normalizeCatalogId } from '../telescopeFiles.js';
 import { getObjectLayout } from './libraryLayout.js';
 import { listIndexedEntries, objectFolderPresent } from './libraryIndex.js';
@@ -71,6 +72,8 @@ export interface LibraryImageEntry {
   hasHistory: boolean;
   /** The processed image's row id, so the gallery can offer an in-place Save and History. Null for a raw file. */
   recordId: string | null;
+  /** What an album calls this picture, or null when it cannot go in one (a raw TIFF master). */
+  albumImageId: string | null;
 }
 
 export interface GetAllLibraryImagesOptions {
@@ -235,6 +238,7 @@ function walkAllLibraryImages(LIBRARY_DIR: string): LibraryImageBase[] {
         isEdited: EDITOR_VARIANT_NAME.test(file) || withHistory.has(`file:${filePath}`),
         hasHistory: withHistory.has(`file:${filePath}`),
         recordId: null,
+        albumImageId: isAlbumStackName(file) ? stackAlbumId(filePath, obj.objectId) : null,
       });
     }
   }
@@ -263,6 +267,7 @@ function walkAllLibraryImages(LIBRARY_DIR: string): LibraryImageBase[] {
       isEdited: EDITOR_VARIANT_NAME.test(row.fileName) || withHistory.has(`file:${row.relPath}`),
       hasHistory: withHistory.has(`file:${row.relPath}`),
       recordId: null,
+      albumImageId: isAlbumStackName(row.fileName) ? stackAlbumId(row.relPath, obj.objectId) : null,
     });
   }
 
@@ -307,6 +312,7 @@ function walkAllLibraryImages(LIBRARY_DIR: string): LibraryImageBase[] {
       isEdited: r.notes === IMAGE_EDITOR_NOTE || withHistory.has(`proc:${r.id}`),
       hasHistory: withHistory.has(`proc:${r.id}`),
       recordId: r.id,
+      albumImageId: r.id,
     });
   }
 

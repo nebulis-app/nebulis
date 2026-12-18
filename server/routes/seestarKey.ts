@@ -16,6 +16,7 @@ const MAX_APP_FILE_BYTES = 2 * 1024 * 1024 * 1024;
 export const seestarKeyRouter = Router();
 
 const upload = multer({
+  defParamCharset: 'utf8', // filenames arrive as UTF-8; multer's default (latin1) garbles them
   storage: multer.diskStorage({
     destination: (_req, _file, cb) => cb(null, os.tmpdir()),
     filename: (_req, _file, cb) => cb(null, `nebulis_seestar_app_${randomUUID()}`),

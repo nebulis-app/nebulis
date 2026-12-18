@@ -157,7 +157,10 @@ export interface LibraryMetaRow {
 /** 'dwarf-restack' rows come from an auto-imported Dwarf RESTACKED (MegaStack)
  *  file — see server/lib/library/dwarfRestack.ts. Everything else is a user
  *  upload. */
-export type ProcessedImageSource = 'user' | 'dwarf-restack';
+export type ProcessedImageSource = 'user' | 'dwarf-restack' | 'nebulis-stack';
+
+/** SQL for pictures somebody processed: a stack, the telescope's own or one made here, is the raw material, not the result. */
+export const IS_USER_PROCESSED_SQL = "source NOT IN ('dwarf-restack', 'nebulis-stack')";
 
 export interface ProcessedImageRow {
   id: string;
@@ -511,6 +514,23 @@ db.prepare('CREATE INDEX IF NOT EXISTS idx_projectArchives_object ON projectArch
       db.prepare('CREATE INDEX idx_sessionProcessedImages_session ON sessionProcessedImages(objectId, date)').run();
     })();
   }
+}
+
+// sessionProcessedImages.createdAt: when the picture was first added. `uploadedAt`
+// moves on every in-place save and restore (it stamps the `?v=` of the URL), so it
+// cannot date a picture. Rows from before this column take their `uploadedAt`.
+{
+  const spiCols = db.prepare<[], { name: string }>('PRAGMA table_info(sessionProcessedImages)').all();
+  if (!spiCols.some(c => c.name === 'createdAt')) {
+    db.transaction(() => {
+      db.prepare('ALTER TABLE sessionProcessedImages ADD COLUMN createdAt TEXT').run();
+      db.prepare('UPDATE sessionProcessedImages SET createdAt = uploadedAt').run();
+    })();
+  }
+  // A trigger rather than a value at each insert, so no way of adding a picture can leave it out.
+  db.prepare(`CREATE TRIGGER IF NOT EXISTS trg_sessionProcessedImages_createdAt
+    AFTER INSERT ON sessionProcessedImages WHEN NEW.createdAt IS NULL
+    BEGIN UPDATE sessionProcessedImages SET createdAt = NEW.uploadedAt WHERE id = NEW.id; END`).run();
 }
 
 // Migrate: strip spaces from objectIds ("M 16" → "M16", "IC 1318" → "IC1318")
@@ -918,9 +938,10 @@ export const stmts = {
     'UPDATE libraryObjects SET processingStatus = ? WHERE objectId = ? AND deleted = 0'
   ),
   // What `syncProcessingStatus` reads: the processed images and processing projects an object holds. A Dwarf's own
-  // re-stack is filed as a processed image by the import, but nobody processed anything: it does not count.
+  // re-stack is filed as a processed image by the import, and a Nebulis stack by the stacking job, but nobody processed
+  // anything: they do not count.
   countProcessingContent: db.prepare<[string, string], { n: number }>(
-    `SELECT (SELECT COUNT(*) FROM sessionProcessedImages WHERE objectId = ? AND source != 'dwarf-restack')
+    `SELECT (SELECT COUNT(*) FROM sessionProcessedImages WHERE objectId = ? AND ${IS_USER_PROCESSED_SQL})
           + (SELECT COUNT(*) FROM projectArchives WHERE objectId = ?) AS n`,
   ),
 
@@ -1177,7 +1198,7 @@ export function setProcessingStatus(objectId: string, status: ProcessingStatus):
 /**
  * Set an object's status from what it holds, after its processed images or processing projects changed: one or
  * more makes it "processed", none makes it "unprocessed". Called by every path that adds, removes or moves one.
- * A Dwarf's own re-stack (`source` `dwarf-restack`) is not counted.
+ * A stack (`source` `dwarf-restack` or `nebulis-stack`) is not counted.
  */
 export function syncProcessingStatus(objectId: string): void {
   const n = stmts.countProcessingContent.get(objectId, objectId)?.n ?? 0;
@@ -2220,6 +2241,7 @@ export function getLocalObjects(userId = '', search = '', opts: { onlyIds?: Read
       subFramesUrl: null,
       sessionCount: sessions.length,
       projectArchiveCount: projectArchiveCountByObject.get(obj.objectId) ?? 0,
+      firstSessionDate: sessions.filter(d => d && d !== 'unknown').sort().at(0) ?? null,
       lastSessionDate: sessions.filter(d => d && d !== 'unknown').sort().at(-1) ?? null,
       lastImport: obj.lastImport,
       source: 'local' as const, // `as const` is a type-preserving literal widening — not a type assertion.

@@ -10,6 +10,7 @@
  * While this telescope is being synced its progress (`progress`) sits under the facts.
  */
 import type { ReactNode } from 'react';
+import { Tip } from '../ui/Tip';
 import { useTranslation } from 'react-i18next';
 import { RefreshCw, Usb, Network, Pencil } from 'lucide-react';
 import { formatTransport } from '../../lib/api/library';
@@ -148,17 +149,18 @@ export function TelescopeCard({
               {isThisOne ? t('telescopeCard.syncing') : t('telescopeCard.sync')}
             </Button>
             {onEdit && (
-              <button
-                type="button"
-                onClick={onEdit}
-                title={t('telescopeCard.edit')}
-                aria-label={t('telescopeCard.editName', { name: tel.name })}
-                className={`flex h-9 w-9 items-center justify-center rounded-xl transition-colors ${
-                  isDark ? 'text-slate-500 hover:bg-slate-800 hover:text-slate-200' : 'text-slate-400 hover:bg-slate-100 hover:text-slate-700'
-                }`}
-              >
-                <Pencil className="h-4 w-4" />
-              </button>
+              <Tip text={t('telescopeCard.edit')} describe={false} className="inline-flex">
+                <button
+                  type="button"
+                  onClick={onEdit}
+                  aria-label={t('telescopeCard.editName', { name: tel.name })}
+                  className={`flex h-9 w-9 items-center justify-center rounded-xl transition-colors ${
+                    isDark ? 'text-slate-500 hover:bg-slate-800 hover:text-slate-200' : 'text-slate-400 hover:bg-slate-100 hover:text-slate-700'
+                  }`}
+                >
+                  <Pencil className="h-4 w-4" />
+                </button>
+              </Tip>
             )}
           </div>
         </div>
@@ -175,7 +177,7 @@ function StatusWord({ online, configured, isDark }: { online: boolean; configure
   if (configured && online) return null;
   return (
     <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[0.625rem] font-semibold uppercase tracking-wider ${
-      isDark ? 'bg-slate-800 text-slate-400' : 'bg-slate-100 text-slate-500'
+      isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-600'
     }`}>
       {configured && <span className={`h-1.5 w-1.5 rounded-full ${isDark ? 'bg-slate-500' : 'bg-slate-400'}`} />}
       {configured ? t('telescopeCard.offline') : t('telescopeCard.notSetUp')}

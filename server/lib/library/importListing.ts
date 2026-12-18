@@ -684,36 +684,33 @@ export async function listSubFrameCandidates(ctx: SubFrameListContext): Promise<
     // device's folder still carries the old, wrong designation, so a plain
     // resolveCanonicalId would never match the object it was reclassified
     // into.
-    const subFolder = subFolders.find(s => {
-      return resolveImportObjectId(getObjectFromSubFolder(s.name)) === targetObjectId;
-    });
-    if (!subFolder) {
+    // A mosaic sent from Nebulis has one `_sub` folder per panel, so every match is read.
+    const matching = subFolders.filter(s => resolveImportObjectId(getObjectFromSubFolder(s.name)) === targetObjectId);
+    if (matching.length === 0) {
       debugLog('subframe-sync:discover', `SeeStar: no sub-frame folder for "${targetObjectId}"`);
       return { candidates: null, error: noSubFrameFolderError(profile.name, targetObjectId) };
     }
-    const smbSubPath = walkerBase ? `${walkerBase}/${subFolder.name}` : subFolder.name;
-    debugLog('subframe-sync:discover', `SeeStar: listing sub-frames from ${smbSubPath}`);
-    const subEntries = await cached(`dir:${profile.id}:${smbSubPath}`, () => smbListDir(smbSubPath, profile));
-    const rawSubFiles = subEntries.filter(e => e.type === 'file' && isSafeRemoteFileName(e.name));
-    debugLog('subframe-sync:discover', `SeeStar: ${rawSubFiles.length} file(s) in ${subFolder.name}`);
-    candidates = rawSubFiles
-      .filter(e => {
-        if (e.type !== 'file') return false;
-        if (!/\.f(?:it|its|ts)$/i.test(e.name)) return false;
-        return sessionNightFor(parseFilename(e.name)) === targetDate;
-      })
-      .map(e => ({
-        remotePath: `${smbSubPath}/${e.name}`,
-        localName: e.name,
-        originalName: e.name,
-        size: e.size,
-        // SeeStar has no session directory of its own — mirrors runImport's
-        // SeeStar branch, which synthesizes one from the file's own
-        // observing night for a nested object.
-        sessionFolder: objectLayout === 'nested'
-          ? sessionFolderFor(null, sessionNightFor(parseFilename(e.name)), null)
-          : null,
-      }));
+    for (const subFolder of matching) {
+      const smbSubPath = walkerBase ? `${walkerBase}/${subFolder.name}` : subFolder.name;
+      debugLog('subframe-sync:discover', `SeeStar: listing sub-frames from ${smbSubPath}`);
+      const subEntries = await cached(`dir:${profile.id}:${smbSubPath}`, () => smbListDir(smbSubPath, profile));
+      const rawSubFiles = subEntries.filter(e => e.type === 'file' && isSafeRemoteFileName(e.name));
+      debugLog('subframe-sync:discover', `SeeStar: ${rawSubFiles.length} file(s) in ${subFolder.name}`);
+      candidates.push(...rawSubFiles
+        .filter(e => /\.f(?:it|its|ts)$/i.test(e.name) && sessionNightFor(parseFilename(e.name)) === targetDate)
+        .map(e => ({
+          remotePath: `${smbSubPath}/${e.name}`,
+          localName: e.name,
+          originalName: e.name,
+          size: e.size,
+          // SeeStar has no session directory of its own — mirrors runImport's
+          // SeeStar branch, which synthesizes one from the file's own
+          // observing night for a nested object.
+          sessionFolder: objectLayout === 'nested'
+            ? sessionFolderFor(null, sessionNightFor(parseFilename(e.name)), null)
+            : null,
+        })));
+    }
     debugLog('subframe-sync:discover', `SeeStar: ${candidates.length} sub-frame candidate(s) matching date ${targetDate}`);
   }
 

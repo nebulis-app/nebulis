@@ -4,6 +4,7 @@
  * User-uploaded post-processing results stored under `<objectFolder>/processed/`
  * with a row per file in `sessionProcessedImages`.
  */
+import { removeEdit } from '../imageEdit/versions.js';
 import fs from 'fs';
 import path from 'path';
 import { ILLEGAL_FS_CHARS } from './importNaming.js';
@@ -129,6 +130,19 @@ function previewUrlFor(filename: string, libPath: string, uploadedAt: string): s
   }
   if (isRenderableProcessedName(filename)) return processedResizeUrl(libPath, uploadedAt, 2048);
   return null;
+}
+
+/** A grid-sized picture of a processed image, or null when its format has no
+ *  renderer. For lists outside this module (the Retrospective page). */
+export function processedGridUrl(folderName: string, filename: string, uploadedAt: string): string | null {
+  const libPath = `${folderName}/processed/${filename}`;
+  if (isRenderableProcessedName(filename)) return processedResizeUrl(libPath, uploadedAt);
+  return thumbUrlFor(filename, libPath);
+}
+
+/** The full-width version of the same, or null when the format has no renderer. */
+export function processedViewUrl(folderName: string, filename: string, uploadedAt: string): string | null {
+  return previewUrlFor(filename, `${folderName}/processed/${filename}`, uploadedAt);
 }
 
 /** The `?v=` stamp of a processed image: its `uploadedAt`, which every in-place save and restore moves. */
@@ -516,4 +530,5 @@ export function deleteProcessedImage(id: string): void {
   // Its history serves a picture that no longer exists: drop it with the row, so the
   // versions dir never holds bytes nothing can restore.
   dropImageVersions(`proc:${id}`);
+  removeEdit(id);
 }

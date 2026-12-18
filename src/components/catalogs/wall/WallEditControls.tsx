@@ -13,6 +13,7 @@ import { ImageIcon, RotateCcw, Scaling } from 'lucide-react';
 import type { WallSpan, WallTile } from '../../../lib/api/catalogs';
 import { WALL_GAP } from './WallGrid';
 import { SPAN_CHOICES } from '../../../lib/catalogWallTile';
+import { Tip } from '../../ui/Tip';
 
 const MAX_SPAN = 4;
 
@@ -62,23 +63,28 @@ export function WallEditControls({
     <div className="pointer-events-none absolute inset-0 z-10" style={{ boxShadow: `inset 0 0 0 1.5px ${accent}b3` }}>
       <div className="pointer-events-auto absolute right-1 top-1 flex gap-1">
         {hasEdits && (
-          <button type="button" className={btn} onClick={onReset} title={t('wall.edit.resetTile')} aria-label={t('wall.edit.resetTile')}>
-            <RotateCcw className="h-3 w-3" />
-          </button>
+          <Tip text={t('wall.edit.resetTile')} describe={false} className="inline-flex">
+            <button type="button" className={btn} onClick={onReset} aria-label={t('wall.edit.resetTile')}>
+              <RotateCcw className="h-3 w-3" />
+            </button>
+          </Tip>
         )}
-        <button type="button" className={btn} onClick={onPickImage} title={t('wall.edit.chooseImage')} aria-label={t('wall.edit.chooseImage')}>
-          <ImageIcon className="h-3 w-3" />
-        </button>
-        <button
-          type="button"
-          className={btn}
-          onClick={() => setMenuOpen(o => !o)}
-          aria-expanded={menuOpen}
-          title={t('wall.edit.size')}
-          aria-label={t('wall.edit.sizeAria', { id: tile.id })}
-        >
-          <Scaling className="h-3 w-3" />
-        </button>
+        <Tip text={t('wall.edit.chooseImage')} describe={false} className="inline-flex">
+          <button type="button" className={btn} onClick={onPickImage} aria-label={t('wall.edit.chooseImage')}>
+            <ImageIcon className="h-3 w-3" />
+          </button>
+        </Tip>
+        <Tip text={t('wall.edit.size')} describe={false} className="inline-flex">
+          <button
+            type="button"
+            className={btn}
+            onClick={() => setMenuOpen(o => !o)}
+            aria-expanded={menuOpen}
+            aria-label={t('wall.edit.sizeAria', { id: tile.id })}
+          >
+            <Scaling className="h-3 w-3" />
+          </button>
+        </Tip>
       </div>
 
       {menuOpen && (
@@ -89,23 +95,23 @@ export function WallEditControls({
               {SPAN_CHOICES.map(s => {
                 const active = override?.cols === s.cols && override?.rows === s.rows;
                 return (
-                  <button
-                    key={`${s.cols}x${s.rows}`}
-                    type="button"
-                    onClick={() => { onSpan(s); setMenuOpen(false); }}
-                    aria-pressed={active}
-                    aria-label={`${s.cols} × ${s.rows}`}
-                    title={`${s.cols} × ${s.rows}`}
-                    className="flex h-8 items-center justify-center rounded-lg bg-white/5 ring-1 ring-inset ring-white/10 hover:bg-white/10
-                      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
-                    style={active ? { background: `${accent}33`, boxShadow: `inset 0 0 0 1.5px ${accent}` } : undefined}
-                  >
-                    {/* A little picture of the shape itself */}
-                    <span
-                      className="block rounded-[2px] bg-white/70"
-                      style={{ width: s.cols * 5, height: s.rows * 5 }}
-                    />
-                  </button>
+                  <Tip key={`${s.cols}x${s.rows}`} text={`${s.cols} × ${s.rows}`} describe={false} className="inline-flex w-full">
+                    <button
+                      type="button"
+                      onClick={() => { onSpan(s); setMenuOpen(false); }}
+                      aria-pressed={active}
+                      aria-label={`${s.cols} × ${s.rows}`}
+                      className="flex h-8 w-full items-center justify-center rounded-lg bg-white/5 ring-1 ring-inset ring-white/10 hover:bg-white/10
+                        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                      style={active ? { background: `${accent}33`, boxShadow: `inset 0 0 0 1.5px ${accent}` } : undefined}
+                    >
+                      {/* A little picture of the shape itself */}
+                      <span
+                        className="block rounded-full bg-white/70"
+                        style={{ width: s.cols * 5, height: s.rows * 5 }}
+                      />
+                    </button>
+                  </Tip>
                 );
               })}
             </div>

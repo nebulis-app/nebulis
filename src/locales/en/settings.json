@@ -1,6 +1,31 @@
 {
   "sidebarHeading": "Settings",
+  "sharingSection": {
+    "title": "Shared albums",
+    "description": "Publish albums as links, served by this server.",
+    "openPage": "Open albums",
+    "enable": "Share pages",
+    "enableHelp": "Serves shared pages and their pictures to anyone with a link. Off, every link stops working.",
+    "publicUrl": "Public address",
+    "publicUrlHelp": "Give sharing a name of its own, such as share.yourdomain.com, and point a Cloudflare Tunnel or reverse proxy from it to Nebulis. The proxy must keep the original host name.",
+    "localOnly": "Not set: links work on your network only.",
+    "save": "Save",
+    "removed": "Sharing is switched off on this server (NEBULIS_SHARING=off).",
+    "publicUrlExample": "photos.example.com",
+    "noPortForward": "Do not forward a router port straight to Nebulis: your IP address would reach the whole app.",
+    "shareOnly": "Only share pages at this address",
+    "shareOnlyHelp": "Blocks sign-in, the library and the API for anyone who comes in by this name. Your other addresses keep working.",
+    "shareOnlyOn": "Visitors at this address see shared pages and nothing else.",
+    "shareOnlyOff": "The whole app is reachable at this address, behind its sign-in.",
+    "test": "Check the address",
+    "testRun": "Test",
+    "testing": "Testing…",
+    "testGood": "Share pages answer and the app does not.",
+    "testAppOpen": "The app answers at this address. If it should not, turn on the switch above and check that your proxy keeps the host name.",
+    "testNoAnswer": "This server could not open a share page there. Some networks block that from inside, so try a link from outside too."
+  },
   "nav": {
+    "sharing": "Sharing",
     "general": "General",
     "library": "Library",
     "updates": "Updates",
@@ -33,7 +58,8 @@
     "sectionSystem": "System",
     "sectionAdvanced": "Advanced",
     "sso": "Single sign-on",
-    "planner": "Planner"
+    "planner": "Planner",
+    "plugins": "Plugins"
   },
   "page": {
     "viewOnlyBanner": "View-only mode. Contact an admin to make changes.",
@@ -315,6 +341,11 @@
         "nights": "Classic",
         "media": "Combined"
       },
+      "newObjects": {
+        "label": "Mark new objects",
+        "description": "An object shows a New badge in the library for this many days after its first night. 0 turns it off.",
+        "unit": "days"
+      },
       "slideshowShowInfo": {
         "label": "Show object information",
         "description": "Shows the name, type, and distance while images play."
@@ -326,7 +357,14 @@
     },
     "slideshow": {
       "title": "Slideshow",
-      "description": "How the slideshow shows images and information."
+      "description": "How the slideshow shows images and information.",
+      "style": {
+        "label": "Slideshow style",
+        "description": "How each picture moves. Zoom out starts close on the object and pulls back as it turns.",
+        "kenBurns": "Ken Burns",
+        "zoomOut": "Zoom out",
+        "mix": "Mix"
+      }
     },
     "imageBehavior": {
       "title": "Image behavior",
@@ -1072,7 +1110,8 @@
     "connectedFound_one": "Connected. Found {{count}} folder.",
     "connectedFound_other": "Connected. Found {{count}} folders.",
     "pairThisDrive": "Pair this drive instead",
-    "unmarkedNote": "That USB drive is read-only, so Nebulis could not mark it. It is recognized by its path alone, which can swap when two telescopes are plugged in at once."
+    "unmarkedNote": "That USB drive is read-only, so Nebulis could not mark it. It is recognized by its path alone, which can swap when two telescopes are plugged in at once.",
+    "close": "Close"
   },
   "settingsUI": {
     "moreInfoAriaLabel": "More info: {{text}}"
@@ -1127,7 +1166,8 @@
     "endOffsetLabel": "End, minutes before dawn",
     "imagingWindowHelp": "Counts as tonight on the Forecast, the night score, the Planner and the clear-night alert. Positive starts later or stops earlier; negative goes the other way. Narrowband filters cut twilight glow, so starting from nautical night often works.",
     "windowPreview": "Tonight: {{start}} to {{end}} ({{hours}} h)",
-    "windowPreviewNone": "These settings leave no imaging window tonight."
+    "windowPreviewNone": "These settings leave no imaging window tonight.",
+    "close": "Close"
   },
   "enterCodeModal": {
     "title": "Link an Apple TV",
@@ -1968,6 +2008,7 @@
       "bugs": "Found a bug? Email"
     },
     "notFound": "Telescope not found.",
+    "cardError": "This card could not be drawn. The rest of the page still works.",
     "notSeestar": "Live control is only available for Seestar telescopes.",
     "viewOnly": "View only. Sign in as an admin to control the telescope.",
     "unreachableHelp": "Nebulis cannot reach the telescope at {{host}}. Check that it is on and on the same network.",
@@ -2208,7 +2249,9 @@
       },
       "state": {
         "live": "Live",
-        "stale": "No new frame since {{time}}"
+        "stale": "No new frame since {{time}}",
+        "unknown": "Old frame, time unknown",
+        "unknownHint": "The telescope was already holding this frame, and it does not say when it was taken."
       },
       "parked": {
         "title": "The telescope is parked",
@@ -2637,7 +2680,7 @@
       "strip": {
         "short": {
           "battery": "Battery",
-          "temperature": "Scope temp",
+          "temperature": "Electronics temp",
           "wifi": "Wi-Fi",
           "storage": "Storage",
           "readiness": "Ready",
@@ -2807,7 +2850,7 @@
         "power": "Power and thermal",
         "battery": "Battery",
         "charger": "Charger",
-        "cpuTemp": "Telescope temperature",
+        "cpuTemp": "Electronics temperature",
         "batteryTemp": "Battery temperature",
         "batteryTrend": "Battery level trend",
         "tempTrend": "Temperature trend",
@@ -3123,7 +3166,7 @@
         "loading": "Loading the readings",
         "trends": {
           "battery": "Battery",
-          "temperature": "Telescope temperature",
+          "temperature": "Electronics temperature",
           "signal": "Wi-Fi signal",
           "free": "Free space",
           "stacked": "Frames stacked",
@@ -3154,6 +3197,7 @@
       "emptyTitle": "Add a telescope to use Control",
       "emptySeestar": "Start, stop and plan imaging from here.",
       "emptyAsiair": "Watch the night live. The ASIAIR app keeps the controls.",
+      "emptyDwarf": "Send the night's plan and see the schedule it holds.",
       "adminTitle": "Ask an admin to view the ASIAIR",
       "adminBody": "Live ASIAIR viewing is for admins only.",
       "emptyButton": "Open Settings"
@@ -3438,6 +3482,7 @@
       "close": "Close",
       "noDescription": "No description available.",
       "tonight": "Now {{now}}°. Rises {{riseTime}}, highest {{peak}}° around {{peakTime}}, sets {{setTime}}.",
+      "tonightUpAtDawn": "Now {{now}}°. Rises {{riseTime}}, highest {{peak}}° around {{peakTime}}, still up when darkness ends at {{setTime}}.",
       "filters": "Filter the list",
       "hideImaged": "Not imaged yet",
       "noneFiltered": "Nothing up right now matches these filters.",
@@ -3450,6 +3495,8 @@
       "phase": {
         "rising": "Still rising. Peaks at {{peak}}° around {{peakTime}}.",
         "setting": "Past its peak, setting at {{setTime}}.",
+        "upAtDawn": "Past its peak, still up when darkness ends at {{darkEnd}}.",
+        "climbingAtDawn": "Still climbing when darkness ends at {{darkEnd}}.",
         "peaking": "At its peak, {{peak}}° around {{peakTime}}."
       },
       "imageHint": "Goes to it, centers, focuses and starts stacking",
@@ -3758,5 +3805,77 @@
       "label": "Remember my Plan My Night choices",
       "description": "Plan My Night opens with the length, focus, cloud limit and other choices you used last time, instead of its defaults."
     }
+  },
+  "plugins": {
+    "title": "Plugins",
+    "description": "Tools that run on their own (an agent that reviews your nights, a watchdog, a bridge to another app) and read Nebulis with their own key.",
+    "add": "Add a plugin",
+    "note": "A plugin key only reads, and only what you approve here. It never acts as a user, and never reaches users, keys, storage or server settings.",
+    "keyTitle": "Key for {{name}}",
+    "dismiss": "Dismiss",
+    "keyOnce": "Copy this key into the plugin now: it is not shown again.",
+    "keyLabel": "Plugin key",
+    "copied": "Copied",
+    "copy": "Copy",
+    "urlLabel": "Address of the plugin's manifest",
+    "urlPlaceholder": "https://example.dev/nebulis-plugin.json",
+    "localLabel": "Allow the local network",
+    "localHint": "Lets Nebulis call a plugin on this machine or your home network. Leave it off for a plugin on the internet.",
+    "read": "Read the manifest",
+    "cancel": "Cancel",
+    "asks": "It asks to read:",
+    "consentNote": "Untick what you do not want to give. You can pause the plugin, make a new key or remove it at any time.",
+    "install": "Install",
+    "loading": "Loading…",
+    "none": "No plugin yet",
+    "noneHint": "Paste the address of a plugin's manifest to add one.",
+    "removeTitle": "Remove {{name}}?",
+    "removeMessage": "Its key stops working at once, and its activity log is deleted.",
+    "remove": "Remove",
+    "rotateTitle": "New key for {{name}}?",
+    "rotateMessage": "The current key stops working at once. Copy the new one into the plugin.",
+    "rotate": "New key",
+    "failed": "Something went wrong.",
+    "paused": "Paused",
+    "up": "Up, {{ms}} ms",
+    "down": "Not answering",
+    "noHealth": "No health check",
+    "lastUsed": "last call {{when}}",
+    "neverUsed": "no call yet",
+    "pause": "Pause",
+    "resume": "Resume",
+    "removeAria": "Remove {{name}}",
+    "pending": "Version {{version}} is waiting for your approval.",
+    "pendingScopes": "It also asks to read: {{scopes}}.",
+    "pendingHost": "It now runs at {{host}}.",
+    "approve": "Approve",
+    "activity": "Activity",
+    "check": "Check for update",
+    "noActivity": "No call in the last 7 days.",
+    "activityKept": "Calls are kept for 7 days.",
+    "scope": {
+      "library_read": "Library: objects, nights, integration, notes",
+      "location_read": "Locations: observing sites and where nights were imaged",
+      "planner_read": "Plans and wishlist",
+      "forecast_read": "Recorded weather (also needs Locations)",
+      "equipment_read": "Gear"
+    }
+  },
+  "processingTools": {
+    "title": "Processing tools",
+    "description": "Optional programs that add to image processing. Install them on the computer running Nebulis, not the one showing this page.",
+    "checkAgain": "Check again",
+    "checking": "Looking for them…",
+    "failed": "Could not look for the tools.",
+    "ready": "Ready",
+    "notFound": "Not found",
+    "found": "Found, version {{version}}",
+    "graxpertUses": "Better background removal.",
+    "starnetUses": "Star removal. Used in a later version.",
+    "astapUses": "Plate solving. Nebulis installs this itself.",
+    "pathLabel": "Path to {{name}}",
+    "pathPlaceholder": "Full path to the program, if Nebulis cannot find it",
+    "save": "Save path",
+    "download": "Download"
   }
 }

@@ -13,13 +13,13 @@
    "path": "cdn/stellarium.sfo2.cdn.digitaloceanspaces.com/stellarium-web/frontend-1.16.0/assets/app-icon-180-CVOMhtFc.png",
    "size": 16062,
    "sha256": "83fb21634b43605e4666912b9bab63960c0ff70205a3d81b5a568e6d9c860349",
-   "via": "cdn"
+   "via": "vendor"
   },
   {
    "path": "cdn/stellarium.sfo2.cdn.digitaloceanspaces.com/stellarium-web/frontend-1.16.0/assets/app-icon-64-CwRCkn3V.png",
    "size": 4163,
    "sha256": "513376ffd721aac08c099c8e66f5b615b86348c48676bc238cd89db3c283e185",
-   "via": "cdn"
+   "via": "vendor"
   },
   {
    "path": "cdn/stellarium.sfo2.cdn.digitaloceanspaces.com/stellarium-web/frontend-1.16.0/assets/index-DAKDrmVX.css",

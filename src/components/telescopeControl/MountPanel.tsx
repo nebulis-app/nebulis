@@ -292,7 +292,7 @@ export function GotoForm({ isDark, usable, run, id, onTargetChange, initialTarge
             {card.solarKind ? (
               <span className="block truncate text-sm font-semibold">{card.title}</span>
             ) : (
-              <button type="button" onClick={() => setShowDetails(true)} title={t('telescopeControl.best.details')} className="block max-w-full truncate text-left text-sm font-semibold hover:text-accent-500 hover:underline focus-visible:outline-2 focus-visible:outline-accent-500">
+              <button type="button" onClick={() => setShowDetails(true)} className="block max-w-full truncate text-left text-sm font-semibold hover:text-accent-500 hover:underline focus-visible:outline-2 focus-visible:outline-accent-500">
                 {card.title}
               </button>
             )}
@@ -301,19 +301,22 @@ export function GotoForm({ isDark, usable, run, id, onTargetChange, initialTarge
           </span>
           {/* The Moon, Sun and planets are not catalog objects, so there is no popup for them. */}
           {!card.solarKind && (
-            <button type="button" onClick={() => setShowDetails(true)} aria-label={t('telescopeControl.best.details')} title={t('telescopeControl.best.details')} className={`${buttonClasses(isDark)} shrink-0 !p-1.5`}>
-              <Info className="h-4 w-4" aria-hidden="true" />
-            </button>
+            <Tip text={t('telescopeControl.best.details')} describe={false} className="inline-flex shrink-0">
+              <button type="button" onClick={() => setShowDetails(true)} aria-label={t('telescopeControl.best.details')} className={`${buttonClasses(isDark)} shrink-0 !p-1.5`}>
+                <Info className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </Tip>
           )}
-          <button
-            type="button"
-            onClick={clearPick}
-            aria-label={t('telescopeControl.goto.clearPick')}
-            title={t('telescopeControl.goto.clearPick')}
-            className={`${buttonClasses(isDark)} shrink-0 !p-1.5`}
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
+          <Tip text={t('telescopeControl.goto.clearPick')} describe={false} className="inline-flex shrink-0">
+            <button
+              type="button"
+              onClick={clearPick}
+              aria-label={t('telescopeControl.goto.clearPick')}
+              className={`${buttonClasses(isDark)} shrink-0 !p-1.5`}
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </Tip>
         </div>
       )}
       {!card && <div className="relative">
@@ -489,16 +492,17 @@ export function NudgePad({
   }
 
   const arrow = (direction: keyof typeof ARROW_AXIS, icon: React.ReactNode, label: string) => (
-    <button
-      type="button"
-      disabled={!usable}
-      aria-label={label}
-      title={label}
-      className={`${buttonClasses(isDark)} h-10 w-10 !p-0`}
-      onClick={() => nudge(direction)}
-    >
-      {icon}
-    </button>
+    <Tip text={label} describe={false} className="inline-flex">
+      <button
+        type="button"
+        disabled={!usable}
+        aria-label={label}
+        className={`${buttonClasses(isDark)} h-10 w-10 !p-0`}
+        onClick={() => nudge(direction)}
+      >
+        {icon}
+      </button>
+    </Tip>
   );
 
   return (

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef } from 'react';
+import { useCallback, useEffect, useId, useInsertionEffect, useRef, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 
@@ -46,6 +46,12 @@ interface ModalProps {
    *  manager). Nested portals mount earlier than their parent in the DOM, so
    *  equal z-index would leave the inner dialog behind the outer one. */
   layer?: 'base' | 'stacked';
+  /** The dialog draws its own visible heading, so use `title` only as its accessible name. */
+  hideTitle?: boolean;
+  /** Rises from the bottom on phones and centers from `sm` up, for the bigger preview dialogs. */
+  mobileSheet?: boolean;
+  /** Overrides the outer viewport padding (defaults to p-4, or p-0 sm:p-6 for a mobile sheet). */
+  paddingClassName?: string;
 }
 
 /**
@@ -69,33 +75,50 @@ export function Modal({
   focusOnOpen = 'first',
   edgeToEdge = false,
   layer = 'base',
+  hideTitle = false,
+  mobileSheet = false,
+  paddingClassName,
 }: ModalProps) {
   const labelId = useId();
+  // Client render mounts through a portal; a server render (ReactDOMServer in tests) gets
+  // the same tree inline, because the server renderer cannot hold a portal. The server
+  // snapshot is false even under jsdom, which is what the static-markup tests use.
+  const isClient = useSyncExternalStore(() => () => {}, () => true, () => false);
   const dialogRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const wasOpenRef = useRef(false);
 
-  // Capture the trigger element on open so we can restore focus on close.
-  // Done in a layout-stable effect that runs only when `isOpen` flips true.
+  // Capture the trigger during the mutation phase, before any child's autoFocus
+  // field runs in the layout phase. Reading it in a passive effect was too late:
+  // the opener became the inner input that unmounts with the dialog.
+  useInsertionEffect(() => {
+    if (isOpen && !wasOpenRef.current) {
+      previousFocusRef.current = document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    }
+    wasOpenRef.current = isOpen;
+  });
+
+  // Focus the first focusable child, or the dialog itself as a fallback.
   useEffect(() => {
     if (!isOpen) return;
-    previousFocusRef.current = document.activeElement instanceof HTMLElement
-      ? document.activeElement
-      : null;
-
-    // Focus the first focusable child, or the dialog itself as a fallback.
     const dialog = dialogRef.current;
-    if (dialog) {
-      const focusable = dialog.querySelectorAll<HTMLElement>(FOCUSABLE);
-      // A dialog whose first control is a required checkbox still wants its safe action focused.
-      const preferred = dialog.querySelector<HTMLElement>('[data-autofocus]');
-      const target = focusOnOpen === 'dialog' ? dialog : (preferred ?? focusable[0] ?? dialog);
-      target.focus();
-    }
+    if (!dialog) return;
+    const focusable = dialog.querySelectorAll<HTMLElement>(FOCUSABLE);
+    // A dialog whose first control is a required checkbox still wants its safe action focused.
+    const preferred = dialog.querySelector<HTMLElement>('[data-autofocus]');
+    const target = focusOnOpen === 'dialog' ? dialog : (preferred ?? focusable[0] ?? dialog);
+    target.focus();
+  }, [isOpen, focusOnOpen]);
 
+  // Restore focus to the opener on close or unmount.
+  useEffect(() => {
+    if (!isOpen) return;
     return () => {
       previousFocusRef.current?.focus?.();
     };
-  }, [isOpen, focusOnOpen]);
+  }, [isOpen]);
 
   // Body scroll lock, shared with the hand-built overlays (see useBodyScrollLock).
   useBodyScrollLock(isOpen);
@@ -145,12 +168,16 @@ export function Modal({
   // `backdrop-blur-xl` would size and center itself against the ~64px nav
   // strip instead of the real viewport, shoving most of the dialog off
   // screen. Rendering at <body> sidesteps any such ancestor entirely.
-  return createPortal(
+  const dialog = (
     <div
       // Edge to edge spans the full 100vw: `inset-0` stops short of the scrollbar gutter that
       // `html { scrollbar-gutter: stable }` keeps reserved (about 10px with classic scrollbars,
       // as on Windows and Linux), which left a strip of the page beside a "fullscreen" picture.
-      className={`fixed inset-y-0 ${layer === 'stacked' ? 'z-[100]' : 'z-[90]'} flex items-center justify-center ${edgeToEdge ? 'left-0 w-screen' : 'inset-x-0 p-4'}`}
+      className={`fixed inset-y-0 ${layer === 'stacked' ? 'z-[100]' : 'z-[90]'} flex ${mobileSheet ? 'items-end justify-center sm:items-center' : 'items-center justify-center'} ${
+        edgeToEdge
+          ? 'left-0 w-screen'
+          : `inset-x-0 ${paddingClassName ?? (mobileSheet ? 'p-0 sm:p-6' : 'p-4')}`
+      }`}
       onKeyDown={handleKeyDown}
     >
       <div
@@ -163,15 +190,17 @@ export function Modal({
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-labelledby={labelId}
+        aria-label={hideTitle ? title : undefined}
+        aria-labelledby={hideTitle ? undefined : labelId}
         tabIndex={-1}
         className={`relative z-10 outline-none ${className ?? ''}`}
         style={style}
       >
-        <h2 id={labelId} className="sr-only">{title}</h2>
+        {!hideTitle && <h2 id={labelId} className="sr-only">{title}</h2>}
         {children}
       </div>
-    </div>,
-    document.body,
+    </div>
   );
+  if (!isClient) return dialog;
+  return createPortal(dialog, document.body);
 }

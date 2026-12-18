@@ -11,7 +11,7 @@ export function NotFoundPage() {
       <h1 className={`font-display text-2xl font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>{t('notFoundPage.title')}</h1>
       <p className="text-sm text-slate-500">{t('notFoundPage.body')}</p>
       <Link
-        to="/"
+        to="/library"
         className="inline-flex items-center rounded-xl bg-action px-4 py-2 text-sm font-semibold text-action-ink hover:bg-action-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
       >
         {t('notFoundPage.back')}

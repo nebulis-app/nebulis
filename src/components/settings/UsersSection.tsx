@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Tip } from '../ui/Tip';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Plus, ShieldCheck, Eye, EyeOff, Pencil } from 'lucide-react';
@@ -82,7 +83,7 @@ export function UsersSection({ isDark }: { isDark: boolean }) {
             setShowNewUserPassword(false);
             setNewUser(EMPTY_NEW_USER);
           }}
-          className="inline-flex items-center gap-1.5 text-[0.8125rem] font-medium px-3.5 py-2 rounded-xl transition-colors bg-action text-action-ink hover:bg-action-hover shadow-sm"
+          className="inline-flex items-center gap-1.5 text-[0.8125rem] font-medium px-3.5 py-2 rounded-xl transition-colors bg-action text-action-ink hover:bg-action-hover"
         >
           <Plus className="w-3.5 h-3.5" />
           {t('usersSection.addUser')}
@@ -135,14 +136,21 @@ export function UsersSection({ isDark }: { isDark: boolean }) {
                     onChange={e => setNewUser(u => ({ ...u, password: e.target.value }))}
                     className={`${inputClass} pr-10`}
                   />
-                  <button
-                    type="button"
-                    onClick={() => setShowNewUserPassword(v => !v)}
-                    className={`absolute right-3 top-1/2 -translate-y-1/2 transition-colors ${isDark ? 'text-slate-500 hover:text-slate-300' : 'text-slate-400 hover:text-slate-600'}`}
-                    tabIndex={-1}
+                  <Tip
+                    text={showNewUserPassword ? t('editUserModal.hidePassword') : t('editUserModal.showPassword')}
+                    describe={false}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 inline-flex"
                   >
-                    {showNewUserPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowNewUserPassword(v => !v)}
+                      aria-label={showNewUserPassword ? t('editUserModal.hidePassword') : t('editUserModal.showPassword')}
+                      className={`transition-colors ${isDark ? 'text-slate-500 hover:text-slate-300' : 'text-slate-400 hover:text-slate-600'}`}
+                      tabIndex={-1}
+                    >
+                      {showNewUserPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </Tip>
                 </div>
                 <p className={`text-xs mt-1 ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>{t('usersSection.minPasswordLength')}</p>
               </div>
@@ -237,19 +245,23 @@ export function UsersSection({ isDark }: { isDark: boolean }) {
                       className={`inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg transition-all duration-150 ${
                         isDark ? 'text-slate-400 hover:bg-slate-700/50 hover:text-slate-200' : 'text-slate-500 hover:bg-slate-100'
                       }`}
-                      title={t('usersSection.editTitle')}
                     >
                       <Pencil className="w-3.5 h-3.5" />
                       {t('usersSection.edit')}
                     </button>
-                    <button
-                      onClick={() => setDeletingUser({ id: user.id, label: user.displayName || user.username })}
-                      disabled={deleteUserMutation.isPending || (user.role === 'admin' && adminCount <= 1)}
-                      title={user.role === 'admin' && adminCount <= 1 ? t('usersSection.cannotDeleteLastAdmin') : undefined}
-                      className="text-xs px-3 py-1.5 rounded-lg text-danger-500 hover:bg-danger-500/10 transition-all duration-150 disabled:opacity-40 disabled:cursor-not-allowed"
+                    <Tip
+                      text={user.role === 'admin' && adminCount <= 1 ? t('usersSection.cannotDeleteLastAdmin') : undefined}
+                      describe={false}
+                      className="inline-flex"
                     >
-                      {t('usersSection.delete')}
-                    </button>
+                      <button
+                        onClick={() => setDeletingUser({ id: user.id, label: user.displayName || user.username })}
+                        disabled={deleteUserMutation.isPending || (user.role === 'admin' && adminCount <= 1)}
+                        className={`text-xs px-3 py-1.5 rounded-lg transition-all duration-150 disabled:opacity-40 disabled:cursor-not-allowed ${isDark ? 'text-red-400 hover:bg-red-500/10' : 'text-red-700 hover:bg-red-50'}`}
+                      >
+                        {t('usersSection.delete')}
+                      </button>
+                    </Tip>
                   </div>
                 </div>
               </div>

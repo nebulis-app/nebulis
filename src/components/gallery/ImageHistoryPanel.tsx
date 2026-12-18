@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Tip } from '../ui/Tip';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Check, Clock, Download, Loader2, Trash2, Undo2, X } from 'lucide-react';
@@ -73,17 +74,18 @@ function VersionRow({
       </div>
       {/* A line of their own on a phone: beside the text they squeeze it to a word per line. */}
       <div className="flex w-full shrink-0 items-center justify-end gap-1.5 sm:w-auto">
-        <a
-          href={imageVersionFileUrl(version.id)}
-          download={`${stem} ${version.isOriginal ? 'original' : `version-${version.id}`}${ext}`}
-          title={t('imageHistoryPanel.download')}
-          aria-label={t('imageHistoryPanel.download')}
-          className={`grid h-8 w-8 place-items-center rounded-lg transition ${
-            isDark ? 'text-slate-400 hover:bg-slate-700' : 'text-slate-500 hover:bg-slate-200'
-          }`}
-        >
-          <Download className="h-4 w-4" />
-        </a>
+        <Tip text={t('imageHistoryPanel.download')} describe={false} className="inline-flex">
+          <a
+            href={imageVersionFileUrl(version.id)}
+            download={`${stem} ${version.isOriginal ? 'original' : `version-${version.id}`}${ext}`}
+            aria-label={t('imageHistoryPanel.download')}
+            className={`grid h-8 w-8 place-items-center rounded-lg transition ${
+              isDark ? 'text-slate-400 hover:bg-slate-700' : 'text-slate-500 hover:bg-slate-200'
+            }`}
+          >
+            <Download className="h-4 w-4" />
+          </a>
+        </Tip>
         {!version.isOriginal && (
           confirmDelete ? (
             <>
@@ -105,16 +107,17 @@ function VersionRow({
               </button>
             </>
           ) : (
-            <button
-              onClick={askDelete}
-              title={t('imageHistoryPanel.delete')}
-              aria-label={t('imageHistoryPanel.delete')}
-              className={`grid h-8 w-8 place-items-center rounded-lg transition ${
-                isDark ? 'text-slate-400 hover:bg-slate-700 hover:text-red-400' : 'text-slate-500 hover:bg-slate-200 hover:text-red-500'
-              }`}
-            >
-              <Trash2 className="h-4 w-4" />
-            </button>
+            <Tip text={t('imageHistoryPanel.delete')} describe={false} className="inline-flex">
+              <button
+                onClick={askDelete}
+                aria-label={t('imageHistoryPanel.delete')}
+                className={`grid h-8 w-8 place-items-center rounded-lg transition ${
+                  isDark ? 'text-slate-400 hover:bg-slate-700 hover:text-red-400' : 'text-slate-500 hover:bg-slate-200 hover:text-red-500'
+                }`}
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            </Tip>
           )
         )}
         {/* The Original restores like any other state — the web app has no other revert

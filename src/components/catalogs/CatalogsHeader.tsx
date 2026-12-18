@@ -1,6 +1,7 @@
 /**
- * Page header for the Catalogs hub: the title, how far along the whole set of
- * programs is, and the grid or list switch, on one plain row with no banner.
+ * Header of the Catalogs tab: how far along the whole set of programs is, and
+ * the grid or list switch, on one plain row. The lit tab names the view, so the
+ * title is for screen readers only.
  *
  * The per-program progress lives on the panels below.
  */
@@ -42,6 +43,8 @@ export function CatalogsHeader({
     <PageTitleRow
       title={t('catalogsHero.title')}
       isDark={isDark}
+      nested
+      hideTitle
       showStats={loaded}
       stats={stats}
       actions={(

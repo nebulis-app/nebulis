@@ -13,6 +13,8 @@ import { applyPixelAdjustments, type Adjustments } from '../lib/imageAdjust';
 import {
   drawMarks, hitTestMark, newMark, MARK_COLORS, MARK_SIZE_MIN, MARK_SIZE_MAX, type EditMark, type MarkStyle,
 } from '../lib/editMarks';
+import { CROP_CURSORS, cropHandleAt, dragCrop, type CropBox, type CropHandle } from '../lib/cropBox';
+import { rangeStyle } from '../lib/rangeStyle';
 import { editSourceFromUrl, type EditSource } from '../lib/imageEditSource';
 import { ApiRequestError } from '../lib/api/client';
 import { getWatermarkPresets, saveWatermarkPresets, type WatermarkPreset } from '../lib/api/auth';
@@ -26,6 +28,7 @@ import {
   MAX_WATERMARK_PRESETS, MAX_WATERMARK_NAME,
 } from '../lib/watermarkPresets';
 import { Select } from './ui/Select';
+import { Tip } from './ui/Tip';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -45,13 +48,6 @@ interface TextLayer {
   /** Set when the block came from a saved watermark, so it can be updated or replaced instead of duplicated. */
   sourcePresetId?: string;
 }
-
-interface CropRect {
-  x1: number; y1: number; // 0–1 fractions
-  x2: number; y2: number;
-}
-
-type CropHandle = 'new' | 'move' | 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w';
 
 /** Clockwise rotation applied to the image, in degrees. */
 const ROTATIONS = [0, 90, 180, 270] as const;
@@ -124,7 +120,7 @@ const FIELD_VALUE = 'normal-case tracking-normal tabular-nums';
  * `drawImage` source rectangle. The crop tool always works in the space the
  * user sees, which is the rotated one.
  */
-function cropToSourceRect(crop: CropRect, rotation: Rotation): CropRect {
+function cropToSourceRect(crop: CropBox, rotation: Rotation): CropBox {
   const { x1, y1, x2, y2 } = crop;
   switch (rotation) {
     case 90:  return { x1: y1,     y1: 1 - x2, x2: y2,     y2: 1 - x1 };
@@ -228,13 +224,6 @@ function AdjustSlider({ label, value, onCommit }: {
  * Fill for a `nebulis-range` slider. A slider that goes both ways (brightness) fills from its middle, so at 0
  * it reads as untouched instead of half full; a one-way slider (opacity) fills from the left.
  */
-function rangeStyle(value: number, min: number, max: number, centered: boolean): React.CSSProperties {
-  const at = ((value - min) / (max - min)) * 100;
-  const lo = centered ? Math.min(50, at) : 0;
-  const hi = centered ? Math.max(50, at) : at;
-  return { '--range-lo': `${lo}%`, '--range-hi': `${hi}%` } as React.CSSProperties;
-}
-
 /** Draws the text layers at export size. Layer sizes are in pixels at the display canvas, so they scale with the output. */
 function drawTextLayersForExport(
   ctx: CanvasRenderingContext2D, layers: TextLayer[], outW: number, outH: number, displayW: number, displayH: number,
@@ -307,10 +296,10 @@ export function ImageEditorModal({ imageUrl, imageName, objectId, date, sourceKi
   const [tAngle,   setTAngle]   = useState(0);
 
   // Crop
-  const [cropDraft,   setCropDraft]   = useState<CropRect | null>(null);
-  const [appliedCrop, setAppliedCrop] = useState<CropRect | null>(null);
+  const [cropDraft,   setCropDraft]   = useState<CropBox | null>(null);
+  const [appliedCrop, setAppliedCrop] = useState<CropBox | null>(null);
   const cropHandleRef = useRef<CropHandle>('new');
-  const cropDragStartRef = useRef<{ mouseX: number; mouseY: number; crop: CropRect } | null>(null);
+  const cropDragStartRef = useRef<{ mouseX: number; mouseY: number; crop: CropBox } | null>(null);
 
   // Adjustments
   const [adj, setAdj] = useState<Adjustments>({ brightness: 0, contrast: 0, saturation: 0 });
@@ -639,7 +628,7 @@ export function ImageEditorModal({ imageUrl, imageName, objectId, date, sourceKi
 
   const drawCropOverlay = useCallback((
     ctx: CanvasRenderingContext2D,
-    crop: CropRect,
+    crop: CropBox,
     cw: number,
     ch: number,
   ) => {
@@ -782,30 +771,6 @@ export function ImageEditorModal({ imageUrl, imageName, objectId, date, sourceKi
 
   // ── Crop hit-testing ──────────────────────────────────────────────────────
 
-  const getCropHandle = useCallback((px: number, py: number, crop: CropRect, cw: number, ch: number): CropHandle => {
-    const x1 = Math.min(crop.x1, crop.x2) * cw;
-    const y1 = Math.min(crop.y1, crop.y2) * ch;
-    const x2 = Math.max(crop.x1, crop.x2) * cw;
-    const y2 = Math.max(crop.y1, crop.y2) * ch;
-    const w  = x2 - x1, h = y2 - y1;
-    const T  = HANDLE_SIZE + 4; // tolerance in px
-
-    const near = (ax: number, ay: number) => Math.abs(px - ax) <= T && Math.abs(py - ay) <= T;
-
-    if (near(x1,           y1))           return 'nw';
-    if (near(x1 + w / 2,   y1))           return 'n';
-    if (near(x2,           y1))           return 'ne';
-    if (near(x2,           y1 + h / 2))   return 'e';
-    if (near(x2,           y2))           return 'se';
-    if (near(x1 + w / 2,   y2))           return 's';
-    if (near(x1,           y2))           return 'sw';
-    if (near(x1,           y1 + h / 2))   return 'w';
-    if (px >= x1 && px <= x2 && py >= y1 && py <= y2) return 'move';
-    return 'new';
-  }, []);
-
-  // ── Text hit-testing ──────────────────────────────────────────────────────
-
   const hitTestText = useCallback((px: number, py: number, canvas: HTMLCanvasElement): TextLayer | null => {
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
@@ -845,16 +810,6 @@ export function ImageEditorModal({ imageUrl, imageName, objectId, date, sourceKi
   };
 
   // ── Mouse events ──────────────────────────────────────────────────────────
-
-  const getCropCursor = (handle: CropHandle): string => {
-    const map: Record<CropHandle, string> = {
-      new: 'crosshair', move: 'move',
-      nw: 'nw-resize', n: 'ns-resize', ne: 'ne-resize',
-      e: 'ew-resize', se: 'se-resize', s: 'ns-resize',
-      sw: 'sw-resize', w: 'ew-resize',
-    };
-    return map[handle];
-  };
 
   // ── Pinch / wheel zoom ────────────────────────────────────────────────────
   // The canvas is scaled with a CSS transform only. Pointer maths reads getBoundingClientRect,
@@ -938,9 +893,10 @@ export function ImageEditorModal({ imageUrl, imageName, objectId, date, sourceKi
     // ── crop mode ──
     if (cropMode) {
       if (cropDraft) {
-        const handle = getCropHandle(px, py, cropDraft, cw, ch);
+        const handle = cropHandleAt(px, py, cropDraft, cw, ch, HANDLE_SIZE + 4);
         cropHandleRef.current     = handle;
-        cropDragStartRef.current  = { mouseX: px, mouseY: py, crop: { ...cropDraft } };
+        // A press outside the box starts a fresh one where it was pressed.
+        cropDragStartRef.current  = { mouseX: px, mouseY: py, crop: handle === 'new' ? { x1: px / cw, y1: py / ch, x2: px / cw, y2: py / ch } : { ...cropDraft } };
       } else {
         cropHandleRef.current     = 'new';
         setCanvasCursor('crosshair');
@@ -987,8 +943,8 @@ export function ImageEditorModal({ imageUrl, imageName, objectId, date, sourceKi
     // Update cursor during crop hover
     if (cropMode) {
       if (cropDraft && !cropDragStartRef.current) {
-        const h = getCropHandle(px, py, cropDraft, cw, ch);
-        setCanvasCursor(getCropCursor(h));
+        const h = cropHandleAt(px, py, cropDraft, cw, ch, HANDLE_SIZE + 4);
+        setCanvasCursor(CROP_CURSORS[h]);
       }
     }
 
@@ -998,36 +954,7 @@ export function ImageEditorModal({ imageUrl, imageName, objectId, date, sourceKi
       const handle = cropHandleRef.current;
       const dx = (px - mx0) / cw, dy = (py - my0) / ch;
 
-      let { x1, y1, x2, y2 } = c0;
-
-      switch (handle) {
-        case 'new':  x2 = clamp(c0.x1 + (px - mx0) / cw); y2 = clamp(c0.y1 + (py - my0) / ch); break;
-        case 'move':
-          x1 = clamp(c0.x1 + dx); y1 = clamp(c0.y1 + dy);
-          x2 = clamp(c0.x2 + dx); y2 = clamp(c0.y2 + dy);
-          // keep within bounds when moving
-          if (x1 < 0)  { x2 -= x1; x1 = 0; }
-          if (x2 > 1)  { x1 -= x2 - 1; x2 = 1; }
-          if (y1 < 0)  { y2 -= y1; y1 = 0; }
-          if (y2 > 1)  { y1 -= y2 - 1; y2 = 1; }
-          break;
-        case 'nw': x1 = clamp(c0.x1 + dx); y1 = clamp(c0.y1 + dy); break;
-        case 'n':  y1 = clamp(c0.y1 + dy); break;
-        case 'ne': x2 = clamp(c0.x2 + dx); y1 = clamp(c0.y1 + dy); break;
-        case 'e':  x2 = clamp(c0.x2 + dx); break;
-        case 'se': x2 = clamp(c0.x2 + dx); y2 = clamp(c0.y2 + dy); break;
-        case 's':  y2 = clamp(c0.y2 + dy); break;
-        case 'sw': x1 = clamp(c0.x1 + dx); y2 = clamp(c0.y2 + dy); break;
-        case 'w':  x1 = clamp(c0.x1 + dx); break;
-        default: {
-          // A new CropHandle must define how it moves the rect; without this
-          // the drag would silently do nothing.
-          const _exhaustive: never = handle;
-          void _exhaustive;
-        }
-      }
-
-      setCropDraft({ x1, y1, x2, y2 });
+      setCropDraft(dragCrop(c0, handle, dx, dy));
       return;
     }
 
@@ -1098,7 +1025,7 @@ export function ImageEditorModal({ imageUrl, imageName, objectId, date, sourceKi
 
   const confirmCrop = useCallback(() => {
     if (!cropDraft) return;
-    const crop: CropRect = {
+    const crop: CropBox = {
       x1: Math.min(cropDraft.x1, cropDraft.x2),
       y1: Math.min(cropDraft.y1, cropDraft.y2),
       x2: Math.max(cropDraft.x1, cropDraft.x2),
@@ -1586,15 +1513,16 @@ export function ImageEditorModal({ imageUrl, imageName, objectId, date, sourceKi
             </span>
             <span className="mt-0.5 block truncate text-[0.75rem] text-white/50" title={imageName}>{imageName}</span>
           </div>
-          <button
-            type="button"
-            onClick={requestClose}
-            aria-label={t('imageEditorModal.header.close')}
-            title={t('imageEditorModal.header.close')}
-            className={LB_CLOSE_BTN}
-          >
-            <X className="h-4.5 w-4.5" />
-          </button>
+          <Tip text={t('imageEditorModal.header.close')} describe={false} className="inline-flex">
+            <button
+              type="button"
+              onClick={requestClose}
+              aria-label={t('imageEditorModal.header.close')}
+              className={LB_CLOSE_BTN}
+            >
+              <X className="h-4.5 w-4.5" />
+            </button>
+          </Tip>
         </div>
 
         {/* Body */}
@@ -1620,35 +1548,41 @@ export function ImageEditorModal({ imageUrl, imageName, objectId, date, sourceKi
                 }}
               />
             )}
-            {imgLoaded && pictureCorner && (hasAdjustments || activeTool === 'adjust') && (
+            {imgLoaded && pictureCorner && !cropMode && (hasAdjustments || activeTool === 'adjust') && (
               // Hold to see the picture without the tone adjustments. It rides on the picture's top-left corner, where iOS Photos
               // and Lightroom put it. In the Adjust tool it is always there, dimmed until there is something to compare, so
               // it can be found before it is needed; in the other tools it shows only when there is. Backslash does the same.
-              <button
-                type="button"
-                data-compare-chip=""
-                onPointerDown={e => { if (!hasAdjustments) return; e.currentTarget.setPointerCapture?.(e.pointerId); setComparing(true); }}
-                onPointerUp={() => setComparing(false)}
-                onPointerCancel={() => setComparing(false)}
-                onKeyDown={e => { if (hasAdjustments && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); setComparing(true); } }}
-                onKeyUp={e => { if (e.key === ' ' || e.key === 'Enter') setComparing(false); }}
-                onBlur={() => setComparing(false)}
-                onContextMenu={e => e.preventDefault()}
-                aria-pressed={comparing}
-                aria-disabled={!hasAdjustments}
-                aria-label={t('imageEditorModal.adjustPanel.compare')}
-                title={hasAdjustments ? t('imageEditorModal.adjustPanel.compareHint') : t('imageEditorModal.adjustPanel.compareNothing')}
+              // Nothing sits on the picture while cropping, so the crop box has the whole image to itself.
+              <Tip
+                text={hasAdjustments ? t('imageEditorModal.adjustPanel.compareHint') : t('imageEditorModal.adjustPanel.compareNothing')}
+                describe={false}
+                className="absolute z-10 inline-flex"
                 style={{ left: pictureCorner.left + 12, top: pictureCorner.top + 12 }}
-                className={`on-photo absolute z-10 inline-flex h-9 touch-none select-none items-center gap-1.5 rounded-full px-3 text-[0.8125rem] font-medium
-                  ring-1 ring-inset ring-white/10 backdrop-blur-sm outline-none transition focus-visible:ring-2 focus-visible:ring-white/60 ${
-                  !hasAdjustments ? 'cursor-default bg-black/30 text-white/90 opacity-50'
-                    : comparing ? 'bg-black/60 text-white' : 'bg-black/30 text-white/90 hover:bg-black/50'
-                }`}
               >
-                <Eye className="h-4 w-4" />{t('imageEditorModal.adjustPanel.original')}
-              </button>
+                <button
+                  type="button"
+                  data-compare-chip=""
+                  onPointerDown={e => { if (!hasAdjustments) return; e.currentTarget.setPointerCapture?.(e.pointerId); setComparing(true); }}
+                  onPointerUp={() => setComparing(false)}
+                  onPointerCancel={() => setComparing(false)}
+                  onKeyDown={e => { if (hasAdjustments && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); setComparing(true); } }}
+                  onKeyUp={e => { if (e.key === ' ' || e.key === 'Enter') setComparing(false); }}
+                  onBlur={() => setComparing(false)}
+                  onContextMenu={e => e.preventDefault()}
+                  aria-pressed={comparing}
+                  aria-disabled={!hasAdjustments}
+                  aria-label={t('imageEditorModal.adjustPanel.compare')}
+                  className={`on-photo inline-flex h-9 touch-none select-none items-center gap-1.5 rounded-full px-3 text-[0.8125rem] font-medium
+                    ring-1 ring-inset ring-white/10 backdrop-blur-sm outline-none transition focus-visible:ring-2 focus-visible:ring-white/60 ${
+                    !hasAdjustments ? 'cursor-default bg-black/30 text-white/90 opacity-50'
+                      : comparing ? 'bg-black/60 text-white' : 'bg-black/30 text-white/90 hover:bg-black/50'
+                  }`}
+                >
+                  <Eye className="h-4 w-4" />{t('imageEditorModal.adjustPanel.original')}
+                </button>
+              </Tip>
             )}
-            {view.s > 1 && (
+            {view.s > 1 && !cropMode && (
               <button
                 type="button"
                 onClick={() => setView({ s: 1, x: 0, y: 0 })}
@@ -1665,13 +1599,13 @@ export function ImageEditorModal({ imageUrl, imageName, objectId, date, sourceKi
             {/* Tool selector */}
             <div className={`flex-shrink-0 p-3 border-b border-slate-800`}>
               <div className="grid grid-cols-3 gap-1">
-                <button onClick={() => setActiveTool('adjust')} className={toolBtn(activeTool === 'adjust')} title={t('imageEditorModal.tools.adjust')}>
+                <button onClick={() => setActiveTool('adjust')} className={toolBtn(activeTool === 'adjust')}>
                   <SlidersHorizontal className="w-4 h-4" />{t('imageEditorModal.tools.adjust')}
                 </button>
-                <button onClick={() => { cancelCrop(); setActiveTool('marks'); }} className={toolBtn(activeTool === 'marks')} title={t('imageEditorModal.tools.marks')}>
+                <button onClick={() => { cancelCrop(); setActiveTool('marks'); }} className={toolBtn(activeTool === 'marks')}>
                   <Crosshair className="w-4 h-4" />{t('imageEditorModal.tools.marks')}
                 </button>
-                <button onClick={() => { cancelCrop(); setActiveTool('text'); }} className={toolBtn(activeTool === 'text')} title={t('imageEditorModal.tools.text')}>
+                <button onClick={() => { cancelCrop(); setActiveTool('text'); }} className={toolBtn(activeTool === 'text')}>
                   <Type className="w-4 h-4" />{t('imageEditorModal.tools.text')}
                 </button>
               </div>
@@ -1704,11 +1638,13 @@ export function ImageEditorModal({ imageUrl, imageName, objectId, date, sourceKi
                             <Crosshair className="w-3.5 h-3.5 flex-shrink-0" style={{ color: m.color }} />
                             <span className="truncate">{m.text.trim() || t('imageEditorModal.marksPanel.untitled', { n: i + 1 })}</span>
                           </button>
-                          <button type="button" onClick={() => removeMark(m.id)}
-                            title={t('imageEditorModal.marksPanel.remove')} aria-label={t('imageEditorModal.marksPanel.remove')}
-                            className="grid h-9 w-9 flex-shrink-0 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-700 hover:text-red-300">
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          <Tip text={t('imageEditorModal.marksPanel.remove')} describe={false} className="inline-flex shrink-0">
+                            <button type="button" onClick={() => removeMark(m.id)}
+                              aria-label={t('imageEditorModal.marksPanel.remove')}
+                              className="grid h-9 w-9 flex-shrink-0 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-700 hover:text-red-300">
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </Tip>
                         </div>
                       ))}
                     </div>
@@ -1749,14 +1685,16 @@ export function ImageEditorModal({ imageUrl, imageName, objectId, date, sourceKi
                           {MARK_COLORS.map(c => {
                             const chosen = selectedMark.color.toLowerCase() === c.hex;
                             return (
-                              <button key={c.key} type="button" aria-pressed={chosen}
-                                title={t(`imageEditorModal.marksPanel.colors.${c.key}`)} aria-label={t(`imageEditorModal.marksPanel.colors.${c.key}`)}
-                                onClick={() => patchMark(selectedMark.id, { color: c.hex })}
-                                className="grid h-9 w-9 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-accent-500">
-                                <span
-                                  className={`block h-6 w-6 rounded-full transition ${chosen ? 'ring-2 ring-slate-100' : 'ring-1 ring-slate-700'}`}
-                                  style={{ backgroundColor: c.hex }} />
-                              </button>
+                              <Tip key={c.key} text={t(`imageEditorModal.marksPanel.colors.${c.key}`)} describe={false} className="inline-flex">
+                                <button type="button" aria-pressed={chosen}
+                                  aria-label={t(`imageEditorModal.marksPanel.colors.${c.key}`)}
+                                  onClick={() => patchMark(selectedMark.id, { color: c.hex })}
+                                  className="grid h-9 w-9 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-accent-500">
+                                  <span
+                                    className={`block h-6 w-6 rounded-full transition ${chosen ? 'ring-2 ring-slate-100' : 'ring-1 ring-slate-700'}`}
+                                    style={{ backgroundColor: c.hex }} />
+                                </button>
+                              </Tip>
                             );
                           })}
                         </div>
@@ -1826,14 +1764,18 @@ export function ImageEditorModal({ imageUrl, imageName, objectId, date, sourceKi
                                   className={`flex-1 min-w-0 h-9 px-2.5 rounded-xl text-sm border bg-slate-800/70 border-slate-700 text-slate-200 outline-none focus:border-accent-500/40 focus:ring-2 focus:ring-accent-500/30`}
                                   autoFocus
                                 />
-                                <button onClick={commitRename} disabled={presetBusy} title={t('imageEditorModal.presets.renameSave')} aria-label={t('imageEditorModal.presets.renameSave')}
-                                  className={`grid h-9 w-9 flex-shrink-0 place-items-center rounded-lg transition hover:bg-slate-700 text-accent-400`}>
-                                  <Check className="w-4 h-4" />
-                                </button>
-                                <button onClick={cancelRename} title={t('imageEditorModal.presets.cancel')} aria-label={t('imageEditorModal.presets.cancel')}
-                                  className={`grid h-9 w-9 flex-shrink-0 place-items-center rounded-lg transition hover:bg-slate-700 text-slate-400`}>
-                                  <X className="w-4 h-4" />
-                                </button>
+                                <Tip text={t('imageEditorModal.presets.renameSave')} describe={false} className="inline-flex shrink-0">
+                                  <button onClick={commitRename} disabled={presetBusy} aria-label={t('imageEditorModal.presets.renameSave')}
+                                    className={`grid h-9 w-9 flex-shrink-0 place-items-center rounded-lg transition hover:bg-slate-700 text-accent-400`}>
+                                    <Check className="w-4 h-4" />
+                                  </button>
+                                </Tip>
+                                <Tip text={t('imageEditorModal.presets.cancel')} describe={false} className="inline-flex shrink-0">
+                                  <button onClick={cancelRename} aria-label={t('imageEditorModal.presets.cancel')}
+                                    className={`grid h-9 w-9 flex-shrink-0 place-items-center rounded-lg transition hover:bg-slate-700 text-slate-400`}>
+                                    <X className="w-4 h-4" />
+                                  </button>
+                                </Tip>
                               </div>
                             ) : confirmDeleteId === p.id ? (
                               <div className="px-2 py-1 space-y-1">
@@ -1853,28 +1795,33 @@ export function ImageEditorModal({ imageUrl, imageName, objectId, date, sourceKi
                               </div>
                             ) : (
                               <div className="flex min-h-10 items-center gap-1 px-2.5 py-1">
-                                <button
-                                  onClick={() => applyPreset(p)}
-                                  disabled={!imgLoaded || presetBusy}
-                                  aria-label={p.name}
-                                  title={t('imageEditorModal.presets.applyTitle')}
-                                  className={`flex-1 min-w-0 text-left disabled:opacity-40 transition text-slate-300`}
-                                >
-                                  <span className="block truncate text-sm">{p.name}</span>
-                                  <span className={`block truncate text-[0.6875rem] text-slate-500`}>
-                                    {p.text.split('\n')[0]}
-                                  </span>
-                                </button>
-                                <button onClick={() => startRename(p)} title={t('imageEditorModal.presets.renameTitle')}
-                                  aria-label={`${t('imageEditorModal.presets.renameTitle')}: ${p.name}`}
-                                  className={`grid h-9 w-9 flex-shrink-0 place-items-center rounded-lg transition hover:bg-slate-700 text-slate-400`}>
-                                  <Pencil className="w-4 h-4" />
-                                </button>
-                                <button onClick={() => { setConfirmDeleteId(p.id); setPresetError(''); }} title={t('imageEditorModal.presets.deleteTitle')}
-                                  aria-label={`${t('imageEditorModal.presets.deleteTitle')}: ${p.name}`}
-                                  className={`grid h-9 w-9 flex-shrink-0 place-items-center rounded-lg transition text-red-400 hover:bg-slate-700`}>
-                                  <Trash2 className="w-4 h-4" />
-                                </button>
+                                <Tip text={t('imageEditorModal.presets.applyTitle')} describe={false} className="inline-flex min-w-0 flex-1">
+                                  <button
+                                    onClick={() => applyPreset(p)}
+                                    disabled={!imgLoaded || presetBusy}
+                                    aria-label={p.name}
+                                    className={`w-full min-w-0 text-left disabled:opacity-40 transition text-slate-300`}
+                                  >
+                                    <span className="block truncate text-sm">{p.name}</span>
+                                    <span className={`block truncate text-[0.6875rem] text-slate-500`}>
+                                      {p.text.split('\n')[0]}
+                                    </span>
+                                  </button>
+                                </Tip>
+                                <Tip text={t('imageEditorModal.presets.renameTitle')} describe={false} className="inline-flex shrink-0">
+                                  <button onClick={() => startRename(p)}
+                                    aria-label={`${t('imageEditorModal.presets.renameTitle')}: ${p.name}`}
+                                    className={`grid h-9 w-9 flex-shrink-0 place-items-center rounded-lg transition hover:bg-slate-700 text-slate-400`}>
+                                    <Pencil className="w-4 h-4" />
+                                  </button>
+                                </Tip>
+                                <Tip text={t('imageEditorModal.presets.deleteTitle')} describe={false} className="inline-flex shrink-0">
+                                  <button onClick={() => { setConfirmDeleteId(p.id); setPresetError(''); }}
+                                    aria-label={`${t('imageEditorModal.presets.deleteTitle')}: ${p.name}`}
+                                    className={`grid h-9 w-9 flex-shrink-0 place-items-center rounded-lg transition text-red-400 hover:bg-slate-700`}>
+                                    <Trash2 className="w-4 h-4" />
+                                  </button>
+                                </Tip>
                               </div>
                             )}
                           </div>
@@ -1957,13 +1904,14 @@ export function ImageEditorModal({ imageUrl, imageName, objectId, date, sourceKi
                             className="flex-1 h-10 px-2 rounded-xl text-sm font-medium bg-action text-action-ink hover:bg-action-hover disabled:opacity-40 disabled:cursor-not-allowed transition">
                             {replaceTarget ? t('imageEditorModal.presets.replaceLabel') : t('imageEditorModal.presets.saveSubmit')}
                           </button>
-                          <button
-                            onClick={() => { setShowSavePreset(false); setSavePresetName(''); setReplaceTarget(null); }}
-                            title={t('imageEditorModal.presets.cancel')}
-                            aria-label={t('imageEditorModal.presets.cancel')}
-                            className={`grid h-10 w-10 place-items-center rounded-xl transition bg-slate-800 text-slate-400 hover:bg-slate-700`}>
-                            <X className="w-3.5 h-3.5" />
-                          </button>
+                          <Tip text={t('imageEditorModal.presets.cancel')} describe={false} className="inline-flex">
+                            <button
+                              onClick={() => { setShowSavePreset(false); setSavePresetName(''); setReplaceTarget(null); }}
+                              aria-label={t('imageEditorModal.presets.cancel')}
+                              className={`grid h-10 w-10 place-items-center rounded-xl transition bg-slate-800 text-slate-400 hover:bg-slate-700`}>
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </Tip>
                         </div>
                         {replaceTarget && (
                           <p className="text-[0.6875rem] text-accent-400">
@@ -1982,7 +1930,6 @@ export function ImageEditorModal({ imageUrl, imageName, objectId, date, sourceKi
                         }}
                         data-watermark-save-toggle=""
                         disabled={!selectedLayer || presetBusy || presetsLoading || presetsQueryError}
-                        title={t('imageEditorModal.presets.saveCurrent')}
                         className={`w-full flex items-center justify-center gap-1.5 h-10 px-2 rounded-xl text-sm font-medium transition disabled:opacity-40 disabled:cursor-not-allowed bg-slate-800 text-slate-300 hover:bg-slate-700`}>
                         <Plus className="w-3.5 h-3.5" />
                         {t('imageEditorModal.presets.saveCurrent')}
@@ -2035,11 +1982,13 @@ export function ImageEditorModal({ imageUrl, imageName, objectId, date, sourceKi
                       <span className={`text-xs font-mono text-slate-400`}>{tColor}</span>
                       <div className="flex ml-auto">
                         {['#ffffff', '#000000', '#facc15', '#f87171'].map(c => (
-                          <button key={c} onClick={() => setTColor(c)} title={c} aria-label={c} aria-pressed={tColor === c}
-                            className="grid h-9 w-9 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-accent-500">
-                            <span className={`block h-5 w-5 rounded-full border-2 transition ${tColor === c ? 'border-accent-500' : 'border-slate-600'}`}
-                              style={{ backgroundColor: c }} />
-                          </button>
+                          <Tip key={c} text={c} describe={false} className="inline-flex">
+                            <button onClick={() => setTColor(c)} aria-label={c} aria-pressed={tColor === c}
+                              className="grid h-9 w-9 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-accent-500">
+                              <span className={`block h-5 w-5 rounded-full border-2 transition ${tColor === c ? 'border-accent-500' : 'border-slate-600'}`}
+                                style={{ backgroundColor: c }} />
+                            </button>
+                          </Tip>
                         ))}
                       </div>
                     </div>
@@ -2101,10 +2050,12 @@ export function ImageEditorModal({ imageUrl, imageName, objectId, date, sourceKi
 
               {activeTool === 'adjust' && !cropMode && (
                 <>
-                  <button onClick={autoAdjust} title={t('imageEditorModal.adjustPanel.autoHint')}
-                    className="w-full flex items-center justify-center gap-1.5 h-10 rounded-xl text-sm font-medium transition-colors bg-slate-800/70 text-slate-200 hover:bg-slate-800">
-                    <Wand2 className="w-3.5 h-3.5 text-accent-400" />{t('imageEditorModal.adjustPanel.auto')}
-                  </button>
+                  <Tip text={t('imageEditorModal.adjustPanel.autoHint')} describe={false} className="flex w-full">
+                    <button onClick={autoAdjust}
+                      className="w-full flex items-center justify-center gap-1.5 h-10 rounded-xl text-sm font-medium transition-colors bg-slate-800/70 text-slate-200 hover:bg-slate-800">
+                      <Wand2 className="w-3.5 h-3.5 text-accent-400" />{t('imageEditorModal.adjustPanel.auto')}
+                    </button>
+                  </Tip>
                   {adjRow('brightness', t('imageEditorModal.adjustPanel.brightness'))}
                   {adjRow('contrast',   t('imageEditorModal.adjustPanel.contrast'))}
                   {adjRow('saturation', t('imageEditorModal.adjustPanel.saturation'))}
@@ -2117,10 +2068,12 @@ export function ImageEditorModal({ imageUrl, imageName, objectId, date, sourceKi
                         <Crop className="w-3.5 h-3.5" />{appliedCrop ? t('imageEditorModal.cropPanel.cropApplied') : t('imageEditorModal.tools.crop')}
                       </button>
                       {appliedCrop && (
-                        <button onClick={resetCrop} title={t('imageEditorModal.cropPanel.resetCrop')} aria-label={t('imageEditorModal.cropPanel.resetCrop')}
-                          className={`flex items-center justify-center h-10 px-2.5 rounded-xl text-sm transition bg-slate-800 hover:bg-slate-700 text-slate-300`}>
-                          <RotateCcw className="w-3.5 h-3.5" />
-                        </button>
+                        <Tip text={t('imageEditorModal.cropPanel.resetCrop')} describe={false} className="inline-flex">
+                          <button onClick={resetCrop} aria-label={t('imageEditorModal.cropPanel.resetCrop')}
+                            className={`flex items-center justify-center h-10 px-2.5 rounded-xl text-sm transition bg-slate-800 hover:bg-slate-700 text-slate-300`}>
+                            <RotateCcw className="w-3.5 h-3.5" />
+                          </button>
+                        </Tip>
                       )}
                     </div>
                   </div>
@@ -2185,7 +2138,7 @@ export function ImageEditorModal({ imageUrl, imageName, objectId, date, sourceKi
               {titleUsed && !overwriteTarget && (
                 <div>
                   <input type="text" value={saveTitle} onChange={e => setSaveTitle(e.target.value)}
-                    aria-label={t('imageEditorModal.save.title')} title={t('imageEditorModal.save.title')} spellCheck={false}
+                    aria-label={t('imageEditorModal.save.title')} spellCheck={false}
                     className={inputCls} />
                   <p className={`mt-0.5 ${HINT}`}>{t('imageEditorModal.save.titleHint')}</p>
                 </div>

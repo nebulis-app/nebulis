@@ -108,16 +108,12 @@ test.describe('Settings — archive', () => {
     });
 
     test('turns off without asking, because nothing can be lost that way', async ({ page }) => {
-      let asked = false;
-      page.on('dialog', () => {
-        asked = true;
-      });
       const saves = recordSaves(page);
 
       await page.getByRole('button', { name: 'Turn off', exact: true }).click();
 
       await expect(page.getByText('The archive is off', { exact: true })).toBeVisible();
-      expect(asked).toBe(false);
+      await expect(page.getByRole('dialog', { name: 'External archive' })).toHaveCount(0);
       expect(saves.at(-1)).toEqual({ enabled: false });
       // The settings are kept and there are no inert controls left behind.
       await expect(page.getByRole('button', { name: 'Review and turn on', exact: true })).toBeVisible();
@@ -190,17 +186,14 @@ test.describe('Settings — archive', () => {
     await page.reload();
     await openArchiveSection(page);
 
-    let prompt = '';
-    page.on('dialog', dialog => {
-      prompt = dialog.message();
-      dialog.dismiss();
-    });
-
     await page.getByRole('button', { name: /adopt this disk/i }).click();
-    // Polled rather than read once: the confirm fires inside an async handler, after
-    // the click has already been dispatched and resolved. The confirmation has to name
-    // what is being replaced, or it is asking the user to agree to nothing in particular.
-    await expect.poll(() => prompt).toContain('someone-elses');
+    const confirm = page.getByRole('dialog', { name: 'External archive' });
+    await expect(confirm).toBeVisible();
+    // The confirmation has to name what is being replaced, or it is asking the user
+    // to agree to nothing in particular.
+    await expect(confirm).toContainText('someone-elses');
+    await confirm.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(confirm).toBeHidden();
   });
 
   /* ─── The schedule editor ─────────────────────────────────────────────────── */
@@ -309,41 +302,47 @@ test.describe('Settings — archive', () => {
     });
 
     test('does not switch local removal on when the confirmation is dismissed', async ({ page }) => {
-      page.on('dialog', dialog => dialog.dismiss());
       await page.getByRole('switch', { name: /remove local sub-frames after archiving/i }).click();
+      const confirm = page.getByRole('dialog', { name: 'External archive' });
+      await expect(confirm).toBeVisible();
+      await expect(confirm).toContainText(/permanent deletion of local sub-frames/i);
+      await confirm.getByRole('button', { name: 'Cancel', exact: true }).click();
+      await expect(confirm).toBeHidden();
       await expect(page.getByRole('switch', { name: /remove local sub-frames after archiving/i })).toHaveAttribute('aria-checked', 'false');
       await expect(page.getByText(/deletes sub-frames from your library permanently/i)).toHaveCount(0);
     });
 
     test('switches local removal on, and warns where it is, once accepted', async ({ page }) => {
-      page.on('dialog', dialog => dialog.accept());
       await page.getByRole('switch', { name: /remove local sub-frames after archiving/i }).click();
+      const confirm = page.getByRole('dialog', { name: 'External archive' });
+      await confirm.getByRole('button', { name: 'Save', exact: true }).click();
+      await expect(confirm).toBeHidden();
       await expect(page.getByRole('switch', { name: /remove local sub-frames after archiving/i })).toHaveAttribute('aria-checked', 'true');
       await expect(page.getByText(/deletes sub-frames from your library permanently/i)).toBeVisible();
     });
 
     test('asks before arming pruning, and offers a period at the same time', async ({ page }) => {
-      let warning = '';
-      page.on('dialog', dialog => {
-        warning = dialog.message();
-        dialog.accept();
-      });
-
       await page.getByRole('switch', { name: /prune the archive automatically/i }).click();
+      const confirm = page.getByRole('dialog', { name: 'External archive' });
+      await expect(confirm).toBeVisible();
+      await expect(confirm).toContainText(/will be deleted/i);
+      await confirm.getByRole('button', { name: 'Save', exact: true }).click();
+      await expect(confirm).toBeHidden();
 
       await expect(page.getByRole('switch', { name: /prune the archive automatically/i })).toHaveAttribute('aria-checked', 'true');
       // Armed with no period would be refused by the server, so the pair arrives
       // together rather than leaving the form in a state it cannot save.
       await expect(page.getByRole('spinbutton', { name: 'Delete from the archive after' })).toHaveValue('30');
-      expect(warning).toMatch(/will be deleted/i);
     });
 
     test('hides the period and mode until pruning is on, and offers both modes as a choice', async ({ page }) => {
       await expect(page.getByRole('spinbutton', { name: 'Delete from the archive after' })).toHaveCount(0);
       await expect(page.getByRole('button', { name: 'Whole objects', exact: true })).toHaveCount(0);
 
-      page.on('dialog', dialog => dialog.accept());
       await page.getByRole('switch', { name: /prune the archive automatically/i }).click();
+      const confirm = page.getByRole('dialog', { name: 'External archive' });
+      await confirm.getByRole('button', { name: 'Save', exact: true }).click();
+      await expect(confirm).toBeHidden();
       await expect(page.getByRole('button', { name: 'Whole objects', exact: true })).toBeVisible();
       await page.getByRole('button', { name: 'Sub-frames only', exact: true }).click();
 
@@ -355,8 +354,10 @@ test.describe('Settings — archive', () => {
       const prune = page.getByRole('button', { name: 'Prune now', exact: true });
       await expect(prune).toBeDisabled();
 
-      page.on('dialog', dialog => dialog.accept());
       await page.getByRole('switch', { name: /prune the archive automatically/i }).click();
+      const confirm = page.getByRole('dialog', { name: 'External archive' });
+      await confirm.getByRole('button', { name: 'Save', exact: true }).click();
+      await expect(confirm).toBeHidden();
 
       // The switch is on screen, but nothing is stored yet and the apply route reads
       // what is stored. A live button here would open a confirmation naming real files
@@ -525,13 +526,12 @@ test.describe('Settings — archive', () => {
       await expect(page.getByRole('switch', { name: /prune the archive automatically/i })).toHaveAttribute('aria-checked', 'false');
       await expect(page.getByRole('switch', { name: /remove local sub-frames after archiving/i })).toHaveAttribute('aria-checked', 'false');
 
-      let warning = '';
-      page.on('dialog', dialog => {
-        warning = dialog.message();
-        dialog.dismiss();
-      });
       await page.getByRole('switch', { name: /remove local sub-frames after archiving/i }).click();
-      await expect.poll(() => warning).toMatch(/permanent deletion of local sub-frames/i);
+      const confirm = page.getByRole('dialog', { name: 'External archive' });
+      await expect(confirm).toBeVisible();
+      await expect(confirm).toContainText(/permanent deletion of local sub-frames/i);
+      await confirm.getByRole('button', { name: 'Cancel', exact: true }).click();
+      await expect(confirm).toBeHidden();
       await expect(page.getByRole('switch', { name: /remove local sub-frames after archiving/i })).toHaveAttribute('aria-checked', 'false');
     });
 
@@ -590,16 +590,14 @@ test.describe('Settings — archive', () => {
     await openArchiveSection(page);
     const saves = recordSaves(page);
 
-    let prompt = '';
-    page.on('dialog', dialog => {
-      prompt = dialog.message();
-      dialog.dismiss();
-    });
-
     await page.getByRole('button', { name: 'Review and turn on', exact: true }).click();
     await page.getByRole('button', { name: 'Turn on archive', exact: true }).click();
 
-    await expect.poll(() => prompt).toContain('someone-elses');
+    const confirm = page.getByRole('dialog', { name: 'External archive' });
+    await expect(confirm).toBeVisible();
+    await expect(confirm).toContainText('someone-elses');
+    await confirm.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(confirm).toBeHidden();
     expect(saves).toHaveLength(0);
     await expect(page.getByRole('heading', { name: 'Ready to turn it on?' })).toBeVisible();
   });

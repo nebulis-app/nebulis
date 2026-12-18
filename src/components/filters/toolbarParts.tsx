@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { Tip } from '../ui/Tip';
 import { ChevronDown, RotateCcw, X } from 'lucide-react';
 import type { TypeFilter } from '../../lib/objectTypeFilters';
 import { FILTER_ON, choiceSelected } from './selection';
@@ -28,13 +29,12 @@ export function Pill({ active, isDark, onClick, children, disabled = false, titl
   /** Why it is disabled, or what it does, for hover and screen readers. */
   title?: string;
 }) {
-  return (
+  const pill = (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={active}
       disabled={disabled}
-      title={title}
       className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${
         disabled
           ? 'cursor-not-allowed opacity-45 ring-1 ring-inset ' + (isDark ? 'ring-slate-700/60' : 'ring-slate-200')
@@ -46,6 +46,7 @@ export function Pill({ active, isDark, onClick, children, disabled = false, titl
       {children}
     </button>
   );
+  return title ? <Tip text={title} describe={false} className="inline-flex">{pill}</Tip> : pill;
 }
 
 export interface GroupChip { id: string; label: string; count: number }
@@ -136,17 +137,18 @@ export function ActiveFilterChips({ chips, isDark, removeLabel, clearAllLabel, o
 /** Top-right icon of a popover: puts every setting inside it back to its default. Dimmed when nothing differs. */
 export function PopoverResetButton({ onReset, disabled, isDark, label }: { onReset: () => void; disabled: boolean; isDark: boolean; label: string }) {
   return (
-    <button
-      type="button"
-      onClick={onReset}
-      disabled={disabled}
-      aria-label={label}
-      title={label}
-      className={`absolute top-3 right-3 flex items-center justify-center w-7 h-7 rounded-full transition-colors disabled:opacity-30 disabled:cursor-default ${
-        isDark ? 'text-slate-400 enabled:hover:bg-slate-800 enabled:hover:text-slate-100' : 'text-slate-500 enabled:hover:bg-slate-100 enabled:hover:text-slate-800'
-      }`}
-    >
-      <RotateCcw className="w-4 h-4" />
-    </button>
+    <Tip text={label} describe={false} className="absolute top-3 right-3 inline-flex">
+      <button
+        type="button"
+        onClick={onReset}
+        disabled={disabled}
+        aria-label={label}
+        className={`flex items-center justify-center w-7 h-7 rounded-full transition-colors disabled:opacity-30 disabled:cursor-default ${
+          isDark ? 'text-slate-400 enabled:hover:bg-slate-800 enabled:hover:text-slate-100' : 'text-slate-500 enabled:hover:bg-slate-100 enabled:hover:text-slate-800'
+        }`}
+      >
+        <RotateCcw className="w-4 h-4" />
+      </button>
+    </Tip>
   );
 }

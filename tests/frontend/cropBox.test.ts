@@ -1,0 +1,24 @@
+import { describe, it, expect } from 'vitest';
+import { cropHandleAt, dragCrop } from '../../src/lib/cropBox';
+
+const box = { x1: 0.2, y1: 0.2, x2: 0.8, y2: 0.6 };
+const at = (px: number, py: number) => cropHandleAt(px, py, box, 100, 100, 5);
+
+describe('crop box', () => {
+  it('tells a corner, an edge, the inside and outside apart', () => {
+    expect([at(20, 20), at(80, 40), at(50, 60), at(50, 40), at(95, 95)]).toEqual(['nw', 'e', 's', 'move', 'new']);
+  });
+
+  it('draws from the press in any direction, and stays on the picture', () => {
+    const press = { x1: 0.5, y1: 0.5, x2: 0.5, y2: 0.5 };
+    expect(dragCrop(press, 'new', -0.9, 0.2)).toEqual({ x1: 0.5, y1: 0.5, x2: 0, y2: 0.7 });
+  });
+
+  it('moves the box without changing its size', () => {
+    const moved = dragCrop(box, 'move', 0.5, -0.5);
+    expect(moved.x2).toBe(1);
+    expect(moved.y1).toBe(0);
+    expect(moved.x2 - moved.x1).toBeCloseTo(0.6);
+    expect(moved.y2 - moved.y1).toBeCloseTo(0.4);
+  });
+});

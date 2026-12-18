@@ -10,8 +10,10 @@ import {
   type DatabaseBackupInfo,
 } from '../../lib/api/storage';
 import { formatBytes } from '../../lib/utils';
+import { Tip } from '../ui/Tip';
 import { activeLocale } from '../../lib/formatLocale';
 import { Sec } from './SettingsUI';
+import { ConfirmModal } from '../ConfirmModal';
 
 /**
  * Pre-upgrade database snapshots.
@@ -32,6 +34,7 @@ export function DatabaseBackupsSection({ isDark }: { isDark: boolean }) {
   const [busy, setBusy] = useState<null | 'create' | string>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<DatabaseBackupInfo | null>(null);
 
   const backups = data?.backups ?? [];
   const keep = data?.maxRetainedPerKind ?? 3;
@@ -65,7 +68,6 @@ export function DatabaseBackupsSection({ isDark }: { isDark: boolean }) {
   };
 
   const runDelete = async (b: DatabaseBackupInfo) => {
-    if (!window.confirm(t('databaseBackups.deleteConfirm', { name: b.name }))) return;
     setBusy(b.name);
     setError(null);
     setNotice(null);
@@ -152,33 +154,39 @@ export function DatabaseBackupsSection({ isDark }: { isDark: boolean }) {
                   <div className={`mt-0.5 text-[0.75rem] ${subtle}`}>
                     {new Date(b.createdAt).toLocaleString(activeLocale())} · {formatBytes(b.sizeBytes)}
                   </div>
-                  <div className={`mt-0.5 text-[0.6875rem] font-mono break-all ${isDark ? 'text-slate-600' : 'text-slate-400'}`}>
+                  <div className={`mt-0.5 text-[0.6875rem] font-mono break-all ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                     {b.name}
                   </div>
                 </div>
-                <button
-                  onClick={() => runDownload(b)}
-                  disabled={busy !== null}
-                  title={t('databaseBackups.download')}
-                  className={`${btnBase} ${isDark ? 'bg-slate-800 hover:bg-slate-700 text-slate-200' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}`}
-                >
-                  <Download className="w-4 h-4" />
-                </button>
-                <button
-                  onClick={() => runDelete(b)}
-                  disabled={busy !== null}
-                  title={t('databaseBackups.delete')}
-                  className={`${btnBase} ${isDark ? 'bg-red-500/10 hover:bg-red-500/20 text-red-300' : 'bg-red-50 hover:bg-red-100 text-red-700'}`}
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
+                <Tip text={t('databaseBackups.download')} describe={false} className="inline-flex">
+                  <button
+                    type="button"
+                    onClick={() => runDownload(b)}
+                    disabled={busy !== null}
+                    aria-label={t('databaseBackups.download')}
+                    className={`${btnBase} ${isDark ? 'bg-slate-800 hover:bg-slate-700 text-slate-200' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}`}
+                  >
+                    <Download className="w-4 h-4" />
+                  </button>
+                </Tip>
+                <Tip text={t('databaseBackups.delete')} describe={false} className="inline-flex">
+                  <button
+                    type="button"
+                    onClick={() => setPendingDelete(b)}
+                    disabled={busy !== null}
+                    aria-label={t('databaseBackups.delete')}
+                    className={`${btnBase} ${isDark ? 'bg-red-500/10 hover:bg-red-500/20 text-red-300' : 'bg-red-50 hover:bg-red-100 text-red-700'}`}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </Tip>
               </li>
             ))}
           </ul>
         )}
 
         {data?.dir && (
-          <p className={`text-[0.6875rem] font-mono break-all ${isDark ? 'text-slate-600' : 'text-slate-400'}`}>
+          <p className={`text-[0.6875rem] font-mono break-all ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
             {data.dir}
           </p>
         )}
@@ -191,6 +199,19 @@ export function DatabaseBackupsSection({ isDark }: { isDark: boolean }) {
           {busy === 'create' ? t('databaseBackups.backingUp') : t('databaseBackups.backUpNow')}
         </button>
       </div>
+      {pendingDelete && (
+        <ConfirmModal
+          title={t('databaseBackups.title')}
+          message={t('databaseBackups.deleteConfirm', { name: pendingDelete.name })}
+          confirmLabel={t('databaseBackups.delete')}
+          onConfirm={() => {
+            const backup = pendingDelete;
+            setPendingDelete(null);
+            void runDelete(backup);
+          }}
+          onCancel={() => setPendingDelete(null)}
+        />
+      )}
     </Sec>
   );
 }

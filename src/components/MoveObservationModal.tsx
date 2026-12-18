@@ -2,7 +2,7 @@ import { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Trans, useTranslation } from 'react-i18next';
-import { ArrowRightLeft, Search, Loader2, AlertTriangle } from 'lucide-react';
+import { ArrowRightLeft, Search, Loader2, AlertTriangle, Check } from 'lucide-react';
 import { moveObservation } from '../lib/api/library';
 import { searchDsoCatalog, type DsoEntry } from '../lib/api/planner';
 import { useTheme } from '../hooks/useTheme';
@@ -18,7 +18,7 @@ interface Props {
 }
 
 export function MoveObservationModal({ isOpen, onClose, objectId, date, displayName, formattedDate }: Props) {
-  const { isDark, isNight, isSpace } = useTheme();
+  const { isDark } = useTheme();
   const { t } = useTranslation('observations');
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -28,7 +28,7 @@ export function MoveObservationModal({ isOpen, onClose, objectId, date, displayN
   const [selectedTarget, setSelectedTarget] = useState<DsoEntry | null>(null);
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const accentText = isNight ? 'text-red-400' : isSpace ? 'text-violet-400' : 'text-accent-500';
+  const accentText = 'text-accent-500';
 
   // Reset the form each time the modal opens. Done as a render-phase adjustment
   // (the sanctioned "reset state when a prop changes" pattern) rather than an
@@ -98,7 +98,7 @@ export function MoveObservationModal({ isOpen, onClose, objectId, date, displayN
 
   return (
     <Modal isOpen={isOpen} onClose={handleModalClose} title={t('observationDetail.moveObservationModal.title')} backdropClassName="bg-black/70">
-      <div className={`w-full max-w-md mx-4 rounded-2xl border p-6 space-y-4 ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200 shadow-xl'}`}>
+      <div className={`w-full max-w-md mx-4 rounded-3xl border p-6 space-y-4 ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200 shadow-xl'}`}>
         <div className="flex items-center gap-3">
           <div className={`p-2 rounded-full ${isDark ? 'bg-accent-500/10' : 'bg-accent-50'}`}>
             <ArrowRightLeft className={`w-5 h-5 ${accentText}`} />
@@ -154,22 +154,15 @@ export function MoveObservationModal({ isOpen, onClose, objectId, date, displayN
               return (
               <button
                 key={entry.id}
+                type="button"
+                aria-pressed={selectedTarget?.id === entry.id}
                 onClick={() => setSelectedTarget(entry)}
                 className={`group relative w-full text-left pl-4 pr-3 py-2 text-sm transition-colors flex items-center justify-between gap-3 ${
                   selectedTarget?.id === entry.id
-                    ? isDark ? 'bg-accent-500/15 text-accent-400' : 'bg-accent-300 text-accent-700'
-                    : isDark ? 'text-slate-300 hover:bg-accent-500/10 hover:text-accent-300' : 'text-slate-700 hover:bg-accent-50 hover:text-accent-700'
+                    ? isDark ? 'bg-slate-800 text-white' : 'bg-slate-50 text-slate-900'
+                    : isDark ? 'text-slate-300 hover:bg-slate-800' : 'text-slate-700 hover:bg-slate-50'
                 } ${isDark ? 'border-b border-slate-800 last:border-0' : 'border-b border-slate-100 last:border-0'}`}
               >
-                {/* Accent bar: slides in on hover (and stays on the selected row),
-                    echoing the catalog tile's amber frame without a row-lift pop
-                    that would look wrong on a stacked list. */}
-                <span
-                  aria-hidden="true"
-                  className={`absolute left-0 inset-y-1 w-[3px] rounded-r-full bg-current transition-opacity duration-200 ${
-                    selectedTarget?.id === entry.id ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
-                  }`}
-                />
                 <div className="min-w-0">
                   <div>
                     <span className="font-medium">{entry.id}</span>
@@ -185,9 +178,12 @@ export function MoveObservationModal({ isOpen, onClose, objectId, date, displayN
                     </div>
                   )}
                 </div>
-                <div className={`shrink-0 text-xs ${isDark ? 'text-slate-600' : 'text-slate-400'}`}>
-                  {entry.type && <span>{entry.type}</span>}
-                  {entry.constellation && <span className="ml-2">{entry.constellation}</span>}
+                <div className="flex shrink-0 items-center gap-2">
+                  <div className={`text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+                    {entry.type && <span>{entry.type}</span>}
+                    {entry.constellation && <span className="ml-2">{entry.constellation}</span>}
+                  </div>
+                  {selectedTarget?.id === entry.id && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
                 </div>
               </button>
               );
@@ -219,7 +215,7 @@ export function MoveObservationModal({ isOpen, onClose, objectId, date, displayN
           <button
             onClick={handleModalClose}
             disabled={isMoving}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
+            className={`px-4 py-2 rounded-xl text-sm font-medium transition ${
               isDark ? 'text-slate-400 hover:bg-slate-800' : 'text-slate-500 hover:bg-slate-100'
             }`}
           >
@@ -228,7 +224,7 @@ export function MoveObservationModal({ isOpen, onClose, objectId, date, displayN
           <button
             onClick={handleMove}
             disabled={!selectedTarget || isMoving}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2 ${
+            className={`px-4 py-2 rounded-xl text-sm font-medium transition disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2 ${
               isDark
                 ? 'bg-accent-500/15 text-accent-400 hover:bg-accent-500/25 border border-accent-500/30'
                 : 'bg-accent-600 text-white hover:bg-accent-700'

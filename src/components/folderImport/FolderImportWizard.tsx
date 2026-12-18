@@ -277,7 +277,7 @@ export function FolderImportWizard({
       isOpen
       onClose={handleClose}
       title={t('folderImportWizard.modalTitle')}
-      className={`relative w-full max-w-3xl max-h-[88vh] flex flex-col rounded-2xl border shadow-2xl ${card}`}
+      className={`relative w-full max-w-3xl max-h-[88vh] flex flex-col rounded-3xl border shadow-2xl ${card}`}
     >
       {/* Header */}
       <div className={`flex items-center justify-between px-6 py-4 border-b ${border}`}>
@@ -287,7 +287,12 @@ export function FolderImportWizard({
           </h2>
           <p className={`text-xs mt-0.5 font-mono truncate ${mutedText}`}>{rootPath}</p>
         </div>
-        <button onClick={handleClose} className={`p-1.5 rounded-lg transition ${isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-100'}`}>
+        <button
+          type="button"
+          onClick={handleClose}
+          aria-label={t('folderImportWizard.close')}
+          className={`p-1.5 rounded-lg transition ${isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-100'}`}
+        >
           <X className="w-4 h-4" />
         </button>
       </div>
@@ -307,7 +312,7 @@ export function FolderImportWizard({
                   <button onClick={() => scanMutation.mutate()} className={`px-3 py-1.5 rounded-lg text-sm border ${border} ${subText}`}>
                     {t('folderImportWizard.tryAgain')}
                   </button>
-                  <button onClick={handleClose} className="px-3 py-1.5 rounded-lg text-sm bg-accent-500 text-white">{t('folderImportWizard.close')}</button>
+                  <button type="button" onClick={handleClose} className="inline-flex h-8 items-center rounded-xl bg-action px-3 text-xs font-semibold text-action-ink transition hover:bg-action-hover">{t('folderImportWizard.close')}</button>
                 </div>
               </>
             ) : (

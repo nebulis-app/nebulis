@@ -20,7 +20,7 @@ interface DiskUsage {
   usedPercent: number;
   totalFormatted: string; usedFormatted: string; freeFormatted: string;
 }
-interface SystemStorage {
+export interface SystemStorage {
   disk: DiskUsage | null;
   dataDir: {
     path: string;

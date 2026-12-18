@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { Tip } from '../ui/Tip';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { ImagePlus, Loader2, Trash2 } from 'lucide-react';
@@ -141,31 +142,34 @@ function PhotoTile({
   return (
     <li className="min-w-0">
       <div className={`group relative aspect-square overflow-hidden rounded-lg border ${isDark ? 'border-slate-700 bg-slate-800' : 'border-slate-200 bg-slate-100'}`}>
-        <a
-          href={sitePhotoUrl(photo.id)}
-          target="_blank"
-          rel="noreferrer"
-          aria-label={t('siteEditorModal.photosOpen')}
-          title={photo.fileName}
-        >
-          <img
-            src={sitePhotoUrl(photo.id, 320)}
-            alt={photo.caption || photo.fileName}
-            loading="lazy"
-            decoding="async"
-            className="h-full w-full object-cover"
-          />
-        </a>
-        <button
-          type="button"
-          onClick={onRemove}
-          disabled={removing}
-          aria-label={t('siteEditorModal.photosRemove')}
-          title={t('siteEditorModal.photosRemove')}
-          className="absolute right-1 top-1 rounded-lg bg-black/60 p-1 text-white opacity-0 transition-opacity hover:bg-black/80 focus:opacity-100 group-hover:opacity-100 disabled:opacity-60"
-        >
-          {removing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
-        </button>
+        <Tip text={photo.fileName} describe={false} className="block h-full w-full">
+          <a
+            href={sitePhotoUrl(photo.id)}
+            className="block h-full w-full"
+            target="_blank"
+            rel="noreferrer"
+            aria-label={t('siteEditorModal.photosOpen')}
+          >
+            <img
+              src={sitePhotoUrl(photo.id, 320)}
+              alt={photo.caption || photo.fileName}
+              loading="lazy"
+              decoding="async"
+              className="h-full w-full object-cover"
+            />
+          </a>
+        </Tip>
+        <Tip text={t('siteEditorModal.photosRemove')} describe={false} className="absolute right-1 top-1 inline-flex">
+          <button
+            type="button"
+            onClick={onRemove}
+            disabled={removing}
+            aria-label={t('siteEditorModal.photosRemove')}
+            className="rounded-lg bg-black/60 p-1 text-white opacity-0 transition-opacity hover:bg-black/80 focus:opacity-100 group-hover:opacity-100 disabled:opacity-60"
+          >
+            {removing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+          </button>
+        </Tip>
       </div>
       <input
         type="text"

@@ -49,6 +49,8 @@ const router = Router();
 // DB read/write coercion in lib/telescopes.ts share one definition instead of
 // drifting across hand-copied unions.
 
+const SLIDESHOW_STYLES = ['kenBurns', 'zoomOut', 'mix'] as const;
+
 const SettingsUpdateBodySchema = z.object({
   apiKey: z.string().optional(),
   latitude: z.number().nullable().optional(),
@@ -83,6 +85,7 @@ const SettingsUpdateBodySchema = z.object({
   planetariumShowInfo: z.boolean().optional(),
   galleryImageSource: z.enum(GALLERY_IMAGE_SOURCES).optional(),
   slideshowRotateCCW: z.boolean().optional(),
+  slideshowStyle: z.enum(SLIDESHOW_STYLES).optional(),
   galleryProcessedOnlyDefault: z.boolean().optional(),
   galleryFavoritesDefault: z.boolean().optional(),
   planetariumProcessedOnlyDefault: z.boolean().optional(),
@@ -104,6 +107,8 @@ const SettingsUpdateBodySchema = z.object({
   // Settings → Library → "Signal-to-noise goal": the stacked signal-to-noise that counts as clean, for the hours
   // left per filter on the object page and in Plan My Night.
   snrGoal: z.number().int().min(5).max(1000).optional(),
+  // Settings → Library → "Mark new objects": days an object stays New after its first night; 0 = no badge.
+  libraryNewDays: z.number().int().min(0).max(365).optional(),
   // Settings → Library → "Credit objects in the same frame". Whether the catalog
   // boards count an object as imaged when it sat inside another object's frame.
   groupCatalogCompanions: z.boolean().optional(),
@@ -175,6 +180,7 @@ const SettingsSchema = z.object({
   planetariumShowInfo: z.boolean(),
   galleryImageSource: z.enum(GALLERY_IMAGE_SOURCES),
   slideshowRotateCCW: z.boolean(),
+  slideshowStyle: z.enum(SLIDESHOW_STYLES),
   // Initial state of the "Processed only" filter/toggle on the Image Gallery
   // page and in Slideshow. Both stay user-adjustable per session once
   // opened; this only seeds where they start.
@@ -209,6 +215,7 @@ const SettingsSchema = z.object({
   nightlyForecastLastRun: z.number().nullable(), // Unix ms, read-only
   calibrationExpiryDays: z.number(),
   snrGoal: z.number(),
+  libraryNewDays: z.number(),
   groupCatalogCompanions: z.boolean(),
   pixinsightEnabled: z.boolean(),
   objectPageLayout: z.enum(OBJECT_PAGE_LAYOUTS),
@@ -251,6 +258,7 @@ const defaultSettings: Settings = {
   planetariumShowInfo: true,
   galleryImageSource: 'sky-survey',
   slideshowRotateCCW: false,
+  slideshowStyle: 'kenBurns',
   galleryProcessedOnlyDefault: false,
   galleryFavoritesDefault: false,
   planetariumProcessedOnlyDefault: false,
@@ -271,6 +279,7 @@ const defaultSettings: Settings = {
   nightlyForecastLastRun: null,
   calibrationExpiryDays: 180,
   snrGoal: 100,
+  libraryNewDays: 7,
   groupCatalogCompanions: true,
   pixinsightEnabled: false,
   objectPageLayout: 'media',

@@ -1,4 +1,5 @@
 {
+  "noPicture": "No picture yet",
   "notFoundPage": {
     "title": "Page not found",
     "body": "There is nothing at this address.",
@@ -10,6 +11,8 @@
     }
   },
   "nav": {
+    "projects": "Projects",
+    "home": "Home",
     "library": "Library",
     "gallery": "Gallery",
     "observations": "Observations",
@@ -21,8 +24,14 @@
     "catalogs": "Catalogs",
     "calibrations": "Calibrations",
     "logbook": "Logbook",
+    "season": "Retrospective",
     "settings": "Settings",
-    "help": "Help"
+    "help": "Help",
+    "objects": "Objects",
+    "albums": "Albums",
+    "libraryViews": "Library views",
+    "nights": "Nights",
+    "observationViews": "Observation views"
   },
   "confirmModal": {
     "cancel": "Cancel",
@@ -118,7 +127,7 @@
   },
   "scoreRecommendation": {
     "overcast": "Stay inside - overcast or very poor conditions.",
-    "marginal": "Marginal - maybe bright planets through cloud gaps.",
+    "marginal": "Maybe bright planets through cloud gaps.",
     "partlyCloudy": "Partly cloudy - try bright targets like the Moon or planets.",
     "brightMoon": "Bright Moon - great for planets, Moon detail, and star clusters. Avoid faint nebulas.",
     "darkSkies": "Dark skies - ideal for deep sky: galaxies, nebulas, and faint targets.",

@@ -91,8 +91,8 @@ describe('classifyFit', () => {
   });
 
   it('tags an object filling most of the frame as tight', () => {
-    // Frame height is 0.73° = 43.8′; 90% of that fills the limiting axis.
-    const result = classifyFit(fov, { widthArcmin: 30, heightArcmin: 40 });
+    // Frame height is 0.73° = 43.8′; a round 40′ object fills 91% of it.
+    const result = classifyFit(fov, { widthArcmin: 40, heightArcmin: 40 });
     expect(result?.tag).toBe('tight');
   });
 

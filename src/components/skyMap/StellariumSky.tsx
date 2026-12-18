@@ -43,6 +43,17 @@ export interface StellariumCenterRequest {
   key: number;
 }
 
+/** The frame the embed draws at the middle of the view (scripts/stellarium-embed.js rigTiles). */
+export interface StellariumRig {
+  widthDeg: number;
+  heightDeg: number;
+  /** The frame's top edge, degrees from north through east. */
+  rotationDeg: number;
+  cols: number;
+  rows: number;
+  overlap: number;
+}
+
 interface Props {
   lat: number;
   lon: number;
@@ -52,6 +63,8 @@ interface Props {
   time: Date;
   /** The camera frame (or mosaic) on the selected target, each tile four corners in RA hours / Dec degrees. */
   tiles: { ra: number; dec: number }[][] | null;
+  /** A telescope frame held at the middle of the view while the sky moves under it (the page's Telescope button). */
+  rig: StellariumRig | null;
   layers: StellariumLayers;
   isNight: boolean;
   palette: { imaged: string; wishlist: string; catalog: string; frame: string };
@@ -68,7 +81,7 @@ interface Props {
 }
 
 export function StellariumSky({
-  lat, lon, objects, filter, selectedId, time, tiles, layers, isNight, palette, centerRequest, resetKey, deselectKey, snapshotKey, ariaLabel, onPick, onEngineSelect, onSnapshot,
+  lat, lon, objects, filter, selectedId, time, tiles, rig, layers, isNight, palette, centerRequest, resetKey, deselectKey, snapshotKey, ariaLabel, onPick, onEngineSelect, onSnapshot,
 }: Props) {
   const frame = useRef<HTMLIFrameElement>(null);
   // The site is in the URL (the geolocation stub answers from it), so a new site loads the sky again, and the sky is
@@ -115,9 +128,9 @@ export function StellariumSky({
     if (!ready) return;
     post({
       type: 'n2-view',
-      view: { utc: timeMs, filter, selectedId, tiles, layers, night: isNight, palette, labels: true },
+      view: { utc: timeMs, filter, selectedId, tiles, rig, layers, night: isNight, palette, labels: true },
     });
-  }, [ready, timeMs, filter, selectedId, tiles, layers, isNight, palette]);
+  }, [ready, timeMs, filter, selectedId, tiles, rig, layers, isNight, palette]);
 
   useEffect(() => {
     if (ready && centerRequest) post({ type: 'n2-center', ra: centerRequest.ra, dec: centerRequest.dec, fovDeg: centerRequest.fovDeg });

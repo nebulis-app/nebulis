@@ -3,6 +3,7 @@ import { useQuery, skipToken } from '@tanstack/react-query';
 import { HardDrive, FolderOpen, ChevronRight, ArrowUp, RefreshCw, Telescope, CornerDownLeft, Clock } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { listVolumes, browseDirectory, type VolumeInfo, type DirectoryEntry } from '../../lib/api/storage';
+import { Tip } from '../ui/Tip';
 import { formatBytes } from '../../lib/utils';
 import { setUiSetting } from '../../lib/uiSettings';
 
@@ -241,19 +242,21 @@ export function ServerFolderPicker({ isDark, onChange, suggestedPath }: {
         <div>
           <span className={`text-xs font-medium ${sub}`}>{t('serverFolderPicker.folderToImport')}</span>
           <div className="flex items-center gap-2 mt-2 mb-2">
-            <button
-              type="button"
-              disabled={!canGoUp}
-              onClick={() => {
-                if (!browsePath || !canGoUp) return;
-                const parent = browsePath.replace(/[\\/][^\\/]+$/, '');
-                goTo(parent || volume.path);
-              }}
-              className={`shrink-0 p-1.5 rounded-lg ${canGoUp ? (isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-100') : 'opacity-40'}`}
-              title={t('serverFolderPicker.upOneFolder')}
-            >
-              <ArrowUp className={`w-4 h-4 ${body}`} />
-            </button>
+            <Tip text={t('serverFolderPicker.upOneFolder')} describe={false} className="inline-flex shrink-0">
+              <button
+                type="button"
+                disabled={!canGoUp}
+                onClick={() => {
+                  if (!browsePath || !canGoUp) return;
+                  const parent = browsePath.replace(/[\\/][^\\/]+$/, '');
+                  goTo(parent || volume.path);
+                }}
+                aria-label={t('serverFolderPicker.upOneFolder')}
+                className={`p-1.5 rounded-lg ${canGoUp ? (isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-100') : 'opacity-40'}`}
+              >
+                <ArrowUp className={`w-4 h-4 ${body}`} />
+              </button>
+            </Tip>
             {/* Wraps rather than truncates: this is the folder that will be
                 imported, so it is the one path the user must be able to read in
                 full, however deeply nested the backup tree is. */}

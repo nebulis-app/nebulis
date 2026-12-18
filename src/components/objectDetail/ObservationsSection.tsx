@@ -11,6 +11,7 @@
  * grouped by rig, each with its night count and integration: data from two
  * rigs is stacked separately, so that is how a campaign is counted.
  */
+import { Tip } from '../ui/Tip';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Calendar, FolderOpen, RotateCcw } from 'lucide-react';
@@ -133,17 +134,18 @@ export function ObservationsSection({
             </div>
           )}
           {trashCount > 0 && onOpenTrash && (
-            <button
-              type="button"
-              onClick={onOpenTrash}
-              className={`inline-flex items-center gap-1.5 text-[0.75rem] font-medium transition-colors ${
-                isDark ? 'text-slate-500 hover:text-slate-300' : 'text-slate-400 hover:text-slate-600'
-              }`}
-              title={t('objectDetail.observationsSection.deletedTooltip')}
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              {t('objectDetail.observationsSection.deletedCount', { count: trashCount })}
-            </button>
+            <Tip text={t('objectDetail.observationsSection.deletedTooltip')} describe={false} className="inline-flex">
+              <button
+                type="button"
+                onClick={onOpenTrash}
+                className={`inline-flex items-center gap-1.5 text-[0.75rem] font-medium transition-colors ${
+                  isDark ? 'text-slate-500 hover:text-slate-300' : 'text-slate-400 hover:text-slate-600'
+                }`}
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                {t('objectDetail.observationsSection.deletedCount', { count: trashCount })}
+              </button>
+            </Tip>
           )}
           {observations.length > 0 && (
             // Observations, not nights: a variant shot alongside its base on one
@@ -170,7 +172,7 @@ export function ObservationsSection({
         </div>
       ) : observations.length === 0 ? (
         <div className={`rounded-2xl border py-12 text-center ${
-          isDark ? 'border-slate-800 bg-slate-900 text-slate-500' : 'border-slate-200 bg-white text-slate-400 shadow-sm'
+          isDark ? 'border-slate-800 bg-slate-900 text-slate-500' : 'border-slate-200 bg-white text-slate-400'
         }`}>
           <FolderOpen className="mx-auto mb-3 h-10 w-10 opacity-40" />
           <p className="text-sm">{t('objectDetail.observationsSection.empty')}</p>

@@ -4,6 +4,211 @@
       "count": 1
     }
   },
+  "server/lib/library/archiveFolders.ts": {
+    "local/no-sync-fs": {
+      "count": 15
+    }
+  },
+  "server/lib/library/builtinArt.ts": {
+    "local/no-sync-fs": {
+      "count": 3
+    }
+  },
+  "server/lib/library/calibrationScan.ts": {
+    "local/no-sync-fs": {
+      "count": 8
+    }
+  },
+  "server/lib/library/captureInfo.ts": {
+    "local/no-sync-fs": {
+      "count": 2
+    }
+  },
+  "server/lib/library/chunkedUploads.ts": {
+    "local/no-sync-fs": {
+      "count": 11
+    }
+  },
+  "server/lib/library/dateDerivation.ts": {
+    "local/no-sync-fs": {
+      "count": 3
+    }
+  },
+  "server/lib/library/duplicateSessions.ts": {
+    "local/no-sync-fs": {
+      "count": 5
+    }
+  },
+  "server/lib/library/editedVariant.ts": {
+    "local/no-sync-fs": {
+      "count": 2
+    }
+  },
+  "server/lib/library/editedVariantRegister.ts": {
+    "local/no-sync-fs": {
+      "count": 1
+    }
+  },
+  "server/lib/library/exifGps.ts": {
+    "local/no-sync-fs": {
+      "count": 3
+    }
+  },
+  "server/lib/library/existingCopy.ts": {
+    "local/no-sync-fs": {
+      "count": 8
+    }
+  },
+  "server/lib/library/folderScan.ts": {
+    "local/no-sync-fs": {
+      "count": 9
+    }
+  },
+  "server/lib/library/gallery.ts": {
+    "local/no-sync-fs": {
+      "count": 3
+    }
+  },
+  "server/lib/library/galleryThumbnailWarm.ts": {
+    "local/no-sync-fs": {
+      "count": 4
+    }
+  },
+  "server/lib/library/imageEditService.ts": {
+    "local/no-sync-fs": {
+      "count": 6
+    }
+  },
+  "server/lib/library/imageVersions.ts": {
+    "local/no-sync-fs": {
+      "count": 13
+    }
+  },
+  "server/lib/library/import.ts": {
+    "local/no-sync-fs": {
+      "count": 23
+    }
+  },
+  "server/lib/library/importStaging.ts": {
+    "local/no-sync-fs": {
+      "count": 14
+    }
+  },
+  "server/lib/library/importWrite.ts": {
+    "local/no-sync-fs": {
+      "count": 3
+    }
+  },
+  "server/lib/library/integration.ts": {
+    "local/no-sync-fs": {
+      "count": 4
+    }
+  },
+  "server/lib/library/libraryConsolidate.ts": {
+    "local/no-sync-fs": {
+      "count": 14
+    }
+  },
+  "server/lib/library/libraryFiles.ts": {
+    "local/no-sync-fs": {
+      "count": 13
+    }
+  },
+  "server/lib/library/libraryIndex.ts": {
+    "local/no-sync-fs": {
+      "count": 1
+    }
+  },
+  "server/lib/library/libraryLayout.ts": {
+    "local/no-sync-fs": {
+      "count": 4
+    }
+  },
+  "server/lib/library/libraryRekey.ts": {
+    "local/no-sync-fs": {
+      "count": 2
+    }
+  },
+  "server/lib/library/libraryRenest.ts": {
+    "local/no-sync-fs": {
+      "count": 23
+    }
+  },
+  "server/lib/library/librarySources.ts": {
+    "local/no-sync-fs": {
+      "count": 14
+    }
+  },
+  "server/lib/library/manualObservation.ts": {
+    "local/no-sync-fs": {
+      "count": 4
+    }
+  },
+  "server/lib/library/moveFile.ts": {
+    "local/no-sync-fs": {
+      "count": 3
+    }
+  },
+  "server/lib/library/nebulisMosaicAdopt.ts": {
+    "local/no-sync-fs": {
+      "count": 2
+    }
+  },
+  "server/lib/library/objectLocation.ts": {
+    "local/no-sync-fs": {
+      "count": 2
+    }
+  },
+  "server/lib/library/objects.ts": {
+    "local/no-sync-fs": {
+      "count": 32
+    }
+  },
+  "server/lib/library/observations.ts": {
+    "local/no-sync-fs": {
+      "count": 38
+    }
+  },
+  "server/lib/library/processed.ts": {
+    "local/no-sync-fs": {
+      "count": 16
+    }
+  },
+  "server/lib/library/projectArchives.ts": {
+    "local/no-sync-fs": {
+      "count": 9
+    }
+  },
+  "server/lib/library/replaceFile.ts": {
+    "local/no-sync-fs": {
+      "count": 17
+    }
+  },
+  "server/lib/library/sampleLibrary.ts": {
+    "local/no-sync-fs": {
+      "count": 9
+    }
+  },
+  "server/lib/library/sessionLocation.ts": {
+    "local/no-sync-fs": {
+      "count": 5
+    }
+  },
+  "server/lib/library/sessionOptics.ts": {
+    "local/no-sync-fs": {
+      "count": 3
+    }
+  },
+  "server/lib/library/sessionThumbnailPrewarm.ts": {
+    "local/no-sync-fs": {
+      "count": 2
+    }
+  },
+  "server/lib/library/stackingExport.ts": {
+    "local/no-sync-fs": {
+      "count": 3
+    }
+  },
   "server/lib/migrate.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 6
@@ -27,6 +232,41 @@
   "server/middleware/apiEnvelope.ts": {
     "@typescript-eslint/no-namespace": {
       "count": 1
+    }
+  },
+  "server/routes/catalog.ts": {
+    "local/no-sync-fs": {
+      "count": 11
+    }
+  },
+  "server/routes/library.ts": {
+    "local/no-sync-fs": {
+      "count": 57
+    }
+  },
+  "server/routes/meta.ts": {
+    "local/no-sync-fs": {
+      "count": 4
+    }
+  },
+  "server/routes/seestarKey.ts": {
+    "local/no-sync-fs": {
+      "count": 2
+    }
+  },
+  "server/routes/settings.ts": {
+    "local/no-sync-fs": {
+      "count": 5
+    }
+  },
+  "server/routes/storage.ts": {
+    "local/no-sync-fs": {
+      "count": 2
+    }
+  },
+  "server/routes/telescope.ts": {
+    "local/no-sync-fs": {
+      "count": 6
     }
   },
   "src/components/AltitudeChart.tsx": {

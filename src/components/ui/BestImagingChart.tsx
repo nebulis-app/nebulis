@@ -163,7 +163,7 @@ export function BestImagingChart({ months, windowStart, windowEnd, minAlt, isDar
                     x={x + barW / 2}
                     y={H - 5}
                     textAnchor="middle"
-                    fontSize={compact ? 7.5 : 10}
+                    fontSize={10}
                     fill={isNight ? '#661a1a' : isDark ? '#64748b' : '#94a3b8'}
                   >
                     {m.label}

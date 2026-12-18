@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Toggle } from '../settings/SettingsUI';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Camera, Circle, Crosshair, Loader2, SlidersHorizontal, Square, Video, Wand2 } from 'lucide-react';
@@ -139,10 +140,10 @@ export function PlanetViewBar({ id }: Props) {
               ))}
             </div>
           </div>
-          <label className="flex items-center justify-between gap-3 text-xs">
+          <div className="flex items-center justify-between gap-3 text-xs">
             <span className="font-medium text-white/70">{m('recordRawHint')}</span>
-            <input type="checkbox" role="switch" checked={raw} onChange={e => setRaw(e.target.checked)} className="h-4 w-4 shrink-0 accent-white" aria-label={m('recordRaw')} />
-          </label>
+            <Toggle checked={raw} onChange={setRaw} label={m('recordRaw')} />
+          </div>
           {gainLimits && (
             <div>
               <div className="mb-1.5 flex items-baseline justify-between text-xs">

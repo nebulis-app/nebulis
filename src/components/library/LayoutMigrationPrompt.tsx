@@ -121,7 +121,7 @@ export function LayoutMigrationPrompt() {
       // A run in flight must not be walked away from by an Escape press.
       onClose={() => { if (phase !== 'running') dismiss(); }}
       title={title}
-      className={`rounded-2xl border p-6 w-full max-w-md shadow-2xl mx-4 ${
+      className={`rounded-3xl border p-6 w-full max-w-md shadow-2xl mx-4 ${
         isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'
       }`}
     >

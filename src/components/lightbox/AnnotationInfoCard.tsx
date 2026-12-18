@@ -9,6 +9,7 @@ import { getCatalogThumbnailUrl } from '../../lib/catalogImage';
 import { formatAliases, formatDesignation } from '../../lib/formatDesignation';
 import type { ZoomPan } from './useZoomPan';
 import { ssoFamily } from '../../lib/ssoFamily';
+import { Tip } from '../ui/Tip';
 
 const LINK =
   'inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[0.75rem] font-medium text-white/90 '
@@ -154,16 +155,17 @@ export function AnnotationInfoCard({ annotation: a, zp, onClose }: { annotation:
             <p className="text-white/60">{a.designation ?? a.id}</p>
           )}
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          title={t('annotate.info.close')}
-          aria-label={t('annotate.info.close')}
-          className="-mr-1.5 -mt-1.5 inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-white/60 outline-none transition
-            hover:bg-white/15 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60"
-        >
-          <X className="h-3.5 w-3.5" aria-hidden="true" />
-        </button>
+        <Tip text={t('annotate.info.close')} describe={false} className="-mr-1.5 -mt-1.5 inline-flex shrink-0">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t('annotate.info.close')}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full text-white/60 outline-none transition
+              hover:bg-white/15 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60"
+          >
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </Tip>
       </div>
 
       {facts.length > 0 && <p className="mt-2 leading-snug text-white/60">{facts.join(' · ')}</p>}
@@ -259,16 +261,17 @@ function LayerCardBody({ annotation: a, onClose }: { annotation: FrameAnnotation
           {a.designation && <p className="text-white/60">{a.designation}</p>}
           {subtitle && <p className={notable ? 'text-violet-300' : 'text-orange-300'}>{subtitle}</p>}
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          title={t('annotate.info.close')}
-          aria-label={t('annotate.info.close')}
-          className="-mr-1.5 -mt-1.5 inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-white/60 outline-none transition
-            hover:bg-white/15 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60"
-        >
-          <X className="h-3.5 w-3.5" aria-hidden="true" />
-        </button>
+        <Tip text={t('annotate.info.close')} describe={false} className="-mr-1.5 -mt-1.5 inline-flex shrink-0">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t('annotate.info.close')}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full text-white/60 outline-none transition
+              hover:bg-white/15 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60"
+          >
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </Tip>
       </div>
 
       {facts.length > 0 && <p className="mt-2 leading-snug text-white/60">{facts.join(' · ')}</p>}

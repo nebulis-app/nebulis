@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect, useRef, useCallback, useDeferredValue } from 'react';
 import { DriveMismatchAction } from '../components/DriveMismatchAction';
 import { useQuery, useMutation, useMutationState, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Search, Telescope, AlertCircle, Filter, Download, RotateCw, Upload, PlusCircle, Star, ChevronDown, LayoutGrid, LayoutDashboard, Grid3x3, SlidersHorizontal, X } from 'lucide-react';
 import {
@@ -36,8 +36,12 @@ import { isObjectFavoriteVars, type ObjectFavoriteVars } from '../lib/favoriteMu
 import { compareDesignations, catalogFamilyOf, CATALOG_FAMILY_ORDER, type CatalogFamily } from '../lib/designationSort';
 import { FILTER_ON, toolbarIdle } from '../components/filters/selection';
 import { setUiSetting } from '../lib/uiSettings';
+import { getSettings } from '../lib/api/settings';
+import { DEFAULT_LIBRARY_NEW_DAYS, isNewObject } from '../lib/newObjects';
+import { useLocalToday } from '../hooks/useLocalToday';
+import { usePopupKeys } from '../hooks/usePopupKeys';
 
-type SortKey = 'catalog-asc' | 'name-asc' | 'name-desc' | 'session-date-desc' | 'session-date-asc' | 'session-count-desc' | 'import-desc';
+type SortKey = 'catalog-asc' | 'name-asc' | 'name-desc' | 'session-date-desc' | 'session-date-asc' | 'first-night-desc' | 'session-count-desc' | 'import-desc';
 
 // labelKey rather than literal text: this array is built at module load,
 // before any component's useTranslation() hook exists.
@@ -47,6 +51,7 @@ const SORT_OPTIONS: { value: SortKey; labelKey: string }[] = [
   { value: 'name-desc',          labelKey: 'gallery.sortOptions.nameDesc' },
   { value: 'session-date-desc',  labelKey: 'gallery.sortOptions.latestObservation' },
   { value: 'session-date-asc',   labelKey: 'gallery.sortOptions.oldestObservation' },
+  { value: 'first-night-desc',   labelKey: 'gallery.sortOptions.newestFirstNight' },
   { value: 'session-count-desc', labelKey: 'gallery.sortOptions.mostSessions' },
   { value: 'import-desc',        labelKey: 'gallery.sortOptions.recentlyImported' },
 ];
@@ -144,13 +149,33 @@ export function Gallery() {
   const { t } = useTranslation('library');
   const { isDark, isNight } = useTheme();
   const { isAdmin } = useAuth();
-  const [search, setSearch] = useState('');
-  const [activeFilterId, setActiveFilterId] = useState<string>(ALL_FILTER_ID);
+  const [searchParams, setSearchParams] = useSearchParams();
+  // The saved UI settings are the fallback for a URL with no explicit choice.
+  // Read once per mount, so Back to a bare /library returns what this browser had.
+  const [storedDefaults] = useState(() => ({
+    sort: readStoredSort(),
+    group: readStoredGroup(),
+    columns: readStoredColumns(),
+    layout: readStoredLayout(),
+  }));
+  const search = searchParams.get('q') ?? '';
+  const activeFilterId = searchParams.get('type') ?? ALL_FILTER_ID;
   // Its own switch, not a type: it narrows whatever Type, Scope and Status already picked.
-  const [favoritesOnly, setFavoritesOnly] = useState(false);
-  const [telescopeFilter, setTelescopeFilter] = useState<string>(ALL_TELESCOPES_FILTER);
-  const [processingFilter, setProcessingFilter] = useState<ProcessingStatus | typeof ALL_PROCESSING_FILTER>(ALL_PROCESSING_FILTER);
-  const [showImportModal, setShowImportModal] = useState(false);
+  const favoritesOnly = searchParams.get('filter') === 'favorites';
+  // Same kind of switch: objects whose first night is recent (Settings → Library → "Mark new objects").
+  const newOnly = searchParams.get('new') === '1';
+  const { data: settings } = useQuery({ queryKey: ['settings'], queryFn: getSettings });
+  const newDays = settings?.libraryNewDays ?? DEFAULT_LIBRARY_NEW_DAYS;
+  const today = useLocalToday();
+  const telescopeFilter = searchParams.get('scope') ?? ALL_TELESCOPES_FILTER;
+  const rawStatus = searchParams.get('status');
+  const processingFilter: ProcessingStatus | typeof ALL_PROCESSING_FILTER =
+    rawStatus !== null && (PROCESSING_STATUS_ORDER as readonly string[]).includes(rawStatus)
+      ? rawStatus as ProcessingStatus
+      : ALL_PROCESSING_FILTER;
+  // A project's "Import a folder" lands here with the dialog asked for.
+  const openImport = useLocation().state?.openImport === true;
+  const [showImportModal, setShowImportModal] = useState(openImport);
   const [linkTarget, setLinkTarget] = useState<{ path: string; subframes: boolean; fits: boolean; telescopeId: string | null; opticalConfigId: string | null } | null>(null);
   // Set when the user steps back out of the link review: the import dialog reopens on its options step with these.
   const [resumeLink, setResumeLink] = useState<{ path: string; includeSubframes: boolean; telescopeId: string | null; opticalConfigId: string | null } | null>(null);
@@ -162,17 +187,25 @@ export function Gallery() {
   const [wizardTelescopeId, setWizardTelescopeId] = useState<string | null>(null);
   const [wizardOpticalConfigId, setWizardOpticalConfigId] = useState<string | null>(null);
   const [wizardTmpId, setWizardTmpId] = useState<string | null>(null);
-  const [sortKey, setSortKey] = useState<SortKey>(readStoredSort);
-  const [groupKey, setGroupKey] = useState<GroupKey>(readStoredGroup);
+  const sortParam = searchParams.get('sort');
+  const sortKey: SortKey = sortParam && isOptionValue(SORT_OPTIONS, sortParam) ? sortParam : storedDefaults.sort;
+  const groupParam = searchParams.get('group');
+  const groupKey: GroupKey = groupParam && isOptionValue(GROUP_OPTIONS, groupParam) ? groupParam : storedDefaults.group;
   const [filtersOpen, setFiltersOpen] = useState(false);
   const filtersRef = useRef<HTMLDivElement>(null);
   const [viewOpen, setViewOpen] = useState(false);
   const viewRef = useRef<HTMLDivElement>(null);
   const [addOpen, setAddOpen] = useState(false);
+  const addMenuRef = useRef<HTMLDivElement | null>(null);
+  const addTriggerRef = useRef<HTMLButtonElement | null>(null);
   const addRef = useRef<HTMLDivElement>(null);
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(readCollapsed);
-  const [columns, setColumns] = useState<number>(readStoredColumns);
-  const [layoutMode, setLayoutMode] = useState<LayoutMode>(readStoredLayout);
+  const colsParam = Number(searchParams.get('cols'));
+  const columns = searchParams.has('cols') && Number.isInteger(colsParam) && colsParam >= COLUMNS_MIN && colsParam <= COLUMNS_MAX
+    ? colsParam
+    : storedDefaults.columns;
+  const viewParam = searchParams.get('view');
+  const layoutMode: LayoutMode = viewParam === 'grid' || viewParam === 'mosaic' ? viewParam : storedDefaults.layout;
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
@@ -250,6 +283,7 @@ export function Gallery() {
   useClickOutside(filtersRef, () => setFiltersOpen(false), { enabled: filtersOpen, closeOnEscape: true });
   useClickOutside(viewRef, () => setViewOpen(false), { enabled: viewOpen, closeOnEscape: true });
   useClickOutside(addRef, () => setAddOpen(false), { enabled: addOpen, closeOnEscape: true });
+  const onAddMenuKeyDown = usePopupKeys({ open: addOpen, containerRef: addMenuRef, triggerRef: addTriggerRef, onClose: () => setAddOpen(false) });
 
   const { data: telescopes = [] } = useQuery({
     queryKey: ['telescopes'],
@@ -265,9 +299,42 @@ export function Gallery() {
       : ALL_TELESCOPES_FILTER;
 
 
+  /** Writes one query param only when it differs from its bare-/library fallback. */
+  function setQueryValue(params: URLSearchParams, key: string, value: string | null, fallback: string | null = null) {
+    if (value === null || value === fallback) params.delete(key);
+    else params.set(key, value);
+  }
+
+  function changeQuery(mutate: (params: URLSearchParams) => void, opts?: { replace?: boolean }) {
+    setSearchParams(prev => {
+      const next = new URLSearchParams(prev);
+      mutate(next);
+      return next;
+    }, { replace: opts?.replace });
+  }
+
+  function updateSearch(value: string) {
+    changeQuery(p => setQueryValue(p, 'q', value, ''), { replace: true });
+  }
+
+  function setActiveFilterId(id: string) {
+    changeQuery(p => setQueryValue(p, 'type', id === ALL_FILTER_ID ? null : id));
+  }
+  function setFavoritesOnly(value: boolean) {
+    changeQuery(p => setQueryValue(p, 'filter', value ? 'favorites' : null));
+  }
+  function setNewOnly(value: boolean) {
+    changeQuery(p => setQueryValue(p, 'new', value ? '1' : null));
+  }
+  function setTelescopeFilter(id: string) {
+    changeQuery(p => setQueryValue(p, 'scope', id === ALL_TELESCOPES_FILTER ? null : id));
+  }
+  function setProcessingFilter(value: ProcessingStatus | typeof ALL_PROCESSING_FILTER) {
+    changeQuery(p => setQueryValue(p, 'status', value === ALL_PROCESSING_FILTER ? null : value));
+  }
   function applyGroup(key: GroupKey) {
-    setGroupKey(key);
     try { setUiSetting(GROUP_STORAGE_KEY, key); } catch { /* ignore */ }
+    changeQuery(p => setQueryValue(p, 'group', key, storedDefaults.group));
   }
 
   function toggleGroupCollapsed(id: string) {
@@ -280,25 +347,32 @@ export function Gallery() {
   }
 
   function applyLayout(mode: LayoutMode) {
-    setLayoutMode(mode);
     try { setUiSetting(LAYOUT_STORAGE_KEY, mode); } catch { /* ignore */ }
+    changeQuery(p => setQueryValue(p, 'view', mode, storedDefaults.layout));
   }
 
   function applyColumns(n: number) {
-    setColumns(n);
     try { setUiSetting(COLUMNS_STORAGE_KEY, String(n)); } catch { /* ignore */ }
+    changeQuery(p => setQueryValue(p, 'cols', String(n), String(storedDefaults.columns)));
   }
 
   const viewIsCustom = groupKey !== DEFAULT_GROUP || sortKey !== DEFAULT_SORT || columns !== COLUMNS_DEFAULT;
   function resetView() {
-    applyGroup(DEFAULT_GROUP);
-    applySort(DEFAULT_SORT);
-    applyColumns(COLUMNS_DEFAULT);
+    try {
+      setUiSetting(GROUP_STORAGE_KEY, DEFAULT_GROUP);
+      setUiSetting(SORT_STORAGE_KEY, DEFAULT_SORT);
+      setUiSetting(COLUMNS_STORAGE_KEY, String(COLUMNS_DEFAULT));
+    } catch { /* ignore */ }
+    changeQuery(p => {
+      setQueryValue(p, 'group', DEFAULT_GROUP, storedDefaults.group);
+      setQueryValue(p, 'sort', DEFAULT_SORT, storedDefaults.sort);
+      setQueryValue(p, 'cols', String(COLUMNS_DEFAULT), String(storedDefaults.columns));
+    });
   }
 
   function applySort(key: SortKey) {
-    setSortKey(key);
     try { setUiSetting(SORT_STORAGE_KEY, key); } catch { /* ignore */ }
+    changeQuery(p => setQueryValue(p, 'sort', key, storedDefaults.sort));
   }
 
 
@@ -380,8 +454,9 @@ export function Gallery() {
         (obj.processingStatus ?? 'unprocessed') === processingFilter;
 
       const matchesFavorites = !favoritesOnly || Boolean(obj.isFavorite);
+      const matchesNew = !newOnly || isNewObject(obj.firstSessionDate, newDays, today);
 
-      return matchesSearch && matchesType && matchesFavorites && matchesTelescope && matchesProcessing;
+      return matchesSearch && matchesType && matchesFavorites && matchesNew && matchesTelescope && matchesProcessing;
     });
 
     if (!list) return list;
@@ -398,6 +473,8 @@ export function Gallery() {
           return (b.lastSessionDate ?? '').localeCompare(a.lastSessionDate ?? '');
         case 'session-date-asc':
           return (a.lastSessionDate ?? '').localeCompare(b.lastSessionDate ?? '');
+        case 'first-night-desc':
+          return (b.firstSessionDate ?? '').localeCompare(a.firstSessionDate ?? '');
         case 'session-count-desc':
           return (b.sessionCount ?? 0) - (a.sessionCount ?? 0);
         case 'import-desc':
@@ -411,7 +488,7 @@ export function Gallery() {
         }
       }
     });
-  }, [objectsWithPendingFavorites, deferredSearch, effectiveFilterId, favoritesOnly, effectiveTelescopeFilter, processingFilter, objectFilters, sortKey]);
+  }, [objectsWithPendingFavorites, deferredSearch, effectiveFilterId, favoritesOnly, newOnly, newDays, today, effectiveTelescopeFilter, processingFilter, objectFilters, sortKey]);
 
   // Sections for Group-by. Applied after filter + sort, so each section keeps
   // the active sort order. Every object lands in exactly one section (M31 is
@@ -527,6 +604,11 @@ export function Gallery() {
 
   // Totals for the header and the Favorites chip.
   const summary = useMemo(() => summarizeLibrary(heroObjects), [heroObjects]);
+  // How many objects are New right now. The New filter only shows while there is at least one (or while it is on).
+  const newCount = useMemo(
+    () => heroObjects.filter(o => isNewObject(o.firstSessionDate, newDays, today)).length,
+    [heroObjects, newDays, today],
+  );
 
   const isImporting = importStatus?.running ?? false;
 
@@ -541,18 +623,22 @@ export function Gallery() {
   if (processingFilter !== ALL_PROCESSING_FILTER) {
     activeChips.push({ key: 'status', label: processingStatusLabel(processingFilter, t), clear: () => setProcessingFilter(ALL_PROCESSING_FILTER) });
   }
+  if (newOnly) activeChips.push({ key: 'new', label: t('gallery.newOnly'), clear: () => setNewOnly(false) });
   const activeFilterCount = activeChips.length;
   function clearAllActive() {
-    setActiveFilterId(ALL_FILTER_ID);
-    setTelescopeFilter(ALL_TELESCOPES_FILTER);
-    setProcessingFilter(ALL_PROCESSING_FILTER);
-    setFavoritesOnly(false);
+    changeQuery(p => {
+      p.delete('type');
+      p.delete('scope');
+      p.delete('status');
+      p.delete('filter');
+      p.delete('new');
+    });
   }
 
   // "No favorites yet" is only true when nothing is starred; a starred object hidden by another filter is a plain miss.
   const noFavoritesAtAll = favoritesOnly && !(objectsWithPendingFavorites ?? []).some(o => o.isFavorite);
   const isNarrowed =
-    Boolean(search) || favoritesOnly || effectiveFilterId !== ALL_FILTER_ID || processingFilter !== ALL_PROCESSING_FILTER;
+    Boolean(search) || favoritesOnly || newOnly || effectiveFilterId !== ALL_FILTER_ID || processingFilter !== ALL_PROCESSING_FILTER;
 
   return (
     <div className="space-y-6">
@@ -593,7 +679,7 @@ export function Gallery() {
             type="text"
             placeholder={t('gallery.searchPlaceholder')}
             value={search}
-            onChange={e => setSearch(e.target.value)}
+            onChange={e => updateSearch(e.target.value)}
             className={`w-full pl-11 pr-4 py-2.5 rounded-xl text-sm ring-1 ring-inset transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/50 ${
               isDark
                 ? 'bg-slate-900/70 ring-slate-700/60 placeholder-slate-400'
@@ -602,9 +688,10 @@ export function Gallery() {
           />
         </div>
 
-        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
+        <div className="relative flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
           {/* Filters */}
-          <div ref={filtersRef} className="relative">
+          {/* On a phone the toolbar popovers hang from the row, not their button, so they stay on screen. */}
+          <div ref={filtersRef} className="sm:relative">
             <button
               type="button"
               onClick={() => setFiltersOpen(o => !o)}
@@ -626,7 +713,7 @@ export function Gallery() {
               )}
             </button>
             {filtersOpen && (
-              <div className={`${POPOVER} w-[22rem] max-w-[calc(100vw-2rem)] max-h-[75vh] overflow-y-auto p-4 space-y-4 ${popoverSurface(isDark)}`}>
+              <div className={`${POPOVER} max-sm:left-0 max-sm:right-auto w-[22rem] max-w-[calc(100vw-2rem)] max-h-[75vh] overflow-y-auto p-4 space-y-4 ${popoverSurface(isDark)}`}>
                 <PopoverResetButton isDark={isDark} label={t('gallery.reset')} disabled={activeFilterCount === 0 && !favoritesOnly} onReset={clearAllActive} />
                 <TypeFilterSection
                   isDark={isDark}
@@ -669,6 +756,16 @@ export function Gallery() {
                     </Pill>
                   ))}
                 </FilterSection>
+                {/* New: objects whose first night is recent. Hidden when the setting is off or nothing is new, unless
+                    it is on (so it can always be turned back off). */}
+                {(newOnly || (newDays > 0 && newCount > 0)) && (
+                  <FilterSection title={t('gallery.filterFirstNight')} isDark={isDark}>
+                    <Pill active={newOnly} isDark={isDark} onClick={() => setNewOnly(!newOnly)} title={t('gallery.newOnlyHint', { count: newDays })}>
+                      {t('gallery.newOnly')}
+                      {!isLoading && !error && newCount > 0 && <span className="text-xs tabular-nums opacity-60">{formatNumber(newCount)}</span>}
+                    </Pill>
+                  </FilterSection>
+                )}
               </div>
             )}
           </div>
@@ -677,10 +774,9 @@ export function Gallery() {
               below lg so the row fits beside the search; the aria-label keeps the name. */}
           <button
             type="button"
-            onClick={() => setFavoritesOnly(on => !on)}
+            onClick={() => setFavoritesOnly(!favoritesOnly)}
             aria-pressed={favoritesOnly}
             aria-label={t('gallery.favorites')}
-            title={t('gallery.favorites')}
             className={`${TOOLBAR_BTN} h-10 ${
               favoritesOnly
                 ? FILTER_ON
@@ -694,7 +790,7 @@ export function Gallery() {
 
           {/* View: layout (Grid or Mosaic), grouping, sort, grid size. Hovering or focusing the button preloads the work
               totals the Mosaic wall is sized by, so switching usually has them ready. */}
-          <div ref={viewRef} className="relative">
+          <div ref={viewRef} className="sm:relative">
             <button
               type="button"
               onPointerEnter={prefetchCluster}
@@ -710,7 +806,7 @@ export function Gallery() {
               {(groupKey !== DEFAULT_GROUP || mosaicOn) && <span className="w-1.5 h-1.5 rounded-full bg-accent-400" aria-hidden="true" />}
             </button>
             {viewOpen && (
-              <div className={`${POPOVER} w-[22rem] max-w-[calc(100vw-2rem)] p-4 space-y-4 ${popoverSurface(isDark)}`}>
+              <div className={`${POPOVER} max-sm:left-0 max-sm:right-auto w-[22rem] max-w-[calc(100vw-2rem)] p-4 space-y-4 ${popoverSurface(isDark)}`}>
                 <PopoverResetButton isDark={isDark} label={t('gallery.reset')} disabled={!viewIsCustom} onReset={resetView} />
                 <FilterSection title={t('mosaic.layout')} isDark={isDark}>
                   {([
@@ -749,7 +845,7 @@ export function Gallery() {
                         value={COLUMNS_MIN + COLUMNS_MAX - columns}
                         onChange={e => applyColumns(COLUMNS_MIN + COLUMNS_MAX - Number(e.target.value))}
                         aria-label={t('gallery.gridSize')}
-                        className="flex-1 accent-amber-400 cursor-pointer"
+                        className="flex-1 accent-accent-500 cursor-pointer"
                       />
                       <LayoutGrid className={`w-4 h-4 ${isDark ? 'text-slate-500' : 'text-slate-400'}`} />
                     </div>
@@ -762,9 +858,10 @@ export function Gallery() {
           {/* Add: file-based import actions, admin only. Triggering a sync
               lives in the telescope indicator's dropdown in the nav. */}
           {!isImporting && isAdmin && (
-            <div ref={addRef} className="relative">
+            <div ref={addRef} className="sm:relative">
               <button
                 type="button"
+                ref={addTriggerRef}
                 onClick={() => setAddOpen(o => !o)}
                 aria-haspopup="menu"
                 aria-expanded={addOpen}
@@ -781,7 +878,7 @@ export function Gallery() {
                 <ChevronDown className={`w-3.5 h-3.5 transition-transform ${addOpen ? 'rotate-180' : ''}`} />
               </button>
               {addOpen && (
-                <div role="menu" className={`${POPOVER} w-56 overflow-hidden ${popoverSurface(isDark)}`}>
+                <div ref={addMenuRef} onKeyDown={onAddMenuKeyDown} role="menu" aria-label={t('gallery.add')} className={`${POPOVER} max-sm:left-0 max-sm:right-auto w-56 overflow-hidden ${popoverSurface(isDark)}`}>
                   {[
                     { icon: PlusCircle, label: t('gallery.newObservation'), onClick: () => setNewObservationOpen(true) },
                     { icon: Upload, label: t('gallery.uploadFiles'), onClick: () => setShowImportModal(true) },
@@ -890,7 +987,7 @@ export function Gallery() {
                     {!collapsed && (
                       <div className={`${GRID_CLASS} mt-2`} style={gridStyle}>
                         {g.items.map(obj => (
-                          <ObjectCard key={obj.id} object={obj} isDark={isDark} telescopes={telescopes} compact={compact} />
+                          <ObjectCard key={obj.id} object={obj} isDark={isDark} telescopes={telescopes} compact={compact} isNew={isNewObject(obj.firstSessionDate, newDays, today)} />
                         ))}
                       </div>
                     )}
@@ -902,7 +999,7 @@ export function Gallery() {
             <>
               <div className={GRID_CLASS} style={gridStyle}>
                 {gridObjects.map(obj => (
-                  <ObjectCard key={obj.id} object={obj} isDark={isDark} telescopes={telescopes} compact={compact} />
+                  <ObjectCard key={obj.id} object={obj} isDark={isDark} telescopes={telescopes} compact={compact} isNew={isNewObject(obj.firstSessionDate, newDays, today)} />
                 ))}
               </div>
               {gridHasMore && <div ref={setGridSentinel} aria-hidden="true" className="h-px" />}
@@ -930,7 +1027,16 @@ export function Gallery() {
             {(isNarrowed || effectiveTelescopeFilter !== ALL_TELESCOPES_FILTER) && (
               <button
                 type="button"
-                onClick={() => { setSearch(''); clearAllActive(); }}
+                onClick={() => {
+                  changeQuery(p => {
+                    p.delete('q');
+                    p.delete('type');
+                    p.delete('scope');
+                    p.delete('status');
+                    p.delete('filter');
+                    p.delete('new');
+                  });
+                }}
                 className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium ring-1 ring-inset transition-colors ${toolbarIdle(isDark)}`}
               >
                 <X className="w-4 h-4" />

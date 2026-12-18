@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { useClickOutside } from '../../hooks/useClickOutside';
 import { POPOVER, TOOLBAR_BTN, popoverSurface } from '../filters/toolbarStyles';
 import { toolbarIdle } from '../filters/selection';
+import { usePopupKeys } from '../../hooks/usePopupKeys';
 
 export type WishlistLayout = 'grid' | 'list';
 
@@ -28,7 +29,10 @@ export function WishlistViewMenu<T extends string>({
   const { t } = useTranslation('planner');
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   useClickOutside(rootRef, () => setOpen(false), { enabled: open, closeOnEscape: true });
+  const onMenuKeyDown = usePopupKeys({ open, containerRef: menuRef, triggerRef, onClose: () => setOpen(false) });
 
   const heading = `px-4 pb-1 pt-3 text-[0.6875rem] font-semibold uppercase tracking-wider text-slate-500`;
   const row = (selected: boolean) => `flex w-full items-center justify-between px-4 py-2.5 text-left text-sm transition-colors ${
@@ -44,6 +48,7 @@ export function WishlistViewMenu<T extends string>({
   return (
     <div ref={rootRef} className={`relative shrink-0 ${className}`}>
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => setOpen(o => !o)}
         aria-haspopup="menu"
@@ -55,7 +60,7 @@ export function WishlistViewMenu<T extends string>({
         <span className="sr-only sm:not-sr-only">{t('wishlistPanel.viewButton')}</span>
       </button>
       {open && (
-        <div role="menu" aria-label={t('wishlistPanel.viewLabel')} className={`${POPOVER} w-52 overflow-hidden pb-1 ${popoverSurface(isDark)}`}>
+        <div ref={menuRef} onKeyDown={onMenuKeyDown} role="menu" aria-label={t('wishlistPanel.viewLabel')} className={`${POPOVER} w-52 overflow-hidden pb-1 ${popoverSurface(isDark)}`}>
           <div className={heading}>{t('wishlistPanel.layoutHeading')}</div>
           {layouts.map(option => (
             <button

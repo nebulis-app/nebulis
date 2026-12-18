@@ -69,7 +69,7 @@ test.describe('Night mode photography', () => {
   });
 
   test('a blue library frame is rendered red, not merely dimmed', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/library');
     const stats = await renderedFrame(page, 'a[href^="/object/"] img');
     expect(stats.n).toBeGreaterThan(100);
     // Every meaningful pixel sits in the red ladder...
@@ -84,7 +84,7 @@ test.describe('Night mode photography', () => {
     // and the gallery's 5% hover zoom slid the photograph under the cursor,
     // which through the red ladder reads as another change of shade. Hover
     // feedback is the card's border and lift, not the image.
-    await page.goto('/image-gallery');
+    await page.goto('/library/gallery');
     const card = page.locator('.grid > div').first();
     const image = card.locator('img').first();
     await expect(card).toBeVisible();

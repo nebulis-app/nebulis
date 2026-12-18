@@ -47,8 +47,10 @@ describe('PixInsight connector packaging', () => {
 
     it('pkg config embeds the staged .pjsr as an asset, not as a compiled script', () => {
       const cfg = JSON.parse(read(config)) as { assets?: string[]; scripts?: string[] };
-      expect(cfg.assets).toContain(`${releaseDir}/server/assets/pixinsight/NebulisConnector.pjsr`);
-      expect(cfg.assets).toContain(`${releaseDir}/server/assets/pixinsight/NebulisCore.pjsr`);
+      // pkg looks for an asset from the folder its config is in, and leaves out one it does not find without a word.
+      const embedded = (cfg.assets ?? []).map(a => path.resolve(ROOT, path.dirname(config), a));
+      expect(embedded).toContain(path.join(ROOT, releaseDir, 'server/assets/pixinsight/NebulisConnector.pjsr'));
+      expect(embedded).toContain(path.join(ROOT, releaseDir, 'server/assets/pixinsight/NebulisCore.pjsr'));
       const everything = JSON.stringify(cfg);
       expect(everything).not.toContain('NebulisConnector.js');
       expect(everything).not.toContain('NebulisCore.js');

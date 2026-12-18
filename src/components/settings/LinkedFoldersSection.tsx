@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Tip } from '../ui/Tip';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link2, RotateCw, Pencil, Unlink, AlertTriangle } from 'lucide-react';
@@ -200,26 +201,28 @@ export function LinkedFoldersSection({ isDark }: { isDark: boolean }) {
                       <button
                         onClick={() => rescan.mutate({ id: s.id })}
                         disabled={busy}
-                        title={t('linkedFolders.rescan')}
+                        aria-label={t('linkedFolders.rescan')}
                         className={`${btn} ${neutral}`}
                       >
                         <RotateCw className={`w-4 h-4 ${rescan.isPending && rescan.variables?.id === s.id ? 'animate-spin' : ''}`} />
                         <span className="hidden sm:inline">{t('linkedFolders.rescan')}</span>
                       </button>
-                      <button
-                        onClick={() => openEdit(s)}
-                        disabled={busy}
-                        title={t('linkedFolders.edit')}
-                        aria-label={t('linkedFolders.edit')}
-                        className={`${btn} ${neutral}`}
-                      ><Pencil className="w-4 h-4" /></button>
-                      <button
-                        onClick={() => setConfirmingId(s.id)}
-                        disabled={busy}
-                        title={t('linkedFolders.unlink')}
-                        aria-label={t('linkedFolders.unlink')}
-                        className={`${btn} ${isDark ? 'bg-red-500/10 hover:bg-red-500/20 text-red-300' : 'bg-red-50 hover:bg-red-100 text-red-700'}`}
-                      ><Unlink className="w-4 h-4" /></button>
+                      <Tip text={t('linkedFolders.edit')} describe={false} className="inline-flex">
+                        <button
+                          onClick={() => openEdit(s)}
+                          disabled={busy}
+                          aria-label={t('linkedFolders.edit')}
+                          className={`${btn} ${neutral}`}
+                        ><Pencil className="w-4 h-4" /></button>
+                      </Tip>
+                      <Tip text={t('linkedFolders.unlink')} describe={false} className="inline-flex">
+                        <button
+                          onClick={() => setConfirmingId(s.id)}
+                          disabled={busy}
+                          aria-label={t('linkedFolders.unlink')}
+                          className={`${btn} ${isDark ? 'bg-red-500/10 hover:bg-red-500/20 text-red-300' : 'bg-red-50 hover:bg-red-100 text-red-700'}`}
+                        ><Unlink className="w-4 h-4" /></button>
+                      </Tip>
                     </div>
                   </div>
 
@@ -268,7 +271,7 @@ export function LinkedFoldersSection({ isDark }: { isDark: boolean }) {
           isOpen
           onClose={() => { if (!save.isPending) setDraft(null); }}
           title={t('linkedFolders.editTitle')}
-          className={`relative w-full max-w-lg max-h-[88vh] flex flex-col rounded-2xl border shadow-2xl ${
+          className={`relative w-full max-w-lg max-h-[88vh] flex flex-col rounded-3xl border shadow-2xl ${
             isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
           }`}
         >

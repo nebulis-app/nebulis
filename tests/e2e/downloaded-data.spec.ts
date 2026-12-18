@@ -21,7 +21,6 @@ test('Cleanup lists only data that can be cleared, and leaves out an empty sourc
     cleared = r.request().url().split('/').pop() ?? null;
     return r.fulfill(json(ok({ freedBytes: 117_000_000, files: 40 })));
   });
-  page.on('dialog', d => d.accept());
   await page.setViewportSize({ width: 1280, height: 1100 });
   await page.goto('/settings?tab=storage&section=cleanup');
 
@@ -31,6 +30,10 @@ test('Cleanup lists only data that can be cleared, and leaves out an empty sourc
   await expect(page.getByRole('button', { name: /^Clear / })).toHaveCount(3);
 
   await page.getByRole('button', { name: 'Clear Framing and mosaic pictures' }).click();
+  const confirm = page.getByRole('dialog', { name: 'Downloaded data' });
+  await expect(confirm).toBeVisible();
+  await confirm.getByRole('button', { name: 'Clear', exact: true }).click();
+  await expect(confirm).toBeHidden();
   await expect(page.getByText(/Cleared Framing and mosaic pictures and freed/)).toBeVisible();
   expect(cleared).toBe('surveyTiles');
 });

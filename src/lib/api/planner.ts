@@ -37,7 +37,7 @@ export interface NightRating {
   confidence?: 'normal' | 'low';
 }
 
-interface ForecastData {
+export interface ForecastData {
   location: { lat: number; lon: number };
   timezone: string | null;
   hourly: ForecastHour[];
@@ -117,6 +117,7 @@ export interface PlannerTarget {
   constellation: string | null;
   magnitude: number | null;
   majorAxisArcmin: number | null;
+  minorAxisArcmin?: number | null;
   ra: number;
   dec: number;
   commonNames: string[];
@@ -142,7 +143,7 @@ export interface PlannerTarget {
   tonightRank?: number;
 }
 
-interface PlannerResponse {
+export interface PlannerResponse {
   locationSet: boolean;
   targets: PlannerTarget[];
   totalVisible: number;
@@ -175,6 +176,7 @@ export interface DsoEntry {
   dec: number;
   magnitude: number | null;
   majorAxisArcmin: number | null;
+  minorAxisArcmin?: number | null;
   commonNames: string[];
   messier: number | null;
   /** Other catalog designations (M/NGC/IC/Caldwell/Sharpless); search results only. */
@@ -183,6 +185,8 @@ export interface DsoEntry {
 
 export const getPlannerTargets = (opts?: {
   type?: string; minAlt?: number; limit?: number; date?: string;
+  /** Only the night's window and Moon: the server skips the catalog and answers with `targets: []`. */
+  windowOnly?: boolean;
   /** Explicit observing site to plan from. Omit to use the server's active/default site. */
   siteId?: string;
 }) => {
@@ -192,6 +196,7 @@ export const getPlannerTargets = (opts?: {
   if (opts?.limit) params.set('limit', String(opts.limit));
   if (opts?.date) params.set('date', opts.date);
   if (opts?.siteId) params.set('siteId', opts.siteId);
+  if (opts?.windowOnly) params.set('windowOnly', 'true');
   const qs = params.toString();
   return fetchJSON<PlannerResponse>(`/planner/tonight${qs ? `?${qs}` : ''}`);
 };

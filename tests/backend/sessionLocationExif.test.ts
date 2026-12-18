@@ -5,6 +5,7 @@
  * Coordinates are made up: real stacked.jpg files carry the observer's position.
  */
 import { describe, it, expect, afterAll, beforeEach, vi } from 'vitest';
+import { execFileSync } from 'child_process';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -237,6 +238,110 @@ describe('linked DWARF folder: location from stacked.jpg', () => {
       jpeg: geotaggedJpeg({ lat: 42.5, lon: -2.25, altM: 300 }),
     });
     await commitSource(root, SETTINGS, { label: 'dwarf' });
+    expect(sessionLocation(OBJECT_ID, NIGHT)).toMatchObject({ lat: GPS.lat, lon: GPS.lon, source: 'exif' });
+  });
+});
+
+describe('linked DWARF folder with JPG import off', () => {
+  const NO_JPG = { ...SETTINGS, importJpg: false };
+  const indexedJpegs = () => db.prepare<[], { n: number }>("SELECT COUNT(*) AS n FROM libraryFiles WHERE fileName = 'stacked.jpg'").get()!.n;
+
+  it('still reads the GPS, and does not index the JPEG', async () => {
+    await commitSource(makeDwarfRoot(), NO_JPG, { label: 'dwarf' });
+    expect(sessionLocation(OBJECT_ID, NIGHT)).toMatchObject({ lat: GPS.lat, lon: GPS.lon, source: 'exif', fileElevationM: 900 });
+    expect(indexedJpegs()).toBe(0);
+  });
+
+  it('a night with no stacked.jpg is settled, not retried', async () => {
+    await commitSource(makeDwarfRoot({ jpeg: null }), NO_JPG, { label: 'dwarf' });
+    expect(sessionLocation(OBJECT_ID, NIGHT).source).toBe('site');
+    expect(cached()).toMatchObject({ lat: null, coordsResolved: 1 });
+    expect(objectsWithUnresolvedDwarfCoords()).toEqual([]);
+  });
+
+  it('does not cache "no location" while the drive is unreachable, and the boot sweep picks it up', async () => {
+    const root = makeDwarfRoot();
+    await commitSource(root, NO_JPG, { label: 'dwarf' });
+    db.prepare('UPDATE librarySessions SET coordsResolved = 0, lat = NULL, lon = NULL').run();
+    const parked = `${root}-offline`;
+    fs.renameSync(root, parked);
+    try {
+      expect(sessionLocation(OBJECT_ID, NIGHT).source).toBe('site');
+      expect(cached()).toMatchObject({ coordsResolved: 0 });
+    } finally {
+      fs.renameSync(parked, root);
+    }
+    expect(objectsWithUnresolvedDwarfCoords()).toEqual([OBJECT_ID]);
+    expect(resolveObjectSessionCoords(OBJECT_ID, { recheckUnresolved: false })).toBe(1);
+  });
+
+  /** More frames of the same run, so the session folder has several indexed files. */
+  const addFrames = (dir: string) => {
+    for (const time of ['230346000', '230446000']) {
+      fs.writeFileSync(path.join(dir, `stacked-16_C 19_30s60_Duo-Band_20261031-${time}.fits`), dwarfFits());
+    }
+  };
+  const forget = () => db.prepare('UPDATE librarySessions SET coordsResolved = 0, lat = NULL, lon = NULL').run();
+
+  // Opening a named pipe for reading blocks until something writes to it, which would stop the server.
+  it.skipIf(process.platform === 'win32')('never opens a stacked.jpg that is a named pipe', async () => {
+    const root = makeDwarfRoot({ jpeg: null });
+    await commitSource(root, NO_JPG, { label: 'dwarf' });
+    const pipe = path.join(root, OBJECT_ID, FOLDER, 'stacked.jpg');
+    execFileSync('mkfifo', [pipe]);
+    forget();
+
+    const realOpen = fs.openSync;
+    const opened: string[] = [];
+    const spy = vi.spyOn(fs, 'openSync').mockImplementation((p, flags, mode) => {
+      if (path.basename(String(p)) === 'stacked.jpg') {
+        opened.push(String(p));
+        throw new Error('would block on a named pipe');
+      }
+      return realOpen(p, flags, mode);
+    });
+    try {
+      expect(sessionLocation(OBJECT_ID, NIGHT).source).toBe('site');
+    } finally {
+      spy.mockRestore();
+      // Before anything async runs: the link's background stages would read it too.
+      fs.rmSync(pipe);
+    }
+    expect(opened).toEqual([]);
+  });
+
+  it('looks for a missing stacked.jpg once per session folder, not once per frame', async () => {
+    const root = makeDwarfRoot({ jpeg: null });
+    addFrames(path.join(root, OBJECT_ID, FOLDER));
+    await commitSource(root, NO_JPG, { label: 'dwarf' });
+    expect(db.prepare<[], { n: number }>('SELECT COUNT(*) AS n FROM libraryFiles').get()!.n).toBeGreaterThanOrEqual(3);
+    forget();
+
+    const exists = vi.spyOn(fs, 'existsSync');
+    const stat = vi.spyOn(fs, 'statSync');
+    let looks: number;
+    try {
+      sessionLocation(OBJECT_ID, NIGHT);
+      looks = [...exists.mock.calls, ...stat.mock.calls].filter(([p]) => path.basename(String(p)) === 'stacked.jpg').length;
+    } finally {
+      exists.mockRestore();
+      stat.mockRestore();
+    }
+    expect(looks).toBe(1);
+  });
+
+  it('still finds the GPS when the earliest frame was deleted since the last scan', async () => {
+    const root = makeDwarfRoot();
+    const dir = path.join(root, OBJECT_ID, FOLDER);
+    addFrames(dir);
+    await commitSource(root, NO_JPG, { label: 'dwarf' });
+    // The same order the resolver reads the night's rows in.
+    const earliest = db
+      .prepare<[], { fileName: string }>("SELECT fileName FROM libraryFiles ORDER BY COALESCE(captureDate, '') || ' ' || COALESCE(captureTime, '') || ' ' || relPath LIMIT 1")
+      .get()!.fileName;
+    fs.rmSync(path.join(dir, earliest));
+    forget();
+
     expect(sessionLocation(OBJECT_ID, NIGHT)).toMatchObject({ lat: GPS.lat, lon: GPS.lon, source: 'exif' });
   });
 });

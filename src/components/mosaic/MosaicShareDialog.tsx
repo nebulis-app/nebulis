@@ -3,6 +3,7 @@
  * share sheet. The picture is drawn in the browser (see `mosaicExport.ts`).
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Checkbox } from '../ui/Checkbox';
 import { useTranslation } from 'react-i18next';
 import { Check, Copy, Download, Share2, X } from 'lucide-react';
 import {
@@ -10,7 +11,7 @@ import {
 } from '../../lib/mosaic/mosaicExport';
 import { everyMember } from '../../lib/unionList';
 import type { MosaicTile } from './MosaicWall';
-import { BodyScrollLock } from '../ui/BodyScrollLock';
+import { Modal } from '../ui/Modal';
 
 interface Props {
   tiles: MosaicTile[];
@@ -47,12 +48,6 @@ export function MosaicShareDialog({ tiles, shownAspect, labels: initialLabels, f
     () => ({ tiles, format, shownAspect, labels }),
     [tiles, format, shownAspect, labels],
   );
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
 
   // Debounced live preview at a fraction of the export size.
   useEffect(() => {
@@ -111,9 +106,16 @@ export function MosaicShareDialog({ tiles, shownAspect, labels: initialLabels, f
   const secondary = 'inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-white/10 px-3 py-2 text-xs font-medium text-white ring-1 ring-inset ring-white/15 hover:bg-white/15 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60';
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/75 sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-label={t('mosaic.share.title')}>
-      <BodyScrollLock />
-      <div className="flex max-h-[95vh] w-full max-w-5xl flex-col overflow-hidden rounded-t-3xl bg-slate-950 ring-1 ring-white/15 sm:rounded-3xl">
+    <Modal
+      isOpen
+      onClose={onClose}
+      title={t('mosaic.share.title')}
+      hideTitle
+      mobileSheet
+      focusOnOpen="dialog"
+      backdropClassName="bg-black/75"
+      className="flex max-h-[95vh] w-full max-w-5xl flex-col overflow-hidden rounded-t-3xl bg-slate-950 ring-1 ring-white/15 sm:rounded-3xl"
+    >
         <div className="flex items-center justify-between border-b border-white/10 px-5 py-3">
           <h2 className="font-display text-lg font-semibold text-white">{t('mosaic.share.title')}</h2>
           <button type="button" onClick={onClose} aria-label={t('mosaic.share.close')} className="rounded-full p-1.5 text-white/70 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60">
@@ -144,14 +146,12 @@ export function MosaicShareDialog({ tiles, shownAspect, labels: initialLabels, f
             </div>
 
             <div className="flex flex-col gap-2">
-              <label className="flex items-center gap-2 text-xs text-white/80">
-                <input type="checkbox" checked={labels} onChange={e => setLabels(e.target.checked)} className="accent-amber-400" />
-                {t('mosaic.names')}
-              </label>
-              <label className="flex items-center gap-2 text-xs text-white/80">
-                <input type="checkbox" checked={jpeg} onChange={e => setJpeg(e.target.checked)} className="accent-amber-400" />
-                {t('mosaic.share.jpeg')}
-              </label>
+              <Checkbox checked={labels} onChange={setLabels} className="!min-h-0 !gap-2 !text-xs">
+                <span className="text-white/80">{t('mosaic.names')}</span>
+              </Checkbox>
+              <Checkbox checked={jpeg} onChange={setJpeg} className="!min-h-0 !gap-2 !text-xs">
+                <span className="text-white/80">{t('mosaic.share.jpeg')}</span>
+              </Checkbox>
             </div>
 
             <div className="mt-auto flex flex-col gap-2">
@@ -185,7 +185,6 @@ export function MosaicShareDialog({ tiles, shownAspect, labels: initialLabels, f
             </div>
           </div>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

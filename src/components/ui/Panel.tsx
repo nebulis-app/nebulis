@@ -22,13 +22,13 @@ export function SessionPanel({ title, icon: Icon, aside, children, className = '
   children: ReactNode;
   className?: string;
 }) {
-  const { isDark, isNight, isSpace } = useTheme();
-  const accentText = isNight ? 'text-red-400' : isSpace ? 'text-violet-400' : 'text-accent-500';
+  const { isDark } = useTheme();
+  const accentText = 'text-accent-500';
 
   return (
     <section
       className={`flex flex-col rounded-2xl border p-5 ${
-        isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white shadow-sm'
+        isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white'
       } ${className}`}
     >
       {!hideHeader && <div className="mb-4 flex items-center gap-2">

@@ -770,7 +770,7 @@ function parseProcessedImage(value: unknown): ProcessedImage {
     previewUrl: typeof v.previewUrl === 'string' ? v.previewUrl : null,
     runId: typeof v.runId === 'string' ? v.runId : null,
     runDates: Array.isArray(v.runDates) ? v.runDates.filter((d): d is string => typeof d === 'string') : null,
-    source: v.source === 'dwarf-restack' ? 'dwarf-restack' : 'user',
+    source: v.source === 'dwarf-restack' || v.source === 'nebulis-stack' ? v.source : 'user',
   };
 }
 
@@ -1291,6 +1291,12 @@ export const getLibraryObjectThumbnailUrl = (
 export const getLibraryFileThumbnailUrl = (filePath: string, w = 400, h = 400) =>
   `${BASE}/library/file/thumbnail?path=${encodeURIComponent(filePath)}&w=${w}&h=${h}`;
 
+/** Where the pictured object sits (0..1 from the top left), for the slideshow's Zoom out style. */
+export const getSlideFocus = (filePath: string) =>
+  fetchJSON<{ focus: { x: number; y: number; size: number | null; source: 'solve' | 'image' } | null }>(
+    `/library/focus?path=${encodeURIComponent(filePath)}`,
+  );
+
 /** What has been done with one object, and its best own picture. Mirrors server/lib/library/cluster.ts. */
 export interface LibraryClusterItem {
   objectId: string;
@@ -1544,6 +1550,8 @@ export interface LibraryImage {
   /** The processed image's row id (needed to address its history and offer an in-place
    *  Save). Null for a raw telescope file. */
   recordId: string | null;
+  /** What an album calls this picture; null when it cannot go in one. Absent on lists built in the browser. */
+  albumImageId?: string | null;
 }
 
 /** Paginated response envelope for /library/all-images. */
@@ -1676,7 +1684,8 @@ export interface ObjectMediaParams {
 }
 
 export function getObjectMedia(objectId: string, params: ObjectMediaParams): Promise<ObjectMedia> {
-  const qs = new URLSearchParams();
+  // A stack made here has not been processed, so this app lists it with the images.
+  const qs = new URLSearchParams({ stacks: 'images' });
   for (const [k, v] of Object.entries(params)) {
     if (v === undefined || v === '' || v === false) continue;
     qs.set(k, v === true ? '1' : String(v));

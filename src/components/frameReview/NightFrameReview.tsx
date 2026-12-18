@@ -6,10 +6,11 @@
  * opened. On the object page the night can span the object's variants (mosaic, a filter variant), so the
  * night-wide actions act on every object the frame report says holds frames that night, not just the base.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Tip } from '../ui/Tip';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, CloudDownload, Download, RotateCw, Trash2 } from 'lucide-react';
+import { CheckCircle2, CloudDownload, Download, RotateCw, Trash2, FolderKanban } from 'lucide-react';
 import { useTheme } from '../../hooks/useTheme';
 import { getTelescopeStatus } from '../../lib/api/telescopes';
 import { getFrameAnalysis, type FrameAnalysisReport } from '../../lib/api/frameAnalysis';
@@ -21,6 +22,8 @@ import { useSyncSubframes } from '../../contexts/SyncSubframesContext';
 import { ConfirmModal } from '../ConfirmModal';
 import { FrameReview } from './FrameReview';
 import type { FrameMoreItem } from './FrameMoreMenu';
+import { AddToProjectModal } from '../projects/AddToProjectModal';
+import { isDiscTarget } from '../../lib/solarObject';
 
 const PANEL = 'observationDetail.subframesPanel';
 const PAGE = 'observationDetail.page';
@@ -39,16 +42,24 @@ interface Props {
   variant?: 'panel' | 'embedded';
   /** Opens stacking export for this night once every frame is decided. */
   onExportForStacking?: () => void;
+  /** Opens the Stack dialog on this night, in the same place. */
+  onStack?: () => void;
+  /** Shown under the list's header row. */
+  status?: ReactNode;
   /** The page's own heading for this night, when it has one: the review draws its status and actions into it. */
   headerSlot?: HTMLElement | null;
   /** Passed to FrameReview: open the viewer on this night's queue. */
   autoReview?: boolean;
   onAutoReviewStarted?: () => void;
+  /** Passed to FrameReview: the night to go on to once this one is decided. */
+  nextNight?: { date: string; toDecide: number; onGo: () => void };
+  /** Already drawn inside a project, so "Add to project" is left out of its menu. */
+  inProject?: boolean;
 }
 
 export function NightFrameReview({
-  objectId, objectName, date, includeVariants = false, isAdmin, onFramesDeleted, variant = 'embedded', onExportForStacking, headerSlot,
-  autoReview, onAutoReviewStarted,
+  objectId, objectName, date, includeVariants = false, isAdmin, onFramesDeleted, variant = 'embedded', onExportForStacking, onStack, status, headerSlot,
+  autoReview, onAutoReviewStarted, nextNight, inProject = false,
 }: Props) {
   const { t } = useTranslation('observations');
   const { isDark } = useTheme();
@@ -81,6 +92,8 @@ export function NightFrameReview({
   const syncTarget = holders[0];
 
   const [confirmForceSync, setConfirmForceSync] = useState(false);
+  const [addingToProject, setAddingToProject] = useState(false);
+  const { t: tProjects } = useTranslation('projects');
   const [confirmDeleteAll, setConfirmDeleteAll] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
@@ -145,23 +158,28 @@ export function NightFrameReview({
   // ── Header row ────────────────────────────────────────────────────────────
   // The zip runs on after its menu item closes, so its progress (or a failure with a retry) shows in the row.
   const archiveStatus = archive !== 'idle' && (
-    <button
-      type="button"
-      onClick={() => void downloadZip(lastKeptOnly.current)}
-      disabled={archive !== 'error'}
-      title={archive === 'error' ? t(`${PANEL}.retryTitle`) : undefined}
-      className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition disabled:cursor-wait ${
-        archive === 'error'
-          ? isDark ? 'border-red-500/30 text-red-400' : 'border-red-300 text-red-600'
-          : isDark ? 'border-slate-700 text-slate-400' : 'border-slate-200 text-slate-500'
-      }`}
-      aria-live="polite"
+    <Tip
+      text={archive === 'error' ? t(`${PANEL}.retryTitle`) : undefined}
+      describe={false}
+      className="inline-flex"
     >
-      <Download className="h-3.5 w-3.5" />
-      {archive === 'error'
-        ? t(`${PANEL}.downloadFailed`)
-        : t(`${PANEL}.zipping`, { done: archive.done, total: archive.total })}
-    </button>
+      <button
+        type="button"
+        onClick={() => void downloadZip(lastKeptOnly.current)}
+        disabled={archive !== 'error'}
+        className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition disabled:cursor-wait ${
+          archive === 'error'
+            ? isDark ? 'border-red-500/30 text-red-400' : 'border-red-300 text-red-600'
+            : isDark ? 'border-slate-700 text-slate-400' : 'border-slate-200 text-slate-500'
+        }`}
+        aria-live="polite"
+      >
+        <Download className="h-3.5 w-3.5" />
+        {archive === 'error'
+          ? t(`${PANEL}.downloadFailed`)
+          : t(`${PANEL}.zipping`, { done: archive.done, total: archive.total })}
+      </button>
+    </Tip>
   );
 
   const moreItems: FrameMoreItem[] = [
@@ -198,6 +216,12 @@ export function NightFrameReview({
       disabled: !telescopeOnline,
       onSelect: () => setConfirmForceSync(true),
     }] : []),
+    ...(isAdmin && !inProject && !isDiscTarget(objectId) ? [{
+      id: 'add-to-project',
+      label: tProjects('loose.add'),
+      icon: FolderKanban,
+      onSelect: () => setAddingToProject(true),
+    }] : []),
     ...(isAdmin && frames.length > 0 ? [{
       id: 'delete-all',
       label: t(`${PANEL}.deleteAll`),
@@ -233,11 +257,18 @@ export function NightFrameReview({
         variant={variant}
         extraActions={archiveStatus}
         onExportForStacking={onExportForStacking}
+        onStack={onStack}
+        status={status}
         headerSlot={headerSlot}
         autoReview={autoReview}
         onAutoReviewStarted={onAutoReviewStarted}
+        nextNight={nextNight}
         moreItems={moreItems}
       />
+
+      {addingToProject && (
+        <AddToProjectModal objectId={objectId} objectName={objectName} dates={[date]} onClose={() => setAddingToProject(false)} />
+      )}
 
       {confirmForceSync && (
         <ConfirmModal

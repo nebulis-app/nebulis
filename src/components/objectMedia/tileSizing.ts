@@ -39,6 +39,10 @@ export function canMarkAsProcessed(item: MediaItem): boolean {
 }
 
 /** An XISF or PSD result has no picture to move back to a night, so it is left out. */
+export function isFinishedPicture(item: MediaItem): boolean {
+  return item.kind === 'processed' && item.processed?.source !== 'nebulis-stack';
+}
+
 export function canUnmarkAsProcessed(item: MediaItem): boolean {
-  return item.kind === 'processed' && (item.isImage || item.isFits) && !!item.recordId && !!item.date;
+  return isFinishedPicture(item) && (item.isImage || item.isFits) && !!item.recordId && !!item.date;
 }

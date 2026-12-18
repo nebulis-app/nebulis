@@ -19,6 +19,7 @@ export const LIBRARY_QUERY_KEYS = [
   'stacked-images',
   'object-media',
   'wall-image-choices',
+  'projects',
 ] as const;
 
 /**

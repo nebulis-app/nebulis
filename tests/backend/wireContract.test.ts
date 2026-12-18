@@ -46,6 +46,8 @@ const SCHEMA_FOR_REQUEST: Record<string, ZodType> = {
   'planet-correction-request': WIRE_REQUEST_SCHEMAS.PlanetCorrectionBodySchema,
   'planet-zoom-request': WIRE_REQUEST_SCHEMAS.PlanetZoomBodySchema,
   'planet-recording-request': WIRE_REQUEST_SCHEMAS.PlanetRecordingBodySchema,
+  'scope-recording-request': WIRE_REQUEST_SCHEMAS.ScopeRecordingBodySchema,
+  'scope-subs-delete-request': WIRE_REQUEST_SCHEMAS.SubFolderDeleteBodySchema,
   'telescope-panel-plan-request': WIRE_REQUEST_SCHEMAS.PanelPlanBodySchema,
   'telescope-plan-request': WIRE_REQUEST_SCHEMAS.TelescopePlanBodySchema,
   'stacking-export-request': WIRE_REQUEST_SCHEMAS.StackingExportSchema,
@@ -59,8 +61,14 @@ const SCHEMA_FOR_REQUEST: Record<string, ZodType> = {
   // The journal bodies: the Mac's JournalEntryInput encoder (JournalSources.swift) sends every optional as an explicit null.
   'journal-entry-create-request': WIRE_REQUEST_SCHEMAS.JournalEntryCreateBodySchema,
   'journal-entry-patch-request': WIRE_REQUEST_SCHEMAS.JournalEntryPatchBodySchema,
+  // Albums and their links: the Mac's AlbumBody and friends (AlbumsModels.swift).
+  'album-create-request': WIRE_REQUEST_SCHEMAS.AlbumCreateBodySchema,
+  'album-patch-request': WIRE_REQUEST_SCHEMAS.AlbumPatchBodySchema,
+  'album-from-object-request': WIRE_REQUEST_SCHEMAS.AlbumFromObjectBodySchema,
+  'share-create-request': WIRE_REQUEST_SCHEMAS.ShareCreateBodySchema,
+  'share-update-request': WIRE_REQUEST_SCHEMAS.ShareUpdateBodySchema,
   // The site settings schema is admin-only and no app sends it, so it has no fixture entry. It is still checked for bare nullables below.
-  // Fixtures are never hand-written. Phase B of docs/superpowers/plans/2026-11-17-oidc-sign-in.md: Mac done, iOS and Android to do.
+  // Fixtures are never hand-written. The sign-in request fixtures are still to come from iOS and Android (Mac is done).
 };
 
 const fixtures = fs.existsSync(FIXTURE_ROOT)

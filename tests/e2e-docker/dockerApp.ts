@@ -22,7 +22,7 @@ export async function signIn(): Promise<string> {
 }
 
 /** Open the app signed in, past the tour and the support ask. */
-export async function openApp(page: Page, token: string, path = '/'): Promise<void> {
+export async function openApp(page: Page, token: string, path = '/library'): Promise<void> {
   // The web session is an httpOnly cookie; the page keeps only the flag 'cookie' in storage (src/lib/api/client.ts).
   await page.context().addCookies([{ name: 'nebulis_session', value: token, url: new URL(API).origin }]);
   await page.addInitScript(() => {

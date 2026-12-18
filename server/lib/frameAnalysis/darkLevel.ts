@@ -47,10 +47,6 @@ export async function darkLevelFor(
 ): Promise<DarkLevel | null> {
   // Imported here, not at the top: the stacking export imports this module's caller.
   const stacking: Stacking = await import('../library/stackingExport.js');
-  const values = stacking.readHeaderValues(lightAbs);
-  const settings = stacking.readLightSettings(lightAbs, lightName, values);
-  const rig = stacking.rigFromHeader(values);
-  const offset = stacking.offsetFromHeader(values);
   if (!candidates && (!candidatesCache || Date.now() - candidatesCache.at > CANDIDATES_TTL_MS)) {
     const list = stacking.listCalibrationCandidates();
     const entry = { at: Date.now(), list };
@@ -59,6 +55,12 @@ export async function darkLevelFor(
     list.catch(() => { if (candidatesCache === entry) candidatesCache = null; });
   }
   const all = candidates ?? await candidatesCache!.list;
+  // With no dark and no bias there is nothing to match, so the light is not opened at all.
+  if (!all.some(c => c.type === 'dark' || c.type === 'bias')) return null;
+  const values = await stacking.readHeaderValuesAsync(lightAbs);
+  const settings = stacking.readLightSettings(lightAbs, lightName, values);
+  const rig = stacking.rigFromHeader(values);
+  const offset = stacking.offsetFromHeader(values);
   const group: LightGroupInput = { night: '', scope: null, rig, offset, ...settings };
   // pickDark hands back the candidate it was given, so its files come with it.
   const picked = pickDark(group, all).pick?.candidate;
@@ -72,7 +74,7 @@ export async function darkLevelFor(
   const file = chosen.files.find(f => /\.(fits?|fts)$/i.test(f.name));
   if (!file) return null;
   // A bundle's offset is read from one of its files, so the file measured here is checked again.
-  const darkOffset = stacking.offsetFromHeader(stacking.readHeaderValues(file.path));
+  const darkOffset = stacking.offsetFromHeader(await stacking.readHeaderValuesAsync(file.path));
   if (offset !== null && darkOffset !== null && darkOffset !== offset) return null;
 
   const mtimeMs = Date.parse(file.modifiedAt) || 0;

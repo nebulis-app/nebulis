@@ -4,9 +4,11 @@ import { useQuery, useMutation } from '@tanstack/react-query';
 import { Search, CalendarDays, ImagePlus, StickyNote, Loader2, X, Upload, CheckCircle2, Telescope as TelescopeIcon } from 'lucide-react';
 import { searchDsoCatalog, type DsoEntry } from '../../lib/api/planner';
 import { createManualObservation } from '../../lib/api/library';
+import { Tip } from '../ui/Tip';
 import { listTelescopes } from '../../lib/api/telescopes';
 import { useTheme } from '../../hooks/useTheme';
 import { Select } from '../ui/Select';
+import { DateField } from '../ui/DateField';
 
 export interface NewObservationResult {
   objectId: string;
@@ -219,13 +221,12 @@ export function NewObservationForm({
           <CalendarDays className="w-4 h-4 text-slate-500" />
           {t('newObservationForm.dateLabel')}
         </label>
-        <input
+        <DateField
           id="observation-date"
-          type="date"
           value={date}
-          onChange={e => setDate(e.target.value)}
+          onChange={setDate}
           max={today}
-          className={inputBase}
+          wrapperClassName="w-full"
         />
       </div>
 
@@ -244,13 +245,16 @@ export function NewObservationForm({
               alt={t('newObservationForm.imagePreviewAlt')}
               className="w-full max-h-72 object-contain rounded-xl border border-slate-700"
             />
-            <button
-              onClick={() => { setImage(null); setImagePreview(null); }}
-              className="absolute top-2 right-2 p-1.5 rounded-lg bg-black/60 text-white max-md:opacity-100 opacity-0 group-hover:opacity-100 transition"
-              title={t('newObservationForm.removeImage')}
-            >
-              <X className="w-4 h-4" />
-            </button>
+            <Tip text={t('newObservationForm.removeImage')} describe={false} className="absolute top-2 right-2 inline-flex">
+              <button
+                type="button"
+                onClick={() => { setImage(null); setImagePreview(null); }}
+                aria-label={t('newObservationForm.removeImage')}
+                className="p-1.5 rounded-lg bg-black/60 text-white max-md:opacity-100 opacity-0 group-hover:opacity-100 transition"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </Tip>
           </div>
         ) : (
           <div

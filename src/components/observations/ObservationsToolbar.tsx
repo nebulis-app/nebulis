@@ -12,6 +12,7 @@
  * there is a single control row for whichever view is open.
  */
 import { useTranslation } from 'react-i18next';
+import { Tip } from '../ui/Tip';
 import {
   Calendar, ChevronDown, ChevronLeft, ChevronRight,
   CalendarClock, List, Map as MapIcon, Share2, Telescope,
@@ -198,40 +199,42 @@ export function ObservationsToolbar({
           )}
 
           {showPlanned && (
-            <button
-              type="button"
-              role="switch"
-              aria-checked={showPlanned.value}
-              onClick={() => showPlanned.onChange(!showPlanned.value)}
-              title={t('toolbar.showPlannedTitle')}
-              className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-medium ring-1 ring-inset transition-colors
-                focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/40 ${
-                showPlanned.value
-                  ? FILTER_ON
-                  : isDark
-                    ? 'bg-slate-900/70 text-slate-400 ring-slate-700/60 hover:bg-slate-800'
-                    : 'bg-white text-slate-500 ring-slate-200 hover:bg-slate-100'
-              }`}
-            >
-              <CalendarClock className="h-3.5 w-3.5" />
-              {t('toolbar.showPlanned')}
-            </button>
+            <Tip text={t('toolbar.showPlannedTitle')} describe={false} className="inline-flex">
+              <button
+                type="button"
+                role="switch"
+                aria-checked={showPlanned.value}
+                onClick={() => showPlanned.onChange(!showPlanned.value)}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-medium ring-1 ring-inset transition-colors
+                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/40 ${
+                  showPlanned.value
+                    ? FILTER_ON
+                    : isDark
+                      ? 'bg-slate-900/70 text-slate-400 ring-slate-700/60 hover:bg-slate-800'
+                      : 'bg-white text-slate-500 ring-slate-200 hover:bg-slate-100'
+                }`}
+              >
+                <CalendarClock className="h-3.5 w-3.5" />
+                {t('toolbar.showPlanned')}
+              </button>
+            </Tip>
           )}
 
           {onShare && (
-            <button
-              onClick={onShare}
-              title={shareTitle}
-              className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-medium ring-1 ring-inset transition-colors
-                focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/40 ${
-                isDark
-                  ? 'bg-slate-900/70 text-slate-200 ring-slate-700/60 hover:bg-slate-800'
-                  : 'bg-white text-slate-700 ring-slate-200 hover:bg-slate-100'
-              }`}
-            >
-              <Share2 className="h-3.5 w-3.5" />
-              {t('toolbar.share')}
-            </button>
+            <Tip text={shareTitle} describe={false} className="inline-flex">
+              <button
+                onClick={onShare}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-medium ring-1 ring-inset transition-colors
+                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/40 ${
+                  isDark
+                    ? 'bg-slate-900/70 text-slate-200 ring-slate-700/60 hover:bg-slate-800'
+                    : 'bg-white text-slate-700 ring-slate-200 hover:bg-slate-100'
+                }`}
+              >
+                <Share2 className="h-3.5 w-3.5" />
+                {t('toolbar.share')}
+              </button>
+            </Tip>
           )}
         </div>
       </div>

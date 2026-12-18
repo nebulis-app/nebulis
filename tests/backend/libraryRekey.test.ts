@@ -237,3 +237,47 @@ describe('rekeyLibraryObject: every table that points at an object', () => {
     expect(rows[0].notes).toBe('clear skies\n\ndew on the lens');
   });
 });
+
+describe('rekeyLibraryObject: books', () => {
+  it('follows a renamed object into a book and its cover, once', () => {
+    db.prepare('DELETE FROM books').run();
+    seedObject('NGC224', 'NGC224', 'nested');
+    db.prepare(
+      `INSERT INTO books (id, title, coverObjectId, objectIds, parts, createdAt, updatedAt)
+       VALUES ('b1', 'Mine', 'NGC224', '["M42","NGC224","M31"]', '[]', 'x', 'x')`,
+    ).run();
+
+    rekey('NGC224', 'M31');
+
+    expect(db.prepare("SELECT coverObjectId, objectIds FROM books WHERE id = 'b1'").get())
+      .toEqual({ coverObjectId: 'M31', objectIds: '["M42","M31"]' });
+  });
+
+  it('moves the picture picked for a renamed object to its new id', () => {
+    db.prepare('DELETE FROM books').run();
+    seedObject('NGC224', 'NGC224', 'nested');
+    db.prepare(
+      `INSERT INTO books (id, title, objectIds, objectImageIds, parts, createdAt, updatedAt)
+       VALUES ('b1', 'Mine', '["NGC224","M42"]', '{"NGC224":"img1","M42":"img2"}', '[]', 'x', 'x')`,
+    ).run();
+
+    rekey('NGC224', 'M31');
+
+    const row = db.prepare<[], { objectImageIds: string }>("SELECT objectImageIds FROM books WHERE id = 'b1'").get();
+    expect(JSON.parse(row!.objectImageIds)).toEqual({ M31: 'img1', M42: 'img2' });
+  });
+
+  it('keeps the target object\'s own picked picture when both had one', () => {
+    db.prepare('DELETE FROM books').run();
+    seedObject('NGC224', 'NGC224', 'nested');
+    db.prepare(
+      `INSERT INTO books (id, title, objectIds, objectImageIds, parts, createdAt, updatedAt)
+       VALUES ('b1', 'Mine', '["NGC224","M31"]', '{"NGC224":"a","M31":"b"}', '[]', 'x', 'x')`,
+    ).run();
+
+    rekey('NGC224', 'M31');
+
+    const row = db.prepare<[], { objectImageIds: string }>("SELECT objectImageIds FROM books WHERE id = 'b1'").get();
+    expect(JSON.parse(row!.objectImageIds)).toEqual({ M31: 'b' });
+  });
+});

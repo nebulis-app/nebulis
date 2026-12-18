@@ -42,7 +42,9 @@ export const SETTINGS_SEARCH_INDEX: SettingsSearchEntry[] = [
   { group: 'library', section: 'gallery', labelKey: 'librarySection.display.galleryProcessedOnly.label', keywords: 'gallery processed finished images filter' },
   { group: 'library', section: 'gallery', labelKey: 'librarySection.display.galleryFavorites.label', keywords: 'gallery favorites favourites starred stars filter' },
   { group: 'library', section: 'display', labelKey: 'librarySection.display.objectPages.label' },
+  { group: 'library', section: 'display', labelKey: 'librarySection.display.newObjects.label', keywords: 'new badge recent first night started fresh days' },
   { group: 'library', section: 'slideshow', labelKey: 'librarySection.slideshow.title', keywords: 'slideshow slideshow screensaver play' },
+  { group: 'library', section: 'slideshow', labelKey: 'librarySection.slideshow.style.label', keywords: 'slideshow zoom rotate motion animation ken burns' },
   { group: 'library', section: 'slideshow', labelKey: 'librarySection.display.slideshowShowInfo.label', keywords: 'slideshow' },
   { group: 'library', section: 'slideshow', labelKey: 'librarySection.display.slideshowProcessedOnly.label', keywords: 'slideshow' },
   { group: 'library', section: 'slideshow', labelKey: 'librarySection.imageBehavior.rotate.label', keywords: 'slideshow orientation flip sideways' },
@@ -50,6 +52,7 @@ export const SETTINGS_SEARCH_INDEX: SettingsSearchEntry[] = [
   { group: 'library', section: 'organization', labelKey: 'librarySection.organization.groupByNight.label' },
   { group: 'library', section: 'organization', labelKey: 'librarySection.organization.groupCompanions.label', keywords: 'same frame mosaic' },
   { group: 'library', section: 'organization', labelKey: 'librarySection.filterAliases.title', keywords: 'filter names narrowband' },
+  { group: 'library', section: 'processing', labelKey: 'processingTools.title', keywords: 'graxpert starnet astap background denoise' },
   { group: 'library', section: 'processing', labelKey: 'librarySection.organization.autoSolve.label', keywords: 'plate solve astrometry' },
   { group: 'library', section: 'processing', labelKey: 'librarySection.organization.autoMeasure.label', keywords: 'fwhm hfr quality analyze' },
   { group: 'library', section: 'processing', labelKey: 'librarySection.organization.snrGoal.label', keywords: 'snr signal noise goal hours left integration' },
@@ -63,6 +66,7 @@ export const SETTINGS_SEARCH_INDEX: SettingsSearchEntry[] = [
   { group: 'sky', section: 'catalogs', labelKey: 'offlineCatalog.title', keywords: 'download ngc offline' },
   { group: 'integrations', labelKey: 'featuresSection.pixinsight.label', keywords: 'pixinsight plugin xisf' },
   { group: 'integrations', labelKey: 'featuresSection.pixinsight.repoLabel', keywords: 'pixinsight repository repo url add server' },
+  { group: 'sharing', labelKey: 'sharingSection.title', keywords: 'share sharing album albums link links public publish domain address url tunnel proxy security test' },
 
   // System
   { group: 'storage', section: 'location', labelKey: 'libraryLocation.title', keywords: 'folder path move drive disk' },
@@ -90,6 +94,7 @@ export const SETTINGS_SEARCH_INDEX: SettingsSearchEntry[] = [
   { group: 'account', section: 'sso', labelKey: 'sso.autoCreate', keywords: 'oidc new users accounts viewer' },
   { group: 'account', section: 'sso', labelKey: 'signIn.title', keywords: 'oidc sso link login provider password' },
   { group: 'alerts', labelKey: 'alerts.title', keywords: 'notifications push telegram email sms' },
+  { group: 'plugins', labelKey: 'plugins.title', keywords: 'plugin integration webhook extension scoped key agent' },
   { group: 'alerts', labelKey: 'alerts.clearNight.title', keywords: 'weather notification' },
   { group: 'alerts', labelKey: 'alerts.clearNight.checkTime', keywords: 'clear night weather check time hour' },
   { group: 'alerts', labelKey: 'alerts.clearNight.minClearHours', keywords: 'clear night weather hours minimum' },

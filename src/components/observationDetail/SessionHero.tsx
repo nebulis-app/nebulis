@@ -39,8 +39,9 @@ import {
   NotebookPen,
   Pencil,
   Sparkles,
-  Trash2, Layers, Printer } from 'lucide-react';
+  Trash2, PackageCheck, SquareStack, Printer } from 'lucide-react';
 import { useClickOutside } from '../../hooks/useClickOutside';
+import { Tip } from '../ui/Tip';
 import { useImageFocalPoint } from '../../hooks/useImageFocalPoint';
 import { FitsPreview } from '../FitsPreview';
 import { FileLocationModal } from '../ui/FileLocationModal';
@@ -49,6 +50,7 @@ import { HERO_IMAGES } from '../../lib/heroImagery';
 import { TelescopeChip } from './TelescopeChip';
 import { CaptureRail } from '../ui/CaptureRail';
 import type { TelescopeProfile } from '../../lib/api/telescopes';
+import { usePopupKeys } from '../../hooks/usePopupKeys';
 
 /** What is actually being shown as the session's picture. */
 export type HeroMedia =
@@ -113,6 +115,8 @@ interface Props {
   sidePanel?: React.ReactNode;
 
   onOpenNotes: (() => void) | null;
+  /** Opens the Stack dialog for this night. Null for a viewer. */
+  onStack?: (() => void) | null;
   /** Exports this night's lights with their calibration. Null when there are no sub-frames, or for a viewer. */
   onExport?: (() => void) | null;
   /** Opens the night's printable report. */
@@ -143,7 +147,7 @@ const FRAME_MAX_HEIGHT = 'max-h-[240px] sm:max-h-[300px] lg:max-h-[392px]';
  *  collapses to zero width. */
 const FRAME_PLACEHOLDER = `${FRAME_HEIGHT} aspect-square`;
 const BADGE_TONE = {
-  crown: { icon: Crown, className: 'bg-amber-500/90 text-white' },
+  crown: { icon: Crown, className: 'bg-accent-500/90 text-white' },
   processed: { icon: Sparkles, className: 'bg-white/15 text-white ring-1 ring-inset ring-white/25' },
   video: { icon: Film, className: 'bg-white/15 text-white ring-1 ring-inset ring-white/25' },
 } as const;
@@ -153,7 +157,7 @@ export function SessionHero({
   media, badge, onOpenMedia, onResetCrown, emptyReason,
   telescope, telescopes, isAdmin, optics,
   captureMetrics, accent, sidePanel,
-  onOpenNotes, hasNote, onExport = null, onPrint = null, emptyTabActions, details = null, onMove, onDelete,
+  onOpenNotes, hasNote, onStack = null, onExport = null, onPrint = null, emptyTabActions, details = null, onMove, onDelete,
 }: Props) {
   const { t } = useTranslation('observations');
   const [showLocation, setShowLocation] = useState(false);
@@ -268,13 +272,13 @@ export function SessionHero({
             it, instead of an unlabeled corner button nothing else on the page
             used that pattern for. */}
         <nav aria-label={t('observationDetail.hero.breadcrumb')} className="flex flex-wrap items-center gap-1.5 text-[0.8125rem]">
-          <Link to="/observations" className="text-white/50 transition hover:text-white">
+          <Link to="/observations" className="text-slate-500 transition hover:text-white">
             {t('observationDetail.hero.observations')}
           </Link>
           <span className="text-white/30">/</span>
           <Link
             to={`/object/${encodeURIComponent(objectId)}`}
-            className="truncate text-white/50 transition hover:text-white"
+            className="truncate text-slate-500 transition hover:text-white"
           >
             {displayName}
           </Link>
@@ -311,7 +315,7 @@ export function SessionHero({
                 ) : (
                   <button
                     onClick={media.onOpen}
-                    className="flex h-full w-full flex-col items-center justify-center gap-2 px-4 text-center text-white/50
+                    className="flex h-full w-full flex-col items-center justify-center gap-2 px-4 text-center text-slate-500
                       transition hover:text-white/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                   >
                     <Film className="h-8 w-8" />
@@ -324,7 +328,7 @@ export function SessionHero({
               <>
                 {media.kind === 'image' && !imgLoaded && (
                   <div className={`flex ${FRAME_PLACEHOLDER} items-center justify-center`}>
-                    <Loader2 className="h-5 w-5 animate-spin text-white/40" />
+                    <Loader2 className="h-5 w-5 animate-spin text-slate-500" />
                   </div>
                 )}
                 <div
@@ -385,28 +389,36 @@ export function SessionHero({
                   {badge && <Badge badge={badge} />}
 
                   {media.kind === 'image' && (
-                    <button
-                      onClick={e => { e.stopPropagation(); media.onEdit(); }}
-                      className="absolute right-2.5 top-2.5 rounded-lg bg-black/45 p-1.5 text-white opacity-0
-                        backdrop-blur-md transition hover:bg-black/70 group-hover:opacity-100
-                        focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
-                      title={t('observationDetail.hero.editImage')}
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
+                    <Tip text={t('observationDetail.hero.editImage')} describe={false} className="absolute right-2.5 top-2.5 inline-flex">
+                      <button
+                        type="button"
+                        onClick={e => { e.stopPropagation(); media.onEdit(); }}
+                        aria-label={t('observationDetail.hero.editImage')}
+                        className="rounded-lg bg-black/45 p-1.5 text-white opacity-0
+                          backdrop-blur-md transition hover:bg-black/70 group-hover:opacity-100
+                          focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
+                    </Tip>
                   )}
 
                   {onResetCrown && (
-                    <button
-                      onClick={e => { e.stopPropagation(); onResetCrown(); }}
-                      className="absolute bottom-2.5 left-2.5 rounded-full bg-black/45 px-2.5 py-1 text-[0.6875rem]
-                        font-medium text-white/70 opacity-0 backdrop-blur-md transition hover:text-white
-                        group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none
-                        focus-visible:ring-2 focus-visible:ring-white/70"
-                      title={t('observationDetail.hero.resetCrownTitle')}
+                    <Tip
+                      text={t('observationDetail.hero.resetCrownTitle')}
+                      describe={false}
+                      className="absolute bottom-2.5 left-2.5 inline-flex"
                     >
-                      {t('observationDetail.hero.reset')}
-                    </button>
+                      <button
+                        onClick={e => { e.stopPropagation(); onResetCrown(); }}
+                        className="rounded-full bg-black/45 px-2.5 py-1 text-[0.6875rem]
+                          font-medium text-white/70 opacity-0 backdrop-blur-md transition hover:text-white
+                          group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none
+                          focus-visible:ring-2 focus-visible:ring-white/70"
+                      >
+                        {t('observationDetail.hero.reset')}
+                      </button>
+                    </Tip>
                   )}
                 </div>
               </>
@@ -415,8 +427,8 @@ export function SessionHero({
                 rounded-2xl bg-white/[0.03] ring-1 ring-inset ring-white/10`}>
                 <FileImage className="h-8 w-8 text-white/30" />
                 <div className="space-y-1 text-center">
-                  <p className="text-sm font-medium text-white/50">{t('observationDetail.hero.noStackedImage')}</p>
-                  <p className="text-xs text-white/30">{emptyReason}</p>
+                  <p className="text-sm font-medium text-slate-500">{t('observationDetail.hero.noStackedImage')}</p>
+                  <p className="text-xs text-slate-400">{emptyReason}</p>
                 </div>
               </div>
             )}
@@ -441,7 +453,7 @@ export function SessionHero({
         <div className="flex min-w-0 flex-1 flex-col gap-5 lg:self-start">
             <div className="min-w-0">
             {eyebrow.length > 0 && (
-              <div className="truncate text-[0.6875rem] font-medium text-white/50">
+              <div className="truncate text-[0.6875rem] font-medium text-slate-500">
                 {eyebrow.join(' · ')}
               </div>
             )}
@@ -452,12 +464,12 @@ export function SessionHero({
 
             <div className="mt-3.5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[0.8125rem] text-white/70">
               <span className="inline-flex items-center gap-1.5">
-                <Calendar className="h-3.5 w-3.5 text-white/40" />
+                <Calendar className="h-3.5 w-3.5 text-slate-500" />
                 {formattedDate}
               </span>
               {timeRange && (
                 <span className="inline-flex items-center gap-1.5 tabular-nums">
-                  <Clock className="h-3.5 w-3.5 text-white/40" />
+                  <Clock className="h-3.5 w-3.5 text-slate-500" />
                   {timeRange}
                 </span>
               )}
@@ -485,8 +497,12 @@ export function SessionHero({
               />
             )}
 
+            {onStack && (
+              <HeroAction onClick={onStack} icon={SquareStack} label={t('stacking.stack')} title={t('stacking.intro')} />
+            )}
+
             {onExport && (
-              <HeroAction onClick={onExport} icon={Layers} label={t('observationDetail.hero.exportNight')} title={t('observationDetail.hero.exportNight')} />
+              <HeroAction onClick={onExport} icon={PackageCheck} label={t('observationDetail.hero.exportNight')} />
             )}
 
             {/* Everything else here is either occasional (move) or neither
@@ -560,7 +576,9 @@ function OverflowMenu({
   const [menuPos, setMenuPos] = useState<{ top: number; right: number } | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   useClickOutside([wrapRef, menuRef], () => setOpen(false), { enabled: open, closeOnEscape: true });
+  const onMenuKeyDown = usePopupKeys({ open, containerRef: menuRef, triggerRef, onClose: () => setOpen(false) });
 
   // Portaled to <body> for the same reason as ObjectHero's menu: the hero
   // panel clips its own overflow (for the blurred backdrop), which would cut
@@ -583,37 +601,45 @@ function OverflowMenu({
 
   return (
     <div ref={wrapRef} className="relative">
-      <button
-        onClick={() => setOpen(o => !o)}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        title={t('observationDetail.hero.moreActions')}
-        className="inline-flex items-center gap-2 rounded-lg bg-white/[0.07] px-3 py-2 text-[0.8125rem] font-medium
-          text-white/90 ring-1 ring-inset ring-white/15 transition-colors hover:bg-white/15
-          hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
-      >
-        <MoreHorizontal className="h-4 w-4" />
-        <span className="sr-only">{t('observationDetail.hero.moreActions')}</span>
-      </button>
+      <Tip text={t('observationDetail.hero.moreActions')} describe={false} className="inline-flex">
+        <button
+          ref={triggerRef}
+          onClick={() => setOpen(o => !o)}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          aria-label={t('observationDetail.hero.moreActions')}
+          className="inline-flex items-center gap-2 rounded-lg bg-white/[0.07] px-3 py-2 text-[0.8125rem] font-medium
+            text-white/90 ring-1 ring-inset ring-white/15 transition-colors hover:bg-white/15
+            hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+        >
+          <MoreHorizontal className="h-4 w-4" />
+        </button>
+      </Tip>
 
       {open && menuPos && createPortal(
         <div
           ref={menuRef}
+          onKeyDown={onMenuKeyDown}
           role="menu"
           style={{ position: 'fixed', top: menuPos.top, right: menuPos.right }}
           className="z-20 w-56 overflow-hidden rounded-xl border border-slate-700 bg-slate-900 py-1 shadow-2xl"
         >
           {emptyTabActions?.syncSubframes && (
-            <button
-              role="menuitem"
-              disabled={!emptyTabActions.syncSubframes.online}
-              title={t(`observationDetail.subframesPanel.${emptyTabActions.syncSubframes.online ? 'downloadFromTelescopeTitle' : 'telescopeOfflineTitle'}`)}
-              onClick={() => { setOpen(false); emptyTabActions.syncSubframes?.run(); }}
-              className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[0.8125rem] text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+            <Tip
+              text={t(`observationDetail.subframesPanel.${emptyTabActions.syncSubframes.online ? 'downloadFromTelescopeTitle' : 'telescopeOfflineTitle'}`)}
+              describe={false}
+              className="block w-full"
             >
-              <CloudDownload className="h-3.5 w-3.5 text-slate-400" />
-              {t('observationDetail.subframesPanel.syncFromTelescope')}
-            </button>
+              <button
+                role="menuitem"
+                disabled={!emptyTabActions.syncSubframes.online}
+                onClick={() => { setOpen(false); emptyTabActions.syncSubframes?.run(); }}
+                className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[0.8125rem] text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <CloudDownload className="h-3.5 w-3.5 text-slate-400" />
+                {t('observationDetail.subframesPanel.syncFromTelescope')}
+              </button>
+            </Tip>
           )}
           {emptyTabActions?.addProcessed && (
             <button
@@ -644,15 +670,16 @@ function OverflowMenu({
             </button>
           )}
           {onMove && (
-            <button
-              role="menuitem"
-              onClick={() => { setOpen(false); onMove(); }}
-              title={t('observationDetail.hero.moveTitle')}
-              className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[0.8125rem] text-slate-200 transition hover:bg-slate-800"
-            >
-              <ArrowRightLeft className="h-3.5 w-3.5 text-slate-400" />
-              {t('observationDetail.hero.move')}
-            </button>
+            <Tip text={t('observationDetail.hero.moveTitle')} describe={false} className="block w-full">
+              <button
+                role="menuitem"
+                onClick={() => { setOpen(false); onMove(); }}
+                className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[0.8125rem] text-slate-200 transition hover:bg-slate-800"
+              >
+                <ArrowRightLeft className="h-3.5 w-3.5 text-slate-400" />
+                {t('observationDetail.hero.move')}
+              </button>
+            </Tip>
           )}
           {onDelete && (
             <>
@@ -678,15 +705,14 @@ function HeroAction({ onClick, icon: Icon, label, title, danger, dotColor }: {
   onClick: () => void;
   icon: typeof NotebookPen;
   label: string;
-  title: string;
+  title?: string;
   danger?: boolean;
   /** Small filled dot, used to say a note already exists. */
   dotColor?: string;
 }) {
-  return (
+  const action = (
     <button
       onClick={onClick}
-      title={title}
       className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-[0.8125rem] font-medium
         ring-1 ring-inset backdrop-blur-md transition-colors
         focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
@@ -702,4 +728,5 @@ function HeroAction({ onClick, icon: Icon, label, title, danger, dotColor }: {
       )}
     </button>
   );
+  return title ? <Tip text={title} describe={false} className="inline-flex">{action}</Tip> : action;
 }

@@ -35,6 +35,7 @@ import { AddTelescopeModal } from './AddTelescopeModal';
 import { ReassignTelescopeModal } from './ReassignTelescopeModal';
 import { useTheme } from '../../hooks/useTheme';
 import { nightSafeColor } from '../../lib/nightSafeColor';
+import { Tip } from '../ui/Tip';
 import { TransportEditorModal } from './TransportEditorModal';
 import { Sec, AddListButton } from './SettingsUI';
 import { CalibrationValidityRow } from './CalibrationSettingsSection';
@@ -412,6 +413,15 @@ function TelescopeRow({
   } else {
     transportLine = telescope.hostname || telescope.localPath || t('connectionSection.noTransportSet');
   }
+  const autoImportTitle = telescope.autoImportEnabled ? t('connectionSection.autoImportOn') : t('connectionSection.autoImportOff');
+  const syncTitle = isSyncingThis
+    ? t('connectionSection.syncingNow')
+    : isAnyImportRunning
+      ? t('connectionSection.anotherImportRunning')
+      : t('connectionSection.syncNow');
+  const reassignTitle = canReassign
+    ? t('connectionSection.moveSessions')
+    : t('connectionSection.addAnotherToReassign');
   return (
     <div
       onClick={onEdit}
@@ -441,13 +451,16 @@ function TelescopeRow({
           <div className={`text-sm font-medium truncate ${isDark ? 'text-slate-200' : 'text-slate-700'}`}>
             {displayName}
           </div>
-          <button
-            onClick={(e) => { e.stopPropagation(); onManageTransports(); }}
-            title={t('connectionSection.manageConnections')}
-            className={`shrink-0 ${isDark ? 'hover:opacity-80' : 'hover:opacity-80'}`}
-          >
-            <TransportPills telescope={telescope} isDark={isDark} online={online} />
-          </button>
+          <Tip text={t('connectionSection.manageConnections')} describe={false} className="inline-flex shrink-0">
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); onManageTransports(); }}
+              aria-label={t('connectionSection.manageConnections')}
+              className={`shrink-0 ${isDark ? 'hover:opacity-80' : 'hover:opacity-80'}`}
+            >
+              <TransportPills telescope={telescope} isDark={isDark} online={online} />
+            </button>
+          </Tip>
         </div>
         <div className={`text-xs truncate ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
           {telescope.model} · {transportLine} · {t('connectionSection.sessionCount', { count: sessions })}
@@ -457,23 +470,25 @@ function TelescopeRow({
       <span className={`hidden sm:inline text-[0.6875rem] ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
         {t('connectionSection.autoImportLabel')}
       </span>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={telescope.autoImportEnabled}
-        onClick={(e) => { e.stopPropagation(); onToggleAutoImport(); }}
-        disabled={isPending}
-        title={telescope.autoImportEnabled ? t('connectionSection.autoImportOn') : t('connectionSection.autoImportOff')}
-        className={`relative inline-flex h-4 w-7 items-center rounded-full transition shrink-0 ${
-          telescope.autoImportEnabled
-            ? 'bg-accent-500'
-            : isDark ? 'bg-slate-700' : 'bg-slate-300'
-        } ${isPending ? 'opacity-50' : ''}`}
-      >
-        <span className={`inline-block h-3 w-3 transform rounded-full bg-white transition ${
-          telescope.autoImportEnabled ? 'translate-x-3.5' : 'translate-x-0.5'
-        }`} />
-      </button>
+      <Tip text={autoImportTitle} describe={false} className="inline-flex shrink-0">
+        <button
+          type="button"
+          role="switch"
+          aria-checked={telescope.autoImportEnabled}
+          aria-label={autoImportTitle}
+          onClick={(e) => { e.stopPropagation(); onToggleAutoImport(); }}
+          disabled={isPending}
+          className={`relative inline-flex h-4 w-7 items-center rounded-full transition shrink-0 ${
+            telescope.autoImportEnabled
+              ? 'bg-accent-500'
+              : isDark ? 'bg-slate-700' : 'bg-slate-300'
+          } ${isPending ? 'opacity-50' : ''}`}
+        >
+          <span className={`inline-block h-3 w-3 transform rounded-full bg-white transition ${
+            telescope.autoImportEnabled ? 'translate-x-3.5' : 'translate-x-0.5'
+          }`} />
+        </button>
+      </Tip>
       <span className={`hidden sm:block w-px h-5 shrink-0 ${isDark ? 'bg-slate-700/70' : 'bg-slate-200'}`} aria-hidden="true" />
       {isSeestarKind(telescope.kind) && (
         <Link
@@ -511,53 +526,57 @@ function TelescopeRow({
           <Aperture className="w-3.5 h-3.5" />
         </Link>
       )}
-      <button
-        onClick={(e) => { e.stopPropagation(); onEdit(); }}
-        disabled={isPending}
-        title={t('connectionSection.editTelescope')}
-        aria-label={t('connectionSection.editTelescope')}
-        className={`p-1.5 rounded-lg transition disabled:opacity-30 disabled:cursor-not-allowed ${
-          isDark ? 'hover:bg-slate-800 text-slate-400 hover:text-accent-400' : 'hover:bg-slate-100 text-slate-500 hover:text-accent-600'
-        }`}
-      >
-        <Pencil className="w-3.5 h-3.5" />
-      </button>
-      <button
-        onClick={(e) => { e.stopPropagation(); onSync(); }}
-        disabled={isAnyImportRunning || isPending}
-        title={isSyncingThis
-          ? t('connectionSection.syncingNow')
-          : isAnyImportRunning
-            ? t('connectionSection.anotherImportRunning')
-            : t('connectionSection.syncNow')}
-        className={`p-1.5 rounded-lg transition disabled:opacity-30 disabled:cursor-not-allowed ${
-          isDark ? 'hover:bg-slate-800 text-slate-400 hover:text-emerald-400' : 'hover:bg-slate-100 text-slate-500 hover:text-emerald-600'
-        }`}
-      >
-        <RefreshCw className={`w-3.5 h-3.5 ${isSyncingThis ? 'animate-spin text-emerald-500' : ''}`} />
-      </button>
-      <button
-        onClick={(e) => { e.stopPropagation(); onReassign(); }}
-        disabled={!canReassign || isPending}
-        title={canReassign
-          ? t('connectionSection.moveSessions')
-          : t('connectionSection.addAnotherToReassign')}
-        className={`p-1.5 rounded-lg transition disabled:opacity-30 disabled:cursor-not-allowed ${
-          isDark ? 'hover:bg-slate-800 text-slate-400 hover:text-violet-400' : 'hover:bg-slate-100 text-slate-500 hover:text-violet-600'
-        }`}
-      >
-        <ArrowRightLeft className="w-3.5 h-3.5" />
-      </button>
-      <button
-        onClick={(e) => { e.stopPropagation(); onArchive(); }}
-        disabled={isPending}
-        title={t('connectionSection.archiveTelescope')}
-        className={`p-1.5 rounded-lg transition disabled:opacity-30 disabled:cursor-not-allowed ${
-          isDark ? 'hover:bg-slate-800 text-slate-400 hover:text-amber-400' : 'hover:bg-slate-100 text-slate-500 hover:text-amber-600'
-        }`}
-      >
-        <Archive className="w-3.5 h-3.5" />
-      </button>
+      <Tip text={t('connectionSection.editTelescope')} describe={false} className="inline-flex">
+        <button
+          onClick={(e) => { e.stopPropagation(); onEdit(); }}
+          disabled={isPending}
+          aria-label={t('connectionSection.editTelescope')}
+          className={`p-1.5 rounded-lg transition disabled:opacity-30 disabled:cursor-not-allowed ${
+            isDark ? 'hover:bg-slate-800 text-slate-400 hover:text-accent-400' : 'hover:bg-slate-100 text-slate-500 hover:text-accent-600'
+          }`}
+        >
+          <Pencil className="w-3.5 h-3.5" />
+        </button>
+      </Tip>
+      <Tip text={syncTitle} describe={false} className="inline-flex">
+        <button
+          type="button"
+          onClick={(e) => { e.stopPropagation(); onSync(); }}
+          disabled={isAnyImportRunning || isPending}
+          aria-label={syncTitle}
+          className={`p-1.5 rounded-lg transition disabled:opacity-30 disabled:cursor-not-allowed ${
+            isDark ? 'hover:bg-slate-800 text-slate-400 hover:text-emerald-400' : 'hover:bg-slate-100 text-slate-500 hover:text-emerald-600'
+          }`}
+        >
+          <RefreshCw className={`w-3.5 h-3.5 ${isSyncingThis ? 'animate-spin text-emerald-500' : ''}`} />
+        </button>
+      </Tip>
+      <Tip text={reassignTitle} describe={false} className="inline-flex">
+        <button
+          type="button"
+          onClick={(e) => { e.stopPropagation(); onReassign(); }}
+          disabled={!canReassign || isPending}
+          aria-label={reassignTitle}
+          className={`p-1.5 rounded-lg transition disabled:opacity-30 disabled:cursor-not-allowed ${
+            isDark ? 'hover:bg-slate-800 text-slate-400 hover:text-violet-400' : 'hover:bg-slate-100 text-slate-500 hover:text-violet-600'
+          }`}
+        >
+          <ArrowRightLeft className="w-3.5 h-3.5" />
+        </button>
+      </Tip>
+      <Tip text={t('connectionSection.archiveTelescope')} describe={false} className="inline-flex">
+        <button
+          type="button"
+          onClick={(e) => { e.stopPropagation(); onArchive(); }}
+          disabled={isPending}
+          aria-label={t('connectionSection.archiveTelescope')}
+          className={`p-1.5 rounded-lg transition disabled:opacity-30 disabled:cursor-not-allowed ${
+            isDark ? 'hover:bg-slate-800 text-slate-400 hover:text-accent-400' : 'hover:bg-slate-100 text-slate-500 hover:text-accent-600'
+          }`}
+        >
+          <Archive className="w-3.5 h-3.5" />
+        </button>
+      </Tip>
     </div>
   );
 }
@@ -587,6 +606,10 @@ function ArchivedTelescopeRow({
   const { t } = useTranslation('settings');
   const { isNight } = useTheme();
   const sessions = telescope.sessionCount ?? 0;
+  const archivedReassignTitle =
+    sessions === 0 ? t('connectionSection.noSessionsToMove')
+      : canReassign ? t('connectionSection.moveSessionsToAnother')
+        : t('connectionSection.addOrRestoreToMove');
   return (
     <div
       className={`flex items-center gap-3 px-4 py-3 rounded-xl border transition opacity-70 ${
@@ -607,39 +630,45 @@ function ArchivedTelescopeRow({
           {telescope.model} · {t('connectionSection.sessionCount', { count: sessions })} · {t('connectionSection.archivedRowInfo')}
         </div>
       </div>
-      <button
-        onClick={onReassign}
-        disabled={!canReassign || isPending || sessions === 0}
-        title={
-          sessions === 0 ? t('connectionSection.noSessionsToMove')
-            : canReassign ? t('connectionSection.moveSessionsToAnother')
-              : t('connectionSection.addOrRestoreToMove')}
-        className={`p-1.5 rounded-lg transition disabled:opacity-30 disabled:cursor-not-allowed ${
-          isDark ? 'hover:bg-slate-800 text-slate-400 hover:text-violet-400' : 'hover:bg-slate-100 text-slate-500 hover:text-violet-600'
-        }`}
-      >
-        <ArrowRightLeft className="w-3.5 h-3.5" />
-      </button>
-      <button
-        onClick={onUnarchive}
-        disabled={isPending}
-        title={t('connectionSection.restoreTelescope')}
-        className={`p-1.5 rounded-lg transition disabled:opacity-30 disabled:cursor-not-allowed ${
-          isDark ? 'hover:bg-slate-800 text-slate-400 hover:text-accent-400' : 'hover:bg-slate-100 text-slate-500 hover:text-accent-600'
-        }`}
-      >
-        <ArchiveRestore className="w-3.5 h-3.5" />
-      </button>
-      <button
-        onClick={onDelete}
-        disabled={isPending}
-        title={t('connectionSection.deletePermanently')}
-        className={`p-1.5 rounded-lg transition disabled:opacity-30 disabled:cursor-not-allowed ${
-          isDark ? 'hover:bg-slate-800 text-slate-400 hover:text-red-400' : 'hover:bg-slate-100 text-slate-500 hover:text-red-600'
-        }`}
-      >
-        <Trash2 className="w-3.5 h-3.5" />
-      </button>
+      <Tip text={archivedReassignTitle} describe={false} className="inline-flex">
+        <button
+          type="button"
+          onClick={onReassign}
+          disabled={!canReassign || isPending || sessions === 0}
+          aria-label={archivedReassignTitle}
+          className={`p-1.5 rounded-lg transition disabled:opacity-30 disabled:cursor-not-allowed ${
+            isDark ? 'hover:bg-slate-800 text-slate-400 hover:text-violet-400' : 'hover:bg-slate-100 text-slate-500 hover:text-violet-600'
+          }`}
+        >
+          <ArrowRightLeft className="w-3.5 h-3.5" />
+        </button>
+      </Tip>
+      <Tip text={t('connectionSection.restoreTelescope')} describe={false} className="inline-flex">
+        <button
+          type="button"
+          onClick={onUnarchive}
+          disabled={isPending}
+          aria-label={t('connectionSection.restoreTelescope')}
+          className={`p-1.5 rounded-lg transition disabled:opacity-30 disabled:cursor-not-allowed ${
+            isDark ? 'hover:bg-slate-800 text-slate-400 hover:text-accent-400' : 'hover:bg-slate-100 text-slate-500 hover:text-accent-600'
+          }`}
+        >
+          <ArchiveRestore className="w-3.5 h-3.5" />
+        </button>
+      </Tip>
+      <Tip text={t('connectionSection.deletePermanently')} describe={false} className="inline-flex">
+        <button
+          type="button"
+          onClick={onDelete}
+          disabled={isPending}
+          aria-label={t('connectionSection.deletePermanently')}
+          className={`p-1.5 rounded-lg transition disabled:opacity-30 disabled:cursor-not-allowed ${
+            isDark ? 'hover:bg-slate-800 text-slate-400 hover:text-red-400' : 'hover:bg-slate-100 text-slate-500 hover:text-red-600'
+          }`}
+        >
+          <Trash2 className="w-3.5 h-3.5" />
+        </button>
+      </Tip>
     </div>
   );
 }

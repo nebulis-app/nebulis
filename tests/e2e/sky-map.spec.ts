@@ -47,9 +47,41 @@ test('a link with an object opens the map on it, then drops the parameter', asyn
   await expect(panel.getByRole('heading', { name: 'NGC 2403' })).toBeVisible();
   await expect(page.locator('[data-sky-map]')).toHaveAttribute('data-selected', 'NGC2403');
   await expect(page).toHaveURL(/\/sky$/);
-  // Arriving from a link selects the object but leaves the telescope field off; the pill turns it on.
-  const field = page.getByRole('button', { name: 'Field of view', exact: true });
-  await expect(field).toHaveAttribute('aria-pressed', 'false');
+  // Arriving from a link selects the object but leaves the telescope frame off; the Telescope button's panel turns it on.
+  await page.getByRole('button', { name: 'Telescope', exact: true }).click();
+  const frame = page.locator('[data-sky-rig-panel]').getByRole('button', { name: 'Show frame', exact: true });
+  await expect(frame).toHaveAttribute('aria-pressed', 'false');
+  await frame.click();
+  await expect(frame).toHaveAttribute('aria-pressed', 'true');
+  // "Frame this object" turns it on too and sizes the mosaic to the object.
+  await frame.click();
+  await expect(frame).toHaveAttribute('aria-pressed', 'false');
+  await panel.getByRole('button', { name: 'Frame this object' }).click();
+  // The press outside closed the Telescope panel; open it again to read the toggle.
+  await expect(frame).toHaveCount(0);
+  await page.getByRole('button', { name: 'Telescope', exact: true }).click();
+  await expect(frame).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('the Telescope and Layers panels close on Escape, on a press outside and on a click in the sky', async ({ page }) => {
+  await openSkyMap(page);
+  const rig = page.locator('[data-sky-rig-panel]');
+  const open = () => page.getByRole('button', { name: 'Telescope', exact: true }).click();
+  await open();
+  await expect(rig).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(rig).toHaveCount(0);
+  await open();
+  await page.locator('[data-sky-list]').click({ position: { x: 5, y: 5 } });
+  await expect(rig).toHaveCount(0);
+  // The sky is a frame: a click there never reaches the page as a press, but it takes focus from it.
+  await open();
+  await page.locator('[data-stellarium-map]').click({ position: { x: 300, y: 600 } });
+  await expect(rig).toHaveCount(0);
+  // A press inside the panel keeps it open.
+  await open();
+  await rig.getByText('Rotation').click();
+  await expect(rig).toBeVisible();
 });
 
 test('Explore opens the sky map, and the gallery has no link to it', async ({ page }) => {
@@ -58,8 +90,8 @@ test('Explore opens the sky map, and the gallery has no link to it', async ({ pa
   await page.route('**/api/wishlist', r => r.fulfill(json(ok([]))));
   await page.route('**/api/explore/categories**', r => r.fulfill(json(ok({ locationSet: true, siteId: 'site-1', siteName: 'Home', categories: [] }))));
   await page.route('**/api/explore/best-tonight**', r => r.fulfill(json(ok({ results: [], locationSet: true }))));
-  await page.goto('/image-gallery');
-  await expect(page.getByRole('heading', { name: 'Gallery', level: 1 })).toBeVisible();
+  await page.goto('/library/gallery');
+  await expect(page.getByRole('navigation', { name: 'Library views' }).getByRole('link', { name: 'Gallery' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Sky map' })).toHaveCount(0);
   await page.goto('/explore');
   await page.getByRole('link', { name: 'Sky map' }).click();

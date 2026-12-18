@@ -90,7 +90,7 @@ export function PlanCalendar({ selectedDate, observerTimezone, onSelect, onClose
     >
       <BodyScrollLock />
       <div
-        className={`w-80 rounded-2xl shadow-2xl p-4 ${isDark ? 'bg-slate-900 text-slate-100 border border-slate-700' : 'bg-white text-slate-900 border border-slate-200'}`}
+        className={`w-80 rounded-3xl shadow-2xl p-4 ${isDark ? 'bg-slate-900 text-slate-100 border border-slate-700' : 'bg-white text-slate-900 border border-slate-200'}`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-3">
@@ -140,7 +140,6 @@ export function PlanCalendar({ selectedDate, observerTimezone, onSelect, onClose
                         ? 'hover:bg-slate-800 text-slate-200'
                         : 'hover:bg-slate-100 text-slate-700',
                 ].join(' ')}
-                title={formatDate(d)}
               >
                 {d.getDate()}
                 {hasSessions && (
@@ -157,7 +156,7 @@ export function PlanCalendar({ selectedDate, observerTimezone, onSelect, onClose
         <div className="mt-3 flex items-center justify-between">
           <button
             onClick={() => { onSelect(today); onClose(); }}
-            className="text-xs px-2 py-1 rounded-lg bg-accent-500 hover:bg-accent-400 text-white"
+            className="text-xs px-2 py-1 rounded-xl bg-action text-action-ink hover:bg-action-hover"
           >
             {t('planCalendar.tonight')}
           </button>

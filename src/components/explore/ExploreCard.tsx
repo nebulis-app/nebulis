@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { Tip } from '../ui/Tip';
 import { Check, CalendarPlus, Crosshair, Plus, Sparkles, Telescope } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { formatObjectName } from '../../lib/utils';
@@ -67,7 +68,7 @@ export function ExploreCard({ row, isDark, inWishlist, onOpen, onAdd, onPlanToni
   ].filter(Boolean).join(' · ');
   const vis = row.visibility;
   const alt = vis ? Math.round(vis.kind === 'tonight' && vis.tonightMaxAlt != null ? vis.tonightMaxAlt : vis.maxAlt) : null;
-  const altTone = alt == null ? '' : alt >= 60 ? (isDark ? 'text-emerald-400' : 'text-emerald-600') : alt >= 30 ? (isDark ? 'text-amber-400' : 'text-amber-600') : (isDark ? 'text-danger-500' : 'text-danger-600');
+  const altTone = alt == null ? '' : alt >= 60 ? (isDark ? 'text-emerald-400' : 'text-emerald-700') : alt >= 30 ? (isDark ? 'text-amber-400' : 'text-amber-700') : (isDark ? 'text-danger-500' : 'text-red-700');
   const best = vis?.bestFrom && vis.bestTo
     ? vis.bestFrom === vis.bestTo
       ? monthLabel(vis.bestFrom, i18n.language)
@@ -105,31 +106,28 @@ export function ExploreCard({ row, isDark, inWishlist, onOpen, onAdd, onPlanToni
         <div className="absolute left-2.5 top-2.5 flex max-w-[75%] flex-wrap gap-1">
           <VisibilityChip visibility={row.visibility} isDark={isDark} onImage upLabel={upLabel} />
           {scheduledLabel && (
-            <span
-              className="inline-flex items-center gap-1 rounded-full bg-slate-950/70 px-2 py-0.5 text-[0.6875rem] font-medium text-emerald-300 ring-1 ring-inset ring-white/15 backdrop-blur-sm"
-              title={t('explore.card.scheduledAt', { range: scheduledLabel })}
-            >
-              <Check className="h-3 w-3" strokeWidth={3} />
-              {scheduledLabel}
-            </span>
+            <Tip text={t('explore.card.scheduledAt', { range: scheduledLabel })} describe={false} className="inline-flex">
+              <span className="inline-flex items-center gap-1 rounded-full bg-slate-950/70 px-2 py-0.5 text-[0.6875rem] font-medium text-emerald-300 ring-1 ring-inset ring-white/15 backdrop-blur-sm">
+                <Check className="h-3 w-3" strokeWidth={3} />
+                {scheduledLabel}
+              </span>
+            </Tip>
           )}
         </div>
         <div className="absolute right-2.5 top-2.5 flex gap-1">
           {row.isImaged && (
-            <span
-              className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-950/70 text-white/90 ring-1 ring-inset ring-white/15 backdrop-blur-sm"
-              title={t('explore.card.imaged')}
-            >
-              <Telescope className="h-3 w-3" />
-            </span>
+            <Tip text={t('explore.card.imaged')} describe={false} className="inline-flex">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-950/70 text-white/90 ring-1 ring-inset ring-white/15 backdrop-blur-sm">
+                <Telescope className="h-3 w-3" />
+              </span>
+            </Tip>
           )}
           {inWishlist && (
-            <span
-              className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-950/70 text-white/90 ring-1 ring-inset ring-white/15 backdrop-blur-sm"
-              title={t('explore.card.onWishlist')}
-            >
-              <Check className="h-3.5 w-3.5" strokeWidth={3} />
-            </span>
+            <Tip text={t('explore.card.onWishlist')} describe={false} className="inline-flex">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-950/70 text-white/90 ring-1 ring-inset ring-white/15 backdrop-blur-sm">
+                <Check className="h-3.5 w-3.5" strokeWidth={3} />
+              </span>
+            </Tip>
           )}
         </div>
         <div className="absolute inset-x-3 bottom-2.5">
@@ -191,32 +189,34 @@ export function ExploreCard({ row, isDark, inWishlist, onOpen, onAdd, onPlanToni
           {planNote ? (
             <span className={`flex-1 truncate text-center text-xs ${subtle}`} role="status">{planNote}</span>
           ) : (
+            <Tip text={planTitle} describe={false} className="inline-flex min-w-0 flex-[1.4]">
+              <button
+                type="button"
+                onClick={onPlanTonight}
+                disabled={planning || !canPlanTonight}
+                className={`flex w-full min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl px-2 py-1.5 text-xs font-semibold transition ${
+                  planQuiet
+                    ? 'cursor-not-allowed bg-transparent text-slate-500 ring-1 ring-inset ring-slate-400/40'
+                    : `bg-action/10 ${isDark ? 'text-action' : 'text-accent-600'} ring-1 ring-inset ring-action/30 hover:bg-action hover:text-action-ink hover:ring-transparent group-hover:bg-action group-hover:text-action-ink group-hover:ring-transparent group-focus-within:bg-action group-focus-within:text-action-ink group-focus-within:ring-transparent`
+                }`}
+              >
+                <CalendarPlus className="h-3.5 w-3.5" />
+                {scheduledLabel ? t('explore.card.addAnother') : t('explore.card.planTonight')}
+              </button>
+            </Tip>
+          )}
+          <Tip text={t('explore.card.openPlanner')} describe={false} className="inline-flex">
             <button
               type="button"
-              onClick={onPlanTonight}
-              disabled={planning || !canPlanTonight}
-              title={planTitle}
-              className={`flex min-w-0 flex-[1.4] items-center justify-center gap-1 whitespace-nowrap rounded-xl px-2 py-1.5 text-xs font-semibold transition ${
-                planQuiet
-                  ? 'cursor-not-allowed bg-transparent text-slate-500 ring-1 ring-inset ring-slate-400/40'
-                  : 'bg-action/10 text-action ring-1 ring-inset ring-action/30 hover:bg-action hover:text-action-ink hover:ring-transparent group-hover:bg-action group-hover:text-action-ink group-hover:ring-transparent group-focus-within:bg-action group-focus-within:text-action-ink group-focus-within:ring-transparent'
+              onClick={onOpenPlanner}
+              aria-label={t('explore.card.openPlannerNamed', { name: displayName })}
+              className={`flex items-center justify-center rounded-xl p-1.5 transition ${
+                isDark ? 'bg-slate-800 text-slate-300 hover:bg-slate-700' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
             >
-              <CalendarPlus className="h-3.5 w-3.5" />
-              {scheduledLabel ? t('explore.card.addAnother') : t('explore.card.planTonight')}
+              <Crosshair className="h-3.5 w-3.5" />
             </button>
-          )}
-          <button
-            type="button"
-            onClick={onOpenPlanner}
-            title={t('explore.card.openPlanner')}
-            aria-label={t('explore.card.openPlannerNamed', { name: displayName })}
-            className={`flex items-center justify-center rounded-xl p-1.5 transition ${
-              isDark ? 'bg-slate-800 text-slate-300 hover:bg-slate-700' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-            }`}
-          >
-            <Crosshair className="h-3.5 w-3.5" />
-          </button>
+          </Tip>
         </div>
       </div>
     </div>

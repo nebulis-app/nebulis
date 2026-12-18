@@ -4,6 +4,8 @@
 @source "../index.html";
 
 @theme {
+  /* White lettering and marks over a photograph or a dark stage. Unlike --color-white, the light theme leaves it white. */
+  --color-on-dark: #ffffff;
   /* Between xl (1280px) and 2xl (1536px): where a three-column object hero first fits (see ObjectHero). */
   --breakpoint-hero: 90rem;
 
@@ -169,6 +171,7 @@ html {
   --color-accent-400: #d97706;
   --color-accent-500: #b45309;
   --color-accent-600: #92400e;
+  --color-accent-700: #92400e;
   --color-action: #b45309;
   --color-action-hover: #92400e;
   --color-action-ink: #ffffff;
@@ -195,6 +198,7 @@ html {
   --color-accent-400: #fbbf24;
   --color-accent-500: #f59e0b;
   --color-accent-600: #d97706;
+  --color-accent-700: #b45309;
   --color-action: #fbbf24;
   --color-action-hover: #f59e0b;
   --color-action-ink: #0a0e17;
@@ -237,7 +241,7 @@ html {
   --color-slate-800: #dbe3ef;
   --color-slate-700: #c5d0e0;
   --color-slate-600: #8fa0b8;
-  --color-slate-500: #5b6d88;
+  --color-slate-500: #52647e;
   --color-slate-400: #475a75;
   --color-slate-300: #334155;
   --color-slate-200: #1e293b;
@@ -263,7 +267,7 @@ html {
   --color-sky-200:     #075985;
   --color-sky-300:     #0369a1;
   --color-emerald-200: #065f46;
-  --color-emerald-300: #047857;
+  --color-emerald-300: #065f46;
   --color-violet-200:  #5b21b6;
   --color-violet-300:  #6d28d9;
   --color-accent-200:  #78350f;
@@ -272,6 +276,33 @@ html {
     0 18px 40px -30px rgba(15, 23, 42, 0.35),
     0 0 0 1px rgba(15, 23, 42, 0.08);
 }
+
+/* Home board widget bodies are written against the dark theme's slate scale, the same classes the rest of the
+   app uses. The light theme's 50-500 steps are surfaces, not ink, so reading text that used slate-100/200 would
+   disappear on a white card. The text and status roles are remapped inside the board, and so are the dark fills
+   (tiles, tracks, rings), which the light theme leaves near-black. */
+.light .home-board {
+  --color-slate-800: #e2e8f2;
+  --color-slate-900: #f7f9fc;
+}
+.light .home-board .border-slate-700 { border-color: #c3cedf; }
+.light .home-board .text-slate-50,
+.light .home-board .text-slate-100,
+.light .home-board .text-slate-200 { color: #0f172a; }
+.light .home-board .text-slate-300 { color: #1e293b; }
+.light .home-board .text-slate-400 { color: #475a75; }
+.light .home-board .text-slate-500 { color: #5b6d88; }
+.light .home-board .text-emerald-300,
+.light .home-board .text-emerald-400,
+.light .home-board .text-emerald-500 { color: #047857; }
+.light .home-board .text-teal-300,
+.light .home-board .text-teal-400 { color: #0f766e; }
+.light .home-board .text-amber-300,
+.light .home-board .text-amber-400 { color: #b45309; }
+.light .home-board .text-orange-400,
+.light .home-board .text-orange-500 { color: #c2410c; }
+.light .home-board .text-red-400 { color: #dc2626; }
+
 /* Glass drawn over a photograph inside a soft banner or the image viewer (the nav arrows, the position count, the annotation panels). The
    picture is dark whatever the theme, so these stay dark glass with white text: this puts the colors back to the dark theme's values. */
 .light .hero-soft .on-photo {
@@ -489,13 +520,14 @@ html {
 .space .border-slate-800 { border-color: rgba(48, 42, 92, 0.72); }
 .space .border-slate-700 { border-color: rgba(66, 58, 112, 0.68); }
 .space .text-slate-200 { color: #c8c3e0; }
-.space .text-slate-300 { color: #a9a2c8; }
-.space .text-slate-400 { color: #8880aa; }
-.space .text-slate-500 { color: #6b6290; }
+.space .text-slate-300 { color: #b9b2d6; }
+.space .text-slate-400 { color: #a49dc7; }
+.space .text-slate-500 { color: #8d86b3; }
 .space .text-slate-600 { color: #4e4670; }
 .space .text-white { color: #e8e4f8; }
 .space .text-accent-400 { color: #a78bfa; }
 .space .text-accent-500 { color: #8b5cf6; }
+.space .text-accent-600 { color: #b9a6ff; }
 .space .bg-accent-500 { background-color: #8b5cf6; }
 .space .bg-accent-500\/10 { background-color: rgba(139, 92, 246, 0.1); }
 .space .bg-accent-500\/15 { background-color: rgba(139, 92, 246, 0.15); }
@@ -795,6 +827,7 @@ html.space::before {
   --night-950: #1a0505;
 
   --color-white: var(--night-50);
+  --color-on-dark: var(--night-50);
   --color-action: var(--night-100);
   --color-action-hover: var(--night-200);
   --color-action-ink: #000000;
@@ -1248,17 +1281,17 @@ body[data-image-editing] [role="dialog"]:has([data-lightbox-pane]) {
   height: 6px;
   border-radius: 9999px;
   background: linear-gradient(to right,
-    var(--color-slate-700) 0 var(--range-lo, 0%),
+    var(--range-track, var(--color-slate-700)) 0 var(--range-lo, 0%),
     var(--color-accent-400) var(--range-lo, 0%) var(--range-hi, 0%),
-    var(--color-slate-700) var(--range-hi, 0%) 100%);
+    var(--range-track, var(--color-slate-700)) var(--range-hi, 0%) 100%);
 }
 .nebulis-range::-moz-range-track {
   height: 6px;
   border-radius: 9999px;
   background: linear-gradient(to right,
-    var(--color-slate-700) 0 var(--range-lo, 0%),
+    var(--range-track, var(--color-slate-700)) 0 var(--range-lo, 0%),
     var(--color-accent-400) var(--range-lo, 0%) var(--range-hi, 0%),
-    var(--color-slate-700) var(--range-hi, 0%) 100%);
+    var(--range-track, var(--color-slate-700)) var(--range-hi, 0%) 100%);
 }
 .nebulis-range::-webkit-slider-thumb {
   -webkit-appearance: none;
@@ -1333,4 +1366,31 @@ body[data-image-editing] [role="dialog"]:has([data-lightbox-pane]) {
   [data-print-document], [data-print-document] * { visibility: visible; }
   [data-print-document] { position: absolute; inset: 0 auto auto 0; width: 100%; }
   [data-print-document] * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
+
+/* Pages made to keep (the object page and the book of objects): their own two papers, in colors no theme remaps, so what
+   prints is the same from every theme. On screen Night still puts the whole sheet in the red ladder. */
+[data-tone='light'] { --paper-bg: #ffffff; --paper-ink: #0f172a; --paper-quiet: #475569; --paper-rule: #cbd5e1; --paper-block: #f1f5f9; }
+/* Crop marks and the white band around them are for the print shop's knife: the same on a light and a dark page. */
+[data-tone] { --paper-band: #ffffff; --paper-mark: #000000; }
+[data-tone='dark'] { --paper-bg: #020617; --paper-ink: #f1f5f9; --paper-quiet: #94a3b8; --paper-rule: #334155; --paper-block: #0f172a; }
+.night [data-tone] img { filter: none; }
+@media screen {
+  .night [data-tone] { filter: sepia(1) brightness(0.58) saturate(3.2) hue-rotate(-24deg) contrast(1.06); }
+}
+@media print {
+  /* A dark page is dark to the edge of every sheet, past the end of the text too. */
+  html:has([data-tone='dark']), html:has([data-tone='dark']) body { background: #020617 !important; }
+}
+
+/* The Season page on paper (pages/SeasonPage.tsx): only the page, without the nav, banners or backdrop, and in ink on
+   white whatever the theme. The cards already turn white for print; text and rules are forced dark here, so a dark
+   theme's light text never prints white on white. The bars and badges keep their colours. */
+@media print {
+  html:has([data-season-print]), body:has([data-season-print]) { background: #fff !important; }
+  body:has([data-season-print]) * { visibility: hidden; }
+  /* As specific as the hiding rule above (body:has() *), or it would hide the page too. */
+  body:has([data-season-print]) [data-season-print], body:has([data-season-print]) [data-season-print] * { visibility: visible; }
+  [data-season-print] { position: absolute; inset: 0 auto auto 0; width: 100%; background: #fff !important; }
+  [data-season-print] * { color: #0f172a !important; border-color: #cbd5e1 !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }

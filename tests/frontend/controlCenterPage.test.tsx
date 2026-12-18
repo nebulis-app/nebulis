@@ -89,7 +89,7 @@ describe('telescope switcher', () => {
   });
 
   it('reads in every language', async () => {
-    for (const lang of ['de', 'es', 'fr', 'nl', 'it']) {
+    for (const lang of ['de', 'es', 'fr', 'nl', 'it', 'pl', 'pt']) {
       await loadLanguage(lang);
       expect(page(<TelescopeSwitcher isDark scopes={list} activeId="seestar-2" search="" />)).not.toMatch(/telescopeControl\./);
     }
@@ -100,11 +100,24 @@ describe('telescope switcher', () => {
 describe('control center page', () => {
   it('says how to add a telescope when there is none, naming what each kind gets', () => {
     const client = new QueryClient();
-    client.setQueryData(['telescopes'], [{ id: 'd1', name: 'Dwarf', kind: 'dwarf-3', archivedAt: null }]);
+    // A DWARF II takes no shooting schedule, so it has no page here.
+    client.setQueryData(['telescopes'], [{ id: 'd1', name: 'Dwarf', kind: 'dwarf-2', archivedAt: null }]);
     const markup = page(<ControlCenter />, client);
     for (const text of ['Add a telescope to use Control', 'Seestar', 'ASIAIR', 'Open Settings']) expect(markup).toContain(text);
     expect(markup).toContain('href="/settings?tab=hardware"');
     expect(markup).not.toContain('Ask an admin');
+  });
+
+  it('lists a DWARF 3 and shows the plan it holds instead of live control', () => {
+    const client = new QueryClient();
+    client.setQueryData(['telescopes'], [{ id: 'd3', name: 'Field DWARF', kind: 'dwarf-3', archivedAt: null, color: '#fff', model: 'DWARF 3' }]);
+    client.setQueryData(['dwarf-telescopes'], [{ id: 'd3', name: 'Field DWARF', kind: 'dwarf-3', modelLabel: 'DWARF 3', host: '192.0.2.10', exposures: [], gainMin: 0, gainMax: 0, gainStep: 1, gains: [], filters: [], fieldTested: true }]);
+    const markup = renderToStaticMarkup(
+      <ThemeProvider><QueryClientProvider client={client}><MemoryRouter initialEntries={['/control/d3']}><Routes><Route path="/control/:id" element={<ControlCenter />} /></Routes></MemoryRouter></QueryClientProvider></ThemeProvider>,
+    );
+    expect(markup).toContain('Field DWARF');
+    expect(markup).toContain('Plan set on the telescope');
+    expect(markup).not.toContain('No Seestar set up yet');
   });
 
   it('does not list an archived Seestar', () => {
@@ -121,7 +134,7 @@ describe('control center page', () => {
     expect(markup).toContain('Ask an admin');
     expect(markup).not.toContain('Add a telescope');
     expect(markup).not.toContain('href="/settings?tab=hardware"');
-    for (const lang of ['de', 'es', 'fr', 'nl', 'it', 'en']) {
+    for (const lang of ['de', 'es', 'fr', 'nl', 'it', 'pl', 'pt', 'en']) {
       await loadLanguage(lang);
       expect(page(<ControlCenter />, client)).not.toMatch(/telescopeControl\./);
     }
@@ -194,10 +207,48 @@ describe('side by side', () => {
     );
     const markup = render();
     expect(markup).toContain('href="/control/a?with=b"');
-    for (const lang of ['de', 'es', 'fr', 'nl', 'it', 'en']) {
+    for (const lang of ['de', 'es', 'fr', 'nl', 'it', 'pl', 'pt', 'en']) {
       await loadLanguage(lang);
       expect(render()).not.toMatch(/telescopeControl\./);
     }
+  });
+
+  describe('a DWARF has no live view, so it is never side by side', () => {
+    const render = (address: string, kinds: Record<string, string>) => {
+      const client = new QueryClient();
+      client.setQueryData(['telescopes'], Object.entries(kinds).map(([id, kind]) => ({ id, name: id, kind, archivedAt: null, color: '#fff', model: '' })));
+      return renderToStaticMarkup(
+        <ThemeProvider><QueryClientProvider client={client}><MemoryRouter initialEntries={[address]}><Routes><Route path="/control/:id" element={<ControlCenter />} /></Routes></MemoryRouter></QueryClientProvider></ThemeProvider>,
+      );
+    };
+    const mixed = { s: 'seestar-s50', d: 'dwarf-3' };
+
+    it('is not offered when the only other telescope is a DWARF', () => {
+      expect(render('/control/s', mixed)).not.toContain('?with=d');
+    });
+
+    it('is not offered from the DWARF\'s own page', () => {
+      expect(render('/control/d', { ...mixed, t: 'seestar-s50' })).not.toContain('with=');
+    });
+
+    it('offers the other Seestar, skipping a DWARF listed before it', () => {
+      expect(render('/control/s', { ...mixed, t: 'seestar-s50' })).toContain('href="/control/s?with=t"');
+    });
+
+    it('shows one telescope for an old link that pairs a DWARF', () => {
+      for (const address of ['/control/s?with=d', '/control/d?with=s']) {
+        expect(render(address, mixed)).not.toContain('min-[1200px]:grid-cols');
+        // Nor do the pills carry the old pairing to the next page.
+        expect(render(address, mixed)).not.toContain(address.split('with=')[1] === 'd' ? 'with=d' : 'with=');
+      }
+      expect(render('/control/d?with=s', mixed)).toContain('Plan set on the telescope');
+    });
+
+    it('opens the DWARF on its own page from a pane\'s pills', () => {
+      const markup = render('/control/s?with=t', { ...mixed, t: 'seestar-s50' });
+      expect(markup).toContain('min-[1200px]:grid-cols-2');
+      expect(markup.match(/href="\/control\/d"/g)).toHaveLength(2);
+    });
   });
 
   it('simulates two telescopes with the same one in both panes, each pane with its own ids', () => {

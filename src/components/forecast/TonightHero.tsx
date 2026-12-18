@@ -116,7 +116,7 @@ export function StatCell({ icon, label, value, sub, action, valueClass }: {
 }) {
   return (
     <div className="min-w-0 border-t border-white/15 pt-3">
-      <div className="flex items-center gap-1.5 text-[0.6875rem] font-medium text-white/50">
+      <div className="flex items-center gap-1.5 text-[0.6875rem] font-medium text-slate-500">
         {icon}
         {label}
         {action && <span className="ml-auto">{action}</span>}
@@ -124,7 +124,7 @@ export function StatCell({ icon, label, value, sub, action, valueClass }: {
       <div className={`mt-1.5 font-display text-lg font-semibold leading-none tabular-nums ${valueClass ?? 'text-white'}`}>
         {value}
       </div>
-      {sub && <div className="mt-1.5 text-[0.6875rem] leading-tight text-white/50">{sub}</div>}
+      {sub && <div className="mt-1.5 text-[0.6875rem] leading-tight text-slate-500">{sub}</div>}
     </div>
   );
 }
@@ -198,11 +198,11 @@ function TonightPanel({
           <div className="flex items-center gap-5 sm:gap-6">
             <ScoreDial score={nightScore} size={132} showLabel={false} />
             <div className="min-w-0">
-              <div className="text-[0.6875rem] font-medium text-white/50">
+              <div className="text-[0.6875rem] font-medium text-slate-500">
                 {eveningKey && morningKey
                   ? `${t('tonightHero.tonight')} · ${dayOf(eveningKey)} → ${dayOf(morningKey)}`
                   : t('tonightHero.tonight')}
-                {inProgress && <span className="ml-2 normal-case tracking-normal text-white/40">{t('tonightHero.inProgress')}</span>}
+                {inProgress && <span className="ml-2 normal-case tracking-normal text-slate-500">{t('tonightHero.inProgress')}</span>}
               </div>
               <h2
                 className="font-display text-4xl font-bold leading-none tracking-tight sm:text-5xl"
@@ -229,19 +229,19 @@ function TonightPanel({
               size={88}
             />
             <div className="min-w-0 leading-tight">
-              <div className="text-[0.6875rem] font-medium text-white/50">
+              <div className="text-[0.6875rem] font-medium text-slate-500">
                 {t('tonightHero.moon')}
               </div>
               <div className="mt-1 truncate font-display text-lg font-semibold text-white">
                 {translateMoonPhase(t, tonight.moonPhase)}
               </div>
-              <div className="mt-0.5 truncate text-sm text-white/60 tabular-nums">
+              <div className="mt-0.5 truncate text-sm text-slate-400 tabular-nums">
                 {t('tonightHero.illuminated', { percent: Math.round(tonight.moonIllumination) })}
               </div>
               {/* Allowed to wrap rather than truncate: a half-printed
                   "Sets 4:0" reads as a real time. */}
               {(tonight.moonRise || tonight.moonSet) && (
-                <div className="mt-1.5 text-[0.6875rem] text-white/40 tabular-nums">
+                <div className="mt-1.5 text-[0.6875rem] text-slate-500 tabular-nums">
                   {fmt(tonight.moonRise) && t('tonightHero.rises', { time: fmt(tonight.moonRise) })}
                   {fmt(tonight.moonRise) && fmt(tonight.moonSet) && ' · '}
                   {fmt(tonight.moonSet) && t('tonightHero.sets', { time: fmt(tonight.moonSet) })}

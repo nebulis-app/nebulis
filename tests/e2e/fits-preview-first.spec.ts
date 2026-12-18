@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import { mockAllRoutes, MOCK, ok } from './fixtures/mocks';
 
 /**
@@ -56,7 +56,8 @@ const JPG = {
   thumbUrl: '/api/library/file/thumbnail?path=M42%2FStacked_M42_2024-03-15.jpg',
 };
 
-async function openViewer(page: Page, opts: { secondFrame?: boolean; slowSecondHeader?: number } = {}) {
+async function openViewer(page: Page, opts: { secondFrame?: boolean; slowSecondHeader?: number; width?: number; height?: number } = {}) {
+  const { width = W, height = H } = opts;
   const counts = { frame: 0, preview: 0, headers: 0 };
   await mockAllRoutes(page);
   const detail = JSON.stringify(ok({
@@ -70,16 +71,16 @@ async function openViewer(page: Page, opts: { secondFrame?: boolean; slowSecondH
   }));
   await page.route('**/api/observations/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: detail }));
   await page.route('**/api/library/observations/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: detail }));
-  // The server's previews are squares with the frame centered on black.
-  const squareWithFrame = (side: number) => {
-    const w = Math.round(side * W / H);
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${side}" height="${side}"><rect width="100%" height="100%" fill="#000"/><rect x="${(side - w) / 2}" width="${w}" height="${side}" fill="#234"/></svg>`;
-  };
   const svg = (w: number, h: number) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="#234"/></svg>`;
+  // The server's preview has the frame's own shape, its long side `size` pixels, with no black bars.
+  const previewShape = (size: number) => {
+    const scale = size / Math.max(width, height);
+    return svg(Math.round(width * scale), Math.round(height * scale));
+  };
   await page.route('**/api/library/fits-thumbnail**', r => {
     const isPreview = r.request().url().includes('size=preview');
     if (isPreview) counts.preview++;
-    return r.fulfill({ status: 200, contentType: 'image/svg+xml', body: isPreview ? squareWithFrame(1024) : svg(135, 240) });
+    return r.fulfill({ status: 200, contentType: 'image/svg+xml', body: isPreview ? previewShape(1024) : svg(135, 240) });
   });
   const frame = fitsFrame();
   await page.route('**/api/library/file/**', r => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: svg(100, 100) }));
@@ -92,7 +93,7 @@ async function openViewer(page: Page, opts: { secondFrame?: boolean; slowSecondH
     if (opts.slowSecondHeader && r.request().url().includes('Second')) await new Promise(res => setTimeout(res, opts.slowSecondHeader));
     return r.fulfill({
       status: 200, contentType: 'application/json',
-      body: JSON.stringify(ok({ cards: [], values: { NAXIS1: W, NAXIS2: H }, categorized: {} })),
+      body: JSON.stringify(ok({ cards: [], values: { NAXIS1: width, NAXIS2: height }, categorized: {} })),
     });
   });
 
@@ -117,36 +118,32 @@ test.describe('FITS viewer opens on the preview', () => {
     await expect(dialog.locator('canvas')).toHaveCount(0);
   });
 
-  test('crops the square preview to the frame instead of stretching it', async ({ page }) => {
-    const { dialog, counts } = await openViewer(page);
-    const preview = dialog.locator('img[src*="size=preview"]');
-    await expect(preview).toBeVisible();
-    await expect.poll(() => counts.headers).toBeGreaterThan(0);
-    // The frame is taller than the pane, so fit shrinks it. Its box keeps the frame's shape...
-    const frame = preview.locator('..');
-    await expect.poll(async () => (await frame.boundingBox())?.height ?? H).toBeLessThan(H);
-    const box = (await frame.boundingBox())!;
-    expect(box.width / box.height).toBeCloseTo(W / H, 1);
-    // ...and the picture inside is the square drawn at true proportions, not squeezed into that box.
-    const img = (await preview.boundingBox())!;
-    expect(img.width).toBeCloseTo(img.height, 0);
-    expect(img.height).toBeCloseTo(box.height, 0);
-  });
+  for (const [shape, width, height] of [['portrait', W, H], ['landscape', 3840, 2160]] as const) {
+    test(`draws a ${shape} preview in the frame's own shape`, async ({ page }) => {
+      const { dialog, counts } = await openViewer(page, { width, height });
+      const preview = dialog.locator('img[src*="size=preview"]');
+      await expect(preview).toBeVisible();
+      await expect.poll(() => counts.headers).toBeGreaterThan(0);
+      // The frame is bigger than the pane, so fit shrinks it, and the picture keeps the frame's shape.
+      await expect.poll(async () => (await preview.boundingBox())?.height ?? height).toBeLessThan(height);
+      const img = (await preview.boundingBox())!;
+      expect(img.width / img.height).toBeCloseTo(width / height, 1);
+    });
+  }
 
-  test('stepping to the next frame never shows the uncropped square, even while its size is still loading', async ({ page }) => {
+  test('stepping to the next frame never shows a misshapen preview, even while its size is still loading', async ({ page }) => {
     const { dialog } = await openViewer(page, { secondFrame: true, slowSecondHeader: 2000 });
     await expect(dialog.locator('img[src*="size=preview"]')).toBeVisible();
     await page.keyboard.press('ArrowRight');
     const next = dialog.locator('img[src*="Second"][src*="size=preview"]');
     await next.waitFor({ state: 'attached' });
-    // Its header is still on the way. Whatever is on screen must be laid out as the frame, never the square with its
-    // black bars: either cropped to a frame-shaped box (the previous frame's size, same sensor) or not shown.
+    // Its header is still on the way. The previous frame's size (same sensor) stands in, or nothing is shown.
     await page.waitForTimeout(300);
     const state = await next.evaluate((img) => ({
       hidden: getComputedStyle(img).visibility === 'hidden',
-      cropped: !!img.parentElement && getComputedStyle(img.parentElement).overflow === 'hidden',
+      ratio: img.clientWidth / img.clientHeight,
     }));
-    expect(state.hidden || state.cropped).toBe(true);
+    if (!state.hidden) expect(state.ratio).toBeCloseTo(W / H, 1);
   });
 
   test('zooming in fetches the real frame, then swaps the preview for it', async ({ page }) => {
@@ -157,6 +154,33 @@ test.describe('FITS viewer opens on the preview', () => {
     await expect(dialog.locator('canvas')).toBeVisible();
     expect(counts.frame).toBe(1);
     await expect(dialog.locator('img[src*="size=preview"]')).toHaveCount(0);
+  });
+
+  /** What a trackpad pinch sends: a wheel with Ctrl held. */
+  const pinch = (target: Locator, deltaY: number) =>
+    target.evaluate((el, dy) => el.dispatchEvent(new WheelEvent('wheel', { deltaY: dy, ctrlKey: true, bubbles: true, cancelable: true })), deltaY);
+
+  test('pinching out stops at Fit, without downloading the frame', async ({ page }) => {
+    const { dialog, counts } = await openViewer(page, { width: 2160, height: 3840 });
+    const preview = dialog.locator('img[src*="size=preview"]');
+    await expect.poll(async () => (await preview.boundingBox())?.height ?? 3840).toBeLessThan(900);
+    const fit = (await preview.boundingBox())!;
+    await pinch(preview, 500);
+    await page.waitForTimeout(500);
+    expect((await preview.boundingBox())!.height).toBeCloseTo(fit.height, 0);
+    expect(counts.frame).toBe(0);
+  });
+
+  test('pinching in and then far out comes back to Fit, not past it', async ({ page }) => {
+    const { dialog } = await openViewer(page, { width: 540, height: 960 });
+    const preview = dialog.locator('img[src*="size=preview"]');
+    await expect.poll(async () => (await preview.boundingBox())?.height ?? 960).toBeLessThan(960);
+    const fit = (await preview.boundingBox())!;
+    await pinch(preview, -80);
+    const canvas = dialog.locator('canvas');
+    await expect.poll(async () => (await canvas.boundingBox())?.height ?? 0).toBeGreaterThan(fit.height + 50);
+    await pinch(canvas, 900);
+    await expect.poll(async () => (await canvas.boundingBox())!.height).toBeCloseTo(fit.height, 0);
   });
 
   test('moving the stretch fetches the real frame too', async ({ page }) => {

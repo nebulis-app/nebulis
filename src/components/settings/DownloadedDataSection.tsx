@@ -5,6 +5,7 @@ import { Trash2 } from 'lucide-react';
 import { clearDownloadedData, getDownloadedData, type DownloadedSourceId } from '../../lib/api/storage';
 import { formatBytes, formatBytesCompact } from '../../lib/utils';
 import { Sec } from './SettingsUI';
+import { ConfirmModal } from '../ConfirmModal';
 
 /** A fixed order keeps a row from jumping after a clear. */
 const ORDER: DownloadedSourceId[] = ['skyTiles', 'surveyTiles', 'resizedPictures', 'thumbnails'];
@@ -20,6 +21,7 @@ export function DownloadedDataSection({ isDark }: { isDark: boolean }) {
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ['downloaded-data'], queryFn: getDownloadedData, staleTime: 15_000 });
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [pendingClear, setPendingClear] = useState<{ id: DownloadedSourceId; bytes: number } | null>(null);
 
   // The name a source carries in the rows, the confirm and the notice. A source this build has no copy for is named
   // by its id, and the "what comes back" sentence is left out rather than shown as a missing key.
@@ -38,10 +40,7 @@ export function DownloadedDataSection({ isDark }: { isDark: boolean }) {
   });
 
   const onClear = (id: DownloadedSourceId, bytes: number) => {
-    const name = sourceText(id, 'name');
-    const rebuild = sourceText(id, 'rebuild');
-    if (!window.confirm(t('downloadedData.confirm', { name, size: formatBytes(bytes), rebuild }))) return;
-    clear.mutate(id);
+    setPendingClear({ id, bytes });
   };
 
   const subtle = isDark ? 'text-slate-400' : 'text-slate-600';
@@ -132,6 +131,23 @@ export function DownloadedDataSection({ isDark }: { isDark: boolean }) {
           </>
         )}
       </div>
+      {pendingClear && (
+        <ConfirmModal
+          title={t('downloadedData.title')}
+          message={t('downloadedData.confirm', {
+            name: sourceText(pendingClear.id, 'name'),
+            size: formatBytes(pendingClear.bytes),
+            rebuild: sourceText(pendingClear.id, 'rebuild'),
+          })}
+          confirmLabel={t('downloadedData.clear')}
+          onConfirm={() => {
+            const id = pendingClear.id;
+            setPendingClear(null);
+            clear.mutate(id);
+          }}
+          onCancel={() => setPendingClear(null)}
+        />
+      )}
     </Sec>
   );
 }

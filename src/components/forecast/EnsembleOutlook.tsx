@@ -130,12 +130,12 @@ export function EnsembleOutlook({ siteId, isDark, accent }: Props) {
                     <span className={`h-4 text-[0.6875rem] font-semibold tabular-nums ${primary}`}>
                       {p !== null && p >= LABEL_FROM ? pct(p) : ''}
                     </span>
-                    <span className={`relative mt-1 flex h-28 items-end overflow-hidden rounded-t ${track}`}>
+                    <span className={`relative mt-1 flex h-28 items-end overflow-hidden rounded-t-lg ${track}`}>
                       {p === null ? (
                         <span className={`w-full border-t border-dashed ${isDark ? 'border-slate-700' : 'border-slate-300'}`} />
                       ) : (
                         <span
-                          className="w-full rounded-t-[4px] transition-[height]"
+                          className="w-full rounded-t-lg transition-[height]"
                           style={{
                             height: `${Math.max(p * 100, 2)}%`,
                             // A cool neutral for every night and the page accent only on the one in focus, so the chart points at one

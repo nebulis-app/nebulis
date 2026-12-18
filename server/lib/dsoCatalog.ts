@@ -27,6 +27,8 @@ export interface DsoEntry {
   dec: number;          // decimal degrees
   magnitude: number | null;
   majorAxisArcmin: number | null;
+  /** Absent or null when only one width is known. */
+  minorAxisArcmin?: number | null;
   commonNames: string[];
   messier: number | null;
   /** Every other catalog designation for this object (M/NGC/IC/Caldwell/Sharpless),
@@ -55,6 +57,7 @@ function isDsoEntry(value: unknown): value is DsoEntry {
     typeof v.dec === 'number' &&
     (v.magnitude === null || typeof v.magnitude === 'number') &&
     (v.majorAxisArcmin === null || typeof v.majorAxisArcmin === 'number') &&
+    (v.minorAxisArcmin == null || typeof v.minorAxisArcmin === 'number') &&
     Array.isArray(v.commonNames) && v.commonNames.every(n => typeof n === 'string') &&
     (v.messier === null || typeof v.messier === 'number')
   );
@@ -159,6 +162,7 @@ function loadCuratedExtras(): DsoEntry[] {
       dec,
       magnitude: record.magnitude,
       majorAxisArcmin: record.sizeArcmin,
+      minorAxisArcmin: recordFor(id)?.minorArcmin ?? null,
       commonNames: record.designations.filter(d => d !== id),
       messier: messierMatch ? parseInt(messierMatch[1], 10) : null,
     });
@@ -322,6 +326,7 @@ export function getById(id: string): DsoEntry | undefined {
       dec: record.dec,
       magnitude: record.magnitude,
       majorAxisArcmin: record.sizeArcmin,
+      minorAxisArcmin: record.minorArcmin,
       commonNames: record.names,
       messier: null,
     };
@@ -450,7 +455,7 @@ function everVisibleFrom(entry: DsoEntry, lat?: number, minAlt?: number): boolea
 /** A pasted Dwarf session folder ("DWARF3_C_20_2026-05-20_03-44-24-334_C_20")
  *  reduces to the target part ("C_20"); anything else is left alone. */
 function stripDwarfFolderName(query: string): string {
-  const m = query.trim().match(/^dwarf\w*?_(.+?)_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}/i);
+  const m = query.trim().match(/^dwarf[^\W_]*_(.+?)_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}/i);
   return m ? m[1] : query;
 }
 

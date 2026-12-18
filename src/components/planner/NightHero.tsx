@@ -11,9 +11,10 @@
  * colors, which the light theme mirrors (`hero-soft`).
  */
 import type { ReactNode } from 'react';
+import { Tip } from '../ui/Tip';
 import { CloudSun, Droplets, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { formatTime, scoreHex, scoreLabel } from '../../lib/forecastScore';
+import { formatTime, scoreHex, scoreInkHex, scoreLabel } from '../../lib/forecastScore';
 import { inkOnFill } from '../../lib/utils';
 import type { NightConditions } from '../../lib/plannerNight';
 import { MoonDisk } from '../ui/MoonDisk';
@@ -69,8 +70,10 @@ export function NightHero({
   nightPicker,
 }: Props) {
   const { t } = useTranslation('planner');
-  const { isNight } = useTheme();
+  const { isNight, isDark } = useTheme();
   const hex = conditions ? scoreHex(conditions.score, isNight) : (isNight ? '#661a1a' : '#64748b');
+  // On a pale light panel the band's dark-panel colors are too bright to read as text.
+  const verdictHex = conditions ? (isDark || isNight ? hex : scoreInkHex(conditions.score, isNight)) : hex;
   const fmt = (d: Date | null) => (d ? formatTime(d.toISOString(), timeZone) : null);
 
   const dateLabelShort = formatDate(date, { month: 'short', day: 'numeric' });
@@ -98,47 +101,50 @@ export function NightHero({
         {conditions ? (
           <ScoreDial score={conditions.score} size={36} showLabel={false} />
         ) : (
-          <CloudSun className="h-5 w-5 text-white/30" />
+          <CloudSun className="h-5 w-5 text-slate-400" />
         )}
         <div className="min-w-0 leading-tight">
           <div className="flex flex-wrap items-baseline gap-x-2">
             <span
               className="text-sm font-bold"
-              style={conditions ? { color: hex } : { color: isNight ? '#882222' : '#e2e8f0' }}
+              style={conditions ? { color: verdictHex } : { color: isNight ? '#882222' : 'var(--color-slate-300)' }}
             >
               {conditions ? scoreLabel(conditions.score, t) : t('nightHero.noForecastYet')}
             </span>
-            <span className="flex items-center gap-1.5 text-[0.6875rem] text-white/50">
+            <span className="flex items-center gap-1.5 text-[0.6875rem] text-slate-300">
               {isToday ? t('nightHero.tonight') : t('nightHero.planning')}
-              <span className="text-white/30">{dateLabelShort}</span>
+              <span className="text-slate-300">{dateLabelShort}</span>
               {status}
             </span>
           </div>
           {/* The Moon and the sky's cloud ride along with the verdict: they are
               the two facts that decide how good the night is. */}
-          <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[0.6875rem] text-white/60">
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[0.6875rem] text-slate-300">
             {/* The picture shows the phase, so the name and the rise and set times are left to the tooltip. */}
-            <span className="inline-flex items-center gap-1.5" title={[translateMoonPhase(t, moonPhase), moonTimes].filter(Boolean).join(' · ')}>
-              <MoonDisk illumination={moonIllumination} phase={moonPhase} size={18} />
-              {t('nightHero.litPercent', { percent: Math.round(moonIllumination) })}
-            </span>
+            <Tip text={[translateMoonPhase(t, moonPhase), moonTimes].filter(Boolean).join(' · ')} describe={false} className="inline-flex">
+              <span className="inline-flex items-center gap-1.5">
+                <MoonDisk illumination={moonIllumination} phase={moonPhase} size={18} />
+                {t('nightHero.litPercent', { percent: Math.round(moonIllumination) })}
+              </span>
+            </Tip>
             {conditions && (
               <span>{t('nightHero.cloudPercent', { percent: Math.round(conditions.cloudCover) })}</span>
             )}
             {filterAdvice && (
-              <span
-                className={`font-medium ${
-                  filterAdvice.kind === 'broadband' ? 'text-emerald-300/90' : filterAdvice.kind === 'narrowband' ? 'text-violet-300/90' : 'text-sky-300/90'
-                }`}
-                title={t('nightHero.filterAdviceTitle')}
-              >
-                {filterAdvice.kind === 'broadbandUntil' || filterAdvice.kind === 'broadbandFrom'
-                  ? t(`nightHero.filterAdvice.${filterAdvice.kind}`, { time: fmt(filterAdvice.at) })
-                  : t(`nightHero.filterAdvice.${filterAdvice.kind}`)}
-              </span>
+              <Tip text={t('nightHero.filterAdviceTitle')} describe={false} className="inline-flex">
+                <span
+                  className={`font-medium ${
+                    filterAdvice.kind === 'broadband' ? 'text-emerald-300' : filterAdvice.kind === 'narrowband' ? 'text-violet-300' : 'text-sky-300'
+                  }`}
+                >
+                  {filterAdvice.kind === 'broadbandUntil' || filterAdvice.kind === 'broadbandFrom'
+                    ? t(`nightHero.filterAdvice.${filterAdvice.kind}`, { time: fmt(filterAdvice.at) })
+                    : t(`nightHero.filterAdvice.${filterAdvice.kind}`)}
+                </span>
+              </Tip>
             )}
             {conditions?.dewRisk && (
-              <span className="inline-flex items-center gap-1 text-amber-300/90">
+              <span className="inline-flex items-center gap-1 text-amber-300">
                 <Droplets className="h-3 w-3" />
                 {t('nightHero.dewRisk')}
               </span>

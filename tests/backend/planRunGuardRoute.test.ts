@@ -23,6 +23,7 @@ vi.mock('../../server/lib/telescopes.js', () => ({
 vi.mock('../../server/lib/seestar/controlHost.js', () => ({ controlHostRefusal: () => null }));
 vi.mock('../../server/lib/types/telescopeKind.js', () => ({ isSeestarKind: () => true }));
 vi.mock('../../server/lib/seestar/planBlocks.js', () => ({ blocksFromSessions: () => [{ sessionId: 1, objectName: 'M81', startMs: 0, endMs: 1 }] }));
+vi.mock('../../server/lib/plannedSessions.js', () => ({ idsRunnableOn: (ids: number[]) => ids }));
 vi.mock('../../server/lib/seestar/planRunPreflight.js', () => ({ evaluatePreflight, gatherNativeEnvironment: async () => ({}) }));
 vi.mock('../../server/lib/seestar/scopeLink.js', () => ({ getScopeLink: () => link, ScopeLinkError: class extends Error { kind = 'command'; } }));
 vi.mock('../../server/lib/seestar/native/planHandoff.js', () => ({

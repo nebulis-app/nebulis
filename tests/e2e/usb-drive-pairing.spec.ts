@@ -27,7 +27,7 @@ async function openAddUsbTransport(page: Page, drives: unknown[]) {
   await page.route('**/api/telescopes/drives', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(ok({ drives })) }));
   await page.goto('/settings');
   await page.getByRole('button', { name: 'Telescopes' }).click();
-  await page.getByTitle('Manage connections').click();
+  await page.getByRole('button', { name: 'Manage connections' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
   await dialog.getByRole('button', { name: 'Add transport' }).click();

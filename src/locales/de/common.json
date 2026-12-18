@@ -1,4 +1,5 @@
 {
+  "noPicture": "Noch kein Bild",
   "notFoundPage": {
     "title": "Seite nicht gefunden",
     "body": "Unter dieser Adresse gibt es nichts.",
@@ -10,6 +11,8 @@
     }
   },
   "nav": {
+    "projects": "Projekte",
+    "home": "Start",
     "library": "Bibliothek",
     "gallery": "Galerie",
     "observations": "Beobachtungen",
@@ -21,8 +24,14 @@
     "catalogs": "Kataloge",
     "calibrations": "Kalibrierung",
     "logbook": "Logbuch",
+    "season": "Rückblick",
     "settings": "Einstellungen",
-    "help": "Hilfe"
+    "help": "Hilfe",
+    "objects": "Objekte",
+    "albums": "Alben",
+    "libraryViews": "Bibliotheksansichten",
+    "nights": "Nächte",
+    "observationViews": "Beobachtungsansichten"
   },
   "confirmModal": {
     "cancel": "Abbrechen",
@@ -118,7 +127,7 @@
   },
   "scoreRecommendation": {
     "overcast": "Drinnen bleiben - bedeckt oder sehr schlechte Bedingungen.",
-    "marginal": "Grenzwertig - vielleicht helle Planeten durch Wolkenlücken.",
+    "marginal": "Vielleicht helle Planeten durch Wolkenlücken.",
     "partlyCloudy": "Teilweise bewölkt - helle Ziele wie Mond oder Planeten versuchen.",
     "brightMoon": "Heller Mond - gut für Planeten, Monddetails und Sternhaufen. Schwache Nebel meiden.",
     "darkSkies": "Dunkler Himmel - ideal für Deep Sky: Galaxien, Nebel und schwache Ziele.",

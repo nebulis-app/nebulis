@@ -23,6 +23,7 @@ import { ArchiveOverview } from './ArchiveOverview';
 import { ArchiveSetupWizard } from './ArchiveSetupWizard';
 import { buildArchiveSummary, EMPTY_FORM, groupPayload, hasDestination, type ArchiveGroup, type WizardStep } from './archiveForm';
 import { archiveStyles, isUnusableState } from './archiveStyles';
+import { ConfirmModal } from '../ConfirmModal';
 
 /** The translation key for what a destination state means. */
 function stateKeyOf(state: ArchiveDestinationState | null): string {
@@ -84,6 +85,18 @@ export function ArchiveSection({ isDark }: { isDark: boolean }) {
    *  the only action allowed to create anything, and only a chosen folder is worth
    *  creating: a typed path that is a typo should fail rather than spring into being. */
   const [createFolder, setCreateFolder] = useState(false);
+  const [pendingConfirm, setPendingConfirm] = useState<{
+    title: string; message: string; confirmLabel?: string; resolve: (ok: boolean) => void;
+  } | null>(null);
+
+  const askConfirm = (ask: { title: string; message: string; confirmLabel?: string }) =>
+    new Promise<boolean>(resolve => setPendingConfirm({ ...ask, resolve }));
+  const answerConfirm = (ok: boolean) => {
+    const current = pendingConfirm;
+    if (!current) return;
+    setPendingConfirm(null);
+    current.resolve(ok);
+  };
 
   const mounted = useRef(true);
   useEffect(() => {
@@ -179,7 +192,14 @@ export function ArchiveSection({ isDark }: { isDark: boolean }) {
    */
   const finishSetup = () =>
     guarded(async () => {
-      if (foreignArchiveId && !window.confirm(t('archive.adoptForeignConfirm', { id: foreignArchiveId }))) return;
+      if (foreignArchiveId) {
+        const ok = await askConfirm({
+          title: t('archive.title'),
+          message: t('archive.adoptForeignConfirm', { id: foreignArchiveId }),
+          confirmLabel: t('archive.adopt'),
+        });
+        if (!ok) return;
+      }
       await saveArchiveConfig({
         ...groupPayload('disk', form),
         ...groupPayload('copy', form),
@@ -206,7 +226,14 @@ export function ArchiveSection({ isDark }: { isDark: boolean }) {
     guarded(async () => {
       // A foreign disk is only taken over when the user confirms against the id the
       // status endpoint reported, so the server can tell intent from an accident.
-      if (foreignArchiveId && !window.confirm(t('archive.adoptForeignConfirm', { id: foreignArchiveId }))) return;
+      if (foreignArchiveId) {
+        const ok = await askConfirm({
+          title: t('archive.title'),
+          message: t('archive.adoptForeignConfirm', { id: foreignArchiveId }),
+          confirmLabel: t('archive.adopt'),
+        });
+        if (!ok) return;
+      }
       await adoptArchiveDestination(foreignArchiveId, createFolder);
       await refetch();
       setCreateFolder(false);
@@ -299,20 +326,39 @@ export function ArchiveSection({ isDark }: { isDark: boolean }) {
         setNotice(t('archive.nothingToPrune'));
         return;
       }
-      if (!window.confirm(t('archive.pruneConfirm', { count: plan.filesTotal }))) return;
+      const ok = await askConfirm({
+        title: t('archive.title'),
+        message: t('archive.pruneConfirm', { count: plan.filesTotal }),
+        confirmLabel: t('archive.pruneNow'),
+      });
+      if (!ok) return;
 
       const result = await applyArchiveRetention();
       await refetch();
       setNotice(t('archive.pruned', { count: result.removed, size: formatBytes(result.bytesRemoved) }));
     });
 
-  const toggleRemoveLocal = (next: boolean) => {
-    if (next && !window.confirm(t('archive.removeLocalConfirm'))) return;
+  const toggleRemoveLocal = async (next: boolean) => {
+    if (next) {
+      const ok = await askConfirm({
+        title: t('archive.title'),
+        message: t('archive.removeLocalConfirm'),
+        confirmLabel: t('archive.save'),
+      });
+      if (!ok) return;
+    }
     edit({ removeLocalAfter: next });
   };
 
-  const toggleRetention = (next: boolean) => {
-    if (next && !window.confirm(t('archive.retention.enableConfirm'))) return;
+  const toggleRetention = async (next: boolean) => {
+    if (next) {
+      const ok = await askConfirm({
+        title: t('archive.title'),
+        message: t('archive.retention.enableConfirm'),
+        confirmLabel: t('archive.save'),
+      });
+      if (!ok) return;
+    }
     // Arming pruning with no period stored is refused by the server, so a period is
     // offered at the same time. The pair is one save, so it cannot half-apply.
     edit(next && form.retentionDays <= 0 ? { retentionEnabled: true, retentionDays: 30 } : { retentionEnabled: next });
@@ -402,6 +448,15 @@ export function ArchiveSection({ isDark }: { isDark: boolean }) {
       )}
 
       {browsing && <ArchiveDiskModal isDark={isDark} onClose={() => setBrowsing(false)} />}
+      {pendingConfirm && (
+        <ConfirmModal
+          title={pendingConfirm.title}
+          message={pendingConfirm.message}
+          confirmLabel={pendingConfirm.confirmLabel}
+          onConfirm={() => answerConfirm(true)}
+          onCancel={() => answerConfirm(false)}
+        />
+      )}
 
       {choosing && (
         <ArchiveDestinationModal

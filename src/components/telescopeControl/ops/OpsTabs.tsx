@@ -6,7 +6,7 @@ import { OPS_TABS, tabId, panelId, type OpsTab } from './helpers';
 import { TAB_ACTIVE } from '../../filters/selection';
 
 /** `onDark` is for the tabs inside the control page's banner, which is dark in every theme. */
-export function OpsTabs({ active, onChange, onDark = false, suffix = '' }: { active: OpsTab; onChange: (tab: OpsTab) => void; onDark?: boolean; suffix?: string }) {
+export function OpsTabs({ active, onChange, suffix = '' }: { active: OpsTab; onChange: (tab: OpsTab) => void; suffix?: string }) {
   const { t } = useTranslation('settings');
   const { isDark} = useTheme();
 
@@ -36,9 +36,8 @@ export function OpsTabs({ active, onChange, onDark = false, suffix = '' }: { act
             onKeyDown={e => onKeyDown(e, tab)}
             className={`font-display text-[0.8125rem] font-medium inline-flex items-center px-3.5 py-2.5 border-b-2 -mb-px whitespace-nowrap transition ${
               isActive
-                // Over a picture the ground is always dark, so the Light theme's darker amber would not read.
-                ? onDark ? 'border-accent-400 text-accent-400' : TAB_ACTIVE
-                : `border-transparent ${onDark ? 'text-white/60 hover:text-white' : isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-slate-800'}`
+                ? TAB_ACTIVE
+                : `border-transparent ${isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-slate-800'}`
             }`}
           >
             {t(`telescopeControl.ops.tabs.${tab}`)}

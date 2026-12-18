@@ -58,7 +58,7 @@ export function UpdateBanner() {
         onClick={() => apply.mutate()}
         disabled={!canInstall || apply.isPending || install === 'installing'}
         className={`flex-shrink-0 px-3 py-1 rounded-lg text-[0.8125rem] font-semibold transition-colors ${
-          isDark ? 'bg-accent-500 text-slate-950 hover:bg-accent-400' : 'bg-accent-600 text-white hover:bg-accent-500'
+          'bg-action text-action-ink hover:bg-action-hover'
         } disabled:opacity-50`}
       >
         {install === 'installing'

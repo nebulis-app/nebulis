@@ -458,6 +458,8 @@ const OBJECT_SCOPED_TABLES = [
   'plannedSessions',
   'sessionProcessedImages',
   'processingRuns',
+  'stackRuns',
+  'projects',
   'sessionImportLog',
   'catalogOverrides',
 ] as const;

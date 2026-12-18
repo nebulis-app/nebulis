@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import {
-  Clock, Download, FileCode, FileImage, MoreHorizontal, Pencil, RotateCcw, Star, Trash2,
+  Clock, Download, FileCode, FileImage, MoreHorizontal, Pencil, Plus, RotateCcw, Star, Trash2,
 } from 'lucide-react';
 import { deleteLibraryFile } from '../lib/api/library';
 import { isLinkedPath } from '../lib/linkedPaths';
@@ -44,6 +44,7 @@ import type { ThumbEntry } from './lightbox/LightboxThumbStrip';
 import { ReviewFinished } from './lightbox/ReviewFinished';
 import { formatDate, formatNumber } from '../lib/formatLocale';
 import { dateFromKey } from '../lib/nightWindow';
+import { albumTarget, openAddToAlbum } from './share/albumPictures';
 
 /** What the viewer needs to know about one frame to show its verdict and act on it. */
 export interface GalleryFrameVerdict {
@@ -88,6 +89,8 @@ export interface GalleryFrameReview {
     keptBad: number;
     /** Stacking export for this night, when the page offers one. */
     onExport?: () => void;
+    /** The queue to go on to, when the page has one. The viewer closes first. */
+    next?: { label: string; onNext: () => void };
   };
 }
 
@@ -608,6 +611,10 @@ export function GalleryModal({
   // A view control, so it sits with the zoom at the foot of the picture rather than in the header.
   const stretchControl = isFits ? <StretchSlider value={fits.stretch} onChange={fits.setStretch} /> : null;
 
+  const forAlbum = item.kind === 'processed'
+    ? { ids: [item.img.id], title: item.img.title || item.img.originalName }
+    : albumTarget({ path: item.file.path, name: item.file.name });
+
   // The image viewer's compact header: the file's own actions in a menu, a Details card beside the title.
   const menuItems: LightboxMenuItem[] = [
     ...(headerFile && onHeaderFileClick
@@ -619,6 +626,14 @@ export function GalleryModal({
       }]
       : []),
     { key: 'download', label: t('imageViewer.download'), icon: <Download className="h-4 w-4" />, onSelect: exporter.download },
+    ...(forAlbum
+      ? [{
+        key: 'album',
+        label: t('imageViewer.addToAlbum'),
+        icon: <Plus className="h-4 w-4" />,
+        onSelect: () => openAddToAlbum(forAlbum),
+      }]
+      : []),
     ...mark.menuItems,
     ...(hasHistory
       ? [{
@@ -678,9 +693,11 @@ export function GalleryModal({
       )}
       {heart && <FavoriteButton {...heart} />}
       {edit && (
-        <button type="button" onClick={edit} title={t('galleryModal.editImage')} aria-label={t('galleryModal.editImage')} className={LB_ICON_BTN}>
-          <Pencil className="h-4 w-4" />
-        </button>
+        <Tip text={t('galleryModal.editImage')} describe={false} className="inline-flex">
+          <button type="button" onClick={edit} aria-label={t('galleryModal.editImage')} className={LB_ICON_BTN}>
+            <Pencil className="h-4 w-4" />
+          </button>
+        </Tip>
       )}
       {shareable && !isFits && (
         <ShareButton busy={sharing} onShare={exporter.share} onWarm={() => { if (src) warmShareImage(src); }} />
@@ -845,7 +862,7 @@ export function GalleryModal({
             <a
               href={downloadUrl}
               download={fileName}
-              className="inline-flex items-center gap-2 rounded-lg bg-white/[0.07] px-4 py-2 text-sm
+              className="inline-flex items-center gap-2 rounded-xl bg-white/[0.07] px-4 py-2 text-sm
                 font-medium text-white/90 ring-1 ring-inset ring-white/15 transition
                 hover:bg-white/15 hover:text-white"
             >
@@ -923,6 +940,10 @@ export function GalleryModal({
             {...frameReview.finish}
             onBack={onClose}
             onExport={frameReview.finish.onExport ? () => { onClose(); frameReview.finish?.onExport?.(); } : undefined}
+            next={frameReview.finish.next && {
+              label: frameReview.finish.next.label,
+              onNext: () => { onClose(); frameReview.finish?.next?.onNext(); },
+            }}
             onStay={() => setFinished(false)}
           />
         )}

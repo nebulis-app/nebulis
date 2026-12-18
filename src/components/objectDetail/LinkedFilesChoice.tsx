@@ -6,6 +6,7 @@
  * because Nebulis holds no copy. Renders nothing when there is nothing linked to choose about.
  */
 import { useQuery } from '@tanstack/react-query';
+import { Checkbox } from '../ui/Checkbox';
 import { useTranslation } from 'react-i18next';
 import { getLinkedFilesSummary } from '../../lib/api/library';
 import { formatBytes } from '../../lib/utils';
@@ -28,17 +29,14 @@ export function LinkedFilesChoice({
   if (!data || data.files === 0) return null;
 
   return (
-    <label
-      className={`flex items-start gap-3 rounded-lg border p-3 text-sm ${
+    <Checkbox
+      tone="danger"
+      checked={checked}
+      onChange={onChange}
+      className={`!min-h-0 !items-start !gap-3 rounded-xl border p-3 !text-sm ${
         isDark ? 'border-red-500/30 bg-red-500/5 text-slate-300' : 'border-red-200 bg-red-50 text-slate-700'
       }`}
     >
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={e => onChange(e.target.checked)}
-        className="mt-0.5 h-4 w-4 shrink-0 accent-red-600"
-      />
       <span className="space-y-1">
         <span className="block font-medium">
           {t('linkedFilesChoice.label', { count: data.files, size: formatBytes(data.bytes) })}
@@ -47,6 +45,6 @@ export function LinkedFilesChoice({
           {t('linkedFilesChoice.help', { folders: data.folders.join(', ') })}
         </span>
       </span>
-    </label>
+    </Checkbox>
   );
 }

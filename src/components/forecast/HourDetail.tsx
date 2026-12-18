@@ -74,7 +74,7 @@ export function HourDetail({
       role="region"
       aria-label={t('hourDetail.conditionsAt', { time: formatTime(hour.time, timeZone) })}
       className={`relative overflow-hidden rounded-2xl border p-5 sm:p-6 ${
-        isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200 shadow-sm'
+        isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
       }`}
     >
       <div
@@ -140,7 +140,7 @@ export function HourDetail({
 
       {vis.dewWarning && (
         <div className={`relative mt-5 flex items-start gap-2 rounded-xl px-3 py-2.5 text-xs ${
-          isDark ? 'bg-amber-500/10 text-amber-400 ring-1 ring-inset ring-amber-500/20' : 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200'
+          isDark ? 'bg-amber-500/10 text-amber-400 ring-1 ring-inset ring-amber-500/20' : 'bg-amber-50 text-accent-700 ring-1 ring-inset ring-amber-200'
         }`}>
           <Droplets className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>

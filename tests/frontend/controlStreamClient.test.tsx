@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { STREAM_SAFETY_POLL_MS, applyStreamEvent, useControlStream, useStreamLive } from '../../src/hooks/useControlStream';
+import { STREAM_HIDDEN_CLOSE_MS, STREAM_RETRY_MS, STREAM_SAFETY_POLL_MS, applyStreamEvent, useControlStream, useStreamLive } from '../../src/hooks/useControlStream';
 import { useScopeTelemetry } from '../../src/hooks/useScopeTelemetry';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -15,6 +15,7 @@ class FakeEventSource {
   withCredentials: boolean;
   onerror: (() => void) | null = null;
   closed = false;
+  readyState = 1;
   private listeners = new Map<string, Set<(m: MessageEvent<string>) => void>>();
   constructor(url: string, init?: { withCredentials?: boolean }) { this.url = url; this.withCredentials = init?.withCredentials ?? false; FakeEventSource.instances.push(this); }
   addEventListener(type: string, fn: (m: MessageEvent<string>) => void) { (this.listeners.get(type) ?? this.listeners.set(type, new Set()).get(type)!).add(fn); }
@@ -112,6 +113,66 @@ describe('the Control page\'s live stream', () => {
   it('opens nothing for a telescope the page cannot control, or without EventSource', () => {
     mount(<Probe id="a" enabled={false} />);
     expect(FakeEventSource.instances).toHaveLength(0);
+  });
+});
+
+describe('a stream the page cannot keep', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    (FakeEventSource as unknown as { CLOSED: number }).CLOSED = 2;
+  });
+  afterEach(() => { vi.useRealTimers(); Object.defineProperty(document, 'hidden', { value: false, configurable: true }); });
+  const setHidden = (hidden: boolean) => {
+    Object.defineProperty(document, 'hidden', { value: hidden, configurable: true });
+    act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+  };
+
+  it('opens a new stream with a growing delay when the browser has closed the old one for good', () => {
+    mount(<Probe id="a" />);
+    const first = FakeEventSource.instances[0];
+    first.readyState = 2;
+    act(() => { first.onerror?.(); });
+    expect(FakeEventSource.instances).toHaveLength(1);
+    act(() => { vi.advanceTimersByTime(STREAM_RETRY_MS[0]); });
+    expect(FakeEventSource.instances).toHaveLength(2);
+    const second = FakeEventSource.instances[1];
+    second.readyState = 2;
+    act(() => { second.onerror?.(); });
+    act(() => { vi.advanceTimersByTime(STREAM_RETRY_MS[0]); });
+    expect(FakeEventSource.instances).toHaveLength(2);
+    act(() => { vi.advanceTimersByTime(STREAM_RETRY_MS[1]); });
+    expect(FakeEventSource.instances).toHaveLength(3);
+  });
+
+  it('leaves a stream the browser is retrying by itself alone', () => {
+    mount(<Probe id="a" />);
+    const source = FakeEventSource.instances[0];
+    source.readyState = 0;
+    act(() => { source.onerror?.(); });
+    act(() => { vi.advanceTimersByTime(120_000); });
+    expect(FakeEventSource.instances).toHaveLength(1);
+  });
+
+  it('closes the stream after the page has been hidden for a minute, and opens it again when it shows', () => {
+    mount(<Probe id="a" />);
+    const source = FakeEventSource.instances[0];
+    setHidden(true);
+    act(() => { vi.advanceTimersByTime(STREAM_HIDDEN_CLOSE_MS - 1000); });
+    expect(source.closed).toBe(false);
+    act(() => { vi.advanceTimersByTime(1000); });
+    expect(source.closed).toBe(true);
+    setHidden(false);
+    expect(FakeEventSource.instances).toHaveLength(2);
+  });
+
+  it('keeps the stream when the page comes back within the minute', () => {
+    mount(<Probe id="a" />);
+    setHidden(true);
+    act(() => { vi.advanceTimersByTime(20_000); });
+    setHidden(false);
+    act(() => { vi.advanceTimersByTime(STREAM_HIDDEN_CLOSE_MS); });
+    expect(FakeEventSource.instances).toHaveLength(1);
+    expect(FakeEventSource.instances[0].closed).toBe(false);
   });
 });
 

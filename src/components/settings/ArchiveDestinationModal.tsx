@@ -26,6 +26,7 @@ import { formatBytes } from '../../lib/utils';
 import { getInputClass } from './SettingsUI';
 import { looksLikeShareAddress, parseShareAddress } from '../../lib/uncInput';
 import { Modal } from '../ui/Modal';
+import { Tip } from '../ui/Tip';
 import { segment, segmentGroup } from '../filters/selection';
 
 /** What the picker hands back. `createFolder` is true when the folder the user chose
@@ -293,7 +294,7 @@ export function ArchiveDestinationModal({
       isOpen
       onClose={onClose}
       title={t('archiveDestination.title')}
-      className={`w-full max-w-lg rounded-2xl border shadow-xl ${
+      className={`w-full max-w-lg rounded-3xl border shadow-xl ${
         isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
       }`}
     >
@@ -380,15 +381,17 @@ export function ArchiveDestinationModal({
                   {t('archiveDestination.locationHeading')}
                 </span>
                 <div className="my-2 flex items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={!canGoUp}
-                    onClick={goUp}
-                    title={t('archiveDestination.upOneFolder')}
-                    className={`rounded-lg p-1.5 ${canGoUp ? (isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-100') : 'opacity-40'}`}
-                  >
-                    <ArrowUp className={`h-4 w-4 ${body}`} />
-                  </button>
+                  <Tip text={t('archiveDestination.upOneFolder')} describe={false} className="inline-flex">
+                    <button
+                      type="button"
+                      disabled={!canGoUp}
+                      onClick={goUp}
+                      aria-label={t('archiveDestination.upOneFolder')}
+                      className={`rounded-lg p-1.5 ${canGoUp ? (isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-100') : 'opacity-40'}`}
+                    >
+                      <ArrowUp className={`h-4 w-4 ${body}`} />
+                    </button>
+                  </Tip>
                   <span className={`flex-1 truncate font-mono text-xs ${body}`}>{browsePath}</span>
                 </div>
                 <div className={`max-h-36 overflow-y-auto rounded-xl ${isDark ? 'bg-slate-800/40' : 'bg-slate-50'}`}>
@@ -537,17 +540,19 @@ export function ArchiveDestinationModal({
                   {t('archiveDestination.shareFolders')}
                 </span>
                 <div className="mt-2 flex items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={!canClimbShare}
-                    onClick={climbShare}
-                    title={t('archiveDestination.upOneFolder')}
-                    className={`rounded-lg p-1.5 ${
-                      canClimbShare ? (isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-100') : 'opacity-40'
-                    }`}
-                  >
-                    <ArrowUp className={`h-4 w-4 ${body}`} />
-                  </button>
+                  <Tip text={t('archiveDestination.upOneFolder')} describe={false} className="inline-flex">
+                    <button
+                      type="button"
+                      disabled={!canClimbShare}
+                      onClick={climbShare}
+                      aria-label={t('archiveDestination.upOneFolder')}
+                      className={`rounded-lg p-1.5 ${
+                        canClimbShare ? (isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-100') : 'opacity-40'
+                      }`}
+                    >
+                      <ArrowUp className={`h-4 w-4 ${body}`} />
+                    </button>
+                  </Tip>
                   <span className={`flex-1 truncate font-mono text-xs ${body}`}>
                     {shareRootName}
                     {relativeHere === '' ? '' : `\\${relativeHere.replace(/\//g, '\\')}`}

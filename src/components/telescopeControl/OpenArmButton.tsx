@@ -14,7 +14,6 @@ export function OpenArmButton({ isDark, onOpen, disabled, className = '' }: { is
       type="button"
       onClick={onOpen}
       disabled={disabled}
-      title={t('telescopeControl.mount.openArmHint')}
       className={`${buttonClasses(isDark)} pointer-events-auto !px-2.5 !py-1 !text-xs ${className}`}
     >
       <ParkingSquare className="h-3.5 w-3.5" aria-hidden="true" />

@@ -629,5 +629,113 @@
       "summaryPending_one": "{{total}} target",
       "summaryPending_other": "{{total}} targets"
     }
+  },
+  "books": {
+    "title": "Books",
+    "count_one": "book",
+    "count_other": "books",
+    "new": "New book",
+    "empty": "No book yet. A book puts objects together: a cover, the contents with page numbers, an introduction, a chapter per object and an index.",
+    "objects_one": "{{count}} object",
+    "objects_other": "{{count}} objects",
+    "changed": "changed {{date}}",
+    "print": "Print",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteConfirm": "Delete the book “{{title}}”? The objects stay in your library.",
+    "notFound": "This book no longer exists.",
+    "defaultTitle": "My book",
+    "save": "Save",
+    "saveFailed": "The book could not be saved.",
+    "fields": {
+      "title": "Title",
+      "subtitle": "Subtitle",
+      "cover": "Cover",
+      "coverNone": "No picture",
+      "coverPicture": "Cover picture",
+      "coverDefault": "The object's cover picture",
+      "introduction": "Introduction",
+      "introductionHint": "Optional. Plain text: a blank line starts a new paragraph.",
+      "order": "Order",
+      "index": "Closing index",
+      "parts": "Each chapter shows",
+      "objects_one": "{{count}} object in the book",
+      "objects_other": "{{count}} objects in the book",
+      "picturesPerObject": "Pictures per object"
+    },
+    "order": {
+      "manual": "As listed",
+      "catalog": "Catalog number",
+      "date": "First night",
+      "constellation": "Constellation"
+    },
+    "indexBy": {
+      "none": "No index",
+      "constellation": "By constellation",
+      "catalog": "By catalog"
+    },
+    "searchResults": "Matching objects",
+    "noMatches": "No objects match",
+    "addSeveral": "Add several",
+    "fromCatalog": "From a catalog",
+    "fromYear": "From a year",
+    "nothingNew": "Nothing new to add",
+    "leaveTitle": "Leave without saving?",
+    "leaveMessage": "Your changes to this book have not been saved.",
+    "leave": "Leave",
+    "printNeedsObject": "Add an object to print this book",
+    "added_one": "Added {{count}} object",
+    "added_other": "Added {{count}} objects",
+    "clearConfirm_one": "Remove the object from this book? It stays in your library.",
+    "clearConfirm_other": "Remove all {{count}} objects from this book? They stay in your library.",
+    "sections": {
+      "details": "Details",
+      "print": "Print options"
+    },
+    "search": "Find an object to add",
+    "addAll": "Everything imaged",
+    "clear": "Remove all",
+    "sortedOnPrint": "Printed in the order chosen, not as listed here.",
+    "noObjects": "No objects yet. Find one above, or add several at once.",
+    "missing": "no longer in the library",
+    "moveUp": "Move {{name}} up",
+    "moveDown": "Move {{name}} down",
+    "remove": "Remove {{name}} from the book",
+    "contents": "Contents",
+    "introduction": "Introduction",
+    "index": "Index",
+    "indexOther": "Other",
+    "measuring": "Counting the pages…",
+    "catalogFailed": "The catalog could not be read.",
+    "loadFailed": "The books could not be loaded.",
+    "deleteFailed": "The book could not be deleted.",
+    "shop": {
+      "title": "For a print shop",
+      "bleed": "Bleed",
+      "noBleed": "None",
+      "bleedMm": "{{mm}} mm",
+      "marks": "Crop marks",
+      "even": "Even page count",
+      "part": "Print",
+      "parts": {
+        "all": "Whole book",
+        "cover": "Cover only",
+        "inside": "Inside pages only"
+      },
+      "pages_one": "{{count}} page",
+      "pages_other": "{{count}} pages",
+      "lowRes": "Under {{dpi}} dpi at their printed size: {{list}}."
+    },
+    "start": {
+      "button": "Make a book",
+      "fromCatalog": "Start a book with the {{label}} objects you imaged"
+    },
+    "picturesPer": {
+      "one": "Main picture only",
+      "upTo": "Up to {{n}}",
+      "all": "All",
+      "hint": "The main picture prints large and the others under it, with their dates.",
+      "hintAlbum": "Pictures come from the album, in its order. The main picture prints large and the others under it, with their dates."
+    }
   }
 }

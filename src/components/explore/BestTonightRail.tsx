@@ -12,7 +12,7 @@
  * It replaced two rows, "Tonight for this rig" and "Best tonight from your site", which answered the same question
  * and repeated each other (11 of 12 cards for a telescope with no optics).
  */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -86,6 +86,15 @@ export function BestTonightRail({ siteId, sitesReady, fov, night, dateLabel, upL
 
   // The choice last made here (a telescope, or Any telescope), else the telescope the framing follows, else the first.
   const [stored, setStored] = useState<Pick | null>(readPick);
+  // More cards sit past the right edge: a fade says so, and goes once the row is scrolled to its end.
+  const scroller = useRef<HTMLDivElement>(null);
+  const [moreRight, setMoreRight] = useState(false);
+  const measureScroller = () => {
+    const el = scroller.current;
+    setMoreRight(!!el && el.scrollLeft + el.clientWidth < el.scrollWidth - 8);
+  };
+  // After every render: the cards or the width may have changed. Setting the same value again does nothing.
+  useEffect(measureScroller);
   const pick = useMemo<Pick>(() => {
     if (active.length === 0) return { telescopeId: null, configId: null };
     if (stored && (stored.telescopeId === null || active.some(s => s.id === stored.telescopeId))) return stored;
@@ -169,7 +178,7 @@ export function BestTonightRail({ siteId, sitesReady, fov, night, dateLabel, upL
               {configs.map(c => <option key={c.id} value={c.id}>{t('explore.rig.configOption', { name: c.name, focal: Math.round(c.focalLengthMm) })}</option>)}
             </Select>
           )}
-          <Link to={withNight('/explore/all?visibility=tonight&sort=tonight', night)} className="inline-flex items-center gap-1 whitespace-nowrap text-sm font-medium text-accent-500 hover:underline">
+          <Link to={withNight('/explore/all?visibility=tonight&sort=tonight', night)} className="inline-flex items-center gap-1 whitespace-nowrap text-sm font-medium text-accent-600 hover:underline">
             {t('explore.best.seeAll')}<ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
@@ -191,14 +200,18 @@ export function BestTonightRail({ siteId, sitesReady, fov, night, dateLabel, upL
             <button
               type="button"
               onClick={() => choose({ telescopeId: null, configId: null })}
-              className="rounded-xl bg-action/10 px-3 py-1.5 text-xs font-semibold text-action ring-1 ring-inset ring-action/30 transition hover:bg-action hover:text-action-ink hover:ring-transparent"
+              className={`rounded-xl bg-action/10 px-3 py-1.5 text-xs font-semibold ${isDark ? 'text-action' : 'text-accent-600'} ring-1 ring-inset ring-action/30 transition hover:bg-action hover:text-action-ink hover:ring-transparent`}
             >
               {t('explore.best.showAny')}
             </button>
           </div>
         )
       ) : (
-        <div className="thin-scrollbar -mx-1 flex gap-3 overflow-x-auto px-1 pb-2">
+        <div
+          ref={scroller}
+          onScroll={measureScroller}
+          className={`thin-scrollbar -mx-1 flex gap-3 overflow-x-auto px-1 pb-2 ${moreRight ? '[mask-image:linear-gradient(to_right,black_calc(100%-4rem),transparent)]' : ''}`}
+        >
           {rows.map(row => (
             <ExploreCard
               key={row.id}

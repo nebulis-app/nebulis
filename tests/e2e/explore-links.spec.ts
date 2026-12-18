@@ -33,8 +33,10 @@ async function openPlanner(page: Page) {
 /** The target names in the order the Planner lists them. */
 async function listed(page: Page): Promise<string[]> {
   // The target list only: the empty night also offers suggestions of its own, in their own order.
-  const text = await page.locator('[aria-roledescription="draggable"]').getByText(/(Alpha|Bravo|Charlie) Target/).allInnerTexts();
-  return text.map(t => /(Alpha|Bravo|Charlie)/.exec(t)?.[1] ?? t);
+  const labels = await page.locator('[data-planner-drag]').evaluateAll(
+    els => els.map(el => el.getAttribute('data-planner-drag') ?? ''),
+  );
+  return labels.map(t => /(Alpha|Bravo|Charlie)/.exec(t)?.[1] ?? t);
 }
 
 test.describe('One definition of best tonight', () => {

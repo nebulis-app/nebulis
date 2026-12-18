@@ -37,14 +37,14 @@ export function WishlistPanel({ onExpand, onClose, ...listProps }: Props) {
     >
       <BodyScrollLock />
       <div
-        className={`relative rounded-2xl shadow-2xl max-w-2xl w-full max-h-[85vh] overflow-hidden flex flex-col ${surface}`}
+        className={`relative rounded-3xl shadow-2xl max-w-2xl w-full max-h-[85vh] overflow-hidden flex flex-col ${surface}`}
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}
       >
         {/* Header */}
-        <div className={`shrink-0 px-5 py-4 border-b ${border} bg-gradient-to-r from-amber-500/10 to-transparent`}>
+        <div className={`shrink-0 px-5 py-4 border-b ${border} bg-gradient-to-r from-accent-500/10 to-transparent`}>
           <div className="flex items-center gap-3">
-            <Star className="w-5 h-5 text-amber-500 fill-amber-500 shrink-0" />
+            <Star className="w-5 h-5 text-accent-500 fill-accent-500 shrink-0" />
             <div className="min-w-0">
               <h2 className="text-lg font-semibold">{t('wishlistPanel.title')}</h2>
               <p className={`text-xs ${subtle}`}>{t('wishlistPanel.subtitle', { count: items.length })}</p>
@@ -53,7 +53,6 @@ export function WishlistPanel({ onExpand, onClose, ...listProps }: Props) {
               onClick={onExpand}
               className={`ml-auto flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${listProps.isDark ? 'text-slate-300 hover:bg-white/10 hover:text-slate-100' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}
               aria-label={t('wishlistPanel.expand')}
-              title={t('wishlistPanel.expand')}
             >
               <ExternalLink className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">{t('wishlistPanel.expand')}</span>

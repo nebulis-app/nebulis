@@ -199,7 +199,7 @@ export function WhatsNewReel({ config, isOpen, onClose, onAcknowledge, acknowled
       title={t(`${config.ns}.title`)}
       className="w-full max-w-6xl max-h-[85vh] flex flex-col"
     >
-      <div className={`flex flex-col rounded-2xl border shadow-xl overflow-hidden ${bg} ${border}`}>
+      <div className={`flex flex-col rounded-3xl border shadow-xl overflow-hidden ${bg} ${border}`}>
         {/* Header */}
         <div
           className={`relative px-6 py-5 border-b ${divider} ${

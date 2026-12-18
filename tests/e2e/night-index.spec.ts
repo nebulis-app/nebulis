@@ -356,12 +356,16 @@ test.describe('Object page: the nights are the queue', () => {
     await expect(page.getByText('10 frames still need a decision')).toHaveCount(0);
   });
 
-  test('once everything is decided the same row says so and offers the export', async ({ page }) => {
+  test('once everything is decided the same row says so and offers Stack and the export', async ({ page }) => {
     await openIndex(page, { newer: report({ decided: 20, total: 20 }), older: report({ decided: 2, total: 2 }) });
     await page.goto(`/object/M42?view=media&tab=sub&night=${NIGHTS[0]}`);
     const heading = page.locator('section header').filter({ hasText: 'Fri, Nov 20, 2026' });
     await expect(heading.getByRole('status')).toHaveText('All decided');
     await expect(heading.getByRole('button', { name: 'Export for stacking' })).toBeVisible();
+    // Stacking here comes first, on this night only.
+    await heading.getByRole('button', { name: 'Stack', exact: true }).click();
+    const nights = page.getByRole('dialog', { name: /^Stack / }).getByRole('group', { name: /Nights/ });
+    await expect(nights.getByRole('checkbox', { checked: true })).toHaveCount(1);
   });
 
   test('on the object page the closing card also offers the export, which closes the viewer and opens it', async ({ page }) => {

@@ -63,6 +63,8 @@ export function LibraryHeader({ summary, isDark, filteredLabel, pending }: Props
   return (
     <PageTitleRow
       title={t('libraryHero.title')}
+      nested
+      hideTitle
       isDark={isDark}
       showStats={!pending && objects > 0}
       stats={stats}

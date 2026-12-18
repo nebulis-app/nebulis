@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Checkbox } from '../ui/Checkbox';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -146,7 +147,7 @@ export function ReclassifyModal({
       isOpen
       onClose={onClose}
       title={t('reclassifyModal.title', { name: displayName })}
-      className={`mx-4 w-full max-w-lg rounded-2xl border shadow-2xl ${
+      className={`mx-4 w-full max-w-lg rounded-3xl border shadow-2xl ${
         isDark ? 'border-slate-700 bg-slate-900' : 'border-slate-200 bg-white'
       }`}
     >
@@ -220,22 +221,15 @@ export function ReclassifyModal({
           </div>
         )}
 
-        <label className="flex items-start gap-2.5">
-          <input
-            type="checkbox"
-            checked={remember}
-            onChange={e => setRemember(e.target.checked)}
-            className="mt-0.5 h-4 w-4 shrink-0 accent-accent-500"
-          />
-          <span>
-            <span className={`block text-sm ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
-              {t('reclassifyModal.rememberLabel')}
-            </span>
-            <span className={`block text-xs ${mutedText}`}>
-              {t('reclassifyModal.rememberHint', { designation: objectId })}
-            </span>
+        <Checkbox
+          checked={remember}
+          onChange={setRemember}
+          hint={<span className={mutedText}>{t('reclassifyModal.rememberHint', { designation: objectId })}</span>}
+        >
+          <span className={`block text-sm ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
+            {t('reclassifyModal.rememberLabel')}
           </span>
-        </label>
+        </Checkbox>
 
         {error && (
           <p className={`text-sm ${isDark ? 'text-red-300' : 'text-red-600'}`} role="alert">{error}</p>

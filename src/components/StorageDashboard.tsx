@@ -52,7 +52,11 @@ function DiskBar({ disk, isDark }: { disk: DiskUsage; isDark: boolean }) {
           <span className="font-semibold">{disk.totalFormatted}</span>
         </span>
         <span className={`font-display font-semibold tabular-nums ${
-          color === 'red' ? 'text-red-500' : color === 'amber' ? 'text-amber-500' : 'text-teal-500'
+          color === 'red'
+            ? (isDark ? 'text-red-500' : 'text-red-700')
+            : color === 'amber'
+              ? (isDark ? 'text-amber-500' : 'text-amber-700')
+              : (isDark ? 'text-teal-500' : 'text-teal-700')
         }`}>
           {disk.usedPercent}%
         </span>
@@ -82,7 +86,7 @@ function StatLine({ label, value, note, isDark }: { label: string; value: string
           <span className={`text-xs font-medium ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>{label}</span>
           {note && <InfoTooltip text={note} isDark={isDark} />}
         </span>
-        <span className={`text-lg font-bold font-display ${isDark ? 'text-white' : 'text-slate-900'}`}>{value}</span>
+        <span className={`text-lg font-bold font-display tabular-nums ${isDark ? 'text-white' : 'text-slate-900'}`}>{value}</span>
       </div>
     </div>
   );
@@ -93,7 +97,7 @@ function PathRow({ label, path, iconClass, isDark }: { label: string; path: stri
     <div className={`flex items-center gap-3 p-3 rounded-xl ${isDark ? 'bg-slate-800' : 'bg-slate-50'}`}>
       <FolderOpen className={`w-4 h-4 shrink-0 ${iconClass}`} />
       <div className="min-w-0">
-        <p className={`text-xs font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{label}</p>
+        <p className={`text-xs font-medium ${isDark ? 'text-slate-300' : 'text-slate-500'}`}>{label}</p>
         <p className={`text-sm font-mono truncate ${isDark ? 'text-slate-300' : 'text-slate-700'}`} title={path}>{path}</p>
       </div>
     </div>
@@ -224,10 +228,10 @@ export function StorageDashboard({ embedded = false }: { embedded?: boolean } = 
   const libVisible = libExpanded ? libPaginated : libSorted.slice(0, COLLAPSED_ROWS);
   const telVisible = telExpanded ? paginated : sorted.slice(0, COLLAPSED_ROWS);
 
-  const cardClass = `rounded-2xl border ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200 shadow-sm'}`;
+  const cardClass = `rounded-2xl border ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'}`;
   const tileClass = `p-4 rounded-xl ${isDark ? 'bg-slate-800' : 'bg-slate-50'}`;
-  const tileLabel = `text-xs font-medium mb-1 ${isDark ? 'text-slate-500' : 'text-slate-400'}`;
-  const tileValue = `text-xl font-bold font-display ${isDark ? 'text-white' : 'text-slate-900'}`;
+  const tileLabel = `text-xs font-medium mb-1 ${isDark ? 'text-slate-300' : 'text-slate-400'}`;
+  const tileValue = `text-xl font-bold font-display tabular-nums ${isDark ? 'text-white' : 'text-slate-900'}`;
 
   const SortHeader = ({ label, field, className }: { label: string; field: SortKey; className?: string }) => (
     <th

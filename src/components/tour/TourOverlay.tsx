@@ -367,7 +367,7 @@ export function TourOverlay() {
           ref={cardRef}
           role="dialog"
           aria-label={stepText(step).title}
-          className={`nbl-tour-card absolute z-10 w-[min(380px,calc(100vw-24px))] rounded-2xl border shadow-2xl transition-all duration-200 ${
+          className={`nbl-tour-card absolute z-10 w-[min(380px,calc(100vw-24px))] rounded-3xl border shadow-2xl transition-all duration-200 ${
             isDark
               ? 'bg-slate-900/95 border-slate-700 backdrop-blur-xl'
               : 'bg-white/98 border-slate-200'
@@ -487,7 +487,7 @@ function WelcomeCard({
       <div
         role="dialog"
         aria-label={text.title}
-        className={`nbl-tour-card w-[min(440px,100vw)] overflow-hidden rounded-2xl border shadow-2xl ${
+        className={`nbl-tour-card w-[min(440px,100vw)] overflow-hidden rounded-3xl border shadow-2xl ${
           isDark ? 'border-slate-700 bg-slate-900' : 'border-slate-200 bg-white'
         }`}
       >
@@ -547,7 +547,7 @@ function FallbackCard({ isDark }: { isDark: boolean }) {
   return (
     <div className="absolute inset-x-0 bottom-10 flex justify-center px-4">
       <div
-        className={`flex items-center gap-3 rounded-2xl border px-5 py-4 shadow-2xl ${
+        className={`flex items-center gap-3 rounded-3xl border px-5 py-4 shadow-2xl ${
           isDark ? 'border-slate-700 bg-slate-900' : 'border-slate-200 bg-white'
         }`}
       >

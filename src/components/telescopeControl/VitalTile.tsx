@@ -22,7 +22,9 @@ interface Props {
 /** One gauge in the rows above the controls: a label, a figure and any detail in a tooltip, the same size whatever it measures. */
 export function VitalTile({ isDark, label, short, icon, value, note, tip, tone = '', action, className = '' }: Props) {
   return (
-    <Tip text={tip} focusable className={`${VITAL_CELL} ${className}`}>
+    // A container only when there is a short label to switch to: a container takes no width from its words, so in a row that
+    // sizes tiles to their content (the weather strip) it would collapse and the figures would print over each other.
+    <Tip text={tip} focusable className={`${VITAL_CELL} ${short ? '@container' : ''} ${className}`}>
       <span className={`${VITAL_LABEL} ${isDark ? 'text-slate-400' : 'text-slate-500'}`}><span className="hidden min-[1400px]:contents">{icon}</span>{short ? (
         // The gauge's own width decides (a container query), not the window's: the same gauge sits in rows of 3 to 6.
         <>

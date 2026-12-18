@@ -184,9 +184,10 @@ test.describe('Settings — archive summary', () => {
       await openReviewWith(page, { retentionEnabled: false, retentionDays: 0 });
       await expect(page.getByText('Nothing is deleted from the archive.')).toBeVisible();
 
-      page.on('dialog', dialog => dialog.accept());
       await changeStep(page, 'Cleanup', async () => {
         await page.getByRole('switch', { name: /prune the archive automatically/i }).click();
+        const confirm = page.getByRole('dialog', { name: 'External archive' });
+        await confirm.getByRole('button', { name: 'Save', exact: true }).click();
       });
       await expect(
         page.getByText('Objects are deleted from the archive 30 days after they were last archived. Files your library no longer has are kept.'),
@@ -195,6 +196,8 @@ test.describe('Settings — archive summary', () => {
       await changeStep(page, 'Cleanup', async () => {
         await page.getByRole('button', { name: 'Sub-frames only', exact: true }).click();
         await page.getByRole('switch', { name: /remove local sub-frames after archiving/i }).click();
+        const confirm = page.getByRole('dialog', { name: 'External archive' });
+        await confirm.getByRole('button', { name: 'Save', exact: true }).click();
       });
       await expect(
         page.getByText('Sub-frames are deleted from the archive 30 days after they were last archived. Finished images, and files your library no longer has, are kept.'),

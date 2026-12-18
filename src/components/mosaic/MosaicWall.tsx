@@ -6,6 +6,7 @@ import { mosaicPictureSize } from '../../lib/mosaic/mosaicPictures';
 import { useTheme } from '../../hooks/useTheme';
 import { MosaicShareDialog } from './MosaicShareDialog';
 import { BodyScrollLock } from '../ui/BodyScrollLock';
+import { Tip } from '../ui/Tip';
 import { setUiSetting, type UiSettingKey } from '../../lib/uiSettings';
 
 export interface MosaicTile {
@@ -378,32 +379,43 @@ export function MosaicWall({ tiles, onOpen, labelsStorageKey, ariaLabel, shareFi
     <div ref={rootRef} className={isFull ? `fixed inset-0 z-[60] flex flex-col gap-2 p-4 ${isDark ? 'bg-slate-950' : 'bg-slate-100'}` : 'space-y-2'}>
         {isFull && <BodyScrollLock />}
         <div className="flex items-center justify-end gap-1.5">
-          <button type="button" className={`${btn} ${labels ? 'ring-accent-400 text-accent-300' : ''}`} onClick={toggleLabels}
-            aria-pressed={labels} aria-label={t('mosaic.names')} title={t('mosaic.names')}>
-            <Type className="w-4 h-4" />
-          </button>
-          <button type="button" className={btn} onClick={() => zoomAround(1 / 1.3, size.w / 2, size.h / 2, true)}
-            aria-label={t('mosaic.zoomOut')} title={t('mosaic.zoomOut')}>
-            <Minus className="w-4 h-4" />
-          </button>
-          <button type="button" className={btn} onClick={resetFit} aria-label={t('mosaic.fit')} title={t('mosaic.fit')}>
-            <Focus className="w-4 h-4" />
-          </button>
-          <button type="button" className={btn} onClick={() => zoomAround(1.3, size.w / 2, size.h / 2, true)}
-            aria-label={t('mosaic.zoomIn')} title={t('mosaic.zoomIn')}>
-            <Plus className="w-4 h-4" />
-          </button>
-            <button type="button" className={btn} onClick={toggleFullscreen}
-            aria-pressed={isFull}
-            aria-label={isFull ? t('mosaic.exitFullscreen') : t('mosaic.fullscreen')}
-            title={isFull ? t('mosaic.exitFullscreen') : t('mosaic.fullscreen')}>
-            {isFull ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-          </button>
-          {shareFileBase && !loading && (
-            <button type="button" className={btn} onClick={() => setSharing(true)}
-              aria-label={t('mosaic.share.open')} title={t('mosaic.share.open')}>
-              <Share2 className="w-4 h-4" />
+          <Tip text={t('mosaic.names')} describe={false} className="inline-flex">
+            <button type="button" className={`${btn} ${labels ? 'ring-accent-400 text-accent-300' : ''}`} onClick={toggleLabels}
+              aria-pressed={labels} aria-label={t('mosaic.names')}>
+              <Type className="w-4 h-4" />
             </button>
+          </Tip>
+          <Tip text={t('mosaic.zoomOut')} describe={false} className="inline-flex">
+            <button type="button" className={btn} onClick={() => zoomAround(1 / 1.3, size.w / 2, size.h / 2, true)}
+              aria-label={t('mosaic.zoomOut')}>
+              <Minus className="w-4 h-4" />
+            </button>
+          </Tip>
+          <Tip text={t('mosaic.fit')} describe={false} className="inline-flex">
+            <button type="button" className={btn} onClick={resetFit} aria-label={t('mosaic.fit')}>
+              <Focus className="w-4 h-4" />
+            </button>
+          </Tip>
+          <Tip text={t('mosaic.zoomIn')} describe={false} className="inline-flex">
+            <button type="button" className={btn} onClick={() => zoomAround(1.3, size.w / 2, size.h / 2, true)}
+              aria-label={t('mosaic.zoomIn')}>
+              <Plus className="w-4 h-4" />
+            </button>
+          </Tip>
+          <Tip text={isFull ? t('mosaic.exitFullscreen') : t('mosaic.fullscreen')} describe={false} className="inline-flex">
+            <button type="button" className={btn} onClick={toggleFullscreen}
+              aria-pressed={isFull}
+              aria-label={isFull ? t('mosaic.exitFullscreen') : t('mosaic.fullscreen')}>
+              {isFull ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+            </button>
+          </Tip>
+          {shareFileBase && !loading && (
+            <Tip text={t('mosaic.share.open')} describe={false} className="inline-flex">
+              <button type="button" className={btn} onClick={() => setSharing(true)}
+                aria-label={t('mosaic.share.open')}>
+                <Share2 className="w-4 h-4" />
+              </button>
+            </Tip>
           )}
         </div>
     <div

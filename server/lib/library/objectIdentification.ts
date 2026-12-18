@@ -20,6 +20,7 @@
  * Pure: catalog lookups only, no filesystem and no database, so the scan, the
  * commit fallback and a unit test all get the same answer.
  */
+import { nebulisMosaicTarget } from './nebulisMosaic.js';
 import { getCatalogEntry, findCatalogEntryByExactName, type CatalogEntry } from '../catalogLookup.js';
 import { normalizeCatalogId, variantSuffix } from '../telescopeFiles.js';
 import { normalizeDesignation, resolveCanonicalId } from '../catalogAliases.js';
@@ -82,7 +83,8 @@ function designationTokens(folderName: string): string[] {
  *  3. The folder name is an object's display or common name, ignoring case,
  *     spaces, and punctuation ("Bodes Galaxy" -> "Bode's Galaxy").
  */
-export function identifyObjectFromFolderName(folderName: string): IdentifiedObject | null {
+export function identifyObjectFromFolderName(rawName: string): IdentifiedObject | null {
+  const folderName = nebulisMosaicTarget(rawName) ?? rawName;
   const found = identifyBase(folderName);
   if (!found) return null;
   const suffix = variantSuffix(folderName.trim());

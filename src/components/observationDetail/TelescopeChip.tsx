@@ -11,6 +11,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSunWording } from '../objectMedia/solarObjectContext';
+import { Tip } from '../ui/Tip';
 import { CheckCircle2, Pencil, Wand2 } from 'lucide-react';
 import { reassignSessionTelescope, setSessionOptics } from '../../lib/api/telescopes';
 import type { SessionOptics } from '../../types';
@@ -103,16 +104,19 @@ export function TelescopeChip({
       </Link>
 
       {isAdmin && (
-        <button
-          onClick={() => setOpen(o => !o)}
-          className="ml-1 rounded-lg p-1 text-white/40 transition hover:bg-white/10 hover:text-white
-            focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
-          title={t('observationDetail.telescopeChip.reassignTitle')}
-          aria-haspopup="menu"
-          aria-expanded={open}
-        >
-          <Pencil className="h-3 w-3" />
-        </button>
+        <Tip text={t('observationDetail.telescopeChip.reassignTitle')} describe={false} className="ml-1 inline-flex">
+          <button
+            type="button"
+            onClick={() => setOpen(o => !o)}
+            aria-label={t('observationDetail.telescopeChip.reassignTitle')}
+            aria-haspopup="menu"
+            aria-expanded={open}
+            className="rounded-lg p-1 text-white/40 transition hover:bg-white/10 hover:text-white
+              focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+          >
+            <Pencil className="h-3 w-3" />
+          </button>
+        </Tip>
       )}
 
       {open && (

@@ -1,4 +1,5 @@
 import { useId, useState, type ReactNode } from 'react';
+import { Checkbox } from '../ui/Checkbox';
 import { useTranslation } from 'react-i18next';
 import { ChevronRight, Info } from 'lucide-react';
 import { ALERT_EVENT_GROUPS, DEW_LEAD_CHOICES, ISS_LEAD_CHOICES, ISS_MIN_ALTITUDE_CHOICES, POOR_NIGHT_POINT_CHOICES, type AlertDetails, type AlertEventType } from '../../lib/api/alerts';
@@ -25,18 +26,16 @@ function ChoiceRow({ isDark, label, help, checked, disabled, onChange }: {
   const helpId = useId();
   return (
     <div className="flex min-h-9 items-center gap-1">
-      <label className="flex min-w-0 flex-1 items-center gap-2.5 py-1.5 cursor-pointer select-none">
-        <input
-          type="checkbox"
-          checked={checked}
-          disabled={disabled}
-          onChange={ev => onChange(ev.target.checked)}
-          aria-describedby={helpId}
-          className="shrink-0 accent-accent-500"
-        />
+      <Checkbox
+        checked={checked}
+        disabled={disabled}
+        onChange={onChange}
+        inputProps={{ 'aria-describedby': helpId }}
+        className="!min-h-0 min-w-0 flex-1 !gap-2.5 py-1.5 !text-[0.8125rem]"
+      >
         <span className={`text-[0.8125rem] ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>{label}</span>
         <span id={helpId} className="sr-only">{help}</span>
-      </label>
+      </Checkbox>
       <Tip text={help} describe={false} className="inline-flex shrink-0">
         <button
           type="button"

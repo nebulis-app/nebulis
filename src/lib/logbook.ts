@@ -3,6 +3,7 @@
  */
 import type { JournalEntry } from './api/journal';
 import type { ObservationSummary } from './api/observations';
+import { formatClock } from './formatLocale';
 import { NIGHT_ROLLOVER_HOUR, localDateKey, plannerDateKeyForInstant } from './nightWindow';
 
 /** The query keys every logbook list sits under, so a change anywhere refreshes them all. */
@@ -34,6 +35,12 @@ export function eventTime(night: string, clock: string): string | null {
 export function clockOf(entry: Pick<JournalEntry, 'at' | 'createdAt'>): string {
   const d = new Date(entry.at ?? entry.createdAt);
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+/** The same time as it is read on screen and on paper, in the browser's clock style (11:40 PM or 23:40). `clockOf` stays
+ *  HH:MM because a time input needs that. */
+export function clockLabel(entry: Pick<JournalEntry, 'at' | 'createdAt'>): string {
+  return formatClock(new Date(entry.at ?? entry.createdAt));
 }
 
 /** The night a moment belongs to, YYYY-MM-DD in the browser's time zone, with the app's 07:00 rollover. */

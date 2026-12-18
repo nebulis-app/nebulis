@@ -2,7 +2,7 @@
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, CheckCircle2, Info } from 'lucide-react';
 import { useTheme } from '../../hooks/useTheme';
-import { formatDate } from '../../lib/formatLocale';
+import { insightVars } from './insightVars';
 import type { Insight } from '../../lib/rigInsights';
 
 const ICONS = { warn: AlertTriangle, good: CheckCircle2, info: Info } as const;
@@ -13,11 +13,7 @@ export function RigInsights({ insights }: { insights: Insight[] }) {
   const { isDark } = useTheme();
   const muted = isDark ? 'text-slate-400' : 'text-slate-500';
   const strong = isDark ? 'text-slate-100' : 'text-slate-900';
-  const vars = (i: Insight) => ({
-    ...i.vars,
-    ...(typeof i.vars.kind === 'string' ? { kind: t(`rigTrends.maintenance.kinds.${i.vars.kind}`) } : {}),
-    ...(typeof i.vars.date === 'string' ? { date: formatDate(new Date(`${i.vars.date}T12:00:00`), { day: 'numeric', month: 'short', year: 'numeric' }) } : {}),
-  });
+  const vars = (i: Insight) => insightVars(t, i);
   return (
     <section
       aria-labelledby="insights-title"

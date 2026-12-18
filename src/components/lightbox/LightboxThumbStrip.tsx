@@ -216,7 +216,7 @@ export function LightboxThumbStrip({
           <button
             type="button"
             onClick={() => onSelect(Math.max(0, index - page))}
-            title={t('lightboxThumbStrip.jumpBack', { count: Math.min(start, page) })}
+            aria-label={t('lightboxThumbStrip.jumpBack', { count: Math.min(start, page) })}
             className={markerClass}
           >
             +{start}
@@ -240,7 +240,7 @@ export function LightboxThumbStrip({
               // are held back to 55%: with every tile at full strength the
               // strip competed with the picture it is there to navigate.
               // The current tile is a choice that always has one, so it takes
-              // the neutral selected look (white, design-reference 2.5 and the
+              // the neutral selected look (white, docs/DESIGN.md 2.5 and the
               // overlay rule in 6), not amber: a 2px amber ring means "picked
               // for a bulk action". `white` remaps to ink in Light and to the
               // night red in Night.
@@ -271,7 +271,7 @@ export function LightboxThumbStrip({
           <button
             type="button"
             onClick={() => onSelect(Math.min(entries.length - 1, index + page))}
-            title={t('lightboxThumbStrip.jumpForward', { count: Math.min(entries.length - end, page) })}
+            aria-label={t('lightboxThumbStrip.jumpForward', { count: Math.min(entries.length - end, page) })}
             className={markerClass}
           >
             +{entries.length - end}

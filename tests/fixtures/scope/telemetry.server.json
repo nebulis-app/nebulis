@@ -1,0 +1,193 @@
+{
+  "readAt": "2026-12-17T20:00:00.000Z",
+  "device": {
+    "name": "ASI AIR imager",
+    "model": "Seestar S50 Pro",
+    "firmware": "9.75",
+    "system": "SEESTAR_v1.12",
+    "focalLengthMm": 260,
+    "fNumber": 5,
+    "capabilities": [
+      "dual_capture",
+      "wide_cam_af"
+    ]
+  },
+  "power": {
+    "batteryPercent": 100,
+    "chargerStatus": "Full",
+    "charging": true,
+    "cpuTempC": 40.3,
+    "batteryTempC": 25,
+    "batteryTempState": "normal",
+    "overTemp": false,
+    "minutesLeft": null,
+    "trendMinutes": null
+  },
+  "network": {
+    "signalDbm": -44,
+    "frequencyMhz": 5805,
+    "band": "5"
+  },
+  "storage": {
+    "volumes": [
+      {
+        "name": "emmc",
+        "state": "mounted",
+        "totalMb": 106330,
+        "freeMb": 72236,
+        "usedPercent": 39
+      }
+    ],
+    "current": "emmc",
+    "usbConnected": false
+  },
+  "mount": {
+    "armClosed": true,
+    "eqMode": true,
+    "tracking": false,
+    "moveType": "none"
+  },
+  "pointing": {
+    "raHours": 4.704214321551525,
+    "decDeg": -90,
+    "altDeg": -35.9,
+    "azDeg": 0
+  },
+  "tilt": {
+    "x": 0.01,
+    "y": -0.99,
+    "z": 0.003,
+    "angleDeg": 89.8
+  },
+  "cameras": {
+    "main": {
+      "chipWidth": 2160,
+      "chipHeight": 3840,
+      "pixelSizeUm": 2.9,
+      "focalLengthMm": 260,
+      "fNumber": 5,
+      "debayer": "GR",
+      "hotPixelCount": 16792,
+      "gain": 200,
+      "temperatureC": 18.5,
+      "state": null,
+      "fanSpeed": null
+    },
+    "wide": {
+      "chipWidth": 2160,
+      "chipHeight": 3840,
+      "pixelSizeUm": 1.6,
+      "focalLengthMm": 6,
+      "fNumber": 5,
+      "debayer": "GR",
+      "hotPixelCount": 0,
+      "gain": 200,
+      "temperatureC": null,
+      "state": null,
+      "fanSpeed": null
+    }
+  },
+  "focusers": {
+    "main": {
+      "state": "idle",
+      "position": 996,
+      "max": 2600
+    },
+    "wide": {
+      "state": "idle",
+      "position": 512,
+      "max": 1023
+    }
+  },
+  "filterWheel": {
+    "names": [
+      "dark",
+      "IRCUT",
+      "LP"
+    ],
+    "position": 2,
+    "exposureSec": [
+      2,
+      2,
+      2
+    ]
+  },
+  "solve": {
+    "at": "2026-12-17T20:00:00.000Z",
+    "state": "complete",
+    "raHours": 2.854915062102666,
+    "decDeg": 60.39038280508826,
+    "fovShortDeg": 1.3476,
+    "fovLongDeg": 2.39443,
+    "focalLengthMm": 266.47,
+    "angleDeg": -178.3,
+    "stars": 75
+  },
+  "polar": {
+    "at": "2026-12-17T20:00:00.000Z",
+    "state": "complete",
+    "totalDeg": 1.05,
+    "azimuthDeg": -0.73,
+    "altitudeDeg": -0.75,
+    "durationMs": 85178
+  },
+  "activity": {
+    "working": [],
+    "stages": [],
+    "viewMode": "none",
+    "viewState": "cancel",
+    "stack": null
+  },
+  "clock": {
+    "iso": "2026-10-31T18:23:43.000Z",
+    "timeZone": "America/Chicago",
+    "driftSeconds": -4066577
+  },
+  "location": {
+    "latitude": 35.9,
+    "longitude": -86.8
+  },
+  "settings": [
+    {
+      "key": "auto_af",
+      "value": true
+    },
+    {
+      "key": "alpaca_enable",
+      "value": true
+    },
+    {
+      "key": "heater_enable",
+      "value": true
+    },
+    {
+      "key": "frame_calib",
+      "value": false
+    },
+    {
+      "key": "preview.rtsp_quality",
+      "value": "HighQuality"
+    },
+    {
+      "key": "preview.rtsp_width",
+      "value": 1080
+    },
+    {
+      "key": "stack.dbe",
+      "value": true
+    },
+    {
+      "key": "stack.save_discrete_frame",
+      "value": false
+    },
+    {
+      "key": "sequence.delay_first",
+      "value": 0
+    },
+    {
+      "key": "sequence.park_mount",
+      "value": false
+    }
+  ],
+  "events": []
+}

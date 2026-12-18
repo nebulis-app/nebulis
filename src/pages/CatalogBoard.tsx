@@ -18,10 +18,12 @@ import { getCatalogProgress, type CatalogProgressObject, type ObjectClass } from
 import { getSettings } from '../lib/api/settings';
 import { useResolvedFov } from '../hooks/useResolvedFov';
 import { useWishlist } from '../hooks/useWishlist';
+import { useAuth } from '../contexts/AuthContext';
 import { classifyFit, objectExtentArcmin, type FitAssessment } from '../lib/telescopeFov';
 import { compareBy } from '../lib/catalogSort';
 import { getCatalogMeta } from '../lib/catalogMeta';
 import { maxAltitudeForDec } from '../lib/catalogVisibility';
+import { imagedOfCatalog, newBookHref } from '../lib/book';
 import { CatalogBoardHeader } from '../components/catalogs/CatalogBoardHeader';
 import { CatalogToolbar, type SortKey, type StatusFilter } from '../components/catalogs/CatalogToolbar';
 import { CatalogTile } from '../components/catalogs/CatalogTile';
@@ -43,6 +45,7 @@ export function CatalogBoard() {
   const { t } = useTranslation('catalogs');
   const { catalog = 'messier' } = useParams<{ catalog: string }>();
   const { isDark, isNight, isSpace } = useTheme();
+  const { isAdmin } = useAuth();
 
   const [filter, setFilter] = useState<StatusFilter>('all');
   const [typeFilter, setTypeFilter] = useState<ObjectClass | null>(null);
@@ -112,7 +115,7 @@ export function CatalogBoard() {
   const fitById = useMemo(() => {
     const map = new Map<string, FitAssessment | null>();
     for (const o of progress?.objects ?? []) {
-      map.set(o.id, classifyFit(fov, objectExtentArcmin(null, o.majorAxisArcmin)));
+      map.set(o.id, classifyFit(fov, objectExtentArcmin(null, o.majorAxisArcmin, o.minorAxisArcmin)));
     }
     return map;
   }, [progress, fov]);
@@ -198,6 +201,10 @@ export function CatalogBoard() {
     !getCatalogMeta(catalog)?.boardOnly &&
     observerLat != null && observerLon != null && progress.objects.some(o => !o.isImaged);
 
+  // A book of what is imaged in this catalog, in catalog order, titled after it.
+  const imagedIds = imagedOfCatalog(progress.objects);
+  const bookHref = isAdmin && imagedIds.length ? newBookHref({ title: progress.label, objectIds: imagedIds, order: 'catalog' }) : null;
+
   return (
     <div className="flex flex-col min-h-0 -mb-8">
       <CatalogBoardHeader
@@ -208,6 +215,7 @@ export function CatalogBoard() {
         isDark={isDark}
         catalogId={catalog}
         onPlan={canPlan ? () => setPlanOpen(true) : null}
+        bookHref={bookHref}
       />
 
       {/* A direct child of the page's column: in a wrapper of its own height, the toolbar would have nowhere to stick. */}

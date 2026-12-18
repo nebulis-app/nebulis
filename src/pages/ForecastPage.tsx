@@ -160,7 +160,6 @@ export function ForecastPage() {
       className={`flex h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-medium transition disabled:opacity-40 ${
         isDark ? 'text-slate-400 hover:bg-slate-800 hover:text-slate-200' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'
       }`}
-      title={t('forecastPage.refreshTitle')}
       aria-label={t('forecastPage.refresh')}
     >
       <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} aria-hidden="true" />

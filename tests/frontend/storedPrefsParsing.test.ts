@@ -23,6 +23,7 @@ const ALL_SEEDED = [
   'nebulis-nav-calibrations-default-seeded-v1',
   'nebulis-nav-sky-default-seeded-v1',
   'nebulis-nav-logbook-default-seeded-v1',
+  'nebulis-nav-shares-default-seeded-v1',
   'nebulis-nav-wishlist-merged-into-explore-v1',
 ];
 
@@ -94,11 +95,11 @@ function markAllSeeded(): void {
 describe('NavVisibilityProvider initial state from storage', () => {
   it('drops unknown ids, non-strings, and the removed settings and help ids from the hidden list', () => {
     markAllSeeded();
-    localStorage.setItem(HIDDEN_KEY, JSON.stringify(['gallery', 'removed-item', 3, null, 'settings', 'help']));
+    localStorage.setItem(HIDDEN_KEY, JSON.stringify(['forecast', 'gallery', 'shares', 'removed-item', 3, null, 'settings', 'help']));
 
     const nav = readNavState();
 
-    expect([...nav.hidden]).toEqual(['gallery']);
+    expect([...nav.hidden]).toEqual(['forecast']);
   });
 
   it('treats a non-array hidden payload as the default hidden set', () => {
@@ -117,8 +118,8 @@ describe('NavVisibilityProvider initial state from storage', () => {
     const order = readNavState().order;
 
     expect(order).toEqual([
-      'library', 'gallery', 'observations', 'forecast',
-      'planner', 'sky', 'control', 'explore', 'catalogs', 'calibrations', 'logbook',
+      'home', 'library', 'projects', 'observations', 'explore',
+      'forecast', 'planner', 'sky', 'control', 'calibrations', 'logbook',
     ]);
   });
 

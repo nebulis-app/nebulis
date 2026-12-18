@@ -14,13 +14,13 @@
  * page at two scales. Dark in every theme, like every other hero, which is why
  * it takes the bright `accent` hex rather than `accent-*` utilities.
  */
+import { HeroShareMenu, type ShareMenuItem } from './HeroShareMenu';
 import { Link } from 'react-router-dom';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  CalendarDays, ChevronDown, Columns, Download, Eye, EyeOff, FolderOpen, Frame, Image as ImageIcon, Layers, Loader2, MoreHorizontal,
-  PackageCheck, Pencil, Play, PlusCircle, Printer, RefreshCw, Shuffle, Star, Telescope, Trash2,
+  BookImage, BookPlus, CalendarDays, ChevronDown, Columns, Download, Eye, EyeOff, FolderOpen, Frame, Image as ImageIcon, Layers, Loader2, MoreHorizontal, SquareStack, PackageCheck, Pencil, Play, PlusCircle, Printer, RefreshCw, Shuffle, Star, Telescope, Trash2, Link2,
 } from 'lucide-react';
 import { useClickOutside } from '../../hooks/useClickOutside';
 import { useImageFocalPoint } from '../../hooks/useImageFocalPoint';
@@ -28,6 +28,7 @@ import { useRevealColour } from '../../hooks/useRevealColour';
 import { FileLocationModal } from '../ui/FileLocationModal';
 import { DownloadConfirmModal } from './DownloadConfirmModal';
 import { HeroBackdrop } from '../ui/HeroBackdrop';
+import { Tip } from '../ui/Tip';
 import { useTheme } from '../../hooks/useTheme';
 import { inkOnFill } from '../../lib/utils';
 import { HERO_ALIAS_LIMIT } from '../../lib/formatDesignation';
@@ -37,6 +38,7 @@ import type { CaptureMetric } from '../../lib/captureMetrics';
 import { PROCESSING_STATUS_ORDER, processingStatusLabel } from '../../lib/processingStatus';
 import type { ConnectionType } from '../../lib/api/telescopes';
 import type { ProcessingStatus } from '../../types';
+import { usePopupKeys } from '../../hooks/usePopupKeys';
 
 export interface HeroTelescope {
   id: string;
@@ -117,6 +119,8 @@ interface Props {
   onCombine: () => void;
   /** Opens the stacking export (kept lights + matching calibration). Null when the object has no FITS
    *  sub-frames to export. */
+  /** Opens the Stack dialog. Null for a viewer. */
+  onStack: (() => void) | null;
   onStackingExport: (() => void) | null;
   /** Opens the Framing & Mosaic planner. Null when the feature flag is off,
    *  in which case the button is omitted rather than shown disabled. */
@@ -134,6 +138,12 @@ interface Props {
   onPlan: (() => void) | null;
   /** Opens the object's printable report. */
   onPrint?: (() => void) | null;
+  /** Starts an album of this object's pictures. */
+  onShareObject?: (() => void) | null;
+  /** Opens the object as a page to keep: its picture, what it is, and the nights spent on it. */
+  onPrintStory?: (() => void) | null;
+  /** Starts a new book with this object on its cover. */
+  onMakeBook?: (() => void) | null;
   onEditDetails: (() => void) | null;
   onDelete: (() => void) | null;
   /** Opens the Reclassify modal: move everything under this object to a
@@ -172,8 +182,8 @@ export function ObjectHero({
   facts = [], alsoKnownAs = [], description = null, onReadMore = null, aside = null,
   isFavorite, onToggleFavorite,
   processingStatus, onChangeProcessingStatus,
-  onAddObservation, nextStep = null, onCompare, onCombine, onStackingExport, onFraming, onDownloadAll, downloadPending = false, onSyncAllSubframes,
-  onPlan, onPrint = null, onEditDetails, onDelete, onReclassify,
+  onAddObservation, nextStep = null, onCompare, onCombine, onStack, onStackingExport, onFraming, onDownloadAll, downloadPending = false, onSyncAllSubframes,
+  onPlan, onPrint = null, onPrintStory = null, onMakeBook = null, onShareObject = null, onEditDetails, onDelete, onReclassify,
   objectId, hideTargetActions = false,
 }: Props) {
   const { t } = useTranslation('library');
@@ -204,17 +214,19 @@ export function ObjectHero({
   // target: clicking a photograph should not silently open a file picker. Shown
   // on hover over the picture, and over its loading placeholder.
   const changeImageButton = onEditImage ? (
-    <button
-      onClick={onEditImage}
-      title={t('objectDetail.hero.chooseImageTitle')}
-      className="absolute right-2.5 top-2.5 inline-flex items-center gap-1.5 rounded-lg bg-black/45 px-2.5 py-1.5
-        text-[0.6875rem] font-medium text-white opacity-0 backdrop-blur-md transition hover:bg-black/70
-        group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none
-        focus-visible:ring-2 focus-visible:ring-white/70"
-    >
-      <Pencil className="h-3 w-3" />
-      {t('objectDetail.hero.changeImage')}
-    </button>
+    <Tip text={t('objectDetail.hero.chooseImageTitle')} describe={false} className="absolute right-2.5 top-2.5 inline-flex">
+      <button
+        type="button"
+        onClick={onEditImage}
+        className="inline-flex items-center gap-1.5 rounded-lg bg-black/45 px-2.5 py-1.5
+          text-[0.6875rem] font-medium text-white opacity-0 backdrop-blur-md transition hover:bg-black/70
+          group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none
+          focus-visible:ring-2 focus-visible:ring-white/70"
+      >
+        <Pencil className="h-3 w-3" />
+        {t('objectDetail.hero.changeImage')}
+      </button>
+    </Tip>
   ) : null;
   const focalPoint = useImageFocalPoint(showImage ? imageSrc : null);
 
@@ -247,7 +259,7 @@ export function ObjectHero({
   // The count belongs to the row's width (`epoch`, bumped when it changes) and to what the row holds; either changing starts
   // it again from "all shown" during render, so there is no frame with a stale count.
   const [epoch, setEpoch] = useState(0);
-  const fitKey = `${epoch}|${nextStep?.label ?? ''}|${hasPlanAction}|${downloadPending}|${!!onAddObservation}`;
+  const fitKey = `${epoch}|${nextStep?.label ?? ''}|${hasPlanAction}|${downloadPending}|${!!onAddObservation}|${!!(onShareObject || onPrint || onPrintStory || onMakeBook)}`;
   const [fit, setFit] = useState({ key: fitKey, count: 0 });
   const demoted = fit.key === fitKey ? fit.count : 0;
   useLayoutEffect(() => {
@@ -276,8 +288,18 @@ export function ObjectHero({
       onSelect: downloadPending ? undefined : () => setShowDownloadConfirm(true),
     });
   }
+  const shareItems: ShareMenuItem[] = [];
+  if (onShareObject) {
+    shareItems.push({ id: 'share', icon: Link2, label: t('sharing.menuLink'), title: t('objectDetail.hero.shareObjectTitle'), onSelect: onShareObject });
+  }
   if (onPrint) {
-    demotedActions.push({ id: 'print', icon: Printer, label: tObs('observationDetail.hero.print'), title: tObs('printReport.object.printTitle'), onSelect: onPrint });
+    shareItems.push({ id: 'print', icon: Printer, label: tObs('observationDetail.hero.print'), title: tObs('printReport.object.printTitle'), onSelect: onPrint });
+  }
+  if (onPrintStory) {
+    shareItems.push({ id: 'print-story', icon: BookImage, label: tObs('objectStory.menu'), title: tObs('objectStory.menuTitle'), onSelect: onPrintStory });
+  }
+  if (onMakeBook) {
+    shareItems.push({ id: 'make-book', icon: BookPlus, label: tObs('objectStory.makeBook'), title: tObs('objectStory.makeBookTitle'), onSelect: onMakeBook });
   }
 
 
@@ -332,7 +354,7 @@ export function ObjectHero({
             was well right of the panel's own left edge). */}
         <div className="flex items-start justify-between gap-3">
           <nav aria-label={t('objectDetail.hero.breadcrumb')} className="flex min-w-0 flex-wrap items-center gap-1.5 text-[0.8125rem]">
-            <Link to="/" className="text-white/50 transition hover:text-white">{t('objectDetail.hero.library')}</Link>
+            <Link to="/library" className="text-slate-500 transition hover:text-white">{t('objectDetail.hero.library')}</Link>
             <span className="text-white/30">/</span>
             <span className="truncate text-white/70">{displayName}</span>
           </nav>
@@ -340,16 +362,21 @@ export function ObjectHero({
             {/* Red-light mode is the default beside a telescope; this is the one
                 moment the frame's own colors are what is being examined. */}
             {isNight && (
-              <button
-                type="button"
-                onClick={toggleReveal}
-                aria-pressed={revealed}
-                title={t(revealed ? 'objectDetail.hero.redLightTitle' : 'objectDetail.hero.revealColourTitle')}
-                className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg border border-white/10 bg-black/30 px-2 text-[0.6875rem] font-medium text-white/70 backdrop-blur-sm transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+              <Tip
+                text={t(revealed ? 'objectDetail.hero.redLightTitle' : 'objectDetail.hero.revealColourTitle')}
+                describe={false}
+                className="inline-flex shrink-0"
               >
-                {revealed ? <EyeOff className="h-3.5 w-3.5" aria-hidden="true" /> : <Eye className="h-3.5 w-3.5" aria-hidden="true" />}
-                {t(revealed ? 'objectDetail.hero.redLight' : 'objectDetail.hero.revealColour')}
-              </button>
+                <button
+                  type="button"
+                  onClick={toggleReveal}
+                  aria-pressed={revealed}
+                  className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg border border-white/10 bg-black/30 px-2 text-[0.6875rem] font-medium text-white/70 backdrop-blur-sm transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                >
+                  {revealed ? <EyeOff className="h-3.5 w-3.5" aria-hidden="true" /> : <Eye className="h-3.5 w-3.5" aria-hidden="true" />}
+                  {t(revealed ? 'objectDetail.hero.redLight' : 'objectDetail.hero.revealColour')}
+                </button>
+              </Tip>
             )}
           </div>
         </div>
@@ -391,7 +418,7 @@ export function ObjectHero({
                     from disk) must not leave the user without a way to replace it. */}
                 {!imgLoaded && (
                   <div className={`group relative flex ${PIC_PLACEHOLDER} items-center justify-center`}>
-                    <Loader2 className="h-5 w-5 animate-spin text-white/40" />
+                    <Loader2 className="h-5 w-5 animate-spin text-slate-500" />
                     {changeImageButton}
                   </div>
                 )}
@@ -425,7 +452,7 @@ export function ObjectHero({
               </>
             ) : imageSrc === null ? (
               <div className={`flex ${PIC_PLACEHOLDER} items-center justify-center`}>
-                <Loader2 className="h-5 w-5 animate-spin text-white/40" />
+                <Loader2 className="h-5 w-5 animate-spin text-slate-500" />
               </div>
             ) : (
               // Nothing to stand on the panel, so the empty state supplies its
@@ -434,7 +461,7 @@ export function ObjectHero({
               <div className={`flex ${PIC_PLACEHOLDER} flex-col items-center justify-center gap-2.5
                 rounded-2xl bg-white/[0.03] ring-1 ring-inset ring-white/10`}>
                 <ImageIcon className="h-8 w-8 text-white/30" />
-                <p className="text-sm font-medium text-white/50">{t('objectDetail.hero.noImageYet')}</p>
+                <p className="text-sm font-medium text-slate-500">{t('objectDetail.hero.noImageYet')}</p>
                 {onEditImage && (
                   <button
                     onClick={onEditImage}
@@ -468,7 +495,7 @@ export function ObjectHero({
         <div className="flex min-w-0 flex-1 flex-col gap-6 lg:min-h-[360px]">
             <div className="min-w-0">
               {eyebrow.length > 0 && (
-                <div className="truncate text-[0.6875rem] font-medium text-white/50">
+                <div className="truncate text-[0.6875rem] font-medium text-slate-500">
                   {eyebrow.join(' · ')}
                 </div>
               )}
@@ -477,23 +504,30 @@ export function ObjectHero({
                 <h1 className="font-display min-w-0 text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-[2.625rem] lg:leading-[1.05]">
                   {displayName}
                 </h1>
-                <button
-                  onClick={onToggleFavorite}
-                  aria-pressed={isFavorite}
-                  title={isFavorite ? t('objectDetail.hero.removeFromFavorites') : t('objectDetail.hero.addToFavorites')}
-                  className="mt-1 shrink-0 rounded-full p-1.5 text-white/40 transition hover:bg-white/10 hover:text-white
-                    focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                <Tip
+                  text={isFavorite ? t('objectDetail.hero.removeFromFavorites') : t('objectDetail.hero.addToFavorites')}
+                  describe={false}
+                  className="mt-1 inline-flex shrink-0"
                 >
-                  <Star
-                    className={`h-5 w-5 ${isFavorite ? 'fill-amber-400 text-amber-400' : ''}`}
-                  />
-                </button>
+                  <button
+                    type="button"
+                    onClick={onToggleFavorite}
+                    aria-pressed={isFavorite}
+                    aria-label={isFavorite ? t('objectDetail.hero.removeFromFavorites') : t('objectDetail.hero.addToFavorites')}
+                    className="rounded-full p-1.5 text-slate-500 transition hover:bg-white/10 hover:text-white
+                      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                  >
+                    <Star
+                      className={`h-5 w-5 ${isFavorite ? 'fill-accent-400 text-accent-400' : ''}`}
+                    />
+                  </button>
+                </Tip>
               </div>
 
               {/* Status and the telescopes that have shot it on one line of small
                   text; its other names get their own line below, so the block
                   has the same shape on every object. */}
-              <div className="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[0.8125rem] text-white/60">
+              <div className="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[0.8125rem] text-slate-400">
                 <ProcessingStatusPill status={processingStatus} onChange={onChangeProcessingStatus} />
                 {telescopes.length > 0 && (
                   <>
@@ -501,7 +535,7 @@ export function ObjectHero({
                     {/* Which telescopes have been on this target. A target shot on
                         two rigs is worth knowing about before comparing nights. */}
                     <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <Telescope className="h-3.5 w-3.5 text-white/40" />
+                      <Telescope className="h-3.5 w-3.5 text-slate-500" />
                       {telescopes.map((tel, i) => (
                         <span key={tel.id} className="inline-flex items-center gap-1.5">
                           <span className="h-1.5 w-1.5 rounded-full" style={{ background: nightSafeColor(tel.color, isNight, i) }} />
@@ -514,18 +548,18 @@ export function ObjectHero({
               </div>
 
               {alsoKnownAs.length > 0 && (
-                <p className="mt-1.5 min-w-0 text-[0.8125rem] text-white/60">
-                  <span className="text-white/40">{tObs('observationDetail.objectPanel.alsoKnownAs')}</span>{' '}
+                <p className="mt-1.5 min-w-0 text-[0.8125rem] text-slate-400">
+                  <span className="text-slate-500">{tObs('observationDetail.objectPanel.alsoKnownAs')}</span>{' '}
                   <span className="text-white/80">{alsoKnownAs.slice(0, HERO_ALIAS_LIMIT).join(', ')}</span>
                 </p>
               )}
 
               {/* Catalog figures are about the target, not about your data, so they read as a line of their own and stay out of the totals strip. */}
               {facts.length > 0 && (
-                <p className="mt-1.5 flex min-w-0 flex-wrap gap-x-4 gap-y-0.5 text-[0.8125rem] text-white/60">
+                <p className="mt-1.5 flex min-w-0 flex-wrap gap-x-4 gap-y-0.5 text-[0.8125rem] text-slate-400">
                   {facts.map(f => (
                     <span key={f.label}>
-                      <span className="text-white/40">{f.label}</span>{' '}
+                      <span className="text-slate-500">{f.label}</span>{' '}
                       <span className="text-white/80">{f.value}</span>
                     </span>
                   ))}
@@ -558,7 +592,7 @@ export function ObjectHero({
                       <dd className="font-display text-xl font-bold leading-none @[36rem]:text-[1.75rem] tracking-tight text-white tabular-nums">
                         {value}
                       </dd>
-                      <dt className="mt-2 text-[0.6875rem] font-medium uppercase tracking-wide text-white/50 @[36rem]:tracking-wider">
+                      <dt className="mt-2 text-[0.6875rem] font-medium uppercase tracking-wide text-slate-500 @[36rem]:tracking-wider">
                         {label}
                         {hint && <span className="sr-only">. {hint}</span>}
                       </dt>
@@ -576,7 +610,7 @@ export function ObjectHero({
                           >
                             <div className={`h-full rounded-full ${pct >= 100 ? 'bg-emerald-400' : ''}`} style={{ width: `${pct}%`, background: pct >= 100 ? undefined : accent }} />
                           </div>
-                          <div className="mt-1 text-[0.6875rem] tabular-nums text-white/50">
+                          <div className="mt-1 text-[0.6875rem] tabular-nums text-slate-500">
                             {t('objectDetail.hero.goalOf', { pct, goal: formatGoal(goal.goalSec) })}
                           </div>
                         </div>
@@ -601,7 +635,7 @@ export function ObjectHero({
               </button>
             )}
             {onAddObservation && (nextStep ? (
-              <HeroAction onClick={onAddObservation} icon={PlusCircle} label={t('objectDetail.hero.addObservation')} title={t('objectDetail.hero.addObservation')} />
+              <HeroAction onClick={onAddObservation} icon={PlusCircle} label={t('objectDetail.hero.addObservation')} />
             ) : (
               <button
                 onClick={onAddObservation}
@@ -624,6 +658,8 @@ export function ObjectHero({
                 title={t('objectDetail.hero.downloadTitle')} />
             )}
 
+            <HeroShareMenu items={shareItems} />
+
             {/* Everything else here is either occasional (Plan a night, Compare,
                 sub-frames, Framing & Mosaic) or neither frequent nor reversible
                 (edit, delete) — none of it earns a permanent slot next to Add
@@ -632,6 +668,7 @@ export function ObjectHero({
               leading={demotedActions}
               onCompare={hideTargetActions ? null : onCompare}
               onCombine={hideTargetActions ? null : onCombine}
+              onStack={hideTargetActions ? null : onStack}
               onStackingExport={hideTargetActions ? null : onStackingExport}
               onFraming={onFraming}
               onSyncAllSubframes={hideTargetActions ? null : onSyncAllSubframes}
@@ -744,7 +781,7 @@ function HeroDescription({ text, onReadMore }: { text: string; onReadMore: (() =
 
   return (
     <div className="relative mt-4 max-w-prose">
-      <p className="text-[0.8125rem] leading-relaxed text-white/60">
+      <p className="text-[0.8125rem] leading-relaxed text-slate-400">
         {shown}
         {truncated && (
           <>
@@ -784,13 +821,15 @@ interface MenuAction {
 }
 
 function OverflowMenu({
-  leading, onCompare, onCombine, onStackingExport, onFraming, onSyncAllSubframes, syncAllSubframesTitle,
+  leading, onCompare, onCombine, onStack, onStackingExport, onFraming, onSyncAllSubframes, syncAllSubframesTitle,
   onEditDetails, onReclassify, onDelete, onShowLocation, showCompareDisabled,
 }: {
   /** Actions the row had no room for, first in the menu. */
   leading: MenuAction[];
   onCompare: (() => void) | null;
   onCombine: (() => void) | null;
+  /** Opens the Stack dialog. Null for a viewer. */
+  onStack: (() => void) | null;
   onStackingExport: (() => void) | null;
   onFraming: (() => void) | null;
   onSyncAllSubframes: (() => void) | null;
@@ -809,7 +848,9 @@ function OverflowMenu({
   const [menuPos, setMenuPos] = useState<{ top: number; right: number } | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   useClickOutside([wrapRef, menuRef], () => setOpen(false), { enabled: open, closeOnEscape: true });
+  const onMenuKeyDown = usePopupKeys({ open, containerRef: menuRef, triggerRef, onClose: () => setOpen(false) });
 
   // Grown from four items to as many as nine, this now routinely runs taller
   // than the hero panel has room for below the trigger. The panel clips its
@@ -832,26 +873,29 @@ function OverflowMenu({
     };
   }, [open]);
 
-  const hasTargetActions = onCompare || showCompareDisabled || onCombine || onStackingExport || onFraming || onSyncAllSubframes;
+  const hasTargetActions = onCompare || showCompareDisabled || onCombine || onStack || onStackingExport || onFraming || onSyncAllSubframes;
 
   return (
     <div ref={wrapRef} className="relative">
-      <button
-        onClick={() => setOpen(o => !o)}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        title={t('objectDetail.hero.moreActions')}
-        className="inline-flex items-center gap-2 rounded-xl bg-white/[0.07] px-3 py-2 text-[0.8125rem] font-medium
-          text-white/90 ring-1 ring-inset ring-white/15 transition-colors hover:bg-white/15
-          hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
-      >
-        <MoreHorizontal className="h-4 w-4" />
-        <span className="sr-only">{t('objectDetail.hero.moreActions')}</span>
-      </button>
+      <Tip text={t('objectDetail.hero.moreActions')} describe={false} className="inline-flex">
+        <button
+          ref={triggerRef}
+          onClick={() => setOpen(o => !o)}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          aria-label={t('objectDetail.hero.moreActions')}
+          className="inline-flex items-center gap-2 rounded-xl bg-white/[0.07] px-3 py-2 text-[0.8125rem] font-medium
+            text-white/90 ring-1 ring-inset ring-white/15 transition-colors hover:bg-white/15
+            hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+        >
+          <MoreHorizontal className="h-4 w-4" />
+        </button>
+      </Tip>
 
       {open && menuPos && createPortal(
         <div
           ref={menuRef}
+          onKeyDown={onMenuKeyDown}
           role="menu"
           // Fixed to the viewport, so a menu taller than the room under the
           // button is cut off and cannot be scrolled to. Cap it to what is
@@ -863,40 +907,44 @@ function OverflowMenu({
           className="z-20 w-56 overflow-y-auto rounded-xl border border-slate-700 bg-slate-900 py-1 shadow-2xl"
         >
           {leading.map(a => (
-            <button
-              key={a.id}
-              role="menuitem"
-              onClick={a.onSelect ? () => { setOpen(false); a.onSelect?.(); } : undefined}
-              aria-disabled={!a.onSelect}
-              title={a.title}
-              className={`flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[0.8125rem] transition ${
-                a.onSelect ? 'text-slate-200 hover:bg-slate-800' : 'cursor-not-allowed text-slate-500'
-              }`}
-            >
-              <a.icon className={`h-3.5 w-3.5 ${a.onSelect ? 'text-slate-400' : 'text-slate-600'}`} />
-              {a.label}
-            </button>
+            <Tip key={a.id} text={a.title} describe={false} className="block w-full">
+              <button
+                role="menuitem"
+                onClick={a.onSelect ? () => { setOpen(false); a.onSelect?.(); } : undefined}
+                aria-disabled={!a.onSelect}
+                className={`flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[0.8125rem] transition ${
+                  a.onSelect ? 'text-slate-200 hover:bg-slate-800' : 'cursor-not-allowed text-slate-500'
+                }`}
+              >
+                <a.icon className={`h-3.5 w-3.5 ${a.onSelect ? 'text-slate-400' : 'text-slate-600'}`} />
+                {a.label}
+              </button>
+            </Tip>
           ))}
           {leading.length > 0 && <div role="separator" className="my-1 border-t border-slate-800" />}
           {showCompareDisabled && (
-            <button
-              role="menuitem"
-              onClick={onCompare ? () => { setOpen(false); onCompare(); } : undefined}
-              aria-disabled={!onCompare}
-              title={onCompare ? t('objectDetail.hero.compareTitle') : t('objectDetail.hero.compareDisabledTitle')}
-              className={`flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[0.8125rem] transition ${
-                onCompare ? 'text-slate-200 hover:bg-slate-800' : 'cursor-not-allowed text-slate-500'
-              }`}
+            <Tip
+              text={onCompare ? t('objectDetail.hero.compareTitle') : t('objectDetail.hero.compareDisabledTitle')}
+              describe={false}
+              className="block w-full"
             >
-              <Columns className={`h-3.5 w-3.5 ${onCompare ? 'text-slate-400' : 'text-slate-600'}`} />
-              {t('objectDetail.hero.compare')}
-            </button>
+              <button
+                role="menuitem"
+                onClick={onCompare ? () => { setOpen(false); onCompare(); } : undefined}
+                aria-disabled={!onCompare}
+                className={`flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[0.8125rem] transition ${
+                  onCompare ? 'text-slate-200 hover:bg-slate-800' : 'cursor-not-allowed text-slate-500'
+                }`}
+              >
+                <Columns className={`h-3.5 w-3.5 ${onCompare ? 'text-slate-400' : 'text-slate-600'}`} />
+                {t('objectDetail.hero.compare')}
+              </button>
+            </Tip>
           )}
           {onSyncAllSubframes && (
             <button
               role="menuitem"
               onClick={() => { setOpen(false); onSyncAllSubframes(); }}
-              title={syncAllSubframesTitle}
               className="flex w-full items-start gap-2.5 px-3.5 py-2 text-left transition hover:bg-slate-800"
             >
               <RefreshCw className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
@@ -911,37 +959,52 @@ function OverflowMenu({
             </button>
           )}
           {onCombine && (
-            <button
-              role="menuitem"
-              onClick={() => { setOpen(false); onCombine(); }}
-              title={t('objectDetail.hero.combineSubsTitle')}
-              className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[0.8125rem] text-slate-200 transition hover:bg-slate-800"
-            >
-              <Layers className="h-3.5 w-3.5 text-slate-400" />
-              {t('objectDetail.hero.combineSubs')}
-            </button>
+            <Tip text={t('objectDetail.hero.combineSubsTitle')} describe={false} className="block w-full">
+              <button
+                role="menuitem"
+                onClick={() => { setOpen(false); onCombine(); }}
+                className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[0.8125rem] text-slate-200 transition hover:bg-slate-800"
+              >
+                <Layers className="h-3.5 w-3.5 text-slate-400" />
+                {t('objectDetail.hero.combineSubs')}
+              </button>
+            </Tip>
+          )}
+          {onStack && (
+            <Tip text={t('objectDetail.hero.stackTitle')} describe={false} className="block w-full">
+              <button
+                role="menuitem"
+                onClick={() => { setOpen(false); onStack(); }}
+                className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[0.8125rem] text-slate-200 transition hover:bg-slate-800"
+              >
+                <SquareStack className="h-3.5 w-3.5 text-slate-400" />
+                {t('objectDetail.hero.stack')}
+              </button>
+            </Tip>
           )}
           {onStackingExport && (
-            <button
-              role="menuitem"
-              onClick={() => { setOpen(false); onStackingExport(); }}
-              title={t('objectDetail.hero.stackingExportTitle')}
-              className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[0.8125rem] text-slate-200 transition hover:bg-slate-800"
-            >
-              <PackageCheck className="h-3.5 w-3.5 text-slate-400" />
-              {t('objectDetail.hero.stackingExport')}
-            </button>
+            <Tip text={t('objectDetail.hero.stackingExportTitle')} describe={false} className="block w-full">
+              <button
+                role="menuitem"
+                onClick={() => { setOpen(false); onStackingExport(); }}
+                className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[0.8125rem] text-slate-200 transition hover:bg-slate-800"
+              >
+                <PackageCheck className="h-3.5 w-3.5 text-slate-400" />
+                {t('objectDetail.hero.stackingExport')}
+              </button>
+            </Tip>
           )}
           {onFraming && (
-            <button
-              role="menuitem"
-              onClick={() => { setOpen(false); onFraming(); }}
-              title={t('objectDetail.framingMosaicTitle')}
-              className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[0.8125rem] text-slate-200 transition hover:bg-slate-800"
-            >
-              <Frame className="h-3.5 w-3.5 text-slate-400" />
-              {t('objectDetail.framingMosaic')}
-            </button>
+            <Tip text={t('objectDetail.framingMosaicTitle')} describe={false} className="block w-full">
+              <button
+                role="menuitem"
+                onClick={() => { setOpen(false); onFraming(); }}
+                className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[0.8125rem] text-slate-200 transition hover:bg-slate-800"
+              >
+                <Frame className="h-3.5 w-3.5 text-slate-400" />
+                {t('objectDetail.framingMosaic')}
+              </button>
+            </Tip>
           )}
 
           {hasTargetActions && <div role="separator" className="my-1 border-t border-slate-800" />}
@@ -965,15 +1028,16 @@ function OverflowMenu({
             </button>
           )}
           {onReclassify && (
-            <button
-              role="menuitem"
-              onClick={() => { setOpen(false); onReclassify(); }}
-              title={t('objectDetail.hero.reclassifyObjectTitle')}
-              className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[0.8125rem] text-slate-200 transition hover:bg-slate-800"
-            >
-              <Shuffle className="h-3.5 w-3.5 text-slate-400" />
-              {t('objectDetail.hero.reclassifyObject')}
-            </button>
+            <Tip text={t('objectDetail.hero.reclassifyObjectTitle')} describe={false} className="block w-full">
+              <button
+                role="menuitem"
+                onClick={() => { setOpen(false); onReclassify(); }}
+                className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[0.8125rem] text-slate-200 transition hover:bg-slate-800"
+              >
+                <Shuffle className="h-3.5 w-3.5 text-slate-400" />
+                {t('objectDetail.hero.reclassifyObject')}
+              </button>
+            </Tip>
           )}
           {onDelete && (
             <>
@@ -1008,10 +1072,13 @@ function ProcessingStatusPill({ status, onChange, className = '' }: {
   const { t } = useTranslation('library');
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   useClickOutside(wrapRef, () => setOpen(false), { enabled: open, closeOnEscape: true });
+  const onMenuKeyDown = usePopupKeys({ open, containerRef: menuRef, triggerRef, onClose: () => setOpen(false) });
 
   const TONE_CLASSES: Record<ProcessingStatus, string> = {
-    unprocessed: 'bg-white/[0.07] text-white/60 ring-white/15',
+    unprocessed: 'bg-white/[0.07] text-slate-400 ring-white/15',
     processing: 'bg-amber-500/15 text-amber-300 ring-amber-400/30',
     processed: 'bg-emerald-500/15 text-emerald-300 ring-emerald-400/30',
   };
@@ -1032,17 +1099,21 @@ function ProcessingStatusPill({ status, onChange, className = '' }: {
 
   return (
     <div ref={wrapRef} className={`relative ${className}`}>
-      <button
-        onClick={() => setOpen(o => !o)}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        title={t('processingStatus.changeStatus')}
-        className="rounded-full transition hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
-      >
-        {pill}
-      </button>
+      <Tip text={t('processingStatus.changeStatus')} describe={false} className="inline-flex">
+        <button
+          ref={triggerRef}
+          onClick={() => setOpen(o => !o)}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          className="rounded-full transition hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+        >
+          {pill}
+        </button>
+      </Tip>
       {open && (
         <div
+          ref={menuRef}
+          onKeyDown={onMenuKeyDown}
           role="menu"
           className="absolute left-0 z-20 mt-1.5 w-40 overflow-hidden rounded-xl border border-slate-700 bg-slate-900 py-1 shadow-2xl"
         >
@@ -1074,7 +1145,7 @@ function HeroAction({ onClick, href, icon: Icon, label, title, danger }: {
   href?: string;
   icon: typeof Columns;
   label: string;
-  title: string;
+  title?: string;
   danger?: boolean;
 }) {
   const disabled = !onClick && !href;
@@ -1088,19 +1159,16 @@ function HeroAction({ onClick, href, icon: Icon, label, title, danger }: {
         : 'bg-white/[0.07] text-white/90 ring-white/15 hover:bg-white/15 hover:text-white'
   }`;
 
-  if (href) {
-    return (
-      <a href={href} title={title} className={className}>
-        <Icon className="h-4 w-4" />
-        {label}
-      </a>
-    );
-  }
-
-  return (
-    <button onClick={onClick} title={title} aria-disabled={disabled} className={className}>
+  const action = href ? (
+    <a href={href} className={className}>
+      <Icon className="h-4 w-4" />
+      {label}
+    </a>
+  ) : (
+    <button onClick={onClick} aria-disabled={disabled} className={className}>
       <Icon className="h-4 w-4" />
       {label}
     </button>
   );
+  return title ? <Tip text={title} describe={false} className="inline-flex">{action}</Tip> : action;
 }

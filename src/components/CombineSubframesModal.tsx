@@ -268,7 +268,7 @@ export function CombineSubframesModal({ objectId, onClose }: Props) {
       isOpen
       onClose={requestClose}
       title={t('observationDetail.combineSubframesModal.title')}
-      className={`relative w-full max-w-lg rounded-2xl shadow-2xl flex flex-col ${
+      className={`relative w-full max-w-lg rounded-3xl shadow-2xl flex flex-col ${
         isDark ? 'bg-slate-900 border border-slate-800' : 'bg-white shadow-xl'
       }`}
     >
@@ -284,7 +284,9 @@ export function CombineSubframesModal({ objectId, onClose }: Props) {
           </div>
           {(phase === 'select' || phase === 'filter-select') && (
             <button
+              type="button"
               onClick={requestClose}
+              aria-label={t('observationDetail.combineSubframesModal.closeButton')}
               className={`p-1.5 rounded-lg transition ${isDark ? 'hover:bg-slate-800 text-slate-400' : 'hover:bg-slate-100 text-slate-500'}`}
             >
               <X className="w-4 h-4" />

@@ -25,6 +25,13 @@ describe('skySources', () => {
     expect(m104?.resolve_uri).toBe(`nebulis:${m104?.model_data.ra},${m104?.model_data.de}`);
   });
 
+  // The route has no login, so a huge query must cost nothing: the suffix pattern backtracks on long runs of spaces.
+  it('answers a very long run of spaces at once', () => {
+    const started = performance.now();
+    skySources(`${' '.repeat(100_000)}x`, 10);
+    expect(performance.now() - started).toBeLessThan(500);
+  });
+
   it('honors the limit and returns nothing for an empty query', () => {
     expect(skySources('nebula', 3)).toHaveLength(3);
     expect(skySources('  max_results:10', 10)).toEqual([]);

@@ -97,6 +97,8 @@ export interface MediaQuery {
   to?: string;
   format?: string;
   favorites?: boolean;
+  /** List pictures Nebulis stacked with the telescope's images instead of under Processed. The web asks for it. */
+  stacksAsImages?: boolean;
   offset: number;
   limit: number;
   /** In the All tab, sub-frames are capped per group to this many. */
@@ -330,7 +332,14 @@ function observationKeyFor(item: MediaItem): string {
   return `${item.date}${OBSERVATION_SEP}${exposure}`;
 }
 
-function groupKeyFor(item: MediaItem, by: MediaGroupBy): string {
+/** The tab an item is listed and counted under. A picture Nebulis stacked is kept as a processed image, so it is
+ *  deleted and downloaded as one, but nothing has been done to it yet. */
+function listedKind(item: MediaItem, q: MediaQuery): MediaKind {
+  return q.stacksAsImages && item.processed?.source === 'nebulis-stack' ? 'telescope' : item.kind;
+}
+
+function groupKeyFor(item: MediaItem, q: MediaQuery): string {
+  const by = q.group;
   if (item.kind === 'project') return GROUP_PROJECTS;
   switch (by) {
     case 'night':
@@ -342,7 +351,7 @@ function groupKeyFor(item: MediaItem, by: MediaGroupBy): string {
     case 'telescope': return item.telescope?.id ?? GROUP_NONE;
     case 'filter': return item.filter ?? GROUP_NONE;
     case 'panel': return item.panel ?? GROUP_NONE;
-    case 'type': return item.kind;
+    case 'type': return listedKind(item, q);
     case 'none': return 'all';
   }
 }
@@ -500,7 +509,7 @@ function bucketFigures(
 export function buildObjectMedia(all: MediaItem[], q: MediaQuery, records: NightRecords = new Map()): ObjectMedia {
   // Facets describe the tab being shown, ignoring every other filter, so an
   // option never disappears just because another one is active.
-  const inTab = q.kind === 'all' ? all : all.filter(i => i.kind === q.kind);
+  const inTab = q.kind === 'all' ? all : all.filter(i => listedKind(i, q) === q.kind);
   const telescopeCounts = new Map<string, MediaTelescope & { count: number }>();
   const filterCounts = new Map<string, number>();
   const nightCounts = new Map<string, number>();
@@ -528,18 +537,18 @@ export function buildObjectMedia(all: MediaItem[], q: MediaQuery, records: Night
   const counts: Record<MediaKind | 'all', number> = {
     all: filtered.length, processed: 0, telescope: 0, sub: 0, project: 0, video: 0,
   };
-  for (const i of filtered) counts[i.kind] += 1;
+  for (const i of filtered) counts[listedKind(i, q)] += 1;
   const totals: Record<MediaKind | 'all', number> = {
     all: all.length, processed: 0, telescope: 0, sub: 0, project: 0, video: 0,
   };
-  for (const i of all) totals[i.kind] += 1;
+  for (const i of all) totals[listedKind(i, q)] += 1;
 
-  const shown = q.kind === 'all' ? filtered : filtered.filter(i => i.kind === q.kind);
+  const shown = q.kind === 'all' ? filtered : filtered.filter(i => listedKind(i, q) === q.kind);
 
   // Bucket, then order the buckets and each bucket's contents.
   const buckets = new Map<string, MediaItem[]>();
   for (const i of shown) {
-    const key = groupKeyFor(i, q.group);
+    const key = groupKeyFor(i, q);
     const b = buckets.get(key);
     if (b) b.push(i); else buckets.set(key, [i]);
   }
@@ -573,7 +582,7 @@ export function buildObjectMedia(all: MediaItem[], q: MediaQuery, records: Night
   for (const key of keys) {
     const bucket = buckets.get(key);
     if (!bucket) continue; // unreachable: `keys` is built from `buckets`
-    bucket.sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || inGroupDir * cmpTime(a, b));
+    bucket.sort((a, b) => KIND_ORDER[listedKind(a, q)] - KIND_ORDER[listedKind(b, q)] || inGroupDir * cmpTime(a, b));
 
     const subs = bucket.filter(i => i.kind === 'sub');
     const first = bucket[0];

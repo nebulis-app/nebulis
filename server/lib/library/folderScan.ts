@@ -689,7 +689,7 @@ function collectLevel(
   // of lumping everything under the root folder name.
   const looseFiles = entries.filter(e => e.isFile() && isRealFile(e.name));
   if (looseFiles.length > 0) {
-    const rootName = path.basename(rootPath.replace(/[\\/]+$/, '')) || 'Imported';
+    const rootName = path.basename(rootPath.replace(/(?<![\\/])[\\/]+$/, '')) || 'Imported';
     const { byTarget: targetGroups, unnamed: unnamedFiles } = groupByTarget(looseFiles.map(e => e.name));
 
     if (targetGroups.size > 0) {

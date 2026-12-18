@@ -8,8 +8,11 @@ import { filterForFrameName, nightGearParts, rigGear } from '../../lib/opticalGe
 import { getIntegrationByFilter, getStackingPlan, type StackingPlanGroup } from '../../lib/api/library';
 import { getFrameNights, type NightQueueReport } from '../../lib/api/frameAnalysis';
 import { listJournal } from '../../lib/api/journal';
-import { byTime, clockOf, entriesFor } from '../../lib/logbook';
+import { byTime, clockLabel, entriesFor } from '../../lib/logbook';
 import { dateFromKey } from '../../lib/nightWindow';
+import { useTempUnit } from '../../hooks/useTempUnit';
+import { useWindUnit } from '../../hooks/useWindUnit';
+import { formatWind } from '../../lib/forecastScore';
 import { formatDuration } from '../../lib/captureMetrics';
 import { formatDate, formatNumber } from '../../lib/formatLocale';
 import { calibrationState, issuesOf, nightIntegration, nightQuality, sessionClock as clock, type CalibrationRow } from '../../lib/printReport';
@@ -32,6 +35,9 @@ export function NightReport() {
   const journal = useQuery({ queryKey: ['journal', 'night', date], queryFn: () => listJournal({ night: date }) });
   const telescopes = useQuery({ queryKey: ['telescopes'], queryFn: listTelescopes });
   const gearList = useQuery({ queryKey: ['gear'], queryFn: listGear });
+  const tempUnit = useTempUnit();
+  const windUnit = useWindUnit();
+  const temp = (c: number) => `${formatNumber(tempUnit === 'fahrenheit' ? c * 9 / 5 + 32 : c, { maximumFractionDigits: 1 })} °${tempUnit === 'fahrenheit' ? 'F' : 'C'}`;
 
   const o = detail.data;
   const perFilter = nightIntegration(integration.data, date);
@@ -102,11 +108,11 @@ export function NightReport() {
       {w && (
         <PrintSection title={t('printReport.conditions')}>
           <PrintFacts facts={[
-            [t('printReport.temperature'), w.temperature !== null ? `${formatNumber(w.temperature, { maximumFractionDigits: 1 })} °C` : null],
-            [t('printReport.dewPoint'), w.dewPoint !== null ? `${formatNumber(w.dewPoint, { maximumFractionDigits: 1 })} °C` : null],
+            [t('printReport.temperature'), w.temperature !== null ? temp(w.temperature) : null],
+            [t('printReport.dewPoint'), w.dewPoint !== null ? temp(w.dewPoint) : null],
             [t('printReport.humidity'), w.humidity !== null ? `${formatNumber(w.humidity)} %` : null],
             [t('printReport.cloudCover'), w.cloudCover !== null ? `${formatNumber(w.cloudCover)} %` : null],
-            [t('printReport.wind'), w.windSpeed !== null ? `${formatNumber(w.windSpeed, { maximumFractionDigits: 1 })} km/h` : null],
+            [t('printReport.wind'), w.windSpeed !== null ? formatWind(w.windSpeed, windUnit) : null],
           ]} />
         </PrintSection>
       )}
@@ -122,7 +128,7 @@ export function NightReport() {
           <PrintTable
             head={[t('logbook.time'), t('logbook.kindLabel'), t('logbook.text')]}
             rows={logbook.map(e => [
-              <span key="t" className="tabular-nums">{clockOf(e)}</span>,
+              <span key="t" className="tabular-nums">{clockLabel(e)}</span>,
               <PrintMark key="k" tone={e.kind ?? 'note'}>{t(`logbook.kind.${e.kind ?? 'note'}`)}</PrintMark>,
               <span key="b" className="whitespace-pre-line">{[e.title, e.body].filter(Boolean).join('\n')}</span>,
             ])}

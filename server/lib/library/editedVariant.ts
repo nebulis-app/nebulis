@@ -4,8 +4,7 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { getObjectFolderName } from './objects.js';
-import { getLibraryDir } from '../libraryPath.js';
+import { resolveContainedObjectDir } from './objects.js';
 import { activeSiteTimeZone } from '../siteTimeZone.js';
 import { localParts } from '../timezone.js';
 import { clampToNightSafeTime } from '../telescopeFiles.js';
@@ -25,9 +24,9 @@ import { clampToNightSafeTime } from '../telescopeFiles.js';
  * so a crafted id with traversal tokens would otherwise write outside LIBRARY_DIR.
  */
 export function editedVariantTarget(objectId: string, date: string, ext: string): { objDir: string; filename: string; destPath: string } {
-  const libraryDir = getLibraryDir();
-  const objDir = path.resolve(libraryDir, getObjectFolderName(objectId));
-  if (!objDir.startsWith(libraryDir + path.sep)) throw new Error('Object id resolves outside the library');
+  // The id also goes into the file name below, so a contained folder alone is not enough.
+  const objDir = resolveContainedObjectDir(objectId);
+  if (!objDir || /[\\/]/.test(objectId)) throw new Error('Object id resolves outside the library');
 
   const now = localParts(new Date(), activeSiteTimeZone());
   const datePart = date.replace(/-/g, '');

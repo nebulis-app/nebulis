@@ -70,10 +70,11 @@ import { WishlistPatchBodySchema } from '../lib/wishlistSchemas.js';
 import { parseLocalNoon, resolvePlannerDarkWindow, resolvePlannerTimelineWindow } from '../lib/plannerNight.js';
 import { SiteBodySchema } from '../lib/observingSiteSchemas.js';
 import { PanelPlanBodySchema } from '../lib/seestar/panelPlan.js';
-import { telescopePlanBody } from '../lib/seestar/controlSchemas.js';
+import { logRecordingBody, subsDeleteBody, telescopePlanBody } from '../lib/seestar/controlSchemas.js';
 import { StackingExportSchema } from '../lib/stackingExportSchema.js';
 import { ProcessingStatusBodySchema } from '../lib/processingStatusSchema.js';
 import { RigBodySchema, ReassignBodySchema, TestConnectionBodySchema, TransportBodySchema } from '../lib/telescopeSchemas.js';
+import { AlbumCreateSchema, AlbumFromObjectSchema, AlbumPatchSchema, ShareCreateSchema, ShareUpdateSchema } from '../lib/share/schemas.js';
 
 const router = Router();
 
@@ -87,6 +88,8 @@ const PlannerTonightQuerySchema = z.object({
   /** Explicit observing site to plan from. Wins over lat/lon and over the
    *  server's active/default site — see resolveSite in observingSites.ts. */
   siteId: z.string().optional(),
+  /** `true` answers with the night's window and Moon only, `targets: []`, without evaluating the catalog. */
+  windowOnly: z.enum(['true', 'false']).optional(),
   /** Observer coordinates supplied by the client (e.g. phone GPS when
    *  traveling with the scope). When present, these override the resolved
    *  site's coordinates for this request only — nothing is persisted. Older
@@ -407,6 +410,30 @@ router.get('/tonight', async (req: Request, res: Response) => {
   // still makes sense ("at the middle of this night").
   const refTime = dateParam ? moonSampleAt : now;
 
+  // A caller that only wants the night's times is answered before the catalog is evaluated, and before the
+  // cache: this payload has no targets and must never be served to a caller that wants them.
+  if (queryParsed.data.windowOnly === 'true') {
+    res.apiSuccess({
+      locationSet: true,
+      targets: [],
+      totalVisible: 0,
+      nightStart: nightStart?.toISOString() ?? null,
+      nightEnd: nightEnd?.toISOString() ?? null,
+      sunset: night.sunset?.toISOString() ?? null,
+      sunrise: night.sunrise?.toISOString() ?? null,
+      timelineStart: timelineWindow.start.toISOString(),
+      timelineEnd: timelineWindow.end.toISOString(),
+      moonIllumination,
+      moonPhase,
+      observerLat: lat,
+      observerLon: lon,
+      observerTimezone,
+      siteId: site.isTransient ? null : site.id,
+      siteName: site.name,
+    });
+    return;
+  }
+
   // Parse filters from query (query params override the resolved site)
   const typeFilter = queryParsed.data.type;
   const minAlt = queryParsed.data.minAlt ?? site.minAlt;
@@ -459,6 +486,7 @@ router.get('/tonight', async (req: Request, res: Response) => {
       typeCode: entry.typeCode,
       magnitude: entry.magnitude,
       majorAxisArcmin: entry.majorAxisArcmin,
+      minorAxisArcmin: entry.minorAxisArcmin ?? null,
       ra: entry.ra,
       dec: entry.dec,
       altNow: Math.round(nowAltAz.alt * 10) / 10,
@@ -917,5 +945,8 @@ export { router as plannerRouter };
 export const WIRE_REQUEST_SCHEMAS = { AutoPlanBodySchema, VerdictBodySchema, WishlistPatchBodySchema, SiteBodySchema, ScopeSyncBodySchema: scopeSyncConfigPatchSchema,
   FocusGuardSettingsBodySchema: focusGuardConfigPatchSchema, DewHeaterSettingsBodySchema: dewHeaterConfigPatchSchema,
   PlanetCorrectionBodySchema: planetCorrectionBody, PlanetZoomBodySchema: planetZoomBody, PlanetRecordingBodySchema: planetRecordingBody,
+  ScopeRecordingBodySchema: logRecordingBody, SubFolderDeleteBodySchema: subsDeleteBody,
   PanelPlanBodySchema, TelescopePlanBodySchema: telescopePlanBody, StackingExportSchema,
-  ProcessingStatusBodySchema, RigBodySchema, ReassignBodySchema, TestConnectionBodySchema, TransportBodySchema };
+  ProcessingStatusBodySchema, RigBodySchema, ReassignBodySchema, TestConnectionBodySchema, TransportBodySchema,
+  AlbumCreateBodySchema: AlbumCreateSchema, AlbumPatchBodySchema: AlbumPatchSchema, AlbumFromObjectBodySchema: AlbumFromObjectSchema,
+  ShareCreateBodySchema: ShareCreateSchema, ShareUpdateBodySchema: ShareUpdateSchema };

@@ -19,6 +19,7 @@ import {
   Server,
   Smartphone,
   Puzzle,
+  Plug,
   HardDrive,
   UserCog,
   Link2,
@@ -35,6 +36,12 @@ import {
   Printer,
   ScrollText,
   LineChart,
+  CalendarRange,
+  House,
+  FolderKanban,
+  Wand2,
+  SquareStack,
+  Share2,
   type LucideIcon,
 } from 'lucide-react';
 import { useTheme } from '../hooks/useTheme';
@@ -115,6 +122,8 @@ import rigSetupNightShot from '../assets/help/rig-setup/night.webp';
 import reportsNightShot from '../assets/help/reports/print-night.webp';
 import reportsObjectShot from '../assets/help/reports/print-object.webp';
 import reportsLogbookShot from '../assets/help/reports/print-logbook.webp';
+import reportsStoryShot from '../assets/help/reports/object-story.webp';
+import reportsBookShot from '../assets/help/reports/book.webp';
 import mobileMenuShot from '../assets/help/mobile/menu.webp';
 import mobileQrShot from '../assets/help/mobile/qr.webp';
 import mobileEnterCodeShot from '../assets/help/mobile/enter-code.webp';
@@ -128,10 +137,27 @@ import linkedKeepUpdatedShot from '../assets/help/linked-folders/keep-updated.we
 import linkedSettingsShot from '../assets/help/linked-folders/settings.webp';
 import ssoLoginShot from '../assets/help/sso/login.webp';
 import ssoSettingsShot from '../assets/help/sso/settings.webp';
+import pluginsConsentShot from '../assets/help/plugins/consent.webp';
+import homeDashboardShot from '../assets/help/home/dashboard.webp';
+import homeEditShot from '../assets/help/home/edit-dashboard.webp';
+import projectsListShot from '../assets/help/projects/list.webp';
+import projectsDetailShot from '../assets/help/projects/detail.webp';
+import processDarkroomShot from '../assets/help/process/darkroom.webp';
+import processToolsShot from '../assets/help/process/processing-tools.webp';
+import stackingMenuShot from '../assets/help/stacking/menu.webp';
+import stackingModalShot from '../assets/help/stacking/modal.webp';
+import sharingSettingsShot from '../assets/help/sharing/settings.webp';
+import sharingAlbumShot from '../assets/help/sharing/album-share.webp';
+import sharingObjectShot from '../assets/help/sharing/object-share.webp';
+import dwarfRunShot from '../assets/help/dwarf/planner-run.webp';
+import dwarfControlShot from '../assets/help/dwarf/control.webp';
+import albumsOverviewShot from '../assets/help/albums/overview.webp';
 import ssoLinkShot from '../assets/help/sso/your-sign-in.webp';
 import archiveChooseDiskShot from '../assets/help/archive/choose-disk.webp';
 import archiveWhatToCopyShot from '../assets/help/archive/what-to-copy.webp';
 import { ProseText } from '../components/ui/HelpBlockText';
+import { Select } from '../components/ui/Select';
+import { Button } from '../components/ui/Button';
 import archiveScheduleShot from '../assets/help/archive/schedule.webp';
 import archiveCleanupShot from '../assets/help/archive/cleanup.webp';
 import archiveOverviewShot from '../assets/help/archive/overview.webp';
@@ -149,6 +175,9 @@ import rigTrendsDiagnosisShot from '../assets/help/rig-trends/diagnosis.webp';
 import rigTrendsMaintenanceShot from '../assets/help/rig-trends/maintenance.webp';
 import rigTrendsNightShot from '../assets/help/rig-trends/night-maintenance.webp';
 import asiairNightAlertShot from '../assets/help/asiair-night/alert-choice.webp';
+import seasonPageShot from '../assets/help/season/season-page.webp';
+import seasonWeatherShot from '../assets/help/season/season-weather.webp';
+import seasonObjectsShot from '../assets/help/season/season-objects.webp';
 import { TAB_ACTIVE } from '../components/filters/selection';
 
 /**
@@ -165,10 +194,12 @@ type SectionId =
   | 'what-is-nebulis'
   | 'quick-answers'
   | 'getting-started'
+  | 'home'
   | 'tour'
   | 'tour-library'
   | 'tour-objects'
   | 'tour-gallery'
+  | 'albums'
   | 'tour-observations'
   | 'tour-forecast'
   | 'tour-planner'
@@ -183,6 +214,7 @@ type SectionId =
   | 'sky-map'
   | 'asiair-night'
   | 'rig-trends'
+  | 'season'
   | 'control'
   | 'control-setup'
   | 'telescopes'
@@ -197,47 +229,104 @@ type SectionId =
   | 'single-sign-on'
   | 'alerts'
   | 'pixinsight'
+  | 'plugins'
+  | 'projects'
+  | 'process'
+  | 'stacking'
+  | 'sharing'
+  | 'dwarf-plan'
   | 'troubleshooting';
 
-/** `groupKey` puts a small group label above the item. */
-const NAV: ({ id: SectionId; labelKey: string; icon?: LucideIcon; indent?: boolean; groupKey?: string })[] = [
-  { id: 'what-is-nebulis', labelKey: 'nav.whatIsNebulis', icon: Info, groupKey: 'page.startHeading' },
-  { id: 'quick-answers', labelKey: 'nav.quickAnswers', icon: HelpCircle },
-  { id: 'getting-started', labelKey: 'nav.gettingStarted', icon: Rocket },
-  { id: 'tour', labelKey: 'nav.tour', icon: Compass },
-  { id: 'tour-library', labelKey: 'nav.tourLibrary', indent: true },
-  { id: 'tour-objects', labelKey: 'nav.tourObjects', indent: true },
-  { id: 'tour-gallery', labelKey: 'nav.tourGallery', indent: true },
-  { id: 'tour-observations', labelKey: 'nav.tourObservations', indent: true },
-  { id: 'tour-forecast', labelKey: 'nav.tourForecast', indent: true },
-  { id: 'tour-planner', labelKey: 'nav.tourPlanner', indent: true },
-  { id: 'tour-explore', labelKey: 'nav.tourExplore', indent: true },
-  { id: 'tour-catalogs', labelKey: 'nav.tourCatalogs', indent: true },
-  { id: 'tour-settings', labelKey: 'nav.tourSettings', indent: true },
-  { id: 'control', labelKey: 'nav.control', icon: Gauge, groupKey: 'page.usingHeading' },
-  { id: 'control-setup', labelKey: 'nav.controlSetup', icon: Wrench },
-  { id: 'frames', labelKey: 'nav.frames', icon: Activity },
-  { id: 'integration', labelKey: 'nav.integration', icon: Hourglass },
-  { id: 'annotate', labelKey: 'nav.annotate', icon: ScanSearch },
-  { id: 'logbook', labelKey: 'nav.logbook', icon: NotebookPen },
-  { id: 'reports', labelKey: 'nav.reports', icon: Printer },
-  { id: 'sky-map', labelKey: 'nav.skyMap', icon: Orbit },
-  { id: 'asiair-night', labelKey: 'nav.asiairNight', icon: ScrollText },
-  { id: 'rig-trends', labelKey: 'nav.rigTrends', icon: LineChart },
-  { id: 'telescopes', labelKey: 'nav.telescopes', icon: Telescope, groupKey: 'page.connectHeading' },
-  { id: 'rig-setup', labelKey: 'nav.rigSetup', icon: Cpu },
-  { id: 'custom-smb', labelKey: 'nav.customSmb', icon: Server },
-  { id: 'importing', labelKey: 'nav.importing', icon: Download },
-  { id: 'uploading', labelKey: 'nav.uploading', icon: Upload },
-  { id: 'manual-import', labelKey: 'nav.manualImport', icon: HardDrive },
-  { id: 'linked-folders', labelKey: 'nav.linkedFolders', icon: Link2 },
-  { id: 'archive', labelKey: 'nav.archive', icon: ArchiveIcon },
-  { id: 'mobile-devices', labelKey: 'nav.mobileDevices', icon: Smartphone, groupKey: 'page.moreHeading' },
-  { id: 'single-sign-on', labelKey: 'nav.sso', icon: KeyRound },
-  { id: 'alerts', labelKey: 'nav.alerts', icon: Bell },
-  { id: 'pixinsight', labelKey: 'nav.pixinsight', icon: Puzzle },
-  { id: 'troubleshooting', labelKey: 'nav.troubleshooting', icon: AlertTriangle },
+type NavItem = { id: SectionId; labelKey: string; icon?: LucideIcon; indent?: boolean };
+type NavGroup = { id: string; headingKey: string; items: NavItem[] };
+
+/** The left rail in collapsible groups. Each group keeps a short, scannable
+ *  list; the active guide's group opens on its own. */
+const NAV_GROUPS: NavGroup[] = [
+  {
+    id: 'start',
+    headingKey: 'page.startHeading',
+    items: [
+      { id: 'what-is-nebulis', labelKey: 'nav.whatIsNebulis', icon: Info },
+      { id: 'quick-answers', labelKey: 'nav.quickAnswers', icon: HelpCircle },
+      { id: 'getting-started', labelKey: 'nav.gettingStarted', icon: Rocket },
+      { id: 'home', labelKey: 'nav.home', icon: House },
+      { id: 'tour', labelKey: 'nav.tour', icon: Compass },
+      { id: 'tour-library', labelKey: 'nav.tourLibrary', indent: true },
+      { id: 'tour-objects', labelKey: 'nav.tourObjects', indent: true },
+      { id: 'tour-gallery', labelKey: 'nav.tourGallery', indent: true },
+      { id: 'tour-observations', labelKey: 'nav.tourObservations', indent: true },
+      { id: 'tour-forecast', labelKey: 'nav.tourForecast', indent: true },
+      { id: 'tour-planner', labelKey: 'nav.tourPlanner', indent: true },
+      { id: 'tour-explore', labelKey: 'nav.tourExplore', indent: true },
+      { id: 'tour-catalogs', labelKey: 'nav.tourCatalogs', indent: true },
+      { id: 'tour-settings', labelKey: 'nav.tourSettings', indent: true },
+    ],
+  },
+  {
+    id: 'pictures',
+    headingKey: 'page.picturesHeading',
+    items: [
+      { id: 'projects', labelKey: 'nav.projects', icon: FolderKanban },
+      { id: 'process', labelKey: 'nav.process', icon: Wand2 },
+      { id: 'stacking', labelKey: 'nav.stacking', icon: SquareStack },
+      { id: 'frames', labelKey: 'nav.frames', icon: Activity },
+      { id: 'integration', labelKey: 'nav.integration', icon: Hourglass },
+      { id: 'albums', labelKey: 'nav.albums', icon: Library },
+      { id: 'sharing', labelKey: 'nav.sharing', icon: Share2 },
+      { id: 'annotate', labelKey: 'nav.annotate', icon: ScanSearch },
+    ],
+  },
+  {
+    id: 'control',
+    headingKey: 'page.controlHeading',
+    items: [
+      { id: 'control', labelKey: 'nav.control', icon: Gauge },
+      { id: 'control-setup', labelKey: 'nav.controlSetup', icon: Wrench },
+      { id: 'dwarf-plan', labelKey: 'nav.dwarfPlan', icon: Telescope },
+      { id: 'asiair-night', labelKey: 'nav.asiairNight', icon: ScrollText },
+      { id: 'rig-trends', labelKey: 'nav.rigTrends', icon: LineChart },
+    ],
+  },
+  {
+    id: 'observing',
+    headingKey: 'page.observingHeading',
+    items: [
+      { id: 'sky-map', labelKey: 'nav.skyMap', icon: Orbit },
+      { id: 'logbook', labelKey: 'nav.logbook', icon: NotebookPen },
+      { id: 'reports', labelKey: 'nav.reports', icon: Printer },
+      { id: 'season', labelKey: 'nav.season', icon: CalendarRange },
+    ],
+  },
+  {
+    id: 'connect',
+    headingKey: 'page.connectHeading',
+    items: [
+      { id: 'telescopes', labelKey: 'nav.telescopes', icon: Telescope },
+      { id: 'rig-setup', labelKey: 'nav.rigSetup', icon: Cpu },
+      { id: 'custom-smb', labelKey: 'nav.customSmb', icon: Server },
+      { id: 'importing', labelKey: 'nav.importing', icon: Download },
+      { id: 'uploading', labelKey: 'nav.uploading', icon: Upload },
+      { id: 'manual-import', labelKey: 'nav.manualImport', icon: HardDrive },
+      { id: 'linked-folders', labelKey: 'nav.linkedFolders', icon: Link2 },
+      { id: 'archive', labelKey: 'nav.archive', icon: ArchiveIcon },
+    ],
+  },
+  {
+    id: 'more',
+    headingKey: 'page.moreHeading',
+    items: [
+      { id: 'mobile-devices', labelKey: 'nav.mobileDevices', icon: Smartphone },
+      { id: 'single-sign-on', labelKey: 'nav.sso', icon: KeyRound },
+      { id: 'alerts', labelKey: 'nav.alerts', icon: Bell },
+      { id: 'pixinsight', labelKey: 'nav.pixinsight', icon: Puzzle },
+      { id: 'plugins', labelKey: 'nav.plugins', icon: Plug },
+      { id: 'troubleshooting', labelKey: 'nav.troubleshooting', icon: AlertTriangle },
+    ],
+  },
 ];
+
+const ALL_NAV_ITEMS = NAV_GROUPS.flatMap(group => group.items);
 
 export function HelpPage() {
   const { t } = useTranslation('help');
@@ -245,18 +334,15 @@ export function HelpPage() {
   // The open guide lives in the URL (?section=) so links, reloads and the Back button all work.
   const [searchParams, setSearchParams] = useSearchParams();
   const requested = searchParams.get('section');
-  const activeId: SectionId = NAV.find(n => n.id === requested)?.id ?? 'what-is-nebulis';
-  // Which group heading above the active page should read as current. The
-  // heading sits on the first entry of each group, so walk the list once and
-  // remember the last group key seen.
-  const activeGroupKey = (() => {
-    let key: string | undefined;
-    for (const n of NAV) {
-      if (n.groupKey) key = n.groupKey;
-      if (n.id === activeId) return key;
-    }
-    return undefined;
-  })();
+  const activeId: SectionId = ALL_NAV_ITEMS.find(n => n.id === requested)?.id ?? 'what-is-nebulis';
+  const activeGroupId = NAV_GROUPS.find(group => group.items.some(n => n.id === activeId))?.id ?? NAV_GROUPS[0].id;
+  // The active guide's group opens on its own. A header click can open another or close it,
+  // and that choice resets the moment another guide opens.
+  const [openGroupChoice, setOpenGroupChoice] = useState<{ activeId: SectionId; groupId: string | null } | null>(null);
+  const openGroupId = openGroupChoice?.activeId === activeId ? openGroupChoice.groupId : activeGroupId;
+  function toggleGroup(groupId: string) {
+    setOpenGroupChoice({ activeId, groupId: openGroupId === groupId ? null : groupId });
+  }
   const bodyRef = useRef<HTMLDivElement>(null);
   const { start: startTour } = useTour();
 
@@ -277,25 +363,23 @@ export function HelpPage() {
     <div className="space-y-8" data-screen-label="Help">
       <HelpHeader isDark={isDark} onStartTour={startTour} />
 
-      {/* ── Mobile section picker (chip strip) ─────────────────────── */}
+      {/* ── Mobile section picker ─────────────────────────────────── */}
       <div className={`lg:hidden sticky top-16 z-30 -mx-4 sm:-mx-6 px-4 sm:px-6 py-2 border-b ${
         isDark ? 'bg-slate-950/85 backdrop-blur-xl border-slate-800' : 'bg-slate-50/85 backdrop-blur-xl border-slate-200'
       }`}>
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-          {NAV.filter(n => !n.indent).map(n => (
-            <button
-              key={n.id}
-              onClick={() => select(n.id)}
-              className={`shrink-0 px-3 py-2 rounded-full text-xs font-medium transition-colors ${
-                activeId === n.id
-                  ? isDark ? 'bg-accent-500/15 text-accent-400' : 'bg-accent-100 text-accent-700'
-                  : isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-slate-700'
-              }`}
-            >
-              {t(n.labelKey)}
-            </button>
+        <Select
+          aria-label={t('page.chooseGuide')}
+          value={activeId}
+          onChange={event => select(event.target.value as SectionId)}
+        >
+          {NAV_GROUPS.map(group => (
+            <optgroup key={group.id} label={t(group.headingKey)}>
+              {group.items.map(item => (
+                <option key={item.id} value={item.id}>{t(item.labelKey)}</option>
+              ))}
+            </optgroup>
           ))}
-        </div>
+        </Select>
       </div>
 
       {/* ── Body: left rail anchored under the title, wider reading card ── */}
@@ -303,60 +387,77 @@ export function HelpPage() {
         {/* The rail is as tall as the guide list, which is taller than a laptop screen,
             so it scrolls inside its own box (hidden scrollbar, and overscroll-contain
             so reaching the end doesn't hand the wheel to the page). */}
-        <nav className="hidden lg:block sticky top-24 w-60 shrink-0 max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain thin-scrollbar">
-          <ul className="space-y-0.5">
-            {NAV.filter(n => !n.indent).map(n => {
-              const Icon = n.icon;
-              const isActive = n.id === activeId;
-              const isTour = n.id === 'tour';
+        <nav aria-label={t('page.navLabel')} className="hidden lg:block sticky top-24 w-60 shrink-0 max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain thin-scrollbar">
+          <ul className="space-y-1">
+            {NAV_GROUPS.map((group, index) => {
+              const open = openGroupId === group.id;
+              const isActiveGroup = group.id === activeGroupId;
+              const topItems = group.items.filter(n => !n.indent);
+              const children = group.items.filter(n => n.indent);
               const tourOpen = activeId === 'tour' || activeId.startsWith('tour-');
               return (
-                <li
-                  key={n.id}
-                  className={
-                    n.groupKey && n.id !== NAV[0].id
-                      ? `border-t pt-3.5 ${isDark ? 'border-slate-800' : 'border-slate-200'}`
-                      : undefined
-                  }
-                >
-                  {n.groupKey && (
-                    <p className={`px-2.5 pb-1 pt-1 text-[0.6875rem] font-semibold uppercase tracking-[0.08em] ${
-                      n.groupKey === activeGroupKey
-                        ? isDark ? 'text-slate-300' : 'text-slate-700'
-                        : 'text-slate-500'
-                    }`}>
-                      {t(n.groupKey)}
-                    </p>
-                  )}
+                <li key={group.id} className={index > 0 ? `border-t pt-2.5 ${isDark ? 'border-slate-800' : 'border-slate-200'}` : undefined}>
                   <button
-                    onClick={() => select(n.id)}
-                    aria-current={isActive ? 'page' : undefined}
-                    className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[0.8125rem] font-medium transition-colors ${
-                      isActive
-                        ? isDark ? 'bg-slate-800 text-accent-400' : 'bg-accent-100 text-accent-700'
-                        : isDark ? 'text-slate-400 hover:bg-slate-900 hover:text-slate-200' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700'
+                    type="button"
+                    onClick={() => toggleGroup(group.id)}
+                    aria-expanded={open}
+                    aria-controls={`help-nav-${group.id}`}
+                    className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-[0.6875rem] font-semibold uppercase tracking-[0.08em] transition-colors ${
+                      isActiveGroup
+                        ? isDark ? 'text-slate-300 hover:bg-slate-900' : 'text-slate-700 hover:bg-slate-100'
+                        : isDark ? 'text-slate-500 hover:bg-slate-900 hover:text-slate-300' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700'
                     }`}
                   >
-                    {Icon && <Icon className="w-4 h-4 shrink-0" />}
-                    {t(n.labelKey)}
+                    <span>{t(group.headingKey)}</span>
+                    <span className="flex items-center gap-1.5">
+                      <span className={`tabular-nums font-medium ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>{topItems.length}</span>
+                      <ChevronDown className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+                    </span>
                   </button>
-                  {isTour && tourOpen && (
-                    <ul className={`mt-0.5 ml-[1.125rem] space-y-0.5 border-l pl-3.5 ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
-                      {NAV.filter(c => c.indent).map(c => {
-                        const childActive = c.id === activeId;
+                  {open && (
+                    <ul id={`help-nav-${group.id}`} className="mt-0.5 space-y-0.5">
+                      {topItems.map(n => {
+                        const Icon = n.icon;
+                        const isActive = n.id === activeId;
+                        const isTour = n.id === 'tour';
                         return (
-                          <li key={c.id}>
+                          <li key={n.id}>
                             <button
-                              onClick={() => select(c.id)}
-                              aria-current={childActive ? 'page' : undefined}
-                              className={`block w-full rounded-lg px-2.5 py-1.5 text-left text-[0.8125rem] font-medium transition-colors ${
-                                childActive
-                                  ? isDark ? 'text-accent-400' : 'text-accent-700'
-                                  : isDark ? 'text-slate-500 hover:text-slate-300' : 'text-slate-500 hover:text-slate-800'
+                              type="button"
+                              onClick={() => select(n.id)}
+                              aria-current={isActive ? 'page' : undefined}
+                              className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[0.8125rem] font-medium transition-colors ${
+                                isActive
+                                  ? 'bg-slate-800 text-accent-400'
+                                  : isDark ? 'text-slate-400 hover:bg-slate-900 hover:text-slate-200' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700'
                               }`}
                             >
-                              {t(c.labelKey)}
+                              {Icon && <Icon className="w-4 h-4 shrink-0" />}
+                              {t(n.labelKey)}
                             </button>
+                            {isTour && tourOpen && (
+                              <ul className={`mt-0.5 ml-[1.125rem] space-y-0.5 border-l pl-3.5 ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
+                                {children.map(c => {
+                                  const childActive = c.id === activeId;
+                                  return (
+                                    <li key={c.id}>
+                                      <button
+                                        type="button"
+                                        onClick={() => select(c.id)}
+                                        aria-current={childActive ? 'page' : undefined}
+                                        className={`block w-full rounded-lg px-2.5 py-1.5 text-left text-[0.8125rem] font-medium transition-colors ${
+                                          childActive
+                                            ? isDark ? 'text-accent-400' : 'text-accent-700'
+                                            : isDark ? 'text-slate-500 hover:text-slate-300' : 'text-slate-500 hover:text-slate-800'
+                                        }`}
+                                      >
+                                        {t(c.labelKey)}
+                                      </button>
+                                    </li>
+                                  );
+                                })}
+                              </ul>
+                            )}
                           </li>
                         );
                       })}
@@ -392,8 +493,8 @@ function HelpRail({
   onStartTour: () => void;
   t: TFunc;
 }) {
-  const popular = ['control', 'getting-started', 'telescopes', 'importing', 'troubleshooting']
-    .map(id => NAV.find(n => n.id === id))
+  const popular = ['home', 'getting-started', 'projects', 'process', 'troubleshooting']
+    .map(id => ALL_NAV_ITEMS.find(n => n.id === id))
     .filter((n): n is NonNullable<typeof n> => Boolean(n));
 
   return (
@@ -414,7 +515,7 @@ function HelpRail({
                     aria-current={isActive ? 'page' : undefined}
                     className={`flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left text-[0.8125rem] transition-colors ${
                       isActive
-                        ? isDark ? 'bg-slate-800 text-accent-400' : 'bg-accent-100 text-accent-700'
+                        ? 'bg-slate-800 text-accent-400'
                         : isDark ? 'text-slate-400 hover:bg-slate-800 hover:text-slate-200' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'
                     }`}
                   >
@@ -434,14 +535,14 @@ function HelpRail({
           <p className={`mt-1.5 text-[0.8125rem] leading-relaxed ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
             {t('rail.needHelpBody')}
           </p>
-          <button
+          <Button
             type="button"
             onClick={onStartTour}
-            className="mt-3 inline-flex h-9 w-full items-center justify-center gap-2 rounded-xl bg-accent-400 px-3 text-[0.8125rem] font-semibold text-slate-950 transition-colors hover:bg-accent-500"
+            className="mt-3 w-full"
           >
             <Compass className="h-3.5 w-3.5" aria-hidden />
             {t('page.startTour')}
-          </button>
+          </Button>
         </section>
       </div>
     </aside>
@@ -507,6 +608,53 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
               },
             ]}
           />
+        </GuideCard>
+      );
+
+    case 'home':
+      return (
+        <GuideCard icon={House} title={t('home.title')} lead={t('home.lead')} isDark={isDark}>
+          <TourSteps isDark={isDark} steps={stepsFor('home', 2, t, [homeDashboardShot, homeEditShot])} />
+          <Note isDark={isDark}>{t('home.note')}</Note>
+        </GuideCard>
+      );
+
+    case 'projects':
+      return (
+        <GuideCard icon={FolderKanban} title={t('projects.title')} lead={t('projects.lead')} isDark={isDark}>
+          <TourSteps isDark={isDark} steps={stepsFor('projects', 2, t, [projectsListShot, projectsDetailShot])} />
+          <Note isDark={isDark}>{t('projects.note')}</Note>
+        </GuideCard>
+      );
+
+    case 'process':
+      return (
+        <GuideCard icon={Wand2} title={t('process.title')} lead={t('process.lead')} isDark={isDark}>
+          <TourSteps isDark={isDark} steps={stepsFor('process', 2, t, [processDarkroomShot, processToolsShot])} />
+          <Note isDark={isDark}>{t('process.note')}</Note>
+        </GuideCard>
+      );
+
+    case 'stacking':
+      return (
+        <GuideCard icon={SquareStack} title={t('stacking.title')} lead={t('stacking.lead')} isDark={isDark}>
+          <TourSteps isDark={isDark} steps={stepsFor('stacking', 2, t, [stackingMenuShot, stackingModalShot])} />
+        </GuideCard>
+      );
+
+    case 'sharing':
+      return (
+        <GuideCard icon={Share2} title={t('sharing.title')} lead={t('sharing.lead')} isDark={isDark}>
+          <TourSteps isDark={isDark} steps={stepsFor('sharing', 3, t, [sharingSettingsShot, sharingAlbumShot, sharingObjectShot])} />
+          <Note isDark={isDark}>{t('sharing.note')}</Note>
+        </GuideCard>
+      );
+
+
+    case 'dwarf-plan':
+      return (
+        <GuideCard icon={Telescope} title={t('dwarfPlan.title')} lead={t('dwarfPlan.lead')} isDark={isDark}>
+          <TourSteps isDark={isDark} steps={stepsFor('dwarfPlan', 2, t, [dwarfRunShot, dwarfControlShot])} />
         </GuideCard>
       );
 
@@ -962,6 +1110,15 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
         </GuideCard>
       );
 
+    case 'albums':
+      return (
+        <GuideCard icon={Library} title={t('albums.title')} lead={t('albums.lead')} isDark={isDark}>
+          <Screenshot src={albumsOverviewShot} alt={t('albums.shotAlt')} caption={t('albums.shotCaption')} isDark={isDark} width="max-w-2xl" />
+          <Note isDark={isDark}>{t('albums.add')}</Note>
+          <Note isDark={isDark}>{t('albums.share')}</Note>
+        </GuideCard>
+      );
+
     case 'logbook':
       return (
         <GuideCard icon={NotebookPen} title={t('logbook.title')} lead={t('logbook.lead')} isDark={isDark}>
@@ -972,7 +1129,7 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
     case 'reports':
       return (
         <GuideCard icon={Printer} title={t('reports.title')} lead={t('reports.lead')} isDark={isDark}>
-          <TourSteps isDark={isDark} steps={stepsFor('reports', 3, t, [reportsNightShot, reportsObjectShot, reportsLogbookShot])} />
+          <TourSteps isDark={isDark} steps={stepsFor('reports', 5, t, [reportsNightShot, reportsObjectShot, reportsLogbookShot, reportsStoryShot, reportsBookShot])} />
         </GuideCard>
       );
 
@@ -987,6 +1144,13 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
       return (
         <GuideCard icon={LineChart} title={t('rigTrends.title')} lead={t('rigTrends.lead')} isDark={isDark}>
           <TourSteps isDark={isDark} steps={stepsFor('rigTrends', 4, t, [rigTrendsPageShot, rigTrendsDiagnosisShot, rigTrendsMaintenanceShot, rigTrendsNightShot])} />
+        </GuideCard>
+      );
+
+    case 'season':
+      return (
+        <GuideCard icon={CalendarRange} title={t('season.title')} lead={t('season.lead')} isDark={isDark}>
+          <TourSteps isDark={isDark} steps={stepsFor('season', 3, t, [seasonPageShot, seasonWeatherShot, seasonObjectsShot])} />
         </GuideCard>
       );
 
@@ -1540,6 +1704,29 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
         </div>
       );
 
+    case 'plugins':
+      return (
+        <GuideCard icon={Plug} title={t('plugins.title')} lead={t('plugins.lead')} isDark={isDark}>
+          <Steps
+            isDark={isDark}
+            steps={[1, 2, 3, 4].map(n => ({
+              title: t(`plugins.step${n}Title`),
+              body: t(`plugins.step${n}Body`),
+              extra: n === 2 ? <Screenshot src={pluginsConsentShot} alt={t('plugins.shotAlt')} caption={t('plugins.shotCaption')} isDark={isDark} width="max-w-2xl" /> : null,
+            }))}
+          />
+          <Terms
+            isDark={isDark}
+            label={t('plugins.scopesLabel')}
+            items={['library', 'location', 'planner', 'forecast', 'equipment'].map(k => ({
+              t: t(`plugins.${k}Term`),
+              d: <span className="break-words">{t(`plugins.${k}Def`)}</span>,
+            }))}
+          />
+          <Note isDark={isDark}>{t('plugins.note')}</Note>
+        </GuideCard>
+      );
+
     case 'pixinsight':
       return (
         <GuideCard icon={Puzzle} title={t('pixinsight.title')} lead={t('pixinsight.lead')} isDark={isDark}>
@@ -1752,7 +1939,7 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
         </GuideCard>
       );
     default: {
-      // Every SectionId in NAV must render a body. Without this a newly added
+      // Every SectionId in NAV_GROUPS must render a body. Without this a newly added
       // id would land on an empty page with no compiler complaint.
       const _exhaustive: never = id;
       void _exhaustive;
@@ -2222,6 +2409,9 @@ function QuickAnswers({ isDark, t }: { isDark: boolean; t: TFunc }) {
     { key: 'locationSharing', q: t('quickAnswers.locationSharing.q'), a: t('quickAnswers.locationSharing.a') },
     { key: 'whichTelescopes', q: t('quickAnswers.whichTelescopes.q'), a: t('quickAnswers.whichTelescopes.a') },
     { key: 'firstSteps', q: t('quickAnswers.firstSteps.q'), a: t('quickAnswers.firstSteps.a') },
+    { key: 'projects', q: t('quickAnswers.projects.q'), a: t('quickAnswers.projects.a') },
+    { key: 'stackProcess', q: t('quickAnswers.stackProcess.q'), a: t('quickAnswers.stackProcess.a') },
+    { key: 'sharing', q: t('quickAnswers.sharing.q'), a: t('quickAnswers.sharing.a') },
     { key: 'newImages', q: t('quickAnswers.newImages.q'), a: t('quickAnswers.newImages.a') },
     { key: 'findTarget', q: t('quickAnswers.findTarget.q'), a: t('quickAnswers.findTarget.a') },
     { key: 'bestTonight', q: t('quickAnswers.bestTonight.q'), a: t('quickAnswers.bestTonight.a') },

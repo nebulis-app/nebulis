@@ -2,6 +2,7 @@
  * The Universe view around its canvas: chips on the edge for the user's targets out of view (click one to go there),
  * the minimap of the Milky Way from above with the view's frame on it, and the distance strip for the bottom panel.
  */
+import { Tip } from '../ui/Tip';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SkyDomeStatus } from '../../lib/api/catalog';
@@ -72,19 +73,24 @@ export function UniverseView({ insets, objects, selectedId, isNight, distance, f
         const range = lo === hi ? distance(lo) : `${distance(lo).replace(/\s\S+$/, '')}–${distance(hi)}`;
         const text = `${arrowFor(c.angle)} ${items[0].name}${items.length > 1 ? ` +${items.length - 1}` : ''} · ${range}`;
         return (
-          <button
+          <Tip
             key={`${Math.round(c.x)}:${Math.round(c.y)}:${items[0].id}`}
-            type="button"
-            onClick={() => onFly(fitObjects(items, view ? view.w / view.h : 1))}
-            title={items.map(o => `${o.name} · ${distance(o.distanceLy)}`).join('\n')}
-            className={`absolute z-10 -translate-y-1/2 whitespace-nowrap ${view && c.x < 140 ? '' : view && c.x > view.w - 140 ? '-translate-x-full' : '-translate-x-1/2'} rounded-full border px-2.5 py-1 font-mono text-[0.6875rem] backdrop-blur-sm transition ${
-              isNight ? 'border-red-900 bg-black/70 text-red-500 hover:bg-red-950' : 'border-violet-400/40 bg-slate-950/70 text-violet-200 hover:bg-slate-900'
-            }`}
+            text={items.map(o => `${o.name} · ${distance(o.distanceLy)}`).join('\n')}
+            describe={false}
+            className={`absolute z-10 -translate-y-1/2 ${view && c.x < 140 ? '' : view && c.x > view.w - 140 ? '-translate-x-full' : '-translate-x-1/2'}`}
             style={{ left: c.x, top: c.y }}
-            data-universe-chip
           >
-            {text}
-          </button>
+            <button
+              type="button"
+              onClick={() => onFly(fitObjects(items, view ? view.w / view.h : 1))}
+              className={`whitespace-nowrap rounded-full border px-2.5 py-1 font-mono text-[0.6875rem] backdrop-blur-sm transition ${
+                isNight ? 'border-red-900 bg-black/70 text-red-500 hover:bg-red-950' : 'border-violet-400/40 bg-slate-950/70 text-violet-200 hover:bg-slate-900'
+              }`}
+              data-universe-chip
+            >
+              {text}
+            </button>
+          </Tip>
         );
       })}
     </>
@@ -131,7 +137,7 @@ export function UniverseMinimap({ view, isNight, onFly, action }: { view: ViewBo
   return (
     <div className={`relative overflow-hidden rounded-xl border p-1.5 backdrop-blur-sm ${isNight ? 'border-red-950 bg-black/70' : 'border-slate-700/60 bg-slate-950/70'}`}>
       <div className="mb-1 flex items-center justify-between gap-1">
-        <p className={`px-0.5 text-[0.5625rem] font-semibold uppercase tracking-[0.14em] ${isNight ? 'text-red-700' : 'text-slate-400'}`}>{t('skyMap.universe.minimap')}</p>
+        <p className={`px-0.5 text-[0.6875rem] font-semibold uppercase tracking-[0.14em] ${isNight ? 'text-red-700' : 'text-slate-400'}`}>{t('skyMap.universe.minimap')}</p>
         {action}
       </div>
       <div className="relative" style={{ width: MINI, height: MINI }}>
@@ -153,7 +159,7 @@ export function UniverseMinimap({ view, isNight, onFly, action }: { view: ViewBo
           aria-hidden="true"
         />
         <span
-          className={`pointer-events-none absolute -translate-y-1/2 text-[0.5625rem] font-semibold uppercase tracking-[0.14em] ${isNight ? 'text-red-600' : 'text-slate-200'}`}
+          className={`pointer-events-none absolute -translate-y-1/2 text-[0.6875rem] font-semibold uppercase tracking-[0.14em] ${isNight ? 'text-red-600' : 'text-slate-200'}`}
           style={{ left: MINI / 2 + 6, top: sunY }}
           aria-hidden="true"
         >
@@ -165,7 +171,7 @@ export function UniverseMinimap({ view, isNight, onFly, action }: { view: ViewBo
             style={{ left: frame.x - frame.w / 2, top: frame.y - frame.h / 2, width: Math.max(3, frame.w), height: Math.max(3, frame.h) }}
           />
         )}
-        {wider && <p className={`absolute inset-x-0 bottom-1 text-center text-[0.5625rem] ${isNight ? 'text-red-600' : 'text-slate-300'}`}>{t('skyMap.universe.wider')}</p>}
+        {wider && <p className={`absolute inset-x-0 bottom-1 text-center text-[0.6875rem] ${isNight ? 'text-red-600' : 'text-slate-300'}`}>{t('skyMap.universe.wider')}</p>}
       </div>
     </div>
   );
@@ -213,16 +219,22 @@ export function DistanceStrip({ objects, view, isNight, onPick, distance }: {
         <span className={`absolute text-[0.625rem] ${isNight ? 'text-red-500' : 'text-rose-400'}`} style={{ left: viewAt - 4, top: 0 }} title={t('skyMap.universe.viewWidth')} aria-hidden="true">▼</span>
       )}
       {dots.map(({ item, x, row }) => (
-        <button
+        <Tip
           key={item.id}
-          type="button"
-          onClick={() => onPick(item)}
-          tabIndex={-1}
-          title={`${item.name} · ${distance(item.distanceLy)}`}
-          aria-label={`${item.name}, ${distance(item.distanceLy)}`}
-          className="absolute h-2.5 w-2.5 -translate-x-1/2 rounded-full ring-1 ring-black/40 transition hover:scale-150"
-          style={{ left: x, top: 9 + ROWS * 7 - row * 7, background: pal.status[item.status as SkyDomeStatus] }}
-        />
+          text={`${item.name} · ${distance(item.distanceLy)}`}
+          describe={false}
+          className="absolute -translate-x-1/2"
+          style={{ left: x, top: 9 + ROWS * 7 - row * 7 }}
+        >
+          <button
+            type="button"
+            onClick={() => onPick(item)}
+            tabIndex={-1}
+            aria-label={`${item.name}, ${distance(item.distanceLy)}`}
+            className="block h-2.5 w-2.5 rounded-full ring-1 ring-black/40 transition hover:scale-150"
+            style={{ background: pal.status[item.status as SkyDomeStatus] }}
+          />
+        </Tip>
       ))}
       {STRIP_TICKS.filter((_, i) => width >= 520 || i % 2 === 0).map(ly => (
         <span key={ly} className={`absolute -translate-x-1/2 whitespace-nowrap font-mono text-[0.625rem] ${muted}`} style={{ left: stripPosition(ly) * width, top: 16 + ROWS * 7 }}>

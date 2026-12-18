@@ -17,6 +17,7 @@ export interface PlanCandidate {
   dec: number;
   magnitude: number | null;
   majorAxisArcmin: number | null;
+  minorAxisArcmin?: number | null;
   constellation: string | null;
   commonNames: string[];
   isAlreadyImaged: boolean;

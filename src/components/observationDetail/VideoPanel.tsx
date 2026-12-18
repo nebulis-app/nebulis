@@ -3,6 +3,7 @@ import { Download, Film } from 'lucide-react';
 import { useTheme } from '../../hooks/useTheme';
 import type { SessionFile } from '../../types';
 import { formatDate } from '../../lib/formatLocale';
+import { Tip } from '../ui/Tip';
 
 /** True for containers a browser (and the native AVPlayer/ExoPlayer clients)
  *  can actually decode. Raw AVI from older SeeStar planetary captures streams
@@ -28,7 +29,7 @@ export function VideoPanel({ videos, date }: { videos: SessionFile[]; date: stri
     : '';
 
   return (
-    <div className={`rounded-2xl border ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200 shadow-sm'}`}>
+    <div className={`rounded-2xl border ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'}`}>
       {videos.length > 0 ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4">
           {videos.map(file => {
@@ -63,25 +64,27 @@ export function VideoPanel({ videos, date }: { videos: SessionFile[]; date: stri
                     <p className={`text-xs font-medium truncate ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
                       {file.name}
                     </p>
-                    <p className={`text-[0.625rem] mt-0.5 ${isDark ? 'text-slate-600' : 'text-slate-400'}`}>
+                    <p className={`text-[0.625rem] mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-400'}`}>
                       {[isTimelapse ? t('observationDetail.videoPanel.timelapse') : t('observationDetail.videoPanel.video'), dateLabel].filter(Boolean).join(' · ')}
                     </p>
                   </div>
-                  <a
-                    href={file.downloadUrl}
-                    download={file.name}
-                    className={`shrink-0 p-2 rounded-lg transition ${isDark ? 'text-slate-400 hover:text-accent-400 hover:bg-slate-800' : 'text-slate-500 hover:text-accent-500 hover:bg-slate-100'}`}
-                    title={t('observationDetail.videoPanel.download')}
-                  >
-                    <Download className="w-4 h-4" />
-                  </a>
+                  <Tip text={t('observationDetail.videoPanel.download')} describe={false} className="inline-flex shrink-0">
+                    <a
+                      href={file.downloadUrl}
+                      download={file.name}
+                      aria-label={t('observationDetail.videoPanel.download')}
+                      className={`p-2 rounded-lg transition ${isDark ? 'text-slate-400 hover:text-accent-400 hover:bg-slate-800' : 'text-slate-500 hover:text-accent-500 hover:bg-slate-100'}`}
+                    >
+                      <Download className="w-4 h-4" />
+                    </a>
+                  </Tip>
                 </div>
               </div>
             );
           })}
         </div>
       ) : (
-        <div className={`p-8 text-center ${isDark ? 'text-slate-600' : 'text-slate-400'}`}>
+        <div className={`p-8 text-center ${isDark ? 'text-slate-400' : 'text-slate-400'}`}>
           {t('observationDetail.videoPanel.empty')}
         </div>
       )}

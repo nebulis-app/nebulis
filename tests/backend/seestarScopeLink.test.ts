@@ -235,6 +235,27 @@ describe('ScopeLink', () => {
     const link = await linkTo(scope);
     await expect(link.request('x', undefined, { timeoutMs: 60 })).rejects.toMatchObject({ kind: 'timeout' });
   });
+
+  it('drops the connection after two timeouts in a row with nothing heard, so the next command reconnects', async () => {
+    const scope = await scopeWith(() => ({ result: 1 }));
+    const link = await linkTo(scope);
+    await link.request('warm-up');
+    // A telescope that lost power: the socket stays open, but nothing is read and nothing is sent.
+    scope.connections.forEach(c => c.removeAllListeners('data'));
+    await expect(link.request('x', undefined, { timeoutMs: 40 })).rejects.toMatchObject({ kind: 'timeout' });
+    expect(link.connected).toBe(true);
+    await expect(link.request('x', undefined, { timeoutMs: 40 })).rejects.toMatchObject({ kind: 'timeout' });
+    expect(link.connected).toBe(false);
+    // Back again: a new connection answers.
+    expect((await link.request('x')).result).toBe(1);
+  });
+
+  it('keeps the connection after one slow answer', async () => {
+    const scope = await scopeWith(() => null);
+    const link = await linkTo(scope);
+    await expect(link.request('x', undefined, { timeoutMs: 40 })).rejects.toMatchObject({ kind: 'timeout' });
+    expect(link.connected).toBe(true);
+  });
 });
 
 describe('scope commands', () => {

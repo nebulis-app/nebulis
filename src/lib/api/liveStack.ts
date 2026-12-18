@@ -8,7 +8,7 @@ export interface LiveStackStatus {
   paused: boolean;
   /** A picture is ready to fetch. */
   hasImage: boolean;
-  /** When the picture last changed. */
+  /** When the picture last changed. Null with a picture means its age is not known. */
   imageAt: string | null;
   startedAt: string | null;
   width: number | null;

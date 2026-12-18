@@ -55,7 +55,7 @@ test.describe('Guided tour vs What\'s New gating', () => {
   });
 
   test('tour never renders behind the auto What\'s New popup on a fresh install', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/library');
 
     // Land on the onboarding wizard and skip it — the fastest legitimate path
     // to onboardingDismissed=true, which is what arms the tour's autoStart.
@@ -82,7 +82,7 @@ test.describe('Guided tour vs What\'s New gating', () => {
   });
 
   test('"View full release notes" still opens them, and closing them ends the chain', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/library');
     await reachTelescopeStep(page);
     await page.getByRole('button', { name: 'Set up later' }).click();
     await expect(page.locator('h2:not(.sr-only)', { hasText: 'What\'s new in Nebulis 2.0' })).toBeVisible();
@@ -96,7 +96,7 @@ test.describe('Guided tour vs What\'s New gating', () => {
   });
 
   test('tour auto-starts once the popup is dismissed with "Remind me later"', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/library');
     await reachTelescopeStep(page);
     await page.getByRole('button', { name: 'Set up later' }).click();
 

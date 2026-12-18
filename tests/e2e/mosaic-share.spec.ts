@@ -5,7 +5,7 @@ test.describe('Library mosaic: share image', () => {
   test.beforeEach(async ({ page }) => {
     await mockAdminAuth(page);
     await mockAllRoutes(page);
-    await page.goto('/');
+    await page.goto('/library');
     // Layout lives in the View menu.
     await page.getByRole('button', { name: 'View', exact: true }).click();
     await page.getByRole('button', { name: 'Mosaic', exact: true }).click();

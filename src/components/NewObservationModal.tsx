@@ -33,7 +33,7 @@ export function NewObservationModal({
       isOpen={isOpen}
       onClose={onClose}
       title={t('newObservationPage.title')}
-      className={`w-full max-w-lg max-h-[90vh] flex flex-col rounded-2xl border shadow-2xl ${
+      className={`w-full max-w-lg max-h-[90vh] flex flex-col rounded-3xl border shadow-2xl ${
         isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
       }`}
     >

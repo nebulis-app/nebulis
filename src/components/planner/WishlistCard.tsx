@@ -11,6 +11,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { CalendarPlus, Check, ChevronDown, Compass, Crosshair, Ellipsis, Hourglass, Map as MapIcon, Telescope, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { IntegrationRemainingChips } from './IntegrationRemainingChips';
+import { Tip } from '../ui/Tip';
 import { formatObjectName } from '../../lib/utils';
 import { exploreCategoryForType } from '../../lib/exploreCategory';
 import { getCatalogThumbnailUrl } from '../../lib/catalogImage';
@@ -23,6 +24,7 @@ import { computeBestImagingWindow } from '../../lib/bestImagingWindow';
 import { useActiveWindowPrefs } from '../../hooks/useActiveWindowPrefs';
 import { WISHLIST_PRIORITIES, type WishlistItem, type WishlistPriority } from '../../lib/api/wishlist';
 import { searchDsoCatalog, type PlannerTarget } from '../../lib/api/planner';
+import { usePopupKeys } from '../../hooks/usePopupKeys';
 
 const PRIORITY_DOT: Record<WishlistPriority, string> = {
   high: 'bg-red-500',
@@ -90,10 +92,16 @@ export const WishlistCard = memo(function WishlistCard({
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const menuPanelRef = useRef<HTMLDivElement>(null);
+  const menuTriggerRef = useRef<HTMLButtonElement>(null);
   useClickOutside(menuRef, () => setMenuOpen(false), { enabled: menuOpen, closeOnEscape: true });
+  const onMenuKeyDown = usePopupKeys({ open: menuOpen, containerRef: menuPanelRef, triggerRef: menuTriggerRef, onClose: () => setMenuOpen(false) });
   const [priorityOpen, setPriorityOpen] = useState(false);
   const priorityRef = useRef<HTMLDivElement>(null);
+  const priorityMenuRef = useRef<HTMLDivElement>(null);
+  const priorityTriggerRef = useRef<HTMLButtonElement>(null);
   useClickOutside(priorityRef, () => setPriorityOpen(false), { enabled: priorityOpen, closeOnEscape: true });
+  const onPriorityKeyDown = usePopupKeys({ open: priorityOpen, containerRef: priorityMenuRef, triggerRef: priorityTriggerRef, onClose: () => setPriorityOpen(false) });
   // The Explore tile this object is listed under, for "Find similar".
   const similarCategory = exploreCategoryForType(item.type);
   const { t: tCatalogs } = useTranslation('catalogs');
@@ -190,34 +198,42 @@ export const WishlistCard = memo(function WishlistCard({
             {target ? tCatalogs('explore.visibility.tonight') : t('wishlistPanel.notVisibleTonight')}
           </span>
           {isScheduled && (
-            <span
-              className="inline-flex items-center gap-1 rounded-full bg-slate-950/70 px-2 py-0.5 text-[0.6875rem] font-medium text-emerald-300 ring-1 ring-inset ring-white/15"
-              title={scheduledLabel ? t('wishlistPanel.scheduledAt', { range: scheduledLabel }) : undefined}
+            <Tip
+              text={scheduledLabel ? t('wishlistPanel.scheduledAt', { range: scheduledLabel }) : undefined}
+              describe={false}
+              className="inline-flex"
             >
-              <Check className="h-3 w-3" strokeWidth={3} />
-              {scheduledLabel ?? t('wishlistPanel.scheduled')}
-            </span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-slate-950/70 px-2 py-0.5 text-[0.6875rem] font-medium text-emerald-300 ring-1 ring-inset ring-white/15">
+                <Check className="h-3 w-3" strokeWidth={3} />
+                {scheduledLabel ?? t('wishlistPanel.scheduled')}
+              </span>
+            </Tip>
           )}
         </div>
 
         {/* The goal's remaining time rides on the picture, so the card body is the same height for every object
             and a row of cards lines up. Clicking it opens the goal editor. */}
         <div className="absolute right-2.5 top-2.5 flex max-w-[65%] flex-wrap items-center justify-end gap-1.5">
-          <button
-            type="button"
-            onClick={(e) => { e.stopPropagation(); if (onEditGoals) onEditGoals(item); else onOpen(item.id); }}
-            title={t('wishlistPanel.editGoalTitle', { name: item.name })}
-            className="flex flex-wrap items-center justify-end gap-1 rounded-full empty:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+          <Tip
+            text={t('wishlistPanel.editGoalTitle', { name: item.name })}
+            describe={false}
+            className="inline-flex has-[button:empty]:hidden"
           >
-            <IntegrationRemainingChips objectId={item.objectId} isDark={isDark} tone="block" />
-          </button>
-          {isImaged && (
-            <span
-              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-950/70 text-white/90 ring-1 ring-inset ring-white/15"
-              title={t('wishlistObjectModal.imaged')}
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); if (onEditGoals) onEditGoals(item); else onOpen(item.id); }}
+              aria-label={t('wishlistPanel.editGoalTitle', { name: item.name })}
+              className="flex flex-wrap items-center justify-end gap-1 rounded-full empty:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
             >
-              <Telescope className="h-3 w-3" />
-            </span>
+              <IntegrationRemainingChips objectId={item.objectId} isDark={isDark} tone="block" />
+            </button>
+          </Tip>
+          {isImaged && (
+            <Tip text={t('wishlistObjectModal.imaged')} describe={false} className="inline-flex shrink-0">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-950/70 text-white/90 ring-1 ring-inset ring-white/15">
+                <Telescope className="h-3 w-3" />
+              </span>
+            </Tip>
           )}
         </div>
 
@@ -233,6 +249,7 @@ export const WishlistCard = memo(function WishlistCard({
           <div ref={priorityRef} className="relative shrink-0" onClick={(e) => e.stopPropagation()}>
             <button
               type="button"
+              ref={priorityTriggerRef}
               onClick={() => setPriorityOpen(o => !o)}
               aria-haspopup="menu"
               aria-expanded={priorityOpen}
@@ -247,6 +264,8 @@ export const WishlistCard = memo(function WishlistCard({
             </button>
             {priorityOpen && (
               <div
+                ref={priorityMenuRef}
+                onKeyDown={onPriorityKeyDown}
                 role="menu"
                 className={`absolute right-0 top-full z-20 mt-1 w-32 rounded-xl border p-1 shadow-xl ${
                   isDark ? 'border-slate-700 bg-slate-900' : 'border-slate-200 bg-white'
@@ -330,37 +349,47 @@ export const WishlistCard = memo(function WishlistCard({
 
           <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
             {target && onQuickAdd ? (
-              <button
-                onClick={() => onQuickAdd(target)}
-                className={`flex h-[30px] min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2 text-xs font-medium ring-1 ring-inset transition ${
-                  isDark ? 'text-slate-300 ring-slate-700 hover:bg-slate-800 hover:text-slate-100' : 'text-slate-600 ring-slate-200 hover:bg-slate-100 hover:text-slate-900'
-                }`}
-                title={planMinutes ? t('wishlistPanel.planTonightTitle', { length: formatDuration(planMinutes) }) : scheduleNightLabel ? t('wishlistPanel.scheduleAtHighestOn', { date: scheduleNightLabel }) : t('wishlistPanel.scheduleAtHighest')}
+              <Tip
+                text={planMinutes ? t('wishlistPanel.planTonightTitle', { length: formatDuration(planMinutes) }) : scheduleNightLabel ? t('wishlistPanel.scheduleAtHighestOn', { date: scheduleNightLabel }) : t('wishlistPanel.scheduleAtHighest')}
+                describe={false}
+                className="inline-flex min-w-0 flex-1"
               >
-                <CalendarPlus className="h-3.5 w-3.5" />
-                {isScheduled ? t('wishlistPanel.addAnother') : t('wishlistPanel.schedule')}
-              </button>
+                <button
+                  type="button"
+                  onClick={() => onQuickAdd(target)}
+                  className={`flex h-[30px] w-full min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2 text-xs font-medium ring-1 ring-inset transition ${
+                    isDark ? 'text-slate-300 ring-slate-700 hover:bg-slate-800 hover:text-slate-100' : 'text-slate-600 ring-slate-200 hover:bg-slate-100 hover:text-slate-900'
+                  }`}
+                >
+                  <CalendarPlus className="h-3.5 w-3.5" />
+                  {isScheduled ? t('wishlistPanel.addAnother') : t('wishlistPanel.schedule')}
+                </button>
+              </Tip>
             ) : (
               <span className="flex-1" />
             )}
             <div ref={menuRef} className="relative shrink-0">
-              <button
-                type="button"
-                onClick={() => setMenuOpen(o => !o)}
-                aria-haspopup="menu"
-                aria-expanded={menuOpen}
-                aria-label={t('wishlistPanel.cardActions', { name: item.name })}
-                title={t('wishlistPanel.cardActions', { name: item.name })}
-                className={`flex h-[30px] w-[30px] items-center justify-center rounded-lg ring-1 ring-inset transition ${
-                  menuOpen
-                    ? isDark ? 'bg-slate-800 text-slate-100 ring-slate-600' : 'bg-slate-100 text-slate-900 ring-slate-300'
-                    : isDark ? 'text-slate-300 ring-slate-700 hover:bg-slate-800 hover:text-slate-100' : 'text-slate-600 ring-slate-200 hover:bg-slate-100 hover:text-slate-900'
-                }`}
-              >
-                <Ellipsis className="h-4 w-4" />
-              </button>
+              <Tip text={t('wishlistPanel.cardActions', { name: item.name })} describe={false} className="inline-flex">
+                <button
+                  type="button"
+                  ref={menuTriggerRef}
+                  onClick={() => setMenuOpen(o => !o)}
+                  aria-haspopup="menu"
+                  aria-expanded={menuOpen}
+                  aria-label={t('wishlistPanel.cardActions', { name: item.name })}
+                  className={`flex h-[30px] w-[30px] items-center justify-center rounded-lg ring-1 ring-inset transition ${
+                    menuOpen
+                      ? isDark ? 'bg-slate-800 text-slate-100 ring-slate-600' : 'bg-slate-100 text-slate-900 ring-slate-300'
+                      : isDark ? 'text-slate-300 ring-slate-700 hover:bg-slate-800 hover:text-slate-100' : 'text-slate-600 ring-slate-200 hover:bg-slate-100 hover:text-slate-900'
+                  }`}
+                >
+                  <Ellipsis className="h-4 w-4" />
+                </button>
+              </Tip>
               {menuOpen && (
                 <div
+                  ref={menuPanelRef}
+                  onKeyDown={onMenuKeyDown}
                   role="menu"
                   className={`absolute bottom-full right-0 z-20 mb-1.5 w-52 rounded-xl border p-1 shadow-xl ${
                     isDark ? 'border-slate-700 bg-slate-900' : 'border-slate-200 bg-white'

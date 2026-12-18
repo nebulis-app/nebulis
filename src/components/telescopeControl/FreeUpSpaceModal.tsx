@@ -5,6 +5,7 @@
  * again with the exact amount that will go, because it cannot be undone.
  */
 import { useEffect, useRef, useState } from 'react';
+import { Checkbox } from '../ui/Checkbox';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -113,7 +114,7 @@ export function FreeUpSpaceModal({ id, onClose }: { id: string; onClose: () => v
   return (
     <>
       <Modal isOpen onClose={onClose} title={c('title')}>
-        <div className={`mx-4 flex max-h-[85vh] w-full max-w-2xl flex-col rounded-2xl border shadow-2xl ${isDark ? 'border-slate-700 bg-slate-900' : 'border-slate-200 bg-white'}`}>
+        <div className={`mx-4 flex max-h-[85vh] w-full max-w-2xl flex-col rounded-3xl border shadow-2xl ${isDark ? 'border-slate-700 bg-slate-900' : 'border-slate-200 bg-white'}`}>
           <div className="border-b border-slate-500/10 px-5 py-4">
             <h3 className={`flex items-center gap-2 font-display text-lg font-semibold ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>
               <HardDrive className="h-5 w-5 text-accent-500" aria-hidden="true" />
@@ -183,13 +184,12 @@ export function FreeUpSpaceModal({ id, onClose }: { id: string; onClose: () => v
                   {folders.map(f => (
                     <li key={f.name} className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 ${isDark ? 'border-slate-800 bg-slate-950/40' : 'border-slate-200 bg-slate-50'}`}>
                       <div className="flex min-w-0 items-start gap-3">
-                        <input
-                          type="checkbox"
-                          className="mt-1 h-4 w-4 accent-accent-500"
-                          aria-label={c('select', { name: f.name })}
+                        <Checkbox
+                          ariaLabel={c('select', { name: f.name })}
                           checked={isTicked(f)}
                           disabled={f.hasFolders}
-                          onChange={e => setTicks(prev => ({ ...prev, [f.name]: e.target.checked }))}
+                          onChange={on => setTicks(prev => ({ ...prev, [f.name]: on }))}
+                          className="!m-0 !mt-1 !min-h-0 shrink-0"
                         />
                         <div className="min-w-0">
                           <p className="truncate text-sm font-medium">{f.name}</p>

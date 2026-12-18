@@ -3,6 +3,7 @@
  * window, where the object it is about can be synced into the library through the standard sync.
  */
 import { useEffect, useState } from 'react';
+import { Checkbox } from '../ui/Checkbox';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -303,7 +304,7 @@ export function SessionDetailModal({ isDark, id, session, syncsSubFrames, onClos
 
   return (
     <Modal isOpen onClose={onClose} title={sessionName(h, session)}>
-      <div className={`mx-4 flex max-h-[88vh] w-full max-w-2xl flex-col rounded-2xl border shadow-2xl ${isDark ? 'border-slate-700 bg-slate-900 text-slate-100' : 'border-slate-200 bg-white text-slate-900'}`}>
+      <div className={`mx-4 flex max-h-[88vh] w-full max-w-2xl flex-col rounded-3xl border shadow-2xl ${isDark ? 'border-slate-700 bg-slate-900 text-slate-100' : 'border-slate-200 bg-white text-slate-900'}`}>
         <div className={`flex items-start justify-between gap-3 border-b px-5 py-4 ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
           <div className="min-w-0">
             <h3 className="font-display text-lg font-semibold">{sessionName(h, session)}</h3>
@@ -391,10 +392,9 @@ export function SessionDetailModal({ isDark, id, session, syncsSubFrames, onClos
               </button>
             )}
             {session.objectId && (
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={includeSubFrames} onChange={e => setIncludeSubFrames(e.target.checked)} disabled={running} />
+              <Checkbox className="!min-h-0 !gap-2" checked={includeSubFrames} onChange={setIncludeSubFrames} disabled={running}>
                 {h('includeSubFrames')}
-              </label>
+              </Checkbox>
             )}
             {(session.inLibrary || outcome?.ok === true) && session.objectId && (
               <Link to={`/object/${encodeURIComponent(session.objectId)}`} className={`${buttonClasses(isDark)} ml-auto`}>

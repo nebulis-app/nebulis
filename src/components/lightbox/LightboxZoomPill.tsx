@@ -3,6 +3,7 @@ import { ChevronDown, Maximize, Maximize2, ZoomIn, ZoomOut } from 'lucide-react'
 import { useTranslation } from 'react-i18next';
 import { LightboxMenu } from './LightboxMenu';
 import type { ZoomControls } from './zoomControls';
+import { Tip } from '../ui/Tip';
 
 /**
  * Zoom as one small readout, the way Dropbox, Drive and Figma show it, instead of four buttons in the
@@ -46,17 +47,18 @@ export function LightboxZoomPill({ zoom, extra, onFullscreen }: {
         ]}
       />
       {onFullscreen && (
-        <button
-          type="button"
-          onClick={onFullscreen}
-          title={t('lightboxFrame.fullscreenTitle')}
-          aria-label={t('lightboxFrame.fullscreenAria')}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-black/30 text-white/90
-            ring-1 ring-inset ring-white/10 backdrop-blur-sm outline-none transition hover:bg-black/50 hover:text-white
-            focus-visible:ring-2 focus-visible:ring-white/60"
-        >
-          <Maximize2 className="h-4 w-4" />
-        </button>
+        <Tip text={t('lightboxFrame.fullscreenTitle')} describe={false} className="inline-flex">
+          <button
+            type="button"
+            onClick={onFullscreen}
+            aria-label={t('lightboxFrame.fullscreenAria')}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-black/30 text-white/90
+              ring-1 ring-inset ring-white/10 backdrop-blur-sm outline-none transition hover:bg-black/50 hover:text-white
+              focus-visible:ring-2 focus-visible:ring-white/60"
+          >
+            <Maximize2 className="h-4 w-4" />
+          </button>
+        </Tip>
       )}
     </div>
   );

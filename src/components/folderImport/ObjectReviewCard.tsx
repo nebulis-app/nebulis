@@ -1,4 +1,7 @@
 import { useRef, useState } from 'react';
+import { Checkbox } from '../ui/Checkbox';
+import { DateField } from '../ui/DateField';
+import { Tip } from '../ui/Tip';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Search, Trash2, RotateCcw, Telescope, CircleHelp } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -104,14 +107,13 @@ export function ObjectReviewCard({
     <div role="group" aria-label={edit.folderName} className={`rounded-xl border ${card} ${edit.skip ? 'opacity-55' : ''}`}>
       {/* Header: folder → object mapping */}
       <div className={`flex items-center gap-3 px-4 py-3 border-b ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
-        <input
-          type="checkbox"
+        <Checkbox
+          ariaLabel={t('objectReviewCard.importFolder', { name: edit.folderName })}
           checked={!edit.skip}
           disabled={!!lockedReason}
-          title={lockedReason}
-          onChange={e => update({ skip: !e.target.checked })}
-          className="w-4 h-4 accent-accent-500 shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
-          aria-label={t('objectReviewCard.importFolder', { name: edit.folderName })}
+          inputProps={{ title: lockedReason }}
+          onChange={on => update({ skip: !on })}
+          className="!m-0 !min-h-0 h-4 w-4 shrink-0"
         />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 flex-wrap">
@@ -119,22 +121,23 @@ export function ObjectReviewCard({
               {edit.folderName}
             </span>
             <ArrowRight className={`w-3.5 h-3.5 shrink-0 ${mutedText}`} />
-            <button
-              onClick={() => setPicking(v => !v)}
-              disabled={!!lockedReason}
-              title={lockedReason}
-              aria-expanded={lockedReason ? undefined : picking}
-              className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-sm font-medium transition disabled:cursor-not-allowed ${
-                edit.catalogName
-                  ? isDark ? 'bg-accent-500/15 text-accent-300 hover:bg-accent-500/25' : 'bg-accent-50 text-accent-700 hover:bg-accent-100'
-                  : isDark ? 'bg-slate-800 text-slate-300 hover:bg-slate-700' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              <Telescope className="w-3.5 h-3.5" />
-              {edit.catalogName && compact(edit.catalogName) !== compact(edit.targetObjectId)
-                ? `${edit.targetObjectId} · ${edit.catalogName}`
-                : edit.catalogName ?? edit.targetObjectId}
-            </button>
+            <Tip text={lockedReason} describe={false} className="inline-flex">
+              <button
+                onClick={() => setPicking(v => !v)}
+                disabled={!!lockedReason}
+                aria-expanded={lockedReason ? undefined : picking}
+                className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-sm font-medium transition disabled:cursor-not-allowed ${
+                  edit.catalogName
+                    ? isDark ? 'bg-accent-500/15 text-accent-300 hover:bg-accent-500/25' : 'bg-accent-50 text-accent-700 hover:bg-accent-100'
+                    : isDark ? 'bg-slate-800 text-slate-300 hover:bg-slate-700' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                <Telescope className="w-3.5 h-3.5" />
+                {edit.catalogName && compact(edit.catalogName) !== compact(edit.targetObjectId)
+                  ? `${edit.targetObjectId} · ${edit.catalogName}`
+                  : edit.catalogName ?? edit.targetObjectId}
+              </button>
+            </Tip>
             {!edit.catalogName && (
               <span className={`inline-flex items-center gap-1 text-xs ${mutedText}`}>
                 <CircleHelp className="w-3 h-3" /> {t('objectReviewCard.noCatalogMatch')}
@@ -174,12 +177,11 @@ export function ObjectReviewCard({
               {linking ? (
                 <span className={`${inputCls} w-[9.5rem] inline-block opacity-80`}>{sessionDate(s.finalDate)}</span>
               ) : (
-                <input
-                  type="date"
+                <DateField
                   value={s.finalDate}
                   disabled={s.drop}
-                  onChange={e => updateSession(i, { finalDate: e.target.value })}
-                  className={`${inputCls} w-[9.5rem]`}
+                  onChange={next => updateSession(i, { finalDate: next })}
+                  wrapperClassName="w-[9.5rem]"
                 />
               )}
               <span className={`text-sm ${subText} flex-1`}>
@@ -190,17 +192,20 @@ export function ObjectReviewCard({
                 )}
               </span>
               {!linking && (
-                <button
-                  onClick={() => updateSession(i, { drop: !s.drop })}
-                  title={s.drop ? t('objectReviewCard.keepSession') : t('objectReviewCard.skipSession')}
-                  className={`p-1.5 rounded-lg transition ${
-                    s.drop
-                      ? isDark ? 'text-slate-500 hover:bg-slate-800' : 'text-slate-400 hover:bg-slate-100'
-                      : 'text-red-500 hover:bg-red-500/10'
-                  }`}
-                >
-                  {s.drop ? <RotateCcw className="w-4 h-4" /> : <Trash2 className="w-4 h-4" />}
-                </button>
+                <Tip text={s.drop ? t('objectReviewCard.keepSession') : t('objectReviewCard.skipSession')} describe={false} className="inline-flex shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => updateSession(i, { drop: !s.drop })}
+                    aria-label={s.drop ? t('objectReviewCard.keepSession') : t('objectReviewCard.skipSession')}
+                    className={`p-1.5 rounded-lg transition ${
+                      s.drop
+                        ? isDark ? 'text-slate-500 hover:bg-slate-800' : 'text-slate-400 hover:bg-slate-100'
+                        : 'text-red-500 hover:bg-red-500/10'
+                    }`}
+                  >
+                    {s.drop ? <RotateCcw className="w-4 h-4" /> : <Trash2 className="w-4 h-4" />}
+                  </button>
+                </Tip>
               )}
             </div>
           ))}
@@ -215,12 +220,10 @@ export function ObjectReviewCard({
           {!linking && edit.unsortedCount > 0 && (
             <div className={`flex items-center gap-3 pt-2 mt-1 border-t ${isDark ? 'border-slate-800' : 'border-slate-100'}`}>
               <ConfidenceDot confidence="none" t={t} />
-              <input
-                type="date"
+              <DateField
                 value={edit.unsortedAssign}
-                onChange={e => update({ unsortedAssign: e.target.value })}
-                className={`${inputCls} w-[9.5rem]`}
-                placeholder={t('objectReviewCard.unsortedSkipPlaceholder')}
+                onChange={next => update({ unsortedAssign: next })}
+                wrapperClassName="w-[9.5rem]"
               />
               <span className={`text-sm ${subText} flex-1`}>
                 {t('objectReviewCard.unsortedFiles', { count: edit.unsortedCount })}

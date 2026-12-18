@@ -1,4 +1,4 @@
-/** Class builder behind ui/Select.tsx: the input look from design-reference.md section 6, for a dropdown. */
+/** Class builder behind ui/Select.tsx: the input look from docs/DESIGN.md section 6, for a dropdown. */
 
 export type SelectSize = 'md' | 'sm';
 

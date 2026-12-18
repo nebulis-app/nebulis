@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { MapPin, Pencil, Trash2, Star, Sparkles, Compass } from 'lucide-react';
 import { getSites, deleteSite, setDefaultSite, updateSite, type ObservingSite } from '../../lib/api/sites';
 import { AddListButton } from './SettingsUI';
+import { Tip } from '../ui/Tip';
 import { SitesMap } from './SitesMap';
 import { SiteEditorModal } from './SiteEditorModal';
 import { VisibleSkyEditor } from '../ui/VisibleSkyEditor';
@@ -170,7 +171,7 @@ function SiteRow({
           </span>
           {site.isDefault && (
             <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[0.625rem] font-medium border shrink-0 ${
-              isDark ? 'bg-amber-500/15 text-amber-300 border-amber-500/30' : 'bg-amber-50 text-amber-700 border-amber-200'
+              isDark ? 'bg-accent-500/15 text-accent-300 border-accent-500/30' : 'bg-accent-100 text-accent-700 border-accent-300'
             }`}>
               <Star className="w-2.5 h-2.5" /> {t('siteManager.default')}
             </span>
@@ -183,7 +184,7 @@ function SiteRow({
           {site.timezone && <span>{site.timezone}</span>}
           {site.bortleClass != null && <span>{t('siteManager.bortle', { class: site.bortleClass })}</span>}
           <span>{t('siteManager.minAlt', { degrees: site.minAlt })}</span>
-          <span className={`inline-flex items-center gap-1 ${hasSkyMap ? '' : isDark ? 'text-slate-600' : 'text-slate-400'}`}>
+          <span className={`inline-flex items-center gap-1 ${hasSkyMap ? '' : isDark ? 'text-slate-400' : 'text-slate-500'}`}>
             <Sparkles className="w-3 h-3" /> {hasSkyMap ? t('siteManager.skyMapped') : t('siteManager.skyNotMapped')}
           </span>
         </div>
@@ -192,46 +193,66 @@ function SiteRow({
       {/* Always visible: hiding these until hover made "set as default" and
           the sky map undiscoverable, and unreachable on touchscreens. */}
       <div className="flex items-center gap-1 shrink-0">
-        <button
-          onClick={e => { e.stopPropagation(); onSetSky(); }}
-          title={t('siteManager.setVisibleSky')}
-          className={`p-2 rounded-lg transition ${isDark ? 'text-slate-400 hover:text-teal-400 hover:bg-slate-800' : 'text-slate-500 hover:text-teal-600 hover:bg-slate-100'}`}
-        >
-          <Compass className="w-4 h-4" />
-        </button>
+        <Tip text={t('siteManager.setVisibleSky')} describe={false} className="inline-flex">
+          <button
+            type="button"
+            onClick={e => { e.stopPropagation(); onSetSky(); }}
+            aria-label={t('siteManager.setVisibleSky')}
+            className={`p-2 rounded-lg transition ${isDark ? 'text-slate-400 hover:text-teal-400 hover:bg-slate-800' : 'text-slate-500 hover:text-teal-600 hover:bg-slate-100'}`}
+          >
+            <Compass className="w-4 h-4" />
+          </button>
+        </Tip>
         {/* Every row gets the star so the icon columns line up: filled and
             inert on the default site, an outline button that sets it on the
             others. */}
-        <button
-          onClick={e => { e.stopPropagation(); if (!site.isDefault) onSetDefault(); }}
-          disabled={isPending || site.isDefault}
-          aria-pressed={site.isDefault}
-          title={site.isDefault ? t('siteManager.default') : t('siteManager.setAsDefault')}
-          className={`p-2 rounded-lg transition ${
-            site.isDefault
-              ? 'cursor-default text-amber-400'
-              : `disabled:opacity-40 ${isDark ? 'text-slate-400 hover:text-amber-400 hover:bg-slate-800' : 'text-slate-500 hover:text-amber-600 hover:bg-slate-100'}`
-          }`}
+        <Tip
+          text={site.isDefault ? t('siteManager.default') : t('siteManager.setAsDefault')}
+          describe={false}
+          className="inline-flex"
         >
-          <Star className={`w-4 h-4 ${site.isDefault ? 'fill-current' : ''}`} />
-        </button>
-        <button
-          onClick={e => { e.stopPropagation(); onEdit(); }}
-          title={t('siteManager.edit')}
-          className={`p-2 rounded-lg transition ${isDark ? 'text-slate-400 hover:text-white hover:bg-slate-800' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'}`}
+          <button
+            type="button"
+            onClick={e => { e.stopPropagation(); if (!site.isDefault) onSetDefault(); }}
+            disabled={isPending || site.isDefault}
+            aria-pressed={site.isDefault}
+            aria-label={site.isDefault ? t('siteManager.default') : t('siteManager.setAsDefault')}
+            className={`p-2 rounded-lg transition ${
+              site.isDefault
+                ? 'cursor-default text-accent-400'
+                : `disabled:opacity-40 ${isDark ? 'text-slate-400 hover:text-accent-400 hover:bg-slate-800' : 'text-slate-500 hover:text-accent-600 hover:bg-slate-100'}`
+            }`}
+          >
+            <Star className={`w-4 h-4 ${site.isDefault ? 'fill-current' : ''}`} />
+          </button>
+        </Tip>
+        <Tip text={t('siteManager.edit')} describe={false} className="inline-flex">
+          <button
+            type="button"
+            onClick={e => { e.stopPropagation(); onEdit(); }}
+            aria-label={t('siteManager.edit')}
+            className={`p-2 rounded-lg transition ${isDark ? 'text-slate-400 hover:text-white hover:bg-slate-800' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'}`}
+          >
+            <Pencil className="w-4 h-4" />
+          </button>
+        </Tip>
+        <Tip
+          text={canDelete ? t('siteManager.delete') : t('siteManager.cannotDeleteLast')}
+          describe={false}
+          className="inline-flex"
         >
-          <Pencil className="w-4 h-4" />
-        </button>
-        <button
-          onClick={e => { e.stopPropagation(); onDelete(); }}
-          disabled={isPending || !canDelete}
-          title={canDelete ? t('siteManager.delete') : t('siteManager.cannotDeleteLast')}
-          className={`p-2 rounded-lg transition disabled:opacity-40 ${
-            isDark ? 'text-slate-400 hover:text-red-400 hover:bg-slate-800' : 'text-slate-500 hover:text-red-600 hover:bg-slate-100'
-          }`}
-        >
-          <Trash2 className="w-4 h-4" />
-        </button>
+          <button
+            type="button"
+            onClick={e => { e.stopPropagation(); onDelete(); }}
+            disabled={isPending || !canDelete}
+            aria-label={canDelete ? t('siteManager.delete') : t('siteManager.cannotDeleteLast')}
+            className={`p-2 rounded-lg transition disabled:opacity-40 ${
+              isDark ? 'text-slate-400 hover:text-red-400 hover:bg-slate-800' : 'text-slate-500 hover:text-red-600 hover:bg-slate-100'
+            }`}
+          >
+            <Trash2 className="w-4 h-4" />
+          </button>
+        </Tip>
       </div>
     </div>
   );

@@ -15,6 +15,7 @@
  * checked against that map and indicated with a green / amber / red stripe.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Tip } from '../components/ui/Tip';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient, keepPreviousData, skipToken } from '@tanstack/react-query';
 import { isRecord } from '../lib/typeGuards';
@@ -42,6 +43,9 @@ import { getCatalogThumbnailUrl, getCatalogFullImageUrl } from '../lib/catalogIm
 import { CatalogImageViewer } from '../components/catalogs/CatalogImageViewer';
 import { LocationPrompt } from '../components/LocationPrompt';
 import { AltitudeChart } from '../components/AltitudeChart';
+import { BestImagingChart } from '../components/ui/BestImagingChart';
+import { computeBestImagingWindow } from '../lib/bestImagingWindow';
+import { useActiveWindowPrefs } from '../hooks/useActiveWindowPrefs';
 import { SkyChart } from '../components/planner/SkyChart';
 import { computeAltitudeCurve, buildObservingWindow } from '../lib/altaz';
 import { LibraryPanel } from '../components/planner/LibraryPanel';
@@ -570,6 +574,7 @@ export function PlannerPage() {
     ra: number;
     dec: number;
     majorAxisArcmin: number | null;
+    minorAxisArcmin?: number | null;
     framingSetup: string | null;
     filterBand?: FilterBand | null;
     filter?: string | null;
@@ -1390,7 +1395,7 @@ export function PlannerPage() {
   // update on every pointermove of a block drag, and without this, that
   // re-rendered up to RESULT_CAP (200) library rows per drag tick. Defined
   // above the early returns below: a hook can't be called conditionally.
-  const handleShowTargetDetails = useCallback((t: Pick<PlannerTarget, 'id' | 'name' | 'ra' | 'dec' | 'majorAxisArcmin'>) => {
+  const handleShowTargetDetails = useCallback((t: Pick<PlannerTarget, 'id' | 'name' | 'ra' | 'dec' | 'majorAxisArcmin' | 'minorAxisArcmin'>) => {
     setDetailsSession({
       sessionId: null,
       objectId: t.id,
@@ -1398,6 +1403,7 @@ export function PlannerPage() {
       ra: t.ra,
       dec: t.dec,
       majorAxisArcmin: t.majorAxisArcmin,
+      minorAxisArcmin: t.minorAxisArcmin,
       framingSetup: null,
     });
   }, []);
@@ -1419,6 +1425,7 @@ export function PlannerPage() {
       ra: s.ra,
       dec: s.dec,
       majorAxisArcmin: planner?.targets.find(t => t.id === s.objectId)?.majorAxisArcmin ?? null,
+      minorAxisArcmin: planner?.targets.find(t => t.id === s.objectId)?.minorAxisArcmin ?? null,
       framingSetup: s.framingSetup,
       filterBand: s.filterBand ?? null,
       filter: s.filter ?? null,
@@ -1549,55 +1556,67 @@ export function PlannerPage() {
   const scheduleActions = (
     <>
       {prevNightCount > 0 && (
+        <Tip text={t('plannerActions.copyLastNightTitle')} describe={false} className="inline-flex">
+          <button
+            type="button"
+            onClick={handleCopyFromPrevNight}
+            disabled={copyingPrevNight}
+            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-white/80 transition hover:bg-white/10 hover:text-white disabled:opacity-40"
+          >
+            <Copy className="h-3 w-3" />
+            {copyingPrevNight ? t('plannerActions.copying') : t('plannerActions.copyLastNight')}
+          </button>
+        </Tip>
+      )}
+      <Tip
+        text={canOptimize ? t('plannerActions.optimizeTitle') : t('plannerActions.optimizeNeedsTwo')}
+        describe={false}
+        className="inline-flex"
+      >
         <button
           type="button"
-          onClick={handleCopyFromPrevNight}
-          disabled={copyingPrevNight}
-          title={t('plannerActions.copyLastNightTitle')}
-          className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-white/80 transition hover:bg-white/10 hover:text-white disabled:opacity-40"
+          onClick={handleArrangeNight}
+          disabled={!canOptimize}
+          aria-label={t('plannerActions.optimize')}
+          className="inline-flex h-7 items-center gap-1 rounded-lg px-2 text-xs font-medium text-white/80 transition hover:bg-white/10 hover:text-white disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-white/80"
         >
-          <Copy className="h-3 w-3" />
-          {copyingPrevNight ? t('plannerActions.copying') : t('plannerActions.copyLastNight')}
+          {arrangingPlan ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          ) : (
+            <Sparkles className="h-3.5 w-3.5" />
+          )}
+          <span className="hidden sm:inline">
+            {arrangingPlan ? t('plannerActions.optimizing') : t('plannerActions.optimize')}
+          </span>
         </button>
-      )}
-      <button
-        type="button"
-        onClick={handleArrangeNight}
-        disabled={!canOptimize}
-        aria-label={t('plannerActions.optimize')}
-        title={canOptimize ? t('plannerActions.optimizeTitle') : t('plannerActions.optimizeNeedsTwo')}
-        className="inline-flex h-7 items-center gap-1 rounded-lg px-2 text-xs font-medium text-white/80 transition hover:bg-white/10 hover:text-white disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-white/80"
+      </Tip>
+      <Tip
+        text={!isAdmin ? t('planRun.adminOnly') : canShareNight ? t('plannerActions.runTitle') : t('plannerActions.nothingToRun')}
+        describe={false}
+        className="inline-flex"
       >
-        {arrangingPlan ? (
-          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-        ) : (
-          <Sparkles className="h-3.5 w-3.5" />
-        )}
-        <span className="hidden sm:inline">
-          {arrangingPlan ? t('plannerActions.optimizing') : t('plannerActions.optimize')}
-        </span>
-      </button>
-      <button
-        type="button"
-        onClick={() => setRunOpen(true)}
-        disabled={!canShareNight || !isAdmin}
-        aria-label={t('plannerActions.run')}
-        title={!isAdmin ? t('planRun.adminOnly') : canShareNight ? t('plannerActions.runTitle') : t('plannerActions.nothingToRun')}
-        className="inline-flex h-7 items-center gap-1 rounded-lg px-2 text-xs font-medium text-accent-300 transition hover:bg-white/10 hover:text-accent-200 disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-accent-300"
-      >
-        <Play className="h-3.5 w-3.5" />
-        {t('plannerActions.run')}
-      </button>
-      <button
-        type="button"
-        onClick={() => setShareOpen(true)}
-        disabled={!canShareNight}
-        aria-label={t('plannerActions.share')}
-        title={canShareNight ? t('plannerActions.shareTitle') : t('plannerActions.nothingToShare')}
-        className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-white/80 transition hover:bg-white/10 hover:text-white disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-white/80"
-      >
-        <Share2 className="h-3.5 w-3.5" />
-      </button>
+        <button
+          type="button"
+          onClick={() => setRunOpen(true)}
+          disabled={!canShareNight || !isAdmin}
+          aria-label={t('plannerActions.run')}
+          className="inline-flex h-7 items-center gap-1 rounded-lg px-2 text-xs font-medium text-accent-300 transition hover:bg-white/10 hover:text-accent-200 disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-accent-300"
+        >
+          <Play className="h-3.5 w-3.5" />
+          {t('plannerActions.run')}
+        </button>
+      </Tip>
+      <Tip text={canShareNight ? t('plannerActions.shareTitle') : t('plannerActions.nothingToShare')} describe={false} className="inline-flex">
+        <button
+          type="button"
+          onClick={() => setShareOpen(true)}
+          disabled={!canShareNight}
+          aria-label={t('plannerActions.share')}
+          className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-white/80 transition hover:bg-white/10 hover:text-white disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-white/80"
+        >
+          <Share2 className="h-3.5 w-3.5" />
+        </button>
+      </Tip>
     </>
   );
 
@@ -1828,7 +1847,7 @@ export function PlannerPage() {
       )}
 
       {runOpen && (
-        <RunPlanModal isDark={isDark} isAdmin={isAdmin} sessions={sessions} timeZone={observerTimezone} onClose={() => setRunOpen(false)} />
+        <RunPlanModal isDark={isDark} isAdmin={isAdmin} sessions={sessions} timeZone={observerTimezone} night={selectedDateKey} onClose={() => setRunOpen(false)} />
       )}
 
       {shareOpen && timelineStart && timelineEnd && (
@@ -1912,6 +1931,7 @@ export function PlannerPage() {
           ra={detailsSession.ra}
           dec={detailsSession.dec}
           majorAxisArcmin={detailsSession.majorAxisArcmin}
+          minorAxisArcmin={detailsSession.minorAxisArcmin}
           observerLat={observerLat}
           observerLon={observerLon}
           observerTimezone={observerTimezone}
@@ -1927,6 +1947,7 @@ export function PlannerPage() {
             ? () => handleQuickAdd(detailsTarget)
             : undefined}
           isScheduled={detailsSession.sessionId == null && scheduledIds.has(detailsSession.objectId)}
+          isMovingBody={comets?.bodies.some(b => b.body.designation === detailsSession.objectId) ?? false}
           isAlreadyImaged={detailsTarget?.isAlreadyImaged}
           libraryObjectId={detailsTarget?.libraryObjectId}
           moonIllumination={planner?.moonIllumination}
@@ -2039,6 +2060,7 @@ interface SessionDetailsModalProps {
   ra: number;
   dec: number;
   majorAxisArcmin: number | null;
+  minorAxisArcmin?: number | null;
   observerLat: number | null;
   observerLon: number | null;
   observerTimezone?: string;
@@ -2055,6 +2077,8 @@ interface SessionDetailsModalProps {
   /** True once this object has a block on tonight's timeline, whether it
    *  was there already or was just added — swaps the button for a checkmark. */
   isScheduled?: boolean;
+  /** A comet or asteroid. Its position here is tonight's only, so it gets no 12-month chart. */
+  isMovingBody: boolean;
   /** From PlannerTarget — undefined when the object isn't in tonight's
    *  target list (e.g. a scheduled block for something no longer visible),
    *  in which case the imaged badge/button just don't render. */
@@ -2083,6 +2107,7 @@ function SessionDetailsModal({
   ra,
   dec,
   majorAxisArcmin,
+  minorAxisArcmin,
   observerLat,
   observerLon,
   observerTimezone,
@@ -2094,6 +2119,7 @@ function SessionDetailsModal({
   onSaveFraming,
   onQuickAdd,
   isScheduled,
+  isMovingBody,
   isAlreadyImaged,
   libraryObjectId,
   moonIllumination,
@@ -2146,6 +2172,18 @@ function SessionDetailsModal({
         : null,
     };
   }, [hasLocation, ra, dec, observerLat, observerLon, observerTimezone, nightStart, nightEnd, minAlt]);
+
+  // The year at a glance: tonight's curve says whether the object is worth it
+  // now, this says when it is worth it at all, so a target that is low tonight
+  // isn't mistaken for one that is never observable. Same chart and same floor
+  // (the site minimum) as the catalog and Wishlist cards.
+  const { isNight, isSpace } = useTheme();
+  const windowPrefs = useActiveWindowPrefs();
+  const yearFloor = minAlt ?? 0;
+  const bestWindow = useMemo(() => {
+    if (isMovingBody || observerLat == null || observerLon == null) return null;
+    return computeBestImagingWindow(ra, dec, observerLat, observerLon, yearFloor, observerTimezone, windowPrefs);
+  }, [isMovingBody, ra, dec, observerLat, observerLon, yearFloor, observerTimezone, windowPrefs]);
 
   // Scrubbing the altitude chart drives the sky chart's moment. Null = not
   // scrubbing, so we fall back to the best-altitude default.
@@ -2207,7 +2245,7 @@ function SessionDetailsModal({
   const [referenceOpen, setReferenceOpen] = useState(false);
 
   const fov = useResolvedFov();
-  const fit = useMemo(() => classifyFit(fov, objectExtentArcmin(null, majorAxisArcmin)), [fov, majorAxisArcmin]);
+  const fit = useMemo(() => classifyFit(fov, objectExtentArcmin(null, majorAxisArcmin, minorAxisArcmin)), [fov, majorAxisArcmin, minorAxisArcmin]);
   const fitStrings = useMemo(() => (fit ? fitDisplayStrings(fit, tCatalogs) : null), [fit, tCatalogs]);
   const [framingOpen, setFramingOpen] = useState(false);
   const [descExpanded, setDescExpanded] = useState(false);
@@ -2231,7 +2269,7 @@ function SessionDetailsModal({
     >
       <BodyScrollLock />
       <div
-        className={`relative flex flex-col rounded-2xl shadow-2xl max-w-3xl w-full max-h-[92vh] ${
+        className={`relative flex flex-col rounded-3xl shadow-2xl max-w-3xl w-full max-h-[92vh] ${
           isDark ? 'bg-slate-900 text-slate-100' : 'bg-white text-slate-900'
         }`}
         onClick={(e) => e.stopPropagation()}
@@ -2500,6 +2538,25 @@ function SessionDetailsModal({
             </div>
           </div>
 
+          {bestWindow && (
+            <div className={`border-t pt-5 ${isDark ? 'border-slate-700/40' : 'border-slate-200'}`}>
+              <BestImagingChart
+                months={bestWindow.months}
+                windowStart={bestWindow.windowStart}
+                windowEnd={bestWindow.windowEnd}
+                minAlt={yearFloor}
+                isDark={isDark}
+                isNight={isNight}
+                isSpace={isSpace}
+              />
+              {!bestWindow.everVisible && (
+                <p className={`text-xs mt-2 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                  {tCatalogs('catalogObjectModal.belowMinimumAltitude', { deg: yearFloor })}
+                </p>
+              )}
+            </div>
+          )}
+
           {hasGoals && <ObjectIntegrationSection key={goalObjectId} objectId={goalObjectId} isAdmin={false} />}
         </div>
 
@@ -2559,16 +2616,17 @@ function SessionDetailsModal({
               </button>
             )}
             {FRAMING_MOSAIC_ENABLED && (
-              <button
-                onClick={() => setFramingOpen(true)}
-                className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition border ${
-                  isDark ? 'border-slate-700 text-slate-300 hover:bg-slate-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50'
-                }`}
-                title={tCatalogs('catalogObjectModal.framingButtonTitle')}
-              >
-                <Frame className="w-4 h-4 text-sky-500" />
-                {tCatalogs('catalogObjectModal.framingButton')}
-              </button>
+              <Tip text={tCatalogs('catalogObjectModal.framingButtonTitle')} describe={false} className="inline-flex">
+                <button
+                  onClick={() => setFramingOpen(true)}
+                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition border ${
+                    isDark ? 'border-slate-700 text-slate-300 hover:bg-slate-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                  }`}
+                >
+                  <Frame className="w-4 h-4 text-sky-500" />
+                  {tCatalogs('catalogObjectModal.framingButton')}
+                </button>
+              </Tip>
             )}
           </div>
         )}

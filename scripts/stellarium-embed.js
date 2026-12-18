@@ -36,7 +36,7 @@
 
   // What the parent has asked for.
   var objects = []; // { id, name, status, v: ICRF unit vector }
-  var view = { utc: null, filter: { imaged: true, wishlist: true, catalog: true }, selectedId: null, tiles: null, night: false, palette: null, layers: null, labels: true };
+  var view = { utc: null, filter: { imaged: true, wishlist: true, catalog: true }, selectedId: null, tiles: null, rig: null, night: false, palette: null, layers: null, labels: true };
   var lockChild = null;
   var lockLayer = null;
   var ready = false;
@@ -81,6 +81,96 @@
       var k = 2 / (1 + x2);
       return [W / 2 + y * k * scale, H / 2 - z2 * k * scale];
     };
+  }
+
+  /**
+   * The tiles of a frame centered on the middle of the view: the tangent-plane corners of skyProjection.ts frameTiles(), found
+   * from the direction the view looks (yaw and pitch, the same ones projector() turns into the screen center). `rig` is
+   * { widthDeg, heightDeg, rotationDeg, cols, rows, overlap }; rotation is the frame's top edge from north through east.
+   */
+  function rigTiles(s, rig) {
+    var w = +rig.widthDeg, h = +rig.heightDeg;
+    if (!(w > 0) || !(h > 0)) return null;
+    var yaw = s.core.yaw, pitch = s.core.pitch;
+    var obs = [Math.cos(pitch) * Math.cos(yaw), Math.cos(pitch) * Math.sin(yaw), Math.sin(pitch)];
+    var icrf = s.convertFrame(s.observer, 'OBSERVED', 'ICRF', obs);
+    var n = Math.hypot(icrf[0], icrf[1], icrf[2]);
+    if (!n) return null;
+    var ra0 = Math.atan2(icrf[1], icrf[0]), dec0 = Math.asin(icrf[2] / n);
+    var cols = Math.max(1, Math.round(+rig.cols || 1)), rows = Math.max(1, Math.round(+rig.rows || 1));
+    var overlap = +rig.overlap || 0;
+    var th = (+rig.rotationDeg || 0) * DEG;
+    var up = [Math.sin(th), Math.cos(th)], right = [-Math.cos(th), Math.sin(th)];
+    var stepX = w * (1 - overlap), stepY = h * (1 - overlap);
+    var tiles = [];
+    for (var r = 0; r < rows; r++) {
+      for (var c = 0; c < cols; c++) {
+        var cx = (c - (cols - 1) / 2) * stepX, cy = ((rows - 1) / 2 - r) * stepY;
+        var corners = [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(function (sg) {
+          var x = cx + sg[0] * w / 2, y = cy + sg[1] * h / 2;
+          var xi = (x * right[0] + y * up[0]) * DEG, eta = (x * right[1] + y * up[1]) * DEG;
+          var denom = Math.cos(dec0) - eta * Math.sin(dec0);
+          var ra = ra0 + Math.atan2(xi, denom);
+          var dec = Math.atan2(Math.sin(dec0) + eta * Math.cos(dec0), Math.hypot(xi, denom));
+          var hrs = ((ra / DEG) / 15) % 24;
+          return { ra: hrs < 0 ? hrs + 24 : hrs, dec: dec / DEG };
+        });
+        tiles.push(corners);
+      }
+    }
+    return tiles;
+  }
+
+  /**
+   * Where the path's object stands at `utc`, drawn at the sky's current time: the Earth turns the sky about the pole, so the
+   * object then is the object now with its right ascension moved back by the sidereal hours between. This ignores the few
+   * tenths of a degree between the J2000 pole and today's, which is under a line's width at the scales the path is seen.
+   */
+  function pathPoint(s, path, utc) {
+    var hours = (utc - view.utc) / 3600000 * 1.00273791;
+    return toObserved(s, vectorOf(path.ra - hours, path.dec));
+  }
+
+  /**
+   * An object's track across the sky through the night (optional; the Mac Sky Map sends it, the web does not yet). `view.path`
+   * is { ra, dec (J2000), from, to, darkFrom, darkTo (ms), ticks: [{ utc, label }] }. Bright inside the dark window, faint in
+   * twilight, cut where it goes below the ground or behind the view, with a dot and a label at each tick.
+   */
+  function drawPath(s, project, color, groundHidden) {
+    var path = view.path;
+    if (!path || typeof path.ra !== 'number' || typeof path.from !== 'number' || typeof path.to !== 'number' || path.to <= path.from) return;
+    if (typeof view.utc !== 'number') return;
+    function at(utc) {
+      var o = pathPoint(s, path, utc);
+      if (!o || (groundHidden && o[2] < 0)) return null;
+      return project(o);
+    }
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineCap = 'round';
+    var step = 5 * 60000;
+    var prev = null;
+    for (var t = path.from; t <= path.to + 1; t += step) {
+      var p = at(t);
+      if (p && prev) {
+        var dark = typeof path.darkFrom === 'number' && t > path.darkFrom && t <= path.darkTo;
+        ctx.globalAlpha = dark ? 0.9 : 0.35;
+        ctx.lineWidth = dark ? 2 : 1.5;
+        ctx.beginPath(); ctx.moveTo(prev[0], prev[1]); ctx.lineTo(p[0], p[1]); ctx.stroke();
+      }
+      prev = p;
+    }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = color;
+    ctx.font = '600 10px system-ui, -apple-system, sans-serif';
+    var ticks = Array.isArray(path.ticks) ? path.ticks : [];
+    for (var i = 0; i < ticks.length; i++) {
+      var q = at(+ticks[i].utc);
+      if (!q || q[0] < -20 || q[1] < -20 || q[0] > innerWidth + 20 || q[1] > innerHeight + 20) continue;
+      ctx.beginPath(); ctx.arc(q[0], q[1], 2.5, 0, Math.PI * 2); ctx.fill();
+      if (ticks[i].label) ctx.fillText(String(ticks[i].label), q[0] + 6, q[1] + 12);
+    }
+    ctx.restore();
   }
 
   function applyLayers(s, layers) {
@@ -322,19 +412,24 @@
         }
       }
 
+      drawPath(s, project, pal.path || pal.frame, groundHidden);
+
       if (selectedAt) {
         ctx.strokeStyle = pal.frame;
         ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(selectedAt[0], selectedAt[1], 13, 0, Math.PI * 2); ctx.stroke();
       }
 
-      // The camera frame (or mosaic), each edge cut into steps so it bends with the projection like the sky does.
-      if (Array.isArray(view.tiles)) {
+      // The camera frame (or mosaic), each edge cut into steps so it bends with the projection like the sky does. A rig
+      // (the web Sky Map's telescope frame) is held at the middle of the view, so the sky moves under it; tiles are fixed
+      // on a target (the Mac Sky Map).
+      var frameTiles = view.rig ? rigTiles(s, view.rig) : (Array.isArray(view.tiles) ? view.tiles : null);
+      if (frameTiles) {
         ctx.strokeStyle = pal.frame;
         ctx.fillStyle = 'rgba(251,191,36,0.08)';
         ctx.lineWidth = 1.5;
-        for (var t = 0; t < view.tiles.length; t++) {
-          var corners = view.tiles[t];
+        for (var t = 0; t < frameTiles.length; t++) {
+          var corners = frameTiles[t];
           ctx.beginPath();
           var started = false, broken = false;
           for (var c = 0; c < corners.length && !broken; c++) {
@@ -350,6 +445,16 @@
             }
           }
           if (!broken && started) { ctx.closePath(); ctx.fill(); ctx.stroke(); }
+        }
+        // A rig is held at the middle of the view, so its center is the screen's: a small cross with a gap, so the sky under it stays visible.
+        if (view.rig) {
+          var mx = innerWidth / 2, my = innerHeight / 2;
+          ctx.beginPath();
+          ctx.moveTo(mx - 22, my); ctx.lineTo(mx - 6, my);
+          ctx.moveTo(mx + 6, my); ctx.lineTo(mx + 22, my);
+          ctx.moveTo(mx, my - 22); ctx.lineTo(mx, my - 6);
+          ctx.moveTo(mx, my + 6); ctx.lineTo(mx, my + 22);
+          ctx.stroke();
         }
       }
 

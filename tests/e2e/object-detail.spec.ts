@@ -94,7 +94,7 @@ test.describe('Object Detail', () => {
 
   test('breadcrumb navigates back to the library', async ({ page }) => {
     await page.getByRole('link', { name: 'Library', exact: true }).last().click();
-    await expect(page).toHaveURL('/');
+    await expect(page).toHaveURL('/library');
   });
 });
 

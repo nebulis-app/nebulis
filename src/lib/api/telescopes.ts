@@ -16,7 +16,7 @@ interface TelescopeStatus {
 }
 export const getTelescopeStatus = () => fetchJSON<TelescopeStatus>('/telescopes/status');
 
-interface TelescopeStatusEntry {
+export interface TelescopeStatusEntry {
   id: string;
   name: string;
   color: string;

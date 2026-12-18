@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react';
+import { Tip } from './Tip';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Usb, FolderOpen, RotateCw, Check } from 'lucide-react';
@@ -80,18 +81,19 @@ export function DwarfLocalPathPicker({
           className={inputClass}
           autoFocus={autoFocus}
         />
-        <button
-          type="button"
-          onClick={() => refetch()}
-          disabled={isFetching}
-          className={`p-2 rounded-lg transition flex-shrink-0 ${
-            isDark ? 'hover:bg-slate-800 text-slate-400' : 'hover:bg-slate-100 text-slate-500'
-          } disabled:opacity-50`}
-          aria-label={t('dwarfLocalPathPicker.refreshMounts')}
-          title={t('dwarfLocalPathPicker.refreshMounts')}
-        >
-          <RotateCw className={`w-4 h-4 ${isFetching ? 'animate-spin' : ''}`} />
-        </button>
+        <Tip text={t('dwarfLocalPathPicker.refreshMounts')} describe={false} className="inline-flex shrink-0">
+          <button
+            type="button"
+            onClick={() => refetch()}
+            disabled={isFetching}
+            className={`p-2 rounded-lg transition ${
+              isDark ? 'hover:bg-slate-800 text-slate-400' : 'hover:bg-slate-100 text-slate-500'
+            } disabled:opacity-50`}
+            aria-label={t('dwarfLocalPathPicker.refreshMounts')}
+          >
+            <RotateCw className={`w-4 h-4 ${isFetching ? 'animate-spin' : ''}`} />
+          </button>
+        </Tip>
       </div>
 
       <p className={helperClass}>

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { JOURNAL_KINDS, listJournal, type JournalKind } from '../../lib/api/journal';
 import { getObservations } from '../../lib/api/observations';
-import { byTime, clockOf, objectsByNight } from '../../lib/logbook';
+import { byTime, clockLabel, objectsByNight } from '../../lib/logbook';
 import { dateFromKey } from '../../lib/nightWindow';
 import { formatDate } from '../../lib/formatLocale';
 import { PrintDocument, PrintMark, PrintSection, PrintTable } from '../../components/print/PrintDocument';
@@ -46,7 +46,7 @@ export function LogbookReport() {
             <PrintTable
               head={[t('logbook.time'), t('logbook.kindLabel'), t('logbook.text')]}
               rows={entries.map(e => [
-                <span key="t" className="tabular-nums">{clockOf(e)}</span>,
+                <span key="t" className="tabular-nums">{clockLabel(e)}</span>,
                 <PrintMark key="k" tone={e.kind ?? 'note'}>{t(`logbook.kind.${e.kind ?? 'note'}`)}</PrintMark>,
                 <span key="b" className="whitespace-pre-line">
                   {[e.title, e.body].filter(Boolean).join('\n')}

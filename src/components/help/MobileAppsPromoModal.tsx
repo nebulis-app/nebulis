@@ -37,7 +37,7 @@ export function MobileAppsPromoModal({ isOpen, onClose }: Props) {
       title={t('mobileAppsPromo.title')}
       className="w-full max-w-md"
     >
-      <div className={`rounded-2xl border shadow-xl overflow-hidden ${bg} ${border}`}>
+      <div className={`rounded-3xl border shadow-xl overflow-hidden ${bg} ${border}`}>
         {/* Header */}
         <div className={`flex items-center justify-between px-5 py-4 border-b ${divider}`}>
           <div>

@@ -1,3 +1,4 @@
+import { Tip } from '../ui/Tip';
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 
 /**
@@ -251,17 +252,18 @@ export function ZoomableFrame({ className = '', style, wheelZoom = false, double
         {children({ scale: shown.scale, pan: { x: shown.x, y: shown.y }, host: node })}
       </div>
       {zoomed && (
-        <button
-          type="button"
-          onClick={reset}
-          onPointerDown={e => e.stopPropagation()}
-          onDoubleClick={e => e.stopPropagation()}
-          aria-label={resetLabel}
-          title={resetLabel}
-          className={`absolute z-20 rounded-full bg-black/65 px-2.5 py-1 text-xs font-semibold tabular-nums text-white ring-1 ring-inset ring-white/20 backdrop-blur-sm transition hover:bg-black/80 ${resetPosition}`}
-        >
-          {shown.scale.toFixed(1)}&times;
-        </button>
+        <Tip text={resetLabel} describe={false} className={`absolute z-20 inline-flex ${resetPosition}`}>
+          <button
+            type="button"
+            onClick={reset}
+            onPointerDown={e => e.stopPropagation()}
+            onDoubleClick={e => e.stopPropagation()}
+            aria-label={resetLabel}
+            className="rounded-full bg-black/65 px-2.5 py-1 text-xs font-semibold tabular-nums text-white ring-1 ring-inset ring-white/20 backdrop-blur-sm transition hover:bg-black/80"
+          >
+            {shown.scale.toFixed(1)}&times;
+          </button>
+        </Tip>
       )}
     </div>
   );

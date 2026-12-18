@@ -224,7 +224,7 @@ export function MonthGrid({
                             )}
                           </span>
                           <span className={`flex items-center gap-2 text-[0.6875rem] tabular-nums ${
-                            isDark ? 'text-slate-500' : 'text-slate-400'
+                            isDark ? 'text-slate-400' : 'text-slate-500'
                           }`}>
                             {obs.startTime && (
                               <span className="inline-flex items-center gap-1">
@@ -298,7 +298,7 @@ export function MonthGrid({
                     isToday
                       ? `${accentText} font-bold`
                       : !day.isCurrentMonth
-                        ? isDark ? 'text-slate-700' : 'text-slate-400'
+                        ? isDark ? 'text-slate-500' : 'text-slate-400'
                         : isDark ? 'text-slate-400' : 'text-slate-600'
                   }`}>
                     {day.day}
@@ -383,7 +383,7 @@ export function MonthGrid({
                         </span>
                         {(obs.startTime || dayPlan?.byObject.has(obs.objectId)) && (
                           <span className={`flex items-center gap-1 text-[0.625rem] tabular-nums ${
-                            isDark ? 'text-slate-500' : 'text-slate-400'
+                            isDark ? 'text-slate-300' : 'text-slate-400'
                           }`}>
                             {obs.startTime && (
                               <>

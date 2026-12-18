@@ -211,6 +211,12 @@ function fovFromFitsOptics(values: Record<string, unknown>): { longSideDeg: numb
   return { longSideDeg: (Math.max(w, h) * arcsecPerPx) / 3600 };
 }
 
+/** Where a FITS file points and how wide it is: what its own header says, else the object's place in the catalog. */
+export function solveHintFromFits(absFits: string, objectId: string): SolveHint {
+  const values = readFitsHeaderValues(absFits) ?? {}, entry = getDsoById(objectId);
+  return { ...(centerFromFitsHeader(values) ?? (entry && { raDeg: entry.ra * 15, decDeg: entry.dec })), ...fovFromFitsOptics(values) };
+}
+
 type Family = 'seestar' | 'dwarf' | null;
 
 function inferFamily(fileName: string, values: Record<string, unknown> | null): Family {
@@ -271,6 +277,7 @@ interface FrameContext {
   objectId: string | null;
   previewW: number;
   previewH: number;
+  orientation: number;
   hint: SolveHint;
   /** The FITS this image was made from, if one sits beside it. */
   twinAbs: string | null;
@@ -351,7 +358,8 @@ export function configLongSideDeg(telescopeId: string | null, objectId?: string 
   return longSideDeg(configs.find(c => c.id === active) ?? (configs.length === 1 ? configs[0] : undefined));
 }
 
-async function buildContext(relPath: string): Promise<FrameContext> {
+/** The picture on disk. Throws for a path or type that must not be read, before anything is. */
+async function libraryPicture(relPath: string): Promise<{ abs: string; mtimeMs: number }> {
   const ext = relPath.split('.').pop()?.toLowerCase() ?? '';
   if (!IMAGE_EXTS.has(ext)) throw new AnnotateInputError('Only image files can be annotated', 415);
   const resolved = resolveLibraryFile(relPath);
@@ -363,14 +371,20 @@ async function buildContext(relPath: string): Promise<FrameContext> {
   } catch {
     throw new AnnotateInputError('File not found', 404);
   }
-  const meta = await sharp(resolved.abs).metadata();
+  return { abs: resolved.abs, mtimeMs: stat.mtimeMs };
+}
+
+/** `withHint: false` skips the solver's search hint, which costs library lookups only a solve needs. */
+async function buildContext(relPath: string, { withHint = true } = {}): Promise<FrameContext> {
+  const picture = await libraryPicture(relPath);
+  const meta = await sharp(picture.abs).metadata();
   if (!meta.width || !meta.height) throw new AnnotateInputError('Could not read the image size', 400);
   const k = Math.min(1, PREVIEW_MAX_PX / Math.max(meta.width, meta.height));
   const previewW = Math.max(1, Math.round(meta.width * k));
   const previewH = Math.max(1, Math.round(meta.height * k));
 
   const row = stmts.file.get(relPath);
-  const twinAbs = findFitsTwin(resolved.abs);
+  const twinAbs = findFitsTwin(picture.abs);
   const twinValues = twinAbs ? readFitsHeaderValues(twinAbs) : null;
   const { kind, assumed } = resolveKind(row, path.basename(relPath), twinValues, { width: meta.width, height: meta.height });
 
@@ -398,16 +412,17 @@ async function buildContext(relPath: string): Promise<FrameContext> {
     const telescopeId = row?.telescopeId ?? (objectId ? unrecordedTelescope(objectId, date) : null);
     return configLongSideDeg(telescopeId, objectId, date);
   };
-  const longSideDeg = (twinValues ? fovFromFitsOptics(twinValues)?.longSideDeg : undefined)
+  const longSideDeg = !withHint ? undefined : (twinValues ? fovFromFitsOptics(twinValues)?.longSideDeg : undefined)
     ?? fromConfig()
     ?? (fov ? Math.max(fov.widthDeg, fov.heightDeg) : undefined);
 
   return {
-    abs: resolved.abs,
-    mtimeMs: stat.mtimeMs,
+    abs: picture.abs,
+    mtimeMs: picture.mtimeMs,
     objectId,
     previewW,
     previewH,
+    orientation: meta.orientation ?? 1,
     hint: { raDeg: center?.raDeg, decDeg: center?.decDeg, longSideDeg },
     twinAbs,
     twinValues,
@@ -453,6 +468,40 @@ export async function getAnnotations(relPath: string): Promise<AnnotationResult>
   }
   const det = Math.abs(wcs.cd.cd11 * wcs.cd.cd22 - wcs.cd.cd12 * wcs.cd.cd21);
   return { ...base, quality, reason: null, pixelScaleArcsec: Math.sqrt(det) * 3600, annotations };
+}
+
+export interface SolvedFrame {
+  abs: string;
+  mtimeMs: number;
+  objectId: string | null;
+  /** The preview grid `wcs` is on. */
+  width: number;
+  height: number;
+  /** EXIF orientation, 1 when the file records none. */
+  orientation: number;
+  /** Set only for a plate solve or a FITS header position, never for the centered guess. */
+  wcs: Wcs | null;
+}
+
+/** Changes when the picture or what is known about its position does. Cheap, and runs the same checks. */
+export async function pictureStamp(relPath: string): Promise<string> {
+  const { abs, mtimeMs } = await libraryPicture(relPath);
+  return `${abs}|${mtimeMs}|${stmts.getWcs.get(relPath)?.mtimeMs ?? ''}|${isGeometryEdited(relPath, mtimeMs)}`;
+}
+
+/** A picture's file facts and its exact sky solution, if it has one. Throws AnnotateInputError like Annotate does. */
+export async function solvedFrame(relPath: string): Promise<SolvedFrame> {
+  const ctx = await buildContext(relPath, { withHint: false });
+  const { wcs, quality } = resolveWcs(relPath, ctx);
+  return {
+    abs: ctx.abs,
+    mtimeMs: ctx.mtimeMs,
+    objectId: ctx.objectId,
+    width: ctx.previewW,
+    height: ctx.previewH,
+    orientation: ctx.orientation,
+    wcs: quality === 'solved' || quality === 'header' ? wcs : null,
+  };
 }
 
 /** The best sky solution there is for the picture, in its preview grid, and how good it is. */

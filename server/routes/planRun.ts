@@ -7,6 +7,7 @@ import { getProfileById } from '../lib/telescopes.js';
 import { controlHostRefusal } from '../lib/seestar/controlHost.js';
 import { isSeestarKind } from '../lib/types/telescopeKind.js';
 import { blocksFromSessions } from '../lib/seestar/planBlocks.js';
+import { idsRunnableOn } from '../lib/plannedSessions.js';
 import { evaluatePreflight, gatherNativeEnvironment, type PreflightResult } from '../lib/seestar/planRunPreflight.js';
 import { getScopeLink, type ScopeLink } from '../lib/seestar/scopeLink.js';
 import { sendControlError } from './controlErrorResponse.js';
@@ -69,7 +70,7 @@ planRunRouter.post('/preflight', requireAdmin, async (req: Request, res: Respons
   const telescope = telescopeFor(parsed.data.telescopeId, res);
   if (!telescope) return;
   try {
-    res.apiSuccess(await preflight(telescope, blocksFromSessions(parsed.data.sessionIds)));
+    res.apiSuccess(await preflight(telescope, blocksFromSessions(idsRunnableOn(parsed.data.sessionIds, telescope.id))));
   } catch (err) {
     sendError(res, err);
   }
@@ -93,7 +94,7 @@ planRunRouter.post('/telescope-plan', requireAdmin, async (req: Request, res: Re
   const panelBlocks = parsed.data.panels?.length
     ? blocksFromPanels(parsed.data.panels, parsed.data.date ?? '', timeZone)
     : [];
-  const blocks = [...blocksFromSessions(parsed.data.sessionIds), ...panelBlocks].sort((a, b) => a.startMs - b.startMs);
+  const blocks = [...blocksFromSessions(idsRunnableOn(parsed.data.sessionIds, telescope.id)), ...panelBlocks].sort((a, b) => a.startMs - b.startMs);
   if (blocks.length === 0) { res.apiError(422, 'NOTHING_TO_RUN', 'None of those sessions can be run.'); return; }
   try {
     const check = await preflight(telescope, blocks);

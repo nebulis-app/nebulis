@@ -13,6 +13,7 @@
  * index without touching the files, so it costs tens of milliseconds a night.
  */
 import { useCallback, useMemo, useState } from 'react';
+import { Tip } from '../ui/Tip';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, ArrowUpDown, Ban, CheckCircle2, Loader2 } from 'lucide-react';
 import { useTheme } from '../../hooks/useTheme';
@@ -139,16 +140,17 @@ export function SubframeNights({ objectId, nights, isAdmin, onOpen, oldestFirst,
             </button>
           )}
           {isAdmin && settled && allBad.length > 0 && (
-            <button
-              type="button"
-              disabled={rejecting}
-              onClick={() => setConfirming({ dates: dated.map(n => n.date), paths: allBad })}
-              title={t('objectMedia.nightIndex.rejectAllTitle')}
-              className={quietDanger}
-            >
-              <Ban className="h-3.5 w-3.5" aria-hidden="true" />
-              {t('objectMedia.nightIndex.rejectAll', { count: allBad.length })}
-            </button>
+            <Tip text={t('objectMedia.nightIndex.rejectAllTitle')} describe={false} className="inline-flex">
+              <button
+                type="button"
+                disabled={rejecting}
+                onClick={() => setConfirming({ dates: dated.map(n => n.date), paths: allBad })}
+                className={quietDanger}
+              >
+                <Ban className="h-3.5 w-3.5" aria-hidden="true" />
+                {t('objectMedia.nightIndex.rejectAll', { count: allBad.length })}
+              </button>
+            </Tip>
           )}
         </div>
       </div>
@@ -263,16 +265,17 @@ function NightRow({ night, queue, failed, onOpen, onRejectBad, rejecting, danger
       </button>
       {onRejectBad && (
         <>
-          <button
-            type="button"
-            disabled={rejecting}
-            onClick={onRejectBad}
-            title={t('objectMedia.nightIndex.rejectNightTitle')}
-            className={`${dangerClass} mr-3 shrink-0`}
-          >
-            <Ban className="h-3.5 w-3.5" aria-hidden="true" />
-            {t('objectMedia.nightIndex.rejectNight', { count: queue?.badToDecide.length ?? 0 })}
-          </button>
+          <Tip text={t('objectMedia.nightIndex.rejectNightTitle')} describe={false} className="mr-3 inline-flex shrink-0">
+            <button
+              type="button"
+              disabled={rejecting}
+              onClick={onRejectBad}
+              className={dangerClass}
+            >
+              <Ban className="h-3.5 w-3.5" aria-hidden="true" />
+              {t('objectMedia.nightIndex.rejectNight', { count: queue?.badToDecide.length ?? 0 })}
+            </button>
+          </Tip>
           <button
             type="button"
             tabIndex={-1}

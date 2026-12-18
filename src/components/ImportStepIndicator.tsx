@@ -18,7 +18,7 @@ export function ImportStepIndicator({ step, linking, isDark }: { step: 1 | 2 | 3
             <span
               className={`flex items-center justify-center w-5 h-5 rounded-full text-[0.6875rem] font-semibold ${
                 active
-                  ? 'bg-accent-500 text-white'
+                  ? 'bg-action text-action-ink'
                   : done
                     ? isDark ? 'bg-emerald-500/20 text-emerald-300' : 'bg-emerald-100 text-emerald-700'
                     : isDark ? 'bg-slate-800 text-slate-500' : 'bg-slate-100 text-slate-400'

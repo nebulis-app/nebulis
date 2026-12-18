@@ -44,6 +44,7 @@ import {
 import { Camera, Compass, SlidersHorizontal } from 'lucide-react';
 import { OfflineCard } from '../components/telescopeControl/OfflineCard';
 import { ControlBar } from '../components/telescopeControl/ControlBar';
+import { CardBoundary } from '../components/telescopeControl/CardBoundary';
 import { ControlIntro } from '../components/telescopeControl/ControlIntro';
 import { useControlNotices, type ControlNotice } from '../components/telescopeControl/ControlNotices';
 import { statusCardClasses } from '../components/telescopeControl/styles';
@@ -97,6 +98,8 @@ import { TonightCard } from '../components/telescopeControl/TonightCard';
 import { SkyViewModal, type SkyScope } from '../components/telescopeControl/SkyViewModal';
 
 const STATUS_POLL_MS = 3000;
+/** How long the slew banner stays up after the last sign of a slew, as a short slew can fall between two polls. */
+const SLEW_HOLD_MS = 6000;
 /** Starting a run with less storage than this many minutes of imaging asks first. */
 const STORAGE_ASK_MINUTES = 60;
 /** The telescope stops saving below this much free space (server/lib/seestar/storageForecast.ts), so a start is not offered. */
@@ -317,19 +320,18 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
     ?? goTo?.name
     ?? t('telescopeControl.slewing.theTarget');
   // A short slew can fall between two polls: keep the banner up for a few seconds after the last signal.
-  const [slewHoldUntil, setSlewHoldUntil] = useState(0);
-  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [holdingSlew, setHoldingSlew] = useState(false);
+  const slewHoldTimer = useRef<number | undefined>(undefined);
   useEffect(() => {
     if (!slewing) return;
-    // A ribbon that outlives the poll that saw the slew, not state derived from props.
+    // A ribbon that outlives the poll that saw the slew, not state derived from props. One timeout ends the hold, so nothing ticks meanwhile.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setSlewHoldUntil(Date.now() + 6000);
+    setHoldingSlew(true);
+    if (slewHoldTimer.current) window.clearTimeout(slewHoldTimer.current);
+    slewHoldTimer.current = window.setTimeout(() => setHoldingSlew(false), SLEW_HOLD_MS);
   }, [slewing, live?.checkedAt, nativeRun?.phase]);
-  useEffect(() => {
-    const timer = window.setInterval(() => setNowMs(Date.now()), 1000);
-    return () => window.clearInterval(timer);
-  }, []);
-  const showSlew = slewing || nowMs < slewHoldUntil;
+  useEffect(() => () => { if (slewHoldTimer.current) window.clearTimeout(slewHoldTimer.current); }, []);
+  const showSlew = slewing || holdingSlew;
   // Minutes of imaging the telescope's storage has left, for the run's own exposure while one goes, else the one chosen for the next.
   const forecastExposure = nativeRun?.running === true && nativeRun.exposureS ? Math.round(nativeRun.exposureS) : storedNativeSettings().exposure;
   const storageForecast = useStorageForecast(id, forecastExposure, opsEnabled && reachable);
@@ -512,7 +514,7 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
       <div className="grid gap-3 min-[1200px]:h-full @min-[34rem]:grid-cols-[auto_minmax(0,1fr)] @min-[34rem]:grid-rows-[minmax(0,1fr)] @min-[34rem]:items-start">
         {/* The picture with its tools in a row under it, and under that what room is left: how the frames are holding up. */}
         <div ref={rightColumn} className="relative min-w-0 space-y-2 min-[1200px]:flex min-[1200px]:h-full min-[1200px]:max-h-full min-[1200px]:flex-col min-[1200px]:overflow-y-auto">
-          <section aria-label={t('telescopeControl.stage.title')} className={`rounded-2xl border p-3 ${isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white shadow-sm'}`}>
+          <section aria-label={t('telescopeControl.stage.title')} className={`rounded-2xl border p-3 ${isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white'}`}>
             <StageRail horizontal isDark={isDark} id={id} status={railStatus} disabled={!isAdmin || busy} imaging={imaging} run={run} sources={railStatus ? <><PictureSourceToggle isDark={isDark} source={pictureSource} onChange={setPictureSource} />{imaging && <CameraSwitch isDark={isDark} id={id} isAdmin={isAdmin} />}</> : undefined} footer={null}>
               <div className={`mx-auto ${COMPACT_PICTURE_WIDTH}`}>
                 <LiveStackPanel isDark={isDark} id={id} canControl={isAdmin} centering={centeringQuery.data ?? null} caption={pictureCaption} runStartedAt={pictureRunStartedAt} stage={panelStage} telemetry={telemetry} destination={goTo ? { ra: goTo.ra, dec: goTo.dec } : null} parked={live?.mount.atPark === true} onOpenArm={isAdmin ? openArm : undefined} openArmDisabled={!canOpenArm} source={pictureSource} />
@@ -545,7 +547,7 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
     <>
       <div className="grid gap-3 lg:h-full lg:grid-cols-[auto_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:items-start">
         {/* One tree whether or not the telescope answers, so the picture keeps its state when it connects. */}
-        <section aria-label={t('telescopeControl.stage.title')} className={`z-10 rounded-2xl border p-3 xl:sticky xl:top-[calc(var(--control-nav-height)+4.25rem)] ${isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white shadow-sm'}`}>
+        <section aria-label={t('telescopeControl.stage.title')} className={`z-10 rounded-2xl border p-3 xl:sticky xl:top-[calc(var(--control-nav-height)+4.25rem)] ${isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white'}`}>
           <StageRail
             isDark={isDark}
             id={id}
@@ -678,7 +680,7 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
         confirmDisconnect={scopeBusy || scopeStage !== null}
         onStop={() => stop.mutate()}
         leading={leading}
-        tabs={opsEnabled ? <OpsTabs active={tab} onChange={goTab} onDark suffix={paneKey} /> : undefined}
+        tabs={opsEnabled ? <OpsTabs active={tab} onChange={goTab} suffix={paneKey} /> : undefined}
         stacking={nativeRun?.running && nativeRun.phase === 'stacking' ? { target: nativeRun.target } : null}
         notice={noticePill}
         noticeControls={announcements}
@@ -691,7 +693,7 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
 
       {showSlew && (
         <div className="pointer-events-none fixed bottom-4 right-4 z-[75] max-w-[min(92vw,28rem)] sm:bottom-6 sm:right-6" role="status" aria-live="polite">
-          <div className={`flex items-center gap-3 rounded-2xl border px-4 py-3 shadow-2xl ${isDark ? 'border-sky-400/40 bg-slate-950/95 text-sky-100' : 'border-sky-200 bg-white/95 text-sky-950'}`}>
+          <div className={`flex items-center gap-3 rounded-3xl border px-4 py-3 shadow-2xl ${isDark ? 'border-sky-400/40 bg-slate-950/95 text-sky-100' : 'border-sky-200 bg-white/95 text-sky-950'}`}>
             <span className="relative flex h-5 w-5 shrink-0">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-sky-400 opacity-40" />
               <span className="relative inline-flex h-5 w-5 animate-spin rounded-full border-2 border-sky-300 border-t-transparent" />
@@ -726,16 +728,18 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
         className={`space-y-3 ${compact ? 'min-[1200px]:min-h-0 min-[1200px]:flex-1 min-[1200px]:overflow-y-auto' : tab === 'operate' ? 'lg:min-h-0 lg:flex-1' : ''}`}
         {...(opsEnabled ? { role: 'tabpanel', id: panelId(tab, paneKey), 'aria-labelledby': tabId(tab, paneKey) } : {})}
       >
-        {tab === 'operate' && (showKeyLanding ? <KeyLanding isDark={isDark} /> : compact ? compactOperate : operate)}
-        {tab === 'instruments' && instruments}
-        {tab === 'history' && <HistoryTab isDark={isDark} id={id} compact={compact} />}
-        {tab === 'setup' && setup}
+        <CardBoundary key={tab}>
+          {tab === 'operate' && (showKeyLanding ? <KeyLanding isDark={isDark} /> : compact ? compactOperate : operate)}
+          {tab === 'instruments' && instruments}
+          {tab === 'history' && <HistoryTab isDark={isDark} id={id} compact={compact} />}
+          {tab === 'setup' && setup}
+        </CardBoundary>
 
       </div>
       {cleanupOpen && <FreeUpSpaceModal id={id} onClose={() => setCleanupOpen(false)} />}
       {pendingStorage && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4" role="alertdialog" aria-modal="true" aria-labelledby={`storage-prompt-title${paneKey}`}>
-          <div className={`w-full max-w-md rounded-2xl p-5 shadow-2xl ring-1 ${isDark ? 'bg-slate-900 text-slate-100 ring-slate-700' : 'bg-white text-slate-900 ring-slate-200'}`}>
+          <div className={`w-full max-w-md rounded-3xl p-5 shadow-2xl ring-1 ${isDark ? 'bg-slate-900 text-slate-100 ring-slate-700' : 'bg-white text-slate-900 ring-slate-200'}`}>
             <h2 id={`storage-prompt-title${paneKey}`} className="font-display text-base font-semibold">{t('telescopeControl.storagePrompt.title')}</h2>
             <p className={`mt-2 text-sm ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
               {(pendingStorage.forecast.freeMb ?? 0) < STORAGE_FLOOR_MB
@@ -743,16 +747,16 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
                 : t('telescopeControl.storagePrompt.bodyLow', { minutes: pendingStorage.forecast.minutesLeft ?? 0, free: ((pendingStorage.forecast.freeMb ?? 0) / 1024).toFixed(1) })}
             </p>
             <div className="mt-5 flex flex-wrap justify-end gap-2">
-              <button type="button" onClick={() => closeStorage(false)} className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${isDark ? 'text-slate-300 hover:bg-slate-800' : 'text-slate-600 hover:bg-slate-100'}`}>
+              <button type="button" onClick={() => closeStorage(false)} className={`rounded-xl px-3 py-1.5 text-sm font-medium transition ${isDark ? 'text-slate-300 hover:bg-slate-800' : 'text-slate-600 hover:bg-slate-100'}`}>
                 {t('telescopeControl.storagePrompt.cancel')}
               </button>
               {(pendingStorage.forecast.freeMb ?? 0) >= STORAGE_FLOOR_MB && (
-                <button type="button" onClick={() => closeStorage(true)} className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${isDark ? 'text-slate-200 hover:bg-slate-800' : 'text-slate-700 hover:bg-slate-100'}`}>
+                <button type="button" onClick={() => closeStorage(true)} className={`rounded-xl px-3 py-1.5 text-sm font-medium transition ${isDark ? 'text-slate-200 hover:bg-slate-800' : 'text-slate-700 hover:bg-slate-100'}`}>
                   {t('telescopeControl.storagePrompt.startAnyway')}
                 </button>
               )}
               {isAdmin && (
-                <button type="button" onClick={() => closeStorage(false, true)} className="rounded-lg bg-accent-500 px-3 py-1.5 text-sm font-medium text-slate-950 transition hover:bg-accent-400">
+                <button type="button" onClick={() => closeStorage(false, true)} className="rounded-xl bg-action px-3 py-1.5 text-sm font-medium text-action-ink transition hover:bg-action-hover">
                   {t('telescopeControl.storagePrompt.freeUp')}
                 </button>
               )}
@@ -762,7 +766,7 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
       )}
       {pendingConcerns && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4" role="alertdialog" aria-modal="true" aria-labelledby={`start-check-title${paneKey}`}>
-          <div className={`w-full max-w-md rounded-2xl p-5 shadow-2xl ring-1 ${isDark ? 'bg-slate-900 text-slate-100 ring-slate-700' : 'bg-white text-slate-900 ring-slate-200'}`}>
+          <div className={`w-full max-w-md rounded-3xl p-5 shadow-2xl ring-1 ${isDark ? 'bg-slate-900 text-slate-100 ring-slate-700' : 'bg-white text-slate-900 ring-slate-200'}`}>
             <h2 id={`start-check-title${paneKey}`} className="font-display text-base font-semibold">{t('telescopeControl.startCheck.title')}</h2>
             <p className={`mt-1 text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{t('telescopeControl.startCheck.intro')}</p>
             <ul className="mt-3 space-y-2 text-sm">
@@ -774,10 +778,10 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
               ))}
             </ul>
             <div className="mt-5 flex justify-end gap-2">
-              <button type="button" onClick={() => closeConcerns(false)} className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${isDark ? 'text-slate-300 hover:bg-slate-800' : 'text-slate-600 hover:bg-slate-100'}`}>
+              <button type="button" onClick={() => closeConcerns(false)} className={`rounded-xl px-3 py-1.5 text-sm font-medium transition ${isDark ? 'text-slate-300 hover:bg-slate-800' : 'text-slate-600 hover:bg-slate-100'}`}>
                 {t('telescopeControl.startCheck.cancel')}
               </button>
-              <button type="button" onClick={() => closeConcerns(true)} className="rounded-lg bg-accent-500 px-3 py-1.5 text-sm font-medium text-slate-950 transition hover:bg-accent-400">
+              <button type="button" onClick={() => closeConcerns(true)} className="rounded-xl bg-action px-3 py-1.5 text-sm font-medium text-action-ink transition hover:bg-action-hover">
                 {t('telescopeControl.startCheck.proceed')}
               </button>
             </div>
@@ -786,7 +790,7 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
       )}
       {pendingImage && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4" role="alertdialog" aria-modal="true" aria-labelledby={`image-prompt-title${paneKey}`}>
-          <div className={`w-full max-w-md rounded-2xl p-5 shadow-2xl ring-1 ${isDark ? 'bg-slate-900 text-slate-100 ring-slate-700' : 'bg-white text-slate-900 ring-slate-200'}`}>
+          <div className={`w-full max-w-md rounded-3xl p-5 shadow-2xl ring-1 ${isDark ? 'bg-slate-900 text-slate-100 ring-slate-700' : 'bg-white text-slate-900 ring-slate-200'}`}>
             <h2 id={`image-prompt-title${paneKey}`} className="font-display text-base font-semibold">{t('telescopeControl.imagePrompt.title')}</h2>
             <p className={`mt-2 text-sm ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
               {t('telescopeControl.imagePrompt.body', {
@@ -795,10 +799,10 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
               })}
             </p>
             <div className="mt-5 flex justify-end gap-2">
-              <button type="button" onClick={keepImaging} disabled={stop.isPending} className={`rounded-lg px-3 py-1.5 text-sm font-medium transition disabled:opacity-50 ${isDark ? 'text-slate-300 hover:bg-slate-800' : 'text-slate-600 hover:bg-slate-100'}`}>
+              <button type="button" onClick={keepImaging} disabled={stop.isPending} className={`rounded-xl px-3 py-1.5 text-sm font-medium transition disabled:opacity-50 ${isDark ? 'text-slate-300 hover:bg-slate-800' : 'text-slate-600 hover:bg-slate-100'}`}>
                 {t('telescopeControl.imagePrompt.keep')}
               </button>
-              <button type="button" onClick={() => void stopAndImage()} disabled={stop.isPending} className="rounded-lg bg-red-500 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-red-600 disabled:opacity-50">
+              <button type="button" onClick={() => void stopAndImage()} disabled={stop.isPending} className="rounded-xl bg-danger-600 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-danger-500 disabled:opacity-50">
                 {stop.isPending ? t('telescopeControl.imagePrompt.stopping') : t('telescopeControl.imagePrompt.stopAndImage')}
               </button>
             </div>

@@ -4,11 +4,13 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Eye, Pencil, StickyNote, Trash2 } from 'lucide-react';
 import { useTheme } from '../../hooks/useTheme';
 import { Button } from '../ui/Button';
+import { Checkbox } from '../ui/Checkbox';
 import { getInputClass } from '../ui/formClasses';
+import { ConfirmModal } from '../ConfirmModal';
 import {
   JOURNAL_KINDS, createJournalEntry, deleteJournalEntry, updateJournalEntry, type JournalEntry, type JournalKind,
 } from '../../lib/api/journal';
-import { JOURNAL_QUERY_KEY, clockOf, eventTime, suggestedClock } from '../../lib/logbook';
+import { JOURNAL_QUERY_KEY, clockLabel, clockOf, eventTime, suggestedClock } from '../../lib/logbook';
 
 const KIND_ICON = { observation: Eye, problem: AlertTriangle, note: StickyNote } as const;
 
@@ -107,13 +109,12 @@ export function LogbookComposer({ night, objectId, objectName, entry, onDone }: 
         </div>
         <label className="flex items-center gap-1.5 text-xs">
           <span className={isDark ? 'text-slate-400' : 'text-slate-500'}>{t('logbook.time')}</span>
-          <input type="time" value={clock} onChange={e => setClock(e.target.value)} className={`${input} !w-28 !px-2 !py-1`} />
+          <input type="time" value={clock} onChange={e => setClock(e.target.value)} className={`${input} !w-32 !px-2 !py-1`} />
         </label>
         {objectId && (
-          <label className={`flex items-center gap-1.5 text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-            <input type="checkbox" checked={onlyObject} onChange={e => setOnlyObject(e.target.checked)} className="h-3.5 w-3.5 accent-accent-500" />
-            {t('logbook.onlyObject', { name: objectName ?? objectId })}
-          </label>
+          <Checkbox className="!min-h-0 !gap-1.5 !text-xs" checked={onlyObject} onChange={setOnlyObject}>
+            <span className={isDark ? 'text-slate-400' : 'text-slate-500'}>{t('logbook.onlyObject', { name: objectName ?? objectId })}</span>
+          </Checkbox>
         )}
       </div>
       <div className="flex items-start gap-2">
@@ -152,6 +153,7 @@ export function LogbookEntryRow({ entry, night, objectId, objectName, showObject
   const { isDark } = useTheme();
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const remove = useMutation({
     mutationFn: () => deleteJournalEntry(entry.id),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: JOURNAL_QUERY_KEY }),
@@ -169,9 +171,9 @@ export function LogbookEntryRow({ entry, night, objectId, objectName, showObject
   }
   return (
     <li className="group flex items-start gap-3 py-2">
-      <span className={`w-12 shrink-0 pt-0.5 text-sm tabular-nums ${entry.at ? (isDark ? 'text-slate-200' : 'text-slate-700') : muted}`}
+      <span className={`w-[4.5rem] shrink-0 whitespace-nowrap pt-0.5 text-sm tabular-nums ${entry.at ? (isDark ? 'text-slate-200' : 'text-slate-700') : muted}`}
         title={entry.at ? undefined : t('logbook.writtenAt')}>
-        {clockOf(entry)}
+        {clockLabel(entry)}
       </span>
       <KindChip kind={entry.kind} />
       <div className="min-w-0 flex-1">
@@ -193,11 +195,19 @@ export function LogbookEntryRow({ entry, night, objectId, objectName, showObject
             className={`grid h-9 w-9 place-items-center rounded-lg ${isDark ? 'text-slate-400 hover:bg-slate-800' : 'text-slate-500 hover:bg-slate-100'}`}>
             <Pencil className="h-4 w-4" aria-hidden="true" />
           </button>
-          <button type="button" onClick={() => { if (window.confirm(t('logbook.confirmDelete'))) remove.mutate(); }} aria-label={t('logbook.delete')}
+          <button type="button" onClick={() => setConfirmDelete(true)} aria-label={t('logbook.delete')}
             className={`grid h-9 w-9 place-items-center rounded-lg ${isDark ? 'text-danger-500 hover:bg-red-500/10' : 'text-danger-600 hover:bg-red-50'}`}>
             <Trash2 className="h-4 w-4" aria-hidden="true" />
           </button>
         </span>
+      )}
+      {confirmDelete && (
+        <ConfirmModal
+          title={t('logbook.delete')}
+          message={t('logbook.confirmDelete')}
+          onConfirm={() => { setConfirmDelete(false); remove.mutate(); }}
+          onCancel={() => setConfirmDelete(false)}
+        />
       )}
     </li>
   );

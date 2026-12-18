@@ -228,3 +228,64 @@ describe('saving a telescope after a failed import', () => {
     expect(getImportStatus().error).toBeNull();
   });
 });
+
+// A DWARF Mini plugged in at the drive letter the S50 was saved with: the S50's scheduled import runs, then the Mini is added.
+describe('adding a DWARF on a Seestar\'s old drive path', () => {
+  function makeDwarfDrive(deviceId?: string): string {
+    const dir = makeDrive(deviceId);
+    fs.rmdirSync(path.join(dir, 'MyWorks'));
+    fs.mkdirSync(path.join(dir, 'Astronomy'));
+    return dir;
+  }
+  function s50At(localPath: string) {
+    const s50 = createProfile({ name: 'S50', kind: 'seestar-s50', hostname: '', connectionType: 'local', localPath });
+    setProfileDeviceId(s50.id, 'id-s50');
+    invalidateActiveTransportCache(s50.id);
+    return s50;
+  }
+  const idOn = (dir: string): string | null => {
+    const file = path.join(dir, '.nebulis.dat');
+    return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')).deviceId : null;
+  };
+  const addMini = async (drive: string) => {
+    const probe = await post('/probe-identity', { transport: { kind: 'local', localPath: drive } });
+    const created = await post('', { name: 'Mini', model: 'DWARF Mini', kind: 'dwarf-mini', connectionType: 'local', localPath: drive });
+    return { probe: probe.body.data, created };
+  };
+
+  it('is not marked by the Seestar\'s import, and is added as itself', async () => {
+    const drive = makeDwarfDrive();
+    const s50 = s50At(drive);
+    expect(claimImportLock()).toBeTruthy();
+    await runImport(undefined, undefined, { telescopeId: s50.id });
+    expect(getImportStatus().error).toContain('looks like a DWARF drive');
+    expect(idOn(drive)).toBeNull();
+
+    const { probe, created } = await addMini(drive);
+    expect(probe?.alreadyKnownProfileId).toBeNull();
+    expect(created.status).toBe(200);
+    expect(created.body.data?.pairing).toMatchObject({ status: 'paired' });
+  });
+
+  it('is added as itself when it was already marked with the Seestar\'s ID', async () => {
+    const drive = makeDwarfDrive('id-s50');
+    s50At(drive);
+
+    const { probe, created } = await addMini(drive);
+
+    expect(probe?.alreadyKnownProfileId).toBeNull();
+    expect(created.status).toBe(200);
+    expect(idOn(drive)).not.toBe('id-s50');
+    expect(getAllProfiles().map(p => p.name).sort()).toEqual(['Mini', 'S50']);
+  });
+
+  it('cannot be added as a Seestar', async () => {
+    const drive = makeDwarfDrive();
+
+    const { status, body } = await post('', usbBody('S50 Pro', drive));
+
+    expect(status).toBe(409);
+    expect(body.error?.message).toContain('looks like a DWARF drive');
+    expect(getAllProfiles()).toHaveLength(0);
+  });
+});

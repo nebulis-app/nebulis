@@ -16,7 +16,7 @@ export function SiteManagerModal({ isDark, onClose, startAdding = false }: { isD
       isOpen
       onClose={onClose}
       title={t('siteManager.modal.title')}
-      className={`w-full max-w-lg max-h-[85vh] flex flex-col rounded-2xl border shadow-2xl ${
+      className={`w-full max-w-lg max-h-[85vh] flex flex-col rounded-3xl border shadow-2xl ${
         isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'
       }`}
     >
@@ -30,10 +30,12 @@ export function SiteManagerModal({ isDark, onClose, startAdding = false }: { isD
           </h3>
         </div>
         <button
+          type="button"
           onClick={onClose}
-          className={`p-2 rounded-lg transition ${isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-100'}`}
+          aria-label={t('visibleSky.close')}
+          className={`p-2.5 rounded-xl transition ${isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-100'}`}
         >
-          <X className="w-4 h-4" />
+          <X className="w-4 h-4" aria-hidden="true" />
         </button>
       </div>
       <div className="p-5 overflow-y-auto">

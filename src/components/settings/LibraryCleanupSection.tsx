@@ -6,6 +6,7 @@ import { getCleanupUsage, purgeAllSubframes } from '../../lib/api/storage';
 import { formatBytes } from '../../lib/utils';
 import { Sec } from './SettingsUI';
 import { LibraryHealthSection } from './LibraryHealthSection';
+import { ConfirmModal } from '../ConfirmModal';
 
 /**
  * What the library's removable extras cost in disk space, with a one-click purge.
@@ -21,6 +22,7 @@ export function LibraryCleanupSection({ isDark }: { isDark: boolean }) {
   });
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [confirmPurge, setConfirmPurge] = useState(false);
 
   const usage = data?.subframes;
 
@@ -41,8 +43,7 @@ export function LibraryCleanupSection({ isDark }: { isDark: boolean }) {
   const onPurge = () => {
     if (!usage) return;
     if (usage.files === 0) { purge.mutate(); return; }
-    if (!window.confirm(t('libraryCleanup.confirm', { count: usage.files, size: formatBytes(usage.bytes) }))) return;
-    purge.mutate();
+    setConfirmPurge(true);
   };
 
   const subtle = isDark ? 'text-slate-400' : 'text-slate-600';
@@ -125,6 +126,15 @@ export function LibraryCleanupSection({ isDark }: { isDark: boolean }) {
           {purge.isPending ? t('libraryCleanup.purging') : t('libraryCleanup.purge')}
         </button>
       </div>
+      {confirmPurge && usage && (
+        <ConfirmModal
+          title={t('libraryCleanup.title')}
+          message={t('libraryCleanup.confirm', { count: usage.files, size: formatBytes(usage.bytes) })}
+          confirmLabel={t('libraryCleanup.purge')}
+          onConfirm={() => { setConfirmPurge(false); purge.mutate(); }}
+          onCancel={() => setConfirmPurge(false)}
+        />
+      )}
     </Sec>
     <LibraryHealthSection isDark={isDark} />
     </>

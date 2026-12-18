@@ -19,6 +19,8 @@
  *     answers it from your active observing site.
  */
 import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { createAlbumFromObject } from '../lib/api/shares';
+import { ShareProblem } from '../components/share/ShareProblem';
 import { useQuery, useQueries, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
@@ -45,6 +47,9 @@ import { GalleryImageModal } from '../components/GalleryImageModal';
 import { CompareSessionsModal } from '../components/CompareSessionsModal';
 import { CombineSubframesModal } from '../components/CombineSubframesModal';
 import { StackingExportModal } from '../components/StackingExportModal';
+import { StackModal } from '../components/stacking/StackModal';
+import { ObjectProjects } from '../components/projects/ObjectProjects';
+import { StackProgress } from '../components/stacking/StackProgress';
 import { EditObjectModal } from '../components/EditObjectModal';
 import { ReclassifyModal } from '../components/objectDetail/ReclassifyModal';
 import { FramingModal } from '../components/catalogs/FramingModal';
@@ -77,6 +82,7 @@ import type { ObservationCardModel } from '../components/objectDetail/Observatio
 import type { AstroObject, ProcessingStatus } from '../types';
 import { opticsLabel } from '../lib/rigLabel';
 import { formatAliases, HERO_ALIAS_LIMIT } from '../lib/formatDesignation';
+import { newBookHref } from '../lib/book';
 
 /**
  * Requested size for the hero's fallback catalog image, when the object has no
@@ -125,6 +131,8 @@ export function ObjectDetail() {
   const [stackingExportOpen, setStackingExportOpen] = useState(false);
   /** The nights stacking export opens on: one night when it was opened from that night's review, else all of them. */
   const [stackingNights, setStackingNights] = useState<string[] | undefined>(undefined);
+  // The Stack dialog: null while closed. Stack again opens it on one earlier stack and its nights.
+  const [stackOpen, setStackOpen] = useState<{ nights?: string[]; stackId?: string } | null>(null);
   const openStackingExport = useCallback((nights?: string[]) => { setStackingNights(nights); setStackingExportOpen(true); }, []);
   const [editObjectOpen, setEditObjectOpen] = useState(false);
   const [reclassifyOpen, setReclassifyOpen] = useState(false);
@@ -209,7 +217,7 @@ export function ObjectDetail() {
       // to next.
       queryClient.invalidateQueries({ queryKey: ['deleted-objects'] });
       setDeleteLinkedFiles(false);
-      navigate('/');
+      navigate('/library');
     },
   });
 
@@ -307,6 +315,14 @@ export function ObjectDetail() {
   const processingStatus = processingStatusMutation.isPending
     ? (processingStatusMutation.variables ?? 'unprocessed')
     : (baseObject?.processingStatus ?? 'unprocessed');
+
+  const shareObjectMutation = useMutation({
+    mutationFn: () => createAlbumFromObject(activeObjectId),
+    onSuccess: ({ album, leftOut }) => {
+      queryClient.invalidateQueries({ queryKey: ['albums'] });
+      navigate(`/library/albums/${encodeURIComponent(album.id)}`, { state: { leftOut } });
+    },
+  });
 
   // Sessions for every variant, in parallel.
   const sessionQueries = useQueries({
@@ -688,7 +704,7 @@ export function ObjectDetail() {
   const deletedEntry = !baseObject ? deletedObjectsForThis[0] : undefined;
   const deletedPanelContent = deletedEntry ? (
     <>
-      <RotateCcw className={`mx-auto mb-4 h-10 w-10 ${isDark ? 'text-slate-600' : 'text-slate-300'}`} />
+      <RotateCcw className={`mx-auto mb-4 h-10 w-10 ${isDark ? 'text-slate-400' : 'text-slate-300'}`} />
       <p className={`text-lg font-semibold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
         {t('objectDetail.wasDeleted', { name: deletedEntry.objectName || deletedEntry.objectId })}
       </p>
@@ -723,7 +739,7 @@ export function ObjectDetail() {
     return (
       <div className="space-y-6">
         <Link
-          to="/"
+          to="/library"
           className={`inline-flex items-center gap-2 text-sm font-medium transition ${
             isDark ? 'text-slate-400 hover:text-accent-400' : 'text-slate-500 hover:text-accent-600'
           }`}
@@ -732,13 +748,13 @@ export function ObjectDetail() {
           {t('objectDetail.backToLibrary')}
         </Link>
         <div className={`rounded-2xl border p-12 text-center ${
-          isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white shadow-sm'
+          isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white'
         }`}>
           {deletedPanelContent ? (
             deletedPanelContent
           ) : (
             <>
-              <AlertTriangle className={`mx-auto mb-4 h-10 w-10 ${isDark ? 'text-slate-600' : 'text-slate-300'}`} />
+              <AlertTriangle className={`mx-auto mb-4 h-10 w-10 ${isDark ? 'text-slate-400' : 'text-slate-300'}`} />
               <p className={`text-lg font-semibold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
                 {t('objectDetail.notFound')}
               </p>
@@ -825,15 +841,19 @@ export function ObjectDetail() {
         <div
           data-object-deleted
           className={`rounded-2xl border p-8 text-center ${
-            isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white shadow-sm'
+            isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white'
           }`}
         >
           {deletedPanelContent}
         </div>
       )}
       <TourAnchor id="object-processed" className="block">
+      <ShareProblem error={shareObjectMutation.error} />
       <ObjectHero
+        onShareObject={isAdmin ? () => shareObjectMutation.mutate() : null}
         onPrint={() => navigate(`/print/object/${encodeURIComponent(activeObjectId)}`)}
+        onPrintStory={() => navigate(`/print/story/${encodeURIComponent(activeObjectId)}`)}
+        onMakeBook={isAdmin ? () => navigate(newBookHref({ title: displayName, objectIds: [activeObjectId], coverObjectId: activeObjectId })) : null}
         displayName={displayName}
         eyebrow={eyebrow}
         imageSrc={headerImgSrc}
@@ -853,6 +873,7 @@ export function ObjectDetail() {
         nextStep={nextStep}
         onCompare={allSessions.length >= 2 ? () => setCompareModalOpen(true) : null}
         onCombine={() => setCombineSubframesOpen(true)}
+        onStack={isAdmin && !disc && allSessions.some(s => s.subFrameCount > 0) ? () => setStackOpen({}) : null}
         onStackingExport={allSessions.some(s => s.subFrameCount > 0) ? () => openStackingExport() : null}
         onFraming={FRAMING_MOSAIC_ENABLED ? () => setFramingOpen(true) : null}
         onDownloadAll={handleDownloadAll}
@@ -883,6 +904,10 @@ export function ObjectDetail() {
       {downloadError && (
         <p className={`text-sm ${isDark ? 'text-red-300' : 'text-red-600'}`} role="alert">{downloadError}</p>
       )}
+
+      <StackProgress objectId={activeObjectId} objectName={displayName} onStackAgain={run => setStackOpen({ nights: run.nights, stackId: run.specId })} />
+
+      {!isSyntheticDwarfObject && activeObjectId && <ObjectProjects objectId={activeObjectId} objectName={displayName} isAdmin={isAdmin} />}
 
       {layout === 'media' ? (
         <>
@@ -915,6 +940,7 @@ export function ObjectDetail() {
               </div>
             )}
             onStackingExport={openStackingExport}
+            onStack={isAdmin && !disc ? nights => setStackOpen({ nights }) : null}
             reviewNight={reviewNight}
             onReviewStarted={clearReviewNight}
           />
@@ -978,6 +1004,10 @@ export function ObjectDetail() {
 
       {combineSubframesOpen && (
         <CombineSubframesModal objectId={activeObjectId} onClose={() => setCombineSubframesOpen(false)} />
+      )}
+
+      {stackOpen && (
+        <StackModal objectId={activeObjectId} objectName={displayName} initialNights={stackOpen.nights} initialStackId={stackOpen.stackId} onClose={() => setStackOpen(null)} />
       )}
 
       {stackingExportOpen && (

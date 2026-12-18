@@ -14,7 +14,7 @@ import { PackIndex, type CatalogTier } from './manifest.js';
 import { getAllPackStates } from './state.js';
 import { installCatalogPacks } from './install.js';
 import { getPrefetchStatus, startPrefetch } from '../catalogPrefetch.js';
-import { findTiersWithStaleMasters } from './heal.js';
+import { findTiersWithStaleMasters, repairOldScraperPictures } from './heal.js';
 import { DATA_DIR } from '../paths.js';
 import path from 'node:path';
 
@@ -59,6 +59,8 @@ export async function checkAndUpdatePacks(prewarm: PrewarmFn): Promise<void> {
 }
 
 async function runCheckAndUpdatePacks(prewarm: PrewarmFn): Promise<void> {
+  // First: it needs no network and no installed pack.
+  repairOldScraperPictures(path.join(DATA_DIR, 'sky-cache'));
   const installedStates = getAllPackStates();
   if (installedStates.length === 0) {
     if (!getPrefetchStatus().running) {

@@ -22,6 +22,7 @@ export const UI_SETTINGS = {
   'nebulis-nebula-backdrop': 'user',
   'nebulis-language': 'user',
   'nebulis-ui-scale': 'device',
+  'nebulis-home-tile-size': 'device',
 
   // Navigation bar. The seed markers go with the bar they shaped, or a new browser would seed it again.
   'nebulis-nav-hidden': 'user',
@@ -31,8 +32,12 @@ export const UI_SETTINGS = {
   'nebulis-nav-sky-default-seeded-v1': 'user',
   'nebulis-nav-logbook-default-seeded-v1': 'user',
   'nebulis-nav-wishlist-merged-into-explore-v1': 'user',
+  'nebulis-nav-gallery-merged-into-library-v1': 'user',
+  'nebulis-nav-catalogs-merged-into-explore-v1': 'user',
 
   // Library and gallery: what is shown and in which order follows the user, how it is laid out stays with the screen.
+  'nebulis-home-layout-v2': 'user',
+  'nebulis-home-dashboards-v1': 'user',
   'nebulis-library-sort': 'user',
   'nebulis-library-group': 'user',
   'nebulis-library-layout': 'device',
@@ -41,6 +46,7 @@ export const UI_SETTINGS = {
   'nebulis-library-columns': 'device',
   'nebulis-library-collapsed-groups': 'device',
   'nebulis-gallery-sort': 'user',
+  'nebulis-projects-loose-sort': 'user',
   'nebulis-gallery-layout': 'device',
   'nebulis-mosaic-labels': 'device',
   'nebulis_media_hide_fits': 'user',
@@ -70,6 +76,8 @@ export const UI_SETTINGS = {
   'planner.preferences': 'user',
   'planner.planMyNightChoices': 'user',
   'nebulis_plan_run_telescope': 'user',
+  // The DWARF 3's capture settings last sent with a plan (src/components/planner/DwarfRunPanel.tsx)
+  'nebulis.dwarfExport.lastSettings': 'user',
   'nebulis-iss-transit-radius': 'user',
   'nebulis-sky-map-folds': 'device',
 

@@ -32,7 +32,7 @@ export class ErrorBoundary extends Component<Props, State> {
         }`}>
           <div className="max-w-md text-center space-y-4">
             <p className="text-4xl">⚠</p>
-            <h1 className="text-xl font-semibold">{i18n.t('errorBoundary.title', { ns: 'common' })}</h1>
+            <h1 className="font-display text-xl font-bold">{i18n.t('errorBoundary.title', { ns: 'common' })}</h1>
             <p className={`text-sm ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
               {i18n.t('errorBoundary.description', { ns: 'common' })}
             </p>

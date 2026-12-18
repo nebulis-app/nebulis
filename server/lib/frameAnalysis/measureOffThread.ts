@@ -5,14 +5,9 @@
  * for the length of the loop, and a whole night is minutes of it. One lazily started worker takes the work, and
  * stops after a minute idle so its memory is returned.
  *
- * The worker file is found in three places. Next to this one as `measureWorker.ts` when the server runs from
- * source (tsx, Docker). Beside the bundle as `measureWorker.cjs` (a second tsup entry) when the bundle runs
- * from a real folder. And inside a `pkg` executable, where a worker cannot load a file from the snapshot: the
- * build stages it as the asset `assets/frame-worker/measureWorker.worker`, and it is written to the data folder
- * once and started from there. If a worker cannot be started at all, measuring falls back to the calling thread
- * so the feature still works, and the reason is logged once.
+ * `workerFile.ts` finds the worker file in each way the server is shipped. If a worker cannot be started at all,
+ * measuring falls back to the calling thread so the feature still works, and the reason is logged once.
  */
-import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -20,6 +15,7 @@ import { Worker } from 'worker_threads';
 import { FrameDecodeError, measureFrame, type FileWcs, type FrameMetrics, type FrameOptics, type TargetSpec } from './measure.js';
 import { coerceMetrics } from './metricsRecord.js';
 import { isRecord } from '../typeGuards.js';
+import { resolveWorkerFile } from '../workerFile.js';
 import { log } from '../logger.js';
 import { DATA_DIR } from '../paths.js';
 
@@ -42,32 +38,6 @@ let idleTimer: NodeJS.Timeout | null = null;
 let inProcessReason: string | null = null;
 /** True once a worker has answered a message, i.e. it is known to run in this environment. */
 let workerProven = false;
-
-const SNAPSHOT_MARK = /[\\/]snapshot[\\/]/;
-const STAGED_ASSET = path.join('assets', 'frame-worker', 'measureWorker.worker');
-
-/** A packaged executable keeps its files in a read-only snapshot that a worker thread cannot load from. */
-function extractFromSnapshot(here: string, dataDir: string): string | null {
-  const staged = [path.join(here, STAGED_ASSET), path.join(here, '..', STAGED_ASSET)].find(p => fs.existsSync(p));
-  if (!staged) return null;
-  const code = fs.readFileSync(staged);
-  const hash = crypto.createHash('sha1').update(code).digest('hex').slice(0, 12);
-  const dir = path.join(dataDir, 'cache');
-  fs.mkdirSync(dir, { recursive: true });
-  const target = path.join(dir, `frame-worker-${hash}.cjs`);
-  if (!fs.existsSync(target)) fs.writeFileSync(target, code);
-  return target;
-}
-
-/** Where the worker file is for code running from `here`. Exported so the three layouts can be tested. */
-export function resolveWorkerFile(here: string, dataDir: string): string | null {
-  if (SNAPSHOT_MARK.test(here)) return extractFromSnapshot(here, dataDir);
-  for (const name of ['measureWorker.cjs', 'measureWorker.js', 'measureWorker.ts']) {
-    const candidate = path.join(here, name);
-    if (fs.existsSync(candidate)) return candidate;
-  }
-  return null;
-}
 
 function failAll(reason: string): void {
   for (const p of pending.values()) p.reject(new Error(reason));
@@ -105,7 +75,7 @@ function scheduleIdleStop(): void {
 function startWorker(): Worker | null {
   if (worker) return worker;
   if (inProcessReason) return null;
-  const file = resolveWorkerFile(path.dirname(fileURLToPath(import.meta.url)), DATA_DIR);
+  const file = resolveWorkerFile(path.dirname(fileURLToPath(import.meta.url)), DATA_DIR, 'measureWorker', 'frame-worker');
   if (!file) {
     inProcessReason = 'worker file not found';
     log.warn('[frame-analysis] %s next to the server; measuring on the main thread', inProcessReason);

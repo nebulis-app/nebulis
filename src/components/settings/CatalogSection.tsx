@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Tip } from '../ui/Tip';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
@@ -141,19 +142,20 @@ function OfflineCatalogCard({
                   {isStarting ? <RotateCw className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
                   {t('offlineCatalog.download')}
                 </button>
-                <button
-                  onClick={() => setShowFullConfirm(true)}
-                  disabled={isStarting}
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium border transition disabled:opacity-50 ${
-                    isDark
-                      ? 'border-slate-700 text-slate-300 hover:bg-slate-800'
-                      : 'border-slate-200 text-slate-600 hover:bg-slate-50'
-                  }`}
-                  title={t('offlineCatalog.downloadEverythingTitle')}
-                >
-                  <Package className="w-3.5 h-3.5" />
-                  {t('offlineCatalog.downloadEverything')}
-                </button>
+                <Tip text={t('offlineCatalog.downloadEverythingTitle')} describe={false} className="inline-flex">
+                  <button
+                    onClick={() => setShowFullConfirm(true)}
+                    disabled={isStarting}
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium border transition disabled:opacity-50 ${
+                      isDark
+                        ? 'border-slate-700 text-slate-300 hover:bg-slate-800'
+                        : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    <Package className="w-3.5 h-3.5" />
+                    {t('offlineCatalog.downloadEverything')}
+                  </button>
+                </Tip>
               </>
             )}
             <button
@@ -178,7 +180,7 @@ function OfflineCatalogCard({
           {/* ── Full download confirm dialog ── */}
           {showFullConfirm && (
             <Modal isOpen onClose={() => setShowFullConfirm(false)} title={t('offlineCatalog.downloadEverythingConfirmTitle')}>
-              <div className={`relative w-full max-w-sm rounded-2xl shadow-2xl p-6 ${isDark ? 'bg-slate-900 border border-slate-700/60' : 'bg-white border border-slate-200'}`}>
+              <div className={`relative w-full max-w-sm rounded-3xl shadow-2xl p-6 ${isDark ? 'bg-slate-900 border border-slate-700/60' : 'bg-white border border-slate-200'}`}>
                 <h3 className={`text-base font-semibold mb-2 ${isDark ? 'text-white' : 'text-slate-900'}`}>
                   {t('offlineCatalog.downloadEverythingConfirmTitle')}
                 </h3>

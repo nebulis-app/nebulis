@@ -1,7 +1,8 @@
 import { Link, useLocation } from 'react-router-dom';
-import { Sun, Moon, Settings, Library, Sparkles, EyeOff, CloudMoon, Calendar, Crosshair, RefreshCw, HelpCircle, LogOut, ShieldCheck, Eye, Images, BookOpen, Aperture, NotebookPen, Telescope, ChevronDown, Compass, Menu, X, MapPin, Map as MapIcon } from 'lucide-react';
-import { isSeestarKind, isAsiairKind } from '../lib/telescopePresets';
-import { useState, useRef, useLayoutEffect, type ReactElement } from 'react';
+import { Tip } from './ui/Tip';
+import { House, Sun, Moon, Settings, Library, Sparkles, EyeOff, CloudMoon, Calendar, Crosshair, RefreshCw, HelpCircle, LogOut, ShieldCheck, Eye, Aperture, NotebookPen, Telescope, ChevronDown, Compass, Menu, X, MapPin, Map as MapIcon, FolderKanban } from 'lucide-react';
+import { isAsiairKind, isScheduleDwarfKind, isSeestarKind } from '../lib/telescopePresets';
+import { useEffect, useState, useRef, useLayoutEffect, type ReactElement } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { ReactNode, MouseEvent } from 'react';
@@ -15,6 +16,7 @@ import { clearAuthToken, getAuthToken } from '../lib/api/client';
 import { logoutUser } from '../lib/api/auth';
 import { markSignedOut } from '../lib/signOutMark';
 import { flushUiSettings } from '../lib/uiSettings';
+import { helpLinkForPath } from '../lib/helpSection';
 import { useClickOutside } from '../hooks/useClickOutside';
 import { useRefreshLibraryOnImport } from '../hooks/useRefreshLibraryOnImport';
 import { useMediaQuery } from '../hooks/useMediaQuery';
@@ -52,8 +54,8 @@ const themeOptions: { id: Theme; labelKey: string; icon: ReactNode }[] = [
  *  logo's side is the strip's own left margin. */
 const NAV_STRIP_CLEARANCE = 24;
 
-/** Settings and Help have fixed places, so they are not in the configurable list: on desktop Settings is the icon
- *  beside the location and Help is a row in the profile menu. The phone/tablet drawer ends with both, because it
+/** Settings and Help have fixed places, so they are not in the configurable list: on desktop both are icons
+ *  beside the location, and Help opens the guide for the current page. The phone/tablet drawer ends with both, because it
  *  is the only way to Settings at that width. */
 type UtilityNavId = 'settings' | 'help';
 const UTILITY_NAV_ITEMS: { id: UtilityNavId; labelKey: string }[] = [
@@ -80,14 +82,17 @@ export const NAV_LINK_CONFIG: Record<NavItemId | UtilityNavId, {
   isActive: (pathname: string) => boolean;
   tourAnchorId?: string;
 }> = {
-  library: {
-    to: '/', icon: <Library className="w-4 h-4" />, isActive: (p) => p === '/', tourAnchorId: 'nav-library',
+  home: {
+    to: '/', icon: <House className="w-4 h-4" />, isActive: (p) => p === '/',
   },
-  gallery: {
-    to: '/image-gallery', icon: <Images className="w-4 h-4" />, isActive: (p) => p === '/image-gallery', tourAnchorId: 'nav-gallery',
+  library: {
+    to: '/library', icon: <Library className="w-4 h-4" />, isActive: (p) => p === '/library' || p.startsWith('/library/'), tourAnchorId: 'nav-library',
+  },
+  projects: {
+    to: '/projects', icon: <FolderKanban className="w-4 h-4" />, isActive: (p) => p.startsWith('/projects'),
   },
   observations: {
-    to: '/observations', icon: <Calendar className="w-4 h-4" />, isActive: (p) => p.startsWith('/observations'), tourAnchorId: 'nav-observations',
+    to: '/observations', icon: <Calendar className="w-4 h-4" />, isActive: (p) => p.startsWith('/observations') || p === '/season', tourAnchorId: 'nav-observations',
   },
   forecast: {
     to: '/forecast', icon: <CloudMoon className="w-4 h-4" />, isActive: (p) => p === '/forecast',
@@ -102,10 +107,7 @@ export const NAV_LINK_CONFIG: Record<NavItemId | UtilityNavId, {
     to: '/control', icon: <Telescope className="w-4 h-4" />, isActive: (p) => p.startsWith('/control'),
   },
   explore: {
-    to: '/explore', icon: <Compass className="w-4 h-4" />, isActive: (p) => p.startsWith('/explore'),
-  },
-  catalogs: {
-    to: '/catalogs', icon: <BookOpen className="w-4 h-4" />, isActive: (p) => p.startsWith('/catalogs'),
+    to: '/explore', icon: <Compass className="w-4 h-4" />, isActive: (p) => p.startsWith('/explore') || p.startsWith('/catalogs'),
   },
   calibrations: {
     to: '/calibrations', icon: <Aperture className="w-4 h-4" />, isActive: (p) => p.startsWith('/calibrations'),
@@ -128,6 +130,34 @@ function avatarInitials(name: string): string {
   return '?';
 }
 
+/** The page's own name for the browser tab, matched by its first path segment. */
+function pageTitleFor(pathname: string, t: (key: string, opts?: Record<string, unknown>) => string): string | null {
+  if (pathname === '/') return t('nav.home');
+  const section = pathname.split('/')[1] ?? '';
+  const entries: Record<string, { key: string; ns?: string }> = {
+    library: { key: 'nav.library' },
+    projects: { key: 'nav.projects' },
+    observations: { key: 'nav.observations' },
+    season: { key: 'nav.season' },
+    object: { key: 'nav.objects' },
+    forecast: { key: 'nav.forecast' },
+    planner: { key: 'nav.planner' },
+    explore: { key: 'nav.explore' },
+    catalogs: { key: 'nav.catalogs' },
+    calibrations: { key: 'nav.calibrations' },
+    logbook: { key: 'nav.logbook' },
+    control: { key: 'nav.control' },
+    telescopes: { key: 'nav.control' },
+    sky: { key: 'nav.sky' },
+    storage: { key: 'storageDashboard.title', ns: 'settings' },
+    settings: { key: 'nav.settings' },
+    help: { key: 'nav.help' },
+  };
+  const entry = entries[section];
+  if (!entry) return null;
+  return t(entry.key, entry.ns ? { ns: entry.ns } : undefined);
+}
+
 export function Layout({ children }: LayoutProps) {
   const { t, i18n } = useTranslation(['common', 'settings']);
   const { theme, setTheme, isDark, isNight, isSpace, showNebulaBackdrop } = useTheme();
@@ -141,7 +171,7 @@ export function Layout({ children }: LayoutProps) {
     staleTime: 25_000,
   });
   const { isAdmin } = useAuth();
-  const hasControl = allStatus.some(s => isSeestarKind(s.kind) || (isAdmin && isAsiairKind(s.kind)));
+  const hasControl = allStatus.some(s => isSeestarKind(s.kind) || isScheduleDwarfKind(s.kind) || (isAdmin && isAsiairKind(s.kind)));
   // Control is for a Seestar (its controls) or an ASIAIR (its night, read-only, admins only), so it only appears once one is set up.
   const visibleNavItems = orderedItems.filter(item => isVisible(item.id) && (item.id !== 'control' || hasControl));
   const drawerNavItems = [...visibleNavItems, ...UTILITY_NAV_ITEMS];
@@ -163,6 +193,19 @@ export function Layout({ children }: LayoutProps) {
   const navSignature = `${i18n.language}|${visibleNavItems.map(item => item.id).join(',')}`;
   const { active: tourActive, step: tourStep } = useTour();
   const location = useLocation();
+  const mainRef = useRef<HTMLElement | null>(null);
+  const previousPathnameRef = useRef(location.pathname);
+  // Keep the browser tab and assistive tech informed: the route names the tab,
+  // and a route change (not a query/tab tweak) moves focus to the main region.
+  useEffect(() => {
+    const label = pageTitleFor(location.pathname, t);
+    document.title = label ? `${label} · Nebulis` : 'Nebulis';
+  }, [location.pathname, t, i18n.language]);
+  useEffect(() => {
+    if (previousPathnameRef.current === location.pathname) return;
+    previousPathnameRef.current = location.pathname;
+    mainRef.current?.focus({ preventScroll: true });
+  }, [location.pathname]);
   const [profileOpen, setProfileOpen] = useState(false);
   // Pairing modals opened from the profile menu. Held here because the menu
   // unmounts when it closes.
@@ -187,7 +230,7 @@ export function Layout({ children }: LayoutProps) {
     switchSite,
     switching: siteSwitching,
   } = useActiveSite({ refetchInterval: 60_000 });
-  const locationAccent = isNight ? 'text-red-400' : isSpace ? 'text-violet-400' : 'text-accent-500';
+  const locationAccent = 'text-accent-500';
 
   // Drives the "new update" badge on the Settings nav item. Same query key as
   // SoftwareUpdateCard / UpdateBanner, so this doesn't add an extra request —
@@ -353,13 +396,11 @@ export function Layout({ children }: LayoutProps) {
     ? 'bg-red-950/50 text-red-400'
     : isSpace
       ? 'bg-violet-900/30 text-violet-400'
-      : isDark
-        ? 'bg-slate-800 text-accent-400'
-        : 'bg-accent-500/15 text-accent-700';
+      : 'bg-slate-800 text-accent-400';
 
   return (
     <div className={`min-h-screen ${
-      isNight ? 'bg-black text-red-500'
+      isNight ? 'bg-black text-red-100'
         : isSpace ? 'bg-transparent text-[#c8c3e0]'
           : isDark ? `${showNebulaBackdrop ? 'bg-transparent' : 'bg-slate-950'} text-slate-200`
             : 'bg-slate-50 text-slate-800'
@@ -467,9 +508,8 @@ export function Layout({ children }: LayoutProps) {
                 return (
                 <div ref={scopesRef} className="relative">
                   <TourAnchor id="top-nav-sync">
-                  <button
-                    onClick={() => !showSyncPlaceholder && setScopesOpen(s => !s)}
-                    title={showSyncPlaceholder
+                  <Tip
+                    text={showSyncPlaceholder
                       ? t('layout.syncPlaceholderTitle')
                       : isSyncing
                         ? t('layout.syncingTitle', {
@@ -477,6 +517,11 @@ export function Layout({ children }: LayoutProps) {
                             suffix: formatTransportSuffix(importStatusData?.telescopeName, importStatusData?.transportKind),
                           })
                         : t('layout.onlineStatus', { online: onlineCount, count: allStatus.length })}
+                    describe={false}
+                    className="inline-flex"
+                  >
+                  <button
+                    onClick={() => !showSyncPlaceholder && setScopesOpen(s => !s)}
                     aria-expanded={showSyncPlaceholder ? undefined : scopesOpen}
                     className={`flex items-center gap-1.5 px-2.5 ${navPillClass(isDark)} ${
                       showSyncPlaceholder ? '' : navPillPressableClass(isDark, scopesOpen)
@@ -508,6 +553,7 @@ export function Layout({ children }: LayoutProps) {
                       />
                     )}
                   </button>
+                  </Tip>
                   </TourAnchor>
                   {scopesOpen && (
                     <div className={`absolute right-0 top-full mt-2 z-50 w-72 rounded-xl border shadow-lg overflow-hidden ${
@@ -575,17 +621,18 @@ export function Layout({ children }: LayoutProps) {
                               trigger for viewers so the offer matches what the
                               API will actually allow. */}
                           {isAdmin && (
-                          <button
-                            onClick={() => syncMutation.mutate({ telescopeId: s.id })}
-                            disabled={!s.configured || isSyncing || syncMutation.isPending}
-                            title={isThisSyncing ? t('layout.syncingRow', { name: s.name }) : t('layout.syncRow', { name: s.name })}
-                            aria-label={isThisSyncing ? t('layout.syncingRow', { name: s.name }) : t('layout.syncRow', { name: s.name })}
-                            className={`shrink-0 p-1.5 rounded-lg transition-colors disabled:opacity-30 ${
-                              isDark ? 'text-slate-400 hover:bg-slate-800 hover:text-slate-200' : 'text-slate-400 hover:bg-slate-100 hover:text-slate-600'
-                            }`}
-                          >
-                            <RefreshCw className={`w-3.5 h-3.5 ${isThisSyncing ? 'animate-spin' : ''}`} />
-                          </button>
+                          <Tip text={isThisSyncing ? t('layout.syncingRow', { name: s.name }) : t('layout.syncRow', { name: s.name })} describe={false} className="inline-flex shrink-0">
+                            <button
+                              onClick={() => syncMutation.mutate({ telescopeId: s.id })}
+                              disabled={!s.configured || isSyncing || syncMutation.isPending}
+                              aria-label={isThisSyncing ? t('layout.syncingRow', { name: s.name }) : t('layout.syncRow', { name: s.name })}
+                              className={`p-1.5 rounded-lg transition-colors disabled:opacity-30 ${
+                                isDark ? 'text-slate-400 hover:bg-slate-800 hover:text-slate-200' : 'text-slate-400 hover:bg-slate-100 hover:text-slate-600'
+                              }`}
+                            >
+                              <RefreshCw className={`w-3.5 h-3.5 ${isThisSyncing ? 'animate-spin' : ''}`} />
+                            </button>
+                          </Tip>
                           )}
                         </div>
                         );
@@ -659,8 +706,28 @@ export function Layout({ children }: LayoutProps) {
                 </>
               )}
 
-              {/* Settings — always here, beside the profile menu that holds Help. */}
-              <div className="hidden lg:block">
+              {/* Help and Settings — always here, beside the profile menu. Help opens the guide for the page
+                  you are on (helpLinkForPath), or the Help start page where there is none. */}
+              <div className="hidden lg:flex items-center gap-1">
+                <TourAnchor id="nav-help">
+                  <Link
+                    to={helpLinkForPath(location.pathname)}
+                    aria-label={t('nav.help')}
+                    title={t('nav.help')}
+                    aria-current={NAV_LINK_CONFIG.help.isActive(location.pathname) ? 'page' : undefined}
+                    className={`relative flex items-center justify-center w-9 h-9 rounded-xl transition-colors ${
+                      NAV_LINK_CONFIG.help.isActive(location.pathname)
+                        ? activeNavClass
+                        : isNight
+                          ? 'text-red-700 hover:text-red-500 hover:bg-red-950/20'
+                          : isDark
+                            ? 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                            : 'text-slate-500 hover:text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    {NAV_LINK_CONFIG.help.icon}
+                  </Link>
+                </TourAnchor>
                 <TourAnchor id="nav-settings">
                   <Link
                     to={NAV_LINK_CONFIG.settings.to}
@@ -702,8 +769,10 @@ export function Layout({ children }: LayoutProps) {
               {/* Profile / theme dropdown */}
               <div ref={dropdownRef} className="relative">
                 <TourAnchor id="top-nav-profile" className="block">
+                <Tip text={t('layout.profileSettingsTitle')} describe={false} className="inline-flex">
                 <button
                   onClick={() => setProfileOpen(!profileOpen)}
+                  aria-label={t('layout.profileSettingsTitle')}
                   className={`relative flex items-center justify-center w-9 h-9 rounded-full text-xs font-bold transition-all ring-1 ${
                     profileOpen
                       ? isNight
@@ -721,11 +790,11 @@ export function Layout({ children }: LayoutProps) {
                             ? 'ring-slate-700 bg-slate-800 text-slate-300 hover:ring-slate-500'
                             : 'ring-slate-200 bg-slate-100 text-slate-600 hover:ring-slate-300'
                   }`}
-                  title={t('layout.profileSettingsTitle')}
                 >
                   {currentUser ? avatarInitials(currentUser.displayName || currentUser.username) : '?'}
                   {hasUpdateAvailable && <NavUpdateBadge />}
                 </button>
+                </Tip>
                 </TourAnchor>
 
                 {profileOpen && (
@@ -773,11 +842,9 @@ export function Layout({ children }: LayoutProps) {
                         {currentUser && (
                           <span className={`shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[0.625rem] font-semibold ml-auto ${
                             currentUser.role === 'admin'
-                              ? isNight
-                                ? 'bg-red-950/40 text-red-500'
-                                : isDark
-                                  ? 'bg-amber-500/10 text-amber-400'
-                                  : 'bg-accent-100 text-accent-700'
+                              ? isDark
+                                ? 'bg-accent-500/10 text-accent-400'
+                                : 'bg-accent-100 text-accent-700'
                               : isNight
                                 ? 'bg-red-950/20 text-red-700'
                                 : isDark
@@ -791,30 +858,6 @@ export function Layout({ children }: LayoutProps) {
                           </span>
                         )}
                       </div>
-                    </div>
-
-                    {/* Help — always here. */}
-                    <div className={`px-3 py-2 border-b ${
-                      isNight ? 'border-[#2a0808]' : isSpace ? 'border-[#1e1a40]' : isDark ? 'border-slate-800' : 'border-slate-100'
-                    }`}>
-                      <TourAnchor id="nav-help">
-                        <Link
-                          to={NAV_LINK_CONFIG.help.to}
-                          onClick={() => setProfileOpen(false)}
-                          className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-sm font-medium transition ${
-                            NAV_LINK_CONFIG.help.isActive(location.pathname)
-                              ? activeNavClass
-                              : isNight
-                                ? 'text-red-600 hover:bg-red-950/30 hover:text-red-400'
-                                : isDark
-                                  ? 'text-slate-300 hover:bg-slate-800'
-                                  : 'text-slate-600 hover:bg-slate-50'
-                          }`}
-                        >
-                          {NAV_LINK_CONFIG.help.icon}
-                          <span>{t('nav.help')}</span>
-                        </Link>
-                      </TourAnchor>
                     </div>
 
                     {/* Theme picker */}
@@ -844,16 +887,14 @@ export function Layout({ children }: LayoutProps) {
                             }`}
                           >
                             <span className={theme === opt.id
-                              ? isNight ? 'text-red-400' : isSpace ? 'text-violet-400' : 'text-accent-500'
+                              ? 'text-accent-400'
                               : ''
                             }>
                               {opt.icon}
                             </span>
                             <span className="text-xs font-medium">{t(opt.labelKey, { ns: 'settings' })}</span>
                             {theme === opt.id && (
-                              <div className={`ml-auto w-1.5 h-1.5 rounded-full ${
-                                isNight ? 'bg-red-500' : isSpace ? 'bg-violet-400' : 'bg-accent-500'
-                              }`} />
+                              <div className="ml-auto h-1.5 w-1.5 rounded-full bg-accent-500" />
                             )}
                           </button>
                         ))}
@@ -967,9 +1008,10 @@ export function Layout({ children }: LayoutProps) {
       {/* Main content — one width for every page, matching the nav frame. */}
       <main
         id="main-content"
+        ref={mainRef}
         tabIndex={-1}
-        // The sky map fills the window under the nav, edge to edge; every other page keeps the one width.
-        className={location.pathname === '/sky'
+        // The sky map and the processing workspace fill the window under the nav, edge to edge; other pages keep the one width.
+        className={location.pathname === '/sky' || location.pathname.startsWith('/edit/')
           ? 'focus:outline-none'
           : 'max-w-[112.5rem] mx-auto px-4 sm:px-6 lg:px-8 py-8 focus:outline-none'}
       >
@@ -1011,6 +1053,7 @@ function NavLink({
     <Link
       to={to}
       onClick={e => scrollUpIfAlreadyThere(e, to, pathname)}
+      aria-current={active ? 'page' : undefined}
       // `transition-colors`, not `transition-all`: the `compact` flag changes
       // this element's padding, gap and font size, and the nav strip is sized
       // by measuring itself. A transition on those properties meant the sizing

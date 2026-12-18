@@ -1,6 +1,7 @@
 import { useState, useCallback, useMemo, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { SyncSubframesModal } from '../components/SyncSubframesModal';
+import { PROJECTS_QUERY_KEY } from '../lib/api/projects';
 import { SyncSubframesContext, type SyncSubframesContextValue } from './syncSubframesContextObject';
 
 interface SyncArgs { objectId: string; sessionId: string | null; force: boolean; }
@@ -36,6 +37,10 @@ export function SyncSubframesProvider({ children }: { children: React.ReactNode 
       queryClient.invalidateQueries({ queryKey: ['observation-files', current.objectId] });
     }
     queryClient.invalidateQueries({ queryKey: ['library-sessions', current.objectId] });
+    // New frames change a project's nights and status, and the hours counted for the object.
+    queryClient.invalidateQueries({ queryKey: PROJECTS_QUERY_KEY });
+    queryClient.invalidateQueries({ queryKey: ['integration-by-filter', current.objectId] });
+    queryClient.invalidateQueries({ queryKey: ['integration-progress'] });
   }, [queryClient]);
 
   const contextValue = useMemo<SyncSubframesContextValue>(

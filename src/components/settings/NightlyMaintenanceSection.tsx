@@ -222,7 +222,6 @@ export function NightlyMaintenanceSection({
                   ? 'border-slate-700 text-slate-200 hover:bg-slate-800'
                   : 'border-slate-200 text-slate-700 hover:bg-slate-50'
               } disabled:opacity-50`}
-              title={t('nightlyMaintenance.runNowTitle')}
             >
               <Play className="w-3 h-3" />
               {runNow.isPending ? t('nightlyMaintenance.starting') : t('nightlyMaintenance.runNow')}

@@ -14,6 +14,7 @@ import { formatDecDms, formatRaHms } from '../../lib/seestarCoords';
 import type { GoToTarget } from './MountPanel';
 import { isSolarBodyId, type SolarBodyId } from '../../lib/api/seestarControl';
 import { Tip } from '../ui/Tip';
+import { Modal } from '../ui/Modal';
 
 interface SkySite {
   name?: string;
@@ -127,12 +128,6 @@ export function SkyViewModal({ isDark, site, target, scope, onClose, onUseTarget
     return `/stellarium/index.html?${params.toString()}`;
   }, [latitude, longitude, now, viewCenter, scopePointing, scope]);
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
   // The field overlay is same-origin and posts its J2000 center whenever the grip is dragged.
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
@@ -208,8 +203,16 @@ export function SkyViewModal({ isDark, site, target, scope, onClose, onUseTarget
     : t('telescopeControl.sky.reading');
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 p-2 sm:p-5" role="dialog" aria-modal="true" aria-label={t('telescopeControl.sky.title')}>
-      <div className={`flex h-full w-full max-w-7xl flex-col overflow-hidden rounded-2xl ring-1 ${surface}`}>
+    <Modal
+      isOpen
+      onClose={onClose}
+      title={t('telescopeControl.sky.title')}
+      hideTitle
+      focusOnOpen="dialog"
+      backdropClassName="bg-black/80"
+      paddingClassName="p-2 sm:p-5"
+      className={`flex h-full w-full max-w-7xl flex-col overflow-hidden rounded-2xl ring-1 ${surface}`}
+    >
         <div className={`flex flex-wrap items-center gap-3 border-b px-4 py-3 ${isDark ? 'border-white/10' : 'border-slate-200'}`}>
           <Globe2 className="h-5 w-5 text-accent-400" aria-hidden="true" />
           <div className="min-w-0">
@@ -303,7 +306,6 @@ export function SkyViewModal({ isDark, site, target, scope, onClose, onUseTarget
         <p className={`border-t px-4 py-2.5 text-xs ${isDark ? 'border-white/10' : 'border-slate-200'} ${muted}`}>
           {t('telescopeControl.sky.hint')}
         </p>
-      </div>
-    </div>
+    </Modal>
   );
 }

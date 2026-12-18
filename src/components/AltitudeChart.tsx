@@ -409,13 +409,13 @@ export function AltitudeChart({ peakWithin, ra, dec, lat, lon, minAlt, moonIllum
             {headerAlt}°
           </span>
           {headerLabel && (
-            <span className={`truncate text-[0.6875rem] tabular-nums ${bare ? 'text-white/50' : isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+            <span className={`truncate text-[0.6875rem] tabular-nums ${bare ? 'text-slate-500' : isDark ? 'text-slate-500' : 'text-slate-400'}`}>
               {headerLabel}
             </span>
           )}
         </div>
         {headerDir && (
-          <div className={`shrink-0 text-sm font-semibold tracking-wide ${bare ? 'text-white/60' : isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+          <div className={`shrink-0 text-sm font-semibold tracking-wide ${bare ? 'text-slate-400' : isDark ? 'text-slate-300' : 'text-slate-600'}`}>
             {headerDir}
           </div>
         )}
@@ -642,7 +642,7 @@ export function AltitudeChart({ peakWithin, ra, dec, lat, lon, minAlt, moonIllum
       </svg>
 
       {moonCaption && bare && moonIllumination != null && (
-        <div className="flex shrink-0 items-start gap-2 pt-2 text-xs leading-snug text-white/60">
+        <div className="flex shrink-0 items-start gap-2 pt-2 text-xs leading-snug text-slate-400">
           {moonSummary && <span aria-hidden className="mt-[5px] h-1.5 w-4 shrink-0 rounded-full" style={{ backgroundColor: moonFill(moonSummary.worst) }} />}
           <div className="min-w-0">
             <p>

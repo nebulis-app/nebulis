@@ -214,15 +214,15 @@ export function TourProvider({ children, autoStart = false }: { children: ReactN
             setPendingRoute(target);
             navigate(target);
           } else {
-            setPendingRoute('/');
-            navigate('/');
+            setPendingRoute('/library');
+            navigate('/library');
           }
         })
         .catch(() => {
           // Library unreachable: park on the library and keep walking; the
           // step will show its no-anchor fallback card there.
-          setPendingRoute('/');
-          navigate('/');
+          setPendingRoute('/library');
+          navigate('/library');
         });
       return;
     }

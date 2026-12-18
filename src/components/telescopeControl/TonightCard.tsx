@@ -27,7 +27,7 @@ export function TonightCard({ isDark, timeZone, onPick }: { isDark: boolean; tim
     staleTime: 30_000,
     retry: false,
   });
-  const picks = useMemo(() => selectBestNow(best.data?.targets ?? [], best.dataUpdatedAt, { limit: 3 }), [best.data, best.dataUpdatedAt]);
+  const picks = useMemo(() => selectBestNow(best.data?.targets ?? [], best.dataUpdatedAt, { limit: 3, darkEnd: best.data?.nightEnd ?? best.data?.timelineEnd }), [best.data, best.dataUpdatedAt]);
   const upcoming = tonight.blocks.filter(b => Date.parse(b.endTime) > tonight.readAt);
   const first = upcoming[0];
   const muted = isDark ? 'text-slate-400' : 'text-slate-500';

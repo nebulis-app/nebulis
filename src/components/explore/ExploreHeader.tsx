@@ -1,5 +1,5 @@
 /**
- * Page header for Explore: title, the Discover / Wishlist tabs and the Sky map link and the global
+ * Page header for Explore: title, the Discover / Wishlist / Catalogs tabs and the Sky map link and the global
  * search on one row, so the pictures start near the top of the window. On a
  * phone it stacks as title, search, tabs, which keeps the tabs sitting on the
  * rule they underline.

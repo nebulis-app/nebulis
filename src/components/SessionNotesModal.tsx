@@ -106,7 +106,7 @@ export function SessionNotesModal({ objectId, date, onClose }: SessionNotesModal
     }
   };
 
-  const inputClass = `w-full px-3 py-2 rounded-lg border text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/40 ${
+  const inputClass = `w-full px-3 py-2 rounded-xl border text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/40 ${
     isDark ? 'bg-slate-800 border-slate-700 text-slate-200 placeholder-slate-600' : 'bg-white border-slate-200 placeholder-slate-400'
   }`;
 
@@ -116,7 +116,7 @@ export function SessionNotesModal({ objectId, date, onClose }: SessionNotesModal
         isOpen
         onClose={requestClose}
         title={t('observationDetail.sessionNotesModal.title')}
-        className={`relative rounded-2xl border shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto ${
+        className={`relative rounded-3xl border shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto ${
           isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'
         }`}
       >
@@ -282,7 +282,7 @@ export function SessionNotesModal({ objectId, date, onClose }: SessionNotesModal
               <button
                 onClick={() => saveMutation.mutate()}
                 disabled={!canSave}
-                className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition ${
+                className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition ${
                   canSave
                     ? 'bg-action text-action-ink hover:bg-action-hover'
                     : isDark

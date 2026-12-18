@@ -5,6 +5,7 @@
  * Schema creation runs inline so that tables exist before any other module
  * tries to prepare statements (ES module imports are hoisted).
  */
+import { addBookColumns } from './booksMigration.js';
 import Database from 'better-sqlite3';
 import path from 'path';
 import { randomUUID } from 'crypto';
@@ -236,6 +237,7 @@ db.exec(`
     prefetchCatalogAssets INTEGER NOT NULL DEFAULT 1,
     planetariumShowInfo INTEGER NOT NULL DEFAULT 1,
     galleryImageSource TEXT NOT NULL DEFAULT 'sky-survey',
+    slideshowStyle     TEXT NOT NULL DEFAULT 'kenBurns',
     -- Which catalog nomenclature to prefer for new object folder names when
     -- an object has both an NGC/IC and a Caldwell designation (e.g. "C5" vs
     -- "IC342"). 'default' keeps the existing NGC/IC-wins priority; 'caldwell'
@@ -451,6 +453,25 @@ db.exec(`
     objectId  TEXT PRIMARY KEY,
     text      TEXT NOT NULL,
     updatedAt TEXT NOT NULL
+  );
+
+  -- Books of objects (lib/books.ts). objectIds is a JSON array of library ids; libraryRekey.ts follows a renamed object.
+  -- Not in RESET_LIBRARY_TABLES: a book is the user's own writing, like the logbook.
+  CREATE TABLE IF NOT EXISTS books (
+    id             TEXT PRIMARY KEY,
+    title          TEXT NOT NULL,
+    subtitle       TEXT,
+    introduction   TEXT,
+    coverObjectId  TEXT,
+    coverImageId   TEXT,
+    objectIds      TEXT NOT NULL DEFAULT '[]',
+    orderBy        TEXT NOT NULL DEFAULT 'manual',
+    indexBy        TEXT NOT NULL DEFAULT 'constellation',
+    paper          TEXT NOT NULL DEFAULT 'a4',
+    tone           TEXT NOT NULL DEFAULT 'light',
+    parts          TEXT NOT NULL,
+    createdAt      TEXT NOT NULL,
+    updatedAt      TEXT NOT NULL
   );
 
   CREATE TABLE IF NOT EXISTS wishlist (
@@ -722,6 +743,39 @@ db.exec(`
   -- One row per key a user created for an external tool (PixInsight, scripts).
   -- Only the SHA-256 of the key is stored; the key itself is shown once. A key
   -- acts as its owner, with the owner's *current* role.
+  -- Plugins (lib/plugins/store.ts). Their keys are kept apart from users' keys and carry no user or role.
+  CREATE TABLE IF NOT EXISTS plugins (
+    id                TEXT PRIMARY KEY,
+    name              TEXT NOT NULL,
+    version           TEXT NOT NULL,
+    manifestUrl       TEXT NOT NULL,
+    manifest          TEXT NOT NULL,
+    scopes            TEXT NOT NULL DEFAULT '[]',
+    allowLocalNetwork INTEGER NOT NULL DEFAULT 0,
+    status            TEXT NOT NULL DEFAULT 'active',
+    pendingManifest   TEXT,
+    createdAt         TEXT NOT NULL,
+    updatedAt         TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS plugin_keys (
+    id         TEXT PRIMARY KEY,
+    pluginId   TEXT NOT NULL,
+    keyHash    TEXT NOT NULL UNIQUE,
+    keyPrefix  TEXT NOT NULL,
+    createdAt  INTEGER NOT NULL,
+    lastUsedAt INTEGER
+  );
+  CREATE INDEX IF NOT EXISTS idx_plugin_keys_plugin ON plugin_keys(pluginId);
+  CREATE TABLE IF NOT EXISTS plugin_activity (
+    id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    pluginId TEXT NOT NULL,
+    at       INTEGER NOT NULL,
+    method   TEXT NOT NULL,
+    path     TEXT NOT NULL,
+    status   INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_plugin_activity_plugin ON plugin_activity(pluginId, at);
+
   CREATE TABLE IF NOT EXISTS userApiKeys (
     id         TEXT PRIMARY KEY,
     userId     TEXT NOT NULL,
@@ -905,6 +959,58 @@ db.exec(`
     PRIMARY KEY (telescopeId, file, seq)
   );
   CREATE INDEX IF NOT EXISTS idx_asiairGuideRuns_night ON asiairGuideRuns(night);
+  -- One stack of an object's sub-frames: what was asked for, how far it got and what came out (lib/stacking/stackStore.ts).
+  -- nights, error and report are JSON.
+  CREATE TABLE IF NOT EXISTS stackRuns (
+    id          TEXT PRIMARY KEY,
+    objectId    TEXT NOT NULL,
+    specId      TEXT NOT NULL,
+    nights      TEXT NOT NULL,
+    filter      TEXT,
+    panel       TEXT,
+    rigLabel    TEXT,
+    rejection   TEXT NOT NULL,
+    state       TEXT NOT NULL,
+    error       TEXT,
+    report      TEXT,
+    processedId TEXT,
+    createdAt   TEXT NOT NULL,
+    startedAt   TEXT,
+    finishedAt  TEXT
+  );
+  CREATE INDEX IF NOT EXISTS idx_stackRuns_object ON stackRuns(objectId, createdAt);
+  -- A project is a named set of nights of one object (lib/projects.ts). It holds no files: deleting one deletes these
+  -- rows only. A night with a projectNights row follows it, a night without one follows includeNewNights.
+  CREATE TABLE IF NOT EXISTS projects (
+    id               TEXT PRIMARY KEY,
+    objectId         TEXT NOT NULL,
+    name             TEXT NOT NULL,
+    notes            TEXT NOT NULL DEFAULT '',
+    includeNewNights INTEGER NOT NULL DEFAULT 1,
+    finalImageId     TEXT,
+    finishedAt       TEXT,
+    createdAt        TEXT NOT NULL,
+    updatedAt        TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_projects_object ON projects(objectId);
+  CREATE TABLE IF NOT EXISTS projectNights (
+    projectId TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    date      TEXT NOT NULL,
+    included  INTEGER NOT NULL,
+    PRIMARY KEY (projectId, date)
+  );
+  -- How the owner processed one FITS picture (lib/imageEdit). recipe is JSON; the picture itself is never changed.
+  CREATE TABLE IF NOT EXISTS imageEdits (
+    imageId   TEXT PRIMARY KEY,
+    objectId  TEXT NOT NULL,
+    recipe    TEXT NOT NULL,
+    updatedAt TEXT NOT NULL
+  );
+  -- Where an outside processing program is, when Settings was told (lib/imageEdit/tools.ts). About this computer, not the library.
+  CREATE TABLE IF NOT EXISTS processingTools (
+    tool TEXT PRIMARY KEY,
+    path TEXT NOT NULL
+  );
   -- The problems already written to the logbook, so an entry the user deleted is not written again.
   CREATE TABLE IF NOT EXISTS asiairLogbookPosted (
     telescopeId TEXT NOT NULL,
@@ -1216,6 +1322,7 @@ db.exec(`
   // Who wrote an entry when it was not the user: 'asiair' for a problem read from the ASIAIR's logs (lib/asiair/captureLog.ts).
   if (!journalCols.some(c => c.name === 'source')) db.prepare('ALTER TABLE journalEntries ADD COLUMN source TEXT').run();
 }
+addBookColumns(db);
 {
   // A database that ran an earlier build of the ASIAIR log reader has the table without its zone column. Rows from it
   // have no zone, and are read in the site's zone as before.
@@ -1321,6 +1428,9 @@ db.exec(`
   }
   if (!cols.some(c => c.name === 'slideshowRotateCCW')) {
     db.prepare('ALTER TABLE appSettings ADD COLUMN slideshowRotateCCW INTEGER NOT NULL DEFAULT 0').run();
+  }
+  if (!cols.some(c => c.name === 'slideshowStyle')) {
+    db.prepare("ALTER TABLE appSettings ADD COLUMN slideshowStyle TEXT NOT NULL DEFAULT 'kenBurns'").run();
   }
   if (!cols.some(c => c.name === 'galleryProcessedOnlyDefault')) {
     db.prepare('ALTER TABLE appSettings ADD COLUMN galleryProcessedOnlyDefault INTEGER NOT NULL DEFAULT 0').run();
@@ -1881,6 +1991,15 @@ db.exec(`
   }
 }
 
+// Settings → Library → "Mark new objects". An object whose first night is less than this many days old shows a
+// New badge in the library; 0 turns the badge off.
+{
+  const newCols = db.prepare<[], { name: string }>('PRAGMA table_info(appSettings)').all();
+  if (!newCols.some(c => c.name === 'libraryNewDays')) {
+    db.prepare('ALTER TABLE appSettings ADD COLUMN libraryNewDays INTEGER NOT NULL DEFAULT 7').run();
+  }
+}
+
 // Settings → Library → "Analyze frames after import". Off by default: measuring reads every FITS frame, so it is
 // opt-in. Opening a night's frame list still measures that night on demand.
 {
@@ -2112,6 +2231,30 @@ for (const table of ['alertChannels', 'alertDevices']) {
       console.log(`[library] Cleared ${cleared.changes} DWARF session coordinate cache entr(ies) for GPS re-resolution`);
     }
     db.prepare('UPDATE libraryMeta SET dwarfExifCoordsRechecked = 1 WHERE id = 1').run();
+  }
+}
+
+// ─── Once more, for linked DWARF folders scanned with JPG import off ─────────
+// Their `stacked.jpg` is not indexed, so the recheck above skipped them and
+// their nights stayed cached as "no coordinates". The resolver now reads the file
+// from the session folder itself. Linked DWARF sessions only. One-shot.
+{
+  const lmCols = db.prepare<[], { name: string }>('PRAGMA table_info(libraryMeta)').all();
+  if (!lmCols.some(c => c.name === 'linkedDwarfCoordsRechecked')) {
+    db.prepare('ALTER TABLE libraryMeta ADD COLUMN linkedDwarfCoordsRechecked INTEGER NOT NULL DEFAULT 0').run();
+    const cleared = db
+      .prepare(
+        `UPDATE librarySessions SET coordsResolved = 0
+          WHERE coordsResolved = 1 AND lat IS NULL
+            AND objectId IN (SELECT DISTINCT objectId FROM libraryFiles
+                              WHERE sourceId IS NOT NULL
+                                AND (relPath LIKE '%DWARF!_RAW!_%' ESCAPE '!' OR relPath LIKE '%DWARF3!_RAW!_%' ESCAPE '!'))`,
+      )
+      .run();
+    if (cleared.changes > 0) {
+      console.log(`[library] Cleared ${cleared.changes} linked DWARF session coordinate cache entr(ies) for GPS re-resolution`);
+    }
+    db.prepare('UPDATE libraryMeta SET linkedDwarfCoordsRechecked = 1 WHERE id = 1').run();
   }
 }
 
@@ -2587,6 +2730,26 @@ db.prepare('CREATE INDEX IF NOT EXISTS idx_imageFavorites_user ON imageFavorites
   }
 }
 
+// ─── plannedSessions: capture settings and DWARF schedule export ────────────
+// What a telescope needs to shoot the block on its own (server/lib/
+// dwarfSchedule/): which profile, sub exposure and gain.
+// The dwarf* columns record the on-device shooting schedule the block was last
+// sent in and a hash of the task as sent, so an edit since then reads as unsent.
+// No foreign key on telescopeId, like librarySessions: deleting a profile must
+// never delete a plan.
+{
+  const cols = db.prepare<[], { name: string }>('PRAGMA table_info(plannedSessions)').all();
+  const add = (name: string, type: string) => {
+    if (!cols.some(c => c.name === name)) db.prepare(`ALTER TABLE plannedSessions ADD COLUMN ${name} ${type}`).run();
+  };
+  add('telescopeId', 'TEXT');
+  add('exposureSec', 'REAL');
+  add('gain', 'INTEGER');
+  add('dwarfScheduleId', 'TEXT');
+  add('dwarfExportedAt', 'TEXT');
+  add('dwarfExportHash', 'TEXT');
+}
+
 /**
  * Seed the first observing site from the legacy `appSettings` location columns.
  *
@@ -2656,6 +2819,10 @@ if (seedDefaultObservingSite()) {
 export const RESET_LIBRARY_TABLES = [
   'processingRunSessions',
   'processingRuns',
+  'stackRuns',
+  'imageEdits',
+  'projectNights',
+  'projects',
   'projectArchives',
   'sessionProcessedImages',
   'calibrationAttachments',

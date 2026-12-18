@@ -22,6 +22,7 @@ import { getObjectMedia } from '../../lib/api/library';
 import { isLinkedPath } from '../../lib/linkedPaths';
 import { isRenderableProcessed, PROCESSED_UPLOAD_EXTENSIONS } from '../../lib/processedFormats';
 import { ConfirmModal } from '../ConfirmModal';
+import { Button } from '../ui/Button';
 import { MediaGroupSection } from './MediaGroup';
 import { isCompactNight } from './nightLayout';
 import { FEATURED_MAX, FeaturedProcessed } from './FeaturedProcessed';
@@ -35,7 +36,7 @@ import { ObjectProjectArchivesSection } from '../objectDetail/ObjectProjectArchi
 import { mediaAside } from './mediaAside';
 import { groupUsesTileSize } from './nightLayout';
 import { MediaFilterChips, MediaTabs, MediaToolbar, type NightsLayout } from './MediaToolbar';
-import { canMarkAsProcessed, canUnmarkAsProcessed, TILE_DEFAULT, opensInViewer, parseTileSize, type TileSize } from './tileSizing';
+import { canMarkAsProcessed, canUnmarkAsProcessed, isFinishedPicture, TILE_DEFAULT, opensInViewer, parseTileSize, type TileSize } from './tileSizing';
 import { useObjectMedia } from './useObjectMedia';
 import type { ProcessedImage } from '../../types';
 import { useOfferMarkProcessed } from '../../hooks/useOfferMarkProcessed';
@@ -84,6 +85,8 @@ interface Props {
   integration?: ReactNode;
   /** Opens stacking export, set to these nights. Offered on a night whose frames are all decided. */
   onStackingExport?: ((dates: string[]) => void) | null;
+  /** Opens the Stack dialog on these nights. */
+  onStack?: ((dates: string[]) => void) | null;
   /** The night whose review the banner asked for; its frame list opens the viewer, then clears it. */
   reviewNight?: string | null;
   onReviewStarted?: () => void;
@@ -91,7 +94,7 @@ interface Props {
 
 export function ObjectMediaView({
   objectId, objectName, isAdmin, onAddObservation, trashCount, onOpenTrash, onSyncSubframes, syncTelescopeName, fallbackIntegrationSec, onSetGoal,
-  integration = null, onStackingExport = null,
+  integration = null, onStackingExport = null, onStack = null,
   reviewNight = null, onReviewStarted,
 }: Props) {
   const { t } = useTranslation('library');
@@ -380,7 +383,7 @@ export function ObjectMediaView({
   const showFeatured = state.tab === 'all' && media.activeFilterCount === 0;
   const featured = useMemo(() => {
     if (!showFeatured) return [];
-    const processed = items.filter(i => i.kind === 'processed' && (i.isImage || i.isFits));
+    const processed = items.filter(i => isFinishedPicture(i) && (i.isImage || i.isFits));
     return [...processed.filter(i => !i.isFits), ...processed.filter(i => i.isFits)].slice(0, FEATURED_MAX);
   }, [items, showFeatured]);
   // The campaign beside the pictures: only on the plain All tab, where there is a night story to tell.
@@ -489,6 +492,7 @@ export function ObjectMediaView({
       list={{
         objectId, objectName, isAdmin, onFramesDeleted: refresh,
         onExportNight: onStackingExport ? date => onStackingExport([date]) : undefined,
+        onStackNight: onStack ? date => onStack([date]) : undefined,
         reviewNight, onReviewStarted,
       }}
       isAdmin={isAdmin}
@@ -603,14 +607,10 @@ export function ObjectMediaView({
               <p className={`text-base font-semibold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>{t('objectMedia.empty.title')}</p>
               <p className={`max-w-sm text-sm ${muted}`}>{t('objectMedia.empty.hint')}</p>
               {onAddObservation && (
-                <button
-                  type="button"
-                  onClick={onAddObservation}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-action px-3 py-2 text-sm font-semibold text-action-ink hover:bg-action-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
-                >
+                <Button variant="quiet" type="button" onClick={onAddObservation}>
                   <Calendar className="h-4 w-4" />
                   {t('objectMedia.empty.add')}
-                </button>
+                </Button>
               )}
             </div>
           )}
@@ -646,16 +646,12 @@ export function ObjectMediaView({
             <div className="flex flex-col items-center gap-3 py-8 text-center">
               <p className={`text-sm font-medium ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>{t('objectMedia.subNights.empty')}</p>
               {onSyncSubframes ? (
-                <button
-                  type="button"
-                  onClick={onSyncSubframes}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-action px-3 py-2 text-sm font-semibold text-action-ink hover:bg-action-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
-                >
+                <Button variant="quiet" type="button" onClick={onSyncSubframes}>
                   <RefreshCw className="h-4 w-4" />
                   {syncTelescopeName
                     ? t('objectMedia.subNights.syncFrom', { name: syncTelescopeName })
                     : t('objectMedia.subNights.sync')}
-                </button>
+                </Button>
               ) : (
                 <p className={`max-w-md text-xs ${muted}`}>{t('objectMedia.subNights.emptyNoSync')}</p>
               )}

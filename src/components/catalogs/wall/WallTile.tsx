@@ -56,7 +56,7 @@ export function WallTile({ tile, cols, rows, accent, focus, zoom, editing, onEmp
           className="absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
           style={{ background: `radial-gradient(80% 80% at 50% 50%, ${accent}1f 0%, transparent 70%)` }}
         />
-        <span className="relative px-1 text-center font-display text-[0.8125rem] font-semibold leading-tight tracking-tight text-white/45 transition-colors group-hover:text-white/80 sm:text-sm">
+        <span className="relative px-1 text-center font-display text-[0.8125rem] font-semibold leading-tight tracking-tight text-white/75 transition-colors group-hover:text-white sm:text-sm">
           {label}
         </span>
       </button>

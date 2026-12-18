@@ -59,7 +59,7 @@ for (const theme of THEMES) {
   });
 
   test(`${theme}: a filter that is on is a readable tint, never a solid amber fill`, async ({ page }) => {
-    await open(page, theme, '/image-gallery');
+    await open(page, theme, '/library/gallery');
     await page.getByRole('button', { name: 'Favorites', exact: true }).click();
     const button = page.getByRole('button', { name: 'Favorites', exact: true });
     await expect(button).toHaveAttribute('aria-pressed', 'true');
@@ -71,7 +71,7 @@ for (const theme of THEMES) {
 }
 
 test('choices inside a View popover are neutral, because View arranges and does not narrow', async ({ page }) => {
-  await open(page, 'dark', '/');
+  await open(page, 'dark', '/library');
   await page.getByRole('button', { name: 'View', exact: true }).click();
   const grid = page.getByRole('button', { name: 'Grid', exact: true });
   await expect(grid).toHaveAttribute('aria-pressed', 'true');

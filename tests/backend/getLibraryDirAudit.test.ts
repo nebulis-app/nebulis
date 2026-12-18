@@ -49,7 +49,12 @@ import { execSync } from 'child_process';
 // 89 after the stored integration totals (`library/integration.ts`: `containedObjectDir` and the night totals'
 // relPaths, two sites, e02c00fa), bucket D: read-only, the managed object folder and header reads. The 87 above was
 // written after these two had landed and missed them.
-const EXPECTED_CALL_SITE_COUNT = 89;
+// 90 after the emptied mosaic panel folder cleanup (`nebulisMosaicAdopt.ts`), bucket D.
+// 88 after the gallery upload and `editedVariant.ts` moved onto `resolveContainedObjectDir` (two sites fewer).
+// 89 after stacking checks that the library's drive has room for the result (`stacking/stackJobs.ts`), bucket D: free space only.
+// 90 after the processing tools refuse a program path inside Nebulis's own folders (`imageEdit/tools.ts`), bucket D:
+// the path is only compared with, never read or written.
+const EXPECTED_CALL_SITE_COUNT = 90;
 
 describe('getLibraryDir() call-site audit stays current', () => {
   it('the raw call-site count matches the call-site audit', () => {

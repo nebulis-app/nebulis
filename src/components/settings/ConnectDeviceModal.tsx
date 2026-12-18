@@ -75,7 +75,7 @@ export function ConnectDeviceModal({ isDark, onClose }: { isDark: boolean; onClo
       isOpen
       onClose={onClose}
       title={t('connectDeviceModal.title')}
-      className={`w-full max-w-md rounded-2xl border shadow-xl ${
+      className={`w-full max-w-md rounded-3xl border shadow-xl ${
         isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
       }`}
     >

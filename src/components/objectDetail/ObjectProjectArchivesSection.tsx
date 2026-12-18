@@ -9,6 +9,7 @@ import { formatBytes } from '../../lib/utils';
 import { formatDate } from '../../lib/formatLocale';
 import { UploadProjectArchiveModal } from '../UploadProjectArchiveModal';
 import { ConfirmModal } from '../ConfirmModal';
+import { Tip } from '../ui/Tip';
 import { ProjectArchiveContentsView } from './ProjectArchiveContentsView';
 
 /**
@@ -88,7 +89,7 @@ export function ObjectProjectArchivesSection({
   return (
     <div className={bare
       ? 'flex min-w-0 flex-col'
-      : `flex flex-col rounded-2xl border ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200 shadow-sm'} ${
+      : `flex flex-col rounded-2xl border ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'} ${
         isOpen ? openClassName : closedClassName
       }`}>
       {/* An empty project tab is one short block, not a header, a paragraph and a drop zone each taking a row. */}
@@ -142,7 +143,7 @@ export function ObjectProjectArchivesSection({
                   onFile={file => { setPendingFile(file); setUploadOpen(true); }}
                 />
               ) : (
-                <p className={`text-xs ${isDark ? 'text-slate-600' : 'text-slate-400'}`}>
+                <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-400'}`}>
                   {t('objectDetail.projectArchivesSection.adminOnlyUpload')}
                 </p>
               )}
@@ -180,46 +181,52 @@ export function ObjectProjectArchivesSection({
                           {archive.notes}
                         </p>
                       )}
-                      <p className={`text-[0.6875rem] mt-1 ${isDark ? 'text-slate-600' : 'text-slate-400'}`}>
+                      <p className={`text-[0.6875rem] mt-1 ${isDark ? 'text-slate-400' : 'text-slate-400'}`}>
                         {formatBytes(archive.size)} · {formatDate(new Date(archive.uploadedAt), { month: 'short', day: 'numeric', year: 'numeric' })}
                       </p>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
                       {/\.zip$/i.test(archive.filename) && (
-                        <button
-                          type="button"
-                          onClick={() => setOpenContentsId(openContentsId === archive.id ? null : archive.id)}
-                          aria-expanded={openContentsId === archive.id}
-                          className={`p-2 rounded-lg transition ${
-                            openContentsId === archive.id
-                              ? isDark ? 'bg-slate-800 text-slate-200' : 'bg-slate-100 text-slate-700'
-                              : isDark ? 'text-slate-400 hover:bg-slate-800 hover:text-slate-200' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700'
-                          }`}
-                          title={t(openContentsId === archive.id ? 'objectDetail.archiveContents.hide' : 'objectDetail.archiveContents.show')}
-                          aria-label={t(openContentsId === archive.id ? 'objectDetail.archiveContents.hide' : 'objectDetail.archiveContents.show')}
-                        >
-                          <FolderOpen className="w-4 h-4" />
-                        </button>
+                        <Tip text={t(openContentsId === archive.id ? 'objectDetail.archiveContents.hide' : 'objectDetail.archiveContents.show')} describe={false} className="inline-flex">
+                          <button
+                            type="button"
+                            onClick={() => setOpenContentsId(openContentsId === archive.id ? null : archive.id)}
+                            aria-expanded={openContentsId === archive.id}
+                            className={`p-2 rounded-lg transition ${
+                              openContentsId === archive.id
+                                ? isDark ? 'bg-slate-800 text-slate-200' : 'bg-slate-100 text-slate-700'
+                                : isDark ? 'text-slate-400 hover:bg-slate-800 hover:text-slate-200' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700'
+                            }`}
+                            aria-label={t(openContentsId === archive.id ? 'objectDetail.archiveContents.hide' : 'objectDetail.archiveContents.show')}
+                          >
+                            <FolderOpen className="w-4 h-4" />
+                          </button>
+                        </Tip>
                       )}
-                      <a
-                        href={archive.url}
-                        download={archive.originalName}
-                        className={`p-2 rounded-lg transition ${isDark ? 'text-slate-400 hover:bg-slate-800 hover:text-slate-200' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700'}`}
-                        title={t('objectDetail.projectArchivesSection.download')}
-                      >
-                        <Download className="w-4 h-4" />
-                      </a>
-                      {isAdmin && (
-                        <button
-                          onClick={() => setConfirmDeleteId(archive.id)}
-                          disabled={!!deletingId}
-                          className={`p-2 rounded-lg transition disabled:opacity-50 ${isDark ? 'text-slate-400 hover:bg-red-500/10 hover:text-red-400' : 'text-slate-500 hover:bg-red-50 hover:text-red-600'}`}
-                          title={t('objectDetail.projectArchivesSection.delete')}
+                      <Tip text={t('objectDetail.projectArchivesSection.download')} describe={false} className="inline-flex">
+                        <a
+                          href={archive.url}
+                          download={archive.originalName}
+                          aria-label={t('objectDetail.projectArchivesSection.download')}
+                          className={`p-2 rounded-lg transition ${isDark ? 'text-slate-400 hover:bg-slate-800 hover:text-slate-200' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700'}`}
                         >
-                          {deletingId === archive.id
-                            ? <Loader2 className="w-4 h-4 animate-spin" />
-                            : <Trash2 className="w-4 h-4" />}
-                        </button>
+                          <Download className="w-4 h-4" />
+                        </a>
+                      </Tip>
+                      {isAdmin && (
+                        <Tip text={t('objectDetail.projectArchivesSection.delete')} describe={false} className="inline-flex">
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(archive.id)}
+                            disabled={!!deletingId}
+                            aria-label={t('objectDetail.projectArchivesSection.delete')}
+                            className={`p-2 rounded-lg transition disabled:opacity-50 ${isDark ? 'text-slate-400 hover:bg-red-500/10 hover:text-red-400' : 'text-slate-500 hover:bg-red-50 hover:text-red-600'}`}
+                          >
+                            {deletingId === archive.id
+                              ? <Loader2 className="w-4 h-4 animate-spin" />
+                              : <Trash2 className="w-4 h-4" />}
+                          </button>
+                        </Tip>
                       )}
                     </div>
                   </div>

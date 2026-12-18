@@ -1,7 +1,8 @@
 import { useState, memo } from 'react';
+import { Tip } from '../ui/Tip';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Heart, Images, Pencil, Sparkles } from 'lucide-react';
+import { Check, Heart, Images, Pencil, Sparkles } from 'lucide-react';
 import type { LibraryImage } from '../../lib/api/library';
 import { formatDate } from '../../lib/formatLocale';
 import { ObjectIdentity } from '../ui/ObjectIdentity';
@@ -14,17 +15,27 @@ interface ImageCardProps {
    *  whole (unpaginated, potentially thousand-image) grid on every render. */
   onOpen: (image: LibraryImage) => void;
   onToggleFavorite: (img: LibraryImage) => void;
+  /** Set while the grid is picking pictures: a click picks instead of opening. */
+  selected?: boolean;
 }
 
-export const ImageCard = memo(function ImageCard({ image, isDark, onOpen, onToggleFavorite }: ImageCardProps) {
+export const ImageCard = memo(function ImageCard({ image, isDark, onOpen, onToggleFavorite, selected }: ImageCardProps) {
+  const picking = selected !== undefined;
   const { t } = useTranslation('library');
   const [imgError, setImgError] = useState(false);
   return (
-    <div className={`group relative overflow-hidden rounded-2xl border transition-all ${
+    <div className={`group relative overflow-hidden rounded-2xl border transition-all ${selected ? 'ring-2 ring-accent-500' : ''} ${
       isDark ? 'bg-slate-900 border-slate-800 hover:border-accent-400'
-             : 'bg-white border-slate-200 hover:border-accent-400 shadow-sm hover:shadow-md'
+             : 'bg-white border-slate-200 hover:border-accent-400 hover:shadow-md'
     }`}>
-      <button onClick={() => onOpen(image)} className="relative block w-full aspect-square overflow-hidden cursor-zoom-in">
+      <button
+        type="button"
+        onClick={() => onOpen(image)}
+        aria-label={image.name}
+        aria-pressed={selected}
+        disabled={picking && !image.albumImageId}
+        className={`relative block w-full aspect-square overflow-hidden disabled:opacity-40 ${picking ? 'cursor-pointer' : 'cursor-zoom-in'}`}
+      >
         {imgError ? (
           <div className={`w-full h-full flex items-center justify-center ${isDark ? 'bg-slate-800' : 'bg-slate-100'}`}>
             <Images className={`w-10 h-10 opacity-30 ${isDark ? 'text-slate-500' : 'text-slate-400'}`} />
@@ -37,38 +48,48 @@ export const ImageCard = memo(function ImageCard({ image, isDark, onOpen, onTogg
         {(image.isProcessed || image.isEdited) && (
           <div className="absolute top-2 left-2 flex gap-1">
             {image.isProcessed && (
-              <div
-                title={t('imageCard.processedImage')}
-                className="p-1 rounded-full bg-accent-500/90 text-white shadow"
-              >
-                <Sparkles className="w-3 h-3" />
-              </div>
+              <Tip text={t('imageCard.processedImage')} describe={false} className="inline-flex">
+                <div className="p-1 rounded-full bg-accent-500/90 text-white shadow">
+                  <Sparkles className="w-3 h-3" />
+                </div>
+              </Tip>
             )}
             {image.isEdited && (
-              <div
-                title={t('imageCard.editedImage')}
-                className="p-1 rounded-full bg-sky-500/90 text-white shadow"
-              >
-                <Pencil className="w-3 h-3" />
-              </div>
+              <Tip text={t('imageCard.editedImage')} describe={false} className="inline-flex">
+                <div className="p-1 rounded-full bg-sky-500/90 text-white shadow">
+                  <Pencil className="w-3 h-3" />
+                </div>
+              </Tip>
             )}
           </div>
         )}
       </button>
-      <button
-        type="button"
-        onClick={() => onToggleFavorite(image)}
-        title={image.isFavorite ? t('imageCard.removeFromFavorites') : t('imageCard.addToFavorites')}
-        className={`absolute top-2 right-2 p-1.5 rounded-full backdrop-blur-sm transition-all ${
-          image.isFavorite
-            ? 'opacity-100 bg-accent-500/90 text-white hover:bg-accent-600'
-            : `max-md:opacity-100 opacity-0 group-hover:opacity-100 ${isDark
-                ? 'bg-black/50 text-white/70 hover:bg-black/70 hover:text-white'
-                : 'bg-white/70 text-slate-500 hover:bg-white hover:text-accent-600'}`
-        }`}
-      >
-        <Heart className={`w-4 h-4 ${image.isFavorite ? 'fill-current' : ''}`} />
-      </button>
+      {picking && image.albumImageId && (
+        <span aria-hidden="true" className={`pointer-events-none absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full ring-2 ring-white/80 ${selected ? 'bg-accent-500 text-slate-950' : 'bg-black/40'}`}>
+          {selected && <Check className="w-4 h-4" />}
+        </span>
+      )}
+      {/* The circle is 24px, in line with the Processed and Edited badges; the button around it is 40px, so it stays easy to hit. */}
+      {!picking && <Tip text={image.isFavorite ? t('imageCard.removeFromFavorites') : t('imageCard.addToFavorites')} describe={false} className="absolute right-0 top-0 inline-flex">
+        <button
+          type="button"
+          onClick={() => onToggleFavorite(image)}
+          aria-label={image.isFavorite ? t('imageCard.removeFromFavorites') : t('imageCard.addToFavorites')}
+          className={`group/fav rounded-full p-2 outline-none ${image.isFavorite ? 'opacity-100' : 'max-md:opacity-100 opacity-0 group-hover:opacity-100 focus-visible:opacity-100'}`}
+        >
+          <span
+            className={`flex rounded-full p-1 backdrop-blur-sm transition-all group-focus-visible/fav:ring-2 group-focus-visible/fav:ring-accent-500/60 ${
+              image.isFavorite
+                ? 'bg-accent-500/90 text-white group-hover/fav:bg-accent-600'
+                : isDark
+                  ? 'bg-black/50 text-white/70 group-hover/fav:bg-black/70 group-hover/fav:text-white'
+                  : 'bg-white/70 text-slate-500 group-hover/fav:bg-white group-hover/fav:text-accent-600'
+            }`}
+          >
+            <Heart className={`h-4 w-4 ${image.isFavorite ? 'fill-current' : ''}`} />
+          </span>
+        </button>
+      </Tip>}
 
       <Link to={`/object/${encodeURIComponent(image.objectId)}`}
         className="block px-3 py-2.5 hover:bg-accent-500/5 transition-colors">

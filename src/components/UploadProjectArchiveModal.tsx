@@ -6,6 +6,7 @@ import { uploadProjectArchive } from '../lib/api/library';
 import { formatBytes } from '../lib/utils';
 import { useTheme } from '../hooks/useTheme';
 import { Modal } from './ui/Modal';
+import { Tip } from './ui/Tip';
 
 interface Props {
   isOpen: boolean;
@@ -33,7 +34,7 @@ interface Props {
  * in flight rather than just disabling the button.
  */
 export function UploadProjectArchiveModal({ isOpen, onClose, objectId, initialFile }: Props) {
-  const { isDark, isNight, isSpace } = useTheme();
+  const { isDark } = useTheme();
   const { t } = useTranslation('library');
   const queryClient = useQueryClient();
 
@@ -48,7 +49,7 @@ export function UploadProjectArchiveModal({ isOpen, onClose, objectId, initialFi
   const fileInputRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
 
-  const accentText = isNight ? 'text-red-400' : isSpace ? 'text-violet-400' : 'text-accent-500';
+  const accentText = 'text-accent-500';
 
   const handleSelectFile = useCallback((f: File) => {
     if (!/\.zip$/i.test(f.name)) {
@@ -132,7 +133,7 @@ export function UploadProjectArchiveModal({ isOpen, onClose, objectId, initialFi
 
   return (
     <Modal isOpen={isOpen} onClose={handleModalClose} title={t('objectDetail.uploadProjectArchiveModal.title')} backdropClassName="bg-black/70">
-      <div className={`w-full max-w-lg rounded-2xl border shadow-2xl ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'}`}>
+      <div className={`w-full max-w-lg rounded-3xl border shadow-2xl ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'}`}>
         <div className={`flex items-center justify-between p-5 border-b ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
           <div className="flex items-center gap-3">
             <div className={`p-2 rounded-full ${isDark ? 'bg-accent-500/10' : 'bg-accent-50'}`}>
@@ -142,14 +143,21 @@ export function UploadProjectArchiveModal({ isOpen, onClose, objectId, initialFi
               {t('objectDetail.uploadProjectArchiveModal.title')}
             </h3>
           </div>
-          <button
-            onClick={handleModalClose}
-            disabled={isUploading}
-            title={isUploading ? t('objectDetail.uploadProjectArchiveModal.closeDisabledHint') : t('objectDetail.uploadProjectArchiveModal.close')}
-            className={`p-2 rounded-lg transition disabled:opacity-30 disabled:cursor-not-allowed ${isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-100'}`}
+          <Tip
+            text={isUploading ? t('objectDetail.uploadProjectArchiveModal.closeDisabledHint') : t('objectDetail.uploadProjectArchiveModal.close')}
+            describe={false}
+            className="inline-flex"
           >
-            <X className="w-4 h-4" />
-          </button>
+            <button
+              type="button"
+              onClick={handleModalClose}
+              disabled={isUploading}
+              aria-label={isUploading ? t('objectDetail.uploadProjectArchiveModal.closeDisabledHint') : t('objectDetail.uploadProjectArchiveModal.close')}
+              className={`p-2 rounded-lg transition disabled:opacity-30 disabled:cursor-not-allowed ${isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-100'}`}
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </Tip>
         </div>
 
         <div className="p-5 space-y-4">
@@ -174,7 +182,7 @@ export function UploadProjectArchiveModal({ isOpen, onClose, objectId, initialFi
           >
             {file ? (
               <div className="flex flex-col items-center justify-center gap-2 py-8 px-4">
-                <div className={`px-3 py-2 rounded-lg font-mono text-sm font-bold ${isDark ? 'bg-slate-800 text-accent-400' : 'bg-slate-100 text-accent-600'}`}>
+                <div className={`px-3 py-2 rounded-xl font-mono text-sm font-bold ${isDark ? 'bg-slate-800 text-accent-400' : 'bg-slate-100 text-accent-600'}`}>
                   ZIP
                 </div>
                 <p className={`text-sm font-medium px-4 text-center break-all ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
@@ -184,7 +192,7 @@ export function UploadProjectArchiveModal({ isOpen, onClose, objectId, initialFi
                   <div className="w-full max-w-xs space-y-1.5 pt-1">
                     <div className={`h-1.5 w-full rounded-full overflow-hidden ${isDark ? 'bg-slate-800' : 'bg-slate-200'}`}>
                       <div
-                        className={`h-full rounded-full transition-all ${isNight ? 'bg-red-500' : isSpace ? 'bg-violet-500' : 'bg-accent-500'}`}
+                        className={`h-full rounded-full transition-all bg-accent-500`}
                         style={{ width: `${pct}%` }}
                       />
                     </div>
@@ -234,7 +242,7 @@ export function UploadProjectArchiveModal({ isOpen, onClose, objectId, initialFi
               onChange={e => setTitle(e.target.value)}
               disabled={isUploading}
               placeholder={t('objectDetail.uploadProjectArchiveModal.titlePlaceholder')}
-              className={`w-full px-3 py-2 rounded-lg border text-sm transition disabled:opacity-50 ${
+              className={`w-full px-3 py-2 rounded-xl border text-sm transition disabled:opacity-50 ${
                 isDark
                   ? 'bg-slate-800 border-slate-700 text-white placeholder-slate-600 focus:border-violet-500'
                   : 'bg-white border-slate-300 text-slate-900 placeholder-slate-400 focus:border-accent-500'
@@ -252,7 +260,7 @@ export function UploadProjectArchiveModal({ isOpen, onClose, objectId, initialFi
               onChange={e => setSoftware(e.target.value)}
               disabled={isUploading}
               placeholder={t('objectDetail.uploadProjectArchiveModal.softwarePlaceholder')}
-              className={`w-full px-3 py-2 rounded-lg border text-sm transition disabled:opacity-50 ${
+              className={`w-full px-3 py-2 rounded-xl border text-sm transition disabled:opacity-50 ${
                 isDark
                   ? 'bg-slate-800 border-slate-700 text-white placeholder-slate-600 focus:border-violet-500'
                   : 'bg-white border-slate-300 text-slate-900 placeholder-slate-400 focus:border-accent-500'
@@ -270,7 +278,7 @@ export function UploadProjectArchiveModal({ isOpen, onClose, objectId, initialFi
               disabled={isUploading}
               placeholder={t('objectDetail.uploadProjectArchiveModal.notesPlaceholder')}
               rows={3}
-              className={`w-full px-3 py-2 rounded-lg border text-sm resize-none transition disabled:opacity-50 ${
+              className={`w-full px-3 py-2 rounded-xl border text-sm resize-none transition disabled:opacity-50 ${
                 isDark
                   ? 'bg-slate-800 border-slate-700 text-white placeholder-slate-600 focus:border-violet-500'
                   : 'bg-white border-slate-300 text-slate-900 placeholder-slate-400 focus:border-accent-500'
@@ -289,14 +297,14 @@ export function UploadProjectArchiveModal({ isOpen, onClose, objectId, initialFi
         <div className="flex items-center justify-end gap-3 px-5 pb-5">
           <button
             onClick={handleCancel}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition ${isDark ? 'text-slate-400 hover:bg-slate-800' : 'text-slate-500 hover:bg-slate-100'}`}
+            className={`px-4 py-2 rounded-xl text-sm font-medium transition ${isDark ? 'text-slate-400 hover:bg-slate-800' : 'text-slate-500 hover:bg-slate-100'}`}
           >
             {isUploading ? t('objectDetail.uploadProjectArchiveModal.cancelUpload') : t('objectDetail.uploadProjectArchiveModal.cancel')}
           </button>
           <button
             onClick={handleUpload}
             disabled={!file || isUploading}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2 ${
+            className={`px-4 py-2 rounded-xl text-sm font-medium transition disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2 ${
               isDark
                 ? 'bg-accent-500/15 text-accent-400 hover:bg-accent-500/25 border border-accent-500/30'
                 : 'bg-action text-action-ink hover:bg-action-hover'

@@ -29,7 +29,6 @@ export function PlannerActions({ isDark, wishlistCount, onOpenWishlist }: Props)
         isDark={isDark}
         onClick={onOpenWishlist}
         label={t('plannerActions.wishlist')}
-        title={t('plannerActions.wishlistTitle')}
         icon={<Star className="h-4 w-4" />}
         hint={wishlistCount > 0 ? String(wishlistCount) : undefined}
       />
@@ -41,7 +40,6 @@ function ActionButton({
   isDark,
   onClick,
   label,
-  title,
   icon,
   hint,
   disabled,
@@ -49,7 +47,6 @@ function ActionButton({
   isDark: boolean;
   onClick: () => void;
   label: string;
-  title: string;
   icon: ReactNode;
   hint?: string;
   disabled?: boolean;
@@ -59,7 +56,6 @@ function ActionButton({
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
-      title={title}
       className={`inline-flex h-11 shrink-0 items-center gap-2 rounded-xl px-3 text-sm font-medium ring-1 ring-inset transition disabled:opacity-40 lg:h-[58px] lg:px-3.5 ${
         isDark
           ? 'bg-slate-900 text-slate-300 ring-slate-800 hover:bg-slate-800 hover:text-slate-100'

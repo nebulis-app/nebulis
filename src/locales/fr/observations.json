@@ -618,7 +618,8 @@
       "softwarePlaceholder": "Logiciel utilisé (facultatif)",
       "uploadFailed": "Échec de l'envoi",
       "uploading": "Envoi en cours…",
-      "uploadImage": "Envoyer l'image"
+      "uploadImage": "Envoyer l'image",
+      "close": "Fermer"
     },
     "sessionNotesModal": {
       "title": "Notes de session",
@@ -962,9 +963,206 @@
     "measure_other": "Mesurer {{count}} sous-poses",
     "measuring": "Mesure de la qualité des sous-poses {{done}} / {{total}}"
   },
+  "stacking": {
+    "stack": "Empiler",
+    "stacks": "Empilements",
+    "title": "Empiler {{object}}",
+    "intro": "Combinez les poses que vous gardez en une seule image. Vos fichiers ne sont pas modifiés.",
+    "planFailed": "Impossible de préparer les empilements.",
+    "startFailed": "Impossible de lancer l’empilement.",
+    "nothing": "Ces nuits n’ont aucune sous-pose gardée à empiler.",
+    "panel": "panneau {{panel}}",
+    "frames": "{{used}} poses sur {{total}}, {{time}}",
+    "tooFew": "Il faut au moins {{min}} poses.",
+    "calibration": "{{kind}} : {{state}}",
+    "match": {
+      "matched": "trouvés",
+      "partial": "pour une partie des poses",
+      "missing": "aucun trouvé",
+      "notNeeded": "pas nécessaires"
+    },
+    "rejection": "Rejet des valeurs aberrantes",
+    "rejections": {
+      "auto": "Automatique",
+      "strict": "Plus fort",
+      "none": "Non"
+    },
+    "rejectionHint": "Écarte les satellites, les avions et les pixels chauds présents sur quelques poses seulement.",
+    "space": "Nécessite environ {{size}} libres pendant le traitement.",
+    "tooFull": "Espace libre insuffisant : il faut {{size}}, et {{free}} sont libres.",
+    "progress": "Empilement de {{object}} : {{stage}}, {{done}} sur {{total}}",
+    "progressStage": "Empilement de {{object}} : {{stage}}",
+    "progressPercent": "Empilement de {{object}} : {{stage}}, {{percent}} %",
+    "progressBar": "Empilement de {{object}}",
+    "waiting": "En attente de la fin d’un autre empilement.",
+    "stage": {
+      "preparing": "préparation",
+      "masters": "préparation de la calibration",
+      "stars": "recherche des étoiles",
+      "aligning": "alignement",
+      "stacking": "combinaison",
+      "saving": "enregistrement"
+    },
+    "finished": "Empilement terminé : {{used}} poses sur {{total}} utilisées, {{time}} d'exposition",
+    "failed": "Cet empilement n’a pas été fait. {{reason}}",
+    "interrupted": "Le serveur s’est arrêté avant la fin de cet empilement.",
+    "again": "Empiler à nouveau",
+    "dismiss": "Masquer",
+    "badge": "Empilé par Nebulis",
+    "error": {
+      "invalidFits": "Une pose est endommagée ou n’est pas un fichier FITS.",
+      "unsupported": "Nebulis ne peut pas empiler le format de ces poses.",
+      "tooFewFrames": "Moins de 5 poses étaient utilisables.",
+      "frameGone": "Une pose a été supprimée pendant le traitement.",
+      "frameChanged": "Une pose a changé pendant le traitement.",
+      "noSpace": "Le disque n’avait plus d’espace libre.",
+      "libraryUnreachable": "Le disque de la bibliothèque n’est pas connecté.",
+      "objectGone": "L’objet a été retiré de la bibliothèque.",
+      "writeFailed": "Impossible d’enregistrer l’empilement terminé.",
+      "internal": "Un problème est survenu sur le serveur. Le journal système contient les détails."
+    },
+    "leftOut": {
+      "unreadable": "Le fichier n’a pas pu être lu",
+      "unsupported": "Un format que Nebulis ne peut pas empiler",
+      "size": "Taille d’image différente des autres",
+      "pattern": "Matrice de couleurs différente des autres",
+      "fewStars": "Trop peu d’étoiles",
+      "notAligned": "N’a pas pu être alignée sur les autres",
+      "smallOverlap": "Couvre trop peu de la même zone du ciel",
+      "dim": "Bien plus sombre que les autres, sans doute des nuages",
+      "brightSky": "Ciel bien plus lumineux que les autres"
+    },
+    "warning": {
+      "darkSize": "Certains darks n’ont pas la taille des poses et n’ont pas été utilisés.",
+      "flatSize": "Certains flats n’ont pas la taille des poses et n’ont pas été utilisés.",
+      "flatUnusable": "Les flats sont trop sombres ou trop clairs et n’ont pas été utilisés.",
+      "calibrationUnreadable": "Certains fichiers de calibration n’ont pas pu être lus."
+    },
+    "report": {
+      "title": "Comment elle a été faite",
+      "stack": "Empilement",
+      "frames": "Poses utilisées",
+      "framesOf": "{{used}} sur {{total}}",
+      "exposure": "Exposition totale",
+      "calibration": "Calibration utilisée",
+      "size": "Taille de l’image",
+      "starWidth": "Largeur des étoiles",
+      "position": "Position dans le ciel",
+      "solved": "Dans le fichier",
+      "notSolved": "Absente du fichier",
+      "took": "Durée",
+      "leftOut_one": "{{count}} pose écartée",
+      "leftOut_other": "{{count}} poses écartées",
+      "noneLeftOut": "Toutes les poses ont été utilisées."
+    }
+  },
   "libraryIndexNotice": {
     "indexing": "Indexation de la bibliothèque : {{done}} dossiers sur {{total}}",
     "unreachable": "Dossier de la bibliothèque inaccessible. Affichage du dernier contenu connu."
+  },
+  "season": {
+    "pageTitle": "Rétrospective",
+    "pageTitleYear": "Rétrospective {{year}}",
+    "pageSubtitle": "Le bilan de votre imagerie : les heures, les nuits, les objets et les images.",
+    "print": "Imprimer",
+    "rangeLabel": "Période",
+    "from": "Du",
+    "to": "Au",
+    "presets": {
+      "thisYear": "{{year}}",
+      "lastYear": "{{year}}",
+      "last12": "12 derniers mois"
+    },
+    "printRange": "Nuits du {{from}} au {{to}}",
+    "loading": "Calcul de la période…",
+    "error": "Impossible de calculer la rétrospective.",
+    "empty": "Rien n'a été imagé sur cette période.",
+    "tiles": {
+      "hours": "heures d'intégration",
+      "frames_one": "{{formatted}} pose",
+      "frames_other": "{{formatted}} poses",
+      "nights_one": "nuit dehors",
+      "nights_other": "nuits dehors",
+      "objects_one": "objet imagé",
+      "objects_other": "objets imagés",
+      "newObjects_one": "{{count}} pour la première fois",
+      "newObjects_other": "{{count}} pour la première fois",
+      "finished_one": "objet terminé",
+      "finished_other": "objets terminés",
+      "images_one": "{{count}} image traitée ajoutée",
+      "images_other": "{{count}} images traitées ajoutées",
+      "finishedNotImaged_one": "dont {{count}} sans image sur cette période",
+      "finishedNotImaged_other": "dont {{count}} sans image sur cette période"
+    },
+    "highlights": {
+      "busiestMonth": "Mois le plus chargé : {{month}}, {{hours}} h",
+      "topObject_one": "Le plus de temps sur {{name}} : {{hours}} h en {{count}} nuit",
+      "topObject_other": "Le plus de temps sur {{name}} : {{hours}} h en {{count}} nuits"
+    },
+    "byMonth": "Heures par mois",
+    "byTelescope": "Par télescope",
+    "byFilter": "Par filtre",
+    "monthBar_one": "{{month}} : {{hours}} h, {{count}} nuit",
+    "monthBar_other": "{{month}} : {{hours}} h, {{count}} nuits",
+    "hoursShort": "{{hours}} h",
+    "nightsCount_one": "{{count}} nuit",
+    "nightsCount_other": "{{count}} nuits",
+    "framesCount_one": "{{formatted}} pose",
+    "framesCount_other": "{{formatted}} poses",
+    "unknownTelescope": "Télescope inconnu",
+    "noFilter": "Sans filtre",
+    "bestNights": "Meilleures nuits",
+    "bestNightsHint": "Les nuits imagées classées par leur score (nuages, Lune et humidité, comme dans les Prévisions), puis par heures.",
+    "scoreTitle": "Score de la nuit",
+    "objects_one": "{{count}} objet",
+    "objects_other": "{{count}} objets",
+    "new": "Nouveau",
+    "finished": "Terminé",
+    "images_one": "{{count}} image",
+    "images_other": "{{count}} images",
+    "weather": {
+      "title": "Nuits et météo",
+      "coverage_one": "Météo connue pour {{known}} nuit sur {{count}}, au site actif.",
+      "coverage_other": "Météo connue pour {{known}} nuits sur {{count}}, au site actif.",
+      "clearImaged": "Dégagée, imagée",
+      "clearMissed": "Dégagée, non imagée",
+      "mixedImaged": "Partiellement nuageuse, imagée",
+      "mixedMissed": "Partiellement nuageuse, non imagée",
+      "cloudyImaged": "Nuageuse, imagée quand même",
+      "cloudy": "Perdue à cause des nuages",
+      "imagedUnknown_one": "{{count}} nuit imagée n'a pas de météo enregistrée.",
+      "imagedUnknown_other": "{{count}} nuits imagées n'ont pas de météo enregistrée.",
+      "noSite": "Définissez un site d’observation dans les paramètres pour voir la météo.",
+      "unavailable": "Les archives météo sont injoignables. Rechargez la page dans quelques minutes."
+    },
+    "retry": "Réessayer",
+    "unreadable_one": "{{formatted}} image brute n’a pas pu être lue, les heures peuvent donc être sous-estimées.",
+    "unreadable_other": "{{formatted}} images brutes n’ont pas pu être lues, les heures peuvent donc être sous-estimées.",
+    "rangeProblem": {
+      "invalid": "Ces dates sont illisibles. Choisissez une période ci-dessus.",
+      "order": "La date de début est après la date de fin.",
+      "tooLong": "Une période couvre au maximum dix ans."
+    },
+    "lookBack": {
+      "vsYear": "par rapport à {{year}}",
+      "vsYearToDate": "par rapport à {{year}} à la même date",
+      "vsBefore": "par rapport à la période précédente",
+      "up": "{{amount}} de plus {{against}}",
+      "down": "{{amount}} de moins {{against}}",
+      "same": "Identique {{against}}",
+      "favorite": "Favori",
+      "moments": "Moments marquants",
+      "longestNight": "La plus longue nuit : {{hours}} h",
+      "firstLight": "Première nuit enregistrée avec {{name}}",
+      "passed": "Cap des {{hours}} heures d’acquisition franchi",
+      "highlights": "Temps forts",
+      "mostTime": "Le plus de temps",
+      "mostNights": "Le plus de nuits",
+      "yourFavorite": "Votre favori",
+      "bestNight": "Meilleure nuit",
+      "latest": "Dernière image",
+      "score": "note {{score}}"
+    }
   },
   "asiairControl": {
     "imager": "Imageur",
@@ -1128,6 +1326,71 @@
       "none": "inutiles"
     },
     "hardware": "Matériel"
+  },
+  "objectStory": {
+    "menu": "Imprimer en page",
+    "menuTitle": "Cet objet en une page à garder : sa photo, ce qu'il est et les nuits passées dessus",
+    "makeBook": "Faire un livre…",
+    "makeBookTitle": "Commencer un nouveau livre avec cet objet en couverture",
+    "options": {
+      "picture": "Photo",
+      "paper": "Format",
+      "tone": "Couleurs",
+      "parts": "Contenu de la page"
+    },
+    "paper": {
+      "a4": "Page A4",
+      "a5": "Page A5",
+      "letter": "Page Lettre US",
+      "square": "Page carrée"
+    },
+    "tone": {
+      "light": "Page claire",
+      "dark": "Page sombre"
+    },
+    "parts": {
+      "picture": "Photo",
+      "about": "L'objet",
+      "work": "Nuits et intégration",
+      "conditions": "Lune et météo",
+      "notes": "Notes des nuits"
+    },
+    "noPicture": "Pas encore de photo de cet objet.",
+    "about": "L'objet",
+    "work": "Le travail",
+    "notes": "Notes",
+    "facts": {
+      "type": "Type",
+      "constellation": "Constellation",
+      "magnitude": "Magnitude",
+      "size": "Taille apparente",
+      "distance": "Distance",
+      "ra": "Ascension droite",
+      "dec": "Déclinaison",
+      "alsoKnownAs": "Autres noms",
+      "nights": "Nuits",
+      "integration": "Intégration",
+      "frames": "Poses",
+      "span": "De la première à la dernière nuit",
+      "rig": "Télescopes",
+      "filters": "Par filtre"
+    },
+    "lightYears": "{{value}} années-lumière",
+    "noFilter": "Sans filtre",
+    "table": {
+      "night": "Nuit",
+      "rig": "Télescope",
+      "integration": "Intégration",
+      "moon": "Lune éclairée",
+      "weather": "Météo",
+      "year": "Année",
+      "nights": "Nuits",
+      "moonMean": "Lune éclairée (moyenne)",
+      "cloudsMean": "Nuages (moyenne)"
+    },
+    "clouds": "{{percent}} % de nuages",
+    "humidity": "{{percent}} % d'humidité",
+    "stackPicture": "Empilement du télescope, {{when}}"
   },
   "rigTrends": {
     "pageTitle": "{{name}} au fil des nuits",

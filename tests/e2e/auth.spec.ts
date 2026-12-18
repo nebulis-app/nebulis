@@ -10,7 +10,7 @@ test.describe('Login modal', () => {
     // after mockAllRoutes so its auth/status route wins (Playwright LIFO order).
     await mockAllRoutes(page);
     await mockHasUsers(page);
-    await page.goto('/');
+    await page.goto('/library');
   });
 
   test('appears when users exist and no token is stored', async ({ page }) => {
@@ -73,7 +73,7 @@ test.describe('Login modal', () => {
     await page.getByRole('button', { name: /sign in/i }).click();
 
     await expect(page.getByRole('heading', { name: /sign in/i })).not.toBeVisible();
-    await expect(page.locator('nav')).toBeVisible();
+    await expect(page.locator('nav.app-nav')).toBeVisible();
   });
 });
 
@@ -90,10 +90,10 @@ test.describe('Open access mode', () => {
         contentType: 'application/json',
         body: JSON.stringify({ ok: true, data: { hasUsers: false, requiresSetup: false } }),
       }));
-    await page.goto('/');
+    await page.goto('/library');
 
     await expect(page.getByRole('heading', { name: /sign in/i })).not.toBeVisible();
-    await expect(page.locator('nav')).toBeVisible();
+    await expect(page.locator('nav.app-nav')).toBeVisible();
   });
 });
 
@@ -103,10 +103,10 @@ test.describe('Logout', () => {
   test('sign out button appears in profile menu when token is present', async ({ page }) => {
     await mockAdminAuth(page);
     await mockAllRoutes(page);
-    await page.goto('/');
+    await page.goto('/library');
 
-    // Profile/settings button in the nav has title "Profile & settings"
-    await page.locator('button[title="Profile & settings"]').click();
+    // Profile/settings button in the nav is named "Profile & settings"
+    await page.getByRole('button', { name: 'Profile & settings' }).click();
 
     await expect(page.getByRole('button', { name: /sign out/i })).toBeVisible();
   });
@@ -121,14 +121,14 @@ test.describe('Logout', () => {
         body: JSON.stringify({ ok: true, data: { hasUsers: true, requiresSetup: false } }),
       }));
 
-    await page.goto('/');
+    await page.goto('/library');
     // Seed the session with page.evaluate rather than mockAdminAuth: that helper
     // uses addInitScript, which re-plants the token on the very reload sign-out
     // triggers, so the login modal could never appear.
     await page.evaluate(() => window.localStorage.setItem('nebulis_auth_token', 'admin-test-token'));
     await page.reload();
 
-    await page.locator('button[title="Profile & settings"]').click();
+    await page.getByRole('button', { name: 'Profile & settings' }).click();
 
     await page.getByRole('button', { name: /sign out/i }).click();
 

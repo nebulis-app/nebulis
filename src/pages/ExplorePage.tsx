@@ -1,18 +1,18 @@
 /**
  * Explore: the place to find something to photograph, and to keep the list of
  * what you found. A global search over the whole catalog (any name or
- * designation) sits in the page header above two tabs: Discover (the best
- * targets tonight, for one of your telescopes or any, and large tiles to browse by kind) and Wishlist
- * (what you have saved, see ExploreWishlist). Route: /explore, with
- * `?tab=wishlist` for the second tab (the old /wishlist redirects there) and
- * the drill-in lists at /explore/:category.
+ * designation) sits in the page header above three tabs: Discover (the best
+ * targets tonight, for one of your telescopes or any, and large tiles to browse by kind), Wishlist
+ * (what you have saved, see ExploreWishlist) and Catalogs (progress through each observing program,
+ * see CatalogsHub). Routes: /explore, with `?tab=wishlist` for the second tab (the old /wishlist
+ * redirects there), /catalogs for the third, and the drill-in lists at /explore/:category.
  *
  * Everything here is location-aware through the server (visibility, "up
  * tonight", best months), and every card can go straight onto the wishlist or
  * tonight's plan without leaving the page.
  */
 import { useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { MoonStar, X } from 'lucide-react';
@@ -30,6 +30,7 @@ import { ExploreObjectSheet } from '../components/explore/ExploreObjectSheet';
 import { ExploreWishlist } from '../components/explore/ExploreWishlist';
 import { EXPLORE_CATEGORIES } from '../components/explore/categoryMeta';
 import { BestTonightRail } from '../components/explore/BestTonightRail';
+import { CatalogsHub } from './CatalogsHub';
 
 export function ExplorePage() {
   const { t } = useTranslation('catalogs');
@@ -42,15 +43,17 @@ export function ExplorePage() {
   const searchRef = useRef<HTMLInputElement>(null);
   // Discover is always the default; the Planner's "Open full Wishlist" and the
   // old /wishlist route land on the second tab through the query string.
-  const [searchParams, setSearchParams] = useSearchParams();
-  const tab: ExploreTab = searchParams.get('tab') === 'wishlist' ? 'wishlist' : 'discover';
+  const [searchParams] = useSearchParams();
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const tab: ExploreTab = pathname.startsWith('/catalogs')
+    ? 'catalogs'
+    : searchParams.get('tab') === 'wishlist' ? 'wishlist' : 'discover';
   function selectTab(next: ExploreTab) {
-    setSearchParams(prev => {
-      const params = new URLSearchParams(prev);
-      if (next === 'wishlist') params.set('tab', 'wishlist');
-      else params.delete('tab');
-      return params;
-    }, { replace: true });
+    const params = new URLSearchParams(searchParams);
+    if (next === 'wishlist') params.set('tab', 'wishlist');
+    else params.delete('tab');
+    navigate({ pathname: next === 'catalogs' ? '/catalogs' : '/explore', search: params.toString() }, { replace: true });
   }
 
   const categories = useQuery({
@@ -93,14 +96,16 @@ export function ExplorePage() {
         onSelectTab={selectTab}
         searchRef={searchRef}
       >
-        {tab === 'wishlist' ? (
+        {tab === 'catalogs' ? (
+          <CatalogsHub />
+        ) : tab === 'wishlist' ? (
           <ExploreWishlist />
         ) : (
           <div className="space-y-8">
             {night.dateLabel && (
               <div className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-2.5 text-sm ${isDark ? 'border-slate-700 bg-slate-900/60 text-slate-200' : 'border-slate-200 bg-white text-slate-700'}`} role="status">
                 <span className="inline-flex items-center gap-2"><MoonStar className="h-4 w-4 text-accent-500" />{t('explore.night.showing', { date: night.dateLabel })}</span>
-                <button type="button" onClick={night.clear} className="inline-flex items-center gap-1 font-medium text-accent-500 hover:underline">
+                <button type="button" onClick={night.clear} className="inline-flex items-center gap-1 font-medium text-accent-600 hover:underline">
                   <X className="h-3.5 w-3.5" />{t('explore.night.backToTonight')}
                 </button>
               </div>

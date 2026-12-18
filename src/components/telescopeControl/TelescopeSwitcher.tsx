@@ -32,7 +32,7 @@ interface Props {
 
 export function TelescopeSwitcher({ isDark, scopes, activeId, search, onDark = false, hrefFor, pairLink }: Props) {
   const { t } = useTranslation('settings');
-  const muted = onDark ? 'text-white/60' : isDark ? 'text-slate-400' : 'text-slate-500';
+  const muted = 'text-slate-400';
 
   return (
     <nav aria-label={t('telescopeControl.center.switcher')} className="flex flex-wrap items-center gap-2">

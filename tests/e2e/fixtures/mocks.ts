@@ -888,6 +888,9 @@ export function json(data: unknown, status = 200): Parameters<Route['fulfill']>[
 /**
  * Register all API mocks. Call in beforeEach or at the start of each test.
  */
+/** Every projects endpoint, and nothing the dev server serves as source. */
+export const PROJECTS_API = /^https?:\/\/[^/]+\/api(\/v1)?\/projects([/?]|$)/;
+
 export async function mockAllRoutes(page: Page) {
   /**
    * A floor under every other handler, registered first so that everything mocked
@@ -997,6 +1000,8 @@ export async function mockAllRoutes(page: Page) {
     r.fulfill(json(ok([]))));
   await page.route('**/api/library/objects/*/processed-images', r =>
     r.fulfill(json(ok([]))));
+  // Stacks made on the server: the object and night pages ask for them on load.
+  await page.route('**/api/library/stacks?**', r => r.fulfill(json(ok({ runs: [] }))));
   // Processing-project archives (object page's ObjectProjectArchivesSection).
   // Same catch-all hazard: without this, `objects/**` answers with a single
   // object and `archives.map is not a function` crashes the page.
@@ -1142,6 +1147,11 @@ export async function mockAllRoutes(page: Page) {
   await page.route('**/api/storage/library', r => r.fulfill(json(ok({ objects: [] }))));
   await page.route('**/api/storage/library-location', r => r.fulfill(json(ok(MOCK.libraryLocation))));
 
+  // Projects. Empty by default; projects.spec.ts serves its own. Every object and night page asks for them, and an
+  // unmocked call answers 401, which signs the test out.
+  // A pattern, not a glob: `**/api/projects**` also matches the source file src/lib/api/projects.ts.
+  await page.route(PROJECTS_API, r => r.fulfill(json(ok({ projects: [] }))));
+
   // Forecast
   await page.route('**/api/forecast**', r => r.fulfill(json(ok(MOCK.forecast))));
   // After the catch-all above, so it wins (the last matching handler runs):
@@ -1159,7 +1169,15 @@ export async function mockAllRoutes(page: Page) {
   // most specific: the catch-all first, the exact endpoints last. Otherwise the
   // `**/api/telescopes/**` catch-all would intercept `/status/all` and return a
   // single telescope object, breaking `allStatus.filter` in the Layout shell.
-  await page.route('**/api/telescopes/**', r => r.fulfill(json(ok(MOCK.telescopes[0]))));
+  // A Control route nobody mocked answers 404, not a telescope profile: a profile in the wrong shape is what crashed Setup in a test once, and a
+  // missing mock should fail where it is missing.
+  await page.route('**/api/telescopes/**', r => {
+    const { pathname } = new URL(r.request().url());
+    if (/\/api\/telescopes\/[^/]+\/(control|scope|live-stack)\//.test(pathname)) {
+      return r.fulfill(json({ ok: false, error: { code: 'NOT_MOCKED', message: `No mock for ${pathname}` } }, 404));
+    }
+    return r.fulfill(json(ok(MOCK.telescopes[0])));
+  });
   await page.route('**/api/telescopes', r => r.fulfill(json(ok(MOCK.telescopes))));
   await page.route('**/api/telescopes/active', r => r.fulfill(json(ok(MOCK.telescopes[0]))));
   await page.route('**/api/telescopes/status', r => r.fulfill(json(ok(MOCK.telescopeStatus))));

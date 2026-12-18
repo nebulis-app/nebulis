@@ -15,6 +15,12 @@ const scope = {
 };
 
 const dwarf = { ...scope, id: 'dwarf-1', name: 'Dwarf', kind: 'dwarf-3' };
+// A telescope that cannot run a plan: a DWARF II has no on-device shooting schedule.
+const dwarf2 = { ...scope, id: 'dwarf-2', name: 'Old Dwarf', kind: 'dwarf-2' };
+const dwarfTelescope = {
+  id: 'dwarf-1', name: 'Dwarf', kind: 'dwarf-3', modelLabel: 'DWARF 3', host: '192.168.1.50', exposures: [15, 30, 60], gainMin: 0,
+  gainMax: 300, gainStep: 1, gains: [0, 60, 80], filters: ['VIS', 'Astro', 'HO'], fieldTested: true,
+};
 
 const hour = 3_600_000;
 function session(id: number, name: string, objectId: string, offsetH: number, filter: string | null = null) {
@@ -139,15 +145,127 @@ test.describe('Planner: run the plan on a telescope', () => {
     await expect(dialog.getByRole('button', { name: 'Start plan' })).toBeDisabled();
   });
 
-  test('offers only Seestars, and says to add one when there is none', async ({ page }) => {
-    await setup(page, { telescopes: [dwarf] });
+  test('offers only telescopes that can run a plan, and says to add one when there is none', async ({ page }) => {
+    await setup(page, { telescopes: [dwarf2] });
     await page.goto('/planner');
     await page.getByRole('button', { name: 'Run', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Run this plan on a telescope' });
-    await expect(dialog.getByText('Add a Seestar in Settings to run a plan on it.')).toBeVisible();
+    await expect(dialog.getByText('Add a Seestar or a DWARF 3 in Settings to run a plan on it.')).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'Start plan' })).toBeDisabled();
   });
 
+  test('offers a DWARF 3, and sends the plan to it as a shooting schedule', async ({ page }) => {
+    await setup(page, { telescopes: [dwarf] });
+    await page.route('**/api/planned-sessions/dwarf-telescopes', r => r.fulfill(json(ok([dwarfTelescope]))));
+    const task = (blockId: number, objectName: string) => ({
+      blockId, objectName, startSec: 0, endSec: 3600, exposure: { sec: 60, index: 162, name: '60' }, gain: 60, count: 60,
+      filter: { index: 1, name: 'Astro', label: 'Astro' }, hash: `h${blockId}`,
+    });
+    const preview = {
+      scheduleId: 's1', scheduleName: 'Nebulis', startSec: 0, endSec: 7200, tasks: [task(1, 'Orion Nebula'), task(2, 'Whirlpool Galaxy')],
+      errors: [], warnings: [], telescope: dwarfTelescope, siteName: 'Home',
+    };
+    await page.route('**/api/planned-sessions/dwarf-export/preview', r => r.fulfill(json(ok(preview))));
+    const sent: Array<Record<string, unknown>> = [];
+    await page.route('**/api/planned-sessions/dwarf-export', r => {
+      sent.push(r.request().postDataJSON());
+      return r.fulfill(json(ok({ status: 'sent', preview, scheduleId: 's1', deviceId: 2, replaced: [] })));
+    });
+    await page.goto('/planner');
+    await page.getByRole('button', { name: 'Run', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Run this plan on a telescope' });
+    await expect(dialog.getByRole('combobox').first()).toHaveValue('dwarf-1');
+    await expect(dialog.getByText(/Dwarf stores the plan, wakes itself and shoots it without Nebulis/)).toBeVisible();
+    await expect(dialog.getByText('Orion Nebula')).toBeVisible();
+    await dialog.getByRole('button', { name: 'Send' }).click();
+    await expect(dialog.getByText('Sent: Dwarf will shoot 2 blocks on its own.')).toBeVisible();
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({ telescopeId: 'dwarf-1', sessionIds: [1, 2] });
+  });
 
+  test('a block planned for another telescope is not offered to the DWARF 3', async ({ page }) => {
+    const own = { ...session(1, 'Orion Nebula', 'M42', 1, 'Astro'), telescopeId: null, exposureSec: null, gain: null };
+    const other = { ...session(2, 'Whirlpool Galaxy', 'M51', 3), telescopeId: 'seestar-1', exposureSec: null, gain: null };
+    await setup(page, { telescopes: [dwarf, scope], sessions: [own, other] });
+    await page.route('**/api/planned-sessions/dwarf-telescopes', r => r.fulfill(json(ok([dwarfTelescope]))));
+    const previewed: Array<Record<string, unknown>> = [];
+    await page.route('**/api/planned-sessions/dwarf-export/preview', r => {
+      previewed.push(r.request().postDataJSON());
+      return r.fulfill(json(ok({ scheduleId: 's1', scheduleName: 'Nebulis', startSec: null, endSec: null, tasks: [], errors: [], warnings: [], telescope: dwarfTelescope, siteName: 'Home' })));
+    });
+    await page.goto('/planner');
+    await page.getByRole('button', { name: 'Run', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Run this plan on a telescope' });
+    await expect(dialog.getByText('Orion Nebula')).toBeVisible();
+    await expect(dialog.getByText('1 block planned for another telescope: not sent to Dwarf.')).toBeVisible();
+    await expect(dialog.getByText('Whirlpool Galaxy')).toHaveCount(0);
+    await expect.poll(() => previewed.length).toBeGreaterThan(0);
+    expect(previewed.every(b => JSON.stringify(b.sessionIds) === '[1]')).toBe(true);
+  });
 
+  test('looking at the DWARF 3 and canceling changes nothing on the plan; its defaults go with the send', async ({ page }) => {
+    const bare = { ...session(1, 'Orion Nebula', 'M42', 1), telescopeId: null, filterBand: null, exposureSec: null, gain: null };
+    await setup(page, { telescopes: [dwarf], sessions: [bare] });
+    await page.route('**/api/planned-sessions/dwarf-telescopes', r => r.fulfill(json(ok([dwarfTelescope]))));
+    const preview = { scheduleId: 's1', scheduleName: 'Nebulis', startSec: 0, endSec: 3600, errors: [], warnings: [], telescope: dwarfTelescope, siteName: 'Dark field',
+      tasks: [{ blockId: 1, objectName: 'Orion Nebula', startSec: 0, endSec: 3600, exposure: { sec: 60, index: 162, name: '60' }, gain: 60, count: 60, filter: { index: 1, name: 'Astro', label: 'Astro' }, hash: 'h1' }] };
+    await page.route('**/api/planned-sessions/dwarf-export/preview', r => r.fulfill(json(ok(preview))));
+    const sent: Array<Record<string, unknown>> = [];
+    await page.route('**/api/planned-sessions/dwarf-export', r => {
+      sent.push(r.request().postDataJSON());
+      return r.fulfill(json(ok({ status: 'sent', preview, scheduleId: 's1', deviceId: 2, replaced: [] })));
+    });
+    const writes: string[] = [];
+    page.on('request', r => { if (['PATCH', 'PUT'].includes(r.method()) && r.url().includes('/api/planned-sessions/')) writes.push(r.postData() ?? ''); });
+    await page.goto('/planner');
+    await page.getByRole('button', { name: 'Run', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Run this plan on a telescope' });
+    await expect(dialog.getByLabel('Exposure')).toHaveValue('60');
+    await expect(dialog.getByLabel('Gain')).toHaveValue('60');
+    await expect(dialog.getByLabel('Filter')).toHaveValue('Astro');
+    await expect(dialog.getByText('The telescope’s location will be set to Dark field.')).toBeVisible();
+    await page.waitForTimeout(750);
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    expect(writes).toEqual([]);
+
+    await page.getByRole('button', { name: 'Run', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Send' }).click();
+    await expect.poll(() => sent.length).toBe(1);
+    expect(sent[0]).toMatchObject({ sessionIds: [1], defaults: { exposureSec: 60, gain: 60 } });
+    expect(writes).toEqual([]);
+  });
+
+  test('says so when a failed re-send left the DWARF 3 without its plan', async ({ page }) => {
+    await setup(page, { telescopes: [dwarf], sessions: [session(1, 'Orion Nebula', 'M42', 1, 'Astro')] });
+    await page.route('**/api/planned-sessions/dwarf-telescopes', r => r.fulfill(json(ok([dwarfTelescope]))));
+    const preview = { scheduleId: 's1', scheduleName: 'Nebulis', startSec: 0, endSec: 3600, errors: [], warnings: [], telescope: dwarfTelescope, siteName: 'Home',
+      tasks: [{ blockId: 1, objectName: 'Orion Nebula', startSec: 0, endSec: 3600, exposure: { sec: 60, index: 162, name: '60' }, gain: 60, count: 60, filter: { index: 1, name: 'Astro', label: 'Astro' }, hash: 'h1' }] };
+    await page.route('**/api/planned-sessions/dwarf-export/preview', r => r.fulfill(json(ok(preview))));
+    await page.route('**/api/planned-sessions/dwarf-export', r => r.fulfill(json(ok({ status: 'refused', preview, deviceCode: -16309, previousLost: true }))));
+    await page.goto('/planner');
+    await page.getByRole('button', { name: 'Run', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Run this plan on a telescope' });
+    await dialog.getByRole('button', { name: 'Send' }).click();
+    await expect(dialog.getByText('The plan Dwarf held for this night is no longer on it, and could not be put back. Send again before you leave it to shoot.')).toBeVisible();
+  });
+
+  test('a block sent to the DWARF 3 is not also run on the Seestar', async ({ page }) => {
+    const free = { ...session(1, 'Orion Nebula', 'M42', 1, 'LP'), telescopeId: null };
+    const taken = { ...session(2, 'Whirlpool Galaxy', 'M51', 3), telescopeId: 'dwarf-1' };
+    await setup(page, { telescopes: [scope, dwarf], sessions: [free, taken] });
+    await page.route('**/api/plan-runs/preflight', r => r.fulfill(json(ok(clearCheck))));
+    const starts: Array<Record<string, unknown>> = [];
+    await page.route('**/api/plan-runs/telescope-plan', async r => {
+      starts.push(r.request().postDataJSON());
+      return r.fulfill(json(ok({ sent: true, preflight: clearCheck, plan: { name: 'Nebulis plan', date: '2026.11.06', targets: [{ targetId: 1 }] } })));
+    });
+    await page.goto('/planner');
+    await page.getByRole('button', { name: 'Run', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Run this plan on a telescope' });
+    await expect(dialog.getByText('1 block planned for another telescope: not sent to Garden Seestar.')).toBeVisible();
+    await expect(dialog.getByText('Whirlpool Galaxy')).toHaveCount(0);
+    await dialog.getByRole('button', { name: 'Start plan' }).click();
+    await expect.poll(() => starts.length).toBe(1);
+    expect(starts[0]).toMatchObject({ telescopeId: 'seestar-1', sessionIds: [1] });
+  });
 });

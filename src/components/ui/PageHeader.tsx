@@ -14,10 +14,13 @@ interface PageHeaderProps {
   icon?: LucideIcon;
   back?: { to: string; label: string };
   actions?: ReactNode;
+  /** For a view inside a header that already names the section (a tab): the title is the second-level heading there. */
+  nested?: boolean;
 }
 
-export function PageHeader({ title, subtitle, icon: Icon, back, actions }: PageHeaderProps) {
+export function PageHeader({ title, subtitle, icon: Icon, back, actions, nested }: PageHeaderProps) {
   const { isDark } = useTheme();
+  const Heading = nested ? 'h2' : 'h1';
   return (
     <header className="space-y-3">
       {back && (
@@ -33,10 +36,10 @@ export function PageHeader({ title, subtitle, icon: Icon, back, actions }: PageH
       )}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0 space-y-1">
-          <h1 className={`font-display flex items-center gap-2 text-xl font-bold tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
+          <Heading className={`font-display flex items-center gap-2 text-xl font-bold tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
             {Icon && <Icon className="h-5 w-5 shrink-0 text-accent-500" aria-hidden="true" />}
             {title}
-          </h1>
+          </Heading>
           {subtitle && (
             <p className={`max-w-2xl text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{subtitle}</p>
           )}

@@ -15,6 +15,7 @@ import { getDebugLoggingStatus } from '../lib/api/settings';
 import { useTheme } from '../hooks/useTheme';
 import { formatBytes } from '../lib/utils';
 import { Modal } from './ui/Modal';
+import { Checkbox } from './ui/Checkbox';
 import { CloseConfirm } from './ui/CloseConfirm';
 import { ServerFolderPicker } from './folderImport/ServerFolderPicker';
 import { CapturedWithChoice } from './ui/CapturedWithChoice';
@@ -504,7 +505,7 @@ export function ImportModal({ onClose, onReview, onLink, resume }: {
       isOpen
       onClose={requestClose}
       title={modalTitle}
-      className={`relative w-full ${modalWidth} max-h-[88vh] flex flex-col rounded-2xl border shadow-2xl ${card}`}
+      className={`relative w-full ${modalWidth} max-h-[88vh] flex flex-col rounded-3xl border shadow-2xl ${card}`}
     >
       {/* Header */}
       <div className={`shrink-0 flex items-center justify-between px-6 py-4 border-b ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
@@ -595,7 +596,7 @@ export function ImportModal({ onClose, onReview, onLink, resume }: {
             {source === 'local' ? (
               <>
                 {missedOnThisComputer && (
-                  <p className={`text-sm rounded-lg px-3 py-2 ${isDark ? 'bg-amber-500/10 text-amber-300' : 'bg-amber-50 text-amber-800'}`}>
+                  <p className={`text-sm rounded-xl px-3 py-2 ${isDark ? 'bg-amber-500/10 text-amber-300' : 'bg-amber-50 text-amber-800'}`}>
                     {pickedName
                       ? t('importModal.notMatchedNamed', { name: pickedName })
                       : t('importModal.notMatched')}
@@ -697,29 +698,16 @@ export function ImportModal({ onClose, onReview, onLink, resume }: {
               <p className={`text-xs mt-0.5 ${mutedText}`}>{t('importModal.step2Hint')}</p>
             </div>
             <div className="space-y-4">
-              <label className={`flex items-center gap-2.5 cursor-pointer select-none text-sm ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-                <input
-                  type="checkbox"
-                  checked={includeSubframes}
-                  onChange={e => setIncludeSubframes(e.target.checked)}
-                  className="w-4 h-4 rounded-lg accent-accent-500"
-                />
-                {t('importModal.includeSubframes')}
-                <span className={`text-xs ${mutedText}`}>{t('importModal.includeSubframesHint')}</span>
-              </label>
-
-              <label className={`flex items-start gap-2.5 cursor-pointer select-none text-sm ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-                <input
-                  type="checkbox"
-                  checked={archiveAll}
-                  onChange={e => setArchiveAll(e.target.checked)}
-                  className="w-4 h-4 mt-0.5 rounded-lg accent-accent-500"
-                />
-                <span>
-                  {t('importModal.archiveEverything')}
-                  <span className={`block text-xs mt-0.5 ${mutedText}`}>{t('importModal.archiveEverythingHint')}</span>
+              <Checkbox checked={includeSubframes} onChange={setIncludeSubframes} className="!min-h-0 !gap-2.5">
+                <span className="flex flex-wrap items-baseline gap-x-2">
+                  {t('importModal.includeSubframes')}
+                  <span className={`text-xs ${mutedText}`}>{t('importModal.includeSubframesHint')}</span>
                 </span>
-              </label>
+              </Checkbox>
+
+              <Checkbox checked={archiveAll} onChange={setArchiveAll} hint={t('importModal.archiveEverythingHint')}>
+                <span>{t('importModal.archiveEverything')}</span>
+              </Checkbox>
 
               <CapturedWithChoice
                 telescopeId={telescopeId}

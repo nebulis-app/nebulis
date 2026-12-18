@@ -1,3 +1,4 @@
+import { Tip } from '../ui/Tip';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 
 export interface LightboxMenuItem {
@@ -76,19 +77,20 @@ export function LightboxMenu({ items, label, title, trigger, triggerClassName, u
 
   return (
     <div ref={rootRef} className="relative" onKeyDown={onKeyDown}>
-      <button
-        ref={triggerRef}
-        type="button"
-        onClick={() => setOpen(o => !o)}
-        aria-label={label}
-        title={title ?? label}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={open ? menuId : undefined}
-        className={triggerClassName}
-      >
-        {trigger}
-      </button>
+      <Tip text={title ?? label} describe={false} className="inline-flex">
+        <button
+          ref={triggerRef}
+          type="button"
+          onClick={() => setOpen(o => !o)}
+          aria-label={label}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          aria-controls={open ? menuId : undefined}
+          className={triggerClassName}
+        >
+          {trigger}
+        </button>
+      </Tip>
       {open && (
         <div
           id={menuId}

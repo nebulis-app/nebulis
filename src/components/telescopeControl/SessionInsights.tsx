@@ -170,7 +170,7 @@ export function SessionInsights({ isDark, parts, objectId, telemetry, siteId, im
   const hasHours = skyHours.length > 1 && skyAverage !== null;
   const allClear = hasHours && skyHours.every(h => h.cloudCover < CLEAR_SKY_PERCENT);
 
-  const alternatives = useMemo(() => selectBestNow(best.data?.targets ?? [], best.dataUpdatedAt, { limit: 4 }).filter(row => row.target.id !== objectId).slice(0, 3), [best.data, best.dataUpdatedAt, objectId]);
+  const alternatives = useMemo(() => selectBestNow(best.data?.targets ?? [], best.dataUpdatedAt, { limit: 4, darkEnd: best.data?.nightEnd ?? best.data?.timelineEnd }).filter(row => row.target.id !== objectId).slice(0, 3), [best.data, best.dataUpdatedAt, objectId]);
 
   return (
     <>

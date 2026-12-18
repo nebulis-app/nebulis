@@ -52,7 +52,7 @@ const PILL_TONE: Record<Activity, string> = {
   capturing: 'bg-emerald-500/15 text-emerald-200 ring-emerald-400/30',
   running: 'bg-sky-500/15 text-sky-200 ring-sky-400/30',
   guiding: 'bg-sky-500/15 text-sky-200 ring-sky-400/30',
-  idle: 'bg-white/10 text-white/60 ring-white/15',
+  idle: 'bg-white/10 text-slate-400 ring-white/15',
 };
 const DOT_TONE: Record<Activity, string> = {
   unreachable: 'bg-red-400', capturing: 'bg-emerald-400 animate-pulse', running: 'bg-sky-400 animate-pulse', guiding: 'bg-sky-400', idle: 'bg-white/40',

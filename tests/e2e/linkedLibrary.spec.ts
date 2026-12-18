@@ -116,7 +116,7 @@ test.describe('Linked folders', () => {
       }
     });
 
-    await page.goto('/');
+    await page.goto('/library');
     await dismissWhatsNew(page);
     await startImport(page, 'link');
     await page.getByPlaceholder(/Astrophotography/).fill(ROOT);
@@ -173,7 +173,7 @@ test.describe('Linked folders', () => {
       await r.fulfill(json(ok({ sourceId: 'src_1', objectsLinked: 2, filesLinked: 176 })));
     });
 
-    await page.goto('/');
+    await page.goto('/library');
     await dismissWhatsNew(page);
     await startImport(page, 'link');
     await page.getByPlaceholder(/Astrophotography/).fill(ROOT);
@@ -215,7 +215,7 @@ test.describe('Linked folders', () => {
   test('three steps: a folder the server can see offers copy or upload as cards', async ({ page }) => {
     await page.route('**/api/storage/locate-folder', r => r.fulfill(json(ok({ path: ROOT }))));
 
-    await page.goto('/');
+    await page.goto('/library');
     await dismissWhatsNew(page);
     await startImport(page, 'upload');
     // Dropping a folder is a file chooser under the hood; hand it a real directory.
@@ -243,7 +243,7 @@ test.describe('Linked folders', () => {
   test('three steps: Back keeps the picked folder and the chosen options', async ({ page }) => {
     await page.route('**/api/storage/locate-folder', r => r.fulfill(json(ok({ path: ROOT }))));
 
-    await page.goto('/');
+    await page.goto('/library');
     await dismissWhatsNew(page);
     await startImport(page, 'upload');
     await page.locator('input[type=file]').setInputFiles('tests/e2e/fixtures');
@@ -260,7 +260,7 @@ test.describe('Linked folders', () => {
   test('three steps: a folder the server cannot see can only be uploaded, and says why', async ({ page }) => {
     await page.route('**/api/storage/locate-folder', r => r.fulfill(json(ok({ path: null }))));
 
-    await page.goto('/');
+    await page.goto('/library');
     await dismissWhatsNew(page);
     await startImport(page, 'upload');
     await page.locator('input[type=file]').setInputFiles('tests/e2e/fixtures');
@@ -282,7 +282,7 @@ test.describe('Linked folders', () => {
     await page.route('**/api/storage/locate-folder', r => r.fulfill(json(ok({ path: null }))));
     await page.route('**/api/storage/volumes', r => r.fulfill(json(ok({ volumes: [] }))));
 
-    await page.goto('/');
+    await page.goto('/library');
     await dismissWhatsNew(page);
     await startImport(page, 'upload');
 
@@ -312,7 +312,7 @@ test.describe('Linked folders', () => {
     await page.route('**/api/storage/locate-folder', r => r.fulfill(json(ok({ path: null }))));
     await page.route('**/api/storage/volumes', r => r.fulfill(json(ok({ volumes: [] }))));
 
-    await page.goto('/');
+    await page.goto('/library');
     await dismissWhatsNew(page);
     await startImport(page, 'upload');
     const missed = page.waitForResponse('**/api/storage/locate-folder');
@@ -330,7 +330,7 @@ test.describe('Linked folders', () => {
       r.fulfill(json(ok({ sameMachine: true, serverName: 'astro-mac' }))));
     await page.route('**/api/storage/locate-folder', r => r.fulfill(json(ok({ path: ROOT }))));
 
-    await page.goto('/');
+    await page.goto('/library');
     await dismissWhatsNew(page);
     await startImport(page, 'upload');
     await page.locator('input[type=file]').setInputFiles('tests/e2e/fixtures');
@@ -359,7 +359,7 @@ test.describe('Linked folders', () => {
         await r.fulfill(json(ok({ sources: [] })));
       }
     });
-    await page.goto('/');
+    await page.goto('/library');
     await dismissWhatsNew(page);
     await startImport(page, 'link');
     await page.getByPlaceholder(/Astrophotography/).fill(ROOT);
@@ -372,7 +372,7 @@ test.describe('Linked folders', () => {
 
   test('the dialog is titled for the way in: import until Link Data is chosen, then link', async ({ page }) => {
     await page.route('**/api/storage/volumes', r => r.fulfill(json(ok({ volumes: [] }))));
-    await page.goto('/');
+    await page.goto('/library');
     await dismissWhatsNew(page);
     await page.getByRole('button', { name: 'Add', exact: true }).click();
     await page.getByRole('menuitem', { name: 'Upload Files' }).click();
@@ -424,7 +424,7 @@ test.describe('Linked folders', () => {
       scanBodies.push(r.request().postDataJSON());
       await r.fulfill(json(ok(SCAN)));
     });
-    await page.goto('/');
+    await page.goto('/library');
     await dismissWhatsNew(page);
     await startImport(page, 'link');
     await page.getByPlaceholder(/Astrophotography/).fill(ROOT);
@@ -524,7 +524,8 @@ test.describe('Linked folders', () => {
     await expect(card.getByRole('checkbox')).toHaveAttribute('title', reason);
     const chip = card.getByRole('button', { name: 'M31 · Andromeda Galaxy' });
     await expect(chip).toBeDisabled();
-    await expect(chip).toHaveAttribute('title', reason);
+    await chip.hover({ force: true });
+    await expect(page.getByRole('tooltip')).toHaveText(reason);
   });
 
   test('review: leaving every object alone sends no override for any of them', async ({ page }) => {

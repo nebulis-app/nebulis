@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { Tip } from '../ui/Tip';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -209,18 +210,19 @@ export function ExploreSearch({ siteId, fov, night = null, upLabel, ready, isDar
                   </span>
                 </span>
                 <span className="hidden shrink-0 sm:block"><VisibilityChip visibility={row.visibility} isDark={isDark} upLabel={upLabel} /></span>
-                <button
-                  type="button"
-                  disabled={added}
-                  onClick={e => { e.stopPropagation(); onAdd(row); }}
-                  aria-label={added ? t('explore.card.added') : t('explore.search.addNamed', { name })}
-                  title={t('explore.search.addHint')}
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition ${
-                    added ? 'bg-emerald-500/15 text-emerald-500' : 'bg-action text-action-ink hover:bg-action-hover'
-                  }`}
-                >
-                  {added ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-                </button>
+                <Tip text={t('explore.search.addHint')} describe={false} className="inline-flex shrink-0">
+                  <button
+                    type="button"
+                    disabled={added}
+                    onClick={e => { e.stopPropagation(); onAdd(row); }}
+                    aria-label={added ? t('explore.card.added') : t('explore.search.addNamed', { name })}
+                    className={`flex h-8 w-8 items-center justify-center rounded-lg transition ${
+                      added ? 'bg-emerald-500/15 text-emerald-500' : 'bg-action text-action-ink hover:bg-action-hover'
+                    }`}
+                  >
+                    {added ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+                  </button>
+                </Tip>
               </li>
             );
           })}
@@ -229,7 +231,7 @@ export function ExploreSearch({ siteId, fov, night = null, upLabel, ready, isDar
           )}
           {total > rows.length && (
             <li role="presentation" className={`border-t ${isDark ? 'border-slate-800' : 'border-slate-100'}`}>
-              <button type="button" onClick={seeAll} className="w-full px-4 py-3 text-left text-sm font-medium text-accent-500 hover:underline">
+              <button type="button" onClick={seeAll} className="w-full px-4 py-3 text-left text-sm font-medium text-accent-600 hover:underline">
                 {t('explore.search.seeAll', { count: total })}
               </button>
             </li>

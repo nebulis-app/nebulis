@@ -10,19 +10,19 @@ import type { Settings as SettingsType } from '../../types';
 import { Sec, Row, Seg, RadioCard, Toggle } from './SettingsUI';
 import { browserTimeZone, isKnownTimeZone, nextOffsetChange } from '../../lib/timeZones';
 import { TimeZonePicker, TimeZoneNote } from '../ui/TimeZonePicker';
-import { Library, Images, Calendar, CloudMoon, Crosshair, Map as MapIcon, Compass, BookOpen, Aperture, NotebookPen, Telescope, GripVertical } from 'lucide-react';
+import { House, Library, Calendar, CloudMoon, Crosshair, Map as MapIcon, Compass, Aperture, NotebookPen, Telescope, GripVertical, FolderKanban } from 'lucide-react';
 import { Select } from '../ui/Select';
 
 const NAV_ITEM_ICONS: Record<NavItemId, React.ReactNode> = {
+  home:          <House className="w-4 h-4" />,
   library:       <Library className="w-4 h-4" />,
-  gallery:       <Images className="w-4 h-4" />,
+  projects:      <FolderKanban className="w-4 h-4" />,
   observations:  <Calendar className="w-4 h-4" />,
   forecast:      <CloudMoon className="w-4 h-4" />,
   planner:       <Crosshair className="w-4 h-4" />,
   sky:           <MapIcon className="w-4 h-4" />,
   control:       <Telescope className="w-4 h-4" />,
   explore:       <Compass className="w-4 h-4" />,
-  catalogs:      <BookOpen className="w-4 h-4" />,
   calibrations:  <Aperture className="w-4 h-4" />,
   logbook:       <NotebookPen className="w-4 h-4" />,
 };
@@ -49,11 +49,11 @@ function ThemePreview({ id }: { id: Theme }) {
   const p = (isNight ? nightPalette : palette)[id];
   return (
     <div className="relative h-20 w-full" style={{ background: p.bg }}>
-      <div className="absolute inset-x-2 top-2 h-3 rounded" style={{ background: p.surface, border: `1px solid ${p.line}` }} />
-      <div className="absolute inset-x-2 top-7 bottom-2 rounded" style={{ background: p.surface, border: `1px solid ${p.line}` }}>
-        <div className="absolute left-2 top-2 h-1.5 w-10 rounded" style={{ background: p.text, opacity: 0.55 }} />
-        <div className="absolute left-2 top-5 h-1 w-14 rounded" style={{ background: p.text, opacity: 0.25 }} />
-        <div className="absolute right-2 bottom-2 h-2 w-6 rounded" style={{ background: p.accent }} />
+      <div className="absolute inset-x-2 top-2 h-3 rounded-lg" style={{ background: p.surface, border: `1px solid ${p.line}` }} />
+      <div className="absolute inset-x-2 top-7 bottom-2 rounded-lg" style={{ background: p.surface, border: `1px solid ${p.line}` }}>
+        <div className="absolute left-2 top-2 h-1.5 w-10 rounded-full" style={{ background: p.text, opacity: 0.55 }} />
+        <div className="absolute left-2 top-5 h-1 w-14 rounded-full" style={{ background: p.text, opacity: 0.25 }} />
+        <div className="absolute right-2 bottom-2 h-2 w-6 rounded-full" style={{ background: p.accent }} />
       </div>
     </div>
   );
@@ -239,13 +239,13 @@ export function GeneralSection({
                   if (e.key === 'ArrowDown') { e.preventDefault(); moveItem(item.id, 1); }
                 }}
                 className={`shrink-0 p-1 rounded-lg cursor-grab active:cursor-grabbing touch-none ${
-                  isDark ? 'text-slate-600 hover:text-slate-400' : 'text-slate-300 hover:text-slate-500'
+                  isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-300 hover:text-slate-500'
                 }`}
               >
                 <GripVertical className="w-4 h-4" />
               </button>
               <div className="min-w-0 flex-1 flex items-center gap-2">
-                <span className={`w-5 shrink-0 text-right text-[0.6875rem] tabular-nums ${isDark ? 'text-slate-600' : 'text-slate-400'}`}>
+                <span className={`w-5 shrink-0 text-right text-[0.6875rem] tabular-nums ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
                   {index + 1}
                 </span>
                 <span className={isDark ? 'text-slate-500' : 'text-slate-400'}>

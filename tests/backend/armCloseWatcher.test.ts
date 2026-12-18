@@ -3,14 +3,16 @@ import { ArmCloseWatcher, type ArmReading, type ArmWatchDeps } from '../../serve
 
 function setup(initial: ArmReading, enabled = true) {
   let reading: ArmReading | Error = initial;
+  let clock = 1_000_000;
   const deps: ArmWatchDeps = {
+    now: () => clock,
     scopes: () => [{ id: 't1', host: '10.0.0.5' }],
     enabled: () => enabled,
     read: async () => { if (reading instanceof Error) throw reading; return reading; },
     heaterOff: vi.fn(async () => {}),
   };
   const watcher = new ArmCloseWatcher(deps);
-  return { watcher, deps, set: (next: ArmReading | Error) => { reading = next; } };
+  return { watcher, deps, set: (next: ArmReading | Error) => { reading = next; }, advance: (ms: number) => { clock += ms; } };
 }
 
 describe('ArmCloseWatcher', () => {
@@ -70,6 +72,7 @@ describe('ArmCloseWatcher', () => {
     await t.watcher.tick();
     t.set(new Error('unreachable'));
     await t.watcher.tick();
+    t.advance(60_000);
     t.set({ armClosed: true, heaterOn: true });
     await t.watcher.tick();
     expect(t.deps.heaterOff).toHaveBeenCalledTimes(1);
@@ -81,5 +84,48 @@ describe('ArmCloseWatcher', () => {
     await t.watcher.tick();
     t.set({ armClosed: true, heaterOn: true });
     await expect(t.watcher.tick()).resolves.toBeUndefined();
+  });
+
+  describe('when to read', () => {
+    function timed(active: boolean, initial: ArmReading) {
+      let clock = 1_000_000;
+      let reading: ArmReading | Error = initial;
+      const read = vi.fn(async () => { if (reading instanceof Error) throw reading; return reading; });
+      const deps: ArmWatchDeps = { scopes: () => [{ id: 't1', host: 'h' }], enabled: () => true, read, heaterOff: vi.fn(async () => {}), active: () => active, now: () => clock };
+      return { watcher: new ArmCloseWatcher(deps), read, advance: (ms: number) => { clock += ms; }, set: (r: ArmReading | Error) => { reading = r; } };
+    }
+
+    it('reads an idle telescope with a heater off only every few minutes', async () => {
+      const t = timed(false, { armClosed: false, heaterOn: false });
+      await t.watcher.tick();
+      t.advance(10_000); await t.watcher.tick();
+      t.advance(10_000); await t.watcher.tick();
+      expect(t.read).toHaveBeenCalledTimes(1);
+      t.advance(5 * 60_000); await t.watcher.tick();
+      expect(t.read).toHaveBeenCalledTimes(2);
+    });
+
+    it('keeps reading often while a run is going', async () => {
+      const t = timed(true, { armClosed: false, heaterOn: false });
+      for (let i = 0; i < 4; i++) { await t.watcher.tick(); t.advance(10_000); }
+      expect(t.read).toHaveBeenCalledTimes(4);
+    });
+
+    it('keeps reading often while the heater is on, even with no run', async () => {
+      const t = timed(false, { armClosed: false, heaterOn: true });
+      for (let i = 0; i < 3; i++) { await t.watcher.tick(); t.advance(10_000); }
+      expect(t.read).toHaveBeenCalledTimes(3);
+    });
+
+    it('backs off while the telescope does not answer', async () => {
+      const t = timed(true, new Error('down'));
+      await t.watcher.tick();
+      t.advance(10_000); await t.watcher.tick();
+      expect(t.read).toHaveBeenCalledTimes(1);
+      t.advance(60_000); await t.watcher.tick();
+      expect(t.read).toHaveBeenCalledTimes(2);
+      t.advance(10_000); await t.watcher.tick();
+      expect(t.read).toHaveBeenCalledTimes(2);
+    });
   });
 });

@@ -103,7 +103,6 @@ function bin(name) {
 }
 
 // Terminal colors would otherwise land in the report as `[22m[1m[32m` noise.
-// eslint-disable-next-line no-control-regex
 const stripAnsi = text => text.replace(/\u001b\[[0-9;]*[A-Za-z]/g, '');
 
 /**
@@ -141,11 +140,14 @@ function findFailures(name, output) {
 /**
  * The part of a failed stage's output worth reading. Vitest with coverage ends
  * on the coverage table, so its last 40 lines never held the failure; take the
- * "Failed Tests" section instead when there is one.
+ * "Failed Tests" or "Failed Suites" section (or the first FAIL line) instead when there is one.
  */
 function failureExcerpt(output) {
   const lines = output.split('\n');
-  const start = lines.findIndex(l => /Failed Tests \d+|Unhandled Errors?/.test(l));
+  // "Failed Suites" is how Vitest reports a file that failed to load, with no failed test inside it.
+  let start = lines.findIndex(l => /Failed (?:Tests|Suites) \d+|Unhandled Errors?/.test(l));
+  // Without a header, start at the first FAIL line so a failure is never replaced by the coverage table.
+  if (start < 0) start = lines.findIndex(l => /^\s*FAIL\s/.test(l));
   if (start >= 0) {
     const end = lines.findIndex((l, i) => i > start && /^\s*Test Files\s/.test(l));
     return lines.slice(start, end > start ? end + 3 : start + 120).slice(0, 160).join('\n');

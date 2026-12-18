@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { describe, it, expect, afterAll } from 'vitest';
+import { describe, it, expect, afterAll, vi } from 'vitest';
 import { aduStep, measureFrame } from '../../server/lib/frameAnalysis/measure';
 import { magnitudesBrighter, skyFromDark, storedUnitsPerAdu } from '../../server/lib/frameAnalysis/skyBackground';
 import { darkLevelFor } from '../../server/lib/frameAnalysis/darkLevel';
@@ -168,5 +168,15 @@ describe('the matching dark', () => {
     expect((await darkLevelFor(lightPath, lightName, measure, [candidate('Bias', darkPath, 'bias', 0.001)]))?.bundle).toBe('Bias');
     expect(await darkLevelFor(lightPath, lightName, measure, [candidate('Darks_offset30', otherOffset)])).toBeNull();
     expect(await darkLevelFor(lightPath, lightName, measure, [])).toBeNull();
+  });
+
+  it('does not open the light when there is nothing to match it with', async () => {
+    const opened: unknown[] = [];
+    const sync = vi.spyOn(fs, 'openSync');
+    const later = vi.spyOn(fs.promises, 'open');
+    await darkLevelFor(lightPath, path.basename(lightPath), measure, []);
+    opened.push(...sync.mock.calls.map(c => c[0]), ...later.mock.calls.map(c => c[0]));
+    vi.restoreAllMocks();
+    expect(opened).not.toContain(lightPath);
   });
 });

@@ -98,7 +98,7 @@ export function EnterCodeModal({ isDark, onClose }: { isDark: boolean; onClose: 
       isOpen
       onClose={onClose}
       title={t('enterCodeModal.title')}
-      className={`w-full max-w-md rounded-2xl border shadow-xl ${
+      className={`w-full max-w-md rounded-3xl border shadow-xl ${
         isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
       }`}
     >

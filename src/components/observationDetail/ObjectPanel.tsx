@@ -34,9 +34,9 @@ export function ObjectPanel({ displayName, info, magnitude, distanceLy, alsoKnow
   /** Omit the "About X" heading when the caller already shows it. */
   hideHeader?: boolean;
 }) {
-  const { isDark, isNight, isSpace } = useTheme();
+  const { isDark } = useTheme();
   const { t } = useTranslation('observations');
-  const accentText = isNight ? 'text-red-400' : isSpace ? 'text-violet-400' : 'text-accent-500';
+  const accentText = 'text-accent-500';
 
   const facts: { label: string; value: string; hint?: string }[] = [];
   if (info?.type) facts.push({ label: t('observationDetail.objectPanel.type'), value: info.type });

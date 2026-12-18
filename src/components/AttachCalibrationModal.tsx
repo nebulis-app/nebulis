@@ -88,7 +88,7 @@ export function AttachCalibrationModal({
   return (
     <Modal isOpen onClose={onClose} title={t('calibrations.attachModal.dialogLabel')}>
       <div
-        className={`w-full max-w-md rounded-2xl border shadow-xl ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'}`}
+        className={`w-full max-w-md rounded-3xl border shadow-xl ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'}`}
       >
         <div className={`flex items-center justify-between px-5 py-4 border-b ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
           <div className="min-w-0">
@@ -195,7 +195,7 @@ export function AttachCalibrationModal({
           <button
             type="button"
             onClick={onClose}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
+            className={`px-4 py-2 rounded-xl text-sm font-medium transition ${
               isDark ? 'text-slate-300 hover:bg-slate-800' : 'text-slate-600 hover:bg-slate-100'
             }`}
           >

@@ -1,4 +1,5 @@
 /** The optics as the scope measured them: its field of view drawn to scale (with the Full Moon beside it), and the focal length its last plate solve fits. */
+import { Tip } from '../../ui/Tip';
 import { useEffect, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -71,16 +72,17 @@ export function OpticsPanel({ isDark, id, canEdit, telemetry }: { isDark: boolea
       <div className={`mt-4 space-y-1.5 border-t pt-3 ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
         <div className="flex items-center justify-between gap-2">
           <h3 className={`text-xs font-semibold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{o('lastSolve')}</h3>
-          <button
-            type="button"
-            disabled={!canEdit || solveNow.isPending || solving}
-            title={o('solveHint')}
-            onClick={() => solveNow.mutate()}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium transition disabled:opacity-40 ${isDark ? 'bg-slate-800 text-slate-200 hover:bg-slate-700' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
-          >
-            {(solveNow.isPending || solving) && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
-            {solving ? o('solving') : o('solveNow')}
-          </button>
+          <Tip text={o('solveHint')} describe={false} className="inline-flex">
+            <button
+              type="button"
+              disabled={!canEdit || solveNow.isPending || solving}
+              onClick={() => solveNow.mutate()}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium transition disabled:opacity-40 ${isDark ? 'bg-slate-800 text-slate-200 hover:bg-slate-700' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
+            >
+              {(solveNow.isPending || solving) && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
+              {solving ? o('solving') : o('solveNow')}
+            </button>
+          </Tip>
         </div>
         {solve === null || solve.raHours === null ? (
           <p className="text-sm opacity-70">{o('noSolve')}</p>

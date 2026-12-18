@@ -98,6 +98,15 @@ function statLibraryFile(relPath: string): { abs: string; size: number; mtimeMs:
   return { abs: resolved.abs, size: stat.size, mtimeMs: Math.round(stat.mtimeMs) };
 }
 
+/** `statLibraryFile` for background passes: the disk is asked without holding the server. */
+async function statLibraryFileAsync(relPath: string): Promise<{ abs: string; size: number; mtimeMs: number }> {
+  const resolved = resolveLibraryFile(relPath);
+  if (!resolved) throw new FrameFileError('FORBIDDEN', 'Invalid file path');
+  const stat = await fs.promises.stat(resolved.abs).catch(() => null);
+  if (!stat?.isFile()) throw new FrameFileError('NOT_FOUND', 'File not found');
+  return { abs: resolved.abs, size: stat.size, mtimeMs: Math.round(stat.mtimeMs) };
+}
+
 /**
  * The optics one frame was shot through, from the optical configuration of its own telescope (else its night's), as
  * `resolveFrameOptics` picks it. Null when no configuration applies.
@@ -161,9 +170,10 @@ export function fillMissingSky(paths: readonly string[]): Promise<void> {
   if (due.length === 0) return skyFill;
   for (const p of due) skyTriedAt.set(p, now);
   skyFill = skyFill.then(async () => {
+    // Hundreds of frames on a network share: every disk read here has to be async, or one pass holds the whole server.
     for (const relPath of due) {
       try {
-        const file = statLibraryFile(relPath);
+        const file = await statLibraryFileAsync(relPath);
         const stored = readStored(relPath, file.size, file.mtimeMs);
         if (!stored || stored.sky) continue;
         const sky = await skyFor(stored, file.abs, relPath);

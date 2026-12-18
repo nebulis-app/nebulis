@@ -3,15 +3,15 @@ import { isOneOf } from '../lib/typeGuards';
 import { setUiSetting, uiSettingsStore, UI_SETTINGS_HYDRATED_EVENT, type UiSettingKey, type UiSettingsStore } from '../lib/uiSettings';
 
 export type NavItemId =
+  | 'home'
   | 'library'
-  | 'gallery'
+  | 'projects'
   | 'observations'
   | 'forecast'
   | 'planner'
   | 'sky'
   | 'control'
   | 'explore'
-  | 'catalogs'
   | 'calibrations'
   | 'logbook';
 
@@ -24,15 +24,15 @@ export type NavItemId =
 // (the gear in the top bar, the profile menu), so a stored 'settings' or 'help'
 // is dropped like any other removed id.
 export const NAV_ITEMS: { id: NavItemId; labelKey: string }[] = [
+  { id: 'home',          labelKey: 'nav.home' },
   { id: 'library',       labelKey: 'nav.library' },
-  { id: 'gallery',       labelKey: 'nav.gallery' },
+  { id: 'projects',      labelKey: 'nav.projects' },
   { id: 'observations',  labelKey: 'nav.observations' },
+  { id: 'explore',       labelKey: 'nav.explore' },
   { id: 'forecast',      labelKey: 'nav.forecast' },
   { id: 'planner',       labelKey: 'nav.planner' },
   { id: 'sky',           labelKey: 'nav.sky' },
   { id: 'control',       labelKey: 'nav.control' },
-  { id: 'explore',       labelKey: 'nav.explore' },
-  { id: 'catalogs',      labelKey: 'nav.catalogs' },
   { id: 'calibrations',  labelKey: 'nav.calibrations' },
   { id: 'logbook',       labelKey: 'nav.logbook' },
 ];
@@ -102,6 +102,41 @@ export function applyWishlistMerge(
   return { hidden: next, changed: true };
 }
 
+/** Gallery and Sharing were their own nav items and are now tabs of Library. Someone who kept Gallery
+ *  in the bar and had hidden Library would lose their way to their pictures, so Library is shown again,
+ *  once per browser. The same shape as the Wishlist merge above. */
+const LIBRARY_MERGE_KEY = 'nebulis-nav-gallery-merged-into-library-v1';
+
+export function applyLibraryMerge(
+  rawHidden: unknown[],
+  hidden: Set<NavItemId>,
+  store: UiSettingsStore,
+): { hidden: Set<NavItemId>; changed: boolean } {
+  if (store.getItem(LIBRARY_MERGE_KEY) === '1') return { hidden, changed: false };
+  store.setItem(LIBRARY_MERGE_KEY, '1');
+  if (rawHidden.includes('gallery') || !hidden.has('library')) return { hidden, changed: false };
+  const next = new Set(hidden);
+  next.delete('library');
+  return { hidden: next, changed: true };
+}
+
+/** Catalogs was its own nav item and is now a tab of Explore: the same rule again, so someone who kept
+ *  Catalogs in the bar and had hidden Explore does not lose it. */
+const CATALOGS_MERGE_KEY = 'nebulis-nav-catalogs-merged-into-explore-v1';
+
+export function applyCatalogsMerge(
+  rawHidden: unknown[],
+  hidden: Set<NavItemId>,
+  store: UiSettingsStore,
+): { hidden: Set<NavItemId>; changed: boolean } {
+  if (store.getItem(CATALOGS_MERGE_KEY) === '1') return { hidden, changed: false };
+  store.setItem(CATALOGS_MERGE_KEY, '1');
+  if (rawHidden.includes('catalogs') || !hidden.has('explore')) return { hidden, changed: false };
+  const next = new Set(hidden);
+  next.delete('explore');
+  return { hidden: next, changed: true };
+}
+
 /** Applies both seed lists to a stored hidden set: each flag is read, acted on
  *  and written back exactly once per browser. `store` is `localStorage` in the
  *  browser; tests pass an in-memory stand-in, which is why this is split out
@@ -153,8 +188,10 @@ function getInitialHidden(): Set<NavItemId> {
     const valid = parsed.filter((id: unknown): id is NavItemId => isNavItemId(id));
     const seeded = applyDefaultSeeds(new Set(valid), uiSettingsStore);
     const merged = applyWishlistMerge(parsed, seeded.hidden, uiSettingsStore);
-    const hidden = merged.hidden;
-    const changed = seeded.changed || merged.changed;
+    const library = applyLibraryMerge(parsed, merged.hidden, uiSettingsStore);
+    const catalogs = applyCatalogsMerge(parsed, library.hidden, uiSettingsStore);
+    const hidden = catalogs.hidden;
+    const changed = seeded.changed || merged.changed || library.changed || catalogs.changed;
     if (changed) writeStored(VISIBILITY_STORAGE_KEY, [...hidden]);
 
     return hidden;

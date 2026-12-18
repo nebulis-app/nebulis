@@ -10,6 +10,8 @@
  * currently sorted/filtered order.
  */
 import { useMemo, useState } from 'react';
+import { Tip } from '../ui/Tip';
+import { Checkbox } from '../ui/Checkbox';
 import { ArrowUp, CalendarPlus, Check, Search, Sparkles, Star, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -304,19 +306,24 @@ export function WishlistList({
             </button>
           )}
           {hasItems && (
-          <button
-            onClick={() => onAddAllVisibleToPlan(schedulableTonight)}
-            disabled={schedulableTonight.length === 0 || addingAll || targetsPending}
-            title={!targetsPending && schedulableTonight.length === 0 ? t('wishlistPanel.nothingToAddTonight') : undefined}
-            className="inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold bg-action hover:bg-action-hover disabled:opacity-40 disabled:cursor-not-allowed text-action-ink transition"
+          <Tip
+            text={!targetsPending && schedulableTonight.length === 0 ? t('wishlistPanel.nothingToAddTonight') : undefined}
+            describe={false}
+            className="inline-flex"
           >
-            <Sparkles className="h-4 w-4" />
-            {addingAll
-              ? t('wishlistPanel.addingAll')
-              : targetsPending
-                ? t('wishlistPanel.checkingTonight')
-                : t('wishlistPanel.addAllVisibleTonight', { count: schedulableTonight.length })}
-          </button>
+            <button
+              onClick={() => onAddAllVisibleToPlan(schedulableTonight)}
+              disabled={schedulableTonight.length === 0 || addingAll || targetsPending}
+              className="inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold bg-action hover:bg-action-hover disabled:opacity-40 disabled:cursor-not-allowed text-action-ink transition"
+            >
+              <Sparkles className="h-4 w-4" />
+              {addingAll
+                ? t('wishlistPanel.addingAll')
+                : targetsPending
+                  ? t('wishlistPanel.checkingTonight')
+                  : t('wishlistPanel.addAllVisibleTonight', { count: schedulableTonight.length })}
+            </button>
+          </Tip>
           )}
           {toolbarEnd}
         </div>
@@ -397,13 +404,12 @@ export function WishlistList({
                     className={`rounded-xl border ${border} ${isDark ? 'bg-slate-900/60 hover:bg-slate-900' : 'bg-slate-50 hover:bg-slate-100'} cursor-pointer transition`}
                   >
                     <div className="flex items-center gap-3 px-3 py-2">
-                      <input
-                        type="checkbox"
+                      <Checkbox
+                        ariaLabel={t('wishlistPanel.selectItem', { name: item.name })}
                         checked={selected.has(item.id)}
                         onChange={() => toggleSelected(item.id)}
-                        onClick={(e) => e.stopPropagation()}
-                        className="rounded-lg shrink-0"
-                        aria-label={t('wishlistPanel.selectItem', { name: item.name })}
+                        inputProps={{ onClick: e => e.stopPropagation() }}
+                        className="!m-0 !min-h-0 shrink-0"
                       />
                       <div className="relative shrink-0">
                         <img
@@ -413,22 +419,22 @@ export function WishlistList({
                           className={`w-10 h-10 rounded-lg object-cover bg-slate-800 ${!target ? 'opacity-80' : ''}`}
                         />
                         {isImaged && (
-                          <span
-                            className="absolute -bottom-1 -right-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-emerald-500 text-white ring-2 ring-slate-900"
-                            title={t('wishlistObjectModal.imaged')}
-                          >
-                            <Check className="h-2 w-2" />
-                          </span>
+                          <Tip text={t('wishlistObjectModal.imaged')} describe={false} className="absolute -bottom-1 -right-1 inline-flex">
+                            <span className="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-emerald-500 text-white ring-2 ring-slate-900">
+                              <Check className="h-2 w-2" />
+                            </span>
+                          </Tip>
                         )}
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
-                          <span
-                            className={`h-2 w-2 shrink-0 rounded-full ${PRIORITY_DOT[item.priority]}`}
-                            title={t(PRIORITY_LABEL_KEY[item.priority])}
-                            role="img"
-                            aria-label={t(PRIORITY_LABEL_KEY[item.priority])}
-                          />
+                          <Tip text={t(PRIORITY_LABEL_KEY[item.priority])} describe={false} className="inline-flex shrink-0">
+                            <span
+                              className={`h-2 w-2 shrink-0 rounded-full ${PRIORITY_DOT[item.priority]}`}
+                              role="img"
+                              aria-label={t(PRIORITY_LABEL_KEY[item.priority])}
+                            />
+                          </Tip>
                           <span className="font-medium text-sm truncate">{formatObjectName(item.objectId, item.name)}</span>
                         </div>
                         <div className={`text-xs truncate ${subtle}`}>{item.notes ? `${meta} · ${item.notes}` : meta}</div>
@@ -457,25 +463,35 @@ export function WishlistList({
                                 {t('wishlistPanel.scheduled')}
                               </span>
                               {onQuickAdd && (
-                                <button
-                                  onClick={(e) => { e.stopPropagation(); onQuickAdd(target); }}
-                                  className="flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.625rem] font-medium border border-accent-500/50 text-accent-400 hover:bg-accent-500/10 transition"
-                                  title={scheduleNightLabel ? t('wishlistPanel.scheduleAtHighestOn', { date: scheduleNightLabel }) : t('wishlistPanel.scheduleAtHighest')}
+                                <Tip
+                                  text={scheduleNightLabel ? t('wishlistPanel.scheduleAtHighestOn', { date: scheduleNightLabel }) : t('wishlistPanel.scheduleAtHighest')}
+                                  describe={false}
+                                  className="inline-flex"
                                 >
-                                  <CalendarPlus className="h-2.5 w-2.5" />
-                                  {t('wishlistPanel.addAnother')}
-                                </button>
+                                  <button
+                                    onClick={(e) => { e.stopPropagation(); onQuickAdd(target); }}
+                                    className="flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.625rem] font-medium border border-accent-500/50 text-accent-400 hover:bg-accent-500/10 transition"
+                                  >
+                                    <CalendarPlus className="h-2.5 w-2.5" />
+                                    {t('wishlistPanel.addAnother')}
+                                  </button>
+                                </Tip>
                               )}
                             </span>
                           ) : onQuickAdd ? (
-                            <button
-                              onClick={(e) => { e.stopPropagation(); onQuickAdd(target); }}
-                              className="flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.625rem] font-medium bg-accent-500 text-white hover:bg-accent-600 transition"
-                              title={scheduleNightLabel ? t('wishlistPanel.scheduleAtHighestOn', { date: scheduleNightLabel }) : t('wishlistPanel.scheduleAtHighest')}
+                            <Tip
+                              text={scheduleNightLabel ? t('wishlistPanel.scheduleAtHighestOn', { date: scheduleNightLabel }) : t('wishlistPanel.scheduleAtHighest')}
+                              describe={false}
+                              className="inline-flex"
                             >
-                              <CalendarPlus className="h-2.5 w-2.5" />
-                              {t('wishlistPanel.schedule')}
-                            </button>
+                              <button
+                                onClick={(e) => { e.stopPropagation(); onQuickAdd(target); }}
+                                className="flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.625rem] font-medium border border-accent-500/50 text-accent-400 hover:bg-accent-500/10 transition"
+                              >
+                                <CalendarPlus className="h-2.5 w-2.5" />
+                                {t('wishlistPanel.schedule')}
+                              </button>
+                            </Tip>
                           ) : null
                         )}
                       </div>

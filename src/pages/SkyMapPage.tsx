@@ -16,7 +16,7 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import SunCalc from 'suncalc';
-import { ArrowLeft, ChevronsDownUp, ChevronsLeft, ChevronsRight, ChevronsUpDown, Download, ExternalLink, Layers, Map as MapIcon, Maximize, Minimize, Pause, Play, RotateCcw, Search, X } from 'lucide-react';
+import { ArrowLeft, ChevronsDownUp, ChevronsLeft, ChevronsRight, ChevronsUpDown, Download, ExternalLink, Layers, Map as MapIcon, Maximize, Minimize, Pause, Play, RotateCcw, Search, Telescope, X } from 'lucide-react';
 import { PageHeader } from '../components/ui/PageHeader';
 import { Tip } from '../components/ui/Tip';
 import { Select } from '../components/ui/Select';
@@ -25,13 +25,13 @@ import { Pill } from '../components/filters/toolbarParts';
 import { LocationPrompt } from '../components/LocationPrompt';
 import type { UniverseObject } from '../components/skyMap/UniverseCanvas';
 import { DistanceStrip, UniverseMinimap, UniverseView } from '../components/skyMap/UniverseView';
-import { StellariumSky, type StellariumCenterRequest, type StellariumLayers, type StellariumSelection } from '../components/skyMap/StellariumSky';
+import { StellariumSky, type StellariumCenterRequest, type StellariumLayers, type StellariumRig, type StellariumSelection } from '../components/skyMap/StellariumSky';
 import { skyPalette } from '../components/skyMap/skyPalette';
 import { universePalette } from '../components/skyMap/universePalette';
 import { formatDistance, homeView, mapPointOf, type FlyRequest, type ViewBox } from '../lib/galaxy';
 import { useTheme } from '../hooks/useTheme';
 import { useActiveSite } from '../hooks/useActiveSite';
-import { useResolvedFov } from '../hooks/useResolvedFov';
+import { listTelescopes } from '../lib/api/telescopes';
 import { getSkyDome, type SkyDomeObject, type SkyDomeStatus } from '../lib/api/catalog';
 import { getCatalogThumbnailUrl } from '../lib/catalogImage';
 import { windowPrefsOf } from '../lib/imagingWindow';
@@ -39,10 +39,13 @@ import { buildTonightWindow } from '../lib/altaz';
 import { localDateKey, plannerToday, nightWindowFor, timelineWindowFor } from '../lib/nightWindow';
 import { twilightMarksFor, twilightGradientCss } from '../lib/plannerNight';
 import { moonThresholdForIllumination } from '../lib/moonProximity';
-import { autoMosaicForObject, formatFovDeg, mosaicCoverageDeg, objectExtentArcmin } from '../lib/telescopeFov';
+import {
+  autoMosaicForObject, customRigOptionId, CUSTOM_RIG_PREFIX, formatFovDeg, FOV_PROFILES, mosaicCoverageDeg, objectExtentArcmin, readFovSetup,
+  readSavedCustomRigs, resolveFov, telescopeProfileOptionId, writeFovSetup, type FovSetup,
+} from '../lib/telescopeFov';
 import { formatHm } from '../lib/timeFormat';
 import { formatNumber } from '../lib/formatLocale';
-import { frameTiles, horizonMatrix, altAzFromMatrix, equatorialVector } from '../lib/skyProjection';
+import { horizonMatrix, altAzFromMatrix, equatorialVector } from '../lib/skyProjection';
 import { buildScene, projectScene, objectStates, frameAltAz, OBJECT_BLOCKED, OBJECT_HIDDEN } from '../lib/skyMapScene';
 import {
   ALL_STATUSES, STATUS_FILTER_ALL, SCRUB_STEP_MINUTES, SKY_MAP_FOLDS_KEY, parseSkyMapFolds, scrubSteps, stepAtTime,
@@ -64,6 +67,27 @@ const DEFAULT_STELLARIUM_LAYERS: StellariumLayers = {
 const STELLARIUM_NAME = 'Stellarium Web';
 // Constellation art is left out: Stellarium's CDN refuses its pictures (403), so the switch would do nothing.
 const STELLARIUM_LAYER_KEYS = (Object.keys(DEFAULT_STELLARIUM_LAYERS) as (keyof StellariumLayers)[]).filter(k => k !== 'art');
+
+/**
+ * Close a popover on Escape, on a press outside it, and when the sky takes focus: Stellarium is a frame, so a click on the map
+ * never reaches this page as a press, but it blurs the window (the frame becomes the active element).
+ */
+function useDismiss(open: boolean, ref: { current: HTMLElement | null }, close: () => void) {
+  useEffect(() => {
+    if (!open) return;
+    const onPress = (e: PointerEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) close(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
+    const onBlur = () => { if (document.activeElement instanceof HTMLIFrameElement) close(); };
+    document.addEventListener('pointerdown', onPress);
+    document.addEventListener('keydown', onKey);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      document.removeEventListener('pointerdown', onPress);
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('blur', onBlur);
+    };
+  }, [open, ref, close]);
+}
 
 /** "M 31", "NGC224" and "m31" all compare equal. */
 function nameKey(name: string): string {
@@ -104,7 +128,8 @@ function sunCalcAltAz(pos: { altitude: number; azimuth: number }) {
 /** The pages that open the map, by their first path segment, with the name each has in the nav bar. */
 const BACK_PAGE_KEYS: Record<string, string> = {
   '': 'nav.library',
-  'image-gallery': 'nav.gallery',
+  library: 'nav.library',
+  projects: 'nav.projects',
   observations: 'nav.observations',
   planner: 'nav.planner',
   explore: 'nav.explore',
@@ -126,7 +151,19 @@ export function SkyMapPage() {
   const { t } = useTranslation('planner');
   const { isDark, isNight, isSpace } = useTheme();
   const { site, loading: siteLoading } = useActiveSite();
-  const fov = useResolvedFov();
+  // The rig is the app-wide framing pick (Settings → Telescopes, or the Framing window), so a change here is the same one the
+  // Planner's fit badges read.
+  const { data: telescopes } = useQuery({ queryKey: ['telescopes'], queryFn: listTelescopes, staleTime: 60_000 });
+  const [fovSetup, setFovSetup] = useState<FovSetup>(readFovSetup);
+  const [savedRigs] = useState(readSavedCustomRigs);
+  const fov = useMemo(() => resolveFov(fovSetup, telescopes), [fovSetup, telescopes]);
+  const activeTelescopes = useMemo(() => (telescopes ?? []).filter(tel => !tel.archivedAt), [telescopes]);
+  function pickRig(id: string) {
+    const rig = id.startsWith(CUSTOM_RIG_PREFIX) ? savedRigs.find(r => r.id === id.slice(CUSTOM_RIG_PREFIX.length)) : undefined;
+    const next = { ...fovSetup, profileId: id, custom: rig ? rig.optics : fovSetup.custom };
+    writeFovSetup(next);
+    setFovSetup(next);
+  }
 
   const lat = site?.latitude ?? null;
   const lon = site?.longitude ?? null;
@@ -180,7 +217,11 @@ export function SkyMapPage() {
 
   const [filter, setFilter] = useState<StatusFilter>(STATUS_FILTER_ALL);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [showFov, setShowFov] = useState(true);
+  // Off until the person asks for it: the frame is the telescope's field, a degree or two across, held at the middle of the map.
+  const [showFov, setShowFov] = useState(false);
+  const [rigOpen, setRigOpen] = useState(false);
+  const rigRef = useRef<HTMLDivElement>(null);
+  const layersRef = useRef<HTMLDivElement>(null);
   const [rotation, setRotation] = useState(0);
   const [mosaic, setMosaic] = useState({ cols: 1, rows: 1 });
 
@@ -197,6 +238,10 @@ export function SkyMapPage() {
   const [engineSel, setEngineSel] = useState<StellariumSelection | null>(null);
   const [playing, setPlaying] = useState(false);
   const [layersOpen, setLayersOpen] = useState(false);
+  const closeRig = useCallback(() => setRigOpen(false), []);
+  const closeLayers = useCallback(() => setLayersOpen(false), []);
+  useDismiss(rigOpen, rigRef, closeRig);
+  useDismiss(layersOpen, layersRef, closeLayers);
   const [query, setQuery] = useState('');
   const [fly, setFly] = useState<FlyRequest | null>(null);
   const [universeView, setUniverseView] = useState<ViewBox | null>(null);
@@ -302,21 +347,32 @@ export function SkyMapPage() {
     }
     const o = scene.objects[index];
     setSelectedId(o.id);
-    const extent = objectExtentArcmin(null, o.sizeArcmin);
-    const grid = extent ? autoMosaicForObject(fov, extent, MOSAIC_OVERLAP, MOSAIC_MAX) : { cols: 1, rows: 1 };
-    setMosaic(grid);
     if (!center) return;
-    const cover = mosaicCoverageDeg(fov, grid.cols, grid.rows, MOSAIC_OVERLAP);
+    // Stellarium turns to the target and follows it as the scrubber moves. With the frame on, the view is sized to it.
+    const grid = showFov ? mosaic : { cols: 1, rows: 1 };
+    const cover = showFov ? mosaicCoverageDeg(fov, grid.cols, grid.rows, MOSAIC_OVERLAP) : { coverageWidthDeg: 0, coverageHeightDeg: 0 };
     const span = Math.max(cover.coverageWidthDeg, cover.coverageHeightDeg, (o.sizeArcmin ?? 0) / 60);
-    // Stellarium turns to the target and follows it as the scrubber moves; the frame fills about a third of the view.
     setStelCenter({ ra: o.ra, dec: o.dec, fovDeg: Math.max(1, span * 3), key: Date.now() });
   }
 
-  // The frame's corners on the sky (Stellarium projects them itself), its colors, and what a click there picks.
-  const stelTiles = useMemo(() => {
-    if (mode !== 'sky' || !showFov || !selected) return null;
-    return frameTiles({ ra: selected.ra, dec: selected.dec }, fov, rotation, { ...mosaic, overlap: MOSAIC_OVERLAP }).map(tile => tile.corners);
-  }, [mode, showFov, selected, fov, rotation, mosaic]);
+  /** Turn the frame on, size its grid to the selected object and bring the object to the middle, under the frame. */
+  function frameSelected() {
+    if (!selected) return;
+    const extent = objectExtentArcmin(null, selected.sizeArcmin, selected.minorSizeArcmin);
+    const grid = extent ? autoMosaicForObject(fov, extent, MOSAIC_OVERLAP, MOSAIC_MAX) : { cols: 1, rows: 1 };
+    setMosaic(grid);
+    setShowFov(true);
+    const cover = mosaicCoverageDeg(fov, grid.cols, grid.rows, MOSAIC_OVERLAP);
+    const span = Math.max(cover.coverageWidthDeg, cover.coverageHeightDeg, (selected.sizeArcmin ?? 0) / 60);
+    setStelCenter({ ra: selected.ra, dec: selected.dec, fovDeg: Math.max(1, span * 3), key: Date.now() });
+  }
+
+  // The telescope's frame, held at the middle of the map; Stellarium works out where its corners fall as the sky moves.
+  const stelRig = useMemo<StellariumRig | null>(() => (
+    mode === 'sky' && showFov
+      ? { widthDeg: fov.widthDeg, heightDeg: fov.heightDeg, rotationDeg: rotation, cols: mosaic.cols, rows: mosaic.rows, overlap: MOSAIC_OVERLAP }
+      : null
+  ), [mode, showFov, fov.widthDeg, fov.heightDeg, rotation, mosaic.cols, mosaic.rows]);
   const stelPalette = useMemo(() => {
     const p = skyPalette(isNight, true);
     return { imaged: p.imaged, wishlist: p.wishlist, catalog: p.catalog, frame: isNight ? 'rgb(220,38,38)' : '#fbbf24' };
@@ -475,11 +531,6 @@ export function SkyMapPage() {
             : <span className="text-xs opacity-60" data-sky-count={s}>{formatNumber(states?.counts[s] ?? 0)}</span>}
         </Pill>
       ))}
-      {!forUniverse && (
-        <Pill active={showFov} isDark kind="choice" onClick={() => setShowFov(v => !v)}>
-          {t('skyMap.fov.show')}
-        </Pill>
-      )}
     </div>
   );
 
@@ -517,7 +568,8 @@ export function SkyMapPage() {
                   filter={filter}
                   selectedId={selectedId}
                   time={time}
-                  tiles={stelTiles}
+                  tiles={null}
+                  rig={stelRig}
                   layers={stelLayers}
                   isNight={isNight}
                   palette={stelPalette}
@@ -568,7 +620,7 @@ export function SkyMapPage() {
                   </Link>
                 )}
                 <div className="min-w-0 pt-1.5">
-                  <h1 className={`text-xs font-semibold uppercase tracking-[0.18em] ${strong}`}>{t('skyMap.title')}</h1>
+                  <h1 className={`font-display text-base font-bold tracking-tight sm:text-lg ${strong}`}>{t('skyMap.title')}</h1>
                   <p className={`truncate text-[0.6875rem] ${muted}`}>{site?.name}</p>
                 </div>
               </div>
@@ -593,17 +645,86 @@ export function SkyMapPage() {
                 </div>
                 <span className={`mx-1 hidden h-5 w-px sm:block ${isNight ? 'bg-red-950' : 'bg-white/15'}`} aria-hidden="true" />
                 {skyLike && night && (
-                  <button type="button" className={iconButton(running)} onClick={() => { if (running) setPlaying(false); else { if (atEnd) setStep(0); setPlaying(true); } }} aria-pressed={running} aria-label={running ? t('skyMap.tools.pause') : t('skyMap.tools.play')} title={running ? t('skyMap.tools.pause') : t('skyMap.tools.play')}>
-                    {running ? <Pause className="h-4 w-4" aria-hidden="true" /> : <Play className="h-4 w-4" aria-hidden="true" />}
-                  </button>
+                  <Tip text={running ? t('skyMap.tools.pause') : t('skyMap.tools.play')} describe={false} className="inline-flex">
+                    <button type="button" className={iconButton(running)} onClick={() => { if (running) setPlaying(false); else { if (atEnd) setStep(0); setPlaying(true); } }} aria-pressed={running} aria-label={running ? t('skyMap.tools.pause') : t('skyMap.tools.play')}>
+                      {running ? <Pause className="h-4 w-4" aria-hidden="true" /> : <Play className="h-4 w-4" aria-hidden="true" />}
+                    </button>
+                  </Tip>
                 )}
-                <button type="button" className={iconButton()} onClick={download} aria-label={t('skyMap.tools.download')} title={t('skyMap.tools.download')}>
-                  <Download className="h-4 w-4" aria-hidden="true" />
-                </button>
-                <div className="relative">
-                  <button type="button" className={iconButton(layersOpen)} onClick={() => setLayersOpen(v => !v)} aria-expanded={layersOpen} aria-label={t('skyMap.tools.layers')} title={t('skyMap.tools.layers')}>
-                    <Layers className="h-4 w-4" aria-hidden="true" />
+                <Tip text={t('skyMap.tools.download')} describe={false} className="inline-flex">
+                  <button type="button" className={iconButton()} onClick={download} aria-label={t('skyMap.tools.download')}>
+                    <Download className="h-4 w-4" aria-hidden="true" />
                   </button>
+                </Tip>
+                {mode === 'sky' && (
+                  <div ref={rigRef} className="relative">
+                    <Tip text={t('skyMap.fov.telescope')} describe={false} className="inline-flex">
+                      <button type="button" className={iconButton(showFov)} onClick={() => setRigOpen(v => !v)} aria-expanded={rigOpen} aria-label={t('skyMap.fov.telescope')} data-sky-rig-button>
+                        <Telescope className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </Tip>
+                    {rigOpen && (
+                      <div className={`absolute left-1/2 top-10 z-30 w-72 -translate-x-1/2 space-y-3 p-3 ${glass}`} data-sky-rig-panel>
+                        <p className={`text-[0.625rem] font-semibold uppercase tracking-[0.14em] ${muted}`}>{t('skyMap.fov.telescope')}</p>
+                        <Pill active={showFov} isDark kind="choice" onClick={() => setShowFov(v => !v)}>
+                          {t('skyMap.fov.show')}
+                        </Pill>
+                        <label className={`block text-xs font-medium ${muted}`}>
+                          {t('skyMap.fov.pick')}
+                          <Select size="sm" className="mt-1" value={fov.profileId} onChange={e => pickRig(e.target.value)}>
+                            {activeTelescopes.length > 0 && (
+                              <optgroup label={t('skyMap.fov.yours')}>
+                                {activeTelescopes.flatMap(tel => (
+                                  (tel.kind === 'other' || tel.kind === 'asiair') && tel.opticalConfigs.length > 0
+                                    ? tel.opticalConfigs.map(cfg => (
+                                      <option key={cfg.id} value={telescopeProfileOptionId(tel.id, cfg.id)}>{tel.name}: {cfg.name}</option>
+                                    ))
+                                    : [<option key={tel.id} value={telescopeProfileOptionId(tel.id)}>{tel.name}</option>]
+                                ))}
+                              </optgroup>
+                            )}
+                            <optgroup label={t('skyMap.fov.models')}>
+                              {FOV_PROFILES.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
+                            </optgroup>
+                            {savedRigs.length > 0 && (
+                              <optgroup label={t('skyMap.fov.saved')}>
+                                {savedRigs.map(rig => <option key={rig.id} value={customRigOptionId(rig.id)}>{rig.name}</option>)}
+                              </optgroup>
+                            )}
+                          </Select>
+                        </label>
+                        <p className={`text-xs ${muted}`}>
+                          {t('skyMap.fov.rig', { rig: fov.label, width: formatFovDeg(fov.widthDeg), height: formatFovDeg(fov.heightDeg) })}
+                        </p>
+                        <label className={`block text-xs font-medium ${muted}`}>
+                          {t('skyMap.fov.rotation', { deg: rotation })}
+                          <input type="range" min={0} max={179} value={rotation} onChange={e => setRotation(Number(e.target.value))} className="nebulis-range mt-1 block" style={rangeFill((rotation / 179) * 100)} />
+                        </label>
+                        <div className="grid grid-cols-2 gap-3">
+                          <label className={`text-xs font-medium ${muted}`}>
+                            {t('skyMap.fov.columns')}
+                            <Select size="sm" className="mt-1" value={mosaic.cols} onChange={e => setMosaic(m => ({ ...m, cols: Number(e.target.value) }))}>
+                              {Array.from({ length: MOSAIC_MAX }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}
+                            </Select>
+                          </label>
+                          <label className={`text-xs font-medium ${muted}`}>
+                            {t('skyMap.fov.rows')}
+                            <Select size="sm" className="mt-1" value={mosaic.rows} onChange={e => setMosaic(m => ({ ...m, rows: Number(e.target.value) }))}>
+                              {Array.from({ length: MOSAIC_MAX }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}
+                            </Select>
+                          </label>
+                        </div>
+                        <p className={`text-xs ${muted}`}>{t('skyMap.fov.hint')}</p>
+                      </div>
+                    )}
+                  </div>
+                )}
+                <div ref={layersRef} className="relative">
+                  <Tip text={t('skyMap.tools.layers')} describe={false} className="inline-flex">
+                    <button type="button" className={iconButton(layersOpen)} onClick={() => setLayersOpen(v => !v)} aria-expanded={layersOpen} aria-label={t('skyMap.tools.layers')}>
+                      <Layers className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </Tip>
                   {layersOpen && (
                     <div className={`absolute left-1/2 top-10 z-30 w-64 -translate-x-1/2 space-y-3 p-3 ${glass}`}>
                       <p className={`text-[0.625rem] font-semibold uppercase tracking-[0.14em] ${muted}`}>{t('skyMap.tools.layers')}</p>
@@ -632,9 +753,11 @@ export function SkyMapPage() {
                   )}
                 </div>
                 {canFullscreen && (
-                  <button type="button" className={iconButton(isFullscreen)} onClick={toggleFullscreen} aria-pressed={isFullscreen} aria-label={isFullscreen ? t('skyMap.tools.exitFullscreen') : t('skyMap.tools.fullscreen')} title={isFullscreen ? t('skyMap.tools.exitFullscreen') : t('skyMap.tools.fullscreen')}>
-                    {isFullscreen ? <Minimize className="h-4 w-4" aria-hidden="true" /> : <Maximize className="h-4 w-4" aria-hidden="true" />}
-                  </button>
+                  <Tip text={isFullscreen ? t('skyMap.tools.exitFullscreen') : t('skyMap.tools.fullscreen')} describe={false} className="inline-flex">
+                    <button type="button" className={iconButton(isFullscreen)} onClick={toggleFullscreen} aria-pressed={isFullscreen} aria-label={isFullscreen ? t('skyMap.tools.exitFullscreen') : t('skyMap.tools.fullscreen')}>
+                      {isFullscreen ? <Minimize className="h-4 w-4" aria-hidden="true" /> : <Maximize className="h-4 w-4" aria-hidden="true" />}
+                    </button>
+                  </Tip>
                 )}
               </div>
               <div className="pointer-events-auto relative w-full max-w-[18rem] sm:w-72 md:w-full md:justify-self-end">
@@ -767,9 +890,11 @@ export function SkyMapPage() {
                     <p className={`text-[0.6875rem] font-semibold uppercase tracking-[0.14em] ${muted}`}>{t('skyMap.stellarium.picked')}</p>
                     <h2 className={`font-display text-lg font-semibold ${strong}`}>{engineSel.name ?? '?'}</h2>
                   </div>
-                  <button type="button" onClick={() => setEngineSel(null)} aria-label={t('skyMap.panel.close')} title={t('skyMap.panel.close')} className={foldButtonClass(isNight)}>
-                    <X className="h-4 w-4" aria-hidden="true" />
-                  </button>
+                  <Tip text={t('skyMap.panel.close')} describe={false} className="inline-flex">
+                    <button type="button" onClick={() => setEngineSel(null)} aria-label={t('skyMap.panel.close')} className={foldButtonClass(isNight)}>
+                      <X className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </Tip>
                 </div>
                 <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm">
                   {engineSel.type ? <Fact label={t('skyMap.panel.type')} value={engineSel.type} isDark /> : null}
@@ -807,9 +932,11 @@ export function SkyMapPage() {
                   </div>
                   <div className="flex shrink-0 items-center">
                     <FoldButton isNight={isNight} folded={folds.card} toward={floating ? 'right' : 'up'} label={t(folds.card ? 'skyMap.fold.show' : 'skyMap.fold.hide', { panel: selected.name })} onClick={() => toggleFold('card')} />
-                    <button type="button" onClick={() => setSelectedId(null)} aria-label={t('skyMap.panel.close')} title={t('skyMap.panel.close')} className={foldButtonClass(isNight)}>
-                      <X className="h-4 w-4" aria-hidden="true" />
-                    </button>
+                    <Tip text={t('skyMap.panel.close')} describe={false} className="inline-flex">
+                      <button type="button" onClick={() => setSelectedId(null)} aria-label={t('skyMap.panel.close')} className={foldButtonClass(isNight)}>
+                        <X className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </Tip>
                   </div>
                 </div>
                 {!folds.card && (<>
@@ -829,30 +956,11 @@ export function SkyMapPage() {
                   <p className={`mt-3 text-xs ${muted}`}>{t('skyMap.panel.blocked')}</p>
                 ) : null}
 
-                {skyLike && showFov && (
-                  <div className="mt-4 space-y-3">
-                    <p className={`text-xs ${muted}`}>
-                      {t('skyMap.fov.rig', { rig: fov.label, width: formatFovDeg(fov.widthDeg), height: formatFovDeg(fov.heightDeg) })}
-                    </p>
-                    <label className={`block text-xs font-medium ${muted}`}>
-                      {t('skyMap.fov.rotation', { deg: rotation })}
-                      <input type="range" min={0} max={179} value={rotation} onChange={e => setRotation(Number(e.target.value))} className="nebulis-range mt-1 block" style={rangeFill((rotation / 179) * 100)} />
-                    </label>
-                    <div className="grid grid-cols-2 gap-3">
-                      <label className={`text-xs font-medium ${muted}`}>
-                        {t('skyMap.fov.columns')}
-                        <Select size="sm" className="mt-1" value={mosaic.cols} onChange={e => setMosaic(m => ({ ...m, cols: Number(e.target.value) }))}>
-                          {Array.from({ length: MOSAIC_MAX }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}
-                        </Select>
-                      </label>
-                      <label className={`text-xs font-medium ${muted}`}>
-                        {t('skyMap.fov.rows')}
-                        <Select size="sm" className="mt-1" value={mosaic.rows} onChange={e => setMosaic(m => ({ ...m, rows: Number(e.target.value) }))}>
-                          {Array.from({ length: MOSAIC_MAX }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}
-                        </Select>
-                      </label>
-                    </div>
-                  </div>
+                {skyLike && (
+                  <button type="button" onClick={frameSelected} className={buttonClass('secondary', 'md', true, 'mt-4 w-full')}>
+                    <Telescope className="h-4 w-4" aria-hidden="true" />
+                    {t('skyMap.fov.frameObject')}
+                  </button>
                 )}
 
                 <Link to={`/object/${encodeURIComponent(selected.libraryObjectId ?? selected.id)}`} className={buttonClass('secondary', 'md', true, 'mt-4 w-full')}>
@@ -1080,9 +1188,11 @@ function foldButtonClass(isNight: boolean): string {
 function FoldButton({ isNight, label, onClick, folded = false, toward = 'up' }: { isNight: boolean; label: string; onClick: () => void; folded?: boolean; toward?: 'up' | 'left' | 'right' }) {
   const Icon = toward === 'left' ? ChevronsLeft : toward === 'right' ? ChevronsRight : folded ? ChevronsUpDown : ChevronsDownUp;
   return (
-    <button type="button" onClick={onClick} aria-expanded={!folded} aria-label={label} title={label} className={foldButtonClass(isNight)} data-sky-fold>
-      <Icon className="h-4 w-4" aria-hidden="true" />
-    </button>
+    <Tip text={label} describe={false} className="inline-flex">
+      <button type="button" onClick={onClick} aria-expanded={!folded} aria-label={label} className={foldButtonClass(isNight)} data-sky-fold>
+        <Icon className="h-4 w-4" aria-hidden="true" />
+      </button>
+    </Tip>
   );
 }
 
@@ -1090,26 +1200,27 @@ function FoldButton({ isNight, label, onClick, folded = false, toward = 'up' }: 
 function EdgeTab({ side, isNight, label, onClick, children }: { side: 'left' | 'right'; isNight: boolean; label: string; onClick: () => void; children: ReactNode }) {
   const Icon = side === 'left' ? ChevronsRight : ChevronsLeft;
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-expanded={false}
-      aria-label={label}
-      title={label}
-      className={`flex w-10 flex-col items-center gap-2 border py-3 backdrop-blur-md transition focus-visible:outline-none focus-visible:ring-2 ${
-        side === 'left' ? 'rounded-r-xl border-l-0' : 'rounded-l-xl border-r-0'
-      } ${
-        isNight
-          ? 'border-red-950 bg-black/80 text-red-500 hover:text-red-400 focus-visible:ring-red-700'
-          : 'border-white/10 bg-slate-950/75 text-slate-200 hover:bg-slate-900/90 hover:text-white focus-visible:ring-white/40'
-      }`}
-      data-sky-unfold
-      data-sky-edge={side}
-    >
-      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-      {/* Reads top to bottom on the right edge, bottom to top on the left, the way spines of books do. */}
-      <span className={`max-h-48 truncate text-xs font-medium [writing-mode:vertical-rl] ${side === 'left' ? 'rotate-180' : ''}`}>{children}</span>
-    </button>
+    <Tip text={label} describe={false} className="inline-flex">
+      <button
+        type="button"
+        onClick={onClick}
+        aria-expanded={false}
+        aria-label={label}
+        className={`flex w-10 flex-col items-center gap-2 border py-3 backdrop-blur-md transition focus-visible:outline-none focus-visible:ring-2 ${
+          side === 'left' ? 'rounded-r-xl border-l-0' : 'rounded-l-xl border-r-0'
+        } ${
+          isNight
+            ? 'border-red-950 bg-black/80 text-red-500 hover:text-red-400 focus-visible:ring-red-700'
+            : 'border-white/10 bg-slate-950/75 text-slate-200 hover:bg-slate-900/90 hover:text-white focus-visible:ring-white/40'
+        }`}
+        data-sky-unfold
+        data-sky-edge={side}
+      >
+        <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+        {/* Reads top to bottom on the right edge, bottom to top on the left, the way spines of books do. */}
+        <span className={`max-h-48 truncate text-xs font-medium [writing-mode:vertical-rl] ${side === 'left' ? 'rotate-180' : ''}`}>{children}</span>
+      </button>
+    </Tip>
   );
 }
 
@@ -1118,22 +1229,23 @@ function EdgeTab({ side, isNight, label, onClick, children }: { side: 'left' | '
 function FoldedPill({ isNight, label, onClick, children, iconEnd = false, className = '' }: { isNight: boolean; label: string; onClick: () => void; children: ReactNode; iconEnd?: boolean; className?: string }) {
   const icon = <ChevronsUpDown className="h-4 w-4 shrink-0" aria-hidden="true" />;
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-expanded={false}
-      aria-label={label}
-      title={label}
-      className={`inline-flex h-10 max-w-full items-center gap-2 rounded-full border text-sm font-medium backdrop-blur-md transition focus-visible:outline-none focus-visible:ring-2 ${iconEnd ? 'pl-4 pr-[1.125rem]' : 'px-4'} ${className} ${
-        isNight
-          ? 'border-red-950 bg-black/80 text-red-500 hover:text-red-400 focus-visible:ring-red-700'
-          : 'border-white/10 bg-slate-950/75 text-slate-200 hover:bg-slate-900/90 hover:text-white focus-visible:ring-white/40'
-      }`}
-      data-sky-unfold
-    >
-      {!iconEnd && icon}
-      <span className="truncate">{children}</span>
-      {iconEnd && icon}
-    </button>
+    <Tip text={label} describe={false} className="inline-flex max-w-full">
+      <button
+        type="button"
+        onClick={onClick}
+        aria-expanded={false}
+        aria-label={label}
+        className={`inline-flex h-10 max-w-full items-center gap-2 rounded-full border text-sm font-medium backdrop-blur-md transition focus-visible:outline-none focus-visible:ring-2 ${iconEnd ? 'pl-4 pr-[1.125rem]' : 'px-4'} ${className} ${
+          isNight
+            ? 'border-red-950 bg-black/80 text-red-500 hover:text-red-400 focus-visible:ring-red-700'
+            : 'border-white/10 bg-slate-950/75 text-slate-200 hover:bg-slate-900/90 hover:text-white focus-visible:ring-white/40'
+        }`}
+        data-sky-unfold
+      >
+        {!iconEnd && icon}
+        <span className="truncate">{children}</span>
+        {iconEnd && icon}
+      </button>
+    </Tip>
   );
 }

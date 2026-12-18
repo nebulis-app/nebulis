@@ -78,12 +78,13 @@ export function parseFits(buffer: ArrayBuffer, t?: TFunc): FitsData {
       const card = new TextDecoder('ascii').decode(new Uint8Array(buffer, offset, 80));
       offset += 80;
 
-      if (card.startsWith('END')) {
+      // The whole keyword, not its first letters: ENDTIME and friends are ordinary cards.
+      const key = card.substring(0, 8).trim();
+      if (key === 'END') {
         headerDone = true;
         break;
       }
 
-      const key = card.substring(0, 8).trim();
       if (card[8] === '=' && key) {
         let valStr = card.substring(10, 80).trim();
         const slashIdx = valStr.indexOf('/');

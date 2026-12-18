@@ -63,7 +63,7 @@ export function ObjectTrashModal({
       isOpen
       onClose={onClose}
       title={t('objectDetail.trashModal.title', { name: objectName })}
-      className={`relative w-full max-w-md rounded-2xl shadow-2xl flex flex-col ${
+      className={`relative w-full max-w-md rounded-3xl shadow-2xl flex flex-col ${
         isDark ? 'bg-slate-900 border border-slate-800' : 'bg-white shadow-xl'
       }`}
     >
@@ -75,7 +75,9 @@ export function ObjectTrashModal({
           </h2>
         </div>
         <button
+          type="button"
           onClick={onClose}
+          aria-label={t('objectDetail.trashModal.close')}
           className={`p-1.5 rounded-lg transition ${isDark ? 'hover:bg-slate-800 text-slate-400' : 'hover:bg-slate-100 text-slate-500'}`}
         >
           <X className="w-4 h-4" />

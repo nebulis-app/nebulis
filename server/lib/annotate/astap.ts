@@ -406,6 +406,12 @@ export class SolveFailedError extends Error {
   }
 }
 
+/** One line for a solve that found nothing. ASTAP prints every search radius it tried, so its output is never logged. */
+export function noSolutionLogLine(fileName: string, stdout: string): string {
+  const stars = /(\d+) stars/.exec(stdout)?.[1];
+  return `[astap] no solution for ${fileName}${stars ? ` (${stars} stars)` : ''}`;
+}
+
 let solveChain: Promise<unknown> = Promise.resolve();
 
 function parseIni(text: string): Record<string, string> {
@@ -502,7 +508,7 @@ async function solveNow(input: SolveInput, hint: SolveHint): Promise<Wcs> {
       if (wcs) break;
     }
     if (!wcs) {
-      log.info(`[astap] no solution for ${path.basename(input.abs)}: ${stdout.split('\n').filter(Boolean).slice(-2).join(' | ')}`);
+      log.info(noSolutionLogLine(path.basename(input.abs), stdout));
       throw new SolveFailedError('No solution found. The frame may have too few stars, or be too far from the expected position.', 'no-solution');
     }
     return wcs;

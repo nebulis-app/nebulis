@@ -22,6 +22,7 @@ import { promisify } from 'util';
 import { debugLog } from './debugLogger.js';
 import { identityRootOf } from './deviceIdentity.js';
 import db from './db.js';
+import { isAsiairKind, isDwarfKind, isSeestarKind, type TelescopeKind } from './types/telescopeKind.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -72,9 +73,41 @@ const DWARF_MODEL_FINGERPRINTS: Record<'dwarf-2' | 'dwarf-3', string[]> = {
   'dwarf-2': ['DWARF_RAW_', 'DWARF_'],
 };
 
-const profileByDeviceIdStmt = db.prepare<[string], { id: string; name: string }>(
-  'SELECT id, name FROM telescopeProfiles WHERE deviceId = ?',
+const profileByDeviceIdStmt = db.prepare<[string], { id: string; name: string; kind: TelescopeKind }>(
+  'SELECT id, name, kind FROM telescopeProfiles WHERE deviceId = ?',
 );
+
+export type DriveFamily = 'Seestar' | 'DWARF' | 'ASIAIR';
+
+/** Folders that only one family's storage has. `DCIM` is left out: any camera card has it. */
+const FAMILY_FOLDERS: Record<DriveFamily, readonly string[]> = {
+  Seestar: [SEESTAR_HALLMARK_DIR],
+  DWARF: ['Astronomy', 'DWARF_DATA', 'DWARF3_DATA', 'DWARF_DARK', 'CALI_FRAME'],
+  ASIAIR: [...ASIAIR_HALLMARK_DIRS, ASIAIR_USB_ROOT_DIR],
+};
+
+function familyOfKind(kind: TelescopeKind): DriveFamily | null {
+  if (isSeestarKind(kind)) return 'Seestar';
+  if (isDwarfKind(kind)) return 'DWARF';
+  return isAsiairKind(kind) ? 'ASIAIR' : null;
+}
+
+/**
+ * The family a drive plainly belongs to when that is not `kind`'s: it has another family's folders and none of its own.
+ * Two telescopes are often given the same drive letter in turn, so a saved path alone says nothing about what is there.
+ * Null when the drive could be this telescope's, including an empty or unreadable one and a telescope of no fixed layout.
+ */
+export async function foreignDriveFamily(localPath: string, kind: TelescopeKind): Promise<DriveFamily | null> {
+  const own = familyOfKind(kind);
+  if (!own || !localPath) return null;
+  const roots = [...new Set([localPath, identityRootOf(localPath)])];
+  const entries = (await Promise.all(roots.map(r => fs.readdir(r).catch((): string[] => [])))).flat();
+  const names = new Set(entries.map(e => e.toLowerCase()));
+  const has = (family: DriveFamily) => FAMILY_FOLDERS[family].some(folder => names.has(folder.toLowerCase()));
+  if (has(own)) return null;
+  const families: DriveFamily[] = ['Seestar', 'DWARF', 'ASIAIR'];
+  return families.find(has) ?? null;
+}
 
 /** The id on the drive a telescope's path points at, wherever in it the file sits (see `identityRootOf`). */
 export async function readDeviceIdNear(localPath: string): Promise<string | null> {
@@ -200,7 +233,7 @@ async function inspectRoot(root: string): Promise<DetectedDrive | undefined> {
   let alreadyKnownProfileName: string | null = null;
   if (alreadyKnownDeviceId) {
     const row = profileByDeviceIdStmt.get(alreadyKnownDeviceId);
-    if (row) {
+    if (row && !(await foreignDriveFamily(root, row.kind))) {
       alreadyKnownProfileId = row.id;
       alreadyKnownProfileName = row.name;
     }

@@ -97,7 +97,7 @@ export function TelemetryStrip({ isDark, telemetry: t, history, verdict, issues,
             </>
           );
           // Free up space belongs to the storage it frees, so the Storage gauge is the button rather than a cell of its own among the readings.
-          if (v.key === 'storage' && onFreeUpSpace) {
+          if (v.key === 'storage' && onFreeUpSpace && free !== null) {
             return (
               <Tip key={v.key} text={join([`${v.label}: ${v.full}`, v.tip, o('cleanup.buttonTip')])} describe={false} className="block">
                 <button type="button" onClick={onFreeUpSpace} aria-label={`${v.label}: ${v.full}. ${o('cleanup.button')}`} className={`${cell} transition ${isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-100'}`}>
@@ -163,16 +163,17 @@ export function TelemetryStrip({ isDark, telemetry: t, history, verdict, issues,
         note={storageTime === null ? undefined : o('strip.left', { time: storageTime })}
         tip={join([totalGb === null ? null : o('strip.freeOf', { total: gb(totalGb) }), storageTip])}
         tone={storageTone || (volume?.usedPercent != null && volume.usedPercent >= 90 ? 'text-red-500' : '')}
-        action={onFreeUpSpace && (
-          <button
-            type="button"
-            onClick={onFreeUpSpace}
-            title={o('cleanup.buttonTip')}
-            className={`${buttonClasses(isDark)} !gap-1 !whitespace-nowrap !px-2 !py-0.5 !text-[0.6875rem]`}
-          >
-            <Eraser className="h-3 w-3" aria-hidden="true" />
-            {o('cleanup.button')}
-          </button>
+        action={onFreeUpSpace && free !== null && (
+          <Tip text={o('cleanup.buttonTip')} describe={false} className="inline-flex">
+            <button
+              type="button"
+              onClick={onFreeUpSpace}
+              className={`${buttonClasses(isDark)} !gap-1 !whitespace-nowrap !px-2 !py-0.5 !text-[0.6875rem]`}
+            >
+              <Eraser className="h-3 w-3" aria-hidden="true" />
+              {o('cleanup.button')}
+            </button>
+          </Tip>
         )}
       />
       <Tip text={issueNames || o('strip.allClear')} className="col-span-2 block h-full sm:col-span-1">

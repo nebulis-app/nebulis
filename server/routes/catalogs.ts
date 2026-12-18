@@ -306,6 +306,7 @@ function computeCatalogProgress(catalogKey: string, def: CatalogDef) {
       magnitude: entry?.magnitude ?? null,
       majorAxisArcmin:
         entry?.majorAxisArcmin ?? null,
+      minorAxisArcmin: getDsoById(rawId)?.minorAxisArcmin ?? null,
       // RA in decimal HOURS — the catalog board, object modal ("RA …h"),
       // best-imaging-window math, and plan-to-session flow all expect hours.
       // raToDegs would (inconsistently) return degrees for curated sexagesimal

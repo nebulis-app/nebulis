@@ -192,7 +192,7 @@ function VisibleSkyEditorBody({ initialMap, onSave, onClose }: VisibleSkyEditorP
     >
       <BodyScrollLock />
       <div
-        className={`relative rounded-2xl shadow-2xl max-w-3xl w-full max-h-[92vh] overflow-auto ${
+        className={`relative rounded-3xl shadow-2xl max-w-3xl w-full max-h-[92vh] overflow-auto ${
           isDark ? 'bg-slate-900 text-slate-100' : 'bg-white text-slate-900'
         }`}
         onClick={(e) => e.stopPropagation()}

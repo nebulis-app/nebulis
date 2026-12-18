@@ -44,6 +44,8 @@ export function GalleryHeader({ summary, isDark, onLaunchSlideshow, canLaunchSli
   return (
     <PageTitleRow
       title={tc('nav.gallery')}
+      nested
+      hideTitle
       isDark={isDark}
       showStats={!pending && summary.total > 0}
       stats={[

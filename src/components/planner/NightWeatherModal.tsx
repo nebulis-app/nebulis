@@ -103,7 +103,7 @@ export function NightWeatherModal({
       onClose={onClose}
       title={t('nightWeatherModal.title', { date: dateLabel })}
       focusOnOpen="dialog"
-      className={`flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl shadow-2xl ${
+      className={`flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl shadow-2xl ${
         isDark ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900'
       }`}
     >
@@ -121,7 +121,6 @@ export function NightWeatherModal({
           className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition disabled:opacity-40 ${
             isDark ? 'text-slate-400 hover:bg-slate-800' : 'text-slate-500 hover:bg-slate-200'
           }`}
-          title={t('nightWeatherModal.fetchLatestTitle')}
         >
           <RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
           {t('nightWeatherModal.refresh')}

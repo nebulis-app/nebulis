@@ -25,6 +25,7 @@ import { contentDispositionHeader } from '../lib/queryHelpers.js';
 const router = Router();
 
 const upload = multer({
+  defParamCharset: 'utf8', // filenames arrive as UTF-8; multer's default (latin1) garbles them
   storage: multer.diskStorage({
     destination: (_req, _file, cb) => cb(null, os.tmpdir()),
     filename: (_req, _file, cb) => cb(null, `nebulis_journal_${randomUUID()}`),

@@ -81,7 +81,7 @@ export function ExploreCategoryPage() {
   }
 
   function selectTab(tab: ExploreTab) {
-    navigate(tab === 'wishlist' ? '/explore?tab=wishlist' : withNight('/explore', night.night));
+    navigate(tab === 'wishlist' ? '/explore?tab=wishlist' : withNight(tab === 'catalogs' ? '/catalogs' : '/explore', night.night));
   }
 
   function setParam(key: string, value: string | null) {
@@ -163,7 +163,7 @@ export function ExploreCategoryPage() {
             {night.dateLabel && (
               <p className={`mt-1 text-xs ${muted}`}>
                 {t('explore.night.showing', { date: night.dateLabel })}{' '}
-                <button type="button" onClick={night.clear} className="font-medium text-accent-500 hover:underline">{t('explore.night.backToTonight')}</button>
+                <button type="button" onClick={night.clear} className="font-medium text-accent-600 hover:underline">{t('explore.night.backToTonight')}</button>
               </p>
             )}
           </div>
@@ -243,7 +243,7 @@ export function ExploreCategoryPage() {
             <div className={`py-16 text-center text-sm ${muted}`}>
               <p>{t('explore.results.empty')}</p>
               {visibility !== 'all' && (
-                <button type="button" onClick={() => setParam('visibility', 'all')} className="mt-3 font-medium text-accent-500 hover:underline">
+                <button type="button" onClick={() => setParam('visibility', 'all')} className="mt-3 font-medium text-accent-600 hover:underline">
                   {t('explore.results.showEverything')}
                 </button>
               )}

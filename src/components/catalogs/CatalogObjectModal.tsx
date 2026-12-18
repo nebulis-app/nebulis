@@ -1,4 +1,5 @@
 import { useEffect, useRef, useMemo, useState } from 'react';
+import { Tip } from '../ui/Tip';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { X, ExternalLink, Telescope, CalendarDays, MapPin, ChevronLeft, ChevronRight, ZoomIn, EyeOff, Frame, Star, Layers } from 'lucide-react';
@@ -140,18 +141,14 @@ export function CatalogObjectModal({
   // no type at all gets no panel rather than a generic one.
   const filterRec = info?.type?.trim() ? filterRecommendations(info.type) : null;
 
-  const accentBg = isNight ? 'bg-red-500' : isSpace ? 'bg-violet-500' : 'bg-amber-500';
-  const accentText = isNight ? 'text-red-400' : isSpace ? 'text-violet-400' : 'text-amber-400';
+  const accentBg = 'bg-accent-500';
+  const accentText = 'text-accent-400';
   // Imaged through another object's frame: an outlined, tinted pill rather than the
   // solid one, so it reads as "credited via" and not "imaged directly". Light text on
   // a dark tint (and dark text on a light one) keeps contrast well above 4.5:1.
-  const inFrameBadge = isNight
-    ? 'border-red-400/60 bg-red-500/15 text-red-200'
-    : isSpace
-      ? 'border-violet-400/60 bg-violet-500/15 text-violet-200'
-      : isDark
-        ? 'border-amber-400/60 bg-amber-500/15 text-amber-200'
-        : 'border-amber-600/50 bg-amber-100 text-amber-900';
+  const inFrameBadge = isDark
+    ? 'border-accent-400/60 bg-accent-500/15 text-accent-200'
+    : 'border-accent-300 bg-accent-100 text-accent-700';
   const borderColor = isDark ? 'border-slate-700/40' : 'border-slate-200';
 
   function handleGoToObservations() {
@@ -191,7 +188,7 @@ export function CatalogObjectModal({
         </button>
 
       <div
-        className={`flex flex-1 min-w-0 flex-col rounded-2xl shadow-2xl max-h-[92vh] ${
+        className={`flex flex-1 min-w-0 flex-col rounded-3xl shadow-2xl max-h-[92vh] ${
           isDark ? 'bg-slate-900 text-slate-100' : 'bg-white text-slate-900'
         }`}
       >
@@ -221,21 +218,26 @@ export function CatalogObjectModal({
               {fit && fitStrings && (
                 <FitBadge tag={fit.tag} label={fitStrings.short} title={fitStrings.label} isDark={isDark} />
               )}
-              <button
-                onClick={onToggleWishlist}
-                aria-pressed={inWishlist}
-                title={inWishlist ? t('catalogObjectModal.removeFromWishlist') : t('catalogObjectModal.addToWishlist')}
-                className={`rounded-full p-1 transition ${
-                  inWishlist
-                    ? 'text-amber-400'
-                    : isDark ? 'text-slate-500 hover:text-amber-300' : 'text-slate-400 hover:text-amber-500'
-                }`}
+              <Tip
+                text={inWishlist ? t('catalogObjectModal.removeFromWishlist') : t('catalogObjectModal.addToWishlist')}
+                describe={false}
+                className="inline-flex"
               >
-                <Star className={`w-4 h-4 ${inWishlist ? 'fill-current' : ''}`} />
-                <span className="sr-only">
-                  {inWishlist ? t('catalogObjectModal.removeFromWishlist') : t('catalogObjectModal.addToWishlist')}
-                </span>
-              </button>
+                <button
+                  onClick={onToggleWishlist}
+                  aria-pressed={inWishlist}
+                  className={`rounded-full p-1 transition ${
+                    inWishlist
+                      ? 'text-accent-400'
+                      : isDark ? 'text-slate-500 hover:text-accent-300' : 'text-slate-400 hover:text-accent-500'
+                  }`}
+                >
+                  <Star className={`w-4 h-4 ${inWishlist ? 'fill-current' : ''}`} />
+                  <span className="sr-only">
+                    {inWishlist ? t('catalogObjectModal.removeFromWishlist') : t('catalogObjectModal.addToWishlist')}
+                  </span>
+                </button>
+              </Tip>
             </div>
             <div className={`flex items-center flex-wrap gap-3 mt-1 text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
               <span>{object.type}</span>
@@ -351,18 +353,20 @@ export function CatalogObjectModal({
             {object.isImaged ? (
               <button
                 onClick={handleGoToObservations}
-                className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition text-white ${
-                  isNight ? 'bg-red-600 hover:bg-red-500' : isSpace ? 'bg-violet-600 hover:bg-violet-500' : 'bg-amber-600 hover:bg-amber-500'
-                }`}
+                className="inline-flex items-center gap-2 rounded-lg bg-accent-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-accent-500"
               >
                 <Telescope className="w-4 h-4" />
                 {t('catalogObjectModal.viewObservations')}
               </button>
             ) : null}
+            <Tip
+              text={notVisibleTonight ? t('catalogObjectModal.notVisibleTitle') : undefined}
+              describe={false}
+              className="inline-flex"
+            >
             <button
               onClick={handlePlannerClick}
               disabled={notVisibleTonight}
-              title={notVisibleTonight ? t('catalogObjectModal.notVisibleTitle') : undefined}
               className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition border ${
                 notVisibleTonight
                   ? isDark
@@ -380,17 +384,19 @@ export function CatalogObjectModal({
               <CalendarDays className="w-4 h-4" />
               {t('catalogObjectModal.openInPlanner')}
             </button>
+            </Tip>
             {FRAMING_MOSAIC_ENABLED && (
-              <button
-                onClick={() => setFramingOpen(true)}
-                className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition border ${
-                  isDark ? 'border-slate-700 text-slate-300 hover:bg-slate-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50'
-                }`}
-                title={t('catalogObjectModal.framingButtonTitle')}
-              >
-                <Frame className="w-4 h-4 text-slate-500" />
-                {t('catalogObjectModal.framingButton')}
-              </button>
+              <Tip text={t('catalogObjectModal.framingButtonTitle')} describe={false} className="inline-flex">
+                <button
+                  onClick={() => setFramingOpen(true)}
+                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition border ${
+                    isDark ? 'border-slate-700 text-slate-300 hover:bg-slate-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                  }`}
+                >
+                  <Frame className="w-4 h-4 text-slate-500" />
+                  {t('catalogObjectModal.framingButton')}
+                </button>
+              </Tip>
             )}
         </div>
       </div>

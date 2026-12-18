@@ -15,6 +15,7 @@
  * so a banner can hang a dropdown below itself (Explore's search results).
  */
 import type { ReactNode } from 'react';
+import { Tip } from './Tip';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { HeroBackdrop } from './HeroBackdrop';
@@ -77,16 +78,17 @@ export function CollapsibleHero({
   const label = collapsed ? t('heroToggle.expand') : t('heroToggle.collapse');
 
   const toggle = (
-    <button
-      type="button"
-      onClick={() => setCollapsed(!collapsed)}
-      aria-expanded={!collapsed}
-      aria-label={label}
-      title={label}
-      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white/50 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30"
-    >
-      {collapsed ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
-    </button>
+    <Tip text={label} describe={false} className="inline-flex">
+      <button
+        type="button"
+        onClick={() => setCollapsed(!collapsed)}
+        aria-expanded={!collapsed}
+        aria-label={label}
+        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white/50 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30"
+      >
+        {collapsed ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
+      </button>
+    </Tip>
   );
 
   const rounded = collapsed ? 'rounded-2xl' : 'rounded-3xl';

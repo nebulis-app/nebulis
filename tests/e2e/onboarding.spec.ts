@@ -22,7 +22,7 @@ test.describe('First-run setup wizard', () => {
   });
 
   test('opens on a welcome with the wordmark, and offers no way to skip the account', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/library');
     await expect(page.getByRole('heading', { name: 'Welcome to Nebulis' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Set up later' })).toHaveCount(0);
     await expect(page.getByText('At least 3 characters.')).toBeVisible();
@@ -30,7 +30,7 @@ test.describe('First-run setup wizard', () => {
   });
 
   test('Escape and a click outside the card do not leave the account step', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/library');
     await expect(page.getByRole('heading', { name: 'Welcome to Nebulis' })).toBeVisible();
     await page.keyboard.press('Escape');
     await page.mouse.click(5, 5);
@@ -39,7 +39,7 @@ test.describe('First-run setup wizard', () => {
   });
 
   test('the password can be shown, and the eye has a name', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/library');
     const password = page.getByLabel('Password', { exact: true });
     await password.fill('secret99');
     await expect(password).toHaveAttribute('type', 'password');
@@ -49,7 +49,7 @@ test.describe('First-run setup wizard', () => {
   });
 
   test('storage is its own step and has no Back, because the account already exists', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/library');
     await createAccount(page);
     await expect(page.getByText('Step 2 of 6')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Back' })).toHaveCount(0);
@@ -76,7 +76,7 @@ test.describe('First-run setup wizard', () => {
       return r.fallback();
     });
 
-    await page.goto('/');
+    await page.goto('/library');
     await createAccount(page);
     await page.getByRole('button', { name: 'Continue' }).click();
 
@@ -107,7 +107,7 @@ test.describe('First-run setup wizard', () => {
       await r.fallback();
     });
 
-    await page.goto('/');
+    await page.goto('/library');
     await reachTelescopeStep(page);
     await expect(page.getByRole('button', { name: 'Continue' })).toBeDisabled();
     await page.getByRole('button', { name: 'Set up later' }).click();
@@ -123,7 +123,7 @@ test.describe('First-run setup wizard', () => {
         await r.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ ok: false, error: { code: 'NO_TOKEN', message: 'Authentication required' } }) });
       } else await r.fallback();
     });
-    await page.goto('/');
+    await page.goto('/library');
     await reachTelescopeStep(page);
     await page.getByRole('button', { name: 'Set up later' }).click();
     await expect(page.getByRole('alert')).toBeVisible();
@@ -144,7 +144,7 @@ test.describe('First-run setup wizard', () => {
       } else await r.fallback();
     });
 
-    await page.goto('/');
+    await page.goto('/library');
     await reachTelescopeStep(page);
     await fillTelescope(page);
     await page.getByRole('button', { name: 'Continue' }).click();
@@ -197,7 +197,7 @@ test.describe('First-run setup wizard', () => {
       return r.fallback();
     });
 
-    await page.goto('/');
+    await page.goto('/library');
     await reachTelescopeStep(page);
     await fillTelescope(page);
     await page.getByRole('button', { name: 'Continue' }).click();

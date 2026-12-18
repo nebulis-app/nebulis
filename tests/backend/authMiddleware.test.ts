@@ -70,6 +70,17 @@ describe('apiAuth middleware', () => {
     mockedGetUserTokenVersion.mockReturnValue(0);
   });
 
+  it('requires sign-in for the slideshow focus route, which /library/file/ does not cover', () => {
+    mockedGetUserCount.mockReturnValue(1);
+    const req = mockReq({ path: '/library/focus', method: 'GET' });
+    const res = mockRes();
+    const next = vi.fn();
+
+    apiAuth(req, res, next);
+
+    expect(next).not.toHaveBeenCalled();
+  });
+
   it('skips auth for /auth/ routes', () => {
     const req = mockReq({ path: '/auth/login' });
     const res = mockRes();

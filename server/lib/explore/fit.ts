@@ -29,18 +29,21 @@ function tilesNeeded(objDeg: number, fovDeg: number): number {
   return Math.min(MAX_TILES_PER_AXIS, Math.ceil((objDeg - fovDeg) / step) + 1);
 }
 
-/** Objects here carry one size (the major axis), treated as a circle, which is
- *  what the client does when it has no formatted size string. Null when the
- *  size is unknown, so the caller leaves the badge off rather than guess. */
-export function classifyFit(fov: FovDeg, majorAxisArcmin: number | null): FitAssessment | null {
+/** The object's long side is laid along the frame's long side. With no short axis it is treated as a circle. "Tiny" goes
+ *  by its length against the frame's short side. Null when the size is unknown, so the caller leaves the badge off. */
+export function classifyFit(fov: FovDeg, majorAxisArcmin: number | null, minorAxisArcmin?: number | null): FitAssessment | null {
   if (majorAxisArcmin == null || !Number.isFinite(majorAxisArcmin) || majorAxisArcmin <= 0) return null;
-  const objDeg = majorAxisArcmin / 60;
-  const fillRatio = Math.max(objDeg / fov.widthDeg, objDeg / fov.heightDeg);
-  const cols = tilesNeeded(objDeg, fov.widthDeg);
-  const rows = tilesNeeded(objDeg, fov.heightDeg);
+  const longDeg = majorAxisArcmin / 60;
+  const shortDeg = minorAxisArcmin != null && minorAxisArcmin > 0 && minorAxisArcmin < majorAxisArcmin ? minorAxisArcmin / 60 : longDeg;
+  const landscape = fov.widthDeg >= fov.heightDeg;
+  const acrossDeg = landscape ? longDeg : shortDeg;
+  const downDeg = landscape ? shortDeg : longDeg;
+  const fillRatio = Math.max(acrossDeg / fov.widthDeg, downDeg / fov.heightDeg);
+  const cols = tilesNeeded(acrossDeg, fov.widthDeg);
+  const rows = tilesNeeded(downDeg, fov.heightDeg);
   if (cols > 1 || rows > 1) return { tag: 'mosaic', fillRatio, mosaicCols: cols, mosaicRows: rows };
   if (fillRatio >= 0.75) return { tag: 'tight', fillRatio };
-  if (fillRatio < 0.15) return { tag: 'tiny', fillRatio };
+  if (longDeg / Math.min(fov.widthDeg, fov.heightDeg) < 0.15) return { tag: 'tiny', fillRatio };
   return { tag: 'fits', fillRatio };
 }
 

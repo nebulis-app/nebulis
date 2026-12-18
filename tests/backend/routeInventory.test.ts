@@ -13,7 +13,9 @@ import { exploreRouter } from '../../server/routes/explore';
 import { forecastRouter } from '../../server/routes/forecast';
 import { gearRouter } from '../../server/routes/gear';
 import { journalRouter } from '../../server/routes/journal';
+import { seasonRouter } from '../../server/routes/season';
 import { libraryRouter } from '../../server/routes/library';
+import { libraryStacksRouter } from '../../server/routes/libraryStacks';
 import { uploadsRouter } from '../../server/routes/uploads';
 import { metaRouter } from '../../server/routes/meta';
 import { notesRouter } from '../../server/routes/notes';
@@ -30,7 +32,10 @@ import { sitesRouter } from '../../server/routes/sites';
 import { skyEventsRouter } from '../../server/routes/skyEvents';
 import { storageRouter } from '../../server/routes/storage';
 import { systemLogRouter } from '../../server/routes/systemLog';
+import { healthDetailsRouter } from '../../server/routes/healthDetails';
 import { alertsRouter } from '../../server/routes/alerts';
+import { albumsRouter } from '../../server/routes/albums';
+import { sharesRouter } from '../../server/routes/shares';
 import { telescopeRouter } from '../../server/routes/telescope';
 import { telescopesRouter } from '../../server/routes/telescopes';
 import { telescopeControlRouter } from '../../server/routes/telescopeControl';
@@ -40,6 +45,10 @@ import { satelliteRouter } from '../../server/routes/satellite';
 import { liveStackRouter } from '../../server/routes/liveStack';
 import { planRunRouter } from '../../server/routes/planRun';
 import { wishlistRouter } from '../../server/routes/wishlist';
+import { pluginsRouter } from '../../server/routes/plugins';
+import { booksRouter } from '../../server/routes/books';
+import { projectsRouter } from '../../server/routes/projects';
+import { imageEditsRouter } from '../../server/routes/imageEdits';
 import { clientMetricsRouter } from '../../server/routes/clientMetrics';
 
 /**
@@ -87,15 +96,23 @@ const V1_MOUNTS: Array<[prefix: string, routerName: string]> = [
   ['/sites', 'sitesRouter'],
   ['/forecast', 'forecastRouter'],
   ['/observations', 'observationsRouter'],
+  ['/library', 'libraryStacksRouter'],
   ['/library', 'libraryRouter'],
   ['/uploads', 'uploadsRouter'],
   ['/annotate', 'annotateRouter'],
   ['/planner', 'plannerRouter'],
   ['/sky-events', 'skyEventsRouter'],
   ['/gear', 'gearRouter'],
+  ['/albums', 'albumsRouter'],
+  ['/shares', 'sharesRouter'],
   ['/journal', 'journalRouter'],
+  ['/season', 'seasonRouter'],
   ['/dso', 'plannerRouter'], // alias mounted alongside /planner
   ['/wishlist', 'wishlistRouter'],
+  ['/plugins', 'pluginsRouter'],
+  ['/books', 'booksRouter'],
+  ['/projects', 'projectsRouter'],
+  ['/image-edits', 'imageEditsRouter'],
   ['/planned-sessions', 'plannedSessionsRouter'],
   ['/reports', 'reportsRouter'],
   ['/preferences', 'preferencesRouter'],
@@ -106,6 +123,7 @@ const V1_MOUNTS: Array<[prefix: string, routerName: string]> = [
   ['/catalogs', 'catalogsRouter'],
   ['/explore', 'exploreRouter'],
   ['/system-log', 'systemLogRouter'],
+  ['/health/details', 'healthDetailsRouter'],
   ['/alerts', 'alertsRouter'],
 ];
 
@@ -126,6 +144,8 @@ const ROUTERS: Record<string, Router> = {
   forecastRouter,
   gearRouter,
   journalRouter,
+  seasonRouter,
+  libraryStacksRouter,
   libraryRouter,
   metaRouter,
   notesRouter,
@@ -142,11 +162,18 @@ const ROUTERS: Record<string, Router> = {
   skyEventsRouter,
   storageRouter,
   systemLogRouter,
+  healthDetailsRouter,
   alertsRouter,
+  albumsRouter,
+  sharesRouter,
   telescopeRouter,
   telescopesRouter,
   uploadsRouter,
   wishlistRouter,
+  pluginsRouter,
+  booksRouter,
+  projectsRouter,
+  imageEditsRouter,
   clientMetricsRouter,
 };
 

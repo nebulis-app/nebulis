@@ -55,7 +55,7 @@ export function DownloadConfirmModal({
       isOpen
       onClose={onClose}
       title={t('objectDetail.hero.downloadConfirmTitle')}
-      className={`mx-4 w-full max-w-md rounded-2xl border shadow-2xl ${
+      className={`mx-4 w-full max-w-md rounded-3xl border shadow-2xl ${
         isDark ? 'border-slate-700 bg-slate-900' : 'border-slate-200 bg-white'
       }`}
     >

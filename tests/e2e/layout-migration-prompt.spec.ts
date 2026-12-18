@@ -57,7 +57,7 @@ test.describe('Library layout migration prompt', () => {
       s.objectsDone = 1;
       s.currentObject = 'M31';
     });
-    await page.goto('/');
+    await page.goto('/library');
 
     // One dialog at a time. Not looked up by name: its accessible name follows the title,
     // which changes from the question to the result.
@@ -93,7 +93,7 @@ test.describe('Library layout migration prompt', () => {
       s.flatObjects = 1;
       s.summary = { objects: 2, moved: 5, failed: 1, results: [] };
     });
-    await page.goto('/');
+    await page.goto('/library');
 
     // One dialog at a time. Not looked up by name: its accessible name follows the title,
     // which changes from the question to the result.
@@ -108,7 +108,7 @@ test.describe('Library layout migration prompt', () => {
     await mockAllRoutes(page);
     await mockAdminAuth(page);
     const { starts } = await mockRenest(page, idle(2));
-    await page.goto('/');
+    await page.goto('/library');
 
     // One dialog at a time. Not looked up by name: its accessible name follows the title,
     // which changes from the question to the result.
@@ -126,7 +126,7 @@ test.describe('Library layout migration prompt', () => {
     await mockAllRoutes(page);
     await mockAdminAuth(page);
     await mockRenest(page, idle(0));
-    await page.goto('/');
+    await page.goto('/library');
     await expect(page.getByRole('link', { name: /library/i }).first()).toBeVisible();
     await expect(page.getByRole('dialog', { name: 'Your library needs a one-time update' })).toHaveCount(0);
   });
@@ -135,7 +135,7 @@ test.describe('Library layout migration prompt', () => {
     await mockAllRoutes(page);
     await mockViewerAuth(page);
     await mockRenest(page, idle(4));
-    await page.goto('/');
+    await page.goto('/library');
     await expect(page.getByRole('link', { name: /library/i }).first()).toBeVisible();
     await expect(page.getByRole('dialog', { name: 'Your library needs a one-time update' })).toHaveCount(0);
   });

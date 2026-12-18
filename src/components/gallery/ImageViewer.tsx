@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
-import { Clock, Download, ImageOff, MoreHorizontal, Pencil, Star, Trash2 } from 'lucide-react';
+import { Clock, Download, ImageOff, MoreHorizontal, Pencil, Plus, Star, Trash2 } from 'lucide-react';
 import { deleteLibraryFile, type LibraryImage } from '../../lib/api/library';
 import { isLinkedPath } from '../../lib/linkedPaths';
 import { LightboxFrame, LightboxPane } from '../lightbox/LightboxFrame';
@@ -29,8 +29,10 @@ import { AnnotationInfoCard } from '../lightbox/AnnotationInfoCard';
 import { useImageAnnotations } from '../lightbox/useImageAnnotations';
 import type { ThumbEntry } from '../lightbox/LightboxThumbStrip';
 import { ConfirmModal } from '../ConfirmModal';
+import { Tip } from '../ui/Tip';
 import { useViewerMark, type ViewerMarkAction } from '../lightbox/useViewerMark';
 import { ImageHistoryPanel } from './ImageHistoryPanel';
+import { albumTarget, openAddToAlbum } from '../share/albumPictures';
 
 interface ImageViewerProps {
   images: LibraryImage[];
@@ -255,8 +257,17 @@ export function ImageViewer({
 
   if (!image) return null;
 
+  const forAlbum = albumTarget(image);
   const menuItems: LightboxMenuItem[] = [
     { key: 'download', label: t('imageViewer.download'), icon: <Download className="h-4 w-4" />, onSelect: exporter.download },
+    ...(forAlbum
+      ? [{
+        key: 'album',
+        label: t('imageViewer.addToAlbum'),
+        icon: <Plus className="h-4 w-4" />,
+        onSelect: () => openAddToAlbum(forAlbum),
+      }]
+      : []),
     ...mark.menuItems,
     ...(image.hasHistory
       ? [{
@@ -289,15 +300,16 @@ export function ImageViewer({
       <AnnotateToggle active={annotate} quality={annotations.data?.quality ?? null} onToggle={() => setAnnotate(v => !v)} />
       {onToggleFavorite && <FavoriteButton isFavorite={image.isFavorite} onToggle={() => onToggleFavorite(image)} />}
       {canEdit && (
-        <button
-          type="button"
-          onClick={() => onEditImage?.(image)}
-          title={t('galleryModal.editImage')}
-          aria-label={t('galleryModal.editImage')}
-          className={LB_ICON_BTN}
-        >
-          <Pencil className="h-4 w-4" />
-        </button>
+        <Tip text={t('galleryModal.editImage')} describe={false} className="inline-flex">
+          <button
+            type="button"
+            onClick={() => onEditImage?.(image)}
+            aria-label={t('galleryModal.editImage')}
+            className={LB_ICON_BTN}
+          >
+            <Pencil className="h-4 w-4" />
+          </button>
+        </Tip>
       )}
       <ShareButton busy={sharing} onShare={exporter.share} onWarm={() => warmShareImage(image.downloadUrl)} />
       <DetailsButton open={infoOpen} onToggle={() => setInfoOpen(o => !o)} />

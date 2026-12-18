@@ -629,5 +629,113 @@
       "summaryPending_one": "{{total}} Ziel",
       "summaryPending_other": "{{total}} Ziele"
     }
+  },
+  "books": {
+    "title": "Bücher",
+    "count_one": "Buch",
+    "count_other": "Bücher",
+    "new": "Neues Buch",
+    "empty": "Noch kein Buch. Ein Buch fasst Objekte zusammen: ein Umschlag, das Inhaltsverzeichnis mit Seitenzahlen, eine Einleitung, ein Kapitel pro Objekt und ein Register.",
+    "objects_one": "{{count}} Objekt",
+    "objects_other": "{{count}} Objekte",
+    "changed": "geändert am {{date}}",
+    "print": "Drucken",
+    "edit": "Bearbeiten",
+    "delete": "Löschen",
+    "deleteConfirm": "Das Buch „{{title}}“ löschen? Die Objekte bleiben in Ihrer Bibliothek.",
+    "notFound": "Dieses Buch gibt es nicht mehr.",
+    "defaultTitle": "Mein Buch",
+    "save": "Speichern",
+    "saveFailed": "Das Buch konnte nicht gespeichert werden.",
+    "fields": {
+      "title": "Titel",
+      "subtitle": "Untertitel",
+      "cover": "Umschlag",
+      "coverNone": "Ohne Bild",
+      "coverPicture": "Umschlagbild",
+      "coverDefault": "Das Titelbild des Objekts",
+      "introduction": "Einleitung",
+      "introductionHint": "Optional. Einfacher Text: Eine Leerzeile beginnt einen neuen Absatz.",
+      "order": "Reihenfolge",
+      "index": "Register am Ende",
+      "parts": "Jedes Kapitel zeigt",
+      "objects_one": "{{count}} Objekt im Buch",
+      "objects_other": "{{count}} Objekte im Buch",
+      "picturesPerObject": "Bilder pro Objekt"
+    },
+    "order": {
+      "manual": "Wie in der Liste",
+      "catalog": "Katalognummer",
+      "date": "Erste Nacht",
+      "constellation": "Sternbild"
+    },
+    "indexBy": {
+      "none": "Kein Register",
+      "constellation": "Nach Sternbild",
+      "catalog": "Nach Katalog"
+    },
+    "searchResults": "Passende Objekte",
+    "noMatches": "Keine passenden Objekte",
+    "addSeveral": "Mehrere hinzufügen",
+    "fromCatalog": "Aus einem Katalog",
+    "fromYear": "Aus einem Jahr",
+    "nothingNew": "Nichts Neues hinzuzufügen",
+    "leaveTitle": "Verlassen, ohne zu speichern?",
+    "leaveMessage": "Deine Änderungen an diesem Buch wurden nicht gespeichert.",
+    "leave": "Verlassen",
+    "printNeedsObject": "Füge ein Objekt hinzu, um dieses Buch zu drucken",
+    "added_one": "{{count}} Objekt hinzugefügt",
+    "added_other": "{{count}} Objekte hinzugefügt",
+    "clearConfirm_one": "Das Objekt aus diesem Buch entfernen? Es bleibt in deiner Bibliothek.",
+    "clearConfirm_other": "Alle {{count}} Objekte aus diesem Buch entfernen? Sie bleiben in deiner Bibliothek.",
+    "sections": {
+      "details": "Details",
+      "print": "Druckoptionen"
+    },
+    "search": "Objekt zum Hinzufügen suchen",
+    "addAll": "Alles Fotografierte",
+    "clear": "Alle entfernen",
+    "sortedOnPrint": "Gedruckt in der gewählten Reihenfolge, nicht wie in dieser Liste.",
+    "noObjects": "Noch keine Objekte. Suche oben eins oder füge mehrere auf einmal hinzu.",
+    "missing": "nicht mehr in der Bibliothek",
+    "moveUp": "{{name}} nach oben",
+    "moveDown": "{{name}} nach unten",
+    "remove": "{{name}} aus dem Buch entfernen",
+    "contents": "Inhalt",
+    "introduction": "Einleitung",
+    "index": "Register",
+    "indexOther": "Sonstige",
+    "measuring": "Seiten werden gezählt…",
+    "catalogFailed": "Der Katalog konnte nicht gelesen werden.",
+    "loadFailed": "Die Bücher konnten nicht geladen werden.",
+    "deleteFailed": "Das Buch konnte nicht gelöscht werden.",
+    "shop": {
+      "title": "Für eine Druckerei",
+      "bleed": "Beschnittzugabe",
+      "noBleed": "Keine",
+      "bleedMm": "{{mm}} mm",
+      "marks": "Schnittmarken",
+      "even": "Gerade Seitenzahl",
+      "part": "Drucken",
+      "parts": {
+        "all": "Ganzes Buch",
+        "cover": "Nur Umschlag",
+        "inside": "Nur Innenseiten"
+      },
+      "pages_one": "{{count}} Seite",
+      "pages_other": "{{count}} Seiten",
+      "lowRes": "Unter {{dpi}} dpi in ihrer Druckgröße: {{list}}."
+    },
+    "start": {
+      "button": "Buch erstellen",
+      "fromCatalog": "Ein Buch mit Ihren fotografierten {{label}}-Objekten beginnen"
+    },
+    "picturesPer": {
+      "one": "Nur das Hauptbild",
+      "upTo": "Bis zu {{n}}",
+      "all": "Alle",
+      "hint": "Das Hauptbild wird groß gedruckt, die anderen darunter mit ihrem Datum.",
+      "hintAlbum": "Die Bilder kommen aus dem Album, in dessen Reihenfolge. Das Hauptbild wird groß gedruckt, die anderen darunter mit ihrem Datum."
+    }
   }
 }

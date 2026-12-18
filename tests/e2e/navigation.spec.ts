@@ -6,7 +6,8 @@ import { test, expect } from '@playwright/test';
 import { mockAllRoutes } from './fixtures/mocks';
 
 const PAGES = [
-  { path: '/', name: 'Gallery' },
+  { path: '/', name: 'Home' },
+  { path: '/library', name: 'Library' },
   { path: '/observations', name: 'Observations' },
   { path: '/planner', name: 'Planner' },
   { path: '/storage', name: 'Storage' },
@@ -25,7 +26,7 @@ test.describe('Navigation', () => {
     });
   }
 
-  test('logo navigates to gallery', async ({ page }) => {
+  test('logo navigates home', async ({ page }) => {
     await mockAllRoutes(page);
     await page.goto('/settings');
 
@@ -37,20 +38,20 @@ test.describe('Navigation', () => {
     await mockAllRoutes(page);
     for (const { path } of PAGES) {
       await page.goto(path);
-      await expect(page.locator('nav')).toBeVisible();
+      await expect(page.locator('nav.app-nav')).toBeVisible();
     }
   });
 
   test('observations nav link goes to /observations', async ({ page }) => {
     await mockAllRoutes(page);
-    await page.goto('/');
+    await page.goto('/library');
     await page.getByRole('link', { name: /observations/i }).click();
     await expect(page).toHaveURL('/observations');
   });
 
   test('planner nav link goes to /planner', async ({ page }) => {
     await mockAllRoutes(page);
-    await page.goto('/');
+    await page.goto('/library');
     await page.getByRole('link', { name: /planner/i }).click();
     await expect(page).toHaveURL('/planner');
   });
@@ -66,25 +67,24 @@ test.describe('Navigation', () => {
 
   test('the Settings icon in the top bar goes to /settings', async ({ page }) => {
     await mockAllRoutes(page);
-    await page.goto('/');
+    await page.goto('/library');
     await page.getByRole('link', { name: 'Settings', exact: true }).click();
     await expect(page).toHaveURL('/settings');
   });
 
-  test('Help lives in the profile menu', async ({ page }) => {
+  test('the Help icon in the top bar opens the guide for the current page', async ({ page }) => {
     await mockAllRoutes(page);
-    await page.goto('/');
-    await page.getByTitle('Profile & settings').click();
+    await page.goto('/planner');
     await page.getByRole('link', { name: 'Help', exact: true }).click();
-    await expect(page).toHaveURL('/help');
+    await expect(page).toHaveURL('/help?section=tour-planner');
   });
 
   test('should apply the night theme when Night is picked from the profile menu', async ({ page }) => {
     await mockAllRoutes(page);
-    await page.goto('/');
+    await page.goto('/library');
 
     // The theme picker lives in the avatar dropdown ("Profile & settings").
-    const profileBtn = page.getByTitle('Profile & settings');
+    const profileBtn = page.getByRole('button', { name: 'Profile & settings' });
     await expect(profileBtn).toBeVisible();
     await profileBtn.click();
     for (const label of ['Light', 'Dark', 'Space', 'Night']) {
@@ -114,23 +114,30 @@ test.describe('Navigation', () => {
 
   test('gallery → object detail → observations → back flow', async ({ page }) => {
     await mockAllRoutes(page);
-    await page.goto('/');
+    await page.goto('/library');
 
     // Gallery → Object detail
     await page.getByText('Orion Nebula').first().click();
     await expect(page).toHaveURL('/object/M42');
 
     // Object detail → gallery via breadcrumb
-    await page.getByRole('link', { name: /library|gallery|home/i })
-      .or(page.locator('a[href="/"]'))
-      .first()
-      .click();
-    await expect(page).toHaveURL('/');
+    await page.locator('a[href="/library"]').first().click();
+    await expect(page).toHaveURL('/library');
+  });
+
+  test('a route change updates the document title and moves focus to main', async ({ page }) => {
+    await mockAllRoutes(page);
+    await page.goto('/');
+    await expect(page).toHaveTitle('Home · Nebulis');
+    await page.locator('nav.app-nav').getByRole('link', { name: 'Library', exact: true }).click();
+    await expect(page).toHaveURL('/library');
+    await expect(page).toHaveTitle('Library · Nebulis');
+    await expect.poll(() => page.evaluate(() => document.activeElement?.tagName)).toBe('MAIN');
   });
 
   test('telescope online status indicator is visible in nav', async ({ page }) => {
     await mockAllRoutes(page);
-    await page.goto('/');
+    await page.goto('/library');
     // The status pill is the tour anchor, so it is unambiguous even when the
     // nav also contains other icons and the word "online" appears elsewhere.
     const statusPill = page.locator('[data-tour-anchor="top-nav-sync"]');

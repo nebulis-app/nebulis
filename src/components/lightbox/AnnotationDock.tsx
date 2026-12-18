@@ -6,6 +6,7 @@ import { NO_RESERVE, type DockReserve } from './dockReserve';
 import type { useImageAnnotations } from './useImageAnnotations';
 import type { ZoomPan } from './useZoomPan';
 import { setUiSetting } from '../../lib/uiSettings';
+import { Tip } from '../ui/Tip';
 
 /** Gap between the tile and the picture, in px. */
 const GAP = 12;
@@ -99,18 +100,19 @@ export function AnnotationDock({ annotations, canInstall, zoomedPastEstimate, zp
 
   // What is left of the tile once it is minimized: a small tab on the pane's left edge that brings it back.
   const restoreTab = (
-    <button
-      type="button"
-      onPointerDown={e => e.stopPropagation()}
-      onDoubleClick={e => e.stopPropagation()}
-      onClick={() => setMinimizedSaved(false)}
-      aria-label={t('annotate.restore')}
-      title={t('annotate.restore')}
-      className="on-photo absolute left-0 top-4 z-20 inline-flex items-center gap-0.5 rounded-r-xl bg-black/60 py-2 pl-1.5 pr-1 text-white/80 outline-none ring-1 ring-inset ring-white/10 backdrop-blur-md transition hover:bg-black/75 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60"
-    >
-      <ScanSearch className="h-4 w-4 text-accent-400" aria-hidden="true" />
-      <ChevronsRight className="h-3.5 w-3.5" aria-hidden="true" />
-    </button>
+    <Tip text={t('annotate.restore')} describe={false} className="absolute left-0 top-4 z-20 inline-flex">
+      <button
+        type="button"
+        onPointerDown={e => e.stopPropagation()}
+        onDoubleClick={e => e.stopPropagation()}
+        onClick={() => setMinimizedSaved(false)}
+        aria-label={t('annotate.restore')}
+        className="on-photo inline-flex items-center gap-0.5 rounded-r-xl bg-black/60 py-2 pl-1.5 pr-1 text-white/80 outline-none ring-1 ring-inset ring-white/10 backdrop-blur-md transition hover:bg-black/75 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60"
+      >
+        <ScanSearch className="h-4 w-4 text-accent-400" aria-hidden="true" />
+        <ChevronsRight className="h-3.5 w-3.5" aria-hidden="true" />
+      </button>
+    </Tip>
   );
 
   if (!wide) {
@@ -154,19 +156,20 @@ export function AnnotationDock({ annotations, canInstall, zoomedPastEstimate, zp
             />
           </div>
         ) : (
-          <button
-            type="button"
-            data-annotation-peek-tab=""
-            onPointerDown={e => e.stopPropagation()}
-            onDoubleClick={e => e.stopPropagation()}
-            onClick={() => setPeek(true)}
-            aria-label={t('annotate.restore')}
-            title={t('annotate.restore')}
-            className="on-photo absolute left-0 top-4 z-20 inline-flex items-center gap-0.5 rounded-r-xl bg-black/60 py-2 pl-1.5 pr-1 text-white/80 outline-none ring-1 ring-inset ring-white/10 backdrop-blur-md transition hover:bg-black/75 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60"
-          >
-            <ScanSearch className="h-4 w-4 text-accent-400" aria-hidden="true" />
-            <ChevronsRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
+          <Tip text={t('annotate.restore')} describe={false} className="absolute left-0 top-4 z-20 inline-flex">
+            <button
+              type="button"
+              data-annotation-peek-tab=""
+              onPointerDown={e => e.stopPropagation()}
+              onDoubleClick={e => e.stopPropagation()}
+              onClick={() => setPeek(true)}
+              aria-label={t('annotate.restore')}
+              className="on-photo inline-flex items-center gap-0.5 rounded-r-xl bg-black/60 py-2 pl-1.5 pr-1 text-white/80 outline-none ring-1 ring-inset ring-white/10 backdrop-blur-md transition hover:bg-black/75 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60"
+            >
+              <ScanSearch className="h-4 w-4 text-accent-400" aria-hidden="true" />
+              <ChevronsRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </Tip>
         )
       )}
       {width >= MIN_WIDTH && (

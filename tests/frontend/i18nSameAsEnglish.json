@@ -1,4 +1,5 @@
 {
+  "settings:librarySection.slideshow.style.kenBurns": "Name of the effect, after Ken Burns the filmmaker",
   "catalogs:filterRecommendations.keys.ha-dual.short": "Filter shorthand, written the same in every language",
   "catalogs:filterRecommendations.keys.ha-oiii.short": "Filter shorthand",
   "catalogs:filterRecommendations.keys.oiii-ha.short": "Filter shorthand",
@@ -69,6 +70,8 @@
   "library:imageEditorModal.adjustPanel.original": "The same word in English, German, Spanish and French",
   "library:objectMedia.kind.sub": "\"Sub-frame\" is the term Italian imagers use",
   "library:annotate.solarSystem.jpl": "Name of NASA JPL's service",
+  "projects:subs_one": "A count and \"sub-frame\", the term Italian and Brazilian imagers use",
+  "projects:subs_other": "A count and \"sub-frame\", the term Italian and Brazilian imagers use",
   "observations:observationDetail.combineSubframesModal.subframeCount_one": "A count and \"sub-frame\", the term Italian imagers use",
   "observations:observationDetail.frameAnalysisModal.nightSkyArcsec": "A value with its unit, no words",
   "observations:observationDetail.captureLog.event.flip": "Meridian flip is the term Italian imagers use",
@@ -80,5 +83,8 @@
   "settings:alerts.groups.nebulis": "Product name",
   "onboarding:step3.stackedImagesDescription": "File formats, written the same in every language",
   "onboarding:chrome.stepName.account": "Account is the same word in Dutch",
-  "library:syncHistoryPanel.allFiles_one": "Italian 'file' is the same word as English, and the count carries no other text"
+  "settings:sharingSection.publicUrlExample": "An example address, the same in every language",
+  "library:syncHistoryPanel.allFiles_one": "Italian 'file' is the same word as English, and the count carries no other text",
+  "home:widgets.control.starTrails": "The Seestar's own mode name, the same in every language",
+  "help:dwarfPlan.step2Caption": "A navigation path to a product name; Control and DWARF 3 are the same in Spanish"
 }

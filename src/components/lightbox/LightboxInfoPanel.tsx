@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Check, Copy, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { getLibraryFileLocation } from '../../lib/api/library';
+import { Tip } from '../ui/Tip';
 
 export interface InfoRow {
   label: string;
@@ -39,24 +40,27 @@ function CopyFilePath({ libraryPath }: { libraryPath: string }) {
   const label = state === 'copied' ? t('lightboxFrame.copiedFilePath') : state === 'failed' ? t('lightboxFrame.copyFilePathFailed') : t('lightboxFrame.copyFilePath');
 
   return (
-    <button
-      type="button"
-      onClick={copy}
-      title={label}
-      aria-label={label}
-      className={`-my-2 -mr-2 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full outline-none transition hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/60 ${
-        state === 'copied' ? 'text-emerald-400' : 'text-white/60 hover:text-white'
-      }`}
-    >
-      {state === 'copied' ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
-    </button>
+    <Tip text={label} describe={false} className="-my-2 -mr-2 inline-flex shrink-0">
+      <button
+        type="button"
+        onClick={copy}
+        aria-label={label}
+        className={`inline-flex h-9 w-9 items-center justify-center rounded-full outline-none transition hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/60 ${
+          state === 'copied' ? 'text-emerald-400' : 'text-white/60 hover:text-white'
+        }`}
+      >
+        {state === 'copied' ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
+      </button>
+    </Tip>
   );
 }
 
 /**
  * File and object details, behind an Info button, so the header does not have to carry a file name.
- * Opens on the right of the stage, under the Details button in the toolbar, and closes with its own button or Escape (the
- * caller wires that). The annotation tile sits on the left, so the two never share a spot.
+ * Opens on the right of the stage, under the Details button in the toolbar, and closes with its own button, Escape (the
+ * caller wires that) or a click anywhere outside it. The Details button is not "outside": it toggles the panel itself,
+ * so a press on it must not close the panel just before it reopens it. The click that dismisses is not swallowed, so
+ * it still does what it was aimed at. The annotation tile sits on the left, so the two never share a spot.
  */
 export function LightboxInfoPanel({ rows, onClose, topOffset = 0 }: {
   rows: InfoRow[];
@@ -65,8 +69,22 @@ export function LightboxInfoPanel({ rows, onClose, topOffset = 0 }: {
   topOffset?: number;
 }) {
   const { t } = useTranslation('library');
+  const panel = useRef<HTMLElement>(null);
+  const closeRef = useRef(onClose);
+  useEffect(() => { closeRef.current = onClose; });
+  useEffect(() => {
+    const onPress = (e: MouseEvent) => {
+      const target = e.target;
+      if (!(target instanceof Element)) return;
+      if (panel.current?.contains(target) || target.closest('[data-lightbox-info-toggle]')) return;
+      closeRef.current();
+    };
+    document.addEventListener('mousedown', onPress);
+    return () => document.removeEventListener('mousedown', onPress);
+  }, []);
   return (
     <aside
+      ref={panel}
       aria-label={t('lightboxFrame.infoToggle')}
       style={{ top: 12 + topOffset, maxHeight: `calc(100% - ${24 + topOffset}px)` }}
       className="on-photo absolute right-3 z-30 w-64 max-w-[calc(100%-1.5rem)] overflow-y-auto rounded-2xl

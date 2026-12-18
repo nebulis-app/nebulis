@@ -33,6 +33,8 @@ import enErrors from './locales/en/errors.json';
 import enHelp from './locales/en/help.json';
 import enOnboarding from './locales/en/onboarding.json';
 import enTour from './locales/en/tour.json';
+import enHome from './locales/en/home.json';
+import enProjects from './locales/en/projects.json';
 
 export const SUPPORTED_LANGUAGES = [
   { code: 'en', label: 'English' },
@@ -41,6 +43,8 @@ export const SUPPORTED_LANGUAGES = [
   { code: 'fr', label: 'Français' },
   { code: 'nl', label: 'Nederlands' },
   { code: 'it', label: 'Italiano' },
+  { code: 'pl', label: 'Polski' },
+  { code: 'pt', label: 'Português (Brasil)' },
 ] as const;
 export type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number]['code'];
 
@@ -50,7 +54,7 @@ export const LANGUAGE_STORAGE_KEY = 'nebulis-language';
 /** One file per feature, so a translator can claim one (src/locales/CONTRIBUTING-TRANSLATIONS.md). */
 export const NS_LIST = [
   'common', 'settings', 'library', 'planner', 'forecast', 'observations',
-  'catalogs', 'errors', 'help', 'onboarding', 'tour',
+  'catalogs', 'errors', 'help', 'onboarding', 'tour', 'home', 'projects',
 ] as const;
 type Namespace = (typeof NS_LIST)[number];
 
@@ -66,6 +70,8 @@ const ENGLISH: Record<Namespace, Record<string, unknown>> = {
   help: enHelp,
   onboarding: enOnboarding,
   tour: enTour,
+  home: enHome,
+  projects: enProjects,
 };
 
 void i18n

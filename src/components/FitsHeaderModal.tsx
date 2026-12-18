@@ -5,6 +5,7 @@ import { X, Search, Copy, CheckCircle2, FileCode, RotateCw } from 'lucide-react'
 import { getLibraryFitsHeaders } from '../lib/api/library';
 import { useTheme } from '../hooks/useTheme';
 import { Modal } from './ui/Modal';
+import { Tip } from './ui/Tip';
 
 interface FitsHeaderModalProps {
   filePath: string;
@@ -66,20 +67,25 @@ export function FitsHeaderModal({ filePath, fileName, onClose }: FitsHeaderModal
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <Tip text={t('observationDetail.fitsHeaderModal.copyAllTitle')} describe={false} className="inline-flex">
+              <button
+                onClick={copyAll}
+                type="button"
+                aria-label={t('observationDetail.fitsHeaderModal.copyAllTitle')}
+                className={`p-2.5 rounded-xl text-sm transition ${
+                  copied ? 'text-emerald-500' : isDark ? 'hover:bg-slate-800 text-slate-400' : 'hover:bg-slate-100 text-slate-500'
+                }`}
+              >
+                {copied ? <CheckCircle2 className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+              </button>
+            </Tip>
             <button
-              onClick={copyAll}
-              className={`p-2 rounded-lg text-sm transition ${
-                copied ? 'text-emerald-500' : isDark ? 'hover:bg-slate-800 text-slate-400' : 'hover:bg-slate-100 text-slate-500'
-              }`}
-              title={t('observationDetail.fitsHeaderModal.copyAllTitle')}
-            >
-              {copied ? <CheckCircle2 className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-            </button>
-            <button
+              type="button"
               onClick={onClose}
-              className={`p-2 rounded-lg transition ${isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-100'}`}
+              aria-label={t('rigTrends.close')}
+              className={`p-2.5 rounded-xl transition ${isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-100'}`}
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
         </div>

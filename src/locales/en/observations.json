@@ -618,7 +618,8 @@
       "softwarePlaceholder": "Software used (optional)",
       "uploadFailed": "Upload failed",
       "uploading": "Uploading…",
-      "uploadImage": "Upload Image"
+      "uploadImage": "Upload Image",
+      "close": "Close"
     },
     "sessionNotesModal": {
       "title": "Session Notes",
@@ -962,9 +963,206 @@
     "measure_other": "Measure {{count}} sub-frames",
     "measuring": "Measuring sub-frame quality {{done}} / {{total}}"
   },
+  "stacking": {
+    "stack": "Stack",
+    "stacks": "Stacks",
+    "title": "Stack {{object}}",
+    "intro": "Combine the frames you keep into one picture. Your files are not changed.",
+    "planFailed": "Could not work out the stacks.",
+    "startFailed": "The stack could not be started.",
+    "nothing": "These nights have no kept sub-frames to stack.",
+    "panel": "panel {{panel}}",
+    "frames": "{{used}} of {{total}} frames, {{time}}",
+    "tooFew": "Needs at least {{min}} frames.",
+    "calibration": "{{kind}}: {{state}}",
+    "match": {
+      "matched": "matched",
+      "partial": "matched for some frames",
+      "missing": "none found",
+      "notNeeded": "not needed"
+    },
+    "rejection": "Outlier rejection",
+    "rejections": {
+      "auto": "Auto",
+      "strict": "Stronger",
+      "none": "Off"
+    },
+    "rejectionHint": "Leaves out satellites, planes and hot pixels that show up in only a few frames.",
+    "space": "Needs about {{size}} free while it works.",
+    "tooFull": "Not enough free space: this needs {{size}}, and {{free}} is free.",
+    "progress": "Stacking {{object}}: {{stage}}, {{done}} of {{total}}",
+    "progressStage": "Stacking {{object}}: {{stage}}",
+    "progressPercent": "Stacking {{object}}: {{stage}}, {{percent}}%",
+    "progressBar": "Stacking {{object}}",
+    "waiting": "Waiting for another stack to finish.",
+    "stage": {
+      "preparing": "getting ready",
+      "masters": "preparing calibration",
+      "stars": "finding stars",
+      "aligning": "aligning",
+      "stacking": "combining",
+      "saving": "saving"
+    },
+    "finished": "Stack finished: {{used}} of {{total}} frames used, {{time}} of exposure",
+    "failed": "This stack was not made. {{reason}}",
+    "interrupted": "The server stopped before this stack was finished.",
+    "again": "Stack again",
+    "dismiss": "Dismiss",
+    "badge": "Stacked by Nebulis",
+    "error": {
+      "invalidFits": "A frame is damaged or is not a FITS file.",
+      "unsupported": "These frames are in a format Nebulis cannot stack.",
+      "tooFewFrames": "Fewer than 5 frames could be used.",
+      "frameGone": "A frame was removed while it was working.",
+      "frameChanged": "A frame changed while it was working.",
+      "noSpace": "The disk ran out of free space.",
+      "libraryUnreachable": "The library drive is not connected.",
+      "objectGone": "The object was removed from the library.",
+      "writeFailed": "The finished stack could not be saved.",
+      "internal": "Something went wrong on the server. The system log has the details."
+    },
+    "leftOut": {
+      "unreadable": "The file could not be read",
+      "unsupported": "A format Nebulis cannot stack",
+      "size": "Another picture size than the rest",
+      "pattern": "Another color pattern than the rest",
+      "fewStars": "Too few stars",
+      "notAligned": "Could not be lined up with the others",
+      "smallOverlap": "Covers too little of the same sky",
+      "dim": "Much dimmer than the rest, most likely clouds",
+      "brightSky": "Sky much brighter than the rest"
+    },
+    "warning": {
+      "darkSize": "Some darks are another size than the frames and were not used.",
+      "flatSize": "Some flats are another size than the frames and were not used.",
+      "flatUnusable": "The flats are too dark or too bright and were not used.",
+      "calibrationUnreadable": "Some calibration files could not be read."
+    },
+    "report": {
+      "title": "How it was made",
+      "stack": "Stack",
+      "frames": "Frames used",
+      "framesOf": "{{used}} of {{total}}",
+      "exposure": "Total exposure",
+      "calibration": "Calibration",
+      "size": "Picture size",
+      "starWidth": "Star width",
+      "position": "Sky position",
+      "solved": "In the file",
+      "notSolved": "Not in the file",
+      "took": "Time taken",
+      "leftOut_one": "{{count}} frame left out",
+      "leftOut_other": "{{count}} frames left out",
+      "noneLeftOut": "Every frame was used."
+    }
+  },
   "libraryIndexNotice": {
     "indexing": "Indexing library: {{done}} of {{total}} folders",
     "unreachable": "Library folder not reachable. Showing the last known contents."
+  },
+  "season": {
+    "pageTitle": "Retrospective",
+    "pageTitleYear": "{{year}} in Review",
+    "pageSubtitle": "Your imaging looked back on: the hours, the nights, the objects and the pictures.",
+    "print": "Print",
+    "rangeLabel": "Period",
+    "from": "From",
+    "to": "To",
+    "presets": {
+      "thisYear": "{{year}}",
+      "lastYear": "{{year}}",
+      "last12": "Last 12 months"
+    },
+    "printRange": "Nights from {{from}} to {{to}}",
+    "loading": "Adding up the period…",
+    "error": "Could not build the retrospective.",
+    "empty": "Nothing was imaged in this range.",
+    "tiles": {
+      "hours": "hours of integration",
+      "frames_one": "{{formatted}} frame",
+      "frames_other": "{{formatted}} frames",
+      "nights_one": "night out",
+      "nights_other": "nights out",
+      "objects_one": "object imaged",
+      "objects_other": "objects imaged",
+      "newObjects_one": "{{count}} for the first time",
+      "newObjects_other": "{{count}} for the first time",
+      "finished_one": "object finished",
+      "finished_other": "objects finished",
+      "images_one": "{{count}} processed picture added",
+      "images_other": "{{count}} processed pictures added",
+      "finishedNotImaged_one": "{{count}} of them not imaged in this period",
+      "finishedNotImaged_other": "{{count}} of them not imaged in this period"
+    },
+    "highlights": {
+      "busiestMonth": "Busiest month: {{month}}, {{hours}} h",
+      "topObject_one": "Most time on {{name}}: {{hours}} h over {{count}} night",
+      "topObject_other": "Most time on {{name}}: {{hours}} h over {{count}} nights"
+    },
+    "byMonth": "Hours by month",
+    "byTelescope": "By telescope",
+    "byFilter": "By filter",
+    "monthBar_one": "{{month}}: {{hours}} h, {{count}} night",
+    "monthBar_other": "{{month}}: {{hours}} h, {{count}} nights",
+    "hoursShort": "{{hours}} h",
+    "nightsCount_one": "{{count}} night",
+    "nightsCount_other": "{{count}} nights",
+    "framesCount_one": "{{formatted}} frame",
+    "framesCount_other": "{{formatted}} frames",
+    "unknownTelescope": "Telescope not known",
+    "noFilter": "No filter",
+    "bestNights": "Best nights",
+    "bestNightsHint": "Imaged nights by their night score (cloud, Moon and humidity, as on the Forecast), then by hours.",
+    "scoreTitle": "Night score",
+    "objects_one": "{{count}} object",
+    "objects_other": "{{count}} objects",
+    "new": "New",
+    "finished": "Finished",
+    "images_one": "{{count}} picture",
+    "images_other": "{{count}} pictures",
+    "weather": {
+      "title": "Nights and weather",
+      "coverage_one": "Weather known for {{known}} of {{count}} night, at the active site.",
+      "coverage_other": "Weather known for {{known}} of {{count}} nights, at the active site.",
+      "clearImaged": "Clear, imaged",
+      "clearMissed": "Clear, not imaged",
+      "mixedImaged": "Partly cloudy, imaged",
+      "mixedMissed": "Partly cloudy, not imaged",
+      "cloudyImaged": "Cloudy, imaged anyway",
+      "cloudy": "Lost to clouds",
+      "imagedUnknown_one": "{{count}} imaged night has no weather on record.",
+      "imagedUnknown_other": "{{count}} imaged nights have no weather on record.",
+      "noSite": "Set an observing site in Settings to see the weather.",
+      "unavailable": "The weather archive could not be reached. Reload in a few minutes to try again."
+    },
+    "retry": "Try again",
+    "unreadable_one": "{{formatted}} sub-frame could not be read, so the hours may be low.",
+    "unreadable_other": "{{formatted}} sub-frames could not be read, so the hours may be low.",
+    "rangeProblem": {
+      "invalid": "These dates cannot be read. Pick a period above.",
+      "order": "The From date is after the To date.",
+      "tooLong": "A period can span at most ten years."
+    },
+    "lookBack": {
+      "vsYear": "vs {{year}}",
+      "vsYearToDate": "vs {{year}} to this date",
+      "vsBefore": "vs the period before",
+      "up": "Up {{amount}} {{against}}",
+      "down": "Down {{amount}} {{against}}",
+      "same": "The same {{against}}",
+      "favorite": "Favorite",
+      "moments": "Moments",
+      "longestNight": "Longest night: {{hours}} h",
+      "firstLight": "First night on record with {{name}}",
+      "passed": "Passed {{hours}} hours of imaging",
+      "highlights": "Highlights",
+      "mostTime": "Most time",
+      "mostNights": "Most nights",
+      "yourFavorite": "Your favorite",
+      "bestNight": "Best night",
+      "latest": "Latest picture",
+      "score": "score {{score}}"
+    }
   },
   "asiairControl": {
     "imager": "Imager",
@@ -1128,6 +1326,71 @@
       "none": "not needed"
     },
     "hardware": "Hardware"
+  },
+  "objectStory": {
+    "menu": "Print as a page",
+    "menuTitle": "This object as a page to keep: its picture, what it is, and the nights spent on it",
+    "makeBook": "Make a book…",
+    "makeBookTitle": "Start a new book with this object on its cover",
+    "options": {
+      "picture": "Picture",
+      "paper": "Page size",
+      "tone": "Colors",
+      "parts": "What the page shows"
+    },
+    "paper": {
+      "a4": "A4 page",
+      "a5": "A5 page",
+      "letter": "US Letter page",
+      "square": "Square page"
+    },
+    "tone": {
+      "light": "Light page",
+      "dark": "Dark page"
+    },
+    "parts": {
+      "picture": "Picture",
+      "about": "About the object",
+      "work": "Nights and integration",
+      "conditions": "Moon and weather",
+      "notes": "Night notes"
+    },
+    "noPicture": "No picture of this object yet.",
+    "about": "About the object",
+    "work": "The work",
+    "notes": "Notes",
+    "facts": {
+      "type": "Type",
+      "constellation": "Constellation",
+      "magnitude": "Magnitude",
+      "size": "Apparent size",
+      "distance": "Distance",
+      "ra": "Right ascension",
+      "dec": "Declination",
+      "alsoKnownAs": "Also known as",
+      "nights": "Nights",
+      "integration": "Integration",
+      "frames": "Frames",
+      "span": "From first to last night",
+      "rig": "Telescopes",
+      "filters": "By filter"
+    },
+    "lightYears": "{{value}} light-years",
+    "noFilter": "No filter",
+    "table": {
+      "night": "Night",
+      "rig": "Telescope",
+      "integration": "Integration",
+      "moon": "Moon lit",
+      "weather": "Weather",
+      "year": "Year",
+      "nights": "Nights",
+      "moonMean": "Moon lit (mean)",
+      "cloudsMean": "Clouds (mean)"
+    },
+    "clouds": "{{percent}} % clouds",
+    "humidity": "{{percent}} % humidity",
+    "stackPicture": "Telescope stack, {{when}}"
   },
   "rigTrends": {
     "pageTitle": "{{name}} across nights",

@@ -79,6 +79,7 @@ router.put('/active', requireAdmin, (req: Request, res: Response) => {
 // Declared before the /:id routes so "photos" is never read as a site id.
 
 const photoUpload = multer({
+  defParamCharset: 'utf8', // filenames arrive as UTF-8; multer's default (latin1) garbles them
   storage: multer.diskStorage({
     destination: (_req, _file, cb) => cb(null, os.tmpdir()),
     filename: (_req, _file, cb) => cb(null, `nebulis_sitephoto_${randomUUID()}`),

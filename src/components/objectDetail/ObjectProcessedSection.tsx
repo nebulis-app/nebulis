@@ -10,6 +10,8 @@ import { ImageViewer } from '../gallery/ImageViewer';
 import { ObjectImageEditor } from './ObjectImageEditor';
 import { editRequestFor, type ObjectEditRequest } from './objectEditRequest';
 import { FitsThumbnail } from '../FitsThumbnail';
+import { Tip } from '../ui/Tip';
+import { StackBadge } from '../stacking/StackBadge';
 import { formatDate } from '../../lib/formatLocale';
 import type { ProcessedImage } from '../../types';
 import { useOfferMarkProcessed } from '../../hooks/useOfferMarkProcessed';
@@ -86,7 +88,8 @@ export function ObjectProcessedSection({
     fitsItems: images.filter(img => !isRenderableProcessed(img.originalName)),
   }), [images]);
 
-  const visibleItems = showFits ? images : imageItems;
+  // A stack made here is a result, not raw material, so it shows with the pictures although it is a FITS.
+  const visibleItems = showFits ? images : images.filter(img => img.source === 'nebulis-stack' || isRenderableProcessed(img.originalName));
 
   // The viewer is the same one the Gallery page uses. It only takes
   // renderable pictures (FITS and other stored-only formats stay in the grid
@@ -145,7 +148,7 @@ export function ObjectProcessedSection({
   };
 
   return (
-    <div className={`flex flex-col rounded-2xl border ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200 shadow-sm'} ${
+    <div className={`flex flex-col rounded-2xl border ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'} ${
       isOpen ? openClassName : closedClassName
     }`}>
       <div className={`flex items-center gap-2 p-4 ${isOpen ? `border-b ${isDark ? 'border-slate-800' : 'border-slate-200'}` : ''}`}>
@@ -165,19 +168,24 @@ export function ObjectProcessedSection({
           </span>
         </button>
         {isOpen && fitsItems.length > 0 && (
-          <button
-            type="button"
-            onClick={() => setShowFits(v => !v)}
-            aria-pressed={showFits}
-            title={showFits ? t('objectDetail.processedSection.hideFits') : t('objectDetail.processedSection.showFits')}
-            className={`shrink-0 text-[0.6875rem] font-mono font-semibold tracking-wide px-2 py-1 rounded-full border transition-colors ${
-              showFits
-                ? isDark ? 'bg-accent-500/15 border-accent-500/40 text-accent-400' : 'bg-accent-50 border-accent-300 text-accent-700'
-                : isDark ? 'bg-slate-800 border-slate-700 text-slate-500 hover:text-slate-300' : 'bg-slate-100 border-slate-200 text-slate-400 hover:text-slate-600'
-            }`}
+          <Tip
+            text={showFits ? t('objectDetail.processedSection.hideFits') : t('objectDetail.processedSection.showFits')}
+            describe={false}
+            className="inline-flex shrink-0"
           >
-            {t('objectDetail.processedSection.fitCount', { count: fitsItems.length })}
-          </button>
+            <button
+              type="button"
+              onClick={() => setShowFits(v => !v)}
+              aria-pressed={showFits}
+              className={`text-[0.6875rem] font-mono font-semibold tracking-wide px-2 py-1 rounded-full border transition-colors ${
+                showFits
+                  ? isDark ? 'bg-accent-500/15 border-accent-500/40 text-accent-400' : 'bg-accent-50 border-accent-300 text-accent-700'
+                  : isDark ? 'bg-slate-800 border-slate-700 text-slate-500 hover:text-slate-300' : 'bg-slate-100 border-slate-200 text-slate-400 hover:text-slate-600'
+              }`}
+            >
+              {t('objectDetail.processedSection.fitCount', { count: fitsItems.length })}
+            </button>
+          </Tip>
         )}
       </div>
 
@@ -191,7 +199,7 @@ export function ObjectProcessedSection({
               {isAdmin
                 ? <ObjectProcessedUploader objectId={objectId} isDark={isDark} />
                 : (
-                  <p className={`text-xs ${isDark ? 'text-slate-600' : 'text-slate-400'}`}>
+                  <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-400'}`}>
                     {t('objectDetail.processedSection.adminOnlyUpload')}
                   </p>
                 )}
@@ -218,7 +226,7 @@ export function ObjectProcessedSection({
                         <FitsThumbnail url={img.url} thumbUrl={img.thumbUrl ?? undefined} stretch={1.0} isDark={isDark} />
                       ) : (
                         <div className={`w-full h-full flex flex-col items-center justify-center gap-2 ${isDark ? 'bg-slate-800/60' : 'bg-slate-100'}`}>
-                          <FileDown className={`w-6 h-6 ${isDark ? 'text-slate-600' : 'text-slate-400'}`} />
+                          <FileDown className={`w-6 h-6 ${isDark ? 'text-slate-400' : 'text-slate-400'}`} />
                           <span className={`font-mono text-[0.625rem] font-bold tracking-wide ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                             {processedFormatLabel(img.originalName) ?? t('objectDetail.processedSection.genericFile')}
                           </span>
@@ -226,38 +234,46 @@ export function ObjectProcessedSection({
                       )}
 
                       <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-start justify-end gap-1 p-2">
-                        <a
-                          href={img.url}
-                          download={img.originalName}
-                          onClick={e => e.stopPropagation()}
-                          className="p-1.5 rounded-lg bg-white/20 text-white hover:bg-white/30 transition"
-                          title={t('objectDetail.processedSection.download')}
-                        >
-                          <Download className="w-3.5 h-3.5" />
-                        </a>
+                        <Tip text={t('objectDetail.processedSection.download')} describe={false} className="inline-flex">
+                          <a
+                            href={img.url}
+                            download={img.originalName}
+                            onClick={e => e.stopPropagation()}
+                            aria-label={t('objectDetail.processedSection.download')}
+                            className="p-1.5 rounded-lg bg-white/20 text-white hover:bg-white/30 transition"
+                          >
+                            <Download className="w-3.5 h-3.5" />
+                          </a>
+                        </Tip>
                         {canRender && isAdmin && (
-                          <button
-                            onClick={e => { e.stopPropagation(); handleSetAsGallery(img); }}
-                            disabled={!!settingGalleryId}
-                            className="p-1.5 rounded-lg bg-white/20 text-white hover:bg-white/30 transition disabled:opacity-50"
-                            title={t('objectDetail.processedSection.setAsGallery')}
-                          >
-                            {settingGalleryId === img.id
-                              ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                              : <Star className="w-3.5 h-3.5" />}
-                          </button>
+                          <Tip text={t('objectDetail.processedSection.setAsGallery')} describe={false} className="inline-flex">
+                            <button
+                              type="button"
+                              onClick={e => { e.stopPropagation(); handleSetAsGallery(img); }}
+                              disabled={!!settingGalleryId}
+                              aria-label={t('objectDetail.processedSection.setAsGallery')}
+                              className="p-1.5 rounded-lg bg-white/20 text-white hover:bg-white/30 transition disabled:opacity-50"
+                            >
+                              {settingGalleryId === img.id
+                                ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                : <Star className="w-3.5 h-3.5" />}
+                            </button>
+                          </Tip>
                         )}
-                                        {isAdmin && (
-                          <button
-                            onClick={e => { e.stopPropagation(); handleDelete(img.id); }}
-                            disabled={!!deletingId}
-                            className="p-1.5 rounded-lg bg-red-500/80 text-white hover:bg-red-500 transition disabled:opacity-50"
-                            title={t('objectDetail.processedSection.delete')}
-                          >
-                            {deletingId === img.id
-                              ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                              : <Trash2 className="w-3.5 h-3.5" />}
-                          </button>
+                        {isAdmin && (
+                          <Tip text={t('objectDetail.processedSection.delete')} describe={false} className="inline-flex">
+                            <button
+                              type="button"
+                              onClick={e => { e.stopPropagation(); handleDelete(img.id); }}
+                              disabled={!!deletingId}
+                              aria-label={t('objectDetail.processedSection.delete')}
+                              className="p-1.5 rounded-lg bg-red-500/80 text-white hover:bg-red-500 transition disabled:opacity-50"
+                            >
+                              {deletingId === img.id
+                                ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                : <Trash2 className="w-3.5 h-3.5" />}
+                            </button>
+                          </Tip>
                         )}
                       </div>
 
@@ -278,22 +294,28 @@ export function ObjectProcessedSection({
                       ) : (
                         <p className={`text-xs truncate ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>{img.originalName}</p>
                       )}
+                      {img.source === 'nebulis-stack' && (
+                        <StackBadge image={img} className={`mt-0.5 inline-flex max-w-full items-center gap-1 text-[0.6875rem] font-medium ${isDark ? 'text-accent-400' : 'text-accent-600'}`} />
+                      )}
                       <div className="flex items-center gap-1.5 mt-0.5">
-                        <p className={`text-[0.625rem] ${isDark ? 'text-slate-600' : 'text-slate-400'}`}>
+                        <p className={`text-[0.625rem] ${isDark ? 'text-slate-400' : 'text-slate-400'}`}>
                           {img.date
                             ? formatDate(new Date(img.date + 'T12:00:00'), { month: 'short', day: 'numeric', year: 'numeric' })
                             : t('objectDetail.processedSection.noSpecificSession')}
                         </p>
                         {img.runDates && img.runDates.length > 1 && (
-                          <span
-                            title={t('objectDetail.processedSection.combinesNights', { count: img.runDates.length, list: img.runDates.join(', ') })}
-                            className={`inline-flex items-center gap-0.5 px-1 py-0.5 rounded-lg text-[0.625rem] font-medium ${
-                              isDark ? 'bg-accent-500/10 text-accent-400' : 'bg-accent-50 text-accent-600'
-                            }`}
+                          <Tip
+                            text={t('objectDetail.processedSection.combinesNights', { count: img.runDates.length, list: img.runDates.join(', ') })}
+                            describe={false}
+                            className="inline-flex"
                           >
-                            <Layers className="w-2.5 h-2.5" />
-                            {img.runDates.length}
-                          </span>
+                            <span className={`inline-flex items-center gap-0.5 px-1 py-0.5 rounded-lg text-[0.625rem] font-medium ${
+                              isDark ? 'bg-accent-500/10 text-accent-400' : 'bg-accent-50 text-accent-600'
+                            }`}>
+                              <Layers className="w-2.5 h-2.5" />
+                              {img.runDates.length}
+                            </span>
+                          </Tip>
                         )}
                       </div>
                     </div>
@@ -425,7 +447,7 @@ function ObjectProcessedUploader({
                 : t('objectDetail.processedUploader.dropHint')}
           </p>
           {!compact && !isUploading && (
-            <p className={`text-xs ${isDark ? 'text-slate-600' : 'text-slate-400'}`}>
+            <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-400'}`}>
               {t('objectDetail.processedUploader.formatsHint')}
             </p>
           )}

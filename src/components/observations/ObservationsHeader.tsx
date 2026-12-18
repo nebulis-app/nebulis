@@ -1,6 +1,7 @@
 /**
- * Page header for the observing record: the title and its totals (nights,
- * objects, sessions, files, over what stretch of time) on one plain row.
+ * Header of the Nights tab of Observations: its totals (nights, objects,
+ * sessions, files, over what stretch of time) on one plain row. The lit tab
+ * names the view, so the title is for screen readers only.
  */
 import { useTranslation } from 'react-i18next';
 import type { ObservationTotals } from '../../lib/observationStats';
@@ -43,18 +44,14 @@ export function ObservationsHeader({ pending, totals, isDark, filteredLabel }: P
   ];
   if (totals.files > 0) stats.push({ value: formatNumber(totals.files), label: t('hero.files') });
 
-  const note = (span || filteredLabel) && (
-    <>
-      {span}
-      {span && filteredLabel && ' · '}
-      {filteredLabel}
-    </>
-  );
+  const note = (span || filteredLabel) && [span, filteredLabel].filter(Boolean).join(' · ');
 
   return (
     <PageTitleRow
       title={t('hero.title')}
       isDark={isDark}
+      nested
+      hideTitle
       showStats={hasData}
       stats={stats}
       note={note || undefined}

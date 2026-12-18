@@ -134,7 +134,7 @@ export function ListShareModal({ data, onClose }: ListShareModalProps) {
     >
       <BodyScrollLock />
       <div
-        className="relative rounded-2xl shadow-2xl max-w-2xl w-full max-h-[92vh] overflow-hidden flex flex-col bg-slate-900 text-slate-100"
+        className="relative rounded-3xl shadow-2xl max-w-2xl w-full max-h-[92vh] overflow-hidden flex flex-col bg-slate-900 text-slate-100"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-center justify-between p-5 border-b border-slate-700/40">

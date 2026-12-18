@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Tip } from '../ui/Tip';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { Check, CircleDashed, XCircle, SkipForward, CalendarPlus, Undo2, Loader2 } from 'lucide-react';
@@ -21,15 +22,20 @@ export function PlanOutcomeIcon({ outcome }: { outcome: PlanOutcome | null | und
   const { t } = useTranslation('planner');
   if (!outcome) return null;
   const label = t(`planOutcome.status.${outcome.status}`);
+  const wrap = (icon: React.ReactNode) => (
+    <Tip text={label} describe={false} className="inline-flex shrink-0">
+      <span role="img" aria-label={label} className="inline-flex shrink-0">{icon}</span>
+    </Tip>
+  );
   switch (outcome.status) {
     case 'done':
-      return <span role="img" aria-label={label} title={label} className="inline-flex shrink-0"><Check className="h-3 w-3 shrink-0 text-emerald-300" /></span>;
+      return wrap(<Check className="h-3 w-3 shrink-0 text-emerald-300" />);
     case 'partial':
-      return <span role="img" aria-label={label} title={label} className="inline-flex shrink-0"><CircleDashed className="h-3 w-3 shrink-0 text-amber-300" /></span>;
+      return wrap(<CircleDashed className="h-3 w-3 shrink-0 text-amber-300" />);
     case 'missed':
-      return <span role="img" aria-label={label} title={label} className="inline-flex shrink-0"><XCircle className="h-3 w-3 shrink-0 text-red-300" /></span>;
+      return wrap(<XCircle className="h-3 w-3 shrink-0 text-red-300" />);
     case 'skipped':
-      return <span role="img" aria-label={label} title={label} className="inline-flex shrink-0"><SkipForward className="h-3 w-3 shrink-0 text-white/40" /></span>;
+      return wrap(<SkipForward className="h-3 w-3 shrink-0 text-white/40" />);
     default:
       return null;
   }
@@ -58,14 +64,18 @@ export function PlanOutcomeChip({ outcome }: { outcome: PlanOutcome | null | und
       });
 
   return (
-    <span
-      className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[0.625rem] font-medium tabular-nums ring-1 ring-inset ${tone}`}
-      title={outcome.status === 'awaiting_import'
+    <Tip
+      text={outcome.status === 'awaiting_import'
         ? t('planOutcome.awaitingImportHint')
         : t('planOutcome.title', { status: t(`planOutcome.status.${outcome.status}`), count: outcome.frames })}
+      className="inline-flex"
     >
-      {text}
-    </span>
+      <span
+        className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[0.625rem] font-medium tabular-nums ring-1 ring-inset ${tone}`}
+      >
+        {text}
+      </span>
+    </Tip>
   );
 }
 
@@ -106,32 +116,34 @@ export function PlanOutcomeActions({ session }: { session: PlannedSession }) {
   return (
     <>
       {(status === 'missed' || status === 'partial') && (
-        <button
-          type="button"
-          onClick={(e) => { stop(e); void repeat(); }}
-          onPointerDown={stop}
-          disabled={busy !== null}
-          className={btn}
-          aria-label={t('planOutcome.repeatTomorrow')}
-          title={t('planOutcome.repeatTomorrow')}
-        >
-          {busy === 'repeat' ? <Loader2 className="h-3 w-3 animate-spin" /> : <CalendarPlus className="h-3 w-3" />}
-        </button>
+        <Tip text={t('planOutcome.repeatTomorrow')} describe={false} className="inline-flex">
+          <button
+            type="button"
+            onClick={(e) => { stop(e); void repeat(); }}
+            onPointerDown={stop}
+            disabled={busy !== null}
+            className={btn}
+            aria-label={t('planOutcome.repeatTomorrow')}
+          >
+            {busy === 'repeat' ? <Loader2 className="h-3 w-3 animate-spin" /> : <CalendarPlus className="h-3 w-3" />}
+          </button>
+        </Tip>
       )}
       {(status === 'missed' || status === 'skipped') && (
-        <button
-          type="button"
-          onClick={(e) => { stop(e); void toggleSkip(); }}
-          onPointerDown={stop}
-          disabled={busy !== null}
-          className={btn}
-          aria-label={status === 'skipped' ? t('planOutcome.unskip') : t('planOutcome.markSkipped')}
-          title={status === 'skipped' ? t('planOutcome.unskip') : t('planOutcome.markSkipped')}
-        >
-          {busy === 'skip'
-            ? <Loader2 className="h-3 w-3 animate-spin" />
-            : status === 'skipped' ? <Undo2 className="h-3 w-3" /> : <SkipForward className="h-3 w-3" />}
-        </button>
+        <Tip text={status === 'skipped' ? t('planOutcome.unskip') : t('planOutcome.markSkipped')} describe={false} className="inline-flex">
+          <button
+            type="button"
+            onClick={(e) => { stop(e); void toggleSkip(); }}
+            onPointerDown={stop}
+            disabled={busy !== null}
+            className={btn}
+            aria-label={status === 'skipped' ? t('planOutcome.unskip') : t('planOutcome.markSkipped')}
+          >
+            {busy === 'skip'
+              ? <Loader2 className="h-3 w-3 animate-spin" />
+              : status === 'skipped' ? <Undo2 className="h-3 w-3" /> : <SkipForward className="h-3 w-3" />}
+          </button>
+        </Tip>
       )}
     </>
   );

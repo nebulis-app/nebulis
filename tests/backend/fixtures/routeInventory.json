@@ -1,6 +1,67 @@
 [
   {
     "method": "GET",
+    "path": "/albums",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/albums",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/albums/:id",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/albums/:id",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/albums/:id",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/albums/:id/download",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/albums/from-object",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/albums/smart-preview",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/alerts",
     "guards": [
       "<anonymous>"
@@ -330,6 +391,44 @@
   {
     "method": "PUT",
     "path": "/auth/users/:id/role",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/books",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/books",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/books/:id",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/books/:id",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/books/:id",
     "guards": [
       "requireAdmin",
       "<anonymous>"
@@ -832,6 +931,79 @@
   },
   {
     "method": "GET",
+    "path": "/health/details",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/image-edits/:imageId",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/image-edits/:imageId",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/image-edits/:imageId/export",
+    "guards": [
+      "<anonymous>",
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/image-edits/:imageId/preview",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/image-edits/:imageId/stages",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/image-edits/tools",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/image-edits/tools/:tool",
+    "guards": [
+      "<anonymous>",
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/image-edits/tools/check",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/journal",
     "guards": [
       "<anonymous>"
@@ -1146,6 +1318,14 @@
     "method": "GET",
     "path": "/library/fits-thumbnail",
     "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/library/focus",
+    "guards": [
+      "<anonymous>",
       "<anonymous>"
     ]
   },
@@ -1849,6 +2029,24 @@
   },
   {
     "method": "POST",
+    "path": "/library/objects/:objectId/stacks",
+    "guards": [
+      "<anonymous>",
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/library/objects/:objectId/stacks/plan",
+    "guards": [
+      "<anonymous>",
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
     "path": "/library/objects/:objectId/sync-subframes",
     "guards": [
       "requireAdmin",
@@ -2010,6 +2208,28 @@
   {
     "method": "POST",
     "path": "/library/sources/scan",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/library/stacks",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/library/stacks/:runId",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/library/stacks/:runId/cancel",
     "guards": [
       "requireAdmin",
       "<anonymous>"
@@ -2275,6 +2495,53 @@
     ]
   },
   {
+    "method": "POST",
+    "path": "/planned-sessions/dwarf-export",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/planned-sessions/dwarf-export/preview",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/planned-sessions/dwarf-schedules",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/planned-sessions/dwarf-schedules/:scheduleId",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/planned-sessions/dwarf-schedules/:scheduleId/load",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/planned-sessions/dwarf-telescopes",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
     "method": "GET",
     "path": "/planned-sessions/nights",
     "guards": [
@@ -2343,6 +2610,93 @@
     "method": "POST",
     "path": "/planner/verdict",
     "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/plugins",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/plugins",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/plugins/:id",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/plugins/:id",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/plugins/:id/activity",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/plugins/:id/approve",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/plugins/:id/check",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/plugins/:id/health",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/plugins/:id/key",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/plugins/me",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/plugins/preview",
+    "guards": [
+      "requireAdmin",
       "<anonymous>"
     ]
   },
@@ -2419,6 +2773,59 @@
   },
   {
     "method": "GET",
+    "path": "/projects",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/projects",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/projects/:id",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/projects/:id",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/projects/:id",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/projects/:id/nights",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/projects/unassigned",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/reports/integration/:objectId",
     "guards": [
       "<anonymous>"
@@ -2442,6 +2849,13 @@
   {
     "method": "GET",
     "path": "/satellite/catalog/status",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/season",
     "guards": [
       "<anonymous>"
     ]
@@ -2569,6 +2983,61 @@
     "guards": [
       "requireAdmin",
       "<anonymous>",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/shares",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/shares",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/shares/:id",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/shares/:id/update",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/shares/settings",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/shares/settings",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/shares/settings/test",
+    "guards": [
+      "requireAdmin",
       "<anonymous>"
     ]
   },

@@ -1,17 +1,17 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Activity, AlertTriangle, CheckCircle2, CheckSquare, Download, Loader2, MinusCircle, PackageCheck, Square, X, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Download, Loader2, MinusCircle, PackageCheck, X, XCircle } from 'lucide-react';
 import { useTheme } from '../hooks/useTheme';
 import { useArchiveJob } from '../hooks/useArchiveJob';
 import { useNightsFrameAnalysis } from '../hooks/useNightsFrameAnalysis';
-import { useAuth } from '../contexts/AuthContext';
+import { useStackableNights } from '../hooks/useStackableNights';
 import { Modal } from './ui/Modal';
+import { Checkbox } from './ui/Checkbox';
 import { formatBytes } from '../lib/utils';
-import { formatDate } from '../lib/formatLocale';
+import { nightLabel } from '../lib/stackLabels';
 import {
-  getLibrarySessions,
   getStackingPlan,
   startStackingExport,
   type StackingCalibration,
@@ -20,6 +20,8 @@ import {
   type StackingPlanGroup,
 } from '../lib/api/library';
 import { segment, segmentGroup } from './filters/selection';
+import { MeasureRow } from './stacking/MeasureRow';
+import { NightPicker } from './stacking/NightPicker';
 
 /** Which calibration row an issue belongs to. */
 const ISSUE_ROW: Record<StackingIssue['code'], 'dark' | 'flat' | 'flatDark' | 'bias' | null> = {
@@ -37,8 +39,6 @@ const ISSUE_ROW: Record<StackingIssue['code'], 'dark' | 'flat' | 'flatDark' | 'b
 
 const ROWS = ['dark', 'flat', 'flatDark', 'bias'] as const;
 
-const nightLabel = (night: string) => formatDate(new Date(`${night}T12:00:00`), { day: 'numeric', month: 'short', year: 'numeric' });
-
 /**
  * Export an object's kept lights for the chosen nights with the darks,
  * flats, flat darks and bias that match them, as a ZIP laid out for
@@ -54,33 +54,12 @@ export function StackingExportModal({ objectId, initialNights, onClose }: {
 }) {
   const { t } = useTranslation('observations');
   const { isDark } = useTheme();
-  // null = every night (the default); a set once the user unticks one.
-  const [picked, setPicked] = useState<Set<string> | null>(() => (initialNights && initialNights.length > 0 ? new Set(initialNights) : null));
+  const nights = useStackableNights(objectId, initialNights);
+  const { dates } = nights;
   const [includeNotKept, setIncludeNotKept] = useState(false);
   const [precalibrated, setPrecalibrated] = useState(false);
   const [layout, setLayout] = useState<StackingLayout>('wbpp');
   const job = useArchiveJob();
-
-  const { data: sessions } = useQuery({
-    queryKey: ['library-sessions', objectId],
-    queryFn: () => getLibrarySessions(objectId),
-  });
-  const nights = useMemo(
-    () => (sessions ?? [])
-      .filter(s => s.subFrameCount > 0 && /^\d{4}-\d{2}-\d{2}$/.test(s.date))
-      .sort((a, b) => b.date.localeCompare(a.date)),
-    [sessions],
-  );
-  const dates = useMemo(
-    () => nights.map(s => s.date).filter(d => picked === null || picked.has(d)).sort(),
-    [nights, picked],
-  );
-  const toggleNight = (d: string) => setPicked(prev => {
-    const next = new Set(prev ?? nights.map(s => s.date));
-    if (next.has(d)) next.delete(d); else next.add(d);
-    return next;
-  });
-  const allPicked = dates.length === nights.length;
 
   const { data: plan, isFetching, error: planError } = useQuery({
     queryKey: ['stacking-plan', objectId, dates.join(','), includeNotKept, precalibrated],
@@ -94,7 +73,6 @@ export function StackingExportModal({ objectId, initialNights, onClose }: {
 
   // Keep decisions only exist for measured nights: offer to measure the
   // others, and rebuild the plan once the measurement is done.
-  const { isAdmin } = useAuth();
   const queryClient = useQueryClient();
   const refreshPlan = useCallback(
     () => void queryClient.invalidateQueries({ queryKey: ['stacking-plan', objectId] }),
@@ -114,7 +92,7 @@ export function StackingExportModal({ objectId, initialNights, onClose }: {
       isOpen
       onClose={requestClose}
       title={t('stackingExport.title')}
-      className={`relative flex max-h-[90dvh] w-full max-w-3xl flex-col rounded-2xl shadow-2xl ${
+      className={`relative flex max-h-[90dvh] w-full max-w-3xl flex-col rounded-3xl shadow-2xl ${
         isDark ? 'border border-slate-800 bg-slate-900' : 'bg-white'
       }`}
     >
@@ -136,44 +114,7 @@ export function StackingExportModal({ objectId, initialNights, onClose }: {
       <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
         <p className={`text-xs ${muted}`}>{t('stackingExport.intro')}</p>
 
-        <fieldset>
-          <legend className={`mb-1.5 flex w-full items-center justify-between text-xs font-medium ${strong}`}>
-            {t('stackingExport.nights')}
-            {nights.length > 1 && (
-              <button
-                type="button"
-                onClick={() => setPicked(allPicked ? new Set() : null)}
-                className={`text-[0.6875rem] font-normal underline ${muted}`}
-              >
-                {allPicked ? t('stackingExport.selectNone') : t('stackingExport.selectAll')}
-              </button>
-            )}
-          </legend>
-          {sessions && nights.length === 0 && <p className={`text-xs ${muted}`}>{t('stackingExport.noNights')}</p>}
-          <div className="flex flex-wrap gap-1.5">
-            {nights.map(s => {
-              const on = picked === null || picked.has(s.date);
-              return (
-                <button
-                  key={s.date}
-                  type="button"
-                  role="checkbox"
-                  aria-checked={on}
-                  onClick={() => toggleNight(s.date)}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition ${
-                    on
-                      ? isDark ? 'border-accent-500/40 bg-accent-500/10 text-slate-100' : 'border-accent-300 bg-accent-50 text-accent-800'
-                      : isDark ? 'border-slate-700 text-slate-400 hover:bg-slate-800' : 'border-slate-200 text-slate-500 hover:bg-slate-50'
-                  }`}
-                >
-                  {on ? <CheckSquare className="h-3.5 w-3.5 text-accent-500" /> : <Square className="h-3.5 w-3.5" />}
-                  {nightLabel(s.date)}
-                  <span className={`tabular-nums ${muted}`}>{s.subFrameCount}</span>
-                </button>
-              );
-            })}
-          </div>
-        </fieldset>
+        <NightPicker nights={nights} />
 
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
           <div className={segmentGroup(isDark)} role="group" aria-label={t('stackingExport.layout')}>
@@ -184,63 +125,16 @@ export function StackingExportModal({ objectId, initialNights, onClose }: {
               {t('stackingExport.siril')}
             </button>
           </div>
-          <label className={`inline-flex cursor-pointer items-center gap-1.5 text-xs ${muted}`}>
-            <input type="checkbox" checked={includeNotKept} onChange={e => setIncludeNotKept(e.target.checked)} className="accent-amber-500" />
-            {t('stackingExport.includeNotKept')}
-          </label>
-          <label className={`inline-flex cursor-pointer items-center gap-1.5 text-xs ${muted}`}>
-            <input type="checkbox" checked={precalibrated} onChange={e => setPrecalibrated(e.target.checked)} className="accent-amber-500" />
-            {t('stackingExport.precalibratedOption')}
-          </label>
+          <Checkbox className="!inline-flex !min-h-0 !gap-2 !text-xs" checked={includeNotKept} onChange={setIncludeNotKept}>
+            <span className={muted}>{t('stackingExport.includeNotKept')}</span>
+          </Checkbox>
+          <Checkbox className="!inline-flex !min-h-0 !gap-2 !text-xs" checked={precalibrated} onChange={setPrecalibrated}>
+            <span className={muted}>{t('stackingExport.precalibratedOption')}</span>
+          </Checkbox>
         </div>
         <p className={`text-[0.6875rem] ${muted}`}>{t(layout === 'wbpp' ? 'stackingExport.wbppHint' : 'stackingExport.sirilHint')}</p>
 
-        {dates.length > 0 && (quality.measuring || quality.unmeasuredNights.length > 0) && (
-          <div
-            className={`rounded-xl border px-3 py-2.5 text-xs ${
-              isDark ? 'border-amber-500/30 bg-amber-500/10 text-amber-200' : 'border-amber-300 bg-amber-50 text-amber-800'
-            }`}
-            role="status"
-          >
-            {quality.measuring ? (
-              <div className="flex items-center gap-3">
-                <Loader2 className="h-3.5 w-3.5 flex-shrink-0 animate-spin" aria-hidden="true" />
-                <span className="flex-shrink-0">{t('stackingExport.measuring', { done: quality.done, total: quality.total })}</span>
-                <div className={`h-1.5 flex-1 overflow-hidden rounded-full ${isDark ? 'bg-amber-500/20' : 'bg-amber-200'}`}>
-                  <div
-                    className="h-full rounded-full bg-amber-500 transition-all"
-                    style={{ width: `${quality.total ? (quality.done / quality.total) * 100 : 0}%` }}
-                  />
-                </div>
-              </div>
-            ) : (
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                <Activity className="h-3.5 w-3.5 flex-shrink-0" aria-hidden="true" />
-                <span className="min-w-0 flex-1">
-                  {t('stackingExport.notMeasured', {
-                    count: quality.unmeasuredNights.length,
-                    nights: quality.unmeasuredNights.map(nightLabel).join(', '),
-                  })}
-                  {!isAdmin && ` ${t('stackingExport.notMeasuredViewer')}`}
-                </span>
-                {isAdmin && (
-                  <button
-                    type="button"
-                    disabled={quality.starting}
-                    onClick={() => void quality.measure()}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-medium transition disabled:opacity-50 ${
-                      isDark ? 'bg-amber-500/20 text-amber-100 hover:bg-amber-500/30' : 'bg-amber-200 text-amber-900 hover:bg-amber-300'
-                    }`}
-                  >
-                    {quality.starting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Activity className="h-3.5 w-3.5" />}
-                    {t('stackingExport.measure', { count: quality.unmeasuredFrames })}
-                  </button>
-                )}
-              </div>
-            )}
-            {quality.error && <p className={`mt-1 ${isDark ? 'text-red-300' : 'text-red-700'}`}>{quality.error}</p>}
-          </div>
-        )}
+        {dates.length > 0 && <MeasureRow quality={quality} />}
 
         {planError && (
           <p className={`text-xs ${isDark ? 'text-red-400' : 'text-red-600'}`}>

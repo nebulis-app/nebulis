@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { Tip } from '../ui/Tip';
 import { useTranslation } from 'react-i18next';
 import { Check, CircleDashed, XCircle, SkipForward, CalendarClock } from 'lucide-react';
 import type { PlanNightSummary } from '../../lib/api/plannedSessions';
@@ -39,19 +40,21 @@ export function PlanResultInline({ plan, isDark }: { plan: PlanNightSummary; isD
   const { t } = useTranslation('observations');
   const status = t(`planOutcome.status.${plan.status}`);
   return (
-    <span
-      className={`inline-flex items-center gap-0.5 tabular-nums ${statusTone(plan.status, isDark)}`}
-      title={t('planOutcome.resultTitle', {
+    <Tip
+      text={t('planOutcome.resultTitle', {
         status,
         achieved: formatDuration(plan.achievedSec),
         planned: formatDuration(plan.plannedSec),
         count: plan.blocks,
       })}
+      className="inline-flex"
     >
-      <StatusIcon status={plan.status} className="h-2.5 w-2.5 shrink-0" />
-      <span className="sr-only">{status}: </span>
-      {t('planOutcome.achievedOfPlanned', { achieved: formatDuration(plan.achievedSec), planned: formatDuration(plan.plannedSec) })}
-    </span>
+      <span className={`inline-flex items-center gap-0.5 tabular-nums ${statusTone(plan.status, isDark)}`}>
+        <StatusIcon status={plan.status} className="h-2.5 w-2.5 shrink-0" />
+        <span className="sr-only">{status}: </span>
+        {t('planOutcome.achievedOfPlanned', { achieved: formatDuration(plan.achievedSec), planned: formatDuration(plan.plannedSec) })}
+      </span>
+    </Tip>
   );
 }
 

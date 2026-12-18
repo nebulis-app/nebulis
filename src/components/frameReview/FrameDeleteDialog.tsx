@@ -6,6 +6,7 @@
  * has no trash behind it, so this dialog is the last chance to say so.
  */
 import { useState } from 'react';
+import { Checkbox } from '../ui/Checkbox';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, Loader2 } from 'lucide-react';
 import { Modal } from '../ui/Modal';
@@ -78,18 +79,12 @@ export function FrameDeleteDialog({ paths, onCancel, onFinished }: Props) {
             {t('observationDetail.frameReview.delete.body', { count: total, folder: folderOf(paths) })}
           </p>
           {linkedCount > 0 && (
-            <label className={`flex items-start gap-2 text-sm ${isDark ? 'text-amber-300' : 'text-amber-800'}`}>
-              <input
-                type="checkbox"
-                checked={linkedConfirmed}
-                onChange={e => setLinkedConfirmed(e.target.checked)}
-                className="mt-0.5 h-4 w-4 accent-amber-500"
-              />
-              <span>
+            <Checkbox checked={linkedConfirmed} onChange={setLinkedConfirmed} className="!min-h-0">
+              <span className={isDark ? 'text-amber-300' : 'text-amber-800'}>
                 {t('observationDetail.frameReview.delete.linked', { count: linkedCount })}{' '}
                 {t('observationDetail.frameReview.delete.confirmLinked')}
               </span>
-            </label>
+            </Checkbox>
           )}
         </div>
       </div>

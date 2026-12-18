@@ -618,7 +618,8 @@
       "softwarePlaceholder": "Software usato (facoltativo)",
       "uploadFailed": "Caricamento non riuscito",
       "uploading": "Caricamento…",
-      "uploadImage": "Carica l'immagine"
+      "uploadImage": "Carica l'immagine",
+      "close": "Chiudi"
     },
     "sessionNotesModal": {
       "title": "Note della sessione",
@@ -962,9 +963,206 @@
     "measure_other": "Misura {{count}} sub-frame",
     "measuring": "Misurazione della qualità dei sub-frame {{done}} / {{total}}"
   },
+  "stacking": {
+    "stack": "Impila",
+    "stacks": "Stack",
+    "title": "Impila {{object}}",
+    "intro": "Combina i frame che tieni in un'unica immagine. I tuoi file non vengono modificati.",
+    "planFailed": "Impossibile preparare gli stack.",
+    "startFailed": "Impossibile avviare lo stack.",
+    "nothing": "Queste notti non hanno sub-frame conservati da impilare.",
+    "panel": "pannello {{panel}}",
+    "frames": "{{used}} frame su {{total}}, {{time}}",
+    "tooFew": "Servono almeno {{min}} frame.",
+    "calibration": "{{kind}}: {{state}}",
+    "match": {
+      "matched": "trovati",
+      "partial": "solo per alcuni frame",
+      "missing": "nessuno trovato",
+      "notNeeded": "non necessari"
+    },
+    "rejection": "Scarto dei valori anomali",
+    "rejections": {
+      "auto": "Automatico",
+      "strict": "Più forte",
+      "none": "No"
+    },
+    "rejectionHint": "Esclude satelliti, aerei e pixel caldi presenti solo in pochi frame.",
+    "space": "Servono circa {{size}} liberi durante il lavoro.",
+    "tooFull": "Spazio libero insufficiente: servono {{size}} e ne restano {{free}}.",
+    "progress": "Stack di {{object}}: {{stage}}, {{done}} di {{total}}",
+    "progressStage": "Stack di {{object}}: {{stage}}",
+    "progressPercent": "Stack di {{object}}: {{stage}}, {{percent}}%",
+    "progressBar": "Stack di {{object}}",
+    "waiting": "In attesa che finisca un altro stack.",
+    "stage": {
+      "preparing": "preparazione",
+      "masters": "preparazione della calibrazione",
+      "stars": "ricerca delle stelle",
+      "aligning": "allineamento",
+      "stacking": "combinazione",
+      "saving": "salvataggio"
+    },
+    "finished": "Stack completato: {{used}} frame su {{total}} usati, {{time}} di esposizione",
+    "failed": "Questo stack non è stato fatto. {{reason}}",
+    "interrupted": "Il server si è fermato prima che lo stack fosse finito.",
+    "again": "Impila di nuovo",
+    "dismiss": "Ignora",
+    "badge": "Impilato da Nebulis",
+    "error": {
+      "invalidFits": "Un frame è danneggiato o non è un file FITS.",
+      "unsupported": "Nebulis non può impilare il formato di questi frame.",
+      "tooFewFrames": "I frame utilizzabili erano meno di 5.",
+      "frameGone": "Un frame è stato rimosso durante il lavoro.",
+      "frameChanged": "Un frame è cambiato durante il lavoro.",
+      "noSpace": "Il disco ha esaurito lo spazio libero.",
+      "libraryUnreachable": "L'unità della libreria non è collegata.",
+      "objectGone": "L'oggetto è stato rimosso dalla libreria.",
+      "writeFailed": "Impossibile salvare lo stack finito.",
+      "internal": "Qualcosa è andato storto sul server. I dettagli sono nel registro di sistema."
+    },
+    "leftOut": {
+      "unreadable": "Impossibile leggere il file",
+      "unsupported": "Un formato che Nebulis non può impilare",
+      "size": "Dimensione dell'immagine diversa dagli altri",
+      "pattern": "Matrice di colore diversa dagli altri",
+      "fewStars": "Troppo poche stelle",
+      "notAligned": "Impossibile allinearlo agli altri",
+      "smallOverlap": "Copre troppo poco dello stesso cielo",
+      "dim": "Molto più debole degli altri, probabilmente per le nuvole",
+      "brightSky": "Cielo molto più luminoso degli altri"
+    },
+    "warning": {
+      "darkSize": "Alcuni dark hanno una dimensione diversa dai frame e non sono stati usati.",
+      "flatSize": "Alcuni flat hanno una dimensione diversa dai frame e non sono stati usati.",
+      "flatUnusable": "I flat sono troppo scuri o troppo chiari e non sono stati usati.",
+      "calibrationUnreadable": "Impossibile leggere alcuni file di calibrazione."
+    },
+    "report": {
+      "title": "Come è stata fatta",
+      "stack": "Stack",
+      "frames": "Frame usati",
+      "framesOf": "{{used}} di {{total}}",
+      "exposure": "Esposizione totale",
+      "calibration": "Calibrazione",
+      "size": "Dimensione immagine",
+      "starWidth": "Larghezza delle stelle",
+      "position": "Posizione nel cielo",
+      "solved": "Nel file",
+      "notSolved": "Non nel file",
+      "took": "Durata",
+      "leftOut_one": "{{count}} frame escluso",
+      "leftOut_other": "{{count}} frame esclusi",
+      "noneLeftOut": "Sono stati usati tutti i frame."
+    }
+  },
   "libraryIndexNotice": {
     "indexing": "Indicizzazione della libreria: {{done}} cartelle su {{total}}",
     "unreachable": "Cartella della libreria non raggiungibile. Viene mostrato l'ultimo contenuto noto."
+  },
+  "season": {
+    "pageTitle": "Retrospettiva",
+    "pageTitleYear": "Il {{year}} in sintesi",
+    "pageSubtitle": "Uno sguardo indietro sulle tue riprese: le ore, le notti, gli oggetti e le immagini.",
+    "print": "Stampa",
+    "rangeLabel": "Periodo",
+    "from": "Dal",
+    "to": "Al",
+    "presets": {
+      "thisYear": "{{year}}",
+      "lastYear": "{{year}}",
+      "last12": "Ultimi 12 mesi"
+    },
+    "printRange": "Notti dal {{from}} al {{to}}",
+    "loading": "Calcolo del periodo…",
+    "error": "Impossibile creare la retrospettiva.",
+    "empty": "Nulla è stato ripreso in questo periodo.",
+    "tiles": {
+      "hours": "ore di integrazione",
+      "frames_one": "{{formatted}} frame ripreso",
+      "frames_other": "{{formatted}} frame ripresi",
+      "nights_one": "notte fuori",
+      "nights_other": "notti fuori",
+      "objects_one": "oggetto ripreso",
+      "objects_other": "oggetti ripresi",
+      "newObjects_one": "{{count}} per la prima volta",
+      "newObjects_other": "{{count}} per la prima volta",
+      "finished_one": "oggetto completato",
+      "finished_other": "oggetti completati",
+      "images_one": "{{count}} immagine elaborata aggiunta",
+      "images_other": "{{count}} immagini elaborate aggiunte",
+      "finishedNotImaged_one": "di cui {{count}} non ripreso in questo periodo",
+      "finishedNotImaged_other": "di cui {{count}} non ripresi in questo periodo"
+    },
+    "highlights": {
+      "busiestMonth": "Mese più intenso: {{month}}, {{hours}} h",
+      "topObject_one": "Più tempo su {{name}}: {{hours}} h in {{count}} notte",
+      "topObject_other": "Più tempo su {{name}}: {{hours}} h in {{count}} notti"
+    },
+    "byMonth": "Ore per mese",
+    "byTelescope": "Per telescopio",
+    "byFilter": "Per filtro",
+    "monthBar_one": "{{month}}: {{hours}} h, {{count}} notte",
+    "monthBar_other": "{{month}}: {{hours}} h, {{count}} notti",
+    "hoursShort": "{{hours}} h",
+    "nightsCount_one": "{{count}} notte",
+    "nightsCount_other": "{{count}} notti",
+    "framesCount_one": "{{formatted}} frame ripreso",
+    "framesCount_other": "{{formatted}} frame ripresi",
+    "unknownTelescope": "Telescopio sconosciuto",
+    "noFilter": "Nessun filtro",
+    "bestNights": "Notti migliori",
+    "bestNightsHint": "Notti di ripresa ordinate per punteggio della notte (nuvole, Luna e umidità, come nelle Previsioni), poi per ore.",
+    "scoreTitle": "Punteggio della notte",
+    "objects_one": "{{count}} oggetto",
+    "objects_other": "{{count}} oggetti",
+    "new": "Nuovo",
+    "finished": "Completato",
+    "images_one": "{{count}} immagine",
+    "images_other": "{{count}} immagini",
+    "weather": {
+      "title": "Notti e meteo",
+      "coverage_one": "Meteo noto per {{known}} notte su {{count}}, nel sito attivo.",
+      "coverage_other": "Meteo noto per {{known}} notti su {{count}}, nel sito attivo.",
+      "clearImaged": "Sereno, ripresa",
+      "clearMissed": "Sereno, non ripresa",
+      "mixedImaged": "Parzialmente nuvoloso, ripresa",
+      "mixedMissed": "Parzialmente nuvoloso, non ripresa",
+      "cloudyImaged": "Nuvoloso, ripresa comunque",
+      "cloudy": "Persa per le nuvole",
+      "imagedUnknown_one": "{{count}} notte di ripresa non ha dati meteo registrati.",
+      "imagedUnknown_other": "{{count}} notti di ripresa non hanno dati meteo registrati.",
+      "noSite": "Impostate un sito di osservazione nelle Impostazioni per vedere il meteo.",
+      "unavailable": "Non è stato possibile raggiungere l’archivio meteo. Ricaricate tra qualche minuto."
+    },
+    "retry": "Riprova",
+    "unreadable_one": "Non è stato possibile leggere {{formatted}} sub-frame, quindi le ore potrebbero essere inferiori al reale.",
+    "unreadable_other": "Non è stato possibile leggere {{formatted}} sub-frame, quindi le ore potrebbero essere inferiori al reale.",
+    "rangeProblem": {
+      "invalid": "Queste date non sono leggibili. Scegliete un periodo qui sopra.",
+      "order": "La data di inizio è successiva alla data di fine.",
+      "tooLong": "Un periodo può coprire al massimo dieci anni."
+    },
+    "lookBack": {
+      "vsYear": "rispetto al {{year}}",
+      "vsYearToDate": "rispetto al {{year}} alla stessa data",
+      "vsBefore": "rispetto al periodo precedente",
+      "up": "{{amount}} in più {{against}}",
+      "down": "{{amount}} in meno {{against}}",
+      "same": "Invariato {{against}}",
+      "favorite": "Preferita",
+      "moments": "Momenti",
+      "longestNight": "La notte più lunga: {{hours}} h",
+      "firstLight": "Prima notte registrata con {{name}}",
+      "passed": "Superate le {{hours}} ore di ripresa",
+      "highlights": "In evidenza",
+      "mostTime": "Più tempo",
+      "mostNights": "Più notti",
+      "yourFavorite": "La vostra preferita",
+      "bestNight": "Notte migliore",
+      "latest": "Immagine più recente",
+      "score": "punteggio {{score}}"
+    }
   },
   "asiairControl": {
     "imager": "Camera di ripresa",
@@ -1128,6 +1326,71 @@
       "none": "non necessario"
     },
     "hardware": "Attrezzatura"
+  },
+  "objectStory": {
+    "menu": "Stampa come pagina",
+    "menuTitle": "Questo oggetto in una pagina da conservare: la foto, cos'è e le notti dedicate",
+    "makeBook": "Crea un libro…",
+    "makeBookTitle": "Inizia un nuovo libro con questo oggetto in copertina",
+    "options": {
+      "picture": "Foto",
+      "paper": "Formato pagina",
+      "tone": "Colori",
+      "parts": "Cosa mostra la pagina"
+    },
+    "paper": {
+      "a4": "Pagina A4",
+      "a5": "Pagina A5",
+      "letter": "Pagina Letter (USA)",
+      "square": "Pagina quadrata"
+    },
+    "tone": {
+      "light": "Pagina chiara",
+      "dark": "Pagina scura"
+    },
+    "parts": {
+      "picture": "Foto",
+      "about": "L'oggetto",
+      "work": "Notti e integrazione",
+      "conditions": "Luna e meteo",
+      "notes": "Note delle notti"
+    },
+    "noPicture": "Ancora nessuna foto di questo oggetto.",
+    "about": "L'oggetto",
+    "work": "Il lavoro",
+    "notes": "Note",
+    "facts": {
+      "type": "Tipo",
+      "constellation": "Costellazione",
+      "magnitude": "Magnitudine",
+      "size": "Dimensione apparente",
+      "distance": "Distanza",
+      "ra": "Ascensione retta",
+      "dec": "Declinazione",
+      "alsoKnownAs": "Altri nomi",
+      "nights": "Notti",
+      "integration": "Integrazione",
+      "frames": "Pose",
+      "span": "Dalla prima all'ultima notte",
+      "rig": "Telescopi",
+      "filters": "Per filtro"
+    },
+    "lightYears": "{{value}} anni luce",
+    "noFilter": "Senza filtro",
+    "table": {
+      "night": "Notte",
+      "rig": "Telescopio",
+      "integration": "Integrazione",
+      "moon": "Luna illuminata",
+      "weather": "Meteo",
+      "year": "Anno",
+      "nights": "Notti",
+      "moonMean": "Luna illuminata (media)",
+      "cloudsMean": "Nuvole (media)"
+    },
+    "clouds": "{{percent}} % di nuvole",
+    "humidity": "{{percent}} % di umidità",
+    "stackPicture": "Stack del telescopio, {{when}}"
   },
   "rigTrends": {
     "pageTitle": "{{name}} notte dopo notte",

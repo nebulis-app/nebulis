@@ -4,7 +4,9 @@ import { Upload, ImagePlus, Crown, Download, Star, Trash2, Loader2, FileDown, La
 import { useTheme } from '../../hooks/useTheme';
 import { isRenderableProcessed, isFitsProcessed, processedFormatLabel } from '../../lib/processedFormats';
 import { formatDate } from '../../lib/formatLocale';
+import { Tip } from '../ui/Tip';
 import type { ProcessedImage } from '../../types';
+import { FitsThumbnail } from '../FitsThumbnail';
 import type { CompareFile } from '../ImageCompareModal';
 import type { CompareItem } from './types';
 
@@ -56,7 +58,7 @@ export function ProcessedImagesGrid({
   const sun = useSunWording();
 
   return (
-    <div className={`rounded-2xl border ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200 shadow-sm'}`}>
+    <div className={`rounded-2xl border ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'}`}>
       {/* Header */}
       {/* No title row: the selected tab immediately above already names this
           panel and carries its count, so the bar is only its controls. */}
@@ -103,7 +105,7 @@ export function ProcessedImagesGrid({
               {isAdmin ? t('observationDetail.processedImagesGrid.uploadPrompt') : t('observationDetail.processedImagesGrid.empty')}
             </p>
             {isAdmin && (
-              <p className={`text-xs mt-0.5 ${isDark ? 'text-slate-600' : 'text-slate-400'}`}>
+              <p className={`text-xs mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-400'}`}>
                 {t('observationDetail.processedImagesGrid.uploadHint')}
               </p>
             )}
@@ -132,10 +134,14 @@ export function ProcessedImagesGrid({
               // <img> somewhere the format cannot render: the lightbox, the
               // compare panes, the object's gallery card, the session image.
               const canRender = isRenderableProcessed(img.originalName);
+              // A FITS picture has a server-made preview and the viewer can open it. It is still not an image the
+              // gallery card, session image or compare panes can use, so those stay behind `canRender`.
+              const isFits = !canRender && isFitsProcessed(img.originalName);
+              const canOpen = canRender || (isFits && !compareMode);
               return (
               <div
                 key={img.id}
-                className={`group rounded-xl overflow-hidden border ${canRender ? 'cursor-pointer' : ''} ${
+                className={`group rounded-xl overflow-hidden border ${canOpen ? 'cursor-pointer' : ''} ${
                   procCompareSlot === 1
                     ? 'border-accent-500 ring-2 ring-accent-500/40'
                     : procCompareSlot === 2
@@ -143,7 +149,7 @@ export function ProcessedImagesGrid({
                       : isDark ? 'border-slate-800 bg-slate-800' : 'border-slate-200 bg-slate-100'
                 }`}
                 onClick={() => {
-                  if (!canRender) return;
+                  if (!canOpen) return;
                   if (compareMode) {
                     toggleCompareItem(img.id, {
                       name: img.title || img.originalName,
@@ -164,13 +170,15 @@ export function ProcessedImagesGrid({
                       alt={img.title || img.originalName}
                       className="w-full h-full object-cover"
                     />
+                  ) : isFits ? (
+                    <FitsThumbnail url={img.url} thumbUrl={img.previewUrl ?? img.thumbUrl ?? undefined} alt={img.title || img.originalName} stretch={1.0} isDark={isDark} />
                   ) : (
-                    /* Stored-only format (XISF, FITS, PSD, RAW). Pointing an
+                    /* Stored-only format (XISF, PSD, RAW). Pointing an
                        <img> at one paints a broken-image icon, so show what the
                        file is instead. The download action in the hover overlay
                        is how you get it back out. */
                     <div className={`w-full h-full flex flex-col items-center justify-center gap-2 ${isDark ? 'bg-slate-800/60' : 'bg-slate-100'}`}>
-                      <FileDown className={`w-7 h-7 ${isDark ? 'text-slate-600' : 'text-slate-400'}`} />
+                      <FileDown className={`w-7 h-7 ${isDark ? 'text-slate-400' : 'text-slate-400'}`} />
                       <span className={`font-mono text-xs font-bold tracking-wide ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                         {processedFormatLabel(img.originalName) ?? t('observationDetail.processedImagesGrid.genericFile')}
                       </span>
@@ -181,76 +189,88 @@ export function ProcessedImagesGrid({
                       Only for renderable formats: the session image is drawn as
                       a thumbnail on the calendar and object pages. */}
                   {canRender && !procCompareSlot && (isProcSessionImage ? (
-                    <div className="absolute top-1 left-1 z-10 p-1 rounded-lg bg-amber-400/90 text-white pointer-events-none">
+                    <div className="absolute top-1 left-1 z-10 p-1 rounded-lg bg-accent-400/90 text-white pointer-events-none">
                       <Crown className="w-3 h-3" />
                     </div>
                   ) : isAdmin && (
-                    <button
-                      onClick={e => { e.stopPropagation(); handleSetSessionImage(img.path); }}
-                      disabled={settingSessionImage}
-                      className="absolute top-1 left-1 z-10 p-1 rounded-lg bg-black/60 text-white/70 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black/80 hover:text-amber-400"
-                      title={t('observationDetail.processedImagesGrid.setAsSessionImage')}
-                    >
-                      <Crown className="w-3 h-3" />
-                    </button>
+                    <Tip text={t('observationDetail.processedImagesGrid.setAsSessionImage')} describe={false} className="absolute top-1 left-1 z-10 inline-flex">
+                      <button
+                        type="button"
+                        onClick={e => { e.stopPropagation(); handleSetSessionImage(img.path); }}
+                        disabled={settingSessionImage}
+                        aria-label={t('observationDetail.processedImagesGrid.setAsSessionImage')}
+                        className="p-1 rounded-lg bg-black/60 text-white/70 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black/80 hover:text-accent-400"
+                      >
+                        <Crown className="w-3 h-3" />
+                      </button>
+                    </Tip>
                   ))}
 
                   {/* Hover action overlay — only covers image, not footer */}
                   <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-start justify-end gap-1 p-2">
                     {/* Download */}
-                    <a
-                      href={img.url}
-                      download={img.originalName}
-                      onClick={e => e.stopPropagation()}
-                      className="p-1.5 rounded-lg bg-white/20 text-white hover:bg-white/30 transition"
-                      title={t('observationDetail.processedImagesGrid.download')}
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                    </a>
+                    <Tip text={t('observationDetail.processedImagesGrid.download')} describe={false} className="inline-flex">
+                      <a
+                        href={img.url}
+                        download={img.originalName}
+                        onClick={e => e.stopPropagation()}
+                        aria-label={t('observationDetail.processedImagesGrid.download')}
+                        className="p-1.5 rounded-lg bg-white/20 text-white hover:bg-white/30 transition"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                      </a>
+                    </Tip>
 
                     {/* Set as gallery image — renderable formats only, since the
                         gallery card is an <img> pointed at this path. */}
                     {canRender && (
-                      <button
-                        onClick={e => { e.stopPropagation(); handleSetProcessedAsGallery(img); }}
-                        disabled={!!settingGalleryId}
-                        className="p-1.5 rounded-lg bg-white/20 text-white hover:bg-white/30 transition disabled:opacity-50"
-                        title={t('observationDetail.processedImagesGrid.setAsGalleryImage')}
-                      >
-                        {settingGalleryId === img.id
-                          ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          : <Star className="w-3.5 h-3.5" />
-                        }
-                      </button>
+                      <Tip text={t('observationDetail.processedImagesGrid.setAsGalleryImage')} describe={false} className="inline-flex">
+                        <button
+                          type="button"
+                          onClick={e => { e.stopPropagation(); handleSetProcessedAsGallery(img); }}
+                          disabled={!!settingGalleryId}
+                          aria-label={t('observationDetail.processedImagesGrid.setAsGalleryImage')}
+                          className="p-1.5 rounded-lg bg-white/20 text-white hover:bg-white/30 transition disabled:opacity-50"
+                        >
+                          {settingGalleryId === img.id
+                            ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            : <Star className="w-3.5 h-3.5" />
+                          }
+                        </button>
+                      </Tip>
                     )}
 
                     {/* Move back to Images — admin, single-night pictures and FITS stacks
                         only. A combined-run or dateless image has no one night to
                         return to, and an XISF or PSD isn't shown in that grid. */}
                     {isAdmin && (canRender || isFitsProcessed(img.originalName)) && img.date && !img.runDates && (
-                      <button
-                        onClick={e => { e.stopPropagation(); onRequestUnmark(img.id); }}
-                        className="p-1.5 rounded-lg bg-white/20 text-white hover:bg-white/30 transition"
-                        title={t('observationDetail.processedImagesGrid.moveToImages')}
-                        aria-label={t('observationDetail.processedImagesGrid.moveToImages')}
-                      >
-                        <Undo2 className="w-3.5 h-3.5" />
-                      </button>
+                      <Tip text={t('observationDetail.processedImagesGrid.moveToImages')} describe={false} className="inline-flex">
+  <button
+                          onClick={e => { e.stopPropagation(); onRequestUnmark(img.id); }}
+                          className="p-1.5 rounded-lg bg-white/20 text-white hover:bg-white/30 transition"
+                          aria-label={t('observationDetail.processedImagesGrid.moveToImages')}
+                        >
+                          <Undo2 className="w-3.5 h-3.5" />
+                        </button>
+                    </Tip>
                     )}
 
                     {/* Delete — admin only */}
                     {isAdmin && (
-                      <button
-                        onClick={e => { e.stopPropagation(); onRequestDelete(img.id); }}
-                        disabled={!!deletingProcessedId}
-                        className="p-1.5 rounded-lg bg-red-500/80 text-white hover:bg-red-500 transition disabled:opacity-50"
-                        title={t('observationDetail.processedImagesGrid.delete')}
-                      >
-                        {deletingProcessedId === img.id
-                          ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          : <Trash2 className="w-3.5 h-3.5" />
-                        }
-                      </button>
+                      <Tip text={t('observationDetail.processedImagesGrid.delete')} describe={false} className="inline-flex">
+                        <button
+                          type="button"
+                          onClick={e => { e.stopPropagation(); onRequestDelete(img.id); }}
+                          disabled={!!deletingProcessedId}
+                          aria-label={t('observationDetail.processedImagesGrid.delete')}
+                          className="p-1.5 rounded-lg bg-red-500/80 text-white hover:bg-red-500 transition disabled:opacity-50"
+                        >
+                          {deletingProcessedId === img.id
+                            ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            : <Trash2 className="w-3.5 h-3.5" />
+                          }
+                        </button>
+                      </Tip>
                     )}
                   </div>
 
@@ -258,7 +278,7 @@ export function ProcessedImagesGrid({
                       for stored-only formats, whose placeholder above already
                       shows the format prominently. */}
                   {(() => {
-                    if (!isRenderableProcessed(img.originalName)) return null;
+                    if (!canRender && !isFits) return null;
                     const label = processedFormatLabel(img.originalName);
                     if (!label) return null;
                     return (
@@ -286,19 +306,22 @@ export function ProcessedImagesGrid({
                     <p className={`text-xs truncate ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>{img.originalName}</p>
                   )}
                   <div className="flex items-center gap-1.5 mt-0.5">
-                    <p className={`text-[0.625rem] ${isDark ? 'text-slate-600' : 'text-slate-400'}`}>
+                    <p className={`text-[0.625rem] ${isDark ? 'text-slate-400' : 'text-slate-400'}`}>
                       {formatDate(new Date(img.uploadedAt), { month: 'short', day: 'numeric', year: 'numeric' })}
                     </p>
                     {img.runDates && img.runDates.length > 1 && (
-                      <span
-                        title={t('observationDetail.processedImagesGrid.combinesNights', { count: img.runDates.length, list: img.runDates.join(', '), ...sun })}
-                        className={`inline-flex items-center gap-0.5 px-1 py-0.5 rounded-lg text-[0.625rem] font-medium ${
-                          isDark ? 'bg-accent-500/10 text-accent-400' : 'bg-accent-50 text-accent-600'
-                        }`}
+                      <Tip
+                        text={t('observationDetail.processedImagesGrid.combinesNights', { count: img.runDates.length, list: img.runDates.join(', '), ...sun })}
+                        describe={false}
+                        className="inline-flex"
                       >
-                        <Layers className="w-2.5 h-2.5" />
-                        {img.runDates.length}
-                      </span>
+                        <span className={`inline-flex items-center gap-0.5 px-1 py-0.5 rounded-lg text-[0.625rem] font-medium ${
+                          isDark ? 'bg-accent-500/10 text-accent-400' : 'bg-accent-50 text-accent-600'
+                        }`}>
+                          <Layers className="w-2.5 h-2.5" />
+                          {img.runDates.length}
+                        </span>
+                      </Tip>
                     )}
                   </div>
                 </div>

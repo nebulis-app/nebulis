@@ -130,19 +130,20 @@ export function PlanetaryControls({ isDark, id, planet, targetName = null, isAdm
               </button>
             ))}
           </div>
-          <button
-            type="button"
-            aria-pressed={centered}
-            disabled={busy}
-            title={m('centerHint')}
-            onClick={() => send.mutate({ kind: 'center', command: () => setPlanetCentered(id, !centered), shown: { centered: !centered } })}
-            className={`${buttonClasses(isDark, centered ? 'selected' : 'neutral')} ${chip} min-w-0 flex-1`}
-          >
-            {send.isPending && send.variables?.kind === 'center'
-              ? <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" />
-              : <Crosshair className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
-            <span className="truncate">{m(centered ? 'centered' : 'center')}</span>
-          </button>
+          <Tip text={m('centerHint')} describe={false} className="inline-flex min-w-0 flex-1">
+            <button
+              type="button"
+              aria-pressed={centered}
+              disabled={busy}
+              onClick={() => send.mutate({ kind: 'center', command: () => setPlanetCentered(id, !centered), shown: { centered: !centered } })}
+              className={`${buttonClasses(isDark, centered ? 'selected' : 'neutral')} ${chip} min-w-0 flex-1`}
+            >
+              {send.isPending && send.variables?.kind === 'center'
+                ? <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" />
+                : <Crosshair className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+              <span className="truncate">{m(centered ? 'centered' : 'center')}</span>
+            </button>
+          </Tip>
         </div>
       </div>
       <div className="space-y-1.5">
@@ -162,10 +163,12 @@ export function PlanetaryControls({ isDark, id, planet, targetName = null, isAdm
               <Video className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span className="truncate">{m('recordVideo')}</span>
             </button>
-            <button type="button" disabled={busy} title={m('recordRawHint')} className={`${buttonClasses(isDark)} ${chip} min-w-0`} onClick={() => send.mutate({ kind: 'record', command: () => startPlanetRecording(id, true) })}>
-              <Video className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="truncate">{m('recordRaw')}</span>
-            </button>
+            <Tip text={m('recordRawHint')} describe={false} className="inline-flex min-w-0">
+              <button type="button" disabled={busy} className={`${buttonClasses(isDark)} ${chip} w-full min-w-0`} onClick={() => send.mutate({ kind: 'record', command: () => startPlanetRecording(id, true) })}>
+                <Video className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span className="truncate">{m('recordRaw')}</span>
+              </button>
+            </Tip>
           </div>
         )}
       </div>

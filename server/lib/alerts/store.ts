@@ -297,13 +297,12 @@ function deviceFromRow(row: DeviceRow): AlertDevice | null {
 }
 
 /**
- * Native iPhone alerts are built but not released: the app that registers a phone ships later. Until
- * `NEBULIS_PHONE_ALERTS=1`, no phone is listed, registered or sent to, and the settings page shows no trace of them.
- * Stored phones are never deleted, only hidden. The release that ships them changes this to on by default.
+ * Native iPhone alerts are on. `NEBULIS_PHONE_ALERTS=0` turns them off: no phone is then listed, registered or sent to,
+ * and the settings page shows no trace of them. Stored phones are never deleted, only hidden.
  */
 export function phoneAlertsEnabled(): boolean {
   const v = (process.env.NEBULIS_PHONE_ALERTS ?? '').trim().toLowerCase();
-  return v === '1' || v === 'true';
+  return v !== '0' && v !== 'false';
 }
 
 export function listAlertDevices(): AlertDevice[] {

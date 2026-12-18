@@ -1,4 +1,5 @@
 {
+  "noPicture": "Nog geen afbeelding",
   "notFoundPage": {
     "title": "Pagina niet gevonden",
     "body": "Op dit adres staat niets.",
@@ -10,6 +11,8 @@
     }
   },
   "nav": {
+    "projects": "Projecten",
+    "home": "Start",
     "library": "Bibliotheek",
     "gallery": "Galerij",
     "observations": "Waarnemingen",
@@ -21,8 +24,14 @@
     "catalogs": "Catalogi",
     "calibrations": "Kalibraties",
     "logbook": "Logboek",
+    "season": "Terugblik",
     "settings": "Instellingen",
-    "help": "Help"
+    "help": "Help",
+    "objects": "Objecten",
+    "albums": "Albums",
+    "libraryViews": "Weergaven van de bibliotheek",
+    "nights": "Nachten",
+    "observationViews": "Weergaven van waarnemingen"
   },
   "confirmModal": {
     "cancel": "Annuleren",
@@ -118,7 +127,7 @@
   },
   "scoreRecommendation": {
     "overcast": "Blijf binnen - geheel bewolkt of zeer slechte omstandigheden.",
-    "marginal": "Matig - misschien zijn heldere planeten te zien tussen de wolken.",
+    "marginal": "Misschien zijn heldere planeten te zien tussen de wolken.",
     "partlyCloudy": "Gedeeltelijk bewolkt - probeer heldere objecten zoals de maan of planeten.",
     "brightMoon": "Heldere maan - zeer geschikt voor planeten, details op de maan en sterrenhopen. Vermijd zwakke nevels.",
     "darkSkies": "Donkere hemel - ideaal voor deepsky: sterrenstelsels, nevels en zwakke objecten.",

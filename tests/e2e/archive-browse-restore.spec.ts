@@ -72,19 +72,14 @@ test.describe('Archive disk — browse and restore', () => {
     await page.getByRole('button', { name: /M 31/ }).click();
     await page.getByRole('checkbox', { name: /sub_00001_M31\.fit/ }).check();
 
-    let prompt = '';
-    page.on('dialog', dialog => {
-      prompt = dialog.message();
-      dialog.dismiss();
-    });
-
     await page.getByRole('button', { name: /restore 1/i }).click();
-    // Polled, not asserted directly: `click()` resolves when the click is
-    // dispatched, and the confirm fires later inside the async restore. Reading the
-    // captured message immediately is a race that passes or fails on timing. The
-    // prompt has to name the file, not just count it: that file is the user's only
-    // copy of whatever they changed.
-    await expect.poll(() => prompt).toContain('sub_00001_M31.fit');
+    const confirm = page.getByRole('dialog', { name: /restore 1 file/i });
+    await expect(confirm).toBeVisible();
+    // The prompt has to name the file, not just count it: that file is the user's
+    // only copy of whatever they changed.
+    await expect(confirm).toContainText('sub_00001_M31.fit');
+    await confirm.getByRole('button', { name: /cancel/i }).click();
+    await expect(confirm).toBeHidden();
   });
 
   test('goes back to the object list', async ({ page }) => {

@@ -11,6 +11,7 @@
  * nights moves to the tooltip, and the calendar becomes a small icon button.
  */
 import type { ReactNode } from 'react';
+import { Tip } from '../ui/Tip';
 import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { scoreHex } from '../../lib/forecastScore';
@@ -34,7 +35,7 @@ interface Props {
 const VISIBLE_NIGHTS = 6;
 
 const ICON_BTN =
-  'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white/50 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30';
+  'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30';
 
 export function NightStripCompact({
   nights, selectedKey, onSelect, onStep, onOpenCalendar, verdict, accent,
@@ -51,9 +52,11 @@ export function NightStripCompact({
 
   return (
     <div className="flex min-w-0 items-center justify-center gap-1">
-      <button type="button" onClick={() => onStep(-1)} aria-label={t('nightStrip.previousNight')} title={t('nightStrip.previousNight')} className={ICON_BTN}>
-        <ChevronLeft className="h-4 w-4" />
-      </button>
+      <Tip text={t('nightStrip.previousNight')} describe={false} className="inline-flex">
+        <button type="button" onClick={() => onStep(-1)} aria-label={t('nightStrip.previousNight')} className={ICON_BTN}>
+          <ChevronLeft className="h-4 w-4" />
+        </button>
+      </Tip>
 
       <div className="flex min-w-0 items-center gap-1">
         {shown.map(night => {
@@ -73,16 +76,20 @@ export function NightStripCompact({
           const hex = night.score != null ? scoreHex(night.score, isNight) : null;
           const label = formatDate(night.date, { weekday: 'short' });
           return (
-            <button
+            <Tip
               key={night.key}
-              type="button"
-              onClick={() => onSelect(night.date)}
-              title={[
+              text={[
                 night.isToday ? t('nightStrip.tonight') : null,
                 t('nightStrip.moonLit', { phase: translateMoonPhase(t, night.moonPhase), percent: Math.round(night.moonIllumination) }),
                 night.score != null ? t('nightStrip.forecastScore', { score: night.score }) : t('nightStrip.pastForecastRange'),
                 night.plannedCount > 0 ? t('nightStrip.blocksPlanned', { count: night.plannedCount }) : null,
               ].filter(Boolean).join(' · ')}
+              describe={false}
+              className="inline-flex shrink-0"
+            >
+            <button
+              type="button"
+              onClick={() => onSelect(night.date)}
               // Tonight keeps an outline and its name even when another night is
               // selected, so it stays findable among the chips.
               className={`relative flex h-11 shrink-0 flex-col items-center justify-center rounded-xl transition ${
@@ -91,7 +98,7 @@ export function NightStripCompact({
               style={night.isToday ? ({ '--tw-ring-color': `${accent}66` } as React.CSSProperties) : undefined}
             >
               <span
-                className={`text-[0.625rem] font-medium uppercase ${night.isToday ? 'tracking-tight' : 'tracking-wide text-white/50'}`}
+                className={`text-[0.625rem] font-medium uppercase ${night.isToday ? 'tracking-tight' : 'tracking-wide text-slate-500'}`}
                 style={night.isToday ? { color: accent } : undefined}
               >
                 {night.isToday ? t('nightStrip.tonight') : label}
@@ -106,16 +113,21 @@ export function NightStripCompact({
                 <span className="absolute bottom-1 right-1.5 h-1.5 w-1.5 rounded-full" style={{ background: accent }} />
               )}
             </button>
+            </Tip>
           );
         })}
       </div>
 
-      <button type="button" onClick={() => onStep(1)} aria-label={t('nightStrip.nextNight')} title={t('nightStrip.nextNight')} className={ICON_BTN}>
-        <ChevronRight className="h-4 w-4" />
-      </button>
-      <button type="button" onClick={onOpenCalendar} aria-label={t('nightStrip.pickADate')} title={t('nightStrip.pickADate')} className={ICON_BTN}>
-        <Calendar className="h-4 w-4" />
-      </button>
+      <Tip text={t('nightStrip.nextNight')} describe={false} className="inline-flex">
+        <button type="button" onClick={() => onStep(1)} aria-label={t('nightStrip.nextNight')} className={ICON_BTN}>
+          <ChevronRight className="h-4 w-4" />
+        </button>
+      </Tip>
+      <Tip text={t('nightStrip.pickADate')} describe={false} className="inline-flex">
+        <button type="button" onClick={onOpenCalendar} aria-label={t('nightStrip.pickADate')} className={ICON_BTN}>
+          <Calendar className="h-4 w-4" />
+        </button>
+      </Tip>
     </div>
   );
 }

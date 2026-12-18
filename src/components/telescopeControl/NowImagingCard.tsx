@@ -138,15 +138,16 @@ export function NowImagingCard({ isDark, id, telemetry = null, timeZone }: Props
             <h2 className="truncate font-display text-base font-semibold leading-tight">{name}</h2>
             {name !== designation && <span className="text-sm opacity-60">{designation}</span>}
             {objectId && (
-              <button
-                type="button"
-                onClick={() => setInfoOpen(true)}
-                aria-label={t('telescopeControl.target.aboutObject', { name })}
-                title={t('telescopeControl.target.aboutObject', { name })}
-                className={`-m-1 inline-flex shrink-0 items-center rounded-full p-1 transition hover:text-accent-500 focus-visible:outline-2 focus-visible:outline-accent-500 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}
-              >
-                <Info className="h-4 w-4" aria-hidden="true" />
-              </button>
+              <Tip text={t('telescopeControl.target.aboutObject', { name })} describe={false} className="-m-1 inline-flex shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setInfoOpen(true)}
+                  aria-label={t('telescopeControl.target.aboutObject', { name })}
+                  className={`inline-flex items-center rounded-full p-1 transition hover:text-accent-500 focus-visible:outline-2 focus-visible:outline-accent-500 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}
+                >
+                  <Info className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </Tip>
             )}
             <Tip text={live ? null : t('telescopeControl.target.pointingHint')} className="inline-flex">
               <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold uppercase tracking-wide ${

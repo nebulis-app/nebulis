@@ -43,7 +43,7 @@ export function RunProgress({ status, run, isDark, panel = false }: Props) {
     <section
       aria-label={warming ? t('backupHero.generatingThumbnails') : t('backupHero.syncingInProgress')}
       className={panel
-        ? `space-y-3 rounded-2xl border p-5 ${isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white shadow-sm'}`
+        ? `space-y-3 rounded-2xl border p-5 ${isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white'}`
         : 'space-y-2.5'}
     >
       <div className="flex items-baseline justify-between gap-4 text-sm">

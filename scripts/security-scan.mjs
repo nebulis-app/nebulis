@@ -4,7 +4,10 @@
  *
  *   npm run security:scan                 audit the npm packages, build the Docker image, scan it
  *   npm run security:scan -- --image=REF  scan an image that already exists instead of building one
- *   npm run security:scan -- --skip-image npm audit only (no Docker needed)
+ *   npm run security:scan -- --skip-image package audits only (no Docker needed)
+ *
+ * Each folder in workers/ with its own lockfile is audited too, dev dependencies included, since
+ * the build tools are all they have. A checkout without that folder skips this.
  *
  * Fails (exit 1) on a HIGH or CRITICAL finding that has a fix. Findings with no fix yet are
  * printed but never fail the run. A finding that was looked at and accepted goes in
@@ -33,9 +36,9 @@ const flag = name => args.find(a => a === `--${name}` || a.startsWith(`--${name}
 const skipImage = Boolean(flag('skip-image'));
 const imageRef = flag('image')?.split('=')[1];
 
-function run(cmd, cmdArgs) {
-  console.log(`\n▶ ${cmd} ${cmdArgs.join(' ')}`);
-  return spawnSync(cmd, cmdArgs, { stdio: 'inherit', cwd: ROOT }).status ?? 1;
+function run(cmd, cmdArgs, cwd = ROOT) {
+  console.log(`\n▶ ${cmd} ${cmdArgs.join(' ')}${cwd === ROOT ? '' : `  (in ${path.relative(ROOT, cwd)})`}`);
+  return spawnSync(cmd, cmdArgs, { stdio: 'inherit', cwd }).status ?? 1;
 }
 
 function fail(message) {
@@ -47,8 +50,19 @@ function fail(message) {
 if (run('pnpm', ['audit', '--prod', '--audit-level', 'high']) !== 0) {
   fail('pnpm audit found a high or critical vulnerability in the production dependencies.');
 }
+
+// The workers are separate npm packages that pnpm audit does not see.
+const workersDir = path.join(ROOT, 'workers');
+const workers = fs.existsSync(workersDir)
+  ? fs.readdirSync(workersDir).filter(name => fs.existsSync(path.join(workersDir, name, 'package-lock.json')))
+  : [];
+for (const name of workers) {
+  if (run('npm', ['audit', '--audit-level=high'], path.join(workersDir, name)) !== 0) {
+    fail(`npm audit did not pass for workers/${name} (see its output above).`);
+  }
+}
 if (skipImage) {
-  console.log('\n✓ npm audit clean. Image scan skipped (--skip-image).');
+  console.log('\n✓ Package audits clean. Image scan skipped (--skip-image).');
   process.exit(0);
 }
 

@@ -141,7 +141,7 @@ function SingleSignOnForm({ isDark, view }: { isDark: boolean; view: OidcAdminVi
       )}
 
       <div className="flex flex-wrap items-center gap-3 px-5 py-4">
-        <button type="button" onClick={() => save.mutate()} disabled={save.isPending} className={`${button} bg-action text-action-ink hover:bg-action-hover shadow-sm`}>
+        <button type="button" onClick={() => save.mutate()} disabled={save.isPending} className={`${button} bg-action text-action-ink hover:bg-action-hover`}>
           {save.isPending && <Loader2 className="w-4 h-4 animate-spin" />}
           {save.isPending ? t('sso.saving') : save.isSuccess ? t('sso.saved') : t('sso.save')}
         </button>

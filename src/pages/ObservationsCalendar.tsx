@@ -449,7 +449,7 @@ export function ObservationsCalendar() {
     return mapHandleRef.current.captureImage();
   }, []);
 
-  const accentText = isNight ? 'text-red-400' : isSpace ? 'text-violet-400' : 'text-accent-500';
+  const accentText = 'text-accent-500';
 
   const now = new Date();
   const viewingCurrentMonth =
@@ -477,7 +477,7 @@ export function ObservationsCalendar() {
       </TourAnchor>
 
       <div className={`overflow-hidden rounded-2xl border ${
-        isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white shadow-sm'
+        isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white'
       }`}>
       <ObservationsToolbar
         view={view}

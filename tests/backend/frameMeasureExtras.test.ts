@@ -92,4 +92,19 @@ describe('measuring a library frame', () => {
     expect(storedSky(relPath)?.darkBundle).toBe('Darks_100s');
     clock.mockRestore();
   });
+
+  // A night can be hundreds of frames on a network share. Every answer here comes at once, as it does when no dark
+  // matches, and the fill still has to give way: it once held every other request for 20 seconds.
+  it('lets other work run between frames of a sky fill', async () => {
+    mocks.dark.mockReset().mockResolvedValue(null);
+    const paths = ['a.fit', 'b.fit', 'c.fit'].map(name => addFrame(`yield-${name}`));
+    for (const p of paths) await measureLibraryFile(p);
+    mocks.dark.mockClear();
+    let lookedAtWhenOthersRan = -1;
+    setImmediate(() => { lookedAtWhenOthersRan = mocks.dark.mock.calls.length; });
+    await fillMissingSky(paths);
+    expect(mocks.dark).toHaveBeenCalledTimes(3);
+    expect(lookedAtWhenOthersRan).toBeGreaterThanOrEqual(0);
+    expect(lookedAtWhenOthersRan).toBeLessThan(3);
+  });
 });

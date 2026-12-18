@@ -10,6 +10,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { OnboardingModal } from './components/OnboardingModal';
 import { TourProvider } from './components/tour/TourProvider';
 import { TourOverlay } from './components/tour/TourOverlay';
+import { AddToAlbumHost } from './components/share/AddToAlbumHost';
 import { WhatsNewGateProvider, useWhatsNewGate } from './contexts/WhatsNewGateContext';
 
 // Route pages are code-split: each loads on first navigation rather than in the
@@ -18,6 +19,7 @@ import { WhatsNewGateProvider, useWhatsNewGate } from './contexts/WhatsNewGateCo
 // planner up front. Named exports are adapted to the default-export shape lazy()
 // expects, and lazyRoute() adds the stale-build reload described in
 // lib/chunkReload.ts.
+const Home = lazyRoute(() => import('./pages/Home').then(m => ({ default: m.Home })));
 const Gallery = lazyRoute(() => import('./pages/Gallery').then(m => ({ default: m.Gallery })));
 const ObjectDetail = lazyRoute(() => import('./pages/ObjectDetail').then(m => ({ default: m.ObjectDetail })));
 const ControlCenter = lazyRoute(() => import('./pages/ControlCenter').then(m => ({ default: m.ControlCenter })));
@@ -29,6 +31,7 @@ function LegacyControlRedirect() {
   return <Navigate to={`/control/${encodeURIComponent(id)}${search}`} replace />;
 }
 const SettingsPage = lazyRoute(() => import('./pages/Settings').then(m => ({ default: m.SettingsPage })));
+const Albums = lazyRoute(() => import('./pages/Albums'));
 const StorageDashboard = lazyRoute(() => import('./components/StorageDashboard').then(m => ({ default: m.StorageDashboard })));
 const CompareView = lazyRoute(() => import('./pages/CompareView').then(m => ({ default: m.CompareView })));
 const ForecastPage = lazyRoute(() => import('./pages/ForecastPage').then(m => ({ default: m.ForecastPage })));
@@ -41,7 +44,6 @@ const ImageGalleryPage = lazyRoute(() => import('./pages/ImageGalleryPage').then
 const HelpPage = lazyRoute(() => import('./pages/HelpPage').then(m => ({ default: m.HelpPage })));
 const LinkDevicePage = lazyRoute(() => import('./pages/LinkDevicePage'));
 const NotFoundPage = lazyRoute(() => import('./pages/NotFoundPage').then(m => ({ default: m.NotFoundPage })));
-const CatalogsHub = lazyRoute(() => import('./pages/CatalogsHub').then(m => ({ default: m.CatalogsHub })));
 const CatalogBoard = lazyRoute(() => import('./pages/CatalogBoard').then(m => ({ default: m.CatalogBoard })));
 const MyCatalogWall = lazyRoute(() => import('./pages/MyCatalogWall').then(m => ({ default: m.MyCatalogWall })));
 const CalibrationLibrary = lazyRoute(() => import('./pages/CalibrationLibrary').then(m => ({ default: m.CalibrationLibrary })));
@@ -49,7 +51,14 @@ const RigTrends = lazyRoute(() => import('./pages/RigTrends').then(m => ({ defau
 const Logbook = lazyRoute(() => import('./pages/Logbook').then(m => ({ default: m.Logbook })));
 const NightReport = lazyRoute(() => import('./pages/print/NightReport').then(m => ({ default: m.NightReport })));
 const ObjectReport = lazyRoute(() => import('./pages/print/ObjectReport').then(m => ({ default: m.ObjectReport })));
+const ObjectStory = lazyRoute(() => import('./pages/print/ObjectStory').then(m => ({ default: m.ObjectStory })));
+const BookPrint = lazyRoute(() => import('./pages/print/BookPrint').then(m => ({ default: m.BookPrint })));
+const ProjectsPage = lazyRoute(() => import('./pages/ProjectsPage').then(m => ({ default: m.ProjectsPage })));
+const ProjectDetail = lazyRoute(() => import('./pages/ProjectDetail').then(m => ({ default: m.ProjectDetail })));
+const EditImage = lazyRoute(() => import('./pages/EditImage').then(m => ({ default: m.EditImage })));
+const BookEditor = lazyRoute(() => import('./pages/BookEditor').then(m => ({ default: m.BookEditor })));
 const LogbookReport = lazyRoute(() => import('./pages/print/LogbookReport').then(m => ({ default: m.LogbookReport })));
+const SeasonPage = lazyRoute(() => import('./pages/SeasonPage').then(m => ({ default: m.SeasonPage })));
 const ExplorePage = lazyRoute(() => import('./pages/ExplorePage').then(m => ({ default: m.ExplorePage })));
 const ExploreCategoryPage = lazyRoute(() => import('./pages/ExploreCategoryPage').then(m => ({ default: m.ExploreCategoryPage })));
 const SkyMapPage = lazyRoute(() => import('./pages/SkyMapPage').then(m => ({ default: m.SkyMapPage })));
@@ -60,6 +69,10 @@ import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { getAuthStatus } from './lib/api/auth';
 import { getSettings } from './lib/api/settings';
 import { hydrateUiSettings } from './lib/uiSettings';
+import { LibraryLayout } from './components/library/LibraryLayout';
+import { ObservationsLayout } from './components/observations/ObservationsLayout';
+import { LegacySharesRedirect } from './components/library/LegacySharesRedirect';
+import { LegacyBooksRedirect } from './components/library/LegacyBooksRedirect';
 
 /** How long the app shell waits for the saved UI settings before rendering with this browser's own copy. */
 const UI_SETTINGS_WAIT_MS = 3000;
@@ -187,8 +200,19 @@ function AppShell({ onboardingDismissed }: { onboardingDismissed: boolean }) {
           <RouteErrorBoundary>
             <Suspense fallback={<RouteFallback />}>
               <Routes>
-                <Route path="/" element={<Gallery />} />
-                <Route path="/observations" element={<ObservationsCalendar />} />
+                <Route path="/" element={<Home />} />
+                <Route element={<LibraryLayout />}>
+                  <Route path="/library" element={<Gallery />} />
+                  <Route path="/library/gallery" element={<ImageGalleryPage />} />
+                  <Route path="/library/albums" element={<Albums />} />
+                  <Route path="/library/albums/:albumId" element={<Albums />} />
+                  <Route path="/library/books" element={<LegacyBooksRedirect />} />
+                  <Route path="/library/books/:id" element={<BookEditor />} />
+                </Route>
+                <Route element={<ObservationsLayout />}>
+                  <Route path="/observations" element={<ObservationsCalendar />} />
+                  <Route path="/season" element={<SeasonPage />} />
+                </Route>
                 <Route path="/observations/new" element={<NewObservationPage />} />
                 <Route path="/observations/:objectId/:date" element={<ObservationDetail />} />
                 <Route path="/object/:objectId" element={<ObjectDetail />} />
@@ -196,26 +220,32 @@ function AppShell({ onboardingDismissed }: { onboardingDismissed: boolean }) {
                 <Route path="/storage" element={<StorageDashboard />} />
                 <Route path="/forecast" element={<ForecastPage />} />
                 <Route path="/planner" element={<PlannerPage />} />
+                <Route path="/projects" element={<ProjectsPage />} />
+                <Route path="/projects/:id" element={<ProjectDetail />} />
+                <Route path="/edit/:imageId" element={<EditImage />} />
                 <Route path="/sky" element={<SkyMapPage />} />
                 {/* The wishlist is a tab on Explore now; old links and bookmarks still land on it. */}
                 <Route path="/wishlist" element={<Navigate to="/explore?tab=wishlist" replace />} />
                 <Route path="/explore" element={<ExplorePage />} />
                 <Route path="/explore/:category" element={<ExploreCategoryPage />} />
-                <Route path="/catalogs" element={<CatalogsHub />} />
+                <Route path="/catalogs" element={<ExplorePage />} />
                 <Route path="/catalogs/:catalog" element={<CatalogBoard />} />
                 <Route path="/catalogs/:catalog/mine" element={<MyCatalogWall />} />
                 <Route path="/calibrations" element={<CalibrationLibrary />} />
                 <Route path="/logbook" element={<Logbook />} />
                 <Route path="/print/night/:objectId/:date" element={<NightReport />} />
                 <Route path="/print/object/:objectId" element={<ObjectReport />} />
+                <Route path="/print/story/:objectId" element={<ObjectStory />} />
+                <Route path="/print/book/:id" element={<BookPrint />} />
                 <Route path="/print/logbook" element={<LogbookReport />} />
                 <Route path="/telescopes/:id/trends" element={<RigTrends />} />
                 <Route path="/backup" element={<BackupStatus />} />
+                <Route path="/shares" element={<LegacySharesRedirect />} />
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/control" element={<ControlCenter />} />
                 <Route path="/control/:id" element={<ControlCenter />} />
                 <Route path="/telescopes/:id/control" element={<LegacyControlRedirect />} />
-                <Route path="/image-gallery" element={<ImageGalleryPage />} />
+                <Route path="/image-gallery" element={<Navigate to="/library/gallery" replace />} />
                 <Route path="/help" element={<HelpPage />} />
                 <Route path="/link" element={<LinkDevicePage />} />
                 <Route path="*" element={<NotFoundPage />} />
@@ -225,6 +255,7 @@ function AppShell({ onboardingDismissed }: { onboardingDismissed: boolean }) {
         </SyncSubframesProvider>
       </Layout>
       <TourOverlay />
+      <AddToAlbumHost />
     </TourProvider>
   );
 }

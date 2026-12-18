@@ -39,7 +39,7 @@ test.describe('sticky elements', () => {
     await mockAllRoutes(page);
     const many = Array.from({ length: 80 }, (_, i) => ({ ...MOCK.objects[0], id: `M${i + 1}`, catalogId: `M${i + 1}`, folderName: `M${i + 1}`, name: `Object ${i + 1}` }));
     await page.route('**/api/library/objects', r => r.fulfill(json(ok(many))));
-    await page.goto('/');
+    await page.goto('/library');
     const header = page.getByRole('button', { name: /Messier/ }).first();
     await expect(header).toBeVisible();
     await scrollTo(page, 700);

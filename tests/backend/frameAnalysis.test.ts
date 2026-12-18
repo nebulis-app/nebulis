@@ -247,7 +247,8 @@ describe('measuring worker lookup', () => {
   const pathMod = require('node:path') as typeof import('node:path');
 
   it('uses the .ts worker beside the source, then the bundled .cjs, and unpacks a packaged one to the data folder', async () => {
-    const { resolveWorkerFile } = await import('../../server/lib/frameAnalysis/measureOffThread');
+    const { resolveWorkerFile: find } = await import('../../server/lib/workerFile');
+    const resolveWorkerFile = (here: string, dataDir: string) => find(here, dataDir, 'measureWorker', 'frame-worker');
     const root = fsMod.mkdtempSync(pathMod.join(osMod.tmpdir(), 'nebulis-worker-'));
     try {
       // Running from source: the TypeScript worker sits beside the module.
@@ -272,6 +273,37 @@ describe('measuring worker lookup', () => {
       // Nothing anywhere: no worker, so the caller measures in this thread.
       const empty = pathMod.join(root, 'empty'); fsMod.mkdirSync(empty);
       expect(resolveWorkerFile(empty, root)).toBeNull();
+    } finally {
+      fsMod.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  // The public mirror has no installers/ folder.
+  it.skipIf(!fsMod.existsSync(pathMod.join(__dirname, '..', '..', 'installers', 'macos', 'pkg.config.json'))).each([
+    ['frame-worker', 'measureWorker'],
+    ['stack-worker', 'stackWorker'],
+  ])('every installer builds, stages and embeds %s/%s.worker', async (asset, name) => {
+    const { resolveWorkerFile } = await import('../../server/lib/workerFile');
+    const repo = pathMod.join(__dirname, '..', '..');
+    const read = (file: string) => fsMod.readFileSync(pathMod.join(repo, file), 'utf8');
+    const staged = `assets/${asset}/${name}.worker`;
+    for (const [config, folder] of [
+      ['installers/macos/pkg.config.json', 'mac'], ['installers/macos/pkg-legacy.config.json', 'mac-legacy'], ['installers/windows/pkg.config.json', 'win'],
+    ]) {
+      // pkg looks for an asset from the folder its config is in, and leaves out one it does not find without a word.
+      const embedded = (JSON.parse(read(config)).assets as string[]).map(a => pathMod.resolve(repo, pathMod.dirname(config), a));
+      expect(embedded, config).toContain(pathMod.join(repo, 'releases', folder, 'server', staged));
+    }
+    for (const tsup of ['installers/macos/tsup.config.ts', 'installers/windows/tsup.config.ts']) expect(read(tsup), tsup).toMatch(new RegExp(`\\b${name}: 'server/lib/\\w+/${name}\\.ts'`));
+    for (const script of ['scripts/build-mac.mjs', 'scripts/build-win.mjs']) expect(read(script), script).toContain(`['${asset}', '${name}']`);
+
+    const root = fsMod.mkdtempSync(pathMod.join(osMod.tmpdir(), 'nebulis-worker-'));
+    try {
+      const snap = pathMod.join(root, 'snapshot', 'server');
+      fsMod.mkdirSync(pathMod.join(snap, 'assets', asset), { recursive: true });
+      fsMod.writeFileSync(pathMod.join(snap, staged), `// ${name}`);
+      const unpacked = resolveWorkerFile(snap, root, name, asset);
+      expect(unpacked && fsMod.readFileSync(unpacked, 'utf8')).toBe(`// ${name}`);
     } finally {
       fsMod.rmSync(root, { recursive: true, force: true });
     }

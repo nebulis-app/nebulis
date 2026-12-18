@@ -316,3 +316,28 @@ describe('mosaic panels', () => {
   });
 });
 
+
+describe('pictures Nebulis stacked', () => {
+  const stack = () => item({
+    kind: 'processed', telescope: null, format: 'FITS', isImage: false, isFits: true,
+    processed: { source: 'nebulis-stack' } as MediaItem['processed'],
+  });
+  const finished = () => item({ kind: 'processed', telescope: null });
+
+  it('are listed with the images, not with the processed pictures, for a client that asks', () => {
+    const items = [stack(), finished(), item({ kind: 'telescope' })];
+    const processed = buildObjectMedia(items, q({ kind: 'processed', stacksAsImages: true }));
+    expect(processed.items.map(i => i.id)).toEqual([items[1].id]);
+    expect(processed.totals).toMatchObject({ processed: 1, telescope: 2 });
+    expect(processed.counts).toMatchObject({ processed: 1, telescope: 2 });
+    expect(buildObjectMedia(items, q({ kind: 'telescope', stacksAsImages: true })).items).toHaveLength(2);
+    // The record is still a processed image, so delete and download act on it as before.
+    expect(buildObjectMedia(items, q({ stacksAsImages: true })).items.find(i => i.id === items[0].id)?.kind).toBe('processed');
+  });
+
+  it('stay under Processed for a client that does not ask, so the other apps see no change', () => {
+    const items = [stack(), finished()];
+    expect(buildObjectMedia(items, q({ kind: 'processed' })).items).toHaveLength(2);
+    expect(buildObjectMedia(items, q()).totals).toMatchObject({ processed: 2, telescope: 0 });
+  });
+});

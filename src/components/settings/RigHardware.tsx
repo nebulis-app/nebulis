@@ -9,6 +9,7 @@
  * it can tell, and the owner corrects the rest.
  */
 import { useId, useRef, useState } from 'react';
+import { Tip } from '../ui/Tip';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Cpu, Plus, Wand2, X } from 'lucide-react';
@@ -320,10 +321,12 @@ export function RigHardwareEditor({ profileId, isDark, inputClass, labelClass, h
           <div key={f.id} className="flex items-center gap-2">
             <span className={`w-24 shrink-0 text-xs ${muted}`}>{t('addTelescopeModal.gear.unlinked')}</span>
             <span className={`min-w-0 flex-1 truncate text-sm ${strong}`}>{gearLabel(f)}</span>
-            <button type="button" onClick={() => detach(f)} title={t('addTelescopeModal.gear.detach')} aria-label={t('addTelescopeModal.gear.detach')}
-              className={`p-1.5 rounded-lg ${isDark ? 'hover:bg-slate-800 text-slate-400' : 'hover:bg-slate-200 text-slate-500'}`}>
-              <X className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
+            <Tip text={t('addTelescopeModal.gear.detach')} describe={false} className="inline-flex">
+              <button type="button" onClick={() => detach(f)} aria-label={t('addTelescopeModal.gear.detach')}
+                className={`p-1.5 rounded-lg ${isDark ? 'hover:bg-slate-800 text-slate-400' : 'hover:bg-slate-200 text-slate-500'}`}>
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </Tip>
           </div>
         ))}
         <div className="flex gap-2">

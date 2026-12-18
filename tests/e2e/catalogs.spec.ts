@@ -44,7 +44,8 @@ test.describe('Catalogs hub', () => {
     await mockCatalogs(page);
     await page.goto('/catalogs');
 
-    await expect(page.getByRole('heading', { name: 'Catalogs', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Explore', level: 1 })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Catalogs' })).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByText(/78 Imaged/)).toBeVisible();
     await expect(page.getByText(/1,048 Catalog objects/)).toBeVisible();
     await expect(page.getByText(/Messier 71% Closest to done/)).toBeVisible();
@@ -61,6 +62,26 @@ test.describe('Catalogs hub', () => {
     // Rows carry the same links, plus the per-catalog figures.
     await expect(boards).toHaveCount(CATALOG_LIST.length);
     await expect(page.getByText('To go').first()).toBeVisible();
+  });
+
+  test('is a tab of Explore, ahead of the sky map, and no longer a nav item', async ({ page }) => {
+    await mockCatalogs(page);
+    await page.goto('/explore');
+
+    await expect(page.getByRole('tab')).toHaveText([/^Discover/, /^Wishlist/, /^Catalogs/]);
+    const catalogs = page.getByRole('tab', { name: 'Catalogs' });
+    const skyMap = page.getByRole('main').getByRole('link', { name: 'Sky map' });
+    expect((await catalogs.boundingBox())!.x).toBeLessThan((await skyMap.boundingBox())!.x);
+    await expect(page.getByRole('navigation').getByRole('link', { name: 'Catalogs' })).toHaveCount(0);
+
+    await catalogs.click();
+    await expect(page).toHaveURL(/\/catalogs$/);
+    await expect(page.getByText(/78 Imaged/)).toBeVisible();
+
+    await page.getByRole('tab', { name: 'Wishlist' }).click();
+    await expect(page).toHaveURL(/\/explore\?tab=wishlist$/);
+    await page.getByRole('tab', { name: 'Discover' }).click();
+    await expect(page).toHaveURL(/\/explore$/);
   });
 });
 

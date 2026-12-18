@@ -11,9 +11,9 @@ import { useLibraryIdByObjectId } from './useLibraryIdByObjectId';
  * One shared query for the whole page: the server only returns objects that
  * have goals, so the list stays small however large the library is.
  */
-export function useIntegrationProgress(): (objectId: string) => ObjectIntegrationProgress | undefined {
-  const libraryIdByObjectId = useLibraryIdByObjectId();
-  const byLibraryId = useIntegrationProgressByLibraryId();
+export function useIntegrationProgress(enabled = true): (objectId: string) => ObjectIntegrationProgress | undefined {
+  const libraryIdByObjectId = useLibraryIdByObjectId(enabled);
+  const byLibraryId = useIntegrationProgressByLibraryId(enabled);
 
   return useCallback(
     (objectId: string) => {
@@ -29,11 +29,12 @@ export function useIntegrationProgress(): (objectId: string) => ObjectIntegratio
  * one (the Library grid). Skips the catalog-id resolution, which would
  * otherwise rebuild a map of the whole library in every card.
  */
-export function useIntegrationProgressByLibraryId(): ReadonlyMap<string, ObjectIntegrationProgress> {
+export function useIntegrationProgressByLibraryId(enabled = true): ReadonlyMap<string, ObjectIntegrationProgress> {
   const { data } = useQuery({
     queryKey: ['integration-progress'],
     queryFn: getIntegrationProgress,
     staleTime: 60_000,
+    enabled,
   });
   return useMemo(() => {
     const map = new Map<string, ObjectIntegrationProgress>();

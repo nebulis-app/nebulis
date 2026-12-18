@@ -50,7 +50,7 @@ export function LinkRefreshChoice({
                 checked={selectedMode}
                 disabled={disabled}
                 onChange={() => onOngoingChange(isOngoing)}
-                className="mt-1 accent-amber-500"
+                className="mt-1 accent-accent-500"
               />
               <span className="min-w-0">
                 <span className={`block text-sm font-medium ${strong}`}>

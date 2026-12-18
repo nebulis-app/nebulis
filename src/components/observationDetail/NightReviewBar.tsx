@@ -3,6 +3,7 @@
  * obvious part cleared in one step. The sentence is the object page's (NightQueueChip) and so is the reject.
  */
 import { useState } from 'react';
+import { Tip } from '../ui/Tip';
 import { useTranslation } from 'react-i18next';
 import { Ban, Play } from 'lucide-react';
 import { useTheme } from '../../hooks/useTheme';
@@ -31,7 +32,7 @@ export function NightReviewBar({ objectId, date, isAdmin, onReview }: {
   const bad = queue?.badToDecide ?? [];
 
   const ring = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500';
-  // Reject is the quiet danger button (design-reference section 6): no fill, red ink, a red inset ring. 14px beside
+  // Reject is the quiet danger button (docs/DESIGN.md section 6): no fill, red ink, a red inset ring. 14px beside
   // the Review button so the pair reads as one row.
   const rejectClass = `inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-4 text-sm font-medium ring-1 ring-inset transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${ring} ${
     isDark ? 'text-red-300 ring-red-500/30 hover:bg-red-500/10' : 'text-red-700 ring-red-200 hover:bg-red-50'
@@ -51,23 +52,24 @@ export function NightReviewBar({ objectId, date, isAdmin, onReview }: {
         </button>
       )}
       {isAdmin && bad.length > 0 && (
-        <button
-          type="button"
-          disabled={rejecting}
-          onClick={() => setConfirming(bad)}
-          title={t('objectMedia.nightIndex.rejectNightTitle')}
-          className={rejectClass}
-        >
-          <Ban className="h-4 w-4" aria-hidden="true" />
-          {t('objectMedia.nightIndex.rejectNight', { count: bad.length })}
-        </button>
+        <Tip text={t('objectMedia.nightIndex.rejectNightTitle')} describe={false} className="inline-flex">
+          <button
+            type="button"
+            disabled={rejecting}
+            onClick={() => setConfirming(bad)}
+            className={rejectClass}
+          >
+            <Ban className="h-4 w-4" aria-hidden="true" />
+            {t('objectMedia.nightIndex.rejectNight', { count: bad.length })}
+          </button>
+        </Tip>
       )}
       <div role="status" className={`min-w-0 flex-1 text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
         {outcome && (
           <span>
             {outcome.text}
             {outcome.undo && (
-              <button type="button" onClick={() => void undo()} disabled={rejecting} className={`ml-2 rounded font-medium underline underline-offset-2 ${ring}`}>
+              <button type="button" onClick={() => void undo()} disabled={rejecting} className={`ml-2 rounded-lg font-medium underline underline-offset-2 ${ring}`}>
                 {t('objectMedia.nightIndex.undo')}
               </button>
             )}

@@ -9,6 +9,7 @@ import {
 import type { GoToTarget } from './MountPanel';
 import { ChoiceRow, OptionCheck } from './missionParts';
 import { Tip } from '../ui/Tip';
+import { Checkbox } from '../ui/Checkbox';
 import { PlanetaryControls } from './PlanetaryControls';
 import { FOCUS_GUARD_KEY, FocusGuardStatus } from './FocusGuardStatus';
 import { DEW_HEATER_KEY, DewHeaterStatus } from './DewHeaterStatus';
@@ -284,10 +285,13 @@ export function NativeImaging({ isDark, id, goTo, targetName, isAdmin, otherBusy
             <OptionCheck isDark={isDark} label={m('planet.center')} hint={m('planet.centerHint')} checked={options.centerPlanet} disabled={!canStart} onChange={() => toggle('centerPlanet')} />
           )}
           {effectiveSolar === 'sun' && (
-            <label className={`flex items-start gap-2 text-xs ${isDark ? 'text-amber-400' : 'text-amber-600'}`}>
-              <input type="checkbox" className="mt-0.5" checked={solarFilterConfirmed} onChange={e => setFilterConfirmedFor(e.target.checked ? targetKey : '')} />
-              <span>{m('solar.confirm')}</span>
-            </label>
+            <Checkbox
+              checked={solarFilterConfirmed}
+              onChange={on => setFilterConfirmedFor(on ? targetKey : '')}
+              className="!min-h-0 !items-start !gap-2 !text-xs"
+            >
+              <span className={isDark ? 'text-amber-400' : 'text-amber-600'}>{m('solar.confirm')}</span>
+            </Checkbox>
           )}
           {!effectiveSolar && <ChoiceRow
             isDark={isDark}
@@ -337,7 +341,7 @@ export function NativeImaging({ isDark, id, goTo, targetName, isAdmin, otherBusy
               <span className="opacity-60">°</span>
             </label>
           )}
-          {!effectiveSolar && <div className="flex flex-wrap gap-x-4 gap-y-1.5">
+          {!effectiveSolar && <div className="grid grid-cols-1 gap-x-4 gap-y-1.5 min-[26rem]:grid-cols-2">
             <OptionCheck isDark={isDark} label={m('prep.focusLabel')} hint={alwaysFocus ? m('prep.focusAlwaysHint') : m('prep.focusHint')} checked={options.autofocus || alwaysFocus} disabled={!canStart || alwaysFocus} onChange={() => toggle('autofocus')} />
             <span className="inline-flex items-center gap-1.5">
               <OptionCheck isDark={isDark} label={m('prep.lpLabel')} checked={options.lightPollution} disabled={!canStart} onChange={() => toggle('lightPollution')} />

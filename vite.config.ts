@@ -123,6 +123,8 @@ export default defineConfig({
     host: true,
     proxy: {
       '/api': apiProxy(),
+      // Shared album pages. Anchored: a bare '/s' would also take /settings.
+      '^/s/': apiProxy(),
       // Pre-generated catalog thumbnails are served directly by Express
       // (server/index.ts) as a static route outside /api, so it also needs
       // its own proxy entry here — otherwise Vite's dev server returns its

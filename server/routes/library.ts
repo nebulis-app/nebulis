@@ -15,7 +15,8 @@ import { EDITOR_PREVIEW_MAX_PX, renderEditorPreview } from '../lib/library/image
 const VERSION_THUMB_MAX_PX = 512;
 import { imageEditRequestSchema } from '../lib/library/imageEditSchema.js';
 import { ImageEditError, runImageEdit } from '../lib/library/imageEditService.js';
-import { carrySolutionThroughEdit, solutionBeforeEdit } from '../lib/annotate/annotateService.js';
+import { AnnotateInputError, carrySolutionThroughEdit, solutionBeforeEdit } from '../lib/annotate/annotateService.js';
+import { findSlideFocus } from '../lib/library/slideFocus.js';
 import type { GeometryEdit } from '../lib/annotate/wcs.js';
 import { Router, Request, Response } from 'express';
 import { z } from 'zod';
@@ -38,7 +39,7 @@ import { debugLog, isDebugLoggingEnabled } from '../lib/debugLogger.js';
 import { errnoCode, isErrnoException } from '../lib/errors.js';
 import { redactUrl } from '../lib/logSafe.js';
 import { THUMBNAILS_DIR } from '../lib/paths.js';
-import { getLibraryDir, isLibraryAvailable, statLibraryFileForServe, TimeoutError } from '../lib/libraryPath.js';
+import { getLibraryDir, isLibraryAvailable, statLibraryFileForServe, locateStoredFile, TimeoutError } from '../lib/libraryPath.js';
 import { resolveLibraryFile, LinkedFileReadOnlyError } from '../lib/library/fileResolver.js';
 import {
   getIntegrationBreakdownAsync,
@@ -79,7 +80,7 @@ import { plantSampleObject, purgeSampleObject } from '../lib/library/sampleLibra
 import sharp from '../lib/sharp-optional.js';
 import { assertSafeRaster } from '../lib/imageSniff.js';
 import { linkedThumbnailPath } from '../lib/linkedDerivatives.js';
-import { generateFitsThumbnail, fitsThumbnailIsStale, fitsThumbnailPath, type FitsThumbnailTier } from '../lib/fitsThumbnail.js';
+import { generateFitsThumbnail, fitsThumbnailIsStale, fitsThumbnailPath, hasFitsRender, type FitsThumbnailTier } from '../lib/fitsThumbnail.js';
 import { buildNightQueues, buildSessionReport, forgetFrameAnalysis, measureLibraryFile, setFrameReview, setFrameReviews, FrameFileError, type FrameAnalysisRow } from '../lib/frameAnalysis/service.js';
 import { enqueueFrames, queueStateFor } from '../lib/frameAnalysis/queue.js';
 import { frameAnalysisStatus, pendingFrames } from '../lib/frameAnalysis/autoMeasure.js';
@@ -196,7 +197,7 @@ import {
   resolveAttachmentsForSession,
   detachCalibrationBundleEverywhere,
 } from '../lib/library/calibrationAttachments.js';
-import { stmts as objectStmts } from '../lib/library/objects.js';
+import { stmts as objectStmts, resolveContainedObjectDir } from '../lib/library/objects.js';
 import { stageUploadDestPath } from '../lib/library/uploadPath.js';
 import { maxUploadBytes } from '../lib/library/chunkedUploads.js';
 import {
@@ -248,6 +249,7 @@ const ALLOWED_UPLOAD_EXTS = new Set([
 ]);
 
 const upload = multer({
+  defParamCharset: 'utf8', // filenames arrive as UTF-8; multer's default (latin1) garbles them
   storage: multer.diskStorage({
     // Not os.tmpdir(): that is often another volume (Docker, an external data drive), which turns every file
     // into a second copy.
@@ -2672,6 +2674,7 @@ const ObjectMediaQuerySchema = z.object({
   to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   format: z.string().max(20).optional(),
   favorites: z.enum(['0', '1']).optional(),
+  stacks: z.enum(['processed', 'images']).default('processed'),
   offset: z.coerce.number().int().min(0).default(0),
   limit: z.coerce.number().int().min(1).max(500).default(120),
   subPreview: z.coerce.number().int().min(0).max(50).default(6),
@@ -2684,13 +2687,13 @@ router.get('/objects/:objectId/media', async (req: Request, res: Response) => {
     res.apiError(422, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? 'Invalid query');
     return;
   }
-  const { favorites, ...rest } = parsed.data;
+  const { favorites, stacks, ...rest } = parsed.data;
   try {
     if (!(await requireLibraryReachable(res))) return;
     const userId = req.userId ?? '';
     const ids = resolveVariantIds(objectId, userId);
     const items = collectMediaItems(ids, new Set(getImageFavorites(userId)));
-    res.apiSuccess(buildObjectMedia(items, { ...rest, favorites: favorites === '1' }, nightRecords(ids)));
+    res.apiSuccess(buildObjectMedia(items, { ...rest, favorites: favorites === '1', stacksAsImages: stacks === 'images' }, nightRecords(ids)));
   } catch (err) {
     res.apiError(500, 'LIST_FAILED', err instanceof Error ? err.message : 'Failed to list media');
   }
@@ -2723,7 +2726,7 @@ router.get('/file', async (req: Request, res: Response) => {
 
   // A copy for stacking (the PixInsight connector): FILTER and IMAGETYP under Nebulis's names, see fitsHeaderFix.ts.
   const fix = FileFixQuerySchema.safeParse(req.query);
-  await sendLibraryFile(res, result.abs, {
+  await sendLibraryFile(res, await locateStoredFile(result.abs), {
     contentType: mimeType,
     contentDisposition: isInline ? undefined : contentDispositionHeader('attachment', result.name),
   }, req, fix.success ? fix.data : null);
@@ -2839,6 +2842,25 @@ async function renderThumbnailOnce(
   return work;
 }
 
+// Where the pictured object sits, for the slideshow's Zoom out style. Not under /file/, which is public for <img> tags.
+router.get('/focus', burstyRateLimiter, async (req: Request, res: Response) => {
+  const filePath = queryString(req.query.path);
+  if (!filePath) {
+    res.apiError(400, 'MISSING_PATH', 'Missing path');
+    return;
+  }
+  if (!(await requireLibraryReachable(res))) return;
+  try {
+    res.apiSuccess({ focus: await findSlideFocus(filePath) });
+  } catch (err) {
+    if (err instanceof AnnotateInputError) {
+      res.apiError(err.status, 'FOCUS_UNAVAILABLE', err.message);
+      return;
+    }
+    res.apiError(500, 'FOCUS_FAILED', err instanceof Error ? err.message : 'Failed');
+  }
+});
+
 router.get('/file/thumbnail', burstyRateLimiter, async (req: Request, res: Response) => {
   const filePath = queryString(req.query.path);
   if (!filePath) {
@@ -2868,9 +2890,8 @@ router.get('/file/thumbnail', burstyRateLimiter, async (req: Request, res: Respo
     res.status(403).send('Forbidden');
     return;
   }
-  const absPath = resolved.abs;
-
   if (!(await requireLibraryReachable(res))) return;
+  const absPath = await locateStoredFile(resolved.abs);
 
   // Cache key includes mtime, matching the object-thumbnail route above: without
   // it an in-place overwrite (a re-import replacing the same filename) serves the
@@ -2963,7 +2984,7 @@ router.get('/fits-thumbnail', async (req: Request, res: Response) => {
     // never queues. A managed render is out of date when the FITS is newer than it, which is what
     // makes a re-downloaded frame show its own pixels instead of the ones it replaced.
     const needsRender = linkedThumbPath
-      ? !fs.existsSync(linkedThumbPath)
+      ? !hasFitsRender(linkedThumbPath)
       : await fitsThumbnailIsStale(absPath, thumbPath);
     if (needsRender) {
       await runRender(() => generateFitsThumbnail(absPath, tier, linkedThumbPath));
@@ -3011,9 +3032,8 @@ router.get('/tiff-thumbnail', async (req: Request, res: Response) => {
     res.status(403).send('Forbidden');
     return;
   }
-  const absPath = resolved.abs;
-
   if (!(await requireLibraryReachable(res))) return;
+  const absPath = await locateStoredFile(resolved.abs);
 
   let sourceStat: fs.Stats;
   try {
@@ -3867,6 +3887,7 @@ router.delete('/file', requireAdmin, (req: Request, res: Response) => {
 // ─── Manual observation creation ─────────────────────────────────────────────
 
 const manualUpload = multer({
+  defParamCharset: 'utf8', // filenames arrive as UTF-8; multer's default (latin1) garbles them
   storage: multer.diskStorage({
     destination: (_req, _file, cb) => cb(null, os.tmpdir()),
     filename: (_req, file, cb) => cb(null, `manual_${Date.now()}_${path.basename(file.originalname)}`),
@@ -4134,13 +4155,11 @@ router.post('/objects/:objectId/gallery-image/upload', requireAdmin, manualUploa
   }
 
   try {
-    // getObjectFolderName falls back to the raw objectId on a DB miss, so a
-    // crafted objectId with traversal tokens would otherwise let this upload
-    // (which mkdirs + writes) land outside LIBRARY_DIR.
+    // getObjectFolderName falls back to the raw objectId on a DB miss, and the id
+    // also goes into the file name below, so it must be a single path segment.
     const folderName = getObjectFolderName(objectId);
-    const LIBRARY_DIR = getLibraryDir();
-    const objDir = path.resolve(LIBRARY_DIR, folderName);
-    if (!objDir.startsWith(LIBRARY_DIR + path.sep)) {
+    const objDir = resolveContainedObjectDir(objectId);
+    if (!objDir || /[\\/]/.test(objectId)) {
       try { fs.unlinkSync(imageFile.path); } catch { /* ignore */ }
       res.apiError(400, 'INVALID_OBJECT_ID', 'Object id resolves outside the library');
       return;
@@ -4218,6 +4237,7 @@ const PROCESSED_IMAGE_MAX_BYTES = maxUploadBytes('processed-image');
 const PROJECT_ARCHIVE_MAX_BYTES = maxUploadBytes('project-archive');
 
 const processedUpload = multer({
+  defParamCharset: 'utf8', // filenames arrive as UTF-8; multer's default (latin1) garbles them
   storage: multer.diskStorage({
     destination: (_req, _file, cb) => cb(null, os.tmpdir()),
     filename: (_req, file, cb) => cb(null, `processed_${randomUUID()}_${path.basename(file.originalname)}`),
@@ -4291,6 +4311,7 @@ const processedImageUpload = [
 // image editor only ever exports a canvas as JPG or PNG, so restricting to
 // renderable formats matches what that route can actually represent.
 const editedImageUpload = multer({
+  defParamCharset: 'utf8', // filenames arrive as UTF-8; multer's default (latin1) garbles them
   storage: multer.diskStorage({
     destination: (_req, _file, cb) => cb(null, os.tmpdir()),
     filename: (_req, file, cb) => cb(null, `edited_${randomUUID()}_${path.basename(file.originalname)}`),
@@ -4497,6 +4518,7 @@ router.post('/objects/:objectId/processing-runs', requireAdmin, (req: Request, r
 // domain reasoning. Object-scoped only, no session date.
 
 const projectArchiveUpload = multer({
+  defParamCharset: 'utf8', // filenames arrive as UTF-8; multer's default (latin1) garbles them
   storage: multer.diskStorage({
     destination: (_req, _file, cb) => cb(null, os.tmpdir()),
     filename: (_req, file, cb) => cb(null, `projectarchive_${randomUUID()}_${path.basename(file.originalname)}`),
@@ -4856,6 +4878,7 @@ router.post('/file/replace', requireAdmin, editedImageUpload.single('image'), (r
 // The editor sends what to do (crop, flip, turn, color, name, destination) and the server does it to the picture on
 // disk, so a 24 MP stack never has to fit in the browser. Text layers arrive as a small transparent PNG in `overlay`.
 const imageEditOverlayUpload = multer({
+  defParamCharset: 'utf8', // filenames arrive as UTF-8; multer's default (latin1) garbles them
   storage: multer.memoryStorage(),
   limits: { fileSize: 25 * 1024 * 1024, fieldSize: 1 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => cb(null, file.mimetype === 'image/png'),

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { angularSeparationDeg, approximateWcs, pixelScaleArcsec, pixelToSky, scaleWcs, skyToPixel, type Wcs } from '../../server/lib/annotate/wcs';
 import { annotateFrame } from '../../server/lib/annotate/catalogQuery';
-import { binaryUrlForPlatform, wcsFromAstapIni } from '../../server/lib/annotate/astap';
+import { binaryUrlForPlatform, noSolutionLogLine, wcsFromAstapIni } from '../../server/lib/annotate/astap';
 
 /** A real ASTAP solution: a SeeStar S50 stack of M42, 1080x1920 portrait. */
 const M42: Wcs = {
@@ -152,6 +152,12 @@ describe('annotateFrame labels and oversize', () => {
 });
 
 describe('astap helpers', () => {
+  it('logs a failed solve as one short line, without the search progress', () => {
+    const stdout = '40 stars, 139 quads selected in the image. 248 database stars, 864 database quads required.\n4THREADS,0d,8THREADS,1d,2d,2d,3d,179d,180d\nNo solution found!\n';
+    expect(noSolutionLogLine('a.jpg', stdout)).toBe('[astap] no solution for a.jpg (40 stars)');
+    expect(noSolutionLogLine('a.jpg', '')).toBe('[astap] no solution for a.jpg');
+  });
+
   it('reads a solved .ini and ignores an unsolved one', () => {
     const ini = { PLTSOLVD: 'T', CRPIX1: '540.5', CRPIX2: '960.5', CRVAL1: '83.79', CRVAL2: '-5.38', CD1_1: '-0.00066', CD1_2: '0', CD2_1: '0', CD2_2: '0.00066' };
     expect(wcsFromAstapIni(ini, 1080, 1920)?.cd.cd11).toBe(-0.00066);

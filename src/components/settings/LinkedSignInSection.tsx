@@ -45,7 +45,7 @@ export function LinkedSignInSection({ isDark }: { isDark: boolean }) {
       actions={sso ? (
         <a
           href={oidcStartUrl('link')}
-          className="shrink-0 inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-[0.8125rem] font-medium bg-action text-action-ink hover:bg-action-hover transition-colors shadow-sm"
+          className="shrink-0 inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-[0.8125rem] font-medium bg-action text-action-ink hover:bg-action-hover transition-colors"
         >
           <Link2 className="w-4 h-4" />
           {t('signIn.link', { label })}

@@ -20,16 +20,14 @@ import { mockAllRoutes } from './fixtures/mocks';
 /** Control is left out on purpose: it only appears once a Seestar is set up, which the default mocks do not have, so it never
  *  adds to these widths. */
 const ALL_NAV_IDS = [
-  'library', 'gallery', 'observations', 'forecast', 'planner',
-  'explore', 'catalogs', 'calibrations',
+  'home', 'library', 'projects', 'observations', 'forecast', 'planner',
+  'explore', 'calibrations',
 ];
 
-/** Seven items, every one except Calibrations and Explore. This is not the shipped default
- *  set (Forecast is off by default too); it is the width the "full size in the
- *  gap" case below was measured and tuned against, so it is pinned here on
- *  purpose. Changing which seven ids these are means re-checking that test's
- *  1470px expectations. */
-const DEFAULT_NAV_IDS = ALL_NAV_IDS.filter(id => id !== 'calibrations' && id !== 'explore');
+/** Seven items: every one except Calibrations, and Explore is shown. This is not the shipped default set (Forecast is
+ *  off by default too); it is the width the "full size in the gap" case below was measured against, so it is pinned
+ *  here on purpose. Changing these means re-checking that test's 1470px expectations. */
+const DEFAULT_NAV_IDS = ALL_NAV_IDS.filter(id => id !== 'calibrations');
 
 /** Turn every nav item in `ids` on. The seeded keys mark each hidden-by-default item's one-time default as
  *  already applied (and the Wishlist-into-Explore merge as already done), so the
@@ -144,7 +142,6 @@ test.describe('Top nav sizing', () => {
     await expect(list.getByRole('switch', { name: 'Settings' })).toHaveCount(0);
     await expect(list.getByRole('switch', { name: 'Help' })).toHaveCount(0);
 
-    await page.getByTitle('Profile & settings').click();
     await expect(page.locator('nav.app-nav').getByRole('link', { name: 'Help' })).toBeVisible();
   });
 
@@ -171,8 +168,7 @@ test.describe('Top nav sizing', () => {
 
     const nav = page.locator('nav.app-nav');
     await expect(nav.getByRole('link', { name: 'Settings' })).toBeVisible();
-    await nav.getByTitle('Profile & settings').click();
     await nav.getByRole('link', { name: 'Help' }).click();
-    await expect(page).toHaveURL(/\/help/);
+    await expect(page).toHaveURL('/help?section=tour-planner');
   });
 });

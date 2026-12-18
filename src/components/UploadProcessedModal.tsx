@@ -19,7 +19,7 @@ interface Props {
 }
 
 export function UploadProcessedModal({ isOpen, onClose, objectId, date, initialFile }: Props) {
-  const { isDark, isNight, isSpace } = useTheme();
+  const { isDark } = useTheme();
   const { t } = useTranslation('observations');
   const sun = useSunWording();
   const queryClient = useQueryClient();
@@ -47,7 +47,7 @@ export function UploadProcessedModal({ isOpen, onClose, objectId, date, initialF
     enabled: isOpen,
   });
 
-  const accentText = isNight ? 'text-red-400' : isSpace ? 'text-violet-400' : 'text-accent-500';
+  const accentText = 'text-accent-500';
 
   // The live object URL, so it can be revoked when replaced or on unmount.
   // Leaking these pins the whole file in memory, which is the thing we are
@@ -148,7 +148,7 @@ export function UploadProcessedModal({ isOpen, onClose, objectId, date, initialF
 
   return (
     <Modal isOpen={isOpen} onClose={handleModalClose} title={t('observationDetail.uploadProcessedModal.title')} backdropClassName="bg-black/70">
-      <div className={`w-full max-w-lg rounded-2xl border shadow-2xl ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'}`}>
+      <div className={`w-full max-w-lg rounded-3xl border shadow-2xl ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'}`}>
         <div className={`flex items-center justify-between p-5 border-b ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
           <div className="flex items-center gap-3">
             <div className={`p-2 rounded-full ${isDark ? 'bg-accent-500/10' : 'bg-accent-50'}`}>
@@ -159,8 +159,10 @@ export function UploadProcessedModal({ isOpen, onClose, objectId, date, initialF
             </h3>
           </div>
           <button
+            type="button"
             onClick={handleModalClose}
             disabled={isUploading}
+            aria-label={t('observationDetail.uploadProcessedModal.close')}
             className={`p-2 rounded-lg transition disabled:opacity-30 disabled:cursor-not-allowed ${isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-100'}`}
           >
             <X className="w-4 h-4" />
@@ -193,7 +195,7 @@ export function UploadProcessedModal({ isOpen, onClose, objectId, date, initialF
                  this the drop zone falls back to its empty state and the user
                  gets no sign their file was accepted. */
               <div className="flex flex-col items-center justify-center gap-2 py-8">
-                <div className={`px-3 py-2 rounded-lg font-mono text-sm font-bold ${isDark ? 'bg-slate-800 text-accent-400' : 'bg-slate-100 text-accent-600'}`}>
+                <div className={`px-3 py-2 rounded-xl font-mono text-sm font-bold ${isDark ? 'bg-slate-800 text-accent-400' : 'bg-slate-100 text-accent-600'}`}>
                   {processedFormatLabel(uploadFile.name) ?? t('observationDetail.uploadProcessedModal.genericFile')}
                 </div>
                 <p className={`text-sm font-medium px-4 text-center break-all ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
@@ -234,7 +236,7 @@ export function UploadProcessedModal({ isOpen, onClose, objectId, date, initialF
               value={uploadTitle}
               onChange={e => setUploadTitle(e.target.value)}
               placeholder={t('observationDetail.uploadProcessedModal.titlePlaceholder')}
-              className={`w-full px-3 py-2 rounded-lg border text-sm transition ${
+              className={`w-full px-3 py-2 rounded-xl border text-sm transition ${
                 isDark
                   ? 'bg-slate-800 border-slate-700 text-white placeholder-slate-600 focus:border-violet-500'
                   : 'bg-white border-slate-300 text-slate-900 placeholder-slate-400 focus:border-accent-500'
@@ -251,7 +253,7 @@ export function UploadProcessedModal({ isOpen, onClose, objectId, date, initialF
               onChange={e => setUploadNotes(e.target.value)}
               placeholder={t('observationDetail.uploadProcessedModal.notesPlaceholder')}
               rows={3}
-              className={`w-full px-3 py-2 rounded-lg border text-sm resize-none transition ${
+              className={`w-full px-3 py-2 rounded-xl border text-sm resize-none transition ${
                 isDark
                   ? 'bg-slate-800 border-slate-700 text-white placeholder-slate-600 focus:border-violet-500'
                   : 'bg-white border-slate-300 text-slate-900 placeholder-slate-400 focus:border-accent-500'
@@ -327,14 +329,14 @@ export function UploadProcessedModal({ isOpen, onClose, objectId, date, initialF
           <button
             onClick={handleModalClose}
             disabled={isUploading}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition ${isDark ? 'text-slate-400 hover:bg-slate-800' : 'text-slate-500 hover:bg-slate-100'}`}
+            className={`px-4 py-2 rounded-xl text-sm font-medium transition ${isDark ? 'text-slate-400 hover:bg-slate-800' : 'text-slate-500 hover:bg-slate-100'}`}
           >
             {t('confirmModal.cancel', { ns: 'common' })}
           </button>
           <button
             onClick={handleUpload}
             disabled={!uploadFile || isUploading}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2 ${
+            className={`px-4 py-2 rounded-xl text-sm font-medium transition disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2 ${
               isDark
                 ? 'bg-accent-500/15 text-accent-400 hover:bg-accent-500/25 border border-accent-500/30'
                 : 'bg-action text-action-ink hover:bg-action-hover'

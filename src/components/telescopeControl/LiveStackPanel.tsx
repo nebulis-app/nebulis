@@ -72,6 +72,10 @@ const NO_WIDE_PICTURE_AFTER_S = 50;
 const STATUS_POLL_MS = 1_000;
 const STATUS_IDLE_POLL_MS = 3_000;
 
+/** When a frame arrived, on this device's clock. A frame from another day names the day, so last night does not read as tonight. */
+const frameTime = (at: Date, now: Date): string =>
+  at.toLocaleString([], { ...(at.toDateString() === now.toDateString() ? {} : { month: 'short', day: 'numeric' }), hour: 'numeric', minute: '2-digit' });
+
 /** The time, refreshed every `intervalMs`, so how old the picture is keeps moving without anything else changing. */
 function useNowMs(intervalMs: number): number {
   const [now, setNow] = useState(() => Date.now());
@@ -161,7 +165,8 @@ export function LiveStackPanel({ isDark, id, canControl, centering = null, capti
   const hasImage = s?.hasImage ?? false;
   // The scope keeps showing its last stack until the new target's first frame lands, so a picture older than the run is the previous target's.
   // Both times are the server's, and a run taken up after a refresh began before its frames, so a page that opens mid-run keeps its picture.
-  const pictureIsOld = runStartedAt !== null && s?.imageAt != null && Date.parse(s.imageAt) < Date.parse(runStartedAt);
+  // A picture with no time was already on the telescope when first asked, so it is not the new run's either.
+  const pictureIsOld = runStartedAt !== null && hasImage && (s?.imageAt == null || Date.parse(s.imageAt) < Date.parse(runStartedAt));
   const imageUrl = shown && shown.source === active && !pictureIsOld ? shown.url : null;
   // A parked scope's last frame is taken as the arm folds and is stretched to white; the parked note says why there is no picture.
   const parkedCover = parked && !stage;
@@ -219,14 +224,14 @@ export function LiveStackPanel({ isDark, id, canControl, centering = null, capti
 
   // Whether what is on screen is happening now. A scope that has been parked or stopped keeps its last picture, and this says it is old.
   const imageAgeS = s?.imageAt ? (nowMs - Date.parse(s.imageAt)) / 1000 : null;
-  const lastFrameTime = s?.imageAt ? new Date(s.imageAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
-  const liveness: 'live' | 'stale' = s?.running && imageAgeS !== null && imageAgeS <= LIVE_WITHIN_S ? 'live' : 'stale';
+  const lastFrameTime = s?.imageAt ? frameTime(new Date(s.imageAt), new Date(nowMs)) : '';
+  const liveness: 'live' | 'stale' | 'unknown' = imageAgeS === null ? 'unknown' : s?.running && imageAgeS <= LIVE_WITHIN_S ? 'live' : 'stale';
 
   // The scope answers "there is no image now" when its wide camera is not running, and the fetch gives up quietly. Say so after a fair wait
   // (a fetch can take up to 20 s, twice) instead of leaving a spinner that never ends.
   const noWidePicture = active === 'wide' && running && !hasImage && !s?.error && s?.startedAt != null && nowMs - Date.parse(s.startedAt) > NO_WIDE_PICTURE_AFTER_S * 1000;
 
-  const updatedAt = s?.imageAt ? t('telescopeControl.liveStack.updated', { time: new Date(s.imageAt).toLocaleTimeString() }) : null;
+  const updatedAt = s?.imageAt ? t('telescopeControl.liveStack.updated', { time: new Date(s.imageAt).toLocaleTimeString() }) : t('telescopeControl.liveStack.state.unknownHint');
 
   // What the centering job is saying: the round and, for a native job, the stage.
   const centeringNote = (() => {
@@ -251,7 +256,7 @@ export function LiveStackPanel({ isDark, id, canControl, centering = null, capti
                     src={imageUrl}
                     alt={t('telescopeControl.liveStack.imageAlt')}
                     onClick={() => setEnlarged(true)}
-                    className={`absolute inset-0 h-full w-full cursor-zoom-in object-contain transition ${liveness === 'stale' ? 'opacity-60 saturate-50' : ''}`}
+                    className={`absolute inset-0 h-full w-full cursor-zoom-in object-contain transition ${liveness !== 'live' ? 'opacity-60 saturate-50' : ''}`}
                   />
                   {annotate && (
                     <LiveAnnotationLayer data={annotations.data} selectedId={selectedRing} onSelect={setSelectedRing} loading={annotations.isLoading} canInstall={canControl} onInstall={() => installSolver.mutate()} installPending={installSolver.isPending} scale={scale} pan={pan} host={host} />
@@ -341,7 +346,9 @@ export function LiveStackPanel({ isDark, id, canControl, centering = null, capti
                 <span className={`inline-flex max-w-full items-center gap-1.5 rounded-full ${PICTURE_GLASS} px-2.5 py-1 text-xs font-semibold text-white`}>
                   <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${liveness === 'live' ? 'animate-pulse bg-emerald-400' : 'bg-amber-400'}`} />
                   <span className="truncate">
-                    {liveness === 'live' ? t('telescopeControl.liveStack.state.live') : t('telescopeControl.liveStack.state.stale', { time: lastFrameTime })}
+                    {liveness === 'live' ? t('telescopeControl.liveStack.state.live')
+                      : liveness === 'unknown' ? t('telescopeControl.liveStack.state.unknown')
+                        : t('telescopeControl.liveStack.state.stale', { time: lastFrameTime })}
                   </span>
                 </span>
               </Tip>

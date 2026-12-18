@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Checkbox } from '../ui/Checkbox';
 import type { LucideIcon } from 'lucide-react';
 import { Info } from 'lucide-react';
 
@@ -71,23 +72,19 @@ export function CheckOption({
   isDark: boolean;
 }) {
   return (
-    <label
-      className={`flex min-h-[3rem] cursor-pointer items-center gap-3 px-3.5 py-3 transition-colors ${
-        isDark ? 'hover:bg-slate-800/60' : 'hover:bg-slate-50'
-      }`}
+    <Checkbox
+      checked={checked}
+      onChange={onChange}
+      className={`!min-h-[3rem] !gap-3 px-3.5 py-3 !text-sm ${isDark ? 'hover:bg-slate-800/60' : 'hover:bg-slate-50'}`}
     >
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={e => onChange(e.target.checked)}
-        className="h-[18px] w-[18px] shrink-0 rounded-lg accent-accent-500"
-      />
-      <Icon className={`h-4 w-4 shrink-0 ${isDark ? 'text-slate-400' : 'text-slate-500'}`} aria-hidden="true" />
-      <span className="min-w-0 flex-1">
-        <span className={`block text-sm font-medium ${isDark ? 'text-slate-100' : 'text-slate-800'}`}>{label}</span>
-        <span className={`block text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{description}</span>
+      <span className="flex min-w-0 flex-1 items-center gap-3">
+        <Icon className={`h-4 w-4 shrink-0 ${isDark ? 'text-slate-400' : 'text-slate-500'}`} aria-hidden="true" />
+        <span className="min-w-0 flex-1">
+          <span className={`block text-sm font-medium ${isDark ? 'text-slate-100' : 'text-slate-800'}`}>{label}</span>
+          <span className={`block text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{description}</span>
+        </span>
       </span>
-    </label>
+    </Checkbox>
   );
 }
 

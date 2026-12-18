@@ -116,7 +116,7 @@ export function rankRigTonight(input: RigTonightInput): RigTonightPick[] {
   for (const entry of input.entries) {
     const up = tonight.byId.get(entry.id);
     if (!up) continue;
-    const fit = rig.fov ? classifyFit(rig.fov, entry.majorAxisArcmin) : null;
+    const fit = rig.fov ? classifyFit(rig.fov, entry.majorAxisArcmin, entry.minorAxisArcmin) : null;
     // With a known field, only what one frame holds well (and mosaics for someone who shoots them); without one, the
     // size cannot be judged.
     const wanted = fit && (fit.tag === 'fits' || fit.tag === 'tight' || (fit.tag === 'mosaic' && prefs.framing === 'mosaics'));

@@ -202,6 +202,31 @@ export async function statLibraryFileForServe(absPath: string): Promise<fs.Stats
 }
 
 /**
+ * The path under which a library file is actually stored. A network share can match names byte for byte, so an
+ * accented name saved composed (NFC) is not found once something has copied it over decomposed (NFD), or the
+ * reverse. Returns `absPath` unchanged when it exists, is plain ASCII, or neither form is there.
+ */
+export async function locateStoredFile(
+  absPath: string,
+  stat: (p: string) => Promise<fs.Stats> = statLibraryFileForServe,
+): Promise<string> {
+  const root = getLibraryDir();
+  const relative = path.relative(root, absPath);
+  if (relative.startsWith('..') || /^\p{ASCII}*$/u.test(relative)) return absPath;
+  const forms = [absPath, path.join(root, relative.normalize('NFD')), path.join(root, relative.normalize('NFC'))];
+  for (const candidate of new Set(forms)) {
+    try {
+      await stat(candidate);
+      return candidate;
+    } catch (err) {
+      // Anything but "not there" (a slow share) is the caller's stat to report.
+      if ((err as NodeJS.ErrnoException).code !== 'ENOENT') break;
+    }
+  }
+  return absPath;
+}
+
+/**
  * {@link statLibraryFileForServe} for a caller asking "is it there?": null when it is not.
  * A slow network share still throws `TimeoutError`, because "no answer" is not "no file".
  */

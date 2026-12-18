@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Tip } from './ui/Tip';
 import { Trans, useTranslation } from 'react-i18next';
 import { AlertCircle, Info, RotateCcw } from 'lucide-react';
 import type { ImportSkip, ImportSkipReason } from '../lib/api/library';
@@ -155,17 +156,18 @@ export function SkippedNotice({
                     </button>
                   )}
                   {canInspect && (
-                    <button
-                      type="button"
-                      onClick={() => onInspect(s)}
-                      aria-label={t('skippedNotice.showLabel', { label: s.label })}
-                      title={t('skippedNotice.showFileNames')}
-                      className={`ml-1 inline-flex translate-y-[1px] items-center transition-colors ${
-                        isDark ? 'text-slate-500 hover:text-slate-300' : 'text-slate-400 hover:text-slate-600'
-                      }`}
-                    >
-                      <Info className="h-3.5 w-3.5" />
-                    </button>
+                    <Tip text={t('skippedNotice.showFileNames')} describe={false} className="ml-1 inline-flex translate-y-[1px]">
+                      <button
+                        type="button"
+                        onClick={() => onInspect(s)}
+                        aria-label={t('skippedNotice.showLabel', { label: s.label })}
+                        className={`items-center transition-colors ${
+                          isDark ? 'text-slate-500 hover:text-slate-300' : 'text-slate-400 hover:text-slate-600'
+                        }`}
+                      >
+                        <Info className="h-3.5 w-3.5" />
+                      </button>
+                    </Tip>
                   )}
                 </li>
               );
@@ -202,7 +204,7 @@ function SkippedPanel({
   }`;
 
   return (
-    <section className={`rounded-2xl border ${isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white shadow-sm'}`}>
+    <section className={`rounded-2xl border ${isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white'}`}>
       <h2 className={`flex items-center gap-2 px-5 pb-2 pt-4 text-sm font-medium ${isDark ? 'text-slate-200' : 'text-slate-700'}`}>
         <AlertCircle className={`h-4 w-4 shrink-0 ${muted}`} aria-hidden="true" />
         {lead.replace(/:\s*$/, '')}

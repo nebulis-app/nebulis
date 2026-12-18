@@ -9,6 +9,7 @@
  * which is most of what decides a target list anyway.
  */
 import { useEffect, useRef, useState } from 'react';
+import { Tip } from '../ui/Tip';
 import { Calendar, ChevronLeft, ChevronRight, Info } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { scoreHex, scoreLabel } from '../../lib/forecastScore';
@@ -71,8 +72,17 @@ export function NightStrip({ nights, selectedKey, onSelect, onStep, onOpenCalend
           const selected = night.key === selectedKey;
           const hex = night.score != null ? scoreHex(night.score, isNight) : null;
           return (
-            <button
+            <Tip
               key={night.key}
+              text={[
+                t('nightStrip.moonLit', { phase: translateMoonPhase(t, night.moonPhase), percent: Math.round(night.moonIllumination) }),
+                night.score != null ? t('nightStrip.forecastScore', { score: night.score }) : t('nightStrip.pastForecastRange'),
+                night.plannedCount > 0 ? t('nightStrip.blocksPlanned', { count: night.plannedCount }) : null,
+              ].filter(Boolean).join(' · ')}
+              describe={false}
+              className="inline-flex shrink-0"
+            >
+            <button
               ref={selected ? selectedRef : undefined}
               onClick={() => onSelect(night.date)}
               aria-current={selected ? 'date' : undefined}
@@ -80,18 +90,13 @@ export function NightStrip({ nights, selectedKey, onSelect, onStep, onOpenCalend
                 selected
                   ? isDark
                     ? 'bg-slate-800 ring-accent-500/60'
-                    : 'bg-white shadow-sm ring-accent-500/60'
+                    : 'bg-white ring-accent-500/60'
                   : isDark
                     ? 'bg-slate-900/70 ring-slate-800 hover:bg-slate-800/80'
                     : 'bg-white ring-slate-200 hover:bg-slate-50'
               }`}
-              title={[
-                t('nightStrip.moonLit', { phase: translateMoonPhase(t, night.moonPhase), percent: Math.round(night.moonIllumination) }),
-                night.score != null ? t('nightStrip.forecastScore', { score: night.score }) : t('nightStrip.pastForecastRange'),
-                night.plannedCount > 0 ? t('nightStrip.blocksPlanned', { count: night.plannedCount }) : null,
-              ].filter(Boolean).join(' · ')}
             >
-              <div className={`text-[0.625rem] font-medium uppercase tracking-[0.06em] ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>
+              <div className={`text-[0.625rem] font-medium uppercase tracking-[0.06em] ${isDark ? 'text-slate-300' : 'text-slate-500'}`}>
                 {night.isToday ? t('nightStrip.tonight') : formatDate(night.date, { weekday: 'short' })}
               </div>
               <div className="mt-0.5 flex items-center justify-center gap-1">
@@ -119,6 +124,7 @@ export function NightStrip({ nights, selectedKey, onSelect, onStep, onOpenCalend
                 <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-accent-500" />
               )}
             </button>
+            </Tip>
           );
         })}
       </div>
@@ -146,14 +152,16 @@ function StepButton({
   children: React.ReactNode;
 }) {
   return (
-    <button
-      onClick={onClick}
-      aria-label={label}
-      title={label}
-      className={`flex h-[58px] w-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset transition ${className}`}
-    >
-      {children}
-    </button>
+    <Tip text={label} describe={false} className="inline-flex shrink-0">
+      <button
+        type="button"
+        onClick={onClick}
+        aria-label={label}
+        className={`flex h-[58px] w-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset transition ${className}`}
+      >
+        {children}
+      </button>
+    </Tip>
   );
 }
 
@@ -176,19 +184,20 @@ function StripLegend({ isDark, isNight }: { isDark: boolean; isNight: boolean })
 
   return (
     <div ref={wrapRef} className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen(o => !o)}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-label={t('nightStrip.legendLabel')}
-        title={t('nightStrip.legendTitle')}
-        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition ${
-          isDark ? 'text-slate-500 hover:bg-slate-800 hover:text-slate-200' : 'text-slate-400 hover:bg-slate-100 hover:text-slate-700'
-        }`}
-      >
-        <Info className="h-4 w-4" />
-      </button>
+      <Tip text={t('nightStrip.legendTitle')} describe={false} className="inline-flex shrink-0">
+        <button
+          type="button"
+          onClick={() => setOpen(o => !o)}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          aria-label={t('nightStrip.legendLabel')}
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition ${
+            isDark ? 'text-slate-500 hover:bg-slate-800 hover:text-slate-200' : 'text-slate-400 hover:bg-slate-100 hover:text-slate-700'
+          }`}
+        >
+          <Info className="h-4 w-4" />
+        </button>
+      </Tip>
       {open && (
         <div
           role="dialog"

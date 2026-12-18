@@ -7,6 +7,7 @@
  * Library comets are listed without being added: having imaged one is reason enough to follow it.
  */
 import { useState } from 'react';
+import { Tip } from '../ui/Tip';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useDraggable } from '@dnd-kit/core';
 import { useTranslation } from 'react-i18next';
@@ -125,7 +126,7 @@ function CometCard({ entry, isDark, observerTimezone, isScheduled, onQuickAdd, o
 }) {
   const { t } = useTranslation('planner');
   const target = cometTarget(entry);
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+  const { listeners, setNodeRef, isDragging } = useDraggable({
     id: `comet:${entry.body.designation}`,
     disabled: !target,
     data: target
@@ -142,7 +143,8 @@ function CometCard({ entry, isDark, observerTimezone, isScheduled, onQuickAdd, o
   return (
     <div
       ref={setNodeRef}
-      {...(target ? { ...listeners, ...attributes } : {})}
+      {...(target ? listeners : {})}
+      data-planner-drag={target?.name}
       className={`rounded-xl border p-2.5 text-xs ${card} ${target ? 'cursor-grab active:cursor-grabbing' : ''} ${isDragging ? 'opacity-40' : ''}`}
       data-comet={entry.body.designation}
     >
@@ -159,60 +161,64 @@ function CometCard({ entry, isDark, observerTimezone, isScheduled, onQuickAdd, o
             )}
           </div>
         </div>
-        <a
-          href={jplLink(entry.body.designation)}
-          target="_blank"
-          rel="noopener noreferrer"
-          onPointerDown={noDrag}
-          className={`-my-2 inline-flex h-9 shrink-0 items-center gap-1 px-1 ${subtle} hover:underline`}
-          title={t('comets.jplTitle')}
-        >
-          JPL
-          <ExternalLink className="h-3 w-3" aria-hidden="true" />
-        </a>
-        {onRemove && (
-          <button
-            type="button"
-            onClick={onRemove}
+        <Tip text={t('comets.jplTitle')} describe={false} className="inline-flex shrink-0">
+          <a
+            href={jplLink(entry.body.designation)}
+            target="_blank"
+            rel="noopener noreferrer"
             onPointerDown={noDrag}
-            aria-label={t('comets.remove', { name: entry.body.label })}
-            title={t('comets.remove', { name: entry.body.label })}
-            className={round}
+            className={`-my-2 inline-flex h-9 shrink-0 items-center gap-1 px-1 ${subtle} hover:underline`}
           >
-            <X className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
+            JPL
+            <ExternalLink className="h-3 w-3" aria-hidden="true" />
+          </a>
+        </Tip>
+        {onRemove && (
+          <Tip text={t('comets.remove', { name: entry.body.label })} describe={false} className="inline-flex">
+            <button
+              type="button"
+              onClick={onRemove}
+              onPointerDown={noDrag}
+              aria-label={t('comets.remove', { name: entry.body.label })}
+              className={round}
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </Tip>
         )}
         {target && (
-          <button
-            type="button"
-            onClick={() => onShowDetails(target)}
-            onPointerDown={noDrag}
-            aria-label={t('libraryPanel.showDetailsFor', { name: target.name })}
-            title={t('libraryPanel.showDetails')}
-            className={round}
-          >
-            <Info className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
+          <Tip text={t('libraryPanel.showDetails')} describe={false} className="inline-flex">
+            <button
+              type="button"
+              onClick={() => onShowDetails(target)}
+              onPointerDown={noDrag}
+              aria-label={t('libraryPanel.showDetailsFor', { name: target.name })}
+              className={round}
+            >
+              <Info className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </Tip>
         )}
         {target && onQuickAdd && (
-          <button
-            type="button"
-            onClick={() => onQuickAdd(target)}
-            onPointerDown={noDrag}
-            aria-label={t('libraryPanel.addToSchedule', { name: target.name })}
-            title={isScheduled ? t('libraryPanel.alreadyScheduled') : t('libraryPanel.scheduleAtHighest')}
-            className={`-my-2 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full ring-1 ring-inset transition ${
-              isScheduled
-                ? isDark
-                  ? 'bg-emerald-500/15 text-emerald-400 ring-emerald-500/25 hover:bg-emerald-500/25'
-                  : 'bg-emerald-600/10 text-emerald-700 ring-emerald-600/25 hover:bg-emerald-600/20'
-                : isDark
-                  ? 'text-slate-300 ring-slate-600 hover:bg-accent-500 hover:text-slate-950 hover:ring-accent-500'
-                  : 'text-slate-600 ring-slate-300 hover:bg-accent-500 hover:text-white hover:ring-accent-500'
-            }`}
-          >
-            {isScheduled ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Plus className="h-3.5 w-3.5" aria-hidden="true" />}
-          </button>
+          <Tip text={isScheduled ? t('libraryPanel.alreadyScheduled') : t('libraryPanel.scheduleAtHighest')} describe={false} className="-my-2 inline-flex shrink-0">
+            <button
+              type="button"
+              onClick={() => onQuickAdd(target)}
+              onPointerDown={noDrag}
+              aria-label={t('libraryPanel.addToSchedule', { name: target.name })}
+              className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full ring-1 ring-inset transition ${
+                isScheduled
+                  ? isDark
+                    ? 'bg-emerald-500/15 text-emerald-400 ring-emerald-500/25 hover:bg-emerald-500/25'
+                    : 'bg-emerald-600/10 text-emerald-700 ring-emerald-600/25 hover:bg-emerald-600/20'
+                  : isDark
+                    ? 'text-slate-300 ring-slate-600 hover:bg-accent-500 hover:text-slate-950 hover:ring-accent-500'
+                    : 'text-slate-600 ring-slate-300 hover:bg-accent-500 hover:text-white hover:ring-accent-500'
+              }`}
+            >
+              {isScheduled ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Plus className="h-3.5 w-3.5" aria-hidden="true" />}
+            </button>
+          </Tip>
         )}
       </div>
       <p className="mt-1.5">{cometStatusLine(entry, t, observerTimezone)}</p>
@@ -234,16 +240,19 @@ function NightChips({ nights, isDark, observerTimezone }: { nights: BodyNight[];
   return (
     <div className="mt-1.5 flex flex-wrap gap-1" aria-label={t('comets.bestNights')}>
       {shown.map(n => (
-        <span
+        <Tip
           key={n.start}
-          className={`rounded-full px-1.5 py-0.5 text-[0.625rem] font-medium tabular-nums ${tone(n)}`}
-          title={t('comets.nightTitle', {
+          text={t('comets.nightTitle', {
             time: n.bestTime ? formatHm(new Date(n.bestTime), observerTimezone) : '',
             moon: n.moonIllumination,
           })}
+          describe={false}
+          className="inline-flex"
         >
-          {dayLabel(n.start, observerTimezone)} · {Math.round(n.maxAlt ?? 0)}°
-        </span>
+          <span className={`rounded-full px-1.5 py-0.5 text-[0.625rem] font-medium tabular-nums ${tone(n)}`}>
+            {dayLabel(n.start, observerTimezone)} · {Math.round(n.maxAlt ?? 0)}°
+          </span>
+        </Tip>
       ))}
     </div>
   );

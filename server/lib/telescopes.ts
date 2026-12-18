@@ -174,6 +174,7 @@ const appSettingsStmts = {
     planetariumShowInfo = ?,
     galleryImageSource = ?,
     slideshowRotateCCW = ?,
+    slideshowStyle = ?,
     galleryProcessedOnlyDefault = ?,
     galleryFavoritesDefault = ?,
     planetariumProcessedOnlyDefault = ?,
@@ -204,7 +205,8 @@ const appSettingsStmts = {
     scheduleTimeZone = ?,
     annotateSolarSystem = ?,
     cometEphemerides = ?,
-    snrGoal = ?
+    snrGoal = ?,
+    libraryNewDays = ?
     WHERE id = 1`),
   setApiKey: db.prepare('UPDATE appSettings SET apiKey = ? WHERE id = 1'),
 };
@@ -316,6 +318,7 @@ interface AppSettingsRow {
   planetariumShowInfo: number;
   galleryImageSource: string;
   slideshowRotateCCW: number;
+  slideshowStyle: string;
   galleryProcessedOnlyDefault: number;
   galleryFavoritesDefault: number;
   planetariumProcessedOnlyDefault: number;
@@ -348,6 +351,7 @@ interface AppSettingsRow {
   annotateSolarSystem: number;
   cometEphemerides: number;
   snrGoal: number;
+  libraryNewDays: number;
 }
 
 const isFiniteNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -392,6 +396,7 @@ function rowToSettings(row: AppSettingsRow): Record<string, unknown> {
     planetariumShowInfo: Boolean(row.planetariumShowInfo),
     galleryImageSource: row.galleryImageSource || 'sky-survey',
     slideshowRotateCCW: Boolean(row.slideshowRotateCCW),
+    slideshowStyle: row.slideshowStyle === 'zoomOut' || row.slideshowStyle === 'mix' ? row.slideshowStyle : 'kenBurns',
     galleryProcessedOnlyDefault: Boolean(row.galleryProcessedOnlyDefault),
     galleryFavoritesDefault: Boolean(row.galleryFavoritesDefault),
     planetariumProcessedOnlyDefault: Boolean(row.planetariumProcessedOnlyDefault),
@@ -427,6 +432,7 @@ function rowToSettings(row: AppSettingsRow): Record<string, unknown> {
     annotateSolarSystem: Boolean(row.annotateSolarSystem ?? 0),
     cometEphemerides: Boolean(row.cometEphemerides ?? 0),
     snrGoal: typeof row.snrGoal === 'number' && row.snrGoal > 0 ? row.snrGoal : 100,
+    libraryNewDays: typeof row.libraryNewDays === 'number' && row.libraryNewDays >= 0 ? row.libraryNewDays : 7,
   };
 }
 
@@ -457,6 +463,7 @@ function saveSettingsRow(data: Record<string, unknown>): void {
     boolToInt(data.planetariumShowInfo, 1),
     str(data.galleryImageSource, 'sky-survey'),
     boolToInt(data.slideshowRotateCCW, 0),
+    str(data.slideshowStyle, 'kenBurns'),
     boolToInt(data.galleryProcessedOnlyDefault, 0),
     boolToInt(data.galleryFavoritesDefault, 0),
     boolToInt(data.planetariumProcessedOnlyDefault, 0),
@@ -492,6 +499,7 @@ function saveSettingsRow(data: Record<string, unknown>): void {
     boolToInt(data.annotateSolarSystem, 0),
     boolToInt(data.cometEphemerides, 0),
     num(data.snrGoal, 100),
+    num(data.libraryNewDays, 7),
   );
   settingsCache = null;
 }

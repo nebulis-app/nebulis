@@ -17,13 +17,15 @@ interface Props {
   describe?: boolean;
   /** Opens under the control instead of over it, for a control with something that must stay visible just above it. */
   below?: boolean;
+  /** Positioning styles for an anchor that is placed inline (for example a map marker). */
+  style?: CSSProperties;
 }
 
 const MARGIN = 8;
 const GAP = 6;
 const HIDDEN: CSSProperties = { position: 'fixed', top: -9999, left: -9999, visibility: 'hidden' };
 
-export function Tip({ text, children, className = '', focusable = false, describe = true, below = false }: Props) {
+export function Tip({ text, children, className = '', focusable = false, describe = true, below = false, style: anchorStyle }: Props) {
   const [hover, setHover] = useState(false);
   const [pinned, setPinned] = useState(false);
   const [style, setStyle] = useState<CSSProperties>(HIDDEN);
@@ -62,13 +64,14 @@ export function Tip({ text, children, className = '', focusable = false, describ
     return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('pointerdown', onDown); };
   }, [open]);
 
-  if (!text) return <span className={className}>{children}</span>;
+  if (!text) return <span className={className} style={anchorStyle}>{children}</span>;
 
   return (
     <span
       ref={anchor}
       // `relative` keeps the screen reader text inside this element. Absolute text with no positioned parent escapes a scrolling column and makes the page taller.
-      className={`relative ${className}`}
+      className={`${/\b(?:absolute|fixed|sticky|relative)\b/.test(className) ? '' : 'relative '}${className}`}
+      style={anchorStyle}
       tabIndex={focusable ? 0 : undefined}
       aria-describedby={describe ? id : undefined}
       onPointerEnter={e => { if (e.pointerType === 'mouse') setHover(true); }}

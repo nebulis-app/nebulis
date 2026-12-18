@@ -105,6 +105,8 @@ export interface LightInfo {
   telescopeId?: string | null;
   /** The rig set the light belongs to (PlanRig.id); unset when the export has a single rig. */
   rigSet?: string;
+  /** What Frame Analysis measured, for picking the frame a stack is lined up with; null when it has not. */
+  measured?: { starCount: number; fwhm: number | null; elongation: number | null } | null;
 }
 
 const num = (v: unknown): number | null => {
@@ -122,6 +124,22 @@ export function readHeaderValues(abs: string): HeaderValues {
       return parseFitsHeader(buf.subarray(0, read)).values;
     } finally {
       fs.closeSync(fd);
+    }
+  } catch {
+    return {};
+  }
+}
+
+/** `readHeaderValues` without holding the server while a slow share answers, for work nobody is waiting on. */
+export async function readHeaderValuesAsync(abs: string): Promise<HeaderValues> {
+  try {
+    const handle = await fs.promises.open(abs, 'r');
+    try {
+      const buf = Buffer.alloc(HEADER_BYTES);
+      const { bytesRead } = await handle.read(buf, 0, HEADER_BYTES, 0);
+      return parseFitsHeader(buf.subarray(0, bytesRead)).values;
+    } finally {
+      await handle.close();
     }
   } catch {
     return {};
@@ -242,6 +260,7 @@ async function nightLights(
       offset: offsetFromHeader(header),
       cameraAngleDeg: cameraAngleOf(header, row.name),
       precalibrated: isPrecalibrated(header),
+      measured: row.metrics && { starCount: row.metrics.starCount, fwhm: row.metrics.fwhm, elongation: row.metrics.elongation },
     };
   });
   const lights = read.filter((light): light is LightInfo => light !== null);
@@ -764,6 +783,13 @@ const groupKey = (f: LightInfo) => [
   ...(f.rigSet ? [`rig:${f.rigSet}`] : []),
 ].join('|');
 
+/** The plan group (PlanGroup.id) a light belongs to. */
+export const groupIdOf = (light: LightInfo): string => `${light.night}|${groupKey(light)}`;
+
+/** The files behind a calibration the plan picked. */
+export const calibrationFiles = (data: Pick<StackingPlanWithFiles, 'candidates'>, pick: PlanCalibration | null): CalibrationFile[] =>
+  (pick ? data.candidates.get(candidateId(pick))?.files ?? [] : []);
+
 const median = (xs: number[]) => {
   if (xs.length === 0) return null;
   const s = [...xs].sort((a, b) => a - b);
@@ -1103,13 +1129,12 @@ function addSetEntries(
   candidates: Map<string, CandidateWithFiles>,
   layout: StackingLayout,
 ): void {
-  const filesOf = (c: PlanCalibration | null) =>
-    c ? candidates.get(candidateId(c))?.files ?? [] : [];
+  const filesOf = (c: PlanCalibration | null) => calibrationFiles({ candidates }, c);
   const calName = (f: CalibrationFile) => f.name.split(/[/\\]/).join('_');
   const lightsByGroup = new Map<string, LightInfo[]>();
   for (const f of lights) {
     if (!plan.includeNotKept && !f.kept) continue;
-    const k = `${f.night}|${groupKey(f)}`;
+    const k = groupIdOf(f);
     const list = lightsByGroup.get(k);
     if (list) list.push(f); else lightsByGroup.set(k, [f]);
   }

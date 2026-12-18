@@ -1,6 +1,31 @@
 {
   "sidebarHeading": "Instellingen",
+  "sharingSection": {
+    "title": "Gedeelde albums",
+    "description": "Publiceer albums als links, geleverd door deze server.",
+    "openPage": "Albums openen",
+    "enable": "Deelpagina’s",
+    "enableHelp": "Levert gedeelde pagina’s en hun foto’s aan iedereen met een link. Staat dit uit, dan werkt geen enkele link.",
+    "publicUrl": "Openbaar adres",
+    "publicUrlHelp": "Geef delen een eigen naam, zoals share.jouwdomein.nl, en stuur die met een Cloudflare Tunnel of reverse proxy door naar Nebulis. De proxy moet de oorspronkelijke hostnaam behouden.",
+    "localOnly": "Niet ingesteld: links werken alleen in je netwerk.",
+    "save": "Opslaan",
+    "removed": "Delen is op deze server uitgeschakeld (NEBULIS_SHARING=off).",
+    "publicUrlExample": "photos.example.com",
+    "noPortForward": "Stuur geen routerpoort rechtstreeks door naar Nebulis: via je IP-adres is dan de hele app bereikbaar.",
+    "shareOnly": "Alleen deelpagina’s op dit adres",
+    "shareOnlyHelp": "Blokkeert aanmelden, de bibliotheek en de API voor wie via deze naam binnenkomt. Je andere adressen blijven werken.",
+    "shareOnlyOn": "Bezoekers op dit adres zien alleen gedeelde pagina’s.",
+    "shareOnlyOff": "De hele app is op dit adres bereikbaar, achter de aanmelding.",
+    "test": "Adres controleren",
+    "testRun": "Testen",
+    "testing": "Bezig met testen…",
+    "testGood": "Deelpagina’s antwoorden en de app niet.",
+    "testAppOpen": "De app antwoordt op dit adres. Als dat niet de bedoeling is, zet dan de schakelaar hierboven aan en controleer of je proxy de hostnaam behoudt.",
+    "testNoAnswer": "Deze server kon daar geen deelpagina openen. Sommige netwerken blokkeren dat van binnenuit, dus probeer ook een link van buitenaf."
+  },
   "nav": {
+    "sharing": "Delen",
     "general": "Algemeen",
     "library": "Bibliotheek",
     "updates": "Updates",
@@ -33,7 +58,8 @@
     "sectionSystem": "Systeem",
     "sectionAdvanced": "Geavanceerd",
     "sso": "Single sign-on",
-    "planner": "Planner"
+    "planner": "Planner",
+    "plugins": "Uitbreidingen"
   },
   "page": {
     "viewOnlyBanner": "Alleen-lezen-modus. Neem contact op met een beheerder om wijzigingen aan te brengen.",
@@ -315,6 +341,11 @@
         "nights": "Klassiek",
         "media": "Gecombineerd"
       },
+      "newObjects": {
+        "label": "Nieuwe objecten markeren",
+        "description": "Een object krijgt in de bibliotheek een Nieuw-label tot dit aantal dagen na zijn eerste nacht. 0 zet het uit.",
+        "unit": "dagen"
+      },
       "slideshowShowInfo": {
         "label": "Objectinformatie weergeven",
         "description": "Toont de naam, het type en de afstand terwijl de afbeeldingen worden afgespeeld."
@@ -326,7 +357,14 @@
     },
     "slideshow": {
       "title": "Diavoorstelling",
-      "description": "Hoe de diavoorstelling afbeeldingen en informatie toont."
+      "description": "Hoe de diavoorstelling afbeeldingen en informatie toont.",
+      "style": {
+        "label": "Stijl van de diavoorstelling",
+        "description": "Hoe elke afbeelding beweegt. Uitzoomen begint dicht bij het object en trekt terug terwijl het draait.",
+        "kenBurns": "Ken Burns",
+        "zoomOut": "Uitzoomen",
+        "mix": "Afwisselend"
+      }
     },
     "imageBehavior": {
       "title": "Afbeeldingsweergave",
@@ -1072,7 +1110,8 @@
     "connectedFound_one": "Verbonden. {{count}} map gevonden.",
     "connectedFound_other": "Verbonden. {{count}} mappen gevonden.",
     "pairThisDrive": "Koppel in plaats daarvan deze schijf",
-    "unmarkedNote": "Die USB-schijf is alleen-lezen, dus Nebulis kon hem niet markeren. Hij wordt alleen herkend aan zijn pad, dat kan wisselen als twee telescopen tegelijk zijn aangesloten."
+    "unmarkedNote": "Die USB-schijf is alleen-lezen, dus Nebulis kon hem niet markeren. Hij wordt alleen herkend aan zijn pad, dat kan wisselen als twee telescopen tegelijk zijn aangesloten.",
+    "close": "Sluiten"
   },
   "settingsUI": {
     "moreInfoAriaLabel": "Meer info: {{text}}"
@@ -1127,7 +1166,8 @@
     "endOffsetLabel": "Einde, minuten voor de dageraad",
     "imagingWindowHelp": "Telt als vannacht in de Voorspelling, de nachtscore, de Planner en de melding voor een heldere nacht. Positief: begint later of stopt eerder; negatief: andersom. Smalbandfilters houden schemerlicht tegen, dus beginnen vanaf de nautische nacht werkt vaak.",
     "windowPreview": "Vannacht: {{start}} tot {{end}} ({{hours}} u)",
-    "windowPreviewNone": "Met deze instellingen blijft er vannacht geen opnamevenster over."
+    "windowPreviewNone": "Met deze instellingen blijft er vannacht geen opnamevenster over.",
+    "close": "Sluiten"
   },
   "enterCodeModal": {
     "title": "Apple TV koppelen",
@@ -1968,6 +2008,7 @@
       "bugs": "Een fout gevonden? Mail naar"
     },
     "notFound": "Telescoop niet gevonden.",
+    "cardError": "Deze kaart kon niet worden getoond. De rest van de pagina werkt nog.",
     "notSeestar": "Live bediening is alleen beschikbaar voor Seestar-telescopen.",
     "viewOnly": "Alleen kijken. Log in als beheerder om de telescoop te bedienen.",
     "unreachableHelp": "Nebulis kan de telescoop op {{host}} niet bereiken. Controleer of hij aan staat en op hetzelfde netwerk zit.",
@@ -2139,7 +2180,9 @@
       },
       "state": {
         "live": "Live",
-        "stale": "Geen nieuw beeld sinds {{time}}"
+        "stale": "Geen nieuw beeld sinds {{time}}",
+        "unknown": "Oud beeld, tijd onbekend",
+        "unknownHint": "De telescoop had dit beeld al in het geheugen en geeft niet aan wanneer het is gemaakt."
       },
       "parked": {
         "title": "De telescoop is geparkeerd",
@@ -3085,6 +3128,7 @@
       "emptyTitle": "Voeg een telescoop toe om Bediening te gebruiken",
       "emptySeestar": "Start, stop en plan opnames vanaf hier.",
       "emptyAsiair": "Volg de nacht live. De bediening blijft in de ASIAIR-app.",
+      "emptyDwarf": "Stuur het plan van de nacht en bekijk de planning die hij bewaart.",
       "adminTitle": "Vraag een beheerder om de ASIAIR te bekijken",
       "adminBody": "Live meekijken met de ASIAIR kan alleen een beheerder.",
       "emptyButton": "Instellingen openen"
@@ -3369,6 +3413,7 @@
       "close": "Sluiten",
       "noDescription": "Geen beschrijving beschikbaar.",
       "tonight": "Nu {{now}}°. Komt op om {{riseTime}}, hoogste stand {{peak}}° rond {{peakTime}}, gaat onder om {{setTime}}.",
+      "tonightUpAtDawn": "Nu {{now}}°. Komt op om {{riseTime}}, hoogste {{peak}}° rond {{peakTime}}, nog op als het donker om {{setTime}} eindigt.",
       "filters": "Lijst filteren",
       "hideImaged": "Nog niet opgenomen",
       "noneFiltered": "Op dit moment past niets bij deze filters.",
@@ -3381,6 +3426,8 @@
       "phase": {
         "rising": "Stijgt nog. Hoogste punt {{peak}}° rond {{peakTime}}.",
         "setting": "Voorbij het hoogste punt, gaat onder om {{setTime}}.",
+        "upAtDawn": "Voorbij het hoogste punt, nog op als het donker om {{darkEnd}} eindigt.",
+        "climbingAtDawn": "Stijgt nog als het donker om {{darkEnd}} eindigt.",
         "peaking": "Op het hoogste punt, {{peak}}° rond {{peakTime}}."
       },
       "imageHint": "Gaat erheen, centreert, focust en begint te stapelen",
@@ -3758,5 +3805,77 @@
       "label": "Mijn keuzes in Plan mijn nacht onthouden",
       "description": "Plan mijn nacht opent met de duur, de focus, de wolkengrens en de andere keuzes van de vorige keer, in plaats van met de standaardwaarden."
     }
+  },
+  "plugins": {
+    "title": "Uitbreidingen",
+    "description": "Hulpmiddelen die op zichzelf draaien (een agent die je nachten nakijkt, een bewaker, een brug naar een andere app) en Nebulis lezen met hun eigen sleutel.",
+    "add": "Uitbreiding toevoegen",
+    "note": "De sleutel van een uitbreiding leest alleen, en alleen wat je hier goedkeurt. Hij handelt nooit als gebruiker en komt nooit bij gebruikers, sleutels, opslag of serverinstellingen.",
+    "keyTitle": "Sleutel voor {{name}}",
+    "dismiss": "Sluiten",
+    "keyOnce": "Kopieer deze sleutel nu in de uitbreiding: hij wordt niet opnieuw getoond.",
+    "keyLabel": "Sleutel van de uitbreiding",
+    "copied": "Gekopieerd",
+    "copy": "Kopiëren",
+    "urlLabel": "Adres van het manifest van de uitbreiding",
+    "urlPlaceholder": "https://voorbeeld.dev/nebulis-plugin.json",
+    "localLabel": "Lokaal netwerk toestaan",
+    "localHint": "Laat Nebulis een uitbreiding op deze computer of je thuisnetwerk aanroepen. Laat het uit voor een uitbreiding op internet.",
+    "read": "Manifest lezen",
+    "cancel": "Annuleren",
+    "asks": "Hij vraagt om te lezen:",
+    "consentNote": "Vink uit wat je niet wilt geven. Je kunt de uitbreiding op elk moment pauzeren, een nieuwe sleutel geven of verwijderen.",
+    "install": "Installeren",
+    "loading": "Laden…",
+    "none": "Nog geen uitbreiding",
+    "noneHint": "Plak het adres van het manifest van een uitbreiding om er een toe te voegen.",
+    "removeTitle": "{{name}} verwijderen?",
+    "removeMessage": "De sleutel werkt meteen niet meer en het activiteitenlogboek wordt gewist.",
+    "remove": "Verwijderen",
+    "rotateTitle": "Nieuwe sleutel voor {{name}}?",
+    "rotateMessage": "De huidige sleutel werkt meteen niet meer. Kopieer de nieuwe in de uitbreiding.",
+    "rotate": "Nieuwe sleutel",
+    "failed": "Er ging iets mis.",
+    "paused": "Gepauzeerd",
+    "up": "Bereikbaar, {{ms}} ms",
+    "down": "Reageert niet",
+    "noHealth": "Geen statuscontrole",
+    "lastUsed": "laatste aanroep {{when}}",
+    "neverUsed": "nog geen aanroep",
+    "pause": "Pauzeren",
+    "resume": "Hervatten",
+    "removeAria": "{{name}} verwijderen",
+    "pending": "Versie {{version}} wacht op je goedkeuring.",
+    "pendingScopes": "Hij vraagt ook om te lezen: {{scopes}}.",
+    "pendingHost": "Hij draait nu op {{host}}.",
+    "approve": "Goedkeuren",
+    "activity": "Activiteit",
+    "check": "Zoeken naar update",
+    "noActivity": "Geen aanroep in de afgelopen 7 dagen.",
+    "activityKept": "Aanroepen worden 7 dagen bewaard.",
+    "scope": {
+      "library_read": "Bibliotheek: objecten, nachten, integratie, notities",
+      "location_read": "Locaties: waarneemlocaties en waar nachten zijn opgenomen",
+      "planner_read": "Plannen en verlanglijst",
+      "forecast_read": "Vastgelegd weer (vereist ook Locaties)",
+      "equipment_read": "Uitrusting"
+    }
+  },
+  "processingTools": {
+    "title": "Bewerkingsprogramma’s",
+    "description": "Optionele programma’s die de beeldbewerking aanvullen. Installeer ze op de computer waarop Nebulis draait, niet op de computer die deze pagina toont.",
+    "checkAgain": "Opnieuw controleren",
+    "checking": "Zoeken…",
+    "failed": "De programma’s konden niet worden gezocht.",
+    "ready": "Klaar",
+    "notFound": "Niet gevonden",
+    "found": "Gevonden, versie {{version}}",
+    "graxpertUses": "Betere verwijdering van de achtergrond.",
+    "starnetUses": "Sterren verwijderen. Wordt in een latere versie gebruikt.",
+    "astapUses": "Plate solving. Nebulis installeert dit zelf.",
+    "pathLabel": "Pad naar {{name}}",
+    "pathPlaceholder": "Volledig pad naar het programma, als Nebulis het niet vindt",
+    "save": "Pad opslaan",
+    "download": "Downloaden"
   }
 }

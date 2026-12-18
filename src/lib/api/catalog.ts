@@ -53,6 +53,7 @@ export interface SkyDomeObject {
   dec: number;
   magnitude: number | null;
   sizeArcmin: number | null;
+  minorSizeArcmin?: number | null;
   status: SkyDomeStatus;
   libraryObjectId: string | null;
   thumbnailUrl: string | null;

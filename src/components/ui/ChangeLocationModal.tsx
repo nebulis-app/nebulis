@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { Checkbox } from './Checkbox';
+import { Tip } from './Tip';
 import { useQuery, skipToken } from '@tanstack/react-query';
 import { Trans, useTranslation } from 'react-i18next';
 import {
@@ -97,7 +99,7 @@ export function ChangeLocationModal({
   return (
     <Modal isOpen onClose={onClose} title={t('changeLocationModal.title')}>
       <div
-        className={`w-full max-w-lg rounded-2xl shadow-2xl ${isDark ? 'bg-slate-900' : 'bg-white'} max-h-[85vh] flex flex-col`}
+        className={`w-full max-w-lg rounded-3xl shadow-2xl ${isDark ? 'bg-slate-900' : 'bg-white'} max-h-[85vh] flex flex-col`}
       >
         <div className="px-5 py-4 border-b border-slate-500/10">
           <h3 className={`font-display text-lg font-semibold ${heading}`}>{t('changeLocationModal.title')}</h3>
@@ -124,18 +126,16 @@ export function ChangeLocationModal({
               </button>
             </div>
           )}
-          <label className={`flex items-start gap-2 mt-3 text-xs cursor-pointer ${body}`}>
-            <input
-              type="checkbox"
+          <div className="mt-3">
+            <Checkbox
+              className="!items-start !text-xs"
               checked={useExisting}
-              onChange={e => { setUseExisting(e.target.checked); setError(''); }}
-              className="mt-0.5 accent-accent-500"
-            />
-            <span>
-              <span className="font-medium">{t('changeLocationModal.useExisting')}</span>
-              <span className={`block ${sub}`}>{t('changeLocationModal.useExistingHint')}</span>
-            </span>
-          </label>
+              onChange={on => { setUseExisting(on); setError(''); }}
+              hint={<span className={sub}>{t('changeLocationModal.useExistingHint')}</span>}
+            >
+              <span className={`font-medium ${body}`}>{t('changeLocationModal.useExisting')}</span>
+            </Checkbox>
+          </div>
         </div>
 
         {tab === 'network' && showTabs ? (
@@ -199,19 +199,21 @@ export function ChangeLocationModal({
             <div>
               <span className={`text-xs font-medium ${sub}`}>{t('changeLocationModal.locationHeading')}</span>
               <div className="flex items-center gap-2 mt-2 mb-2">
-                <button
-                  type="button"
-                  disabled={!canGoUp}
-                  onClick={() => {
-                    if (!browsePath || !canGoUp) return;
-                    const parent = browsePath.replace(/[\\/][^\\/]+$/, '');
-                    setBrowsePath(parent || volume.path);
-                  }}
-                  className={`p-1.5 rounded-lg ${canGoUp ? (isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-100') : 'opacity-40'}`}
-                  title={t('changeLocationModal.upOneFolder')}
-                >
-                  <ArrowUp className={`w-4 h-4 ${body}`} />
-                </button>
+                <Tip text={t('changeLocationModal.upOneFolder')} describe={false} className="inline-flex shrink-0">
+                  <button
+                    type="button"
+                    disabled={!canGoUp}
+                    onClick={() => {
+                      if (!browsePath || !canGoUp) return;
+                      const parent = browsePath.replace(/[\\/][^\\/]+$/, '');
+                      setBrowsePath(parent || volume.path);
+                    }}
+                    aria-label={t('changeLocationModal.upOneFolder')}
+                    className={`p-1.5 rounded-lg ${canGoUp ? (isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-100') : 'opacity-40'}`}
+                  >
+                    <ArrowUp className={`w-4 h-4 ${body}`} />
+                  </button>
+                </Tip>
                 <span className={`text-xs font-mono truncate flex-1 ${body}`}>{browsePath}</span>
               </div>
               <div className={`${isDark ? 'bg-slate-800/40' : 'bg-slate-50'} rounded-xl max-h-36 overflow-y-auto`}>

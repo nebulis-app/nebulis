@@ -25,7 +25,7 @@ test.describe('Viewer — Gallery page', () => {
   test.beforeEach(async ({ page }) => {
     await mockAllRoutes(page);
     await mockViewerAuth(page); // after mockAllRoutes: overrides its /api/auth/me
-    await page.goto('/');
+    await page.goto('/library');
   });
 
   test('shows the library heading', async ({ page }) => {
@@ -69,7 +69,7 @@ test.describe('Viewer — Gallery page', () => {
 test.describe('Admin — Gallery page', () => {
   test.beforeEach(async ({ page }) => {
     await mockAllRoutes(page);
-    await page.goto('/');
+    await page.goto('/library');
   });
 
   test('shows the admin-only library controls', async ({ page }) => {
@@ -256,7 +256,7 @@ test.describe('Admin via explicit /api/auth/me (token present)', () => {
   test.beforeEach(async ({ page }) => {
     await mockAllRoutes(page);
     await mockAdminAuth(page); // after mockAllRoutes: overrides its /api/auth/me
-    await page.goto('/');
+    await page.goto('/library');
   });
 
   test('gallery shows admin-only library controls for explicit admin user', async ({ page }) => {

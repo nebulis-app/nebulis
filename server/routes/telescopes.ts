@@ -58,7 +58,7 @@ import {
 } from '../lib/telescopeTransports.js';
 import { readIdentity, writeIdentityIfMissing } from '../lib/deviceIdentity.js';
 import { clearImportError } from '../lib/library/import.js';
-import { bindProfileToDrive, checkDriveForNewProfile, refreshDriveBindings, type BindResult } from '../lib/driveBindings.js';
+import { bindProfileToDrive, checkDriveForNewProfile, ownerOfDriveMark, refreshDriveBindings, type BindResult } from '../lib/driveBindings.js';
 import { driveBlocksForProfile } from '../lib/driveBindingState.js';
 import {
   TELESCOPE_PHOTO_LIMITS,
@@ -126,12 +126,14 @@ function presentTransport(t: TelescopeTransport): Omit<TelescopeTransport, 'pass
 
 /** `DRIVE_BELONGS_TO_OTHER` has no way forward but a different drive; `DRIVE_SWAP_NEEDED` is the person's call to make. */
 function conflictCode(r: Extract<BindResult, { status: 'conflict' }>): 'DRIVE_BELONGS_TO_OTHER' | 'DRIVE_SWAP_NEEDED' {
-  return r.reason === 'other-telescope' ? 'DRIVE_BELONGS_TO_OTHER' : 'DRIVE_SWAP_NEEDED';
+  return r.reason === 'other-telescope' || r.reason === 'wrong-kind' ? 'DRIVE_BELONGS_TO_OTHER' : 'DRIVE_SWAP_NEEDED';
 }
 
 /** The sentence for a drive that cannot be paired with the telescope the person picked it for. */
 function conflictMessage(profileName: string, r: Extract<BindResult, { status: 'conflict' }>): string {
   switch (r.reason) {
+    case 'wrong-kind':
+      return `That looks like a ${r.looksLike} drive, not ${profileName}'s. Pick ${profileName}'s own drive, or unplug the other one first.`;
     case 'other-telescope':
       return `That drive belongs to ${r.ownerName ?? 'another telescope'}. Pick ${profileName}'s own drive, or unplug the other one first.`;
     case 'telescope-paired-elsewhere':
@@ -221,7 +223,9 @@ router.post('/probe-identity', requireAdmin, async (req: Request, res: Response)
   try {
     const existing = await readIdentity(probe);
     if (existing) {
-      const owner = getProfileByDeviceId(existing.deviceId);
+      const owner = probe.kind === 'local'
+        ? await ownerOfDriveMark(existing.deviceId, probe.localPath)
+        : getProfileByDeviceId(existing.deviceId);
       res.apiSuccess({
         deviceId: existing.deviceId,
         alreadyKnownProfileId: owner?.id ?? null,
@@ -421,6 +425,7 @@ router.post('/:id/transports/:tid/use-drive', requireAdmin, async (req: Request,
 // ─── The owner's picture of a telescope ─────────────────────────────────────
 
 const photoUpload = multer({
+  defParamCharset: 'utf8', // filenames arrive as UTF-8; multer's default (latin1) garbles them
   storage: multer.diskStorage({
     destination: (_req, _file, cb) => cb(null, os.tmpdir()),
     filename: (_req, _file, cb) => cb(null, `nebulis_scopephoto_${randomUUID()}`),
@@ -705,7 +710,7 @@ router.post('/', requireAdmin, async (req: Request, res: Response) => {
   // pointing at it. A telescope with identity tracking off never pairs, so it is not checked.
   const wantedUsbPath = parsed.data.connectionType === 'local' ? (parsed.data.localPath ?? '').trim() : '';
   if (wantedUsbPath && parsed.data.trackDeviceIdentity !== false) {
-    const taken = await checkDriveForNewProfile(wantedUsbPath);
+    const taken = await checkDriveForNewProfile(wantedUsbPath, parsed.data.kind);
     if (taken) {
       res.apiError(409, conflictCode(taken), conflictMessage(parsed.data.name ?? 'this telescope', taken));
       return;
@@ -762,7 +767,7 @@ router.put('/:id', requireAdmin, async (req: Request, res: Response) => {
   const before = getProfileById(id);
   const nextUsbPath = before && (updates.connectionType ?? before.connectionType) === 'local' ? (updates.localPath ?? before.localPath) : '';
   const pairing = before && nextUsbPath && nextUsbPath !== before.localPath
-    ? await bindProfileToDrive(before, nextUsbPath, { replace: req.body?.replaceDrive === true })
+    ? await bindProfileToDrive({ ...before, kind: updates.kind ?? before.kind }, nextUsbPath, { replace: req.body?.replaceDrive === true })
     : null;
   if (before && pairing?.status === 'conflict') {
     res.apiError(409, conflictCode(pairing), conflictMessage(before.name, pairing));

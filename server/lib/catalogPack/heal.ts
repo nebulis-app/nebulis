@@ -68,6 +68,32 @@ export function purgeResizedThumbnails(skyCacheDir: string, canonicalId: string,
   return removed;
 }
 
+/** sha256 of the Crab Nebula picture the old scraper saved under other objects' names. */
+const OLD_SCRAPER_CRAB_SHA256 = '3812e3784aee5f9f5db8ec52f19277fe76b22cad74b473f5d2699fed8ea297ce';
+const OLD_SCRAPER_VICTIMS = ['M24', 'M35', 'M44', 'M46', 'M48', 'M67', 'M75'];
+const OLD_SCRAPER_MARKER = '.old-scraper-repair';
+
+/**
+ * What the manifest check above cannot reach: the pack now ships no Hubble picture for some of these objects, so their Crab masters
+ * are never compared, and an earlier pack upgrade replaced other masters but left their Crab thumbnails. Removes a master that is
+ * byte for byte the Crab (the survey plate takes over) and the seven objects' Hubble thumbnails, which are remade on demand. Once.
+ */
+export function repairOldScraperPictures(skyCacheDir: string, crabSha256: string = OLD_SCRAPER_CRAB_SHA256): void {
+  const marker = path.join(skyCacheDir, OLD_SCRAPER_MARKER);
+  if (!fs.existsSync(skyCacheDir) || fs.existsSync(marker)) return;
+  for (const id of OLD_SCRAPER_VICTIMS) {
+    const master = path.join(skyCacheDir, `hubble_${id}.webp`);
+    try {
+      if (fs.existsSync(master) && sha256File(master) === crabSha256) fs.unlinkSync(master);
+    } catch (err) {
+      console.warn(`[catalogPack] could not repair the ${id} picture:`, err);
+      return; // no marker, so the next check tries again
+    }
+    purgeResizedThumbnails(skyCacheDir, id, 'hubble');
+  }
+  fs.writeFileSync(marker, '');
+}
+
 /**
  * Of the given installed tiers, those whose signed manifest says at least one
  * local Hubble master is stale. Costs two small requests per tier and no

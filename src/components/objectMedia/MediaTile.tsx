@@ -1,7 +1,9 @@
 import { memo, useState } from 'react';
+import { Tip } from '../ui/Tip';
 import { useTranslation } from 'react-i18next';
 import { Download, FileDown, Layers, Play, Sparkles, Star, Undo2 } from 'lucide-react';
 import { FitsThumbnail } from '../FitsThumbnail';
+import { StackBadge } from '../stacking/StackBadge';
 import { useTheme } from '../../hooks/useTheme';
 import { nightSafeColor } from '../../lib/nightSafeColor';
 import { formatDate } from '../../lib/formatLocale';
@@ -9,7 +11,7 @@ import { localDateKeyOfTimestamp } from '../../lib/nightWindow';
 import { formatBytes } from '../../lib/utils';
 import { variantBadgeClass, variantLabelOf } from '../../lib/variantLabel';
 import type { MediaItem } from '../../lib/api/library';
-import { canMarkAsProcessed, canUnmarkAsProcessed, opensInViewer, TILE_DATE_FROM, TILE_WIDE_FROM, type TileSize } from './tileSizing';
+import { canMarkAsProcessed, canUnmarkAsProcessed, isFinishedPicture, opensInViewer, TILE_DATE_FROM, TILE_WIDE_FROM, type TileSize } from './tileSizing';
 
 function nightLabel(date: string | null): string | null {
   if (!date) return null;
@@ -61,7 +63,7 @@ export const MediaTile = memo(function MediaTile({
   const canFavorite = item.kind !== 'video' && (item.isImage || item.isFits);
 
   const surface = isDark ? 'bg-slate-800' : 'bg-slate-100';
-  const outline = item.kind === 'processed' ? 'border border-accent-500/50' : '';
+  const outline = isFinishedPicture(item) ? 'border border-accent-500/50' : '';
 
   const fileCard = (
     <div className={`flex h-full w-full flex-col items-center justify-center gap-2 ${isDark ? 'bg-slate-800/60' : 'bg-slate-100'}`}>
@@ -156,43 +158,54 @@ export const MediaTile = memo(function MediaTile({
         </span>
       )}
 
+      {item.processed?.source === 'nebulis-stack' && (
+        <StackBadge
+          image={item.processed}
+          iconOnly={size < TILE_DATE_FROM}
+          className={`absolute left-1.5 ${variant ? 'top-8' : 'top-1.5'} inline-flex max-w-[calc(100%-5rem)] items-center gap-1 rounded-full bg-black/55 px-2 py-1 text-[0.6875rem] font-medium text-white/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500`}
+        />
+      )}
+
       {canMarkProcessed && (
-        <button
-          type="button"
-          onClick={() => onMarkProcessed(item)}
-          aria-label={t('objectMedia.tile.markProcessed')}
-          title={t('objectMedia.tile.markProcessed')}
-          className="absolute right-9 top-1.5 rounded-full bg-black/45 p-1.5 text-white opacity-0 transition-opacity focus:opacity-100 focus-visible:ring-2 focus-visible:ring-accent-500 group-hover:opacity-100"
-        >
-          <Sparkles className="h-3.5 w-3.5" />
-        </button>
+        <Tip text={t('objectMedia.tile.markProcessed')} describe={false} className="absolute right-9 top-1.5 inline-flex">
+          <button
+            type="button"
+            onClick={() => onMarkProcessed(item)}
+            aria-label={t('objectMedia.tile.markProcessed')}
+            className="rounded-full bg-black/45 p-1.5 text-white opacity-0 transition-opacity focus:opacity-100 focus-visible:ring-2 focus-visible:ring-accent-500 group-hover:opacity-100"
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+          </button>
+        </Tip>
       )}
 
       {canMarkUnprocessed && (
-        <button
-          type="button"
-          onClick={() => onMarkUnprocessed(item)}
-          aria-label={t('objectMedia.tile.markUnprocessed')}
-          title={t('objectMedia.tile.markUnprocessed')}
-          className="absolute right-9 top-1.5 rounded-full bg-black/45 p-1.5 text-white opacity-0 transition-opacity focus:opacity-100 focus-visible:ring-2 focus-visible:ring-accent-500 group-hover:opacity-100"
-        >
-          <Undo2 className="h-3.5 w-3.5" />
-        </button>
+        <Tip text={t('objectMedia.tile.markUnprocessed')} describe={false} className="absolute right-9 top-1.5 inline-flex">
+          <button
+            type="button"
+            onClick={() => onMarkUnprocessed(item)}
+            aria-label={t('objectMedia.tile.markUnprocessed')}
+            className="rounded-full bg-black/45 p-1.5 text-white opacity-0 transition-opacity focus:opacity-100 focus-visible:ring-2 focus-visible:ring-accent-500 group-hover:opacity-100"
+          >
+            <Undo2 className="h-3.5 w-3.5" />
+          </button>
+        </Tip>
       )}
 
       {canFavorite && (
-        <button
-          type="button"
-          onClick={() => onToggleFavorite(item)}
-          aria-pressed={item.isFavorite}
-          aria-label={item.isFavorite ? t('objectMedia.tile.unfavorite') : t('objectMedia.tile.favorite')}
-          title={item.isFavorite ? t('objectMedia.tile.unfavorite') : t('objectMedia.tile.favorite')}
-          className={`absolute right-1.5 top-1.5 rounded-full bg-black/45 p-1.5 transition-opacity focus:opacity-100 focus-visible:ring-2 focus-visible:ring-accent-500 ${
-            item.isFavorite ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
-          }`}
-        >
-          <Star className={`h-3.5 w-3.5 ${item.isFavorite ? 'fill-accent-400 text-accent-400' : 'text-white'}`} />
-        </button>
+        <Tip text={item.isFavorite ? t('objectMedia.tile.unfavorite') : t('objectMedia.tile.favorite')} describe={false} className="absolute right-1.5 top-1.5 inline-flex">
+          <button
+            type="button"
+            onClick={() => onToggleFavorite(item)}
+            aria-pressed={item.isFavorite}
+            aria-label={item.isFavorite ? t('objectMedia.tile.unfavorite') : t('objectMedia.tile.favorite')}
+            className={`rounded-full bg-black/45 p-1.5 transition-opacity focus:opacity-100 focus-visible:ring-2 focus-visible:ring-accent-500 ${
+              item.isFavorite ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+            }`}
+          >
+            <Star className={`h-3.5 w-3.5 ${item.isFavorite ? 'fill-accent-400 text-accent-400' : 'text-white'}`} />
+          </button>
+        </Tip>
       )}
     </div>
   );

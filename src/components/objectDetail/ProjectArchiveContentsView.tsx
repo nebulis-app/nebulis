@@ -6,6 +6,7 @@ import { getProjectArchiveContents, projectArchiveEntryUrl } from '../../lib/api
 import type { ProjectArchive, ProjectArchiveContents, ProcessingReportStage } from '../../types';
 import { formatBytes } from '../../lib/utils';
 import { formatDate } from '../../lib/formatLocale';
+import { Tip } from '../ui/Tip';
 
 /**
  * What a zip processing archive holds, opened under its row in
@@ -54,14 +55,15 @@ export function ProjectArchiveContentsView({ archive, isDark }: { archive: Proje
           <div className="flex items-center gap-2 mb-2">
             <h4 className={heading}>{t('objectDetail.archiveContents.log')}</h4>
             <span className={`text-xs truncate ${muted}`}>{data.log.path}</span>
-            <a
-              href={projectArchiveEntryUrl(archive.id, data.log.path, true)}
-              className={`ml-auto shrink-0 inline-flex h-9 w-9 items-center justify-center rounded-lg ${isDark ? 'text-slate-400 hover:bg-slate-800' : 'text-slate-500 hover:bg-slate-100'}`}
-              title={t('objectDetail.archiveContents.downloadFile')}
-              aria-label={t('objectDetail.archiveContents.downloadFile')}
-            >
-              <Download className="w-3.5 h-3.5" />
-            </a>
+            <Tip text={t('objectDetail.archiveContents.downloadFile')} describe={false} className="ml-auto inline-flex shrink-0">
+              <a
+                href={projectArchiveEntryUrl(archive.id, data.log.path, true)}
+                className={`inline-flex h-9 w-9 items-center justify-center rounded-lg ${isDark ? 'text-slate-400 hover:bg-slate-800' : 'text-slate-500 hover:bg-slate-100'}`}
+                aria-label={t('objectDetail.archiveContents.downloadFile')}
+              >
+                <Download className="w-3.5 h-3.5" />
+              </a>
+            </Tip>
           </div>
           <pre
             data-testid="archive-log"
@@ -118,13 +120,15 @@ function FinalsBlock({ archive, data, isDark, heading, muted }: BlockProps) {
                       </p>
                     )}
                   </div>
-                  <a
-                    href={projectArchiveEntryUrl(archive.id, f.path, true)}
-                    className={`shrink-0 inline-flex h-9 w-9 items-center justify-center rounded-lg ${isDark ? 'text-slate-400 hover:bg-slate-800' : 'text-slate-500 hover:bg-slate-100'}`}
-                    title={t('objectDetail.archiveContents.downloadFile')}
-                  >
-                    <Download className="w-3.5 h-3.5" />
-                  </a>
+                  <Tip text={t('objectDetail.archiveContents.downloadFile')} describe={false} className="inline-flex shrink-0">
+                    <a
+                      href={projectArchiveEntryUrl(archive.id, f.path, true)}
+                      aria-label={t('objectDetail.archiveContents.downloadFile')}
+                      className={`inline-flex h-9 w-9 items-center justify-center rounded-lg ${isDark ? 'text-slate-400 hover:bg-slate-800' : 'text-slate-500 hover:bg-slate-100'}`}
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                    </a>
+                  </Tip>
                 </div>
               </li>
             );
@@ -277,14 +281,15 @@ function FilesBlock({ archive, data, isDark, heading, muted }: BlockProps) {
               <span className={`min-w-0 flex-1 truncate ${isDark ? 'text-slate-300' : 'text-slate-700'}`} title={e.path}>{e.path}</span>
               <span className={`shrink-0 tabular-nums ${muted}`}>{formatBytes(e.size)}</span>
               {e.readable ? (
-                <a
-                  href={projectArchiveEntryUrl(archive.id, e.path, true)}
-                  className={`shrink-0 inline-flex h-9 w-9 items-center justify-center rounded-lg ${isDark ? 'text-slate-400 hover:bg-slate-800' : 'text-slate-500 hover:bg-slate-100'}`}
-                  title={t('objectDetail.archiveContents.downloadFile')}
-                  aria-label={t('objectDetail.archiveContents.downloadNamed', { name: e.path })}
-                >
-                  <Download className="w-3.5 h-3.5" />
-                </a>
+                <Tip text={t('objectDetail.archiveContents.downloadFile')} describe={false} className="inline-flex shrink-0">
+  <a
+                    href={projectArchiveEntryUrl(archive.id, e.path, true)}
+                    className={`inline-flex h-9 w-9 items-center justify-center rounded-lg ${isDark ? 'text-slate-400 hover:bg-slate-800' : 'text-slate-500 hover:bg-slate-100'}`}
+                    aria-label={t('objectDetail.archiveContents.downloadNamed', { name: e.path })}
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                  </a>
+                  </Tip>
               ) : (
                 <span className={`shrink-0 ${muted}`} title={t('objectDetail.archiveContents.unreadable')}>—</span>
               )}

@@ -81,7 +81,7 @@ const PILL_TONE: Record<Activity, string> = {
   capturing: 'bg-emerald-500/15 text-emerald-200 ring-emerald-400/30',
   exposing: 'bg-emerald-500/15 text-emerald-200 ring-emerald-400/30',
   tracking: 'bg-white/10 text-white/80 ring-white/15',
-  idle: 'bg-white/10 text-white/60 ring-white/15',
+  idle: 'bg-white/10 text-slate-400 ring-white/15',
 };
 
 const DOT_TONE: Record<Activity, string> = {
@@ -132,7 +132,8 @@ export function ControlBar({ name, status, target, canControl, busy, stopping, o
         <div className={`relative ml-auto flex min-w-0 flex-wrap items-center justify-end gap-x-2 gap-y-2 ${compact ? '' : 'lg:flex-nowrap xl:gap-x-3'}`}>
           {noticeControls}
           {help}
-          <LinkPulse status={status} lastHeardMs={lastHeardMs} hideWhenLive={!notice && activity !== null && WORKING.has(activity)} />
+          {/* An unreachable telescope already has its notice pill; a second red "Not responding" would say the same thing twice. */}
+          {!(unreachable && notice) && <LinkPulse status={status} lastHeardMs={lastHeardMs} hideWhenLive={!notice && activity !== null && WORKING.has(activity)} />}
           {/* "Tracking" is the Mount card's own chip; saying it twice in two places was noise, so the bar names the other states. */}
           {!notice && activity && activity !== 'unreachable' && activity !== 'tracking' && activityText && (
             <span title={t('telescopeControl.status.unverifiedHint')} className={`inline-flex min-w-0 max-w-full items-center gap-2 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 xl:px-3 ring-inset ${PILL_TONE[activity]}`}>

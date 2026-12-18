@@ -59,7 +59,7 @@
     "done": {
       "title": "Vous êtes prêt",
       "body": "Voilà toute la boucle : connectez un télescope, laissez les imports tourner, trouvez une cible dans Explorer, planifiez les nuits dégagées dans le Planificateur et profitez des images terminées dans la Galerie.",
-      "hint": "Vous vous perdez plus tard ? L'Aide et les Réglages sont sous votre profil, en haut à droite, et cette visite est toujours à un clic."
+      "hint": "Vous vous perdez plus tard ? L'Aide (le point d'interrogation) et les Réglages sont en haut à droite, et cette visite est toujours à un clic."
     }
   }
 }

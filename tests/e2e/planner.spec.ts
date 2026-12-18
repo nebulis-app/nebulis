@@ -37,25 +37,21 @@ test.describe('Planner Page', () => {
   test('search narrows the library to matching targets', async ({ page }) => {
     await page.getByPlaceholder(/search/i).fill('Pleiades');
     // The target list only: the empty night offers suggestions of its own, which do not follow the list's search.
-    const rows = page.locator('[aria-roledescription="draggable"]');
-    await expect(rows.filter({ hasText: 'Pleiades' })).toBeVisible();
-    await expect(rows.filter({ hasText: 'Orion Nebula' })).toHaveCount(0);
-    await expect(rows.filter({ hasText: 'Whirlpool Galaxy' })).toHaveCount(0);
+    await expect(page.locator('[data-planner-drag="Pleiades"]')).toBeVisible();
+    await expect(page.locator('[data-planner-drag="Orion Nebula"]')).toHaveCount(0);
+    await expect(page.locator('[data-planner-drag="Whirlpool Galaxy"]')).toHaveCount(0);
   });
 
   test('galaxies filter shows only galaxies', async ({ page }) => {
     await page.getByRole('button', { name: 'Galaxies', exact: true }).click();
     // The target list only: the empty night offers suggestions of its own, which do not follow the list's filter.
-    const rows = page.locator('[aria-roledescription="draggable"]');
-    await expect(rows.filter({ hasText: 'Whirlpool Galaxy' })).toBeVisible();
-    await expect(rows.filter({ hasText: 'Orion Nebula' })).toHaveCount(0);
+    await expect(page.locator('[data-planner-drag="Whirlpool Galaxy"]')).toBeVisible();
+    await expect(page.locator('[data-planner-drag="Orion Nebula"]')).toHaveCount(0);
   });
 
   test('observable targets are draggable onto the timeline', async ({ page }) => {
-    // @dnd-kit marks draggable rows with aria-roledescription="draggable".
-    await expect(
-      page.locator('[aria-roledescription="draggable"]', { hasText: 'Orion Nebula' }),
-    ).toBeVisible();
+    // The row itself is what drags. There is no separate handle.
+    await expect(page.locator('[data-planner-drag="Orion Nebula"]')).toBeVisible();
   });
 
   test('opens the object details modal from a library row', async ({ page }) => {
@@ -65,6 +61,14 @@ test.describe('Planner Page', () => {
     // WishlistObjectModal/CatalogObjectModal), so match it by accessible name.
     await expect(page.getByRole('img', { name: /reference image/i })).toBeVisible();
     await expect(page.getByRole('button', { name: /close details/i })).toBeVisible();
+  });
+
+  // Tonight's curve alone can't tell a target that is low tonight from one
+  // that is never up: the card also carries the catalog's 12-month chart.
+  test('the details modal shows the best months of the year', async ({ page }) => {
+    await page.getByRole('button', { name: 'Show details for Orion Nebula', exact: true }).click();
+    await expect(page.getByRole('img', { name: 'Max altitude during darkness, next 12 months' })).toBeVisible();
+    await expect(page.getByText(/^Best: /)).toBeVisible();
   });
 
   test('optimizes two blocks into one back-to-back run, and undoes it', async ({ page }) => {
@@ -169,7 +173,7 @@ test.describe('Planner Page', () => {
     // where the body scrolls and would hide the shift.
     await page.setViewportSize({ width: 1280, height: 1000 });
     await page.getByRole('button', { name: 'Show details for Orion Nebula', exact: true }).click();
-    const panel = page.locator('div.relative.flex.flex-col.rounded-2xl');
+    const panel = page.locator('div.relative.flex.flex-col.rounded-3xl.max-w-3xl');
     await expect(panel).toBeVisible();
 
     const rest = await panel.boundingBox();
@@ -241,7 +245,7 @@ test.describe('Planner Page', () => {
       await page.getByPlaceholder(/search/i).fill('Tucanae');
       await expect(page.getByText('47 Tucanae')).toBeVisible();
       await expect(
-        page.locator('[aria-roledescription="draggable"]', { hasText: '47 Tucanae' }),
+        page.locator('[data-planner-drag]', { hasText: '47 Tucanae' }),
       ).toHaveCount(0);
     });
 
@@ -387,6 +391,13 @@ test.describe('Planner Page', () => {
       return posted;
     }
 
+    test('a comet\'s card has no 12-month chart: it moves, so tonight\'s position says nothing about the year', async ({ page }) => {
+      await openComets(page);
+      await page.locator('[data-comet="C/2023 A3"]').getByRole('button', { name: /show details/i }).click();
+      await expect(page.getByRole('button', { name: /close details/i })).toBeVisible();
+      await expect(page.getByRole('img', { name: 'Max altitude during darkness, next 12 months' })).toHaveCount(0);
+    });
+
     test('lists tonight, the next nights, and what Horizons does not know; only comets in the list', async ({ page }) => {
       await openComets(page);
       const panel = page.locator('[data-comets-panel]');
@@ -402,17 +413,17 @@ test.describe('Planner Page', () => {
     test('the card itself is dragged and added, with no second row for the same comet', async ({ page }) => {
       const posted = await openComets(page);
       const card = page.locator('[data-comet="C/2023 A3"]');
-      await expect(card).toHaveAttribute('aria-roledescription', 'draggable');
-      await expect(page.locator('[aria-roledescription="draggable"]', { hasText: 'C/2023 A3' })).toHaveCount(1);
+      await expect(card).toHaveAttribute('data-planner-drag', /C\/2023 A3/);
+      await expect(page.locator('[data-planner-drag*="C/2023 A3"]')).toHaveCount(1);
       await card.getByRole('button', { name: /Add C\/2023 A3.* to the schedule/ }).click();
       await expect.poll(() => posted.sessions.length).toBe(1);
     });
 
     test('a comet too low tonight can still be dragged onto the timeline; one without a position cannot', async ({ page }) => {
       const posted = await openComets(page);
-      await expect(page.locator('[data-comet="C/2099 Y9"]')).not.toHaveAttribute('aria-roledescription', 'draggable');
+      await expect(page.locator('[data-comet="C/2099 Y9"][data-planner-drag]')).toHaveCount(0);
       const card = page.locator('[data-comet="C/2031 L1"]');
-      await expect(card).toHaveAttribute('aria-roledescription', 'draggable');
+      await expect(card).toHaveAttribute('data-planner-drag', /C\/2031 L1/);
       const from = (await card.getByText('C/2031 L1').first().boundingBox())!;
       await page.mouse.move(from.x + 5, from.y + 5);
       await page.mouse.down();

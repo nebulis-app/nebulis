@@ -7,10 +7,14 @@ import {
 } from 'lucide-react';
 import type { LibraryImage } from '../../lib/api/library';
 import { formatNumber } from '../../lib/formatLocale';
-import { fisherYates, preload, slideImageUrl, TOTAL_MS } from './galleryUtils';
+import { fisherYates, preload, slideImageUrl, ZOOM_SLIDE_MAX_DIMENSION } from './galleryUtils';
 import { slotReducer, type SlotState } from './galleryReducer';
-import { KenBurnsSlide } from './KenBurnsSlide';
+import { SlideLayer } from './SlideLayer';
+import { clearSlideFocusCache, loadSlideFocus } from './slideFocus';
+import { motionForSlot, slideDurationMs, type SlideMotion } from './slideStyle';
+import type { SlideshowStyle } from '../../types';
 import { BodyScrollLock } from '../ui/BodyScrollLock';
+import { Tip } from '../ui/Tip';
 
 interface SlideshowModeProps {
   initialImages: LibraryImage[];
@@ -20,8 +24,12 @@ interface SlideshowModeProps {
   processedOnly: boolean;
   showInfo: boolean;
   rotateCCW: boolean;
+  slideshowStyle: SlideshowStyle;
   onExit: () => void;
-  onToggleFavorite: (img: LibraryImage) => void;
+  /** Omit for a set with no favorites of its own (an album): the favorite and filter controls are left out. */
+  onToggleFavorite?: (img: LibraryImage) => void;
+  /** Show the pictures in the order given instead of shuffled. */
+  inOrder?: boolean;
 }
 
 export function SlideshowMode({
@@ -30,8 +38,10 @@ export function SlideshowMode({
   processedOnly,
   showInfo,
   rotateCCW,
+  slideshowStyle,
   onExit,
   onToggleFavorite,
+  inOrder = false,
 }: SlideshowModeProps) {
   const { t } = useTranslation('library');
   // Snapshot on mount, immune to parent re-renders caused by optimistic updates.
@@ -55,8 +65,9 @@ export function SlideshowMode({
   // replacing the other, same as the Gallery page's own filters.
   const buildPool = useCallback((src: LibraryImage[], fav: boolean, proc: boolean) => {
     const filtered = src.filter(i => (!fav || i.isFavorite) && (!proc || i.isProcessed));
-    return fisherYates(filtered.length > 0 ? filtered : src);
-  }, []);
+    const pool = filtered.length > 0 ? filtered : src;
+    return inOrder ? pool : fisherYates(pool);
+  }, [inOrder]);
 
   const initSlot = (pool: LibraryImage[]): SlotState => ({
     active: 0,
@@ -71,7 +82,25 @@ export function SlideshowMode({
     return initSlot(pool);
   });
 
-  // Stable advance, reads from refs, zero dependencies.
+  // Motion per slide layer. Fixed for the run, so `advance` stays stable.
+  const [motions] = useState<[SlideMotion, SlideMotion]>(() => {
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    return [motionForSlot(slideshowStyle, 0, reduced), motionForSlot(slideshowStyle, 1, reduced)];
+  });
+  const activeRef = useRef<0 | 1>(0);
+
+  /** Warm what the layer that will show this picture is going to ask for. */
+  const warm = useCallback((image: LibraryImage, layer: 0 | 1) => {
+    if (motions[layer] === 'zoomOut') {
+      preload(slideImageUrl(image, ZOOM_SLIDE_MAX_DIMENSION));
+      void loadSlideFocus(image.path);
+    } else {
+      preload(slideImageUrl(image));
+    }
+  }, [motions]);
+  useEffect(() => clearSlideFocusCache, []);
+
+  // Stable advance, reads from refs.
   const advance = useCallback((dir: 1 | -1 = 1) => {
     if (!playRef.current) return;
     const pool = poolRef.current;
@@ -79,9 +108,11 @@ export function SlideshowMode({
     posRef.current = nextPos;
     const next = pool[nextPos];
     dispatch({ type: 'ADVANCE', next });
-    // Warm the cache for the image after that
-    preload(slideImageUrl(pool[(nextPos + 1) % pool.length]));
-  }, []);
+    // The layers take turns, so the image after that goes to the one showing now.
+    const showing = activeRef.current;
+    activeRef.current = showing === 0 ? 1 : 0;
+    warm(pool[(nextPos + 1) % pool.length], showing);
+  }, [warm]);
 
   // Rebuild pool when favOnly or procOnly changes, intentional user action, interruption OK.
   useEffect(() => {
@@ -89,22 +120,23 @@ export function SlideshowMode({
     poolRef.current = pool;
     posRef.current = 0;
     dispatch({ type: 'RESET', s0: pool[0], s1: pool[Math.min(1, pool.length - 1)] });
+    activeRef.current = 0;
     const upcoming = pool[Math.min(2, pool.length - 1)];
-    if (upcoming) preload(slideImageUrl(upcoming));
-  }, [favOnly, procOnly, buildPool, images]);
+    if (upcoming) warm(upcoming, 0);
+  }, [favOnly, procOnly, buildPool, images, warm]);
 
   // Preload the 3rd image on first mount (slots already hold 0 and 1).
   useEffect(() => {
     const pool = poolRef.current;
-    if (pool.length > 2) preload(slideImageUrl(pool[2]));
-  }, []);
+    if (pool.length > 2) warm(pool[2], 0);
+  }, [warm]);
 
-  // Auto-advance timer, only depends on `isPlaying` (advance is stable).
+  // Auto-advance timer, set again for each slide: its length depends on the motion, and a manual skip starts it over.
   useEffect(() => {
     if (!isPlaying) return;
-    const id = setInterval(() => advance(1), TOTAL_MS);
-    return () => clearInterval(id);
-  }, [isPlaying, advance]);
+    const id = setTimeout(() => advance(1), slideDurationMs(motions[slot.active]));
+    return () => clearTimeout(id);
+  }, [isPlaying, advance, motions, slot.active, slot.s0.path, slot.s1.path]);
 
   // Ambient background music, loops, follows isPlaying, fully cleans up on exit.
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -174,7 +206,7 @@ export function SlideshowMode({
   function handleFavorite(img: LibraryImage) {
     const next = !img.isFavorite;
     dispatch({ type: 'PATCH_FAV', path: img.path, isFavorite: next });
-    onToggleFavorite({ ...img, isFavorite: next });
+    onToggleFavorite?.({ ...img, isFavorite: next });
   }
 
   return (
@@ -185,8 +217,8 @@ export function SlideshowMode({
     >
       <BodyScrollLock />
       {/* Two composited layers, only transform + opacity, no layout */}
-      <KenBurnsSlide image={slot.s0} opacity={slot.active === 0 ? 1 : 0} rotateCCW={rotateCCW} />
-      <KenBurnsSlide image={slot.s1} opacity={slot.active === 1 ? 1 : 0} rotateCCW={rotateCCW} />
+      <SlideLayer image={slot.s0} opacity={slot.active === 0 ? 1 : 0} motion={motions[0]} rotateCCW={rotateCCW} />
+      <SlideLayer image={slot.s1} opacity={slot.active === 1 ? 1 : 0} motion={motions[1]} rotateCCW={rotateCCW} />
 
       {/* Click-to-exit backdrop, sits between slides and UI, invisible */}
       <div className="absolute inset-0 z-10" onClick={onExit} />
@@ -230,31 +262,40 @@ export function SlideshowMode({
         >
           <div />
           <div className="flex items-center gap-2">
-            <button
-              onClick={() => handleFavorite(current)}
-              title={current.isFavorite ? t('slideshowMode.removeFromFavorites') : t('slideshowMode.addToFavorites')}
-              className={`p-2.5 rounded-full backdrop-blur-md transition-all ${
-                current.isFavorite
-                  ? 'bg-rose-500/80 text-white'
-                  : 'bg-white/10 text-white/60 hover:bg-white/20 hover:text-white'
-              }`}
-            >
-              <Heart className={`w-5 h-5 ${current.isFavorite ? 'fill-current' : ''}`} />
-            </button>
-            <button
-              onClick={toggleFullscreen}
-              title={isFullscreen ? t('slideshowMode.exitFullscreen') : t('slideshowMode.enterFullscreen')}
-              className="p-2.5 rounded-full backdrop-blur-md bg-white/10 text-white/60 hover:bg-white/20 hover:text-white transition-all"
-            >
-              {isFullscreen ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}
-            </button>
-            <button
-              onClick={onExit}
-              title={t('slideshowMode.exit')}
-              className="p-2.5 rounded-full backdrop-blur-md bg-white/10 text-white/60 hover:bg-white/20 hover:text-white transition-all"
-            >
-              <X className="w-5 h-5" />
-            </button>
+            {onToggleFavorite && <Tip text={current.isFavorite ? t('slideshowMode.removeFromFavorites') : t('slideshowMode.addToFavorites')} describe={false} className="inline-flex">
+              <button
+                type="button"
+                onClick={() => handleFavorite(current)}
+                aria-label={current.isFavorite ? t('slideshowMode.removeFromFavorites') : t('slideshowMode.addToFavorites')}
+                className={`p-2.5 rounded-full backdrop-blur-md transition-all ${
+                  current.isFavorite
+                    ? 'bg-rose-500/80 text-white'
+                    : 'bg-white/10 text-white/60 hover:bg-white/20 hover:text-white'
+                }`}
+              >
+                <Heart className={`w-5 h-5 ${current.isFavorite ? 'fill-current' : ''}`} />
+              </button>
+            </Tip>}
+            <Tip text={isFullscreen ? t('slideshowMode.exitFullscreen') : t('slideshowMode.enterFullscreen')} describe={false} className="inline-flex">
+              <button
+                type="button"
+                onClick={toggleFullscreen}
+                aria-label={isFullscreen ? t('slideshowMode.exitFullscreen') : t('slideshowMode.enterFullscreen')}
+                className="p-2.5 rounded-full backdrop-blur-md bg-white/10 text-white/60 hover:bg-white/20 hover:text-white transition-all"
+              >
+                {isFullscreen ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}
+              </button>
+            </Tip>
+            <Tip text={t('slideshowMode.exit')} describe={false} className="inline-flex">
+              <button
+                type="button"
+                onClick={onExit}
+                aria-label={t('slideshowMode.exit')}
+                className="p-2.5 rounded-full backdrop-blur-md bg-white/10 text-white/60 hover:bg-white/20 hover:text-white transition-all"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </Tip>
           </div>
         </div>
 
@@ -267,7 +308,7 @@ export function SlideshowMode({
         >
           {/* Source pill + processed toggle + music toggle */}
           <div className="flex items-center gap-3">
-            <div
+            {onToggleFavorite && <><div
               className="flex items-center gap-0.5 rounded-full p-1"
               style={{ background: 'rgba(255,255,255,0.12)', backdropFilter: 'blur(8px)' }}
             >
@@ -293,7 +334,6 @@ export function SlideshowMode({
                 independent axes, not one exclusive choice. */}
             <button
               onClick={() => setProcOnly(p => !p)}
-              title={procOnly ? t('slideshowMode.showingProcessedOnly') : t('slideshowMode.showProcessedOnly')}
               className={`flex items-center gap-1.5 px-5 py-1.5 rounded-full text-sm font-medium transition-all ${
                 procOnly ? 'bg-white text-slate-900' : 'text-white/60 hover:text-white'
               }`}
@@ -301,49 +341,61 @@ export function SlideshowMode({
             >
               <Sparkles className={`w-3.5 h-3.5 ${procOnly ? 'text-accent-500' : ''}`} />
               {t('slideshowMode.processed')}
-            </button>
-            <button
-              onClick={() => setMusicOn(p => !p)}
-              title={musicOn ? t('slideshowMode.muteMusic') : t('slideshowMode.unmuteMusic')}
-              className="p-2.5 rounded-full transition-all"
-              style={{ background: 'rgba(255,255,255,0.12)', backdropFilter: 'blur(8px)' }}
-            >
-              {musicOn
-                ? <Volume2 className="w-4 h-4 text-white/70" />
-                : <VolumeX className="w-4 h-4 text-white/30" />
-              }
-            </button>
+            </button></>}
+            <Tip text={musicOn ? t('slideshowMode.muteMusic') : t('slideshowMode.unmuteMusic')} describe={false} className="inline-flex">
+              <button
+                type="button"
+                onClick={() => setMusicOn(p => !p)}
+                aria-label={musicOn ? t('slideshowMode.muteMusic') : t('slideshowMode.unmuteMusic')}
+                className="p-2.5 rounded-full transition-all"
+                style={{ background: 'rgba(255,255,255,0.12)', backdropFilter: 'blur(8px)' }}
+              >
+                {musicOn
+                  ? <Volume2 className="w-4 h-4 text-white/70" />
+                  : <VolumeX className="w-4 h-4 text-white/30" />
+                }
+              </button>
+            </Tip>
           </div>
 
           {/* Playback */}
           <div className="flex items-center gap-4">
-            <button
-              onClick={() => advance(-1)}
-              className="p-2.5 rounded-full bg-white/10 text-white/60 hover:bg-white/20 hover:text-white transition-all"
-              style={{ backdropFilter: 'blur(8px)' }}
-              title={t('slideshowMode.previous')}
-            >
-              <ChevronLeft className="w-5 h-5" />
-            </button>
-            <button
-              onClick={() => setIsPlaying(p => !p)}
-              className="p-4 rounded-full bg-white/15 text-white hover:bg-white/25 transition-all"
-              style={{ backdropFilter: 'blur(8px)' }}
-              title={isPlaying ? t('slideshowMode.pause') : t('slideshowMode.play')}
-            >
-              {isPlaying
-                ? <Pause className="w-6 h-6" />
-                : <Play className="w-6 h-6 ml-0.5" />
-              }
-            </button>
-            <button
-              onClick={() => advance(1)}
-              className="p-2.5 rounded-full bg-white/10 text-white/60 hover:bg-white/20 hover:text-white transition-all"
-              style={{ backdropFilter: 'blur(8px)' }}
-              title={t('slideshowMode.next')}
-            >
-              <ChevronRight className="w-5 h-5" />
-            </button>
+            <Tip text={t('slideshowMode.previous')} describe={false} className="inline-flex">
+              <button
+                type="button"
+                onClick={() => advance(-1)}
+                aria-label={t('slideshowMode.previous')}
+                className="p-2.5 rounded-full bg-white/10 text-white/60 hover:bg-white/20 hover:text-white transition-all"
+                style={{ backdropFilter: 'blur(8px)' }}
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+            </Tip>
+            <Tip text={isPlaying ? t('slideshowMode.pause') : t('slideshowMode.play')} describe={false} className="inline-flex">
+              <button
+                type="button"
+                onClick={() => setIsPlaying(p => !p)}
+                aria-label={isPlaying ? t('slideshowMode.pause') : t('slideshowMode.play')}
+                className="p-4 rounded-full bg-white/15 text-white hover:bg-white/25 transition-all"
+                style={{ backdropFilter: 'blur(8px)' }}
+              >
+                {isPlaying
+                  ? <Pause className="w-6 h-6" />
+                  : <Play className="w-6 h-6 ml-0.5" />
+                }
+              </button>
+            </Tip>
+            <Tip text={t('slideshowMode.next')} describe={false} className="inline-flex">
+              <button
+                type="button"
+                onClick={() => advance(1)}
+                aria-label={t('slideshowMode.next')}
+                className="p-2.5 rounded-full bg-white/10 text-white/60 hover:bg-white/20 hover:text-white transition-all"
+                style={{ backdropFilter: 'blur(8px)' }}
+              >
+                <ChevronRight className="w-5 h-5" />
+              </button>
+            </Tip>
           </div>
 
           <p className="text-white/30 text-xs tracking-wide select-none">

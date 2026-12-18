@@ -1,16 +1,57 @@
 # Changelog
-## 2.3.3 (342) - December 5th, 2026
+## 2.4.0 (344) - December 16th, 2026
 ### New
-- **ASIAIR night alerts:** **ASIAIR night going wrong** sends a message when guiding is lost, an autofocus fails or focus drifts during light frames, and once more when it is over. Nebulis listens from sunset to sunrise while it is chosen for a channel or an iPhone. (thanks [@jjmartres](https://github.com/jjmartres))
-- **Follow an ASIAIR night live:** **Control** lists an ASIAIR next to the Seestars, for admins. Its page shows the plan as it runs, the guiding and the equipment. It is read-only. (thanks [@jjmartres](https://github.com/jjmartres))
-- **ASIAIR night log:** each sync reads the ASIAIR's logs. A night's **Telescope log** tab shows frames per target, autofocus runs, meridian flips, guiding accuracy and a timeline, and failures from the last 7 nights go into the **Logbook**. (thanks [@jjmartres](https://github.com/jjmartres))
-- **Rig trends and a maintenance log:** a telescope's **Trends** page follows star size, guiding, bad frames, humidity and autofocus against temperature night after night. A **Diagnosis** card says what to act on, and a maintenance log (cleanings, collimation, filter or camera changes) is drawn on every chart. Open it from **Settings -> Telescopes** or a night's **Telescope log**. (thanks [@jjmartres](https://github.com/jjmartres))
-- **ASIAIR mosaics:** a mosaic's panels go to one `<target>_mosaic` object, with nights badged by panel count, frame review filtered by panel and each panel graded against itself. Earlier imports move over on the next sync. (thanks [@jjmartres](https://github.com/jjmartres))
-- **Best tonight for your telescope:** **Explore -> Discover** has a telescope picker. Pick one to see targets that fit its frame and filters, suit the Moon and stay up long enough, with unfinished goals first. **Any telescope** works as before. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Home page:** Nebulis now opens on a dashboard of widgets for tonight's sky, your targets, your telescope and your recent captures. Arrange your own or start from a ready-made one. See **Help -> Home and dashboards**. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Projects:** group nights of an object into a picture you are working on, then review the frames, stack or export them, and track your goals. Web only. See **Help -> Projects**.
+- **Stacking:** combine your sub-frames into one picture in Nebulis, with darks, flats, bias and satellite trail removal. Administrators only. Web only. See **Help -> Stacking**.
+- **Process a picture:** crop, remove gradients and noise, balance color and stretch a stack, by hand or with **Auto process**, then save a JPEG or TIFF. Administrators only. Web only. See **Help -> Process a picture**.
+- **Albums and sharing:** collect pictures in albums, by hand or from rules, and share an album or an object as a link served by your own server. Web, and the Mac app when connected to a server. See **Help -> Albums** and **Help -> Sharing albums and links**. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Books and printable pages:** print an object as a single page, or put many together as a book with a cover, contents and index. Web only. See **Help -> Printable reports**. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Retrospective:** a new tab in **Observations** that looks back on a year or any dates: hours, objects, best nights and nights lost to clouds. Web only. See **Help -> Retrospective**. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Send a plan to a DWARF 3:** send tonight's targets from the Planner and the DWARF shoots them on its own, even with Nebulis off. Administrators only. Web only. See **Help -> Planning for a DWARF 3**. (thanks [@tomansi](https://github.com/tomansi))
+- **iPhone and iPad alerts:** get your server's alerts as push notifications in the updated Nebulis app. Administrators only. See **Help -> Alerts**.
+- **Plugins:** let outside tools read Nebulis with their own key, limited to the permissions you approve. See **Help -> Plugins**. (thanks [@jjmartres](https://github.com/jjmartres))
+- **New badge in the Library:** recently first-imaged objects get a New badge, a filter and a sort option. Set how long in **Settings -> Library**. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Polish and Brazilian Portuguese:** two new languages for the web app and alerts. (thanks [@jjmartres](https://github.com/jjmartres))
+
+### Updated
+- **Navigation:** Gallery is now a tab of **Library**, Catalogs is a tab of **Explore**, and Explore comes before Forecast and Planner unless you arranged the menu yourself. Old links still work.
+- **Library links:** search, filters, sort and layout are kept in the address, so a filtered library can be bookmarked or shared. Web only.
+- **Best months in the Planner:** a target's card shows its altitude through the year and its best months. Web only. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Slideshow:** a new Zoom out style. Web only.
+- **Sky map telescope frame:** a Telescope button puts your telescope's frame at the center of the map, so you can move the sky under it. Pick the telescope or saved rig there, turn it, and set mosaic columns and rows. **Frame this object** puts the picked object under the frame and sizes the mosaic to it. Web only.
+- **Confirmations:** deleting backups, sub-frames, archive files, log entries and framing presets asks in Nebulis's own dialog instead of a browser prompt.
+
+### Fixed
+- **Server freezing on an object page:** an object with many sub-frames on a network share could stall the server for 20 seconds or more.
+- **Slow pages while measuring sub-frames:** on Mac and Windows servers, measuring no longer blocks other pages.
+- **DWARF location with JPG import off:** a linked DWARF folder now gets each night's location from the telescope's GPS even when JPG import is off. (thanks [@tomansi](https://github.com/tomansi))
+- **Wind and temperature units:** a night's Conditions card and its printed report now use the units chosen in Settings. (thanks [@tomansi](https://github.com/tomansi))
+- **Wrong telescope on a USB drive:** a DWARF plugged into the drive letter a Seestar had used could be taken for the Seestar. Nebulis now checks what the drive is.
+- **Mosaic badge on long objects:** objects such as the Orion Nebula were marked Mosaic although they fit in one frame.
+- **Best now:** objects still up when darkness ends were shown as setting or peaking then.
+- **Crab Nebula on other objects:** removed the Crab picture that still showed for M24, M35, M46, M48, M67 and M75 on some installs.
+- **Control:** an old Seestar frame is no longer marked Live, and the weather readings no longer print over each other.
+- **PixInsight connector on Windows:** updating the connector failed because the installer left its files out.
+- **Contrast and accessibility:** easier-to-read text in Light and Dark, page titles in the browser tab, and better focus handling for keyboard and screen reader users.
+
+## 2.3.4 (345) - December 12th, 2026
+### Fixed
+- **Stretched frames in the viewer:** a FITS frame opened in the web viewer showed elongated stars and was cut off at the top and bottom, or at the sides for a portrait frame. It now shows the whole frame in its true shape. (thanks [@naamah75](https://github.com/naamah75))
+- **Blank frame previews:** a preview picture that failed to save is now drawn again.
+
+## 2.3.3 (343) - December 5th, 2026
+### New
+- **ASIAIR night alerts:** a message when guiding is lost, an autofocus fails or focus drifts, and again when it is over. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Follow an ASIAIR night live:** admins can watch its plan, guiding and equipment under **Control**. Read-only. (thanks [@jjmartres](https://github.com/jjmartres))
+- **ASIAIR night log:** a night's **Telescope log** tab shows frames per target, autofocus runs, meridian flips and guiding. Recent failures go into the **Logbook**. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Rig trends and a maintenance log:** a telescope's **Trends** page charts star size, guiding, bad frames and focus over time, says what to act on, and marks your maintenance on the charts. (thanks [@jjmartres](https://github.com/jjmartres))
+- **ASIAIR mosaics:** panels go to one `<target>_mosaic` object and each is graded against itself. Earlier imports move over on the next sync. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Best tonight for your telescope:** pick a telescope in **Explore -> Discover** to see targets that fit it and tonight's Moon, unfinished goals first. (thanks [@jjmartres](https://github.com/jjmartres))
 - **Italian:** the whole app, its Help and the alerts are now in Italian. Pick **Italiano** in **Settings -> General -> Display language**. (thanks [@jjmartres](https://github.com/jjmartres))
-- **Downloaded data:** **Settings -> Storage -> Cleanup** lists what Nebulis downloaded or built (sky map tiles, framing pictures, resized catalog pictures) and its size, with **Clear** for each. Web only.
+- **Downloaded data:** **Settings -> Storage -> Cleanup** lists what Nebulis downloaded or built (sky map tiles, framing pictures, resized catalog pictures) and its size, with **Clear** for each.
 - **PixInsight connector:** (thanks [@jjmartres](https://github.com/jjmartres))
-  - **Scripts and agents:** `NebulisCore.js` and `NebulisAPI` let another script, or an MCP server such as pixinsight-connector, use the connector without its window. Every download writes a `manifest.json`. See docs/PIXINSIGHT.md.
+  - **Scripts and agents:** other scripts and MCP servers can now drive the connector. See docs/PIXINSIGHT.md.
   - **Help:** a **? Help** button opens a guide to each part of the connector.
   - **Size before downloading:** a line shows how many files and how much the ticked nights bring, and the room left on the disk. **Download** asks before starting when the disk is short.
   - **Fetch new nights:** finds the nights taken since each downloaded object's last one and downloads them with their calibration.
@@ -19,44 +60,44 @@
   - **Frame quality:** scripts can read Frame Analysis, keep or reject frames, and get an object's details, telescopes, site and signal-to-noise.
 
 ### Updated
-- **Searched targets on Control:** a picked object shows how high it is now and in which direction. Click its name or **(i)** for the same details window **Best now** opens, with the altitude chart and **Framing & Mosaic**. Web only.
-- **Backup Status:** reworked. Web only.
+- **Help in the top bar:** a **?** next to Settings opens the guide for the page you are on.
+- **Searched targets on Control:** a picked object shows its height and direction, and its name opens details with **Framing & Mosaic**.
+- **Backup Status:** reworked.
   - **Header:** the same plain header as Library and Gallery, with **Sync now** or **Cancel**. Its figures name the time span once ("678 files in 19 days"), and failed syncs show in red.
   - **Telescopes:** one row each, with the last sync and auto sync side by side and a small **Sync** button. Only an offline telescope gets a status word.
   - **Progress:** sits on the row of the telescope being synced, and says **Finishing up** while the new files are added to the library.
   - **Left out:** files the sync did not bring are a table of reason, count and size, with the file names one click away.
   - **Sync History:** grouped by day with what each day brought in. Checks that found nothing fold into one line, failed syncs stand out, and **Show older** replaces the page numbers. A sub-frame sync now names its telescope.
   - **Sync Details:** names the telescope, and lists new nights apart from nights that got more files.
-- **Faster first load:** a first visit downloads 0.4 MB instead of 3.3 MB, with compressed responses and only your language.
 - **PixInsight guide:** says what to do when PixInsight will not take the repository address (plain http): download the two scripts and add their folder under **Script -> Feature Scripts**.
-- **Wishlist:** the toolbar controls share one size, an empty list hides the bulk buttons, and the filter box appears once the list is long. **View** holds the order and a new **List** layout, and a card's **…** menu has **Open in sky map**. Web only.
+- **Wishlist:** tidier toolbar, a new **List** view and **Open in sky map** on each card.
 - **Clear a goal:** an X on each goal in the Integration card removes it when you save, and **Clear all goals** removes every one. The Mac and iPhone editors have it too.
 - **Sky map from a link:** **Open in sky map** selects the object without drawing the telescope's field. The **Field of view** pill turns it on.
-- **Filter aliases, one step only:** the alias editor in **Settings → Library** now warns under an alias whose *Count as* name is itself an alias (such as `Duo-Band → HO` with `HO → Ha+OIII`), since aliases apply one step only: files named Duo-Band count as HO. The Help page says to point each alias straight to the final name. (thanks [@jjmartres](https://github.com/jjmartres))
-- **Selecting sub-frames:** in a night's Sub-frames list, Shift+click on a frame's box ticks (or unticks) every frame from the last one clicked, in the order shown. **Select → Not rejected**, also a filter, takes every frame not marked Reject, kept or not decided yet. (thanks [@jjmartres](https://github.com/jjmartres))
-- **FILTER and IMAGETYP in the copies for stacking:** Export for stacking and the PixInsight connector's downloads now hand out FITS frames whose FILTER is the filter as Nebulis names it, after your aliases and the DWARF rename, and add IMAGETYP (Light Frame, Flat Field, Dark Frame, Bias Frame) where a frame has none. A DWARF 3's nights from before and after its firmware renamed Duo-Band to HO are one filter in WBPP, and its CALI_FRAME flats, which name no filter, match their lights. The copies keep the original's size, and the files in the library are never changed. (thanks [@jjmartres](https://github.com/jjmartres), and [@tomansi](https://github.com/tomansi) for the report)
+- **Filter aliases, one step only:** **Settings → Library** warns when an alias points to another alias, since aliases apply only once. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Selecting sub-frames:** Shift+click ticks a range of frames, and **Select → Not rejected** takes all that are not marked Reject. (thanks [@jjmartres](https://github.com/jjmartres))
+- **FILTER and IMAGETYP in the copies for stacking:** exported and downloaded copies use your filter names and add a missing IMAGETYP, so WBPP groups them correctly. Library files are unchanged. (thanks [@jjmartres](https://github.com/jjmartres), and [@tomansi](https://github.com/tomansi) for the report)
 
 ### Fixed
 - **Before you start warned about the wrong object:** starting from **Best now** after picking a target on the **Target** tab showed that target's height. The warning is now about the object you are starting.
 - **Reconnect an unreachable Seestar:** **Control** now has a **Try again** button, in place of a grayed-out **Connect**.
 - **Seestar with too many connections:** when the telescope refuses a new connection, **Control** now says so and what to close, instead of only that the connection closed.
-- **An object's picture spinning forever:** deleting the picture an object used now puts it back on its automatic picture, and **Change image** shows while a picture loads. **Set as gallery image** is in the **⋯** menu of a processed picture on the **Combined** page.
+- **An object's picture spinning forever:** deleting the picture an object used now returns it to its automatic picture.
 - **Night dates on a phone:** dates on the **Nights** tab are no longer cut off.
 - **Calibration on mosaic and filter nights:** a night filed under a mosaic or filter variant of an object now shows **Darks**, **Flats** and **Bias** instead of a dash.
 - **Control, connection key screen:** it no longer shows **Connect** and **Stop all**, which cannot work without the key.
-- **DWARF flats:** `CALI_FRAME` flats are named after their filter on every DWARF that writes them (VIS, Astro, HO, SO), so they match their lights, and a flat is calibrated by a bias at its own gain. A flat dated 2037-12-31 no longer warns of coming from another night. (thanks [@jjmartres](https://github.com/jjmartres), and [@tomansi](https://github.com/tomansi) for the report)
+- **DWARF flats:** `CALI_FRAME` flats are now named after their filter and match their lights. (thanks [@jjmartres](https://github.com/jjmartres), and [@tomansi](https://github.com/tomansi) for the report)
 - **Grading your own mosaics:** frames are compared with their own panel only, so a panel with few stars is no longer marked down.
 - **Satellites on the sky map:** satellites now show, with orbits read from Nebulis and CelesTrak. (thanks [@jjmartres](https://github.com/jjmartres), and [@FabienDehopre](https://github.com/FabienDehopre) for the report)
 - **Library share going offline:** the log now says why a network share was unreachable, once per change, and many requests share one check.
-- **Sub-frames gone from a linked folder:** downloads leave out files that are no longer on disk, and the connector says how many and to rescan. (thanks [@jjmartres](https://github.com/jjmartres), and [@tomansi](https://github.com/tomansi) for the report)
-- **Dark of unknown settings picked first:** a dark set with no exposure, gain or temperature (a processed master left in a DWARF's dark folder) was ranked ahead of real darks and reported as 0 °C away. A dark known to fit now comes first, and one of unknown settings is used only when nothing else fits, with a warning. (thanks [@jjmartres](https://github.com/jjmartres), and [@tomansi](https://github.com/tomansi) for the report)
+- **Sub-frames gone from a linked folder:** downloads skip missing files and the connector says to rescan. (thanks [@jjmartres](https://github.com/jjmartres), and [@tomansi](https://github.com/tomansi) for the report)
+- **Dark of unknown settings picked first:** a dark known to fit now comes first. (thanks [@jjmartres](https://github.com/jjmartres), and [@tomansi](https://github.com/tomansi) for the report)
 - **PixInsight connector:** (thanks [@jjmartres](https://github.com/jjmartres), and [@tomansi](https://github.com/tomansi) for the reports)
   - **After changing server:** the old object, nights and calibration are cleared, and thumbnails are cached per server.
   - **Publish:** *Nights it was made from* starts from the nights downloaded or ticked. A night with no sub-frames says so, and a night with no telescope shows `-` instead of `Rig`.
-  - **Calibration:** a set of flats of several filters shows one row per filter, and a download takes only the flats for its filter and angle. Ticking one filter by either of its names brings its darks, flats and bias. The Calibration Library **Download** button works again.
+  - **Calibration:** flats of several filters show one row each, and the Calibration Library **Download** button works again.
   - **Library list:** object names are no longer cut off, and a missing API key points to **Settings -> API keys**.
-- **Calibration sets and other software's files:** a calibration folder no longer counts text files (DeepSkyStacker's `.Description.txt`) or masters made by other software (named `Master…` but in none of the telescopes' naming) as frames, and the telescopes' own masters stay. Frames whose names say nothing of their settings are grouped with their own folder instead of with every such frame of the library, and a `CCD-TEMP` or name temperature of 999 (ASTAP's "no reading") reads as unknown. (thanks [@jjmartres](https://github.com/jjmartres), and [@tomansi](https://github.com/tomansi) for the report)
-- **DWARF 3 across a firmware update:** older DWARF 3 firmware wrote `DWARFIII` in its frames' TELESCOP and INSTRUME, current firmware `DWARF 3`. They are now one telescope and one camera: Export for stacking and the PixInsight connector no longer split an object into two rigs, and a dark from one firmware serves lights from the other. The DWARF II and DWARF 2 likewise. (thanks [@jjmartres](https://github.com/jjmartres), and [@tomansi](https://github.com/tomansi) for the report)
+- **Calibration sets and other software's files:** text files and other software's masters are no longer counted as frames. (thanks [@jjmartres](https://github.com/jjmartres), and [@tomansi](https://github.com/tomansi) for the report)
+- **DWARF 3 across a firmware update:** `DWARFIII` and `DWARF 3` are now one telescope and camera, as are DWARF II and DWARF 2. (thanks [@jjmartres](https://github.com/jjmartres), and [@tomansi](https://github.com/tomansi) for the report)
 
 ## 2.3.2 (336) - December 5th, 2026
 ### New
@@ -71,7 +112,7 @@
   - **Calibration missing alert:** at the evening check, lists the sets tonight's planned targets will need and the library lacks. Off by default, in **Settings -> Alerts**.
   - **Flats by camera angle:** with a rotator, flats are kept per camera angle. Flats from either side of a meridian flip calibrate the whole night. Flats only match lights shot at the same focal length.
 - **Signal-to-noise and hours left per filter:** the object page's **Integration** card gives each filter's signal-to-noise from the frames Frame Analysis measured, and the hours still needed to reach the goal in **Settings -> Library -> Signal-to-noise goal**. (thanks [@jjmartres](https://github.com/jjmartres))
-- **Planner preferences:** **Settings -> Planner** sets what Plan My Night and **Plan tonight** favor: integration goals by time or signal-to-noise, the Moon, meridian flips, new objects or more data, well-known objects, and how strict framing is. Ranking starts as before, Plan My Night now reopens with your last choices, and **Restore defaults** resets both. Web only for now.
+- **Planner preferences:** **Settings -> Planner** sets what Plan My Night and **Plan tonight** favor: integration goals by time or signal-to-noise, the Moon, meridian flips, new objects or more data, well-known objects, and how strict framing is. Ranking starts as before, Plan My Night now reopens with your last choices, and **Restore defaults** resets both.
 - **Your settings follow you:** theme, language, navigation bar, sort orders, planner choices, framing rigs and Control defaults are saved with your account, so they appear in any browser you sign in to. Layouts and tile sizes stay with each browser. (thanks [@jjmartres](https://github.com/jjmartres))
 - **Large uploads:** project archives and processed images upload in parts, so a 3 to 4 GB PixInsight project no longer fails, and an interrupted upload resumes where it stopped. (thanks [@jjmartres](https://github.com/jjmartres))
 

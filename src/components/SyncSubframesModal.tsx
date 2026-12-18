@@ -7,6 +7,7 @@ import {
 import { syncSessionSubFrames, syncObjectSubFrames, getImportStatus, cancelImport, formatTransportSuffix, type ImportStatus } from '../lib/api/library';
 import { useTheme } from '../hooks/useTheme';
 import { Modal } from './ui/Modal';
+import { Tip } from './ui/Tip';
 import { CloseConfirm } from './ui/CloseConfirm';
 
 interface SyncSubframesModalProps {
@@ -263,7 +264,7 @@ export function SyncSubframesModal({ objectId, sessionId, force = false, onCompl
       isOpen
       onClose={requestClose}
       title={t('syncSubframesModal.title')}
-      className={`relative w-full max-w-md rounded-2xl shadow-2xl overflow-hidden ${
+      className={`relative w-full max-w-md rounded-3xl shadow-2xl overflow-hidden ${
         isDark ? 'bg-slate-900 border border-slate-800' : 'bg-white'
       }`}
     >
@@ -279,21 +280,27 @@ export function SyncSubframesModal({ objectId, sessionId, force = false, onCompl
           </div>
           <div className="flex items-center gap-1">
             {!isFinished && (
-              <button
-                onClick={() => setMinimized(true)}
-                className={`p-1.5 rounded-lg transition ${isDark ? 'hover:bg-slate-800 text-slate-400' : 'hover:bg-slate-100 text-slate-500'}`}
-                title={t('syncSubframesModal.minimize')}
-              >
-                <Minus className="w-4 h-4" />
-              </button>
+              <Tip text={t('syncSubframesModal.minimize')} describe={false} className="inline-flex">
+                <button
+                  type="button"
+                  onClick={() => setMinimized(true)}
+                  aria-label={t('syncSubframesModal.minimize')}
+                  className={`p-1.5 rounded-lg transition ${isDark ? 'hover:bg-slate-800 text-slate-400' : 'hover:bg-slate-100 text-slate-500'}`}
+                >
+                  <Minus className="w-4 h-4" />
+                </button>
+              </Tip>
             )}
-            <button
-              onClick={requestClose}
-              className={`p-1.5 rounded-lg transition ${isDark ? 'hover:bg-slate-800 text-slate-400' : 'hover:bg-slate-100 text-slate-500'}`}
-              title={isFinished ? t('syncSubframesModal.close') : t('syncSubframesModal.cancel')}
-            >
-              <X className="w-4 h-4" />
-            </button>
+            <Tip text={isFinished ? t('syncSubframesModal.close') : t('syncSubframesModal.cancel')} describe={false} className="inline-flex">
+              <button
+                type="button"
+                onClick={requestClose}
+                aria-label={isFinished ? t('syncSubframesModal.close') : t('syncSubframesModal.cancel')}
+                className={`p-1.5 rounded-lg transition ${isDark ? 'hover:bg-slate-800 text-slate-400' : 'hover:bg-slate-100 text-slate-500'}`}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </Tip>
           </div>
         </div>
 

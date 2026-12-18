@@ -8,6 +8,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { PageHeader } from '../components/ui/PageHeader';
 import { Button } from '../components/ui/Button';
 import { getInputClass } from '../components/ui/formClasses';
+import { DateField } from '../components/ui/DateField';
 import { formatDate } from '../lib/formatLocale';
 import { JOURNAL_KINDS, listJournal, type JournalKind } from '../lib/api/journal';
 import { getObservations } from '../lib/api/observations';
@@ -77,7 +78,7 @@ export function Logbook() {
         <div className={`space-y-2 rounded-xl border p-3 ${isDark ? 'border-slate-800 bg-slate-900/60' : 'border-slate-200 bg-white'}`}>
           <label className="flex items-center gap-2 text-xs">
             <span className={isDark ? 'text-slate-400' : 'text-slate-500'}>{t('logbook.night')}</span>
-            <input type="date" value={night} onChange={e => e.target.value && setNight(e.target.value)} className={`${input} !w-44 !px-2 !py-1`} />
+            <DateField value={night} onChange={next => next && setNight(next)} className="!w-44 !px-2 !py-1" />
           </label>
           {/* Keyed by night, so the suggested time follows the night picked. */}
           <LogbookComposer key={night} night={night} />

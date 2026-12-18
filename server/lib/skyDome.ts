@@ -56,6 +56,7 @@ export interface SkyDomeObject {
   dec: number;
   magnitude: number | null;
   sizeArcmin: number | null;
+  minorSizeArcmin: number | null;
   status: SkyDomeStatus;
   /** The library object to open, when the user has one for it. */
   libraryObjectId: string | null;
@@ -166,6 +167,7 @@ export function buildSkyDome(input: SkyDomeInputs): SkyDomePayload {
       dec: e.dec,
       magnitude: e.magnitude,
       sizeArcmin: e.majorAxisArcmin,
+      minorSizeArcmin: e.minorAxisArcmin ?? null,
       status,
       libraryObjectId: lib?.id ?? null,
       thumbnailUrl: lib && status === 'imaged' && lib.hasThumbnail !== false ? thumbnailFor(lib.id) : null,

@@ -52,7 +52,7 @@ export function selectAndSort(entries: DsoEntry[], opts: BrowseOptions, ctx: Bro
     if (!inCatalog(entry, opts.catalog)) return false;
     if (wantConstellation && (entry.constellation ?? '').toLowerCase() !== wantConstellation) return false;
     if (opts.notImaged && ctx.isImaged(entry.id)) return false;
-    if (opts.fitsOnly && ctx.fov && !fitsScope(classifyFit(ctx.fov, entry.majorAxisArcmin))) return false;
+    if (opts.fitsOnly && ctx.fov && !fitsScope(classifyFit(ctx.fov, entry.majorAxisArcmin, entry.minorAxisArcmin))) return false;
     if (ctx.site && opts.visibility !== 'all') {
       if (!everVisible(entry, ctx.site)) return false;
       if (opts.visibility === 'tonight' && !ctx.tonight?.byId.has(entry.id)) return false;

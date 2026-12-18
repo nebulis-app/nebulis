@@ -2,6 +2,8 @@ import { useTranslation } from 'react-i18next';
 import type { Settings as SettingsType } from '../../types';
 import { Sec, Row, Toggle, Seg, getInputClass } from './SettingsUI';
 import { FilterAliasesSection } from './FilterAliasesSection';
+import { ProcessingToolsSection } from './ProcessingToolsSection';
+import { useAuth } from '../../contexts/AuthContext';
 
 export type LibraryPane = 'display' | 'gallery' | 'slideshow' | 'organization' | 'processing';
 
@@ -17,6 +19,7 @@ export function LibrarySection({
   pane: LibraryPane;
 }) {
   const { t } = useTranslation('settings');
+  const { isAdmin } = useAuth();
   const imageSource = form.galleryImageSource ?? 'sky-survey';
 
   if (pane === 'gallery') {
@@ -172,6 +175,7 @@ export function LibrarySection({
           />
         </Row>
       </Sec>
+      {isAdmin && <ProcessingToolsSection isDark={isDark} />}
       </>
     );
   }
@@ -183,6 +187,23 @@ export function LibrarySection({
         description={t('librarySection.slideshow.description')}
         isDark={isDark}
       >
+        <Row
+          label={t('librarySection.slideshow.style.label')}
+          description={t('librarySection.slideshow.style.description')}
+          isDark={isDark}
+        >
+          <Seg
+            isDark={isDark}
+            label={t('librarySection.slideshow.style.label')}
+            value={form.slideshowStyle ?? 'kenBurns'}
+            options={[
+              { id: 'kenBurns', label: t('librarySection.slideshow.style.kenBurns') },
+              { id: 'zoomOut', label: t('librarySection.slideshow.style.zoomOut') },
+              { id: 'mix', label: t('librarySection.slideshow.style.mix') },
+            ]}
+            onChange={v => setForm(f => ({ ...f, slideshowStyle: v }))}
+          />
+        </Row>
         <Row
           label={t('librarySection.display.slideshowShowInfo.label')}
           description={t('librarySection.display.slideshowShowInfo.description')}
@@ -256,6 +277,28 @@ export function LibrarySection({
             ]}
             onChange={v => setForm(f => ({ ...f, objectPageLayout: v }))}
           />
+        </Row>
+        <Row
+          label={t('librarySection.display.newObjects.label')}
+          description={t('librarySection.display.newObjects.description')}
+          isDark={isDark}
+        >
+          <div className="flex items-center gap-2">
+            <input
+              type="number"
+              min={0}
+              max={365}
+              step={1}
+              value={form.libraryNewDays ?? 7}
+              onChange={e => {
+                const n = parseInt(e.target.value, 10);
+                setForm(f => ({ ...f, libraryNewDays: Number.isFinite(n) && n >= 0 ? Math.min(n, 365) : 7 }));
+              }}
+              aria-label={t('librarySection.display.newObjects.label')}
+              className={`w-20 ${getInputClass(isDark)}`}
+            />
+            <span className={`text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{t('librarySection.display.newObjects.unit')}</span>
+          </div>
         </Row>
       </Sec>
     </>

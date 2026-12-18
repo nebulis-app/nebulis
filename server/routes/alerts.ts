@@ -44,7 +44,7 @@ import {
 const router = Router();
 router.use(requireAdmin);
 
-// Phone alerts are not released yet (see phoneAlertsEnabled): their routes answer as if they did not exist.
+// With phone alerts switched off (see phoneAlertsEnabled) their routes answer as if they did not exist.
 router.use(['/push-info', '/devices', '/clear-night/send-to-phones', '/dew/send-to-phones'], (_req, res, next) => {
   if (phoneAlertsEnabled()) return next();
   res.apiError(404, 'NOT_FOUND', 'Not found');

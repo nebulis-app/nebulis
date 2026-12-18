@@ -13,34 +13,37 @@ import { mockAllRoutes } from './fixtures/mocks';
 
 async function contrastAgainstAncestorBg(page: Page, selector: string, pseudo?: string): Promise<number> {
   return page.locator(selector).first().evaluate((el, pseudoEl) => {
-    function parse(c: string): [number, number, number, number] {
-      const m = c.match(/[\d.]+/g);
-      if (!m) return [0, 0, 0, 0];
-      const [r, g, b, a] = m.map(Number);
-      return [r, g, b, a ?? 1];
-    }
-    function luminance([r, g, b]: [number, number, number, number]): number {
-      const lin = (v: number) => {
+    // Resolve every CSS color through a canvas, so color-mix()/oklab() and alpha
+    // blend exactly as the browser painted them, not as a naive string split.
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    const rgba = (css: string): number[] => {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = 'rgba(0,0,0,0)';
+      ctx.fillStyle = css;
+      ctx.fillRect(0, 0, 1, 1);
+      return Array.from(ctx.getImageData(0, 0, 1, 1).data);
+    };
+    const over = (top: number[], base: number[]): number[] =>
+      base.map((b, i) => Math.round(top[i] * (top[3] / 255) + b * (1 - top[3] / 255)));
+    const chain: Element[] = [];
+    for (let n = el.parentElement; n; n = n.parentElement) chain.unshift(n);
+    let bg = [255, 255, 255, 255];
+    for (const n of chain) bg = over(rgba(getComputedStyle(n).backgroundColor), bg);
+    bg = over(rgba(getComputedStyle(el).backgroundColor), bg);
+
+    const rawFg = rgba(getComputedStyle(el, pseudoEl || undefined).color);
+    const a = rawFg[3] / 255;
+    const fg = rawFg.slice(0, 3).map((v, i) => Math.round(v * a + bg[i] * (1 - a)));
+    const luminance = (c: number[]): number => {
+      const [r, g, b] = c.slice(0, 3).map(v => {
         const s = v / 255;
         return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
-      };
-      return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
-    }
-    function effectiveBg(node: Element | null): [number, number, number, number] {
-      let cur: Element | null = node;
-      while (cur) {
-        const bg = getComputedStyle(cur).backgroundColor;
-        const [r, g, b, a] = parse(bg);
-        if (a > 0 && !(r === 0 && g === 0 && b === 0 && a === 0)) return [r, g, b, a];
-        cur = cur.parentElement;
-      }
-      return [255, 255, 255, 1];
-    }
-    const fg = parse(getComputedStyle(el, pseudoEl || undefined).color);
-    const bg = effectiveBg(el);
-    const l1 = luminance(fg);
-    const l2 = luminance(bg);
-    const [hi, lo] = l1 > l2 ? [l1, l2] : [l2, l1];
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const [hi, lo] = [luminance(fg), luminance(bg)].sort((m, n) => n - m);
     return (hi + 0.05) / (lo + 0.05);
   }, pseudo);
 }
@@ -62,14 +65,14 @@ test.describe('Light theme contrast', () => {
   });
 
   test('active nav link passes AA-large / UI-component contrast', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/library');
     await page.waitForTimeout(500);
     const ratio = await contrastAgainstAncestorBg(page, 'nav a:has-text("Library")');
     expect(ratio).toBeGreaterThanOrEqual(3.0);
   });
 
   test('muted secondary text ("N objects in library") passes AA', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/library');
     // The count only shows once a search narrows the list.
     await page.getByPlaceholder(/search objects/i).fill('m3');
     await page.waitForTimeout(500);
@@ -80,7 +83,7 @@ test.describe('Light theme contrast', () => {
   test('search placeholder passes AA', async ({ page }) => {
     // The placeholder is the only instruction on an unlabelled search field, so
     // it is functional text, not decoration. It sat at 2.6:1 on white.
-    await page.goto('/');
+    await page.goto('/library');
     await page.waitForTimeout(300);
     const ratio = await contrastAgainstAncestorBg(page, 'input[placeholder]', '::placeholder');
     expect(ratio).toBeGreaterThanOrEqual(4.5);

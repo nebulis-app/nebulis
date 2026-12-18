@@ -6,6 +6,7 @@ import { ringKind, type RingKind } from '../../lib/annotateBurn';
 import type { ZoomPan } from './useZoomPan';
 import { fadesEstimate, zoomRatio } from '../../lib/annotateFade';
 import { placeLabels } from '../../lib/annotateLabels';
+import { Tip } from '../ui/Tip';
 
 /** Stroke and label size on screen, in CSS pixels, whatever the zoom. */
 const LABEL_PX = 12.5;
@@ -116,17 +117,11 @@ export function AnnotationOverlay({ data, zp, selectedId, onSelect }: {
         const y = Math.min(Math.max(a.y - a.r * Math.SQRT1_2, pad), H - pad);
         const open = a.id === selectedId;
         return (
-          <button
+          <Tip
             key={a.id}
-            type="button"
-            data-annotation-info={a.id}
-            // A press here must not start a pan or a double-click zoom.
-            onPointerDown={e => e.stopPropagation()}
-            onDoubleClick={e => e.stopPropagation()}
-            onClick={e => { e.stopPropagation(); onSelect(open ? null : a.id); }}
-            title={t('annotate.info.open', { name: a.label })}
-            aria-label={t('annotate.info.open', { name: a.label })}
-            aria-pressed={open}
+            text={t('annotate.info.open', { name: a.label })}
+            describe={false}
+            className="pointer-events-auto absolute inline-flex"
             style={{
               left: `${(x / W) * 100}%`,
               top: `${(y / H) * 100}%`,
@@ -134,15 +129,26 @@ export function AnnotationOverlay({ data, zp, selectedId, onSelect }: {
               height: INFO_BTN_PX,
               transform: `translate(-50%, -50%) rotate(${-zp.rotation}deg)`,
             }}
-            className={`on-photo pointer-events-auto absolute inline-flex items-center justify-center rounded-full ring-1 ring-inset
-              outline-none backdrop-blur-sm transition focus-visible:ring-2 focus-visible:ring-white/70 ${
-              open
-                ? 'bg-accent-500 text-black ring-accent-300'
-                : 'bg-black/65 text-white/90 ring-white/35 hover:bg-white/25 hover:text-white'
-            }`}
           >
-            <Info className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
+            <button
+              type="button"
+              data-annotation-info={a.id}
+              // A press here must not start a pan or a double-click zoom.
+              onPointerDown={e => e.stopPropagation()}
+              onDoubleClick={e => e.stopPropagation()}
+              onClick={e => { e.stopPropagation(); onSelect(open ? null : a.id); }}
+              aria-label={t('annotate.info.open', { name: a.label })}
+              aria-pressed={open}
+              className={`on-photo pointer-events-auto h-full w-full inline-flex items-center justify-center rounded-full ring-1 ring-inset
+                outline-none backdrop-blur-sm transition focus-visible:ring-2 focus-visible:ring-white/70 ${
+                open
+                  ? 'bg-accent-500 text-black ring-accent-300'
+                  : 'bg-black/65 text-white/90 ring-white/35 hover:bg-white/25 hover:text-white'
+              }`}
+            >
+              <Info className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </Tip>
         );
       })}
     </div>

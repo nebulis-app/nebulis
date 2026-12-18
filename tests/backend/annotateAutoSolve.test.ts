@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import db from '../../server/lib/db';
 import { getAutoSolveStatus, pendingFiles, tickAutoSolve } from '../../server/lib/annotate/autoSolve';
+import { getVideosObjectId } from '../../server/lib/library/dwarfVideos';
 import { getSettingsData, updateSettingsData } from '../../server/lib/telescopes';
 
 function addFile(relPath: string, role: string, importedAt = '2026-09-14T00:00:00Z', objectId = 'M31'): void {
@@ -39,6 +40,22 @@ describe('background plate solving', () => {
     addFile('Moon/moon.jpg', 'stacked', undefined, 'Moon');
     addFile('Jupiter/j.png', 'stacked', undefined, 'Jupiter');
     expect(pendingFiles(40)).toEqual(['M31/a.jpg']);
+  });
+
+  it.each([
+    'SeestarMilkyWay', 'SeestarStarTrails', 'SeestarMeteors',
+    // Capture-mode folders lose their _photo / _video suffix on import.
+    'Planetary', 'Scenery',
+    getVideosObjectId(),
+  ])('never queues %s, which is not a picture of a solvable field', objectId => {
+    addFile('M31/a.jpg', 'stacked');
+    addFile(`${objectId}/x.jpg`, 'preview', undefined, objectId);
+    expect(pendingFiles(40)).toEqual(['M31/a.jpg']);
+  });
+
+  it.each(['161P', 'Unknown', 'Ton618'])('still queues %s, which has stars to match', objectId => {
+    addFile(`${objectId}/x.jpg`, 'preview', undefined, objectId);
+    expect(pendingFiles(40)).toEqual([`${objectId}/x.jpg`]);
   });
 
   it('does not let newer stacked FITS files crowd pictures out of a batch', () => {

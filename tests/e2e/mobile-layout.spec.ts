@@ -19,7 +19,7 @@ test.describe('Phone layout', () => {
   });
 
   test('library: no sideways page scroll, and the type chips are not clipped', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/library');
     await expect(page.getByText('Orion Nebula').first()).toBeVisible();
 
     expect(await pageOverflowsHorizontally(page)).toBe(false);
@@ -33,7 +33,7 @@ test.describe('Phone layout', () => {
   });
 
   test('library: Add keeps its name and does not sit alone on a row', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/library');
     await expect(page.getByText('Orion Nebula').first()).toBeVisible();
     const add = page.getByRole('button', { name: 'Add', exact: true });
     const view = page.getByRole('button', { name: 'View', exact: true });

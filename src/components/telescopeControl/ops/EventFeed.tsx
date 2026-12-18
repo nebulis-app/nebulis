@@ -26,7 +26,7 @@ export function EventFeed({ events }: { events: ScopeEvent[] }) {
 
   if (shown.length === 0) {
     return (
-      <section className={`flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border px-5 py-3 ${isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white shadow-sm'}`}>
+      <section className={`flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border px-5 py-3 ${isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white'}`}>
         <Activity className="h-4 w-4 shrink-0 text-accent-500" aria-hidden="true" />
         <h2 className={`font-display text-[0.875rem] font-semibold tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>{t('telescopeControl.ops.events.title')}</h2>
         <p className="min-w-[12rem] flex-1 text-sm opacity-70">{t(events.length === 0 ? 'telescopeControl.ops.events.empty' : 'telescopeControl.ops.events.routineOnly')}</p>

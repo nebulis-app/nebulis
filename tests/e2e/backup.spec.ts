@@ -19,15 +19,15 @@ test.describe('Backup Status', () => {
   test('shows back to library link', async ({ page }) => {
     await expect(
       page.getByRole('link', { name: /back to library/i })
-        .or(page.locator('a[href="/"]').filter({ hasText: /library/i }))
+        .or(page.locator('a[href="/library"]').filter({ hasText: /library/i }))
     ).toBeVisible();
   });
 
   test('back link navigates to gallery', async ({ page }) => {
     await page.getByRole('link', { name: /back to library/i })
-      .or(page.locator('a[href="/"]').filter({ hasText: /library/i }))
+      .or(page.locator('a[href="/library"]').filter({ hasText: /library/i }))
       .click();
-    await expect(page).toHaveURL('/');
+    await expect(page).toHaveURL('/library');
   });
 
   // The name appears on the telescope's own card and again on the history row

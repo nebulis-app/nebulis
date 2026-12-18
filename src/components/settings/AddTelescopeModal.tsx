@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { X, RotateCw, HelpCircle, Telescope as TelescopeIcon, Check, Wifi, WifiOff, Usb, Network, Settings2, ChevronDown, Frame, Radar, Pin, Pencil, Trash2, Plus, ArrowLeft, ArrowRight, Compass } from 'lucide-react';
 import { HelpBlockText } from '../ui/HelpBlockText';
+import { Tip } from '../ui/Tip';
 import {
   createTelescope,
   updateTelescope,
@@ -804,6 +805,7 @@ export function AddTelescopeModal({
                     type="button"
                     role="switch"
                     aria-checked={trackDeviceIdentity}
+                    aria-label={t('addTelescopeModal.trackIdentityLabel')}
                     onClick={() => setTrackDeviceIdentity(v => !v)}
                     className={`mt-0.5 relative inline-flex h-5 w-9 items-center rounded-full transition shrink-0 ${
                       trackDeviceIdentity ? 'bg-accent-500' : isDark ? 'bg-slate-700' : 'bg-slate-300'
@@ -925,6 +927,7 @@ export function AddTelescopeModal({
               type="button"
               role="switch"
               aria-checked={autoImportEnabled}
+              aria-label={kind === 'other' ? t('addTelescopeModal.autoImportOther') : t('addTelescopeModal.autoImportDefault')}
               onClick={() => setAutoImportEnabled(v => !v)}
               className={`mt-1 relative inline-flex h-5 w-9 items-center rounded-full transition ${
                 autoImportEnabled
@@ -1173,7 +1176,7 @@ export function AddTelescopeModal({
             transport to that profile instead of creating a duplicate. */}
         {mergeCandidate && (
           <div className={`absolute inset-0 flex items-center justify-center p-4 ${isDark ? 'bg-slate-950/70' : 'bg-slate-900/30'} backdrop-blur-sm`}>
-            <div className={`max-w-md w-full p-6 rounded-2xl shadow-xl ${isDark ? 'bg-slate-900 border border-slate-700' : 'bg-white border border-slate-200'}`}>
+            <div className={`max-w-md w-full p-6 rounded-3xl shadow-xl ${isDark ? 'bg-slate-900 border border-slate-700' : 'bg-white border border-slate-200'}`}>
               <h4 className={`font-display font-semibold text-base mb-2 ${isDark ? 'text-white' : 'text-slate-900'}`}>
                 {t('addTelescopeModal.mergeTitle', { name: mergeCandidate.profileName })}
               </h4>
@@ -1287,7 +1290,7 @@ function StepIndicator({ step, isDark }: { step: 1 | 2 | 3; isDark: boolean }) {
             <span
               className={`flex items-center justify-center w-5 h-5 rounded-full text-[0.6875rem] font-semibold ${
                 active
-                  ? 'bg-accent-500 text-white'
+                  ? 'bg-action text-action-ink'
                   : done
                     ? isDark ? 'bg-emerald-500/20 text-emerald-300' : 'bg-emerald-100 text-emerald-700'
                     : isDark ? 'bg-slate-800 text-slate-500' : 'bg-slate-100 text-slate-400'
@@ -1603,33 +1606,39 @@ function OpticalConfigsEditor({
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
                   {!isActive && (
+                    <Tip text={t('addTelescopeModal.markActiveTitle')} describe={false} className="inline-flex">
+                      <button
+                        type="button"
+                        onClick={() => activeMutation.mutate(cfg.id)}
+                        disabled={activeMutation.isPending}
+                        aria-label={t('addTelescopeModal.markActiveTitle')}
+                        className={`p-1.5 rounded-lg transition ${isDark ? 'hover:bg-slate-700 text-slate-400' : 'hover:bg-slate-200 text-slate-500'}`}
+                      >
+                        <Pin className="w-3.5 h-3.5" />
+                      </button>
+                    </Tip>
+                  )}
+                  <Tip text={t('addTelescopeModal.editConfigTitle')} describe={false} className="inline-flex">
                     <button
                       type="button"
-                      onClick={() => activeMutation.mutate(cfg.id)}
-                      disabled={activeMutation.isPending}
-                      title={t('addTelescopeModal.markActiveTitle')}
+                      onClick={() => (isEditingThis ? cancelForm() : startEdit(cfg))}
+                      aria-label={t('addTelescopeModal.editConfigTitle')}
                       className={`p-1.5 rounded-lg transition ${isDark ? 'hover:bg-slate-700 text-slate-400' : 'hover:bg-slate-200 text-slate-500'}`}
                     >
-                      <Pin className="w-3.5 h-3.5" />
+                      <Pencil className="w-3.5 h-3.5" />
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => (isEditingThis ? cancelForm() : startEdit(cfg))}
-                    title={t('addTelescopeModal.editConfigTitle')}
-                    className={`p-1.5 rounded-lg transition ${isDark ? 'hover:bg-slate-700 text-slate-400' : 'hover:bg-slate-200 text-slate-500'}`}
-                  >
-                    <Pencil className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => deleteMutation.mutate(cfg.id)}
-                    disabled={deleteMutation.isPending}
-                    title={t('addTelescopeModal.deleteConfigTitle')}
-                    className={`p-1.5 rounded-lg transition ${isDark ? 'hover:bg-red-500/10 text-slate-400 hover:text-red-400' : 'hover:bg-red-50 text-slate-500 hover:text-red-600'}`}
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                  </Tip>
+                  <Tip text={t('addTelescopeModal.deleteConfigTitle')} describe={false} className="inline-flex">
+                    <button
+                      type="button"
+                      onClick={() => deleteMutation.mutate(cfg.id)}
+                      disabled={deleteMutation.isPending}
+                      aria-label={t('addTelescopeModal.deleteConfigTitle')}
+                      className={`p-1.5 rounded-lg transition ${isDark ? 'hover:bg-red-500/10 text-slate-400 hover:text-red-400' : 'hover:bg-red-50 text-slate-500 hover:text-red-600'}`}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </Tip>
                 </div>
               </div>
               {isEditingThis && (

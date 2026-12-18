@@ -4,7 +4,8 @@
  * the tile's shape. Only the object's own images are offered, never a survey
  * image.
  */
-import { useEffect, useState } from 'react';
+import { Tip } from '../../ui/Tip';
+import { useState } from 'react';
 import { useQuery, skipToken } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
@@ -15,7 +16,7 @@ import { tileLabel } from '../../../lib/catalogWallTile';
 import { wallCropStyle } from '../../../lib/catalogWallCrop';
 import { ImageFramer } from '../../ImageFramer';
 import type { GalleryCrop } from '../../../types';
-import { BodyScrollLock } from '../../ui/BodyScrollLock';
+import { Modal } from '../../ui/Modal';
 
 interface Props {
   tile: WallTile;
@@ -45,12 +46,6 @@ export function WallImageChooser({ tile, span, value, accent, onChange, onClose 
   const aspect = measured ?? choices.data?.find(c => c.path === current)?.aspect ?? tile.image?.aspect ?? 1;
   const frameAspect = span.cols / span.rows;
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
-  }, [onClose]);
-
   const pick = (path: string) => {
     // Picking the automatic choice again clears the override; a new picture also
     // resets the framing, since the old point means nothing on a different frame.
@@ -67,9 +62,16 @@ export function WallImageChooser({ tile, span, value, accent, onChange, onClose 
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-label={t('wall.edit.chooseImage')}>
-      <BodyScrollLock />
-      <div className="flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden rounded-t-3xl bg-slate-950 ring-1 ring-white/15 sm:rounded-3xl">
+    <Modal
+      isOpen
+      onClose={onClose}
+      title={t('wall.edit.chooseImage')}
+      hideTitle
+      mobileSheet
+      focusOnOpen="dialog"
+      backdropClassName="bg-black/70"
+      className="flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden rounded-t-3xl bg-slate-950 ring-1 ring-white/15 sm:rounded-3xl"
+    >
         <div className="flex items-center justify-between gap-3 border-b border-white/10 px-5 py-3">
           <div className="min-w-0">
             <div className="truncate font-display text-base font-semibold text-white">{tileLabel(tile)}</div>
@@ -122,26 +124,26 @@ export function WallImageChooser({ tile, span, value, accent, onChange, onClose 
             {(choices.data ?? []).map(c => {
               const active = c.path === current;
               return (
-                <button
-                  key={c.path}
-                  type="button"
-                  onClick={() => pick(c.path)}
-                  aria-pressed={active}
-                  title={c.label}
-                  className="relative h-20 w-28 shrink-0 overflow-hidden rounded-lg ring-1 ring-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
-                  style={active ? { boxShadow: `0 0 0 2px ${accent}` } : undefined}
-                >
-                  <img src={getLibraryFileThumbnailUrl(c.path, 200, 200)} alt="" className="h-full w-full object-cover" loading="lazy" />
-                  <span className="absolute inset-x-0 bottom-0 truncate bg-black/65 px-1 py-0.5 text-center text-[0.625rem] font-semibold text-white/90">
-                    {(c.path.split('.').pop() ?? '').toUpperCase()} · {c.kind === 'processed' ? t('wall.processed') : t('wall.telescope')}
-                  </span>
-                </button>
+                <Tip key={c.path} text={c.label} describe={false} className="inline-flex shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => pick(c.path)}
+                    aria-pressed={active}
+                    aria-label={c.label}
+                    className="relative h-20 w-28 shrink-0 overflow-hidden rounded-lg ring-1 ring-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+                    style={active ? { boxShadow: `0 0 0 2px ${accent}` } : undefined}
+                  >
+                    <img src={getLibraryFileThumbnailUrl(c.path, 200, 200)} alt="" className="h-full w-full object-cover" loading="lazy" />
+                    <span className="absolute inset-x-0 bottom-0 truncate bg-black/65 px-1 py-0.5 text-center text-[0.625rem] font-semibold text-white/90">
+                      {(c.path.split('.').pop() ?? '').toUpperCase()} · {c.kind === 'processed' ? t('wall.processed') : t('wall.telescope')}
+                    </span>
+                  </button>
+                </Tip>
               );
             })}
             {choices.isLoading && <span className="text-xs text-white/40">…</span>}
           </div>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

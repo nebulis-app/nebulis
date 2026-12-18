@@ -34,7 +34,7 @@ class Boundary extends Component<Props, State> {
     return (
       <div role="alert" className="flex items-center justify-center p-8 min-h-[50vh]">
         <div className="max-w-md text-center space-y-4">
-          <h1 className={`text-xl font-semibold ${isLight ? 'text-slate-800' : 'text-slate-100'}`}>{t('title')}</h1>
+          <h1 className={`font-display text-xl font-bold ${isLight ? 'text-slate-800' : 'text-slate-100'}`}>{t('title')}</h1>
           <p className={`text-sm ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>{t('description')}</p>
           <pre className={`text-xs text-left rounded-lg p-4 overflow-auto max-h-40 text-rose-500 ${
             isLight ? 'bg-white border border-slate-200' : 'bg-slate-900'
@@ -50,7 +50,7 @@ class Boundary extends Component<Props, State> {
               {t('tryAgain')}
             </button>
             <Link
-              to="/"
+              to="/library"
               className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
                 isLight ? 'text-slate-800 border border-slate-300 hover:bg-slate-100' : 'text-slate-100 border border-slate-700 hover:bg-slate-800'
               }`}

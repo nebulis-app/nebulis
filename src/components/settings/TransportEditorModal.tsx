@@ -15,6 +15,7 @@ import {
   type SavedTransport,
 } from '../../lib/api/telescopes';
 import { isAsiairKind, isDwarfKind, isSeestarKind } from '../../lib/telescopePresets';
+import { Tip } from '../ui/Tip';
 import { shareNameError } from '../../lib/shareName';
 import { hostAddressError } from '../../lib/hostAddress';
 import { getInputClass, getLabelClass, getHelperClass } from './SettingsUI';
@@ -216,7 +217,7 @@ export function TransportEditorModal({ profile, isDark, onClose }: {
       isOpen
       onClose={onClose}
       title={t('transportEditor.title', { name: profile.name })}
-      className={`relative w-full max-w-lg rounded-2xl shadow-2xl flex flex-col max-h-[85vh] ${
+      className={`relative w-full max-w-lg rounded-3xl shadow-2xl flex flex-col max-h-[85vh] ${
         isDark ? 'bg-slate-900 border border-slate-800' : 'bg-white shadow-xl'
       }`}
     >
@@ -225,7 +226,9 @@ export function TransportEditorModal({ profile, isDark, onClose }: {
           {t('transportEditor.heading')}
         </h2>
         <button
+          type="button"
           onClick={onClose}
+          aria-label={t('transportEditor.close')}
           className={`p-1.5 rounded-lg transition ${isDark ? 'hover:bg-slate-800 text-slate-400' : 'hover:bg-slate-100 text-slate-500'}`}
         >
           <X className="w-4 h-4" />
@@ -279,32 +282,45 @@ export function TransportEditorModal({ profile, isDark, onClose }: {
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
                     {!isPinned && (
+                      <Tip text={t('transportEditor.pinTransportTitle')} describe={false} className="inline-flex">
+                        <button
+                          type="button"
+                          onClick={() => pinMutation.mutate(transport.id)}
+                          disabled={pinMutation.isPending}
+                          aria-label={t('transportEditor.pinTransportTitle')}
+                          className={`p-1.5 rounded-lg transition ${isDark ? 'hover:bg-slate-700 text-slate-400' : 'hover:bg-slate-200 text-slate-500'}`}
+                        >
+                          <Pin className="w-3.5 h-3.5" />
+                        </button>
+                      </Tip>
+                    )}
+                    <Tip text={t('transportEditor.editTitle')} describe={false} className="inline-flex">
                       <button
-                        onClick={() => pinMutation.mutate(transport.id)}
-                        disabled={pinMutation.isPending}
-                        title={t('transportEditor.pinTransportTitle')}
+                        type="button"
+                        onClick={() => (isEditingThis ? cancelForm() : startEdit(transport))}
+                        aria-label={t('transportEditor.editTitle')}
                         className={`p-1.5 rounded-lg transition ${isDark ? 'hover:bg-slate-700 text-slate-400' : 'hover:bg-slate-200 text-slate-500'}`}
                       >
-                        <Pin className="w-3.5 h-3.5" />
+                        <Pencil className="w-3.5 h-3.5" />
                       </button>
-                    )}
-                    <button
-                      onClick={() => (isEditingThis ? cancelForm() : startEdit(transport))}
-                      title={t('transportEditor.editTitle')}
-                      className={`p-1.5 rounded-lg transition ${isDark ? 'hover:bg-slate-700 text-slate-400' : 'hover:bg-slate-200 text-slate-500'}`}
+                    </Tip>
+                    <Tip
+                      text={transports.length <= 1 ? t('transportEditor.cannotDeleteLastTitle') : t('transportEditor.deleteTitle')}
+                      describe={false}
+                      className="inline-flex"
                     >
-                      <Pencil className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      onClick={() => deleteMutation.mutate(transport.id)}
-                      disabled={transports.length <= 1 || deleteMutation.isPending}
-                      title={transports.length <= 1 ? t('transportEditor.cannotDeleteLastTitle') : t('transportEditor.deleteTitle')}
-                      className={`p-1.5 rounded-lg transition disabled:opacity-30 disabled:cursor-not-allowed ${
-                        isDark ? 'hover:bg-red-500/10 text-slate-400 hover:text-red-400' : 'hover:bg-red-50 text-slate-500 hover:text-red-600'
-                      }`}
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteMutation.mutate(transport.id)}
+                        disabled={transports.length <= 1 || deleteMutation.isPending}
+                        aria-label={transports.length <= 1 ? t('transportEditor.cannotDeleteLastTitle') : t('transportEditor.deleteTitle')}
+                        className={`p-1.5 rounded-lg transition disabled:opacity-30 disabled:cursor-not-allowed ${
+                          isDark ? 'hover:bg-red-500/10 text-slate-400 hover:text-red-400' : 'hover:bg-red-50 text-slate-500 hover:text-red-600'
+                        }`}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </Tip>
                   </div>
                 </div>
 

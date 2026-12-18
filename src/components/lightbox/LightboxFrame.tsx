@@ -8,6 +8,7 @@ import { LightboxThumbStrip, type ThumbEntry } from './LightboxThumbStrip';
 import { LB_SEGMENT, LB_BAR, LB_GROUP, LB_ICON_BTN, LB_TEXT_BTN, LB_ACTIVE, LB_CLOSE_BTN } from './chrome';
 import { ShortcutsCard } from './ShortcutsCard';
 import type { ZoomControls } from './zoomControls';
+import { Tip } from '../ui/Tip';
 
 interface Props {
   isOpen: boolean;
@@ -193,16 +194,17 @@ export function LightboxFrame({
   if (!isOpen) return null;
 
   const shortcutsButton = shortcuts ? (
-    <button
-      type="button"
-      onClick={shortcuts.onToggle}
-      title={t('lightboxFrame.shortcutsToggle')}
-      aria-label={t('lightboxFrame.shortcutsToggle')}
-      aria-pressed={shortcuts.open}
-      className={`${LB_ICON_BTN} ${shortcuts.open ? LB_ACTIVE : ''}`}
-    >
-      <Keyboard className="h-4 w-4" />
-    </button>
+    <Tip text={t('lightboxFrame.shortcutsToggle')} describe={false} className="inline-flex">
+      <button
+        type="button"
+        onClick={shortcuts.onToggle}
+        aria-label={t('lightboxFrame.shortcutsToggle')}
+        aria-pressed={shortcuts.open}
+        className={`${LB_ICON_BTN} ${shortcuts.open ? LB_ACTIVE : ''}`}
+      >
+        <Keyboard className="h-4 w-4" />
+      </button>
+    </Tip>
   ) : null;
 
   const upcomingText = upcoming && upcoming.length > 0
@@ -239,22 +241,23 @@ export function LightboxFrame({
       {upcoming && upcoming.length > 0 && (
         // Where the queue ends. Five dots, the same colors as the timeline behind the list. The
         // pill ignores the pointer so it never blocks a pan; the dots take it back for their tooltip.
-        <span
-          className="pointer-events-auto ml-1.5 flex items-center gap-0.5"
-          role="img"
-          title={upcomingText}
-          aria-label={upcomingText}
-        >
-          {upcoming.map((grade, i) => (
-            <span
-              key={i}
-              className={`h-1.5 w-1.5 rounded-full ${
-                grade === 'good' ? 'bg-emerald-400' : grade === 'fair' ? 'bg-amber-400'
-                  : grade === 'bad' ? 'bg-red-400' : 'bg-white/25'
-              }`}
-            />
-          ))}
-        </span>
+        <Tip text={upcomingText} describe={false} className="pointer-events-auto ml-1.5 inline-flex">
+          <span
+            className="flex items-center gap-0.5"
+            role="img"
+            aria-label={upcomingText}
+          >
+            {upcoming.map((grade, i) => (
+              <span
+                key={i}
+                className={`h-1.5 w-1.5 rounded-full ${
+                  grade === 'good' ? 'bg-emerald-400' : grade === 'fair' ? 'bg-amber-400'
+                    : grade === 'bad' ? 'bg-red-400' : 'bg-white/25'
+                }`}
+              />
+            ))}
+          </span>
+        </Tip>
       )}
     </span>
   );
@@ -393,33 +396,39 @@ export function LightboxFrame({
             <div className={LB_BAR}>
             {zoom && (
               <div className={LB_SEGMENT}>
-                <button type="button" onClick={zoom.zoomOut} disabled={!zoom.canZoomOut}
-                  title={t('lightboxFrame.zoomOutTitle')} aria-label={t('lightboxFrame.zoomOutAria')} className={LB_ICON_BTN}>
-                  <ZoomOut className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={zoom.setFit}
-                  title={t('lightboxFrame.fitTitle')}
-                  className={`${LB_TEXT_BTN} min-w-[3.25rem] tabular-nums ${zoom.isFit ? LB_ACTIVE : ''}`}
-                >
-                  {zoom.isFit ? t('lightboxFrame.fitLabel') : `${zoom.zoomPercent}%`}
-                </button>
-                <button type="button" onClick={zoom.zoomIn} disabled={!zoom.canZoomIn}
-                  title={t('lightboxFrame.zoomInTitle')} aria-label={t('lightboxFrame.zoomInAria')} className={LB_ICON_BTN}>
-                  <ZoomIn className="h-4 w-4" />
-                </button>
+                <Tip text={t('lightboxFrame.zoomOutTitle')} describe={false} className="inline-flex">
+                  <button type="button" onClick={zoom.zoomOut} disabled={!zoom.canZoomOut}
+                    aria-label={t('lightboxFrame.zoomOutAria')} className={LB_ICON_BTN}>
+                    <ZoomOut className="h-4 w-4" />
+                  </button>
+                </Tip>
+                <Tip text={t('lightboxFrame.fitTitle')} describe={false} className="inline-flex">
+                  <button
+                    type="button"
+                    onClick={zoom.setFit}
+                    className={`${LB_TEXT_BTN} min-w-[3.25rem] tabular-nums ${zoom.isFit ? LB_ACTIVE : ''}`}
+                  >
+                    {zoom.isFit ? t('lightboxFrame.fitLabel') : `${zoom.zoomPercent}%`}
+                  </button>
+                </Tip>
+                <Tip text={t('lightboxFrame.zoomInTitle')} describe={false} className="inline-flex">
+                  <button type="button" onClick={zoom.zoomIn} disabled={!zoom.canZoomIn}
+                    aria-label={t('lightboxFrame.zoomInAria')} className={LB_ICON_BTN}>
+                    <ZoomIn className="h-4 w-4" />
+                  </button>
+                </Tip>
                 {/* True 1:1. The single most useful zoom for judging star shape
                     and noise, and previously unreachable. */}
-                <button
-                  type="button"
-                  onClick={zoom.setActualSize}
-                  title={t('lightboxFrame.actualSizeTitle')}
-                  aria-label={t('lightboxFrame.actualSizeAria')}
-                  className={`${LB_TEXT_BTN} ${!zoom.isFit && zoom.zoomPercent === 100 ? LB_ACTIVE : ''}`}
-                >
-                  1:1
-                </button>
+                <Tip text={t('lightboxFrame.actualSizeTitle')} describe={false} className="inline-flex">
+                  <button
+                    type="button"
+                    onClick={zoom.setActualSize}
+                    aria-label={t('lightboxFrame.actualSizeAria')}
+                    className={`${LB_TEXT_BTN} ${!zoom.isFit && zoom.zoomPercent === 100 ? LB_ACTIVE : ''}`}
+                  >
+                    1:1
+                  </button>
+                </Tip>
                 {/* With the zoom keys rather than in a pill of its own: it is pressed once, then known. */}
                 {shortcutsButton}
               </div>
@@ -430,15 +439,16 @@ export function LightboxFrame({
                 {viewActions}
                 {!zoom && shortcutsButton}
                 {onToggleImmersive && (
-                  <button
-                    type="button"
-                    onClick={onToggleImmersive}
-                    title={t('lightboxFrame.fullscreenTitle')}
-                    aria-label={t('lightboxFrame.fullscreenAria')}
-                    className={LB_ICON_BTN}
-                  >
-                    <Maximize2 className="h-4 w-4" />
-                  </button>
+                  <Tip text={t('lightboxFrame.fullscreenTitle')} describe={false} className="inline-flex">
+                    <button
+                      type="button"
+                      onClick={onToggleImmersive}
+                      aria-label={t('lightboxFrame.fullscreenAria')}
+                      className={LB_ICON_BTN}
+                    >
+                      <Maximize2 className="h-4 w-4" />
+                    </button>
+                  </Tip>
                 )}
               </div>
             )}

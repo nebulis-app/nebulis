@@ -22,7 +22,7 @@ test.describe('single sign-on', () => {
   test('login screen without single sign-on has no SSO button', async ({ page }) => {
     await mockAllRoutes(page);
     await mockHasUsers(page);
-    await page.goto('/');
+    await page.goto('/library');
     await expect(page.getByRole('button', { name: /^sign in$/i })).toBeVisible();
     await expect(page.getByText(/sign in with/i)).toHaveCount(0);
   });

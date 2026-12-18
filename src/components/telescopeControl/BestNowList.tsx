@@ -97,10 +97,12 @@ export function BestNowList({ isDark, id, usable, parked = false, onOpenArm, ope
     writeStored({ kinds: next, hideImaged });
   };
   const toggleHideImaged = () => { setHideImaged(!hideImaged); writeStored({ kinds, hideImaged: !hideImaged }); };
+  // Where the planner stopped looking: the end of the dark, or sunrise on a night that has none.
+  const darkEnd = planner.data?.nightEnd ?? planner.data?.timelineEnd ?? null;
   const rows = useMemo(
     () => selectBestNow(planner.data?.targets ?? [], readAt, {
       minAlt,
-      darkEnd: planner.data?.nightEnd ?? null,
+      darkEnd,
       fovLongArcmin: fovLongDeg ? fovLongDeg * 60 : undefined,
       kinds,
       hideImaged,
@@ -109,7 +111,7 @@ export function BestNowList({ isDark, id, usable, parked = false, onOpenArm, ope
         return !!progress && !progress.complete && progress.filters.some(f => f.remainingSec > 0);
       },
     }),
-    [planner.data, readAt, minAlt, fovLongDeg, kinds, hideImaged, progressFor],
+    [planner.data, darkEnd, readAt, minAlt, fovLongDeg, kinds, hideImaged, progressFor],
   );
   const timeZone = planner.data?.observerTimezone ?? undefined;
 
@@ -183,7 +185,7 @@ export function BestNowList({ isDark, id, usable, parked = false, onOpenArm, ope
                 />
                 <div className="min-w-0 flex-1">
                   <p className="flex items-baseline gap-2 text-sm font-semibold">
-                    <button type="button" onClick={() => setInspected(target)} title={m('details')} className="min-w-0 truncate text-left hover:text-accent-500 hover:underline focus-visible:outline-2 focus-visible:outline-accent-500">
+                    <button type="button" onClick={() => setInspected(target)} className="min-w-0 truncate text-left hover:text-accent-500 hover:underline focus-visible:outline-2 focus-visible:outline-accent-500">
                       {target.commonNames[0] ?? target.name}
                     </button>
                     {target.isAlreadyImaged && <span className={`shrink-0 rounded-full px-1.5 py-px text-xs font-medium ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-600'}`}>{m('imaged')}</span>}
@@ -205,17 +207,16 @@ export function BestNowList({ isDark, id, usable, parked = false, onOpenArm, ope
                     <span className="w-9 shrink-0 text-right font-mono text-xs">{Math.round(target.altNow)}°</span>
                   </div>
                   <p className={`mt-0.5 text-xs ${muted}`}>
-                    {m(`phase.${row.phase}`, { peak: Math.round(target.maxAlt), peakTime: time(target.maxAltTime), setTime: time(target.setsAt) })}
+                    {m(`phase.${row.phase}`, { peak: Math.round(target.maxAlt), peakTime: time(target.maxAltTime), setTime: time(target.setsAt), darkEnd: time(darkEnd) })}
                   </p>
                 </div>
-                <Tip text={blockedReason} className="shrink-0">
+                <Tip text={blockedReason ?? (imaging ? m('imageHint') : m('goHint'))} describe={false} className="inline-flex shrink-0">
                   <button
                     type="button"
                     disabled={!usable || busy || go.isPending}
                     className={`${buttonClasses(isDark, 'quiet')} h-10 shrink-0 !gap-1.5 !px-3`}
                     onClick={() => go.mutate({ target })}
                     aria-label={imaging ? m('imageTarget', { name: target.commonNames[0] ?? target.name }) : m('goTo')}
-                    title={blockedReason ? undefined : imaging ? m('imageHint') : m('goHint')}
                   >
                     {working ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : imaging ? <Play className="h-4 w-4" aria-hidden="true" /> : <Crosshair className="h-4 w-4" aria-hidden="true" />}
                     {/* The word, so the button says whether it only goes there or also starts imaging; the tooltip says the rest. */}
@@ -229,6 +230,7 @@ export function BestNowList({ isDark, id, usable, parked = false, onOpenArm, ope
       )}
       {inspected && (
         <ControlObjectModal
+          darkEnd={darkEnd}
           isDark={isDark}
           target={inspected}
           site={planner.data?.observerLat != null && planner.data.observerLon != null

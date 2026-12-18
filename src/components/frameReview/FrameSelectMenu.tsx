@@ -16,6 +16,7 @@ import { useTheme } from '../../hooks/useTheme';
 import { FLAG_ICONS, FLAG_ORDER } from '../../lib/frameReview/verdict';
 import { FRAME_FILTERS, type FrameFilter } from '../../lib/frameReview/logic';
 import type { FrameFlag } from '../../lib/api/frameAnalysis';
+import { usePopupKeys } from '../../hooks/usePopupKeys';
 
 interface Props {
   /** How many rows each shortcut would select, so the menu also says where the work is. */
@@ -45,6 +46,7 @@ export function FrameSelectMenu({
   const [position, setPosition] = useState<{ top?: number; bottom?: number; right: number; maxHeight: number } | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const onMenuKeyDown = usePopupKeys({ open, containerRef: menuRef, triggerRef: buttonRef, onClose: () => setOpen(false) });
 
   const show = () => {
     const rect = buttonRef.current?.getBoundingClientRect();
@@ -122,6 +124,7 @@ export function FrameSelectMenu({
       {open && position && createPortal(
         <div
           ref={menuRef}
+          onKeyDown={onMenuKeyDown}
           role="menu"
           aria-label={t('observationDetail.frameReview.select.label')}
           style={{ top: position.top, bottom: position.bottom, right: position.right, width: MENU_WIDTH, maxHeight: position.maxHeight }}

@@ -36,7 +36,8 @@
  *    before, then from the session's linked files.
  *  - The EXIF GPS block of a DWARF `stacked.jpg` (managed or linked). A DWARF 3 writes no
  *    observer position into its FITS, but geotags that preview JPEG (firmware
- *    1.5.x on). See exifGps.ts.
+ *    1.5.x on). See exifGps.ts. In a linked folder it is read whether or not it is
+ *    indexed: "import JPG" is about pictures in the library, not about this.
  *
  * ── What is cached and what is not ──────────────────────────────────────────
  *
@@ -209,6 +210,56 @@ export function isDwarfStackedJpeg(row: Pick<LibraryFileRow, 'relPath' | 'fileNa
   return row.relPath.split('/').slice(0, -1).some(isDwarfSessionFolder);
 }
 
+/** How many vanished files of one session folder are tried before the folder is
+ *  called unreachable. A few subs culled since the last scan must not hide its
+ *  `stacked.jpg`; an unmounted drive must not cost a stat per frame. */
+const FOLDER_PROBE_LIMIT = 20;
+
+/** Only a regular file is opened. An unindexed path has never been through the
+ *  walker, and opening a named pipe for reading blocks until something writes. */
+function isRegularFile(p: string): boolean {
+  try {
+    return fs.statSync(p).isFile();
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The `stacked.jpg` files to look for a GPS in, for one night's rows: the indexed
+ * ones, and the one in each linked DWARF session folder even when it is not
+ * indexed, as with JPG import off. The folder comes from a row Nebulis wrote
+ * itself. `abs` is null for a file that should be there but cannot be reached.
+ */
+function dwarfStackedJpegs(rows: LibraryFileRow[], abs: (row: LibraryFileRow) => string | null): Map<string, string | null> {
+  const found = new Map<string, string | null>();
+  for (const row of rows) if (isDwarfStackedJpeg(row)) found.set(row.relPath.toLowerCase(), abs(row));
+  const settled = new Set(found.keys());
+  const misses = new Map<string, number>();
+  for (const row of rows) {
+    if (row.sourceId === null) continue;
+    const parts = row.relPath.split('/');
+    const at = parts.slice(0, -1).findIndex(isDwarfSessionFolder);
+    if (at < 0) continue;
+    const key = [...parts.slice(0, at + 1), 'stacked.jpg'].join('/').toLowerCase();
+    if (settled.has(key)) continue;
+    const sibling = abs(row);
+    if (sibling === null) {
+      found.set(key, null);
+      const failed = (misses.get(key) ?? 0) + 1;
+      misses.set(key, failed);
+      if (failed >= FOLDER_PROBE_LIMIT) settled.add(key);
+      continue;
+    }
+    settled.add(key);
+    const jpeg = path.join(sibling, ...parts.slice(at + 1).map(() => '..'), 'stacked.jpg');
+    // No such file is a real answer (a night with no stack); an unreachable folder is not.
+    if (isRegularFile(jpeg)) found.set(key, jpeg);
+    else found.delete(key);
+  }
+  return found;
+}
+
 /**
  * Coordinates from files the managed FITS walk does not cover: linked FITS
  * headers, and a DWARF `stacked.jpg` in either library. `unreachable` is true
@@ -241,10 +292,8 @@ function sessionFileCoords(objectId: string, date: string): { coords: FileCoords
   // DWARF folders (a 30 s and a 60 s run); the first geotagged one, by capture
   // time, decides, and a second one far away is logged rather than splitting
   // the session.
-  const jpegs = rows.filter(isDwarfStackedJpeg);
   let first: FileCoords | null = null;
-  for (const row of jpegs) {
-    const p = abs(row);
+  for (const [file, p] of dwarfStackedJpegs(rows, abs)) {
     const gps = p ? readJpegGps(p) : null;
     if (!gps) continue;
     if (!first) {
@@ -254,7 +303,7 @@ function sessionFileCoords(objectId: string, date: string): { coords: FileCoords
     const apart = distanceMeters(first, gps);
     if (apart > FOLDER_DISAGREEMENT_M) {
       log.warn(
-        { objectId, date, file: row.relPath, apartM: Math.round(apart) },
+        { objectId, date, file, apartM: Math.round(apart) },
         '[session-location] folders of the same night record different GPS positions; using the first',
       );
       break;
@@ -386,7 +435,7 @@ export function objectsWithUnresolvedDwarfCoords(): string[] {
       `SELECT DISTINCT s.objectId FROM librarySessions s
         WHERE s.coordsResolved = 0 AND s.date != 'unknown'
           AND EXISTS (SELECT 1 FROM libraryFiles f
-                       WHERE f.objectId = s.objectId AND f.fileName = 'stacked.jpg' COLLATE NOCASE
+                       WHERE f.objectId = s.objectId AND (f.sourceId IS NOT NULL OR f.fileName = 'stacked.jpg' COLLATE NOCASE)
                          AND (f.relPath LIKE '%DWARF!_RAW!_%' ESCAPE '!' OR f.relPath LIKE '%DWARF3!_RAW!_%' ESCAPE '!'))`,
     )
     .all()

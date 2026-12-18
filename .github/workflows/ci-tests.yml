@@ -2,9 +2,9 @@ name: Tests
 
 on:
   push:
-    # Not `beta`: every push to it comes with a v<version>-beta tag on the same commit
-    # (scripts/sync-public.mjs), and the tag run covers it, docker-boot included.
-    branches: ['**', '!beta']
+    # `beta` included: code is shared there between beta releases, without a tag. A beta release
+    # therefore runs this twice, once for the branch and once for the tag.
+    branches: ['**']
     # A release tag must run this gate. `branches` does not match a tag ref, so before
     # this line a tag published an image that no unit, lint or e2e gate had seen
     # (review 2026-11-14, finding B1).

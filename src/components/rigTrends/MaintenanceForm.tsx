@@ -11,6 +11,7 @@ import { useTheme } from '../../hooks/useTheme';
 import { Modal } from '../ui/Modal';
 import { Select } from '../ui/Select';
 import { getInputClass } from '../ui/formClasses';
+import { DateField } from '../ui/DateField';
 import { localDateKey } from '../../lib/nightWindow';
 import { listTelescopes } from '../../lib/api/telescopes';
 import { MAINTENANCE_KINDS, addMaintenance, rigTrendsKey, type MaintenanceKind } from '../../lib/api/rigTrends';
@@ -46,7 +47,7 @@ export function MaintenanceForm({ telescopeId, night = null, onSaved }: {
       onSubmit={e => { e.preventDefault(); if (date) save.mutate(); }}
     >
       <div className="flex flex-wrap gap-2">
-        <input type="date" required value={date} onChange={e => setDate(e.target.value)} aria-label={t('rigTrends.maintenance.date')} className={`${input} !w-44 !px-2 !py-1.5`} />
+        <DateField required value={date} onChange={setDate} aria-label={t('rigTrends.maintenance.date')} className="!w-44 !px-2 !py-1.5" />
         <Select size="sm" value={kind} onChange={e => setKind(e.target.value as MaintenanceKind)} aria-label={t('rigTrends.maintenance.kind')} className="w-auto">
           {MAINTENANCE_KINDS.map(k => <option key={k} value={k}>{t(`rigTrends.maintenance.kinds.${k}`)}</option>)}
         </Select>
@@ -64,7 +65,7 @@ export function MaintenanceForm({ telescopeId, night = null, onSaved }: {
         <button
           type="submit"
           disabled={!date || save.isPending}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-accent-500 px-3 py-1.5 text-sm font-semibold text-slate-900 transition hover:bg-accent-400 disabled:opacity-60"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-action px-3 h-8 text-xs font-semibold text-action-ink transition hover:bg-action-hover disabled:opacity-60"
         >
           {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Wrench className="h-4 w-4" aria-hidden="true" />}
           {t('rigTrends.maintenance.add')}
@@ -93,7 +94,7 @@ export function MaintenanceDialog({ isOpen, onClose, night, telescopeId }: {
 
   return (
     <Modal isOpen={isOpen} onClose={close} title={t('rigTrends.maintenance.dialogTitle')} layer="stacked" backdropClassName="bg-black/70">
-      <div className={`mx-4 w-full max-w-md space-y-4 rounded-2xl border p-6 ${isDark ? 'border-slate-700 bg-slate-900' : 'border-slate-200 bg-white shadow-xl'}`}>
+      <div className={`mx-4 w-full max-w-md space-y-4 rounded-3xl border p-6 ${isDark ? 'border-slate-700 bg-slate-900' : 'border-slate-200 bg-white shadow-xl'}`}>
         <div className="flex items-center gap-3">
           <Wrench className="h-5 w-5 text-accent-500" aria-hidden="true" />
           <h3 className={`font-display text-lg font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>{t('rigTrends.maintenance.dialogTitle')}</h3>

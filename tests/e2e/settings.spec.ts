@@ -202,7 +202,7 @@ test.describe('Settings Page', () => {
     await expect(page.getByRole('combobox', { name: 'Display language' })).toBeEnabled();
   });
 
-  // design-reference.md, section 6: a dropdown in a Settings row is as wide as what it shows.
+  // docs/DESIGN.md, section 6: a dropdown in a Settings row is as wide as what it shows.
   test('the time zone box fits its value, with no empty stretch before the offset', async ({ page }) => {
     await page.route('**/api/settings', r => r.fulfill(json({ ...MOCK.settings, scheduleTimeZone: 'America/Chicago' })));
     await page.reload();
@@ -419,7 +419,8 @@ test.describe('Settings Page', () => {
     const header = page.locator('header').filter({ has: page.getByRole('heading', { name: 'Settings', exact: true }) });
     await expect(header.getByRole('button', { name: 'Release notes' })).toBeVisible();
     await expect(header.getByText('v1.0.0')).toBeVisible();
-    await expect(header.getByText('v1.0.0')).toHaveAttribute('title', /build 1/i);
+    await header.getByText('v1.0.0').hover();
+    await expect(page.getByRole('tooltip')).toContainText(/build 1/i);
     await expect(page.getByRole('button', { name: /expand/i })).toHaveCount(0);
   });
 

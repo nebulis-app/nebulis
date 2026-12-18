@@ -4,7 +4,7 @@ import { mockAllRoutes, MOCK } from './fixtures/mocks';
 test.describe('Gallery', () => {
   test.beforeEach(async ({ page }) => {
     await mockAllRoutes(page);
-    await page.goto('/');
+    await page.goto('/library');
   });
 
   test('shows page heading', async ({ page }) => {
@@ -106,7 +106,7 @@ test.describe('Gallery', () => {
         data: MOCK.objects.map(o => ({ ...o, isFavorite: o.name !== 'North America Nebula' })),
       }),
     }));
-    await page.goto('/');
+    await page.goto('/library');
     const favorites = page.getByRole('button', { name: 'Favorites', exact: true });
     const filters = page.getByRole('button', { name: /^Filters/ });
 
@@ -135,7 +135,7 @@ test.describe('Gallery', () => {
         data: MOCK.objects.map(o => ({ ...o, isFavorite: o.name === 'Andromeda Galaxy' })),
       }),
     }));
-    await page.goto('/');
+    await page.goto('/library');
 
     await page.getByRole('button', { name: /^Filters/ }).click();
     await page.getByRole('button', { name: /^nebula\b/i }).click();
@@ -163,7 +163,7 @@ test.describe('Gallery', () => {
         body: JSON.stringify({ ok: false, error: { code: 'INTERNAL', message: 'Internal error' } }),
       });
     });
-    await page.goto('/');
+    await page.goto('/library');
 
     const alert = page.getByRole('alert');
     await expect(alert).toContainText("Nebulis can't reach its library");
@@ -232,7 +232,7 @@ test.describe('Gallery', () => {
         body: JSON.stringify({ ok: true, data: MOCK.objects }),
       });
     });
-    await page.goto('/');
+    await page.goto('/library');
     // Either a spinner or skeleton should appear briefly
     // We just verify the content loads eventually
     await expect(page.getByText('Orion Nebula')).toBeVisible({ timeout: 5000 });
@@ -243,18 +243,19 @@ test.describe('Gallery', () => {
     // Forecast and Calibrations are hidden by default, so they are not part of
     // the default nav strip. Wishlist is a tab on Explore, not a nav item.
     await expect(page.getByRole('link', { name: 'Library', exact: true })).toBeVisible();
+    // Gallery and Albums are tabs of Library, not items in the bar.
     await expect(page.getByRole('link', { name: 'Gallery', exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Albums', exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Sharing', exact: true })).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Observations', exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Planner', exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Explore', exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Wishlist', exact: true })).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'Catalogs', exact: true })).toBeVisible();
-    // Settings is an icon button in the bar; Help is a row in the profile menu.
+    // Catalogs is a tab of Explore, not an item in the bar.
+    await expect(page.getByRole('link', { name: 'Catalogs', exact: true })).toHaveCount(0);
+    // Settings and Help are icon buttons in the bar.
     await expect(page.getByRole('link', { name: 'Settings', exact: true })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Help', exact: true })).toHaveCount(0);
-    await page.getByTitle('Profile & settings').click();
     await expect(page.getByRole('link', { name: 'Help', exact: true })).toBeVisible();
-    await page.keyboard.press('Escape');
     await expect(page.getByRole('link', { name: 'Forecast', exact: true })).toBeHidden();
     await expect(page.getByRole('link', { name: 'Calibrations', exact: true })).toBeHidden();
   });
@@ -267,7 +268,7 @@ test.describe('Gallery toolbar on phones', () => {
     test(`Add button is fully on screen at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
       await mockAllRoutes(page);
-      await page.goto('/');
+      await page.goto('/library');
       const add = page.getByRole('button', { name: 'Add', exact: true });
       await expect(add).toBeVisible();
       const box = await add.boundingBox();
@@ -276,4 +277,28 @@ test.describe('Gallery toolbar on phones', () => {
       expect(box!.x + box!.width).toBeLessThanOrEqual(width);
     });
   }
+});
+
+test.describe('Library URL state', () => {
+  test('search, Favorites and layout live in the address and survive Back', async ({ page }) => {
+    await mockAllRoutes(page);
+    await page.goto('/library');
+    await page.getByPlaceholder(/search/i).fill('orion');
+    await expect(page).toHaveURL(/\/library\?q=orion$/);
+
+    await page.getByRole('button', { name: 'Favorites', exact: true }).click();
+    await expect(page).toHaveURL(/\/library\?q=orion&filter=favorites$/);
+
+    await page.getByRole('button', { name: 'View', exact: true }).click();
+    await page.getByRole('button', { name: 'Mosaic', exact: true }).click();
+    await expect(page).toHaveURL(/view=mosaic/);
+
+    await page.goto('/planner');
+    await page.goBack();
+    await expect(page).toHaveURL(/\/library\?q=orion&filter=favorites&view=mosaic$/);
+    await expect(page.getByPlaceholder(/search/i)).toHaveValue('orion');
+    await expect(page.getByRole('button', { name: 'Favorites', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: 'View', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Mosaic', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  });
 });

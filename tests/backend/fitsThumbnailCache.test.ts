@@ -133,3 +133,50 @@ describe('FITS thumbnail cache', () => {
     expect(fs.statSync(fitsThumbnailPath(fitsPath)).mtimeMs).toBe(before);
   });
 });
+
+/** A full disk or a crash during a render must not leave a broken picture that is then served forever. */
+describe('a FITS thumbnail that failed to save', () => {
+  it('redraws an empty render', async () => {
+    const dir = fs.mkdtempSync(path.join(root, 'empty-'));
+    const fitsPath = path.join(dir, 'frame.fit');
+    fs.writeFileSync(fitsPath, fits(false));
+    await generateFitsThumbnail(fitsPath);
+    fs.writeFileSync(fitsThumbnailPath(fitsPath), '');
+
+    expect(await fitsThumbnailIsStale(fitsPath)).toBe(true);
+    await generateFitsThumbnail(fitsPath);
+    expect(fs.statSync(fitsThumbnailPath(fitsPath)).size).toBeGreaterThan(0);
+  });
+
+  it('redraws an empty render of a linked file, which is kept elsewhere', async () => {
+    const dir = fs.mkdtempSync(path.join(root, 'linked-'));
+    const fitsPath = path.join(dir, 'frame.fit');
+    const cached = path.join(dir, 'cache', 'frame.jpg');
+    fs.writeFileSync(fitsPath, fits(false));
+    fs.mkdirSync(path.dirname(cached));
+    fs.writeFileSync(cached, '');
+
+    await generateFitsThumbnail(fitsPath, 'thumb', cached);
+    expect(fs.statSync(cached).size).toBeGreaterThan(0);
+  });
+
+  it('swaps a new render into place instead of writing over the old one', async () => {
+    const dir = fs.mkdtempSync(path.join(root, 'swap-'));
+    const fitsPath = path.join(dir, 'frame.fit');
+    const thumbPath = fitsThumbnailPath(fitsPath);
+    fs.writeFileSync(fitsPath, fits(false));
+    await generateFitsThumbnail(fitsPath);
+    // A second name for the same file on disk: it changes only if the render is rewritten in place,
+    // which is when a reader can see half a picture.
+    const witness = path.join(dir, 'witness.jpg');
+    fs.linkSync(thumbPath, witness);
+    const before = fs.readFileSync(witness);
+
+    fs.writeFileSync(fitsPath, fits(true));
+    await generateFitsThumbnail(fitsPath);
+
+    expect(fs.readFileSync(thumbPath).equals(before)).toBe(false);
+    expect(fs.readFileSync(witness).equals(before)).toBe(true);
+    expect(fs.readdirSync(path.dirname(thumbPath)).filter(name => name.endsWith('.tmp'))).toEqual([]);
+  });
+});

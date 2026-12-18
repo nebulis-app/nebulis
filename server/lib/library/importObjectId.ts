@@ -21,6 +21,7 @@ import { normalizeObjectId } from '../telescopeFiles.js';
 import { getDesignationRedirect } from './designationRedirects.js';
 import { identifyObjectFromFolderName } from './objectIdentification.js';
 import { cometKey } from './movingObject.js';
+import { nebulisMosaicTarget } from './nebulisMosaic.js';
 
 const objectExists = db.prepare<[string], { one: number }>('SELECT 1 AS one FROM libraryObjects WHERE objectId = ?');
 
@@ -57,6 +58,9 @@ export function resolveImportObjectId(
   rawName: string,
   isKnownObject: (objectId: string) => boolean = id => objectExists.get(id) !== undefined,
 ): string {
+  // A Nebulis mosaic panel is imported as its mosaic, unless the user has redirected that exact panel.
+  const mosaic = nebulisMosaicTarget(rawName);
+  if (mosaic) return getDesignationRedirect(normalizeObjectId(rawName)) ?? resolveImportObjectId(mosaic, isKnownObject);
   const normalized = normalizeObjectId(rawName);
   let objectId = resolveCanonicalId(normalized);
   if (objectId === normalized && !isKnownObject(objectId)) {

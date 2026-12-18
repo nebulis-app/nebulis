@@ -4,7 +4,7 @@ import { useQuery, useMutation, useMutationState, useQueryClient } from '@tansta
 import { isImageFavoriteVars, type ImageFavoriteVars } from '../lib/favoriteMutations';
 import { useAuth } from '../contexts/AuthContext';
 import {
-  Star, Images, Search, Filter, Sparkles, X, LayoutGrid, LayoutDashboard, SlidersHorizontal,
+  Star, Images, Search, Filter, Sparkles, X, LayoutGrid, LayoutDashboard, SlidersHorizontal, SquareCheck, Plus,
 } from 'lucide-react';
 import {
   getAllLibraryImages, toggleImageFavorite, getLibraryObjectFilters, type LibraryImage,
@@ -32,6 +32,8 @@ import { formatNumber } from '../lib/formatLocale';
 import { invalidatePictureQueries } from '../lib/pictureQueries';
 import { FILTER_ON, toolbarIdle } from '../components/filters/selection';
 import { setUiSetting } from '../lib/uiSettings';
+import { buttonClass } from '../components/ui/buttonClass';
+import { openAddToAlbum } from '../components/share/albumPictures';
 
 type SortKey = 'name-asc' | 'name-desc' | 'date-desc' | 'date-asc';
 
@@ -82,6 +84,8 @@ export function ImageGalleryPage() {
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const [editRequest, setEditRequest] = useState<ObjectEditRequest | null>(null);
   const [slideshowImages, setSlideshowImages] = useState<LibraryImage[] | null>(null);
+  // The album ids picked so far, or null when the grid is not picking.
+  const [picked, setPicked] = useState<string[] | null>(null);
 
   const { data: serverImages, isLoading, isFetching: isImagesFetching, error, refetch: refetchImages } = useQuery({
     queryKey: ['all-library-images'],
@@ -228,6 +232,13 @@ export function ImageGalleryPage() {
     favMutate({ imagePath: img.path, isFavorite: !img.isFavorite });
   }, [favMutate]);
 
+  const picking = picked !== null;
+  const handlePickImage = useCallback((img: LibraryImage) => {
+    const id = img.albumImageId;
+    if (!id) return;
+    setPicked(current => (current?.includes(id) ? current.filter(value => value !== id) : [...(current ?? []), id]));
+  }, []);
+
   const handleOpenImage = useCallback((img: LibraryImage) => {
     const idx = filtered.findIndex(f => f.path === img.path);
     if (idx >= 0) setViewerIndex(idx);
@@ -269,7 +280,8 @@ export function ImageGalleryPage() {
 
   // Mosaic: favorites and processed pictures first, then newest; a tile's size follows that order. The sort menu
   // does not apply here, since position on the wall is not a list order.
-  const mosaicOn = layoutMode === 'mosaic';
+  // Picking needs the grid, so the wall steps aside while it lasts.
+  const mosaicOn = layoutMode === 'mosaic' && !picking;
   const mosaicImages = useMemo(() => {
     if (!mosaicOn) return [];
     const rank = (i: LibraryImage) => (i.isFavorite ? 2 : 0) + (i.isProcessed ? 1 : 0);
@@ -306,6 +318,7 @@ export function ImageGalleryPage() {
         processedOnly={settings?.planetariumProcessedOnlyDefault ?? false}
         showInfo={settings?.planetariumShowInfo ?? true}
         rotateCCW={settings?.slideshowRotateCCW ?? false}
+        slideshowStyle={settings?.slideshowStyle ?? 'kenBurns'}
         onExit={() => setSlideshowImages(null)}
         onToggleFavorite={img =>
           favMutation.mutate({ imagePath: img.path, isFavorite: img.isFavorite })
@@ -353,7 +366,6 @@ export function ImageGalleryPage() {
               onClick={chip.toggle}
               aria-pressed={chip.on}
               aria-label={chip.label}
-              title={chip.label}
               className={`${TOOLBAR_BTN} h-10 ${
                 chip.on
                   ? FILTER_ON
@@ -408,6 +420,19 @@ export function ImageGalleryPage() {
               </div>
             )}
           </div>
+
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => setPicked(current => (current === null ? [] : null))}
+              aria-pressed={picking}
+              aria-label={t('galleryPage.select')}
+              className={`${TOOLBAR_BTN} ${toolbarIdle(isDark)}`}
+            >
+              <SquareCheck className="w-4 h-4" aria-hidden="true" />
+              <span className="hidden sm:inline">{t('galleryPage.select')}</span>
+            </button>
+          )}
 
           {/* View: layout (Grid or Mosaic) and sort order, the same menu as the Library page. */}
           <div ref={viewRef} className="relative">
@@ -522,8 +547,9 @@ export function ImageGalleryPage() {
             {gridImages.map((img) => (
               <ImageCard
                 key={img.path} image={img} isDark={isDark}
-                onOpen={handleOpenImage}
+                onOpen={picking ? handlePickImage : handleOpenImage}
                 onToggleFavorite={handleToggleFavorite}
+                selected={picked ? picked.includes(img.albumImageId ?? '') : undefined}
               />
             ))}
           </div>
@@ -564,6 +590,21 @@ export function ImageGalleryPage() {
         </div>
       )}
       </TourAnchor>
+
+      {picked && (
+        <div className={`sticky bottom-4 z-20 mx-auto flex w-fit max-w-full flex-wrap items-center justify-center gap-3 rounded-2xl border px-4 py-3 shadow-2xl ${popoverSurface(isDark)}`}>
+          <span role="status" className={`text-sm tabular-nums ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>{t('galleryPage.selectedCount', { count: picked.length })}</span>
+          <button type="button" className={buttonClass('ghost', 'md', isDark)} onClick={() => setPicked(null)}>{t('sharing.cancel')}</button>
+          <button
+            type="button"
+            className={buttonClass('primary', 'md', isDark)}
+            disabled={picked.length === 0}
+            onClick={() => openAddToAlbum({ ids: picked, title: '' })}
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" /> {t('imageViewer.addToAlbum')}
+          </button>
+        </div>
+      )}
 
       {viewerIndex !== null && filtered.length > 0 && (
         <ImageViewer

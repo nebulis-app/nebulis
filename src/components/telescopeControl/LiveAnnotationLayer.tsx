@@ -1,3 +1,4 @@
+import { Tip } from '../ui/Tip';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -63,9 +64,11 @@ export function LiveAnnotationLayer({ data, selectedId, onSelect, loading, canIn
       <div className="absolute left-2 top-14 flex max-w-[calc(100%-1rem)] flex-col items-start gap-1.5">
         {note && <p role="status" className="rounded-lg bg-black/65 px-2.5 py-1.5 text-xs text-white/90 backdrop-blur-sm">{note}</p>}
         {canOfferInstall && data?.quality !== 'solved' && (
-          <button type="button" onClick={onInstall} title={t('annotate.install.detail')} className="pointer-events-auto rounded-lg bg-accent-500/90 px-2.5 py-1.5 text-xs font-semibold text-black transition hover:bg-accent-400">
-            {t('annotate.install.cta')}
-          </button>
+          <Tip text={t('annotate.install.detail')} describe={false} className="pointer-events-auto inline-flex">
+            <button type="button" onClick={onInstall} className="pointer-events-auto rounded-lg bg-accent-500/90 px-2.5 py-1.5 text-xs font-semibold text-black transition hover:bg-accent-400">
+              {t('annotate.install.cta')}
+            </button>
+          </Tip>
         )}
       </div>
     </div>

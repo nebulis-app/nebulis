@@ -82,7 +82,7 @@ export function LoginModal({ onLogin }: { onLogin: () => void }) {
       isOpen
       onClose={() => {}}
       title={t('auth.title')}
-      className={`w-full max-w-sm rounded-2xl border shadow-2xl p-8 ${card}`}
+      className={`w-full max-w-sm rounded-3xl border shadow-2xl p-8 ${card}`}
     >
       <div className="flex flex-col items-center mb-8">
         {/* The wordmark alone, matching the nav lockup's type. The app icon PNG carries its own navy tile, which showed

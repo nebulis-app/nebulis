@@ -162,7 +162,7 @@ test.describe('Guided tour: full walkthrough', () => {
     await expect(dialog).toHaveAttribute('aria-label', 'Your finished images');
     await expect(dialog).toBeVisible();
     await expect(dialog).not.toHaveCSS('pointer-events', 'none');
-    await expect(page).toHaveURL(/^http:\/\/[^/]+\/$/); // parked on Library
+    await expect(page).toHaveURL(/^http:\/\/[^/]+\/library$/); // parked on Library
     await expect(dialog.getByText('This is where your finished work lands.', { exact: false })).toBeVisible();
 
     await walkToEnd(page);

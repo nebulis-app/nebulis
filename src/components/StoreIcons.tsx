@@ -1,3 +1,4 @@
+import { Tip } from './ui/Tip';
 import { useTranslation } from 'react-i18next';
 
 export const IOS_APP_URL = 'https://apps.apple.com/us/app/nebulis/id6769902885';
@@ -31,18 +32,16 @@ export function StoreLinks({ iconOnly = false, buttonClass = '' }: { iconOnly?: 
   ];
   return (
     <>
-      {items.map(({ href, label, title, Glyph }) => (
-        <a
-          key={href}
-          href={href}
-          target="_blank"
-          rel="noreferrer"
-          title={title}
-          aria-label={title}
-          className={buttonClass}
-        >
+      {items.map(({ href, label, title, Glyph }) => iconOnly ? (
+        <Tip key={href} text={title} describe={false} className="inline-flex">
+          <a href={href} target="_blank" rel="noreferrer" aria-label={title} className={buttonClass}>
+            <Glyph className="w-4 h-4 shrink-0" />
+          </a>
+        </Tip>
+      ) : (
+        <a key={href} href={href} target="_blank" rel="noreferrer" aria-label={title} className={buttonClass}>
           <Glyph className="w-4 h-4 shrink-0" />
-          {!iconOnly && <span>{label}</span>}
+          <span>{label}</span>
         </a>
       ))}
     </>

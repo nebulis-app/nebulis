@@ -23,7 +23,7 @@ test.describe('"Enjoying Nebulis?" support ask', () => {
 
   test('appears on load with the free-forever message, the QR code and the coffee link', async ({ page }) => {
     await mockServerRecord(page, null);
-    await page.goto('/');
+    await page.goto('/library');
     const dialog = page.getByRole('dialog', { name: /enjoying nebulis\?/i });
     await expect(dialog).toBeVisible({ timeout: 10_000 });
     await expect(dialog.getByText(/free, and I intend to keep it that way/i)).toBeVisible();
@@ -37,7 +37,7 @@ test.describe('"Enjoying Nebulis?" support ask', () => {
 
   test('closing it once means it is gone for good, however it was closed', async ({ page }) => {
     const record = await mockServerRecord(page, null);
-    await page.goto('/');
+    await page.goto('/library');
     const dialog = page.getByRole('dialog', { name: /enjoying nebulis\?/i });
     await expect(dialog).toBeVisible({ timeout: 10_000 });
     await page.keyboard.press('Escape');
@@ -53,7 +53,7 @@ test.describe('"Enjoying Nebulis?" support ask', () => {
 
   test('the Close button also records it', async ({ page }) => {
     const record = await mockServerRecord(page, null);
-    await page.goto('/');
+    await page.goto('/library');
     const dialog = page.getByRole('dialog', { name: /enjoying nebulis\?/i });
     await expect(dialog).toBeVisible({ timeout: 10_000 });
     await dialog.getByRole('button', { name: /^close$/i }).last().click();
@@ -64,7 +64,7 @@ test.describe('"Enjoying Nebulis?" support ask', () => {
 
   test('dismissed from another browser: the server remembers, so this one never asks', async ({ page }) => {
     const record = await mockServerRecord(page, '2026-10-30T12:00:00.000Z');
-    await page.goto('/');
+    await page.goto('/library');
     await page.waitForTimeout(2500);
     await expect(page.getByRole('dialog', { name: /enjoying nebulis\?/i })).toHaveCount(0);
     expect(record.puts).toBe(0);
@@ -73,7 +73,7 @@ test.describe('"Enjoying Nebulis?" support ask', () => {
   test('dismissed here before the server kept the record: no ask, and the server is told', async ({ page }) => {
     await page.addInitScript(key => window.localStorage.setItem(key, '2026-10-30T12:00:00.000Z'), SEEN_KEY);
     const record = await mockServerRecord(page, null);
-    await page.goto('/');
+    await page.goto('/library');
     await expect.poll(() => record.puts, { timeout: 10_000 }).toBe(1);
     await expect(page.getByRole('dialog', { name: /enjoying nebulis\?/i })).toHaveCount(0);
   });

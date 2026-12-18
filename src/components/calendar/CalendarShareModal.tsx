@@ -138,7 +138,7 @@ export function CalendarShareModal({ data, onClose }: CalendarShareModalProps) {
     >
       <BodyScrollLock />
       <div
-        className="relative rounded-2xl shadow-2xl max-w-6xl w-full max-h-[92vh] overflow-hidden flex flex-col bg-slate-900 text-slate-100"
+        className="relative rounded-3xl shadow-2xl max-w-6xl w-full max-h-[92vh] overflow-hidden flex flex-col bg-slate-900 text-slate-100"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-center justify-between p-5 border-b border-slate-700/40">
@@ -159,14 +159,14 @@ export function CalendarShareModal({ data, onClose }: CalendarShareModalProps) {
         <div className="p-5 border-t border-slate-700/40 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <button
             onClick={handlePrint}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium border border-slate-600 text-slate-100 hover:bg-white/10 transition"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium border border-slate-600 text-slate-100 hover:bg-white/10 transition"
           >
             <Printer className="w-4 h-4" />
             {t('calendarShare.print')}
           </button>
           <button
             onClick={handleCopyText}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium border border-slate-600 text-slate-100 hover:bg-white/10 transition"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium border border-slate-600 text-slate-100 hover:bg-white/10 transition"
           >
             {didCopy ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
             {didCopy ? t('calendarShare.copied') : t('calendarShare.copyAsText')}

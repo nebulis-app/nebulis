@@ -1,6 +1,6 @@
 /**
- * Hub listing all available observing catalog progress boards.
- * Route: /catalogs
+ * Hub listing all available observing catalog progress boards: the Catalogs tab of Explore.
+ * Route: /catalogs, rendered by ExplorePage.
  */
 import { useState } from 'react';
 import { useQueries } from '@tanstack/react-query';

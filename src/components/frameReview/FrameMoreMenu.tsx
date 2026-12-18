@@ -5,11 +5,14 @@
  * A portal for the same reason as the Select menu beside it: an absolutely positioned copy is painted
  * under the table's sticky header.
  */
-import { useEffect, useRef, useState, type ComponentType } from 'react';
+import { Tip } from '../ui/Tip';
+import { Fragment, useEffect, useRef, useState, type ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
 import { createPortal } from 'react-dom';
-import { MoreHorizontal } from 'lucide-react';
+import { ChevronDown, MoreHorizontal } from 'lucide-react';
 import { useTheme } from '../../hooks/useTheme';
+import { buttonClass } from '../ui/buttonClass';
+import { usePopupKeys } from '../../hooks/usePopupKeys';
 
 export interface FrameMoreItem {
   id: string;
@@ -25,13 +28,23 @@ export interface FrameMoreItem {
 
 const MENU_WIDTH = 240;
 
-export function FrameMoreMenu({ items }: { items: FrameMoreItem[] }) {
+export function FrameMoreMenu({ items, label, text, filled = false }: {
+  items: FrameMoreItem[];
+  /** The menu's accessible name, for a use other than a night's "⋯". */
+  label?: string;
+  /** Words on the button, in place of the "⋯" mark. */
+  text?: string;
+  /** Drawn as a secondary Button (40px, filled) so it sits in a row of them. */
+  filled?: boolean;
+}) {
   const { t } = useTranslation('observations');
   const { isDark } = useTheme();
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState<{ top?: number; bottom?: number; right: number; maxHeight: number } | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const name = label ?? t('observationDetail.frameReview.more');
+  const onMenuKeyDown = usePopupKeys({ open, containerRef: menuRef, triggerRef: buttonRef, onClose: () => setOpen(false) });
 
   const show = () => {
     const rect = buttonRef.current?.getBoundingClientRect();
@@ -85,12 +98,10 @@ export function FrameMoreMenu({ items }: { items: FrameMoreItem[] }) {
   const danger = items.filter(i => i.danger);
   const render = (i: FrameMoreItem) => {
     const Icon = i.icon;
-    return (
+    const button = (
       <button
-        key={i.id}
         role="menuitem"
         type="button"
-        title={i.title}
         disabled={i.disabled}
         className={item(!!i.danger)}
         onClick={() => {
@@ -103,29 +114,53 @@ export function FrameMoreMenu({ items }: { items: FrameMoreItem[] }) {
         {i.label}
       </button>
     );
+    return i.title
+      ? <Tip key={i.id} text={i.title} describe={false} className="block w-full">{button}</Tip>
+      : <Fragment key={i.id}>{button}</Fragment>;
   };
 
   return (
     <>
-      <button
-        ref={buttonRef}
-        type="button"
-        onClick={() => (open ? setOpen(false) : show())}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-label={t('observationDetail.frameReview.more')}
-        title={t('observationDetail.frameReview.more')}
-        className={`flex h-[1.875rem] w-[1.875rem] items-center justify-center rounded-lg border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${
-          isDark ? 'border-slate-700 text-slate-300 hover:bg-slate-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50'
-        }`}
-      >
-        <MoreHorizontal className="h-4 w-4" />
-      </button>
+      {text ? (
+        <button
+          ref={buttonRef}
+          type="button"
+          onClick={() => (open ? setOpen(false) : show())}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          className={filled
+            ? buttonClass('secondary', 'md', isDark, '')
+            : `flex h-10 items-center justify-center gap-1.5 rounded-xl border px-3 text-sm font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${
+              isDark ? 'border-slate-700 text-slate-300 hover:bg-slate-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+            }`}
+        >
+          {text}<ChevronDown className="h-4 w-4" aria-hidden="true" />
+        </button>
+      ) : (
+        <Tip text={name} describe={false} className="inline-flex">
+          <button
+            ref={buttonRef}
+            type="button"
+            onClick={() => (open ? setOpen(false) : show())}
+            aria-haspopup="menu"
+            aria-expanded={open}
+            aria-label={name}
+            className={filled
+              ? buttonClass('secondary', 'md', isDark, 'w-10 px-0')
+              : `flex h-[1.875rem] w-[1.875rem] items-center justify-center rounded-lg border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${
+                isDark ? 'border-slate-700 text-slate-300 hover:bg-slate-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+              }`}
+          >
+            <MoreHorizontal className="h-4 w-4" />
+          </button>
+        </Tip>
+      )}
       {open && position && createPortal(
         <div
           ref={menuRef}
+          onKeyDown={onMenuKeyDown}
           role="menu"
-          aria-label={t('observationDetail.frameReview.more')}
+          aria-label={name}
           style={{ top: position.top, bottom: position.bottom, right: position.right, width: MENU_WIDTH, maxHeight: position.maxHeight }}
           className={`fixed z-[80] overflow-y-auto rounded-xl border py-1 shadow-xl ${
             isDark ? 'border-slate-700 bg-slate-900' : 'border-slate-200 bg-white'

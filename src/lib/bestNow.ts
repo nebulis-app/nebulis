@@ -21,11 +21,14 @@ export const BEST_NOW_FIT_FULL_RATIO = 0.12;
 export const BEST_NOW_FIT_MOSAIC_RATIO = 3;
 export const BEST_NOW_FIT_UNKNOWN = 0.7;
 
-export type BestNowPhase = 'rising' | 'setting' | 'peaking';
+export type BestNowPhase = 'rising' | 'setting' | 'peaking' | 'upAtDawn' | 'climbingAtDawn';
 
 export interface BestNowRow {
   target: PlannerTarget;
-  /** Still climbing toward its highest point tonight, past it, or within 20 minutes of it. */
+  /**
+   * Still climbing toward its highest point tonight, past it, or within 20 minutes of it. The two `...AtDawn` values are for an object
+   * the dark ends on: still up, or still climbing, so it has no set time or peak to name.
+   */
   phase: BestNowPhase;
 }
 
@@ -64,11 +67,16 @@ export function bestNowScore(t: PlannerTarget, nowMs: number, darkEnd?: string |
 
 const PEAK_WINDOW_MS = 20 * 60_000;
 
-function phaseOf(target: PlannerTarget, nowMs: number): BestNowPhase {
+/** The planner samples altitude this often, so a highest point this close to the end of the dark is where it stopped looking. */
+const PLANNER_STEP_MS = 5 * 60_000;
+
+function phaseOf(target: PlannerTarget, nowMs: number, darkEnd?: string | null): BestNowPhase {
   const peak = target.maxAltTime ? Date.parse(target.maxAltTime) : NaN;
   if (!Number.isFinite(peak)) return 'peaking';
+  if (darkEnd && Date.parse(darkEnd) - peak <= PLANNER_STEP_MS) return 'climbingAtDawn';
   if (Math.abs(peak - nowMs) <= PEAK_WINDOW_MS) return 'peaking';
-  return peak > nowMs ? 'rising' : 'setting';
+  if (peak > nowMs) return 'rising';
+  return darkEnd && target.setsAt === darkEnd ? 'upAtDawn' : 'setting';
 }
 
 export type BestNowKind = 'galaxy' | 'nebula' | 'cluster';
@@ -85,7 +93,10 @@ export function bestNowKind(type: string | null | undefined): BestNowKind | null
 export interface BestNowOptions {
   limit?: number;
   minAlt?: number;
-  /** End of the dark window (the planner's `nightEnd`). A `setsAt` equal to it is the window closing, not the object setting. */
+  /**
+   * End of the window the planner looked at (its `nightEnd`, or `timelineEnd` on a night with no dark). A `setsAt` equal to it is
+   * the window closing, not the object setting.
+   */
   darkEnd?: string | null;
   /** Only these kinds. Empty or absent means every kind. */
   kinds?: readonly BestNowKind[];
@@ -111,5 +122,5 @@ export function selectBestNow(targets: readonly PlannerTarget[], nowMs: number, 
     .map(target => ({ target, wanted: target.isInWishlist || (hasGoalTimeLeft?.(target) ?? false), score: bestNowScore(target, nowMs, darkEnd, fovLongArcmin) }))
     .sort((a, b) => Number(b.wanted) - Number(a.wanted) || b.score - a.score || b.target.altNow - a.target.altNow)
     .slice(0, limit)
-    .map(({ target }) => ({ target, phase: phaseOf(target, nowMs) }));
+    .map(({ target }) => ({ target, phase: phaseOf(target, nowMs, darkEnd) }));
 }

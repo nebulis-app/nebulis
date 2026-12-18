@@ -29,13 +29,15 @@ function DeleteConfirmModal({ isDark, onClose }: { isDark: boolean; onClose: () 
 
   return (
     <Modal isOpen onClose={handleModalClose} title={t('dangerSection.deleteConfirmModal.typeToConfirmBefore')}>
-      <div className={`relative w-full max-w-md rounded-2xl shadow-2xl p-6 ${isDark ? 'bg-slate-900 border border-slate-700' : 'bg-white border border-slate-200'}`}>
+      <div className={`relative w-full max-w-md rounded-3xl shadow-2xl p-6 ${isDark ? 'bg-slate-900 border border-slate-700' : 'bg-white border border-slate-200'}`}>
         {!resetDb.isSuccess && !resetDb.isPending && (
           <button
+            type="button"
+            aria-label={t('dangerSection.deleteConfirmModal.close')}
             onClick={onClose}
-            className={`absolute top-4 right-4 p-1.5 rounded-lg transition-colors ${isDark ? 'text-slate-400 hover:text-slate-200 hover:bg-slate-800' : 'text-slate-400 hover:text-slate-600 hover:bg-slate-100'}`}
+            className={`absolute top-4 right-4 p-2.5 rounded-xl transition-colors ${isDark ? 'text-slate-400 hover:text-slate-200 hover:bg-slate-800' : 'text-slate-400 hover:text-slate-600 hover:bg-slate-100'}`}
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
         )}
 
@@ -47,8 +49,9 @@ function DeleteConfirmModal({ isDark, onClose }: { isDark: boolean; onClose: () 
               <p className={`text-sm mt-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{t('dangerSection.deleteConfirmModal.successDescription')}</p>
             </div>
             <button
+              type="button"
               onClick={onClose}
-              className="mt-2 px-5 py-2 rounded-lg text-sm font-semibold bg-slate-600 text-white hover:bg-slate-500 transition-colors"
+              className={`mt-2 h-10 rounded-xl px-4 text-sm font-medium transition-colors ${isDark ? 'bg-slate-800/70 text-slate-200 hover:bg-slate-700/70' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
             >
               {t('dangerSection.deleteConfirmModal.close')}
             </button>
@@ -74,7 +77,7 @@ function DeleteConfirmModal({ isDark, onClose }: { isDark: boolean; onClose: () 
               onChange={e => setConfirmText(e.target.value)}
               disabled={resetDb.isPending}
               autoFocus
-              className={`w-full px-3 py-2 rounded-lg border text-sm transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/30 disabled:opacity-40 mb-4 ${
+              className={`w-full h-10 px-4 rounded-xl border text-sm transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/30 disabled:opacity-40 mb-4 ${
                 isDark
                   ? 'bg-slate-800 border-red-500/20 text-slate-200 placeholder-slate-600 focus:border-red-500/40'
                   : 'bg-white border-red-200 text-slate-800 placeholder-slate-400 focus:border-red-400'
@@ -83,16 +86,18 @@ function DeleteConfirmModal({ isDark, onClose }: { isDark: boolean; onClose: () 
 
             <div className="flex gap-3">
               <button
+                type="button"
                 onClick={() => !resetDb.isPending && onClose()}
                 disabled={resetDb.isPending}
-                className={`flex-1 px-4 py-2 rounded-lg text-sm font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${isDark ? 'bg-slate-700 text-slate-200 hover:bg-slate-600' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
+                className={`h-10 flex-1 rounded-xl px-4 text-sm font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${isDark ? 'bg-slate-800/70 text-slate-200 hover:bg-slate-700/70' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
               >
                 {t('dangerSection.deleteConfirmModal.cancel')}
               </button>
               <button
+                type="button"
                 onClick={() => resetDb.mutate()}
                 disabled={!canConfirm}
-                className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-150 disabled:opacity-40 disabled:cursor-not-allowed bg-red-600 text-white hover:bg-red-700 shadow-sm shadow-red-500/20"
+                className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-danger-600 px-4 text-sm font-semibold text-white transition-all duration-150 hover:bg-danger-500 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {resetDb.isPending ? (
                   <>
@@ -134,10 +139,13 @@ export function DangerSection({ isDark }: { isDark: boolean }) {
       >
         <Row label={t('dangerSection.deleteAllData.resetLabel')} description={t('dangerSection.deleteAllData.resetDescription')} isDark={isDark}>
           <button
+            type="button"
             onClick={() => setShowModal(true)}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-150 bg-red-600 text-white hover:bg-red-700 shadow-sm shadow-red-500/20"
+            className={`inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-medium ring-1 ring-inset transition-colors ${
+              isDark ? 'text-red-300 ring-red-500/30 hover:bg-red-500/10' : 'text-red-700 ring-red-200 hover:bg-red-50'
+            }`}
           >
-            <Trash2 className="w-4 h-4" />
+            <Trash2 className="w-4 h-4" aria-hidden="true" />
             {t('dangerSection.deleteAllData.button')}
           </button>
         </Row>

@@ -71,7 +71,10 @@ export interface LiveStackStatus {
   paused: boolean;
   /** A picture is ready to fetch. */
   hasImage: boolean;
-  /** When the picture last changed. */
+  /**
+   * When the picture last changed. Null with a picture means its age is not known: the telescope was already holding it when it was
+   * first asked, and the frame carries no time of its own.
+   */
   imageAt: string | null;
   startedAt: string | null;
   width: number | null;
@@ -115,6 +118,8 @@ export class LiveStackSession {
   private jpeg: Buffer | null = null;
   private jpegSize: { width: number; height: number } | null = null;
   private pictureAt: number | null = null;
+  /** The telescope has answered since polling last began, so a picture that differs from then on is one that was just made. */
+  private answered = false;
   private version = 0;
   private readonly rendered = new Map<string, Buffer>();
 
@@ -165,6 +170,10 @@ export class LiveStackSession {
     this.running = true;
     this.startedAtMs = Date.now();
     this.error = null;
+    this.answered = false;
+    // What it was doing when last looked at, perhaps last night, says nothing about the frame it holds now.
+    this.stacking = null;
+    this.wideStacking = false;
     const generation = ++this.generation;
     this.listenForFrames();
     void this.cycle(generation);
@@ -375,10 +384,14 @@ export class LiveStackSession {
             this.jpegSize = null;
           }
           this.hash = hash;
-          this.pictureAt = Date.now();
+          // The scope hands over the last frame it holds, however old. It is from now only if it appeared while being watched, or the
+          // telescope is stacking it.
+          const current = this.answered || (this.camera === 'wide' ? this.wideStacking : this.stacking === true);
+          this.pictureAt = current ? Date.now() : null;
           this.version++;
         }
       }
+      this.answered = true;
       this.error = null;
     } catch (err) {
       this.error = err instanceof Error ? err.message : String(err);

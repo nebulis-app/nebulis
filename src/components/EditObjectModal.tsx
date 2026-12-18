@@ -210,7 +210,7 @@ export function EditObjectModal({ objectId, current, onClose }: EditObjectModalP
     >
       <form
         onSubmit={onSubmit}
-        className={`rounded-2xl border w-full shadow-2xl max-h-[90vh] overflow-y-auto ${
+        className={`rounded-3xl border w-full shadow-2xl max-h-[90vh] overflow-y-auto ${
           isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'
         }`}
       >

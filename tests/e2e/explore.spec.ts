@@ -141,7 +141,7 @@ test.describe('Explore', () => {
 
     await expect(page.getByRole('button', { name: 'Add another' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Plan tonight' })).toHaveCount(0);
-    await expect(page.getByTitle(/^On tonight: /)).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: /^On tonight: / })).toHaveCount(1);
   });
 
   test('typing a designation lists it with its visibility and adds it to the wishlist', async ({ page }) => {

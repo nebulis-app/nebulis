@@ -45,6 +45,7 @@ function targetFromCurve(entry: DsoEntry, curve: CurvePoint[], minAlt: number, n
     constellation: entry.constellation,
     magnitude: entry.magnitude,
     majorAxisArcmin: entry.majorAxisArcmin,
+    minorAxisArcmin: entry.minorAxisArcmin,
     ra: entry.ra,
     dec: entry.dec,
     commonNames: entry.commonNames ?? [],

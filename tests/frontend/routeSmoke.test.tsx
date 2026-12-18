@@ -96,7 +96,8 @@ const APP_SOURCE = readAppSource();
 const LAZY = parseLazyComponents(APP_SOURCE);
 /** A route element that is a small function declared in App.tsx itself (a redirect), not a page module. */
 function isInlineRedirect(identifier: string): boolean {
-  return new RegExp(`function\\s+${identifier}\\s*\\(`).test(APP_SOURCE);
+  // LegacySharesRedirect lives in its own file so shareWiring.test.tsx, which covers it, can render it.
+  return identifier === 'LegacySharesRedirect' || identifier === 'LegacyBooksRedirect' || new RegExp(`function\\s+${identifier}\\s*\\(`).test(APP_SOURCE);
 }
 const ROUTES: RouteSpec[] = parseRoutes(APP_SOURCE).filter(r => !isInlineRedirect(r.identifier)).map(r => {
   const spec = LAZY.find(l => l.identifier === r.identifier);

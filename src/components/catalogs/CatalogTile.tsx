@@ -6,7 +6,9 @@
  * board reads at a glance as "what I have caught" against "what is still out
  * there" without either state being invisible.
  */
-import { memo, type CSSProperties } from 'react';
+import { memo, useState, type CSSProperties } from 'react';
+import { NoPicture } from '../ui/NoPicture';
+import { Tip } from '../ui/Tip';
 import { getCatalogStaticThumbnailUrl, getCatalogThumbnailUrl } from '../../lib/catalogImage';
 import { catalogDisplayId } from '../../lib/catalogMeta';
 import type { CatalogProgressObject } from '../../lib/api/catalogs';
@@ -47,6 +49,8 @@ export const CatalogTile = memo(function CatalogTile({ object, isDark, accent, f
   const staticUrl = getCatalogStaticThumbnailUrl(object.id);
   const apiUrl = getCatalogThumbnailUrl(object.id, object.majorAxisArcmin);
   const imaged = object.isImaged;
+  // Both the shipped picture and the server's fall back have failed: show the shared no-picture state.
+  const [noPicture, setNoPicture] = useState(false);
   // Imaged through another object's frame (M43 when M42 was shot): same credit,
   // but say where the images actually are.
   const inFrameHost = object.imagedVia?.[0]?.name ?? null;
@@ -77,16 +81,18 @@ export const CatalogTile = memo(function CatalogTile({ object, isDark, accent, f
         ? t('catalogTile.imagedAriaLabel', { id: displayId, name: object.name })
         : t('catalogTile.notImagedAriaLabel', { id: displayId, name: object.name })}
     >
+      {noPicture && <div className="absolute inset-0"><NoPicture small className="pb-10" /></div>}
       <img
         src={staticUrl}
         onError={(e) => {
           const img = e.currentTarget;
           if (img.src !== apiUrl) img.src = apiUrl;
+          else setNoPicture(true);
         }}
         alt=""
         aria-hidden="true"
         loading="lazy"
-        className={`w-full h-full object-cover transition-[filter,opacity] duration-150 ease-out 
+        className={`w-full h-full object-cover transition-[filter,opacity] duration-150 ease-out ${noPicture ? 'hidden' : ''}
           ${imaged
             ? 'saturate-110 group-hover:brightness-110'
             : 'saturate-0 opacity-30 brightness-75 group-hover:saturate-100 group-hover:opacity-95 group-hover:brightness-100'
@@ -169,22 +175,23 @@ export const CatalogTile = memo(function CatalogTile({ object, isDark, accent, f
       {/* Wishlist toggle. Persistent once starred so a wishlisted object reads
           at a glance without hovering; hover-revealed otherwise, same as the
           magnitude/fit chips it sits above. */}
-      <button
-        type="button"
-        onClick={() => onToggleWishlist(object.id)}
-        aria-pressed={inWishlist}
-        aria-label={inWishlist
-          ? t('catalogTile.removeFromWishlistAriaLabel', { name: object.name })
-          : t('catalogTile.addToWishlistAriaLabel', { name: object.name })}
-        title={inWishlist ? t('catalogTile.removeFromWishlist') : t('catalogTile.addToWishlist')}
-        className={`absolute top-2 left-2 z-10 flex h-6 w-6 items-center justify-center rounded-full backdrop-blur-sm transition ${
-          inWishlist
-            ? 'bg-accent-500 text-slate-950 opacity-100'
-            : 'bg-black/30 text-white/80 opacity-0 hover:text-accent-300 group-hover:opacity-100'
-        }`}
-      >
-        <Star className={`w-3.5 h-3.5 ${inWishlist ? 'fill-current' : ''}`} />
-      </button>
+      <Tip text={inWishlist ? t('catalogTile.removeFromWishlist') : t('catalogTile.addToWishlist')} describe={false} className="absolute top-2 left-2 z-10 inline-flex">
+        <button
+          type="button"
+          onClick={() => onToggleWishlist(object.id)}
+          aria-pressed={inWishlist}
+          aria-label={inWishlist
+            ? t('catalogTile.removeFromWishlistAriaLabel', { name: object.name })
+            : t('catalogTile.addToWishlistAriaLabel', { name: object.name })}
+          className={`flex h-6 w-6 items-center justify-center rounded-full backdrop-blur-sm transition ${
+            inWishlist
+              ? 'bg-accent-500 text-slate-950 opacity-100'
+              : 'bg-black/30 text-white/80 opacity-0 hover:text-accent-300 group-hover:opacity-100'
+          }`}
+        >
+          <Star className={`w-3.5 h-3.5 ${inWishlist ? 'fill-current' : ''}`} />
+        </button>
+      </Tip>
     </div>
   );
 });

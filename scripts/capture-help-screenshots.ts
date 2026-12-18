@@ -116,11 +116,16 @@ async function redact(page: Page) {
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
       const v = n.nodeValue ?? '';
+      // A site can be called "Home"; never rename the top-bar Home link itself.
+      if (v.trim() === 'Home' && n.parentElement?.closest('a[href="/"]')) continue;
       let next = v;
       for (const c of compiled) next = next.replace(c.re, c.to);
       next = next
         .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, 'you@example.com')
         .replace(/\/Users\/[^/\s]+/g, '/Users/you')
+        .replace(/[a-z0-9]{10,}\.nebulis\.link/gi, 'ab12cdefgh34.nebulis.link')
+        .replace(/\b192\.168\.\d+\.\d+\b/g, '192.168.1.20')
+        .replace(/[0-9A-F]{2}(?::[0-9A-F]{2}){31}/g, 'AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99')
         .replace(/-?\d{1,2}\.\d{2}°,\s*-?\d{1,3}\.\d{2}°/g, coords)
         .replace(/-?\d{1,2}\.\d{3,5},\s*-?\d{1,3}\.\d{3,5}/g, coords)
         .replace(/§SITE(\d+)§/g, (_m, i) => fakes[Number(i)] ?? coords);
@@ -420,13 +425,13 @@ shot('getting-started/sync-dropdown', async p => {
 
 /* ── Library ──────────────────────────────────────────────────────────────── */
 shot('tour/library/filter-menu', async p => {
-  await go(p, '/');
+  await go(p, '/library');
   await p.getByRole('button', { name: /^Filters/ }).first().click();
   await wait(500);
   await save('tour/library/filter-menu.webp', await view(p));
 });
 shot('tour/library/mosaic', async p => {
-  await go(p, '/');
+  await go(p, '/library');
   await p.getByRole('button', { name: /^Layout|Mosaic/i }).first().click().catch(() => {});
   await p.getByRole('menuitem', { name: /Mosaic/i }).or(p.getByRole('button', { name: /^Mosaic$/ })).first().click().catch(() => {});
   await wait(1200);
@@ -471,7 +476,7 @@ shot('tour/objects/nights', async p => {
   await save('tour/objects/nights.webp', await view(p));
 });
 /* ── Gallery ──────────────────────────────────────────────────────────────── */
-shot('tour/gallery/overview', async p => { await go(p, '/image-gallery'); await save('tour/gallery/overview.webp', await view(p)); });
+shot('tour/gallery/overview', async p => { await go(p, '/library/gallery'); await save('tour/gallery/overview.webp', await view(p)); });
 shot('tour/gallery/viewer', async p => {
   await go(p, `/object/${OBJECT}`);
   await p.getByRole('button', { name: /^Telescope image/ }).first().click();
@@ -480,7 +485,7 @@ shot('tour/gallery/viewer', async p => {
   await save('tour/gallery/viewer.webp', await view(p));
 });
 shot('tour/gallery/manage', async p => {
-  await go(p, '/image-gallery');
+  await go(p, '/library/gallery');
   const search = p.getByPlaceholder(/search/i).first();
   await search.fill(OBJECT);
   await wait(1200);
@@ -733,7 +738,7 @@ shot('annotate/download', async p => {
 
 /* ── Uploading ────────────────────────────────────────────────────────────── */
 shot('uploading/upload-files', async p => {
-  await go(p, '/');
+  await go(p, '/library');
   await p.getByRole('button', { name: /^Add/ }).first().click();
   await p.getByRole('menuitem', { name: /Upload Files/i }).click();
   const d = p.getByRole('dialog').first();
@@ -742,12 +747,86 @@ shot('uploading/upload-files', async p => {
   await save('uploading/upload-files.webp', await box(d));
 });
 shot('uploading/new-observation', async p => {
-  await go(p, '/');
+  await go(p, '/library');
   await p.getByRole('button', { name: /^Add/ }).first().click();
   await p.getByRole('menuitem', { name: /New Observation/i }).click();
   await wait(800);
   await save('uploading/new-observation.webp', await view(p));
 });
+
+/* ── 2.4 features ─────────────────────────────────────────────────────────── */
+shot('home/dashboard', async p => { await go(p, '/'); await save('home/dashboard.webp', await view(p)); });
+shot('home/edit-dashboard', async p => {
+  await go(p, '/');
+  await p.getByRole('button', { name: /my dashboard|dashboards/i }).first().click();
+  await wait(600);
+  await p.getByRole('menuitem', { name: /edit dashboard/i }).or(p.getByRole('button', { name: /edit dashboard/i })).first().click();
+  await wait(900);
+  await save('home/edit-dashboard.webp', await view(p));
+});
+shot('projects/list', async p => { await go(p, '/projects'); await save('projects/list.webp', await view(p)); });
+shot('projects/detail', async p => {
+  await go(p, '/projects');
+  const projects = await p.evaluate(async () => (await (await fetch('/api/projects')).json()).data.projects as { id: string }[]);
+  if (!projects[0]) throw new Error('no project in the library');
+  await go(p, `/projects/${encodeURIComponent(projects[0].id)}`);
+  await wait(1200);
+  await save('projects/detail.webp', await view(p));
+});
+shot('process/darkroom', async p => {
+  await go(p, '/projects');
+  const pictureId = await p.evaluate(async () => {
+    const list = (await (await fetch('/api/projects')).json()).data.projects as { id: string }[];
+    for (const project of list) {
+      const detail = (await (await fetch(`/api/projects/${encodeURIComponent(project.id)}`)).json()).data as { pictures?: { id: string; originalName?: string; path?: string }[] };
+      const fit = (detail.pictures ?? []).find(pic => /\.fit$/i.test(pic.originalName ?? pic.path ?? ''));
+      if (fit) return fit.id;
+    }
+    return null;
+  });
+  if (!pictureId) throw new Error('no FITS picture to process');
+  await go(p, `/edit/${encodeURIComponent(pictureId)}`);
+  await wait(9000);
+  await save('process/darkroom.webp', await view(p));
+});
+shot('process/processing-tools', async p => { await openSettings(p, 'library', 'processing'); await save('process/processing-tools.webp', await view(p)); });
+async function stackableObject(p: Page): Promise<string> {
+  await go(p, '/library');
+  const id = await p.evaluate(async () => {
+    const list = (await (await fetch('/api/library/objects')).json()).data as { id: string; hasSubFrames: boolean }[];
+    return list.find(o => o.hasSubFrames)?.id ?? null;
+  });
+  if (!id) throw new Error('no object with sub-frames');
+  return id;
+}
+shot('stacking/menu', async p => {
+  await go(p, `/object/${encodeURIComponent(await stackableObject(p))}`);
+  await p.getByRole('button', { name: /More actions/i }).first().click();
+  await wait(500);
+  await save('stacking/menu.webp', await view(p));
+});
+shot('stacking/modal', async p => {
+  await go(p, `/object/${encodeURIComponent(await stackableObject(p))}`);
+  await p.getByRole('button', { name: /More actions/i }).first().click();
+  await wait(500);
+  await p.getByRole('menuitem', { name: /^Stack/i }).first().click();
+  await wait(2600);
+  await save('stacking/modal.webp', await view(p));
+});
+shot('sharing/settings', async p => { await openSettings(p, 'sharing'); await save('sharing/settings.webp', await view(p)); });
+shot('sharing/album-share', async p => {
+  await go(p, '/library/albums');
+  await p.getByRole('button', { name: /^Share$/ }).first().click();
+  await wait(600);
+  await save('sharing/album-share.webp', await view(p));
+});
+shot('sharing/object-share', async p => {
+  await go(p, `/object/${OBJECT}`);
+  await p.getByRole('button', { name: /^Share$/ }).first().click();
+  await wait(500);
+  await save('sharing/object-share.webp', await view(p));
+});
+shot('albums/overview', async p => { await go(p, '/library/albums'); await save('albums/overview.webp', await view(p)); });
 
 async function main() {
   const browser = await chromium.launch({ headless: !flag('login') });

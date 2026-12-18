@@ -69,7 +69,7 @@ export function LibraryLocationSection({ isDark }: { isDark: boolean }) {
               </div>
             )}
             <div className="flex items-center gap-2 mt-2">
-              <span className={`text-xs px-2 py-0.5 rounded-full ${isDark ? 'bg-slate-800 text-slate-400' : 'bg-slate-100 text-slate-500'}`}>
+              <span className={`text-xs px-2 py-0.5 rounded-full ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-600'}`}>
                 {location?.pinned
                   ? t('libraryLocation.setByLibraryDir')
                   : location?.isDefault ? t('libraryLocation.defaultLocation') : location?.locationType === 'network' ? t('libraryLocation.networkShare') : t('libraryLocation.customDrive')}
@@ -284,7 +284,7 @@ function ForgetLocationModal({
   return (
     <Modal isOpen onClose={onClose} title={t('libraryLocation.forgetModal.title')}>
       <div
-        className={`w-full max-w-md rounded-2xl shadow-2xl ${isDark ? 'bg-slate-900' : 'bg-white'}`}
+        className={`w-full max-w-md rounded-3xl shadow-2xl ${isDark ? 'bg-slate-900' : 'bg-white'}`}
       >
         <div className="px-5 py-4 border-b border-slate-500/10">
           <h3 className={`font-display text-lg font-semibold ${heading}`}>{t('libraryLocation.forgetModal.title')}</h3>
@@ -371,7 +371,7 @@ function ResetToDefaultModal({
   return (
     <Modal isOpen onClose={onClose} title={t('libraryLocation.resetToDefaultModal.title')}>
       <div
-        className={`w-full max-w-md rounded-2xl shadow-2xl ${isDark ? 'bg-slate-900' : 'bg-white'}`}
+        className={`w-full max-w-md rounded-3xl shadow-2xl ${isDark ? 'bg-slate-900' : 'bg-white'}`}
       >
         <div className="px-5 py-4 border-b border-slate-500/10">
           <h3 className={`font-display text-lg font-semibold ${heading}`}>{t('libraryLocation.resetToDefaultModal.title')}</h3>

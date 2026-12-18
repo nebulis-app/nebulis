@@ -70,7 +70,8 @@ function toSolarSource(id: SolarBodyId, { time, site }: SkyMoment): SkySource {
 
 export function skySources(rawQuery: string, limit: number, moment: SkyMoment = { time: new Date(), site: null }): SkySource[] {
   // The engine appends its own "max_results:N" to what was typed.
-  const query = rawQuery.replace(/\s*max_results:\d+/g, '').trim().slice(0, 80);
+  // Cut before matching: the pattern backtracks on long runs of spaces and this route has no login.
+  const query = rawQuery.slice(0, 200).replace(/\s*max_results:\d+/g, '').trim().slice(0, 80);
   if (!query) return [];
   // The Sun is left out on purpose: a search should not be able to aim a telescope at it.
   const solar = findSolarBodies(query).filter(id => id !== 'sun').map(id => toSolarSource(id, moment));

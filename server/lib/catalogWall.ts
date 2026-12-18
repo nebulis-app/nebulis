@@ -38,7 +38,7 @@ export interface WallCandidates {
 }
 
 /**
- * Priority: featured image, newest user-processed, Dwarf restack, telescope.
+ * Priority: featured image, newest user-processed, newest stack (a Dwarf's or ours), telescope.
  * Pure, so the ordering is testable without a library on disk.
  */
 export function pickWallCandidate(c: WallCandidates): { path: string; kind: WallImageKind } | null {
@@ -49,9 +49,10 @@ export function pickWallCandidate(c: WallCandidates): { path: string; kind: Wall
   }
   const byNewest = (a: { uploadedAt: string }, b: { uploadedAt: string }) =>
     b.uploadedAt.localeCompare(a.uploadedAt);
-  const user = c.processed.filter(p => p.source !== 'dwarf-restack').sort(byNewest)[0];
+  const isStack = (p: { source: string }) => p.source === 'dwarf-restack' || p.source === 'nebulis-stack';
+  const user = c.processed.filter(p => !isStack(p)).sort(byNewest)[0];
   if (user) return { path: user.path, kind: 'processed' };
-  const restack = c.processed.filter(p => p.source === 'dwarf-restack').sort(byNewest)[0];
+  const restack = c.processed.filter(isStack).sort(byNewest)[0];
   if (restack) return { path: restack.path, kind: 'processed' };
   if (c.telescope) return { path: c.telescope, kind: 'telescope' };
   return null;

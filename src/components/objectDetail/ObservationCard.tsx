@@ -20,6 +20,7 @@ import {
   Cloud, Film, Image as ImageIcon, Layers, NotebookPen, RotateCw, Sparkles, Thermometer, Timer, Trash2,
 } from 'lucide-react';
 import { formatTemp } from '../../lib/forecastScore';
+import { Tip } from '../ui/Tip';
 import { formatIntegration } from './objectStats';
 import { formatDate, formatNumber } from '../../lib/formatLocale';
 import type { SessionCaptureSummary, SessionWeather } from '../../types';
@@ -121,7 +122,7 @@ export function ObservationCard({ observation: o, isDark, tempUnit, onDelete }: 
     <div className={`group relative overflow-hidden rounded-2xl border transition-all ${
       isDark
         ? 'border-slate-800 bg-slate-900 hover:border-slate-700'
-        : 'border-slate-200 bg-white shadow-sm hover:border-slate-300 hover:shadow-md'
+        : 'border-slate-200 bg-white hover:border-slate-300 hover:shadow-md'
     }`}>
       <Link to={`/observations/${encodeURIComponent(o.objectId)}/${encodeURIComponent(o.date)}`} className="block">
         <div className={`relative h-44 overflow-hidden ${isDark ? 'bg-slate-800' : 'bg-slate-100'}`}>
@@ -158,8 +159,8 @@ export function ObservationCard({ observation: o, isDark, tempUnit, onDelete }: 
             </>
           ) : (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
-              <ImageIcon className={`h-8 w-8 ${isDark ? 'text-slate-600' : 'text-slate-300'}`} />
-              <span className={`text-xs ${isDark ? 'text-slate-600' : 'text-slate-400'}`}>{t('objectDetail.observationCard.noPreview')}</span>
+              <ImageIcon className={`h-8 w-8 ${isDark ? 'text-slate-400' : 'text-slate-300'}`} />
+              <span className={`text-xs ${isDark ? 'text-slate-300' : 'text-slate-500'}`}>{t('objectDetail.observationCard.noPreview')}</span>
             </div>
           )}
         </div>
@@ -211,14 +212,17 @@ export function ObservationCard({ observation: o, isDark, tempUnit, onDelete }: 
       </Link>
 
       {onDelete && (
-        <button
-          onClick={e => { e.preventDefault(); onDelete(); }}
-          className="absolute right-2 top-2 rounded-lg bg-red-600/80 p-1.5 text-white opacity-0 transition
-            hover:bg-red-600 focus-visible:opacity-100 group-hover:opacity-100"
-          title={t('objectDetail.observationCard.deleteTitle')}
-        >
-          <Trash2 className="h-3.5 w-3.5" />
-        </button>
+        <Tip text={t('objectDetail.observationCard.deleteTitle')} describe={false} className="absolute right-2 top-2 inline-flex">
+          <button
+            type="button"
+            onClick={e => { e.preventDefault(); onDelete(); }}
+            aria-label={t('objectDetail.observationCard.deleteTitle')}
+            className="rounded-lg bg-red-600/80 p-1.5 text-white opacity-0 transition
+              hover:bg-red-600 focus-visible:opacity-100 group-hover:opacity-100"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </button>
+        </Tip>
       )}
     </div>
   );

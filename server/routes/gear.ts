@@ -19,6 +19,7 @@ import {
   updateKit,
 } from '../lib/gear.js';
 import { ItemCreateSchema, ItemPatchSchema, KitSchema, KitPatchSchema, CheckSchema } from '../lib/gearSchemas.js';
+import { kitFor } from '../lib/plugins/redact.js';
 
 const router = Router();
 
@@ -38,8 +39,8 @@ function invalid(res: Response, error: z.ZodError): void {
 // ─── Kits (declared before /:id so "kits" is never read as a gear id) ───
 
 // GET /api/v1/gear/kits
-router.get('/kits', (_req: Request, res: Response) => {
-  res.apiSuccess(listKits());
+router.get('/kits', (req: Request, res: Response) => {
+  res.apiSuccess(listKits().map(kit => kitFor(req.plugin, kit)));
 });
 
 // POST /api/v1/gear/kits

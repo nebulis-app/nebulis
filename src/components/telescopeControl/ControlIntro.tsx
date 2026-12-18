@@ -3,6 +3,7 @@
  * browser (the server keeps the record), and the button it renders in the control bar opens it again.
  */
 import { useState } from 'react';
+import { Tip } from '../ui/Tip';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Info, Telescope, X } from 'lucide-react';
@@ -45,17 +46,18 @@ export function ControlIntro() {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setReopened(true)}
-        aria-label={t('telescopeControl.intro.title')}
-        title={t('telescopeControl.intro.title')}
-        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white/55 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
-      >
-        <Info className="h-4 w-4" aria-hidden="true" />
-      </button>
+      <Tip text={t('telescopeControl.intro.title')} describe={false} className="inline-flex shrink-0">
+        <button
+          type="button"
+          onClick={() => setReopened(true)}
+          aria-label={t('telescopeControl.intro.title')}
+          className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-white/55 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+        >
+          <Info className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </Tip>
       <Modal isOpen={isOpen} onClose={close} title={t('telescopeControl.intro.title')} focusOnOpen="dialog" className="w-full max-w-lg">
-        <div className={`flex max-h-[90vh] flex-col overflow-hidden rounded-2xl border shadow-xl ${divider} ${isDark ? 'bg-slate-900' : 'bg-white'}`}>
+        <div className={`flex max-h-[90vh] flex-col overflow-hidden rounded-3xl border shadow-xl ${divider} ${isDark ? 'bg-slate-900' : 'bg-white'}`}>
           <div className={`flex items-center gap-3 border-b px-5 py-4 ${divider}`}>
             <Telescope className={`h-5 w-5 shrink-0 ${link}`} aria-hidden="true" />
             <h2 className={`min-w-0 text-lg font-bold ${heading}`}>{t('telescopeControl.intro.title')}</h2>

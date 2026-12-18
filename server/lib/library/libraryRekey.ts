@@ -68,6 +68,9 @@ export const OBJECT_ID_TABLES = [
   'favorites',
   'sessionProcessedImages',
   'processingRuns',
+  'stackRuns',
+  'imageEdits',
+  'projects',
   'plannedSessions',
   'objectIntegrationGoals',
   // Stored integration totals; their fingerprint names the folder and files, so a merge adds them up again.
@@ -81,6 +84,30 @@ export const OBJECT_ID_TABLES = [
   // The ASIAIR capture log's events name the object they were shot for; a renamed or merged object keeps them.
   'asiairEvents',
 ] as const;
+
+/** A book names its objects in a JSON array and its cover in its own column, which the table list above cannot reach. */
+function rekeyBooks(fromId: string, toId: string): void {
+  db.prepare('UPDATE books SET coverObjectId = ? WHERE coverObjectId = ?').run(toId, fromId);
+  const save = db.prepare('UPDATE books SET objectIds = ? WHERE id = ?');
+  for (const book of db.prepare<[], { id: string; objectIds: string }>('SELECT id, objectIds FROM books').all()) {
+    let ids: unknown;
+    try { ids = JSON.parse(book.objectIds); } catch { continue; }
+    if (!Array.isArray(ids) || !ids.includes(fromId)) continue;
+    // A merge can leave the target listed twice; keep its first place.
+    save.run(JSON.stringify([...new Set(ids.map(id => (id === fromId ? toId : id)))]), book.id);
+  }
+  for (const column of ['objectImageIds', 'objectPictureIds'] as const) {
+    const savePictures = db.prepare(`UPDATE books SET ${column} = ? WHERE id = ?`);
+    for (const book of db.prepare<[], { id: string; raw: string }>(`SELECT id, ${column} AS raw FROM books`).all()) {
+      let pictures: unknown;
+      try { pictures = JSON.parse(book.raw); } catch { continue; }
+      if (!pictures || typeof pictures !== 'object' || !(fromId in pictures)) continue;
+      const { [fromId]: moved, ...rest } = pictures as Record<string, unknown>;
+      // In a merge the target's own choice wins.
+      savePictures.run(JSON.stringify(toId in rest ? rest : { ...rest, [toId]: moved }), book.id);
+    }
+  }
+}
 
 function rewriteManifest(objectId: string, folderName: string): void {
   try {
@@ -163,6 +190,7 @@ export function rekeyLibraryObject(
       db.prepare(`UPDATE OR IGNORE ${table} SET objectId = ? WHERE objectId = ?`).run(toId, fromId);
       db.prepare(`DELETE FROM ${table} WHERE objectId = ?`).run(fromId);
     }
+    rekeyBooks(fromId, toId);
 
     if (destExists) {
       // Merge: fold the source's file count / recency into the destination, then

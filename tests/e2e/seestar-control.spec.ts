@@ -96,7 +96,7 @@ async function setupFullRun(page: Page) {
     storage: { current: 'emmc', volumes: [{ name: 'emmc', freeMb: 41677, totalMb: 106291, usedPercent: 61 }] }, mount: { armClosed: false, eqMode: true, tracking: true },
     tilt: { x: 0, y: -1, z: 0, angleDeg: 90 },
     activity: { working: ['View'] }, solve: null, polar: { totalDeg: 0.85 }, filterWheel: { position: 1, names: ['dark', 'IRCUT', 'LP'], exposureSec: [2, 2, 2] }, clock: { driftSeconds: 1 },
-    settings: [{ key: 'heater_enable', value: true }, { key: 'alpaca_enable', value: true }], location: { latitude: null, longitude: null }, pointing: { raHours: 6.15, decDegrees: 24.39 }, cameras: { main: {}, wide: {} }, focusers: { main: {} }, events: [],
+    settings: [{ key: 'heater_enable', value: true }, { key: 'alpaca_enable', value: true }], location: { latitude: null, longitude: null }, pointing: { raHours: 6.15, decDeg: 24.39 }, cameras: { main: {}, wide: {} }, focusers: { main: {} }, events: [],
   }))));
 }
 
@@ -339,7 +339,7 @@ test.describe('Seestar control page', () => {
       power: { batteryPercent: 90, charging: true, chargerStatus: 'Charging', batteryTempC: 13, cpuTempC: 37, overTemp: false }, network: { signalDbm: -59, band: 5 },
       storage: { current: 'emmc', volumes: [{ name: 'emmc', freeMb: 41677, totalMb: 106291, usedPercent: 61 }] }, mount: { armClosed: false, eqMode: false, tracking: true },
       tilt: { x: 0, y: 0, z: 0, angleDeg: 0 }, activity: { working: [] }, solve: null, polar: null, filterWheel: { position: 1, names: ['dark', 'IRCUT', 'LP'], exposureSec: [2, 2, 2] }, clock: { driftSeconds: 0 },
-      settings: [], location: { latitude: null, longitude: null }, pointing: { raHours: 6.15, decDegrees: 24.39 }, cameras: { main: {}, wide: {} }, focusers: { main: {} }, events: [],
+      settings: [], location: { latitude: null, longitude: null }, pointing: { raHours: 6.15, decDeg: 24.39 }, cameras: { main: {}, wide: {} }, focusers: { main: {} }, events: [],
     }))));
     await page.route('**/api/telescopes/seestar-1/control/native/imaging', r => r.fulfill(json(ok({ running: false, phase: 'idle', message: null, target: null, exposureS: null, startedAt: null, endedAt: null, watch: null }))));
     await page.goto('/control/seestar-1');
@@ -379,7 +379,9 @@ test.describe('Seestar control page', () => {
     await expect(page.getByRole('button', { name: 'Try again', exact: true })).toBeEnabled();
     await expect(page.getByRole('button', { name: 'Connect', exact: true })).toHaveCount(0);
     // The sections stay as placeholders, and the bar says the telescope is not answering.
-    await expect(page.locator('[data-link="offline"]')).toBeVisible();
+    // One red pill says it ("Unreachable", the notice), not two.
+    await expect(page.getByRole('button', { name: /Unreachable/ }).first()).toBeVisible();
+    await expect(page.locator('[data-link="offline"]')).toHaveCount(0);
     await expect(page.locator('[data-placeholder="offline"]')).toHaveCount(3);
     await expect(page.getByRole('button', { name: 'Park' })).toHaveCount(0);
   });
@@ -405,11 +407,56 @@ test.describe('Seestar control page', () => {
     await expect(page.locator('[data-placeholder]')).toHaveCount(0);
   });
 
-  test('is not offered for a telescope that is not a Seestar', async ({ page }) => {
-    await setup(page, connected, { ...scope, kind: 'dwarf-3' });
+  test('is not offered for a telescope it has nothing for', async ({ page }) => {
+    await setup(page, connected, { ...scope, kind: 'dwarf-2' });
     await page.goto('/control/seestar-1');
     await expect(page.getByText('Add a telescope to use Control')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Open Settings' })).toBeVisible();
+  });
+
+  test('shows a DWARF 3 with the shooting schedule it holds', async ({ page }) => {
+    await setup(page, connected, { ...scope, name: 'Dwarf', kind: 'dwarf-3' });
+    await page.route('**/api/planned-sessions/dwarf-telescopes', r => r.fulfill(json(ok([{
+      id: 'seestar-1', name: 'Dwarf', kind: 'dwarf-3', modelLabel: 'DWARF 3', host: '192.168.1.221', exposures: [60], gainMin: 0, gainMax: 300,
+      gainStep: 1, gains: [60], filters: ['VIS', 'Astro', 'HO'], fieldTested: true,
+    }]))));
+    await page.route('**/api/planned-sessions/dwarf-schedules?**', r => r.fulfill(json(ok([]))));
+    await page.goto('/control/seestar-1');
+    await expect(page.getByText('Dwarf has no plan stored.')).toBeVisible();
+    await expect(page.getByText('Add a telescope to use Control')).toHaveCount(0);
+  });
+
+  test('deleting a DWARF 3 plan also removes its blocks from the planner, unless unticked', async ({ page }) => {
+    await setup(page, connected, { ...scope, name: 'Dwarf', kind: 'dwarf-3' });
+    await page.route('**/api/planned-sessions/dwarf-telescopes', r => r.fulfill(json(ok([{
+      id: 'seestar-1', name: 'Dwarf', kind: 'dwarf-3', modelLabel: 'DWARF 3', host: '192.168.1.221', exposures: [60], gainMin: 0, gainMax: 300,
+      gainStep: 1, gains: [60], filters: ['VIS', 'Astro', 'HO'], fieldTested: true,
+    }]))));
+    await page.route('**/api/planned-sessions/dwarf-schedules?**', r => r.fulfill(json(ok([{
+      scheduleId: 's1.Nebulis', name: 'Nebulis 2026-12-17', state: 1, result: 0, startTime: '2026-12-17T20:00:00.000Z',
+      endTime: '2026-12-17T21:00:00.000Z', locked: false, fromNebulis: true, tasks: [],
+    }]))));
+    const deletes: string[] = [];
+    await page.route('**/api/planned-sessions/dwarf-schedules/**', r => {
+      const url = new URL(r.request().url());
+      deletes.push(`${r.request().method()} ${url.searchParams.get('removeBlocks')}`);
+      return r.fulfill(json(ok({ deleted: true, blocksRemoved: url.searchParams.get('removeBlocks') === '1' ? 2 : 0 })));
+    });
+    await page.goto('/control/seestar-1');
+
+    await page.getByRole('button', { name: 'Delete', exact: true }).click();
+    const box = page.getByRole('checkbox', { name: /Also remove its blocks from the planner/ });
+    await expect(box).toBeChecked();
+    await expect(page.getByRole('button', { name: 'Load' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Yes, delete' }).click();
+    await expect(page.getByText('2 blocks removed from the planner.')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Delete', exact: true }).click();
+    await box.click();
+    await expect(box).not.toBeChecked();
+    await page.getByRole('button', { name: 'Yes, delete' }).click();
+    await expect.poll(() => deletes).toEqual(['DELETE 1', 'DELETE null']);
+    await expect(page.getByText(/removed from the planner/)).toHaveCount(0);
   });
 
   test('the old address opens the same telescope at its new one', async ({ page }) => {
@@ -424,7 +471,7 @@ test.describe('Seestar control page', () => {
     await page.route('**/api/telescopes/status/all', r => r.fulfill(json(ok([
       { id: 'seestar-1', name: 'Garden Seestar', color: '#14b8a6', kind: 'seestar-s50-pro', hostname: '192.168.1.221', configured: true, online: true, latencyMs: 12, checkedAt: null, transportKind: 'smb' },
     ]))));
-    await page.goto('/');
+    await page.goto('/library');
     await page.locator('nav').getByRole('link', { name: 'Control' }).click();
     await expect(page).toHaveURL(/\/control\/seestar-1$/);
     await expect(page.getByRole('heading', { name: 'Garden Seestar' })).toBeVisible();
@@ -661,6 +708,17 @@ test.describe('Seestar control page', () => {
     await page.route('**/api/telescopes/seestar-1/live-stack/status', r => r.fulfill(json(ok(status(new Date(Date.now() - 20 * 60_000).toISOString())))));
     await page.reload();
     await expect(picture.getByText(/No new frame since/)).toBeAttached();
+    await expect(picture.getByText('Live', { exact: true })).toHaveCount(0);
+
+    // A frame from an earlier day says which day, so last night's time is not read as this morning's.
+    await page.route('**/api/telescopes/seestar-1/live-stack/status', r => r.fulfill(json(ok(status('2026-01-05T12:00:00.000Z')))));
+    await page.reload();
+    await expect(picture.getByText(/No new frame since .*Jan.*5/)).toBeAttached();
+
+    // The telescope was already holding this frame and it carries no time: it is never called live.
+    await page.route('**/api/telescopes/seestar-1/live-stack/status', r => r.fulfill(json(ok({ ...liveStopped, running: true, hasImage: true, version: 3, imageAt: null }))));
+    await page.reload();
+    await expect(picture.getByText('Old frame, time unknown')).toBeAttached();
     await expect(picture.getByText('Live', { exact: true })).toHaveCount(0);
 
     // The picture is drawn as the telescope sends it, so there is no brightness to choose and nothing to pause.
@@ -915,7 +973,7 @@ test.describe('Seestar control page', () => {
       power: { batteryPercent: 90, charging: false, chargerStatus: 'Discharging', batteryTempC: 13, cpuTempC: 37, overTemp: false }, network: { signalDbm: -59, band: 5 },
       storage: { current: 'emmc', volumes: [{ name: 'emmc', freeMb: 3000, totalMb: 106291, usedPercent: 97 }] }, mount: { armClosed: false, eqMode: true, tracking: true },
       tilt: { x: 0, y: -1, z: 0, angleDeg: 90 }, activity: { working: [] }, solve: null, polar: { totalDeg: 2.4 }, filterWheel: { position: 1, names: ['dark', 'IRCUT', 'LP'], exposureSec: [2, 2, 2] }, clock: { driftSeconds: 1 },
-      settings: [{ key: 'heater_enable', value: false }], location: { latitude: null, longitude: null }, pointing: { raHours: 6.15, decDegrees: 24.39 }, cameras: { main: {}, wide: {} }, focusers: { main: {} }, events: [],
+      settings: [{ key: 'heater_enable', value: false }], location: { latitude: null, longitude: null }, pointing: { raHours: 6.15, decDeg: 24.39 }, cameras: { main: {}, wide: {} }, focusers: { main: {} }, events: [],
     }))));
     await page.goto('/control/seestar-1');
     const panel = page.getByRole('region', { name: 'Imaging mission' });
@@ -1392,7 +1450,7 @@ test.describe('Seestar control page', () => {
       storage: { current: 'emmc', volumes: [{ name: 'emmc', freeMb: 41677, totalMb: 106291, usedPercent: 61 }] }, mount: { armClosed: false, eqMode: true, tracking: true },
       tilt: { x: 0, y: -1, z: 0, angleDeg: 90 }, activity: { working: [] }, solve: null, polar: null,
       filterWheel: { position: 1, names: ['dark', 'IRCUT', 'LP'], exposureSec: [2, 2, 2] }, clock: { driftSeconds: 1 },
-      settings: [{ key: 'expert_mode', value: true }], location: { latitude: null, longitude: null }, pointing: { raHours: 6.15, decDegrees: 24.39 },
+      settings: [{ key: 'expert_mode', value: true }], location: { latitude: null, longitude: null }, pointing: { raHours: 6.15, decDeg: 24.39 },
       cameras: { main: null, wide: null }, focusers: { main: null, wide: null }, events: [],
     }))));
     await page.reload();

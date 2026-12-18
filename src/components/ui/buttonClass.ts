@@ -28,7 +28,7 @@ export function buttonClass(variant: ButtonVariant, size: ButtonSize, isDark: bo
       : 'text-slate-600 font-medium hover:bg-slate-100 hover:text-slate-900',
     danger: isDark
       ? 'bg-red-500/10 text-red-400 font-semibold ring-1 ring-inset ring-red-500/30 hover:bg-red-500/20'
-      : 'bg-red-50 text-red-600 font-semibold ring-1 ring-inset ring-red-200 hover:bg-red-100',
+      : 'bg-red-50 text-red-700 font-semibold ring-1 ring-inset ring-red-200 hover:bg-red-100',
   };
   return `${BASE} ${SIZES[size]} ${tone[variant]} ${className}`.trim();
 }

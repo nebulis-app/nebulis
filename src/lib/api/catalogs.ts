@@ -14,6 +14,7 @@ export interface CatalogProgressObject {
   constellation: string | null;
   magnitude: number | null;
   majorAxisArcmin: number | null;
+  minorAxisArcmin?: number | null;
   ra: number | null;
   dec: number | null;
   isImaged: boolean;
@@ -26,7 +27,7 @@ export interface CatalogProgressObject {
 
 export type ByTypeStats = Record<ObjectClass, { imaged: number; total: number }>;
 
-interface CatalogProgress {
+export interface CatalogProgress {
   catalog: string;
   label: string;
   total: number;

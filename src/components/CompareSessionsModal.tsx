@@ -6,6 +6,8 @@ import { getLibrarySessions } from '../lib/api/library';
 import { formatDate } from '../lib/formatLocale';
 import { Modal } from './ui/Modal';
 import { Select } from './ui/Select';
+import { Tip } from './ui/Tip';
+import { segment, segmentGroup } from './filters/selection';
 import { sessionPictureUrl } from '../lib/sessionPicture';
 
 interface Props {
@@ -203,7 +205,7 @@ export function CompareSessionsModal({ objectId, onClose }: Props) {
       isOpen
       onClose={onClose}
       title={t('compareSessionsModal.title')}
-      className="flex flex-col w-full max-w-7xl h-full max-h-[90vh] rounded-2xl overflow-hidden shadow-2xl ring-1 ring-white/10 bg-black"
+      className="flex flex-col w-full max-w-7xl h-full max-h-[90vh] rounded-3xl overflow-hidden shadow-2xl ring-1 ring-white/10 bg-black"
     >
       {/* ── Header ──────────────────────────────────────────── */}
       <div className="flex items-center gap-3 px-4 py-2.5 border-b border-slate-800 bg-slate-950 shrink-0">
@@ -244,49 +246,51 @@ export function CompareSessionsModal({ objectId, onClose }: Props) {
 
         <div className="flex items-center gap-1.5 shrink-0">
           {/* Mode toggle */}
-          <div className="flex rounded-lg overflow-hidden border border-slate-700">
+          <div className={segmentGroup(true)}>
             <button
+              type="button"
+              aria-pressed={mode === 'side-by-side'}
               onClick={() => setMode('side-by-side')}
-              className={`px-3 py-1.5 text-xs font-medium transition ${
-                mode === 'side-by-side'
-                  ? 'bg-accent-500/20 text-accent-400'
-                  : 'bg-slate-900 text-slate-400 hover:bg-slate-800'
-              }`}
+              className={segment(true, mode === 'side-by-side')}
             >
-              <Columns className="w-3 h-3 inline mr-1" />
+              <Columns className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {t('compareSessionsModal.sideBySide')}
             </button>
             <button
+              type="button"
+              aria-pressed={mode === 'slider'}
               onClick={() => setMode('slider')}
-              className={`px-3 py-1.5 text-xs font-medium transition ${
-                mode === 'slider'
-                  ? 'bg-accent-500/20 text-accent-400'
-                  : 'bg-slate-900 text-slate-400 hover:bg-slate-800'
-              }`}
+              className={segment(true, mode === 'slider')}
             >
-              <GripVertical className="w-3 h-3 inline mr-1" />
+              <GripVertical className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {t('compareSessionsModal.slider')}
             </button>
           </div>
 
           {/* Reset zoom — shown only when zoomed */}
           {zoom > 1 && (
-            <button
-              onClick={resetView}
-              title={t('compareSessionsModal.resetZoomTitle')}
-              className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 transition"
-            >
-              <RotateCcw className="w-4 h-4" />
-            </button>
+            <Tip text={t('compareSessionsModal.resetZoomTitle')} describe={false} className="inline-flex">
+              <button
+                type="button"
+                onClick={resetView}
+                aria-label={t('compareSessionsModal.resetZoomTitle')}
+                className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 transition"
+              >
+                <RotateCcw className="w-4 h-4" />
+              </button>
+            </Tip>
           )}
 
-          <button
-            onClick={onClose}
-            title={t('compareSessionsModal.closeEsc')}
-            className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 transition"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <Tip text={t('compareSessionsModal.closeEsc')} describe={false} className="inline-flex">
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={t('compareSessionsModal.closeEsc')}
+              className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 transition"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </Tip>
         </div>
       </div>
 

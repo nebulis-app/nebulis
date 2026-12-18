@@ -36,7 +36,7 @@ export function ObjectProjectPanel({ children, stacked = false, sharedOpen = tru
   return (
     <section
       className={`overflow-hidden rounded-2xl border ${
-        isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white shadow-sm'
+        isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white'
       }`}
     >
       <div

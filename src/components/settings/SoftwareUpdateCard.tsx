@@ -158,7 +158,7 @@ export function SoftwareUpdateCard({
               onClick={() => apply.mutate()}
               disabled={apply.isPending || install === 'installing' || (status.platform === 'win-x64' && !status.staged)}
               className={`flex-shrink-0 px-3 py-1.5 rounded-lg text-[0.8125rem] font-semibold transition-colors ${
-                isDark ? 'bg-accent-500 text-slate-950 hover:bg-accent-400' : 'bg-accent-600 text-white hover:bg-accent-500'
+                'bg-action text-action-ink hover:bg-action-hover'
               } disabled:opacity-50`}
             >
               {install === 'installing' ? t('softwareUpdate.installing') : apply.isPending ? t('softwareUpdate.starting') : t('softwareUpdate.installNow')}

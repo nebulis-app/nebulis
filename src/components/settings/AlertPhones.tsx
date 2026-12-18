@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Tip } from '../ui/Tip';
 import { leadLabel } from './alertLead';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -144,24 +145,31 @@ export function AlertPhoneRows({ isDark, devices, onChanged }: { isDark: boolean
                   disabled={update.isPending && update.variables?.id === d.id}
                   label={t('alerts.enabledLabel', { name: d.name })}
                 />
-                <button onClick={() => test.mutate(d.id)} disabled={busy} title={t('alerts.test')} className={`${btn} ${neutral}`}>
+                <button
+                  onClick={() => test.mutate(d.id)}
+                  disabled={busy}
+                  aria-label={t('alerts.test')}
+                  className={`${btn} ${neutral}`}
+                >
                   <Send className={`w-4 h-4 ${test.isPending && test.variables === d.id ? 'animate-pulse' : ''}`} />
                   <span className="hidden sm:inline">{t('alerts.test')}</span>
                 </button>
-                <button
-                  onClick={() => setDraft({ id: d.id, name: d.name, events: d.events, details: { ...NO_ALERT_DETAILS, ...d.details }, error: null })}
-                  disabled={busy}
-                  title={t('alerts.edit')}
-                  aria-label={t('alerts.phones.editLabel', { name: d.name })}
-                  className={`${btn} ${neutral}`}
-                ><Pencil className="w-4 h-4" /></button>
-                <button
-                  onClick={() => setConfirmingId(d.id)}
-                  disabled={busy}
-                  title={t('alerts.delete')}
-                  aria-label={t('alerts.delete')}
-                  className={`${btn} ${isDark ? 'bg-red-500/10 hover:bg-red-500/20 text-red-300' : 'bg-red-50 hover:bg-red-100 text-red-700'}`}
-                ><Trash2 className="w-4 h-4" /></button>
+                <Tip text={t('alerts.edit')} describe={false} className="inline-flex">
+                  <button
+                    onClick={() => setDraft({ id: d.id, name: d.name, events: d.events, details: { ...NO_ALERT_DETAILS, ...d.details }, error: null })}
+                    disabled={busy}
+                    aria-label={t('alerts.phones.editLabel', { name: d.name })}
+                    className={`${btn} ${neutral}`}
+                  ><Pencil className="w-4 h-4" /></button>
+                </Tip>
+                <Tip text={t('alerts.delete')} describe={false} className="inline-flex">
+                  <button
+                    onClick={() => setConfirmingId(d.id)}
+                    disabled={busy}
+                    aria-label={t('alerts.delete')}
+                    className={`${btn} ${isDark ? 'bg-red-500/10 hover:bg-red-500/20 text-red-300' : 'bg-red-50 hover:bg-red-100 text-red-700'}`}
+                  ><Trash2 className="w-4 h-4" /></button>
+                </Tip>
               </div>
             </div>
             {confirmingId === d.id && (
@@ -185,7 +193,7 @@ export function AlertPhoneRows({ isDark, devices, onChanged }: { isDark: boolean
           isOpen
           onClose={() => { if (!saveDraft.isPending) setDraft(null); }}
           title={t('alerts.phones.editTitle', { name: draft.name })}
-          className={`relative w-full max-w-lg max-h-[88vh] flex flex-col rounded-2xl border shadow-2xl ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'}`}
+          className={`relative w-full max-w-lg max-h-[88vh] flex flex-col rounded-3xl border shadow-2xl ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'}`}
         >
           <div className={`px-6 py-4 border-b ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
             <h2 className={`font-display font-semibold text-lg ${isDark ? 'text-white' : 'text-slate-900'}`}>{t('alerts.phones.editTitle', { name: draft.name })}</h2>

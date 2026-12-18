@@ -23,9 +23,9 @@ export const ObjectAboutSection = forwardRef<HTMLDivElement, Props>(function Obj
   { open, onToggle, facts = [], ...panelProps },
   ref,
 ) {
-  const { isDark, isNight, isSpace } = useTheme();
+  const { isDark } = useTheme();
   const { t } = useTranslation('observations');
-  const accentText = isNight ? 'text-red-400' : isSpace ? 'text-violet-400' : 'text-accent-500';
+  const accentText = 'text-accent-500';
   const Chevron = open ? ChevronDown : ChevronRight;
 
   return (

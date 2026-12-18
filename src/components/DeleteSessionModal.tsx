@@ -64,7 +64,7 @@ export function DeleteSessionModal({ isOpen, onClose, objectId, date, displayNam
 
   return (
     <Modal isOpen={isOpen} onClose={handleModalClose} title={t('observationDetail.deleteSessionModal.title')} backdropClassName="bg-black/70">
-      <div className={`w-full max-w-md mx-4 rounded-2xl border p-6 space-y-4 ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200 shadow-xl'}`}>
+      <div className={`w-full max-w-md mx-4 rounded-3xl border p-6 space-y-4 ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200 shadow-xl'}`}>
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-full bg-red-500/10">
             <AlertTriangle className="w-5 h-5 text-red-500" />
@@ -105,7 +105,7 @@ export function DeleteSessionModal({ isOpen, onClose, objectId, date, displayNam
             onKeyDown={e => { if (e.key === 'Enter') handleDelete(); }}
             placeholder={confirmWord}
             autoFocus
-            className={`w-full px-3 py-2 rounded-lg border text-sm transition ${
+            className={`w-full px-3 py-2 rounded-xl border text-sm transition ${
               isDark
                 ? 'bg-slate-800 border-slate-700 text-white placeholder-slate-600 focus:border-red-500'
                 : 'bg-white border-slate-300 text-slate-900 placeholder-slate-400 focus:border-red-500'
@@ -116,7 +116,7 @@ export function DeleteSessionModal({ isOpen, onClose, objectId, date, displayNam
           <button
             onClick={handleModalClose}
             disabled={isDeleting}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
+            className={`px-4 py-2 rounded-xl text-sm font-medium transition ${
               isDark ? 'text-slate-400 hover:bg-slate-800' : 'text-slate-500 hover:bg-slate-100'
             }`}
           >
@@ -125,7 +125,7 @@ export function DeleteSessionModal({ isOpen, onClose, objectId, date, displayNam
           <button
             onClick={handleDelete}
             disabled={confirmText.toLowerCase() !== confirmWord.toLowerCase() || isDeleting}
-            className="px-4 py-2 rounded-lg text-sm font-medium bg-red-600 text-white transition hover:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2"
+            className="px-4 py-2 rounded-xl text-sm font-medium bg-red-600 text-white transition hover:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2"
           >
             {isDeleting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             {t('observationDetail.deleteSessionModal.title')}

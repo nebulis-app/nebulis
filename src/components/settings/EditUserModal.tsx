@@ -87,7 +87,7 @@ export function EditUserModal({
       isOpen
       onClose={() => { if (!mutation.isPending) onClose(); }}
       title={t('editUserModal.title')}
-      className={`w-full max-w-md rounded-2xl border shadow-2xl ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'}`}
+      className={`w-full max-w-md rounded-3xl border shadow-2xl ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'}`}
     >
       <div className={`flex items-center justify-between p-5 border-b ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
         <div className="flex items-center gap-3">

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Tip } from '../ui/Tip';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Check, Copy, Loader2, X } from 'lucide-react';
@@ -26,17 +27,18 @@ function CopyPath({ path, isDark }: { path: string; isDark: boolean }) {
     }
   };
   return (
-    <button
-      type="button"
-      onClick={copy}
-      title={t('libraryIndex.missing.copyPath')}
-      className={`shrink-0 rounded-lg p-1.5 transition ${
-        copied ? 'text-emerald-500' : isDark ? 'text-slate-400 hover:bg-slate-800' : 'text-slate-400 hover:bg-slate-100'
-      }`}
-    >
-      {copied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
-      <span className="sr-only">{t('libraryIndex.missing.copyPath')}</span>
-    </button>
+    <Tip text={t('libraryIndex.missing.copyPath')} describe={false} className="inline-flex shrink-0">
+      <button
+        type="button"
+        onClick={copy}
+        className={`shrink-0 rounded-lg p-1.5 transition ${
+          copied ? 'text-emerald-500' : isDark ? 'text-slate-400 hover:bg-slate-800' : 'text-slate-400 hover:bg-slate-100'
+        }`}
+      >
+        {copied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
+        <span className="sr-only">{t('libraryIndex.missing.copyPath')}</span>
+      </button>
+    </Tip>
   );
 }
 
@@ -61,7 +63,7 @@ export function MissingFilesModal({ isDark, onClose }: { isDark: boolean; onClos
       isOpen
       onClose={onClose}
       title={t('libraryIndex.missing.modalTitle')}
-      className={`mx-4 flex max-h-[85vh] w-full max-w-2xl flex-col rounded-2xl border shadow-2xl ${
+      className={`mx-4 flex max-h-[85vh] w-full max-w-2xl flex-col rounded-3xl border shadow-2xl ${
         isDark ? 'border-slate-700 bg-slate-900' : 'border-slate-200 bg-white'
       }`}
     >

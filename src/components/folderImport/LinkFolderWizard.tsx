@@ -165,7 +165,7 @@ export function LinkFolderWizard({
       isOpen
       onClose={onClose}
       title={t('linkFolderWizard.modalTitle')}
-      className={`relative w-full max-w-3xl max-h-[88vh] flex flex-col rounded-2xl border shadow-2xl ${card}`}
+      className={`relative w-full max-w-3xl max-h-[88vh] flex flex-col rounded-3xl border shadow-2xl ${card}`}
     >
       <div className={`flex items-center justify-between px-6 py-4 border-b ${border}`}>
         <div className="min-w-0">
@@ -201,7 +201,7 @@ export function LinkFolderWizard({
                   <button onClick={() => scan.mutate()} className={`px-3 py-1.5 rounded-lg text-sm border ${border} ${subText}`}>
                     {t('linkFolderWizard.tryAgain')}
                   </button>
-                  <button onClick={onClose} className="px-3 py-1.5 rounded-lg text-sm bg-accent-500 text-white">
+                  <button type="button" onClick={onClose} className="inline-flex h-8 items-center rounded-xl bg-action px-3 text-xs font-semibold text-action-ink transition hover:bg-action-hover">
                     {t('linkFolderWizard.close')}
                   </button>
                 </div>

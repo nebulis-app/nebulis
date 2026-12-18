@@ -48,7 +48,7 @@ test.describe('Observations Calendar', () => {
     // The calendar no longer links to /observations/new. Creating an observation
     // now opens the Log Observation modal from the Library (the standalone
     // /observations/new page still exists for deep links).
-    await page.goto('/');
+    await page.goto('/library');
     await page.getByRole('button', { name: 'Add', exact: true }).click();
     await page.getByRole('menuitem', { name: /new observation/i }).click();
 

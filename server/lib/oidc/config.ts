@@ -142,7 +142,7 @@ export function saveOidcConfig(input: OidcSettingsBody): void {
     issuerUrl: input.issuerUrl,
     clientId: input.clientId,
     clientSecretEnc: secret ? encrypt(secret) : '',
-    publicBaseUrl: input.publicBaseUrl.replace(/\/+$/, ''),
+    publicBaseUrl: input.publicBaseUrl.replace(/(?<!\/)\/+$/, ''),
     buttonLabel: input.buttonLabel,
     scopes: input.scopes,
     autoCreate: input.autoCreate ? 1 : 0,

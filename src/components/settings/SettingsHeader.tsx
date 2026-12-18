@@ -16,6 +16,7 @@
  * request.
  */
 import { useState } from 'react';
+import { Tip } from '../ui/Tip';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { FileText } from 'lucide-react';
@@ -100,12 +101,11 @@ export function SettingsHeader({ isDark, isAdmin }: Props) {
 
   const actions = isAdmin && versionInfo ? (
     <>
-      <span
-        className={`text-xs font-medium tabular-nums ${isDark ? 'text-slate-500' : 'text-slate-400'}`}
-        title={t('hero.build', { number: versionInfo.build })}
-      >
-        v{versionInfo.version}
-      </span>
+      <Tip text={t('hero.build', { number: versionInfo.build })} describe={false} className="inline-flex">
+        <span className={`text-xs font-medium tabular-nums ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+          v{versionInfo.version}
+        </span>
+      </Tip>
       <button
         type="button"
         onClick={() => setShowChangelog(true)}

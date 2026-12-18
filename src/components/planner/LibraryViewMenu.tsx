@@ -4,9 +4,11 @@
  * second row of pills. A dot on the button says something here is off its default.
  */
 import { useRef, useState } from 'react';
+import { Tip } from '../ui/Tip';
 import { Check, SlidersHorizontal } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useClickOutside } from '../../hooks/useClickOutside';
+import { usePopupKeys } from '../../hooks/usePopupKeys';
 
 export type TargetOrder = 'best' | 'conditions';
 const DEFAULT_ORDER: TargetOrder = 'best';
@@ -32,7 +34,10 @@ export function LibraryViewMenu({
   const { t } = useTranslation('planner');
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
   useClickOutside(wrapRef, () => setOpen(false), { enabled: open, closeOnEscape: true });
+  const onMenuKeyDown = usePopupKeys({ open, containerRef: menuRef, triggerRef, onClose: () => setOpen(false) });
 
   const customized = order !== DEFAULT_ORDER || hideBlocked || varied || scope !== DEFAULT_SCOPE;
   const reset = () => {
@@ -106,25 +111,29 @@ export function LibraryViewMenu({
 
   return (
     <div ref={wrapRef} className="relative shrink-0">
-      <button
-        type="button"
-        onClick={() => setOpen(o => !o)}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-label={t('libraryPanel.viewLabel')}
-        title={t('libraryPanel.viewTitle')}
-        className={`relative flex h-full items-center rounded-xl border px-3 transition ${
-          isDark
-            ? 'border-slate-700 bg-slate-800 text-slate-300 hover:text-slate-100'
-            : 'border-slate-200 bg-slate-100 text-slate-600 hover:text-slate-900'
-        }`}
-      >
-        <SlidersHorizontal className="h-4 w-4" />
-        <span className="ml-1.5 hidden text-xs @min-[26rem]:inline">{t('libraryPanel.viewButton')}</span>
-        {customized && <span aria-hidden="true" className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-accent-500" />}
-      </button>
+      <Tip text={t('libraryPanel.viewTitle')} describe={false} className="inline-flex h-full">
+        <button
+          ref={triggerRef}
+          type="button"
+          onClick={() => setOpen(o => !o)}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          aria-label={t('libraryPanel.viewLabel')}
+          className={`relative flex h-full items-center rounded-xl border px-3 transition ${
+            isDark
+              ? 'border-slate-700 bg-slate-800 text-slate-300 hover:text-slate-100'
+              : 'border-slate-200 bg-slate-100 text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          <SlidersHorizontal className="h-4 w-4" />
+          <span className="ml-1.5 hidden text-xs @min-[26rem]:inline">{t('libraryPanel.viewButton')}</span>
+          {customized && <span aria-hidden="true" className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-accent-500" />}
+        </button>
+      </Tip>
       {open && (
         <div
+          ref={menuRef}
+          onKeyDown={onMenuKeyDown}
           role="menu"
           aria-label={t('libraryPanel.viewLabel')}
           className={`absolute right-0 top-full z-30 mt-1.5 w-64 rounded-xl border p-1.5 shadow-xl ${

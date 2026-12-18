@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Sec } from './SettingsUI';
+import { Tip } from '../ui/Tip';
 
 interface DataSource {
   // Service/product names (OpenNGC, SIMBAD, Open-Meteo...) are proper nouns
@@ -177,17 +178,23 @@ export function DataSourcesSection({ isDark }: { isDark: boolean }) {
                         </p>
                       </div>
                       {source.url && (
-                        <a
-                          href={source.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className={`shrink-0 mt-0.5 transition-colors ${
-                            isDark ? 'text-slate-600 hover:text-slate-400' : 'text-slate-300 hover:text-slate-500'
-                          }`}
-                          title={t('dataSources.visitSource', { name: source.name })}
+                        <Tip
+                          text={t('dataSources.visitSource', { name: source.name })}
+                          describe={false}
+                          className="mt-0.5 inline-flex shrink-0"
                         >
-                          <ExternalLink className="w-3.5 h-3.5" />
-                        </a>
+                          <a
+                            href={source.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={t('dataSources.visitSource', { name: source.name })}
+                            className={`transition-colors ${
+                              isDark ? 'text-slate-600 hover:text-slate-400' : 'text-slate-300 hover:text-slate-500'
+                            }`}
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </a>
+                        </Tip>
                       )}
                     </div>
                   ))}

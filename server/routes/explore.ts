@@ -197,7 +197,7 @@ function toRow(entry: DsoEntry, ctx: ExploreContext): ExploreRow {
     isShowpiece: isShowpiece(entry),
     visibility: ctx.site ? visibilityFor(entry, ctx.site, ctx.tonight) : null,
     tonightScore: ctx.tonight?.byId.get(entry.id)?.score ?? null,
-    fit: ctx.fov ? classifyFit(ctx.fov, entry.majorAxisArcmin) : null,
+    fit: ctx.fov ? classifyFit(ctx.fov, entry.majorAxisArcmin, entry.minorAxisArcmin) : null,
     isInWishlist: ctx.wishlist.has(entry.id),
     isImaged: ctx.library.has(entry.id),
     libraryObjectId: ctx.library.get(entry.id) ?? null,

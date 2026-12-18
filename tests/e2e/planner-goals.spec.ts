@@ -286,6 +286,7 @@ test.describe("Plan My Night: the telescope's optics", () => {
     await page.getByRole('button', { name: 'Show altitude and filters for Orion Nebula', exact: true }).click();
     const chip = page.getByText('≈ 3 nights').first();
     await expect(chip).toBeVisible();
-    await expect(chip).toHaveAttribute('title', /3h of kept subs .*75 % of reviewed subs kept/);
+    await chip.hover();
+    await expect(page.getByRole('tooltip')).toContainText(/3h of kept subs .*75 % of reviewed subs kept/);
   });
 });

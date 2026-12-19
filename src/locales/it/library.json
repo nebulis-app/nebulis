@@ -1841,6 +1841,24 @@
       "noNotes_sun": "Nessuna nota per questo giorno.",
       "openPage": "Apri la pagina della notte",
       "openPage_sun": "Apri la pagina del giorno"
+    },
+    "sets": {
+      "cutLabel": "Elenca gli scatti",
+      "cut": {
+        "night": "Per notte",
+        "setting": "Per impostazione"
+      },
+      "hint": "Un elenco per impostazione su tutte le notti, come un programma di stacking raggruppa gli scatti: stesso filtro, esposizione, guadagno, camera e dimensione dell'immagine. Ogni scatto mantiene il verdetto avuto nella sua notte.",
+      "listLabel": "Impostazioni degli scatti di questo oggetto",
+      "noFilter": "Senza filtro",
+      "gain": "guadagno {{gain}}",
+      "panel": "pannello {{panel}}",
+      "nights_one": "1 notte",
+      "nights_other": "{{count}} notti",
+      "back": "Tutte le impostazioni",
+      "loading": "Raggruppamento degli scatti per impostazione…",
+      "failed": "Impossibile raggruppare gli scatti per impostazione.",
+      "empty": "Ancora nessuno scatto misurato. Le impostazioni compariranno qui quando le notti saranno misurate."
     }
   },
   "annotate": {

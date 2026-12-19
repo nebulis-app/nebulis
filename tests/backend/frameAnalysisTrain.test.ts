@@ -46,6 +46,30 @@ describe('comparisonKey', () => {
   });
 });
 
+describe('the gain in the comparison key', () => {
+  const focalOf = focalGroups([600]);
+  const withGain = (gain: number | null | undefined) => ({
+    ...night(1, { signal: 5000 })[0],
+    sensor: gain === undefined ? undefined : { exposureSec: 10, electronsPerAdu: null, gain, offset: null, temperatureC: null, aduStep: 1, binning: 1 },
+  } as FrameMetrics);
+
+  it('separates two gain settings of the same exposure, as a stacking program does', () => {
+    expect(comparisonKey('L', '10.0s', withGain(40), focalOf)).not.toBe(comparisonKey('L', '10.0s', withGain(100), focalOf));
+    expect(comparisonKey('L', '10.0s', withGain(40), focalOf)).toBe(comparisonKey('L', '10.0s', withGain(40), focalOf));
+    expect(comparisonKey('L', '10.0s', withGain(40), focalOf)).toBe('l|10.0s|zwo asi2600mm pro|600|6248x4176|gain:40');
+  });
+
+  it('keeps the key it had for a frame whose header has no gain', () => {
+    const before = comparisonKey('L', '10.0s', night(1, { signal: 5000 })[0], focalOf);
+    expect(comparisonKey('L', '10.0s', withGain(null), focalOf)).toBe(before);
+    expect(comparisonKey('L', '10.0s', withGain(undefined), focalOf)).toBe(before);
+  });
+
+  it('puts the gain before a mosaic panel', () => {
+    expect(comparisonKey('L', '10.0s', withGain(40), focalOf, null, '1-2')).toBe('l|10.0s|zwo asi2600mm pro|600|6248x4176|gain:40|panel:1-2');
+  });
+});
+
 describe('two optical trains on the same object, with the same headers', () => {
   // Tonight through the native train; three earlier nights through the reducer, which puts more light on each pixel:
   // a FOCALLEN nobody updated when the reducer went on makes the headers identical.

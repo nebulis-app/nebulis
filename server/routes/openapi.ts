@@ -2796,6 +2796,49 @@ export const spec = {
         additionalProperties: true,
         description: 'The night\u2019s frames with their metrics, verdict, review and accepted state, plus the background queue counts. `graded` is false for the Sun, Moon and planets, whose frames carry no metrics or verdict.',
       },
+      LibraryFrameSetsResult: {
+        type: 'object',
+        required: ['objectId', 'sets'],
+        properties: {
+          objectId: { type: 'string' },
+          sets: {
+            type: 'array',
+            description: 'Largest first. A set holds the frames that were compared with each other in their nights.',
+            items: {
+              type: 'object',
+              required: ['key', 'filter', 'exposure', 'gain', 'camera', 'width', 'height', 'panel', 'nights', 'frames'],
+              properties: {
+                key:      { type: 'string', description: 'The comparison key; pass it to the set route.' },
+                filter:   { type: 'string', nullable: true },
+                exposure: { type: 'string', nullable: true },
+                gain:     { type: 'number', nullable: true, description: 'The header\u2019s GAIN setting, when it has one.' },
+                camera:   { type: 'string', nullable: true },
+                width:    { type: 'integer' },
+                height:   { type: 'integer' },
+                panel:    { type: 'string', nullable: true },
+                nights:   { type: 'array', items: { type: 'string' } },
+                frames: {
+                  type: 'array',
+                  items: {
+                    type: 'object',
+                    required: ['path', 'review', 'verdict'],
+                    properties: {
+                      path:    { type: 'string' },
+                      review:  { oneOf: [{ type: 'string', enum: ['keep', 'reject'] }, { type: 'null' }] },
+                      verdict: { oneOf: [{ type: 'object', additionalProperties: true }, { type: 'null' }] },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      LibraryFrameSetResult: {
+        type: 'object',
+        additionalProperties: true,
+        description: 'Every frame of one setting over the nights asked, as a night\u2019s report lists them, each with its `night`; plus `key`, `nights` and the background queue counts.',
+      },
       LibraryFrameNightsResult: {
         type: 'object',
         required: ['objectId', 'nights'],
@@ -8004,6 +8047,41 @@ export const spec = {
         responses: {
           200: jsonResponse('Each asked night', 'LibraryFrameNightsResult'),
           400: { description: 'INVALID_DATES' },
+          500: { description: 'FRAME_ANALYSIS_FAILED' },
+        },
+      },
+    },
+    '/library/objects/{objectId}/frame-analysis/sets': {
+      get: {
+        summary: 'Frames grouped by setting over several nights',
+        tags: ['Library (Local)'],
+        description: 'The settings of the measured frames (filter, exposure, gain, camera and train, frame size, mosaic panel), as a stacking program groups them, with per frame the path, the decision and the grade. Read-only; never starts measuring.',
+        parameters: [
+          subIdParam('objectId'),
+          { name: 'dates', in: 'query', required: true, schema: { type: 'string' }, description: 'Comma-separated YYYY-MM-DD nights (at most 500).' },
+          { name: 'includeVariants', in: 'query', schema: { type: 'string', enum: ['1'] } },
+        ],
+        responses: {
+          200: jsonResponse('The settings', 'LibraryFrameSetsResult'),
+          400: { description: 'INVALID_DATES' },
+          500: { description: 'FRAME_ANALYSIS_FAILED' },
+        },
+      },
+    },
+    '/library/objects/{objectId}/frame-analysis/set': {
+      get: {
+        summary: 'Every frame of one setting over several nights',
+        tags: ['Library (Local)'],
+        description: 'A night\u2019s frame report, cut by setting instead: each frame with its night and the verdict it got there. Read-only.',
+        parameters: [
+          subIdParam('objectId'),
+          { name: 'key', in: 'query', required: true, schema: { type: 'string', maxLength: 500 }, description: 'A set\u2019s `key` from the sets route.' },
+          { name: 'dates', in: 'query', required: true, schema: { type: 'string' }, description: 'Comma-separated YYYY-MM-DD nights (at most 500).' },
+          { name: 'includeVariants', in: 'query', schema: { type: 'string', enum: ['1'] } },
+        ],
+        responses: {
+          200: jsonResponse('The set\u2019s frames', 'LibraryFrameSetResult'),
+          400: { description: 'INVALID_KEY or INVALID_DATES' },
           500: { description: 'FRAME_ANALYSIS_FAILED' },
         },
       },

@@ -94,6 +94,8 @@ export interface FrameAnalysisRow {
   kept: boolean;
   /** Camera angle on a rotator, when the frame says. Absent on older servers. */
   cameraAngleDeg?: number | null;
+  /** The night the frame was taken, in a set's report (frames of several nights). Absent in a night's report. */
+  night?: string;
 }
 
 export interface FrameAnalysisReport {
@@ -155,6 +157,77 @@ export const getFrameNights = (
       + (opts.includeVariants ? '&includeVariants=1' : ''),
     { signal: opts.signal },
   );
+
+/**
+ * One setting of an object's frames over several nights, as a stacking program groups them: filter, exposure, gain,
+ * camera and train, frame size, mosaic panel. `key` is the set the frames were judged in, night by night.
+ */
+export interface FrameSetSummary {
+  key: string;
+  filter: string | null;
+  exposure: string | null;
+  gain: number | null;
+  camera: string | null;
+  width: number;
+  height: number;
+  panel: string | null;
+  /** The nights holding frames of this setting. */
+  nights: string[];
+  frames: NightQueueFrame[];
+}
+
+export const getFrameSets = (
+  objectId: string,
+  dates: readonly string[],
+  opts: { includeVariants?: boolean; signal?: AbortSignal } = {},
+) =>
+  fetchJSON<{ objectId: string; sets: FrameSetSummary[] }>(
+    `/library/objects/${encodeURIComponent(objectId)}/frame-analysis/sets?dates=${encodeURIComponent(dates.join(','))}`
+      + (opts.includeVariants ? '&includeVariants=1' : ''),
+    { signal: opts.signal },
+  );
+
+/** Every frame of one setting over the nights asked, as a night's report: each frame with its `night`. */
+export interface FrameSetReport {
+  objectId: string;
+  objectIds: string[];
+  key: string;
+  nights: string[];
+  frames: FrameAnalysisRow[];
+  measured: number;
+  total: number;
+  graded: boolean;
+  pending: number;
+  failures: Record<string, string>;
+}
+
+export const getFrameSet = (
+  objectId: string,
+  key: string,
+  dates: readonly string[],
+  opts: { includeVariants?: boolean; signal?: AbortSignal } = {},
+) =>
+  fetchJSON<FrameSetReport>(
+    `/library/objects/${encodeURIComponent(objectId)}/frame-analysis/set?key=${encodeURIComponent(key)}`
+      + `&dates=${encodeURIComponent(dates.join(','))}`
+      + (opts.includeVariants ? '&includeVariants=1' : ''),
+    { signal: opts.signal },
+  );
+
+/** A set's report in the shape of a night's, so the review list reads both: no reference line, no sky, no date. */
+export const setAsNightReport = (set: FrameSetReport): FrameAnalysisReport => ({
+  objectId: set.objectId,
+  objectIds: set.objectIds,
+  date: '',
+  frames: set.frames,
+  reference: null,
+  sky: null,
+  measured: set.measured,
+  total: set.total,
+  graded: set.graded,
+  pending: set.pending,
+  failures: set.failures,
+});
 
 /** Ask the server to measure whatever of a night is not measured yet, in the background. Safe to repeat. */
 export const queueFrameMeasuring = (

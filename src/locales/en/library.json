@@ -1841,6 +1841,24 @@
       "noNotes_sun": "No notes for this day.",
       "openPage": "Open the night page",
       "openPage_sun": "Open the day page"
+    },
+    "sets": {
+      "cutLabel": "List the frames",
+      "cut": {
+        "night": "By night",
+        "setting": "By setting"
+      },
+      "hint": "One list per setting over every night, as a stacking program groups the frames: same filter, exposure, gain, camera and frame size. Each frame keeps the verdict it got in its own night.",
+      "listLabel": "Settings of this object's frames",
+      "noFilter": "No filter",
+      "gain": "gain {{gain}}",
+      "panel": "panel {{panel}}",
+      "nights_one": "1 night",
+      "nights_other": "{{count}} nights",
+      "back": "All settings",
+      "loading": "Grouping the frames by setting…",
+      "failed": "Could not group the frames by setting.",
+      "empty": "No measured frames yet. Settings appear here once the nights are measured."
     }
   },
   "annotate": {

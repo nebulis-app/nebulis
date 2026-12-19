@@ -330,9 +330,9 @@ export interface NightFrame {
 }
 
 /**
- * Frames are compared only with frames taken the same way: the same filter and exposure, through the same optical
- * train (a library can hold one object shot with several telescopes, or one OTA with and without a reducer), at the
- * same frame size (binning, crop).
+ * Frames are compared only with frames taken the same way: the same filter, exposure and gain, through the same
+ * optical train (a library can hold one object shot with several telescopes, or one OTA with and without a reducer),
+ * at the same frame size (binning, crop).
  *
  * The train is the one recorded for the session (Settings → Telescopes → optical configurations, chosen per night or
  * matched by focal length; see sessionOptics.ts) when there is one: two nights with and without the reducer then
@@ -343,7 +343,7 @@ export interface NightFrame {
 export function comparisonKey(
   filter: string | null,
   exposure: string | null,
-  m: Pick<FrameMetrics, 'rig' | 'width' | 'height'>,
+  m: Pick<FrameMetrics, 'rig' | 'width' | 'height' | 'sensor'>,
   focalOf: (focal: number) => number,
   train: string | null = null,
   panel: string | null = null,
@@ -355,6 +355,10 @@ export function comparisonKey(
     ? [`train:${train}`, camera]
     : [camera, m.rig.focal !== null ? focalOf(m.rig.focal) : ''];
   const key = [(filter ?? '').trim().toLowerCase(), (exposure ?? '').trim(), ...how, `${m.width}x${m.height}`];
+  // The gain setting changes the star count and the noise as much as the exposure does: 10 s at gain 40 and 10 s at
+  // gain 100 are two sets, as a stacking program groups them. A frame whose header has no GAIN keeps the key it had.
+  const gain = m.sensor?.gain;
+  if (gain !== null && gain !== undefined && Number.isFinite(gain)) key.push(`gain:${gain}`);
   // Each panel of a mosaic is its own star field, with its own star count and background: a panel on the galaxy's
   // core would make the one on its outskirts read as clouded. Outside a mosaic the key is unchanged.
   if (panel) key.push(`panel:${panel}`);

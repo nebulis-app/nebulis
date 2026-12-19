@@ -80,7 +80,7 @@ import sharp from '../lib/sharp-optional.js';
 import { assertSafeRaster } from '../lib/imageSniff.js';
 import { linkedThumbnailPath } from '../lib/linkedDerivatives.js';
 import { generateFitsThumbnail, fitsThumbnailIsStale, fitsThumbnailPath, hasFitsRender, type FitsThumbnailTier } from '../lib/fitsThumbnail.js';
-import { buildNightQueues, buildSessionReport, forgetFrameAnalysis, measureLibraryFile, setFrameReview, setFrameReviews, FrameFileError, type FrameAnalysisRow } from '../lib/frameAnalysis/service.js';
+import { buildFrameSetReport, buildFrameSets, buildNightQueues, buildSessionReport, forgetFrameAnalysis, measureLibraryFile, setFrameReview, setFrameReviews, FrameFileError, type FrameAnalysisRow } from '../lib/frameAnalysis/service.js';
 import { enqueueFrames, queueStateFor } from '../lib/frameAnalysis/queue.js';
 import { frameAnalysisStatus, pendingFrames } from '../lib/frameAnalysis/autoMeasure.js';
 import { clearFrameFailure, failureBlocks, recordFrameFailure } from '../lib/frameAnalysis/failures.js';
@@ -2412,6 +2412,62 @@ router.get('/objects/:objectId/frame-analysis/nights', async (req: Request, res:
       }
     });
     res.apiSuccess({ objectId, nights });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Failed to analyze frames';
+    res.apiError(500, 'FRAME_ANALYSIS_FAILED', message);
+  }
+});
+
+/** A comparison key is a short string of the filter, exposure, camera and so on; anything longer is not one. */
+const MAX_SET_KEY = 500;
+
+/** The nights a set route reads: the same rule as the night list's, or null after answering 400. */
+function setDates(req: Request, res: Response): string[] | null {
+  const dates = [...new Set((queryString(req.query.dates) ?? '').split(',').map(d => d.trim()).filter(Boolean))];
+  if (dates.length === 0 || dates.length > MAX_QUEUE_NIGHTS || !dates.every(d => NIGHT_KEY.test(d))) {
+    res.apiError(400, 'INVALID_DATES', `dates must be 1 to ${MAX_QUEUE_NIGHTS} comma-separated YYYY-MM-DD nights`);
+    return null;
+  }
+  return dates;
+}
+
+/**
+ * The settings of an object's measured frames over several nights, the way a stacking program groups them: filter,
+ * exposure, gain, camera and train, frame size, mosaic panel. Per setting its nights and, per frame, the path, the
+ * decision and the grade. Read-only; it never starts measuring.
+ */
+router.get('/objects/:objectId/frame-analysis/sets', async (req: Request, res: Response) => {
+  const objectId = String(req.params.objectId);
+  const dates = setDates(req, res);
+  if (!dates) return;
+  try {
+    if (!(await requireLibraryReachable(res))) return;
+    const ids = queryString(req.query.includeVariants) === '1' ? resolveVariantIds(objectId, req.userId ?? '') : [objectId];
+    res.apiSuccess({ objectId, sets: buildFrameSets(ids, dates) });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Failed to analyze frames';
+    res.apiError(500, 'FRAME_ANALYSIS_FAILED', message);
+  }
+});
+
+/**
+ * Every frame of one setting over several nights, as a night's report lists them, each with its night and the verdict
+ * it got there. `key` is a set's key from the route above.
+ */
+router.get('/objects/:objectId/frame-analysis/set', async (req: Request, res: Response) => {
+  const objectId = String(req.params.objectId);
+  const key = queryString(req.query.key) ?? '';
+  if (key.length === 0 || key.length > MAX_SET_KEY) {
+    res.apiError(400, 'INVALID_KEY', `key must be 1 to ${MAX_SET_KEY} characters`);
+    return;
+  }
+  const dates = setDates(req, res);
+  if (!dates) return;
+  try {
+    if (!(await requireLibraryReachable(res))) return;
+    const ids = queryString(req.query.includeVariants) === '1' ? resolveVariantIds(objectId, req.userId ?? '') : [objectId];
+    const report = buildFrameSetReport(ids, dates, key);
+    res.apiSuccess({ ...report, ...queueStateFor(report.frames.map(f => f.path)) });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Failed to analyze frames';
     res.apiError(500, 'FRAME_ANALYSIS_FAILED', message);

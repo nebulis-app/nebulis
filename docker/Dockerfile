@@ -8,7 +8,7 @@
 # arm64 build under QEMU got stuck for six hours in vite's "rendering chunks" step
 # (v2.2.0-beta run 41141817614). The native modules the server needs are installed per-arch
 # in the prod-deps stage.
-FROM --platform=$BUILDPLATFORM node:24.23.0-alpine@sha256:c20202e30389495313c0525dea9595a486ff2b09dda6bdf40bf95706e2498a54 AS deps
+FROM --platform=$BUILDPLATFORM node:24.24.0-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS deps
 
 WORKDIR /app
 

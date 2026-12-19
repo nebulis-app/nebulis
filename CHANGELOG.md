@@ -1,4 +1,10 @@
 # Changelog
+## Unreleased
+### New
+- **Frames by setting:** on an object's **Sub-frames** tab, **By setting** lists the frames of every night one setting at a time (filter, exposure, gain, camera and frame size), the way a stacking program groups them, with the same review tools as a night's list. Each frame keeps the verdict it got in its own night. (thanks [@tomansi](https://github.com/tomansi) for the idea, [@jjmartres](https://github.com/jjmartres))
+### Updated
+- **Gain in frame grading:** frames are now compared only with frames taken at the same gain, as well as the same filter, exposure and telescope, when their header records one. (thanks [@jjmartres](https://github.com/jjmartres))
+
 ## 2.3.4 (345) - December 12th, 2026
 ### Fixed
 - **Stretched frames in the viewer:** a FITS frame opened in the web viewer showed elongated stars and was cut off at the top and bottom, or at the sides for a portrait frame. It now shows the whole frame in its true shape. (thanks [@naamah75](https://github.com/naamah75))

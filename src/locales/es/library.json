@@ -1848,6 +1848,24 @@
       "noNotes_sun": "No hay notas para este día.",
       "openPage": "Abrir la página de la noche",
       "openPage_sun": "Abrir la página del día"
+    },
+    "sets": {
+      "cutLabel": "Listar las tomas",
+      "cut": {
+        "night": "Por noche",
+        "setting": "Por ajuste"
+      },
+      "hint": "Una lista por ajuste en todas las noches, como agrupa las tomas un programa de apilado: mismo filtro, exposición, ganancia, cámara y tamaño de imagen. Cada toma conserva el veredicto que obtuvo en su noche.",
+      "listLabel": "Ajustes de las tomas de este objeto",
+      "noFilter": "Sin filtro",
+      "gain": "ganancia {{gain}}",
+      "panel": "panel {{panel}}",
+      "nights_one": "1 noche",
+      "nights_other": "{{count}} noches",
+      "back": "Todos los ajustes",
+      "loading": "Agrupando las tomas por ajuste…",
+      "failed": "No se pudieron agrupar las tomas por ajuste.",
+      "empty": "Aún no hay tomas medidas. Los ajustes aparecerán aquí cuando se midan las noches."
     }
   },
   "annotate": {

@@ -1841,6 +1841,24 @@
       "noNotes_sun": "Geen notities voor deze dag.",
       "openPage": "Open de nachtpagina",
       "openPage_sun": "Open de dagpagina"
+    },
+    "sets": {
+      "cutLabel": "Opnamen tonen",
+      "cut": {
+        "night": "Per nacht",
+        "setting": "Per instelling"
+      },
+      "hint": "Eén lijst per instelling over alle nachten, zoals een stackprogramma de opnamen groepeert: zelfde filter, belichting, gain, camera en beeldgrootte. Elke opname houdt het oordeel uit haar eigen nacht.",
+      "listLabel": "Instellingen van de opnamen van dit object",
+      "noFilter": "Geen filter",
+      "gain": "gain {{gain}}",
+      "panel": "paneel {{panel}}",
+      "nights_one": "1 nacht",
+      "nights_other": "{{count}} nachten",
+      "back": "Alle instellingen",
+      "loading": "Opnamen worden per instelling gegroepeerd…",
+      "failed": "De opnamen konden niet per instelling worden gegroepeerd.",
+      "empty": "Nog geen gemeten opnamen. De instellingen verschijnen hier zodra de nachten gemeten zijn."
     }
   },
   "annotate": {

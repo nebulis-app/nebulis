@@ -24,7 +24,7 @@ import { formatTimeAuto } from '../../lib/formatLocale';
 import { formatDuration } from '../../lib/captureMetrics';
 import { formatObservationDate } from '../../lib/observationDisplay';
 import {
-  getFrameAnalysis, measureAllFrames, queueFrameMeasuring, retryFrame, setFrameReview,
+  getFrameAnalysis, getFrameSet, measureAllFrames, queueFrameMeasuring, retryFrame, setAsNightReport, setFrameReview,
   downloadFrameAnalysisCsv,
   type FrameAnalysisReport, type FrameAnalysisRow, type FrameFlag, type FrameGrade,
 } from '../../lib/api/frameAnalysis';
@@ -88,26 +88,48 @@ interface Props {
   /** A review asked for from outside the list (the object banner): the viewer opens as soon as the frames are in. */
   autoReview?: boolean;
   onAutoReviewStarted?: () => void;
+  /**
+   * List one setting over several nights instead of one night (the object page's By setting view): the frames a
+   * stacking program would group together, each with the verdict its night gave it. `date` is then ignored; the
+   * night-only tools (measuring, the CSV) are left out, since every frame of a set is measured already.
+   */
+  set?: { key: string; dates: string[] };
 }
 
 export function FrameReview({
   objectId, objectName, date, includeVariants = false, isAdmin, onFramesDeleted, variant = 'panel',
-  extraActions, moreItems = [], onExportForStacking, headerSlot, autoReview = false, onAutoReviewStarted,
+  extraActions, moreItems = [], onExportForStacking, headerSlot, autoReview = false, onAutoReviewStarted, set,
 }: Props) {
   const { t } = useTranslation('observations');
   const { isDark } = useTheme();
   const queryClient = useQueryClient();
-  const queryKey = useMemo(() => ['frame-analysis', objectId, date, includeVariants], [objectId, date, includeVariants]);
+  const setKey = set?.key;
+  const setDates = set?.dates;
+  const queryKey = useMemo(
+    () => (setKey !== undefined
+      ? ['frame-analysis', objectId, 'set', setKey, setDates, includeVariants]
+      : ['frame-analysis', objectId, date, includeVariants]),
+    [objectId, date, includeVariants, setKey, setDates],
+  );
   // A decision changes this night's report and the object's all-nights queue, which the banner's next step (Review N
   // frames, then Export for stacking) reads under its own key. Invalidating only the night left the banner stale.
-  const invalidateReports = useCallback(() => Promise.all([
-    queryClient.invalidateQueries({ queryKey }),
-    queryClient.invalidateQueries({ queryKey: ['frame-analysis', objectId, 'nights'] }),
-  ]), [queryClient, queryKey, objectId]);
+  // A set's frames come from several nights, so a decision there refreshes everything of the object.
+  const invalidateReports = useCallback(async (): Promise<void> => {
+    if (setKey !== undefined) {
+      await queryClient.invalidateQueries({ queryKey: ['frame-analysis', objectId] });
+      return;
+    }
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey }),
+      queryClient.invalidateQueries({ queryKey: ['frame-analysis', objectId, 'nights'] }),
+    ]);
+  }, [queryClient, queryKey, objectId, setKey]);
 
   const report = useQuery<FrameAnalysisReport>({
     queryKey,
-    queryFn: ({ signal }) => getFrameAnalysis(objectId, date, { includeVariants, signal }),
+    queryFn: ({ signal }) => (setKey !== undefined
+      ? getFrameSet(objectId, setKey, setDates ?? [], { includeVariants, signal }).then(setAsNightReport)
+      : getFrameAnalysis(objectId, date, { includeVariants, signal })),
     // While the server is still measuring, ask again; stop as soon as it is idle.
     refetchInterval: q => ((q.state.data?.pending ?? 0) > 0 ? 1500 : false),
     staleTime: 5_000,
@@ -119,7 +141,7 @@ export function FrameReview({
   const requested = useRef<string>('');
   const failureCount = data ? Object.keys(data.failures).length : 0;
   useEffect(() => {
-    if (!isAdmin || !data || !graded) return;
+    if (!isAdmin || !data || !graded || setKey !== undefined) return;
     const missing = data.total - data.measured - failureCount;
     const key = queryKey.join('|');
     if (missing <= 0 || data.pending > 0 || requested.current === key) return;
@@ -127,7 +149,7 @@ export function FrameReview({
     void queueFrameMeasuring(objectId, date, { includeVariants })
       .then(() => invalidateReports())
       .catch(() => { requested.current = ''; });
-  }, [isAdmin, data, graded, failureCount, queryKey, objectId, date, includeVariants, invalidateReports]);
+  }, [isAdmin, data, graded, failureCount, queryKey, objectId, date, includeVariants, invalidateReports, setKey]);
 
   const measureAgain = useCallback(() => {
     void queueFrameMeasuring(objectId, date, { includeVariants, force: true })
@@ -456,7 +478,7 @@ export function FrameReview({
   // Written out twice so Tailwind can see both class names.
   // Set inline rather than as a Tailwind class: the optional preview and angle columns would need a class name written
   // out for every combination.
-  const gridStyle = { gridTemplateColumns: gridColumns(graded, previews, withAngle) };
+  const gridStyle = { gridTemplateColumns: gridColumns(graded, previews, withAngle, Boolean(set)) };
   const grid = 'grid items-center gap-2 px-3';
 
   if (report.isLoading) {
@@ -583,7 +605,7 @@ export function FrameReview({
           {extraActions}
           <FrameMoreMenu
             items={[
-              {
+              ...(setKey !== undefined ? [] : [{
                 id: 'csv',
                 label: t(`${COLUMN}.exportCsv`),
                 title: t(`${COLUMN}.exportCsvTitle`),
@@ -592,8 +614,8 @@ export function FrameReview({
                   void downloadFrameAnalysisCsv(objectId, date, includeVariants)
                     .catch(() => setReviewReport(t(`${BASE}.action.csvFailed`)));
                 },
-              },
-              ...(isAdmin && data.measured > 0 ? [{
+              }]),
+              ...(isAdmin && data.measured > 0 && setKey === undefined ? [{
                 id: 'measure',
                 label: t(`${MODAL}.measureAgain`),
                 title: t(`${MODAL}.measureAgainTitle`),
@@ -739,10 +761,11 @@ export function FrameReview({
           </div>
         </div>
 
-        {/* Timeline: one tick per frame, the whole night whatever the filter shows. A click shows that frame. */}
-        <Timeline rows={rows} isDark={isDark} seen={seenSpan} onJump={jumpTo} />
+        {/* Timeline: one tick per frame, the whole night whatever the filter shows. A click shows that frame. A set
+            spans nights, where a time line and a longest gap say nothing. */}
+        {setKey === undefined && <Timeline rows={rows} isDark={isDark} seen={seenSpan} onJump={jumpTo} />}
       </div>
-      {gap && (
+      {gap && setKey === undefined && (
         <p className={`-mt-1 text-xs ${muted}`}>
           {t(`${COLUMN}.longestGap`, { duration: formatDuration(gap.seconds), time: formatTimeAuto(gap.at, { hour: '2-digit', minute: '2-digit' }) })}
         </p>
@@ -914,7 +937,8 @@ export function FrameReview({
         items={galleryItems}
         defaultIndex={viewerIndex ?? 0}
         objectId={objectId}
-        date={date}
+        // A set spans nights: the viewer then reads each frame's own night.
+        date={setKey !== undefined ? '' : date}
         isAdmin={isAdmin}
         objectName={objectName}
         frameReview={{
@@ -1008,8 +1032,9 @@ function withAngleKey(keys: SortKey[], withAngle: boolean): SortKey[] {
 /** The list's columns: select, preview, time, angle, then the measurements (or, ungraded, the flags) and the name.
  *  The minimums add up to 55.5rem graded with previews on, which is what the table has beside the object page's
  *  sidebar; the angle column takes its 3.25rem from the flags, which wrap. */
-function gridColumns(graded: boolean, previews: boolean, withAngle: boolean): string {
-  const lead = ['1.25rem', ...(previews ? ['2.75rem'] : []), '5.25rem', ...(withAngle ? ['3.25rem'] : [])];
+function gridColumns(graded: boolean, previews: boolean, withAngle: boolean, withDay = false): string {
+  // Across nights the time carries its day ("Sep 4, 10:08 PM"), which needs room to stay on one line.
+  const lead = ['1.25rem', ...(previews ? ['2.75rem'] : []), withDay ? '7.75rem' : '5.25rem', ...(withAngle ? ['3.25rem'] : [])];
   const rest = graded
     ? ['minmax(4.5rem,1.8fr)', 'minmax(3rem,1fr)', 'minmax(3.75rem,1fr)', 'minmax(3.25rem,1fr)', 'minmax(3.25rem,1fr)', 'minmax(3.25rem,1fr)',
       'minmax(3.25rem,1fr)', 'minmax(3rem,1fr)', withAngle ? 'minmax(5.75rem,3.5fr)' : 'minmax(9rem,3.5fr)', 'minmax(2.5rem,1.6fr)']
@@ -1064,7 +1089,10 @@ function FrameLine({ graded, row, failure, retrying, onRetry, trim, previews, fl
   const tintBg = bad ? (isDark ? 'bg-red-500/15' : 'bg-red-100') : (isDark ? 'bg-accent-500/15' : 'bg-accent-100');
   const when = captureTime(row.timestamp);
   const trailing = v?.flags.includes('trails') === true;
-  const time = when ? formatTimeAuto(when, { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '–';
+  // A set's frames come from several nights: the day goes in front, and the seconds make room for it.
+  const time = !when ? '–'
+    : row.night ? formatTimeAuto(when, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+    : formatTimeAuto(when, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   const shortName = trim > 0 ? row.name.slice(trim) : row.name;
   // One row in the DOM, chosen rather than duplicated: a hidden copy would still be in the
   // accessibility tree and would still match a test's `.first()` selector.

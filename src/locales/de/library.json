@@ -1841,6 +1841,24 @@
       "noNotes_sun": "Keine Notizen für diesen Tag.",
       "openPage": "Zur Nachtseite",
       "openPage_sun": "Zur Tagesseite"
+    },
+    "sets": {
+      "cutLabel": "Aufnahmen auflisten",
+      "cut": {
+        "night": "Nach Nacht",
+        "setting": "Nach Einstellung"
+      },
+      "hint": "Eine Liste pro Einstellung über alle Nächte, so wie ein Stacking-Programm die Aufnahmen gruppiert: gleicher Filter, Belichtung, Gain, Kamera und Bildgröße. Jede Aufnahme behält das Urteil aus ihrer eigenen Nacht.",
+      "listLabel": "Einstellungen der Aufnahmen dieses Objekts",
+      "noFilter": "Ohne Filter",
+      "gain": "Gain {{gain}}",
+      "panel": "Panel {{panel}}",
+      "nights_one": "1 Nacht",
+      "nights_other": "{{count}} Nächte",
+      "back": "Alle Einstellungen",
+      "loading": "Aufnahmen werden nach Einstellung gruppiert…",
+      "failed": "Die Aufnahmen konnten nicht nach Einstellung gruppiert werden.",
+      "empty": "Noch keine gemessenen Aufnahmen. Die Einstellungen erscheinen hier, sobald die Nächte gemessen sind."
     }
   },
   "annotate": {

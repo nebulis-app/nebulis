@@ -1849,6 +1849,24 @@
       "noNotes_sun": "Aucune note pour ce jour.",
       "openPage": "Ouvrir la page de la nuit",
       "openPage_sun": "Ouvrir la page du jour"
+    },
+    "sets": {
+      "cutLabel": "Lister les poses",
+      "cut": {
+        "night": "Par nuit",
+        "setting": "Par réglage"
+      },
+      "hint": "Une liste par réglage sur toutes les nuits, comme un logiciel d'empilement regroupe les poses : même filtre, durée, gain, caméra et taille d'image. Chaque pose garde le verdict obtenu dans sa nuit.",
+      "listLabel": "Réglages des poses de cet objet",
+      "noFilter": "Sans filtre",
+      "gain": "gain {{gain}}",
+      "panel": "panneau {{panel}}",
+      "nights_one": "1 nuit",
+      "nights_other": "{{count}} nuits",
+      "back": "Tous les réglages",
+      "loading": "Regroupement des poses par réglage…",
+      "failed": "Impossible de regrouper les poses par réglage.",
+      "empty": "Aucune pose mesurée pour l'instant. Les réglages apparaîtront ici une fois les nuits mesurées."
     }
   },
   "annotate": {

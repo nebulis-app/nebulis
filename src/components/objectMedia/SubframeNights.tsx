@@ -25,10 +25,14 @@ import { useRejectBadFrames } from '../../lib/frameReview/useRejectBadFrames';
 import { ConfirmModal } from '../ConfirmModal';
 import { useSunWording } from './solarObjectContext';
 import { NightQueueChip } from './NightQueueChip';
+import { SubframeSets } from './SubframeSets';
 import type { MediaGroup } from '../../lib/api/library';
 
-export function SubframeNights({ objectId, nights, isAdmin, onOpen, oldestFirst, onOldestFirstChange }: {
+export function SubframeNights({ objectId, objectName = '', nights, isAdmin, onOpen, oldestFirst, onOldestFirstChange, onFramesDeleted }: {
   objectId: string;
+  /** For the review list a setting opens. */
+  objectName?: string;
+  onFramesDeleted?: () => void;
   nights: MediaGroup[];
   /** Deciding frames is for an administrator: the server refuses anyone else. */
   isAdmin: boolean;
@@ -46,6 +50,8 @@ export function SubframeNights({ objectId, nights, isAdmin, onOpen, oldestFirst,
 
   const dates = useMemo(() => dated.map(n => n.date), [dated]);
   const nightsQuery = useFrameNights(objectId, dates);
+  // The same frames cut by night (the default) or by setting over every night, as a stacking program groups them.
+  const [cut, setCut] = useState<'night' | 'setting'>('night');
 
   const { queues, failedDates } = useMemo(() => {
     const byDate = new Map<string, ReturnType<typeof queueOf>>();
@@ -94,6 +100,35 @@ export function SubframeNights({ objectId, nights, isAdmin, onOpen, oldestFirst,
     await reject(paths);
   };
 
+  const cutToggle = dated.length > 0 && !ungraded ? (
+    <div role="group" aria-label={t('objectMedia.sets.cutLabel')} className={`inline-flex rounded-lg p-0.5 ${isDark ? 'bg-slate-800' : 'bg-slate-100'}`}>
+      {(['night', 'setting'] as const).map(value => (
+        <button
+          key={value}
+          type="button"
+          aria-pressed={cut === value}
+          onClick={() => setCut(value)}
+          className={`rounded-lg px-2.5 py-1 text-xs font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${
+            cut === value
+              ? isDark ? 'bg-slate-950 text-slate-100 shadow-sm' : 'bg-white text-slate-900 shadow-sm'
+              : isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-slate-700'
+          }`}
+        >
+          {t(`objectMedia.sets.cut.${value}`)}
+        </button>
+      ))}
+    </div>
+  ) : null;
+
+  if (cut === 'setting') {
+    return (
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-end gap-2">{cutToggle}</div>
+        <SubframeSets objectId={objectId} objectName={objectName} dates={dates} isAdmin={isAdmin} onFramesDeleted={onFramesDeleted} />
+      </div>
+    );
+  }
+
   const quietDanger = `inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium ring-1 ring-inset transition disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${
     isDark ? 'text-red-300 ring-red-500/30 hover:bg-red-500/10' : 'text-red-700 ring-red-200 hover:bg-red-50'
   }`;
@@ -126,6 +161,7 @@ export function SubframeNights({ objectId, nights, isAdmin, onOpen, oldestFirst,
           )}
         </p>
         <div className="flex flex-wrap items-center gap-2">
+          {cutToggle}
           {dated.length > 1 && (
             <button
               type="button"

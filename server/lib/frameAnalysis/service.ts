@@ -563,6 +563,94 @@ export function buildNightQueues(objectIds: string[], dates: readonly string[]):
   });
 }
 
+/**
+ * One setting of an object's frames over several nights: the frames a stacking program would put in one group
+ * (WBPP groups by filter, exposure, gain, binning and the like). Its `key` is the comparison key each frame was judged
+ * in (`comparisonKey`), so a set holds exactly the frames that were compared with each other, night by night.
+ */
+export interface FrameSetSummary {
+  key: string;
+  filter: string | null;
+  exposure: string | null;
+  gain: number | null;
+  camera: string | null;
+  width: number;
+  height: number;
+  panel: string | null;
+  /** The nights that hold frames of this setting, in the order asked. */
+  nights: string[];
+  frames: NightQueueFrame[];
+}
+
+/** A frame of a set's report: the night row, with the night it was taken. */
+export type FrameSetRow = FrameAnalysisRow & { night: string };
+
+/** Every frame of one setting over the nights asked, in capture order, each with the verdict it got in its night. */
+export interface FrameSetReport {
+  objectId: string;
+  objectIds: string[];
+  key: string;
+  nights: string[];
+  frames: FrameSetRow[];
+  measured: number;
+  total: number;
+  graded: boolean;
+}
+
+/** The measured, graded frames of the nights asked, each with its night: what both set views are cut from. */
+function setRows(objectIds: string[], dates: readonly string[]): { rows: FrameSetRow[]; holders: string[] } {
+  const rows: FrameSetRow[] = [];
+  const holders = new Set<string>();
+  for (const date of dates) {
+    const report = buildSessionReport(objectIds, date);
+    if (!report.graded) continue;
+    report.objectIds.forEach(id => holders.add(id));
+    for (const f of report.frames) if (f.comparisonSet) rows.push({ ...f, night: date });
+  }
+  return { rows, holders: objectIds.filter(id => holders.has(id)) };
+}
+
+/**
+ * The settings of an object's frames over the nights asked, largest first. Built from the night reports (and their
+ * cache), so a frame's set and verdict are the ones its night shows. Frames not measured yet belong to no set.
+ */
+export function buildFrameSets(objectIds: string[], dates: readonly string[]): FrameSetSummary[] {
+  const filterOf = filterNamer();
+  const sets = new Map<string, FrameSetSummary>();
+  for (const row of setRows(objectIds, dates).rows) {
+    const key = row.comparisonSet!;
+    let set = sets.get(key);
+    if (!set) {
+      const m = row.metrics!;
+      set = {
+        key,
+        filter: filterOf(row.file.filter),
+        exposure: row.file.exposure || null,
+        gain: m.sensor?.gain ?? null,
+        camera: m.rig.camera,
+        width: m.width,
+        height: m.height,
+        panel: row.panel,
+        nights: [],
+        frames: [],
+      };
+      sets.set(key, set);
+    }
+    if (!set.nights.includes(row.night)) set.nights.push(row.night);
+    set.frames.push({ path: row.path, review: row.review, verdict: row.verdict ? { grade: row.verdict.grade, flags: row.verdict.flags } : null });
+  }
+  return [...sets.values()].sort((a, b) => b.frames.length - a.frames.length || a.key.localeCompare(b.key));
+}
+
+/** Every frame of one setting over the nights asked, in capture order: a night's list, cut by setting instead. */
+export function buildFrameSetReport(objectIds: string[], dates: readonly string[], key: string): FrameSetReport {
+  const { rows, holders } = setRows(objectIds, dates);
+  const frames = rows.filter(r => r.comparisonSet === key)
+    .sort((a, b) => (a.timestamp ?? `${a.night} ${a.name}`).localeCompare(b.timestamp ?? `${b.night} ${b.name}`));
+  const nights = dates.filter(d => frames.some(f => f.night === d));
+  return { objectId: objectIds[0] ?? '', objectIds: holders, key, nights, frames, measured: frames.length, total: frames.length, graded: true };
+}
+
 /** The uncached build behind `buildSessionReport`. */
 function buildReportCore(objectIds: string[], date: string): ReportCore {
   const isFrame = (f: { fileType: string; type: string; isThumbnail: boolean }) => f.fileType === 'sub' && f.type === 'fits' && !f.isThumbnail;

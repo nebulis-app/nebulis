@@ -670,6 +670,8 @@ export function ObjectMediaView({
           {showNightOverview && (
             <SubframeNights
               objectId={objectId}
+              objectName={objectName}
+              onFramesDeleted={refresh}
               nights={overviewNights}
               isAdmin={isAdmin}
               onOpen={date => updateView({ night: date })}

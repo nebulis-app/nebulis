@@ -1453,6 +1453,20 @@
     ]
   },
   {
+    "method": "GET",
+    "path": "/library/objects/:objectId/frame-analysis/set",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/library/objects/:objectId/frame-analysis/sets",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
     "method": "PUT",
     "path": "/library/objects/:objectId/gallery-crop",
     "guards": [

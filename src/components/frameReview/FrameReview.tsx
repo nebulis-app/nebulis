@@ -478,7 +478,7 @@ export function FrameReview({
   // Written out twice so Tailwind can see both class names.
   // Set inline rather than as a Tailwind class: the optional preview and angle columns would need a class name written
   // out for every combination.
-  const gridStyle = { gridTemplateColumns: gridColumns(graded, previews, withAngle) };
+  const gridStyle = { gridTemplateColumns: gridColumns(graded, previews, withAngle, Boolean(set)) };
   const grid = 'grid items-center gap-2 px-3';
 
   if (report.isLoading) {
@@ -1032,8 +1032,9 @@ function withAngleKey(keys: SortKey[], withAngle: boolean): SortKey[] {
 /** The list's columns: select, preview, time, angle, then the measurements (or, ungraded, the flags) and the name.
  *  The minimums add up to 55.5rem graded with previews on, which is what the table has beside the object page's
  *  sidebar; the angle column takes its 3.25rem from the flags, which wrap. */
-function gridColumns(graded: boolean, previews: boolean, withAngle: boolean): string {
-  const lead = ['1.25rem', ...(previews ? ['2.75rem'] : []), '5.25rem', ...(withAngle ? ['3.25rem'] : [])];
+function gridColumns(graded: boolean, previews: boolean, withAngle: boolean, withDay = false): string {
+  // Across nights the time carries its day ("Sep 4, 10:08 PM"), which needs room to stay on one line.
+  const lead = ['1.25rem', ...(previews ? ['2.75rem'] : []), withDay ? '7.75rem' : '5.25rem', ...(withAngle ? ['3.25rem'] : [])];
   const rest = graded
     ? ['minmax(4.5rem,1.8fr)', 'minmax(3rem,1fr)', 'minmax(3.75rem,1fr)', 'minmax(3.25rem,1fr)', 'minmax(3.25rem,1fr)', 'minmax(3.25rem,1fr)',
       'minmax(3.25rem,1fr)', 'minmax(3rem,1fr)', withAngle ? 'minmax(5.75rem,3.5fr)' : 'minmax(9rem,3.5fr)', 'minmax(2.5rem,1.6fr)']

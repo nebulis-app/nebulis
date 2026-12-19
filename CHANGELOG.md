@@ -1,7 +1,7 @@
 # Changelog
-## 2.4.0 (344) - December 16th, 2026
+## 2.4.0 (345) - December 16th, 2026
 ### New
-- **Home page:** Nebulis now opens on a dashboard of widgets for tonight's sky, your targets, your telescope and your recent captures. Arrange your own or start from a ready-made one. See **Help -> Home and dashboards**. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Home page:** Nebulis now opens on a dashboard of widgets for tonight's sky, your targets, your telescope and your recent captures. Arrange your own or start from a ready-made one. See **Help -> Home and dashboards**.
 - **Projects:** group nights of an object into a picture you are working on, then review the frames, stack or export them, and track your goals. Web only. See **Help -> Projects**.
 - **Stacking:** combine your sub-frames into one picture in Nebulis, with darks, flats, bias and satellite trail removal. Administrators only. Web only. See **Help -> Stacking**.
 - **Process a picture:** crop, remove gradients and noise, balance color and stretch a stack, by hand or with **Auto process**, then save a JPEG or TIFF. Administrators only. Web only. See **Help -> Process a picture**.

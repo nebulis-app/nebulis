@@ -1559,6 +1559,7 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
               { t: 'Library & Download', d: t('pixinsight.useDownload') },
               { t: 'Calibration Library', d: t('pixinsight.useCalibration') },
               { t: 'Project Sync', d: t('pixinsight.usePublish') },
+              { t: 'Settings', d: t('pixinsight.useLink') },
             ]}
           />
           <p className={`-mt-5 mb-8 px-1 text-sm ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>{t('pixinsight.useMore')}</p>

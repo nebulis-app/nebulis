@@ -331,6 +331,44 @@ var NebulisSettingsDialog = (typeof Dialog !== "undefined")
            subfoldersRow.add(this.projSubEdit);
            subfoldersRow.addStretch();
 
+           // Lights this computer already reads in the library get a link instead of a copy (nebulis-app/nebulis#190).
+           this.linkLibraryCheck = new CheckBox(this);
+           this.linkLibraryCheck.text = "Link to the library's files when this computer can read them";
+           this.linkLibraryCheck.checked = nebulisConfig.linkLibraryFiles;
+           this.linkLibraryCheck.toolTip = "<p>When the Nebulis library is also a drive or a network share here, each light found " +
+              "in it at the right size gets a link in the lights folder instead of a copy: no transfer, no second copy.</p>" +
+              "<p>A light whose FILTER or IMAGETYP Nebulis corrects is still downloaded, so WBPP groups it right. " +
+              "Nothing is ever written to the library. On Windows, links to a network share need Developer Mode.</p>";
+           this.linkLibraryCheck.onCheck = function(checked) {
+              self.libraryDirEdit.enabled = checked;
+              self.browseLibraryDirButton.enabled = checked;
+           };
+
+           var libraryDirLabel = new Label(this);
+           libraryDirLabel.text = "The Nebulis library on this computer (the folder holding one folder per object):";
+
+           this.libraryDirEdit = new Edit(this);
+           this.libraryDirEdit.text = nebulisConfig.libraryLocalDir;
+           this.libraryDirEdit.enabled = nebulisConfig.linkLibraryFiles;
+           this.libraryDirEdit.toolTip = "For example H:\\astro or /Volumes/astro. It stays on this computer.";
+
+           this.browseLibraryDirButton = new PushButton(this);
+           this.browseLibraryDirButton.text = "Browse...";
+           this.browseLibraryDirButton.enabled = nebulisConfig.linkLibraryFiles;
+           this.browseLibraryDirButton.onClick = function() {
+              var gfd = new GetDirectoryDialog;
+              gfd.caption = "Select the Nebulis library on this computer";
+              gfd.initialPath = self.libraryDirEdit.text;
+              if (gfd.execute()) {
+                 self.libraryDirEdit.text = gfd.directory;
+              }
+           };
+
+           var libraryDirRow = new HorizontalSizer;
+           libraryDirRow.spacing = 6;
+           libraryDirRow.add(this.libraryDirEdit, 100);
+           libraryDirRow.add(this.browseLibraryDirButton);
+
            var dirSizer = new VerticalSizer;
            dirSizer.margin = 8;
            dirSizer.spacing = 6;
@@ -341,6 +379,9 @@ var NebulisSettingsDialog = (typeof Dialog !== "undefined")
            dirSizer.add(calDirRow);
            dirSizer.add(subfoldersLabel);
            dirSizer.add(subfoldersRow);
+           dirSizer.add(this.linkLibraryCheck);
+           dirSizer.add(libraryDirLabel);
+           dirSizer.add(libraryDirRow);
            dirGroup.sizer = dirSizer;
 
            // 3. Download Options
@@ -469,6 +510,8 @@ var NebulisSettingsDialog = (typeof Dialog !== "undefined")
               nebulisConfig.lightsSubfolder = this.lightsSubEdit.text.trim() || "lights";
               nebulisConfig.calibrationsSubfolder = this.calSubEdit.text.trim() || "calibrations";
               nebulisConfig.projectSubfolder = this.projSubEdit.text.trim() || "processing_project";
+              nebulisConfig.libraryLocalDir = this.libraryDirEdit.text.trim();
+              nebulisConfig.linkLibraryFiles = this.linkLibraryCheck.checked && nebulisConfig.libraryLocalDir.length > 0;
 
               nebulisConfig.fastDownloadMode = this.fastDownloadCheck.checked;
               nebulisConfig.parallelDownloads = Math.max(1, Math.min(4, Math.round(this.parallelSpin.value)));

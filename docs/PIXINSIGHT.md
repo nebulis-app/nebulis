@@ -66,6 +66,19 @@ From PJSR, `getEnvironmentVariable("PXI_SRCDIR") + "/scripts/Nebulis/NebulisCore
 
 Check `NebulisAPI.version` (an integer, raised when functions are added and on a breaking change) or `status().apiVersion` before relying on a function. Version 2 added `object`, `analysis`, `review`, `telescopes`, `site` and `snr`.
 
+### Linking to the library
+
+When the Nebulis library is also a drive or a network share on the PixInsight computer, the connector can link to its lights instead of copying them (nebulis-app/nebulis#190). Tick **Link to the library's files when this computer can read them** in Settings and choose the library's folder as this computer sees it: the folder holding one folder per object (`H:\astro`, `/Volumes/astro`). It stays in PixInsight's settings; the server never sends a path.
+
+For each light to fetch, the connector puts the server's library path under that folder. When the file is there at the size the server lists, it gets a link at its usual place, `lights/<night>/<filter>/<file>`, so the layout, **+ Directory** in WBPP and `manifest.json` stay the same. Otherwise it is downloaded as before. In particular:
+
+- **Corrected headers.** The server corrects a copy's `FILTER` and `IMAGETYP` (#160). The connector reads the original's header and applies the same rule: a light that would be corrected is downloaded, so WBPP groups it with the others. XISF and compressed files are served as they are, so they are linked.
+- **Which link.** A symbolic link first, then a hard link (one volume only, but no special rights on Windows), then a download. On Windows, symbolic links need Developer Mode, so links to a network share need it too; without it, those lights are downloaded and the log says so.
+- **Read-only.** Nothing writes to the library: a link replaced by a new download is removed, never its target. Don't edit the files in the lights folder in place (a script that rewrites headers there would rewrite the library's own file); WBPP writes its output elsewhere.
+- **What is left out.** Files of a linked folder (`@src/…` paths) live outside the library and are downloaded. Calibration sets still come as zips.
+
+`manifest.json` notes how many lights were linked (`download.linkedFiles`), and the summary and the size line count them.
+
 ### NebulisAPI
 
 Every function takes plain arguments and returns plain JSON. An object (`ref`) is its id, or its name, catalog number, alias or nickname in any spacing (`"NGC 6888"`, `"ngc6888"`, `"Crescent"`). A name that fits several objects is refused with their ids.
@@ -93,9 +106,9 @@ Every function takes plain arguments and returns plain JSON. An object (`ref`) i
 
 `dates` defaults to every night of the object; `filters` (empty: all) and `keptOnly` (default true) work as the ticks in the dialog; `dest` replaces `<download folder>/<object>`. A filter goes by two names: the one its files carry (`filter`, as `sessions()` lists it, e.g. `Halpha`) and the canonical one the stacking plan and `manifest.json` group them under after the filter aliases (`planFilter` of each file, e.g. `Ha`). `filters` takes either.
 
-`download(ref, options)` runs the same download as the **Download** button: `lights/<night>/<filter>/`, `calibrations/<darks|flats|flat-darks|bias>/<set>/`, one `RIG_…` folder each with several rigs, files already there skipped, cut files resumed from their `.part`, and `manifest.json` (below). Options: `dest`, `dates`, `filters`, `keptOnly`, `calibrations` (default true), `parallel` (1 to 4, default from Settings), `precalibrated`. It returns `{ object, folder, lightsFolder, calibrationsFolder, rigs, lights, calibration, issues, manifests, stopped, progress }`:
+`download(ref, options)` runs the same download as the **Download** button: `lights/<night>/<filter>/`, `calibrations/<darks|flats|flat-darks|bias>/<set>/`, one `RIG_…` folder each with several rigs, files already there skipped, cut files resumed from their `.part`, and `manifest.json` (below). Options: `dest`, `dates`, `filters`, `keptOnly`, `calibrations` (default true), `parallel` (1 to 4, default from Settings), `precalibrated`, `link` and `libraryDir` (see *Linking to the library* below; both default from Settings). It returns `{ object, folder, lightsFolder, calibrationsFolder, rigs, lights, calibration, issues, manifests, stopped, progress }`:
 
-- `lights`: `skipped` (already there at the right size), `total` (what was left to fetch, so `total + skipped` is the whole pick), `downloaded`, `failed` (each with its `reason`), `notFetched`, `cut`.
+- `lights`: `skipped` (already there at the right size), `total` (what was left to fetch, so `total + skipped` is the whole pick), `downloaded`, `failed` (each with its `reason`), `notFetched`, `cut`, and with linking on, `linked` (lights linked to the library) and `linkFailed` (lights downloaded because no link could be made).
 - `calibration`: `needed` (false when every group is already calibrated, as with Telescope.live data: nothing is fetched then), `downloaded`, `here`, `failed`, `notUnpacked`; `issues`: each missing or doubtful match, with `code`, `night`, `filter` and, for a missing dark or flat, the `nearest` set and what keeps it out.
 
 `analysis(ref, options)` reads what Frame Analysis has measured; it never starts a measure (the web app does, or the server on its own after an import). Each night is `{ date, measured, total, graded, reference, frames }`: `reference` is what a typical frame of the night looks like, `graded` is false for the Sun, Moon and planets. Each frame is `{ path, name, night, filter, timestamp, metrics, verdict, review, kept, localPath }`:

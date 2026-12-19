@@ -429,6 +429,114 @@ function planSubframeFiles(files, lightsDir, sizeOf) {
    return plan;
 }
 
+// ----------------------------------------------------------------------------
+// Linking to the library's own files (nebulis-app/nebulis#190)
+// ----------------------------------------------------------------------------
+
+/**
+ * Where a library file is on this computer, when the library is also a drive or share it reads: `root` is the
+ * library's folder here (H:\astro, /Volumes/astro), typed by the user, and `libPath` the path the server lists,
+ * relative to its library. Null when there is no root, or for a file of a linked folder (`@src/...`), which lives
+ * outside the library, or for a path that would climb out of the root.
+ */
+function libraryLocalPath(root, libPath) {
+   var base = String(root || "").trim().split("\\").join("/").replace(/\/+$/, "");
+   var rel = String(libPath || "").split("\\").join("/").replace(/^\/+/, "");
+   if (base.length === 0 || rel.length === 0 || rel.charAt(0) === "@") return null;
+   var parts = rel.split("/");
+   for (var i = 0; i < parts.length; ++i) {
+      if (parts[i] === ".." || parts[i] === "." || parts[i] === "") return null;
+   }
+   return base + "/" + rel;
+}
+
+/**
+ * Whether the server would rewrite this light's header when serving it (server/lib/fitsHeaderFix.ts, #160): a plain
+ * FITS file whose FILTER is not the plan's filter, or that has no IMAGETYP. Such a light is downloaded, since a link
+ * would show WBPP the original header. `head` is the start of the file as text (its header cards); a header that
+ * cannot be read counts as needing the fix, so the file is copied. Compressed and XISF files are served as they are.
+ */
+function lightNeedsHeaderFix(name, head, file) {
+   if (!/\.(fits?|fts)$/i.test(String(name || ""))) return false;
+   var text = String(head || "");
+   if (text.indexOf("SIMPLE  =") !== 0) return true;
+   var cards = {};
+   var count = 0;
+   var ended = false;
+   for (var at = 0; at + 80 <= text.length; at += 80) {
+      var card = text.substring(at, at + 80);
+      var key = card.substring(0, 8).replace(/\s+$/, "");
+      if (key === "END") { ended = true; break; }
+      if (!(key in cards)) cards[key] = card;
+      count++;
+   }
+   if (!ended) return true;
+   var room = (Math.ceil((count + 1) * 80 / 2880) * 2880) / 80 - (count + 1);
+   var missing = 0;
+   var wanted = String((file && (file.planFilter || file.filter)) || "").trim();
+   var writable = wanted.length > 0 && wanted.length <= 60 && /^[\x20-\x7e]*$/.test(wanted);
+   if (writable) {
+      if ("FILTER" in cards) {
+         var m = /^.{8}= *'((?:[^']|'')*)'/.exec(cards.FILTER);
+         var value = m ? m[1].split("''").join("'").replace(/\s+$/, "").trim() : null;
+         if (value !== wanted) return true;
+      } else {
+         missing++;
+      }
+   }
+   if (!("IMAGETYP" in cards)) missing++;
+   // The server adds a missing card only where the header's last block has room, and serves the file as it is otherwise.
+   return missing > 0 && room > 0;
+}
+
+/**
+ * Moves the lights of `plan.fetch` that this computer already reads, at the size the server lists and with the
+ * header WBPP should see, into `plan.link`: they get a link at their usual place instead of a download. `sizeOf`
+ * and `headOf` read the original (headOf: its header as text, or null). Returns { linkable, header, notFound }.
+ */
+function splitLinkable(plan, root, sizeOf, headOf) {
+   var keep = [];
+   var counts = { linkable: 0, header: 0, notFound: 0 };
+   plan.link = plan.link || [];
+   for (var i = 0; i < plan.fetch.length; ++i) {
+      var item = plan.fetch[i];
+      var source = libraryLocalPath(root, item.file.path);
+      if (source === null || sizeOf(source) !== item.file.size) {
+         counts.notFound++;
+         keep.push(item);
+         continue;
+      }
+      if (lightNeedsHeaderFix(item.file.name, headOf(source), item.file)) {
+         counts.header++;
+         keep.push(item);
+         continue;
+      }
+      item.source = source;
+      plan.link.push(item);
+      plan.bytes -= item.file.size;
+      counts.linkable++;
+   }
+   plan.fetch = keep;
+   return counts;
+}
+
+/**
+ * The commands that make `target` a link to `source`, to try in order: a symbolic link, then a hard link (no special
+ * rights on Windows, but one volume only). PowerShell gets its script encoded, and ln gets the paths as arguments, so
+ * nothing in a path is ever run.
+ */
+function linkCommands(platform, source, target) {
+   if (platformKind(platform) === "windows") {
+      var win = function(p) { return String(p).split("/").join("\\"); };
+      var make = function(kind) {
+         var script = "New-Item -ItemType " + kind + " -Path " + powershellQuoted(win(target)) + " -Target " + powershellQuoted(win(source)) + " | Out-Null";
+         return { program: "powershell", args: ["-NoProfile", "-NonInteractive", "-EncodedCommand", powershellEncoded(script)] };
+      };
+      return [make("SymbolicLink"), make("HardLink")];
+   }
+   return [{ program: "ln", args: ["-s", source, target] }, { program: "ln", args: [source, target] }];
+}
+
 /**
  * The nights whose sub-frames are all on disk already, at the same size: nothing left to fetch.
  * A night with no file in the list is not one of them.
@@ -814,6 +922,8 @@ function NebulisSettings() {
    this.organizeSubfolders = true;
    this.fastDownloadMode = true; // Use ExternalProcess (curl/powershell) if available
    this.parallelDownloads = 2;   // Sub-frames fetched at once with curl (1 to 4)
+   this.linkLibraryFiles = false; // Link to the lights this computer reads in the library, instead of copying them (#190)
+   this.libraryLocalDir = "";     // The library's folder on this computer, for linkLibraryFiles
 
    this.getResolvedWorkspaceDir = function(objectName) {
       var cleanName = (objectName || "target").replace(/[^a-zA-Z0-9_\-]/g, "_");
@@ -877,6 +987,11 @@ function NebulisSettings() {
 
             var parallel = Settings.read(SETTINGS_MODULE + "/ParallelDownloads", DT_Int32);
             if (typeof parallel === "number" && parallel >= 1 && parallel <= 4) this.parallelDownloads = parallel;
+
+            var link = Settings.read(SETTINGS_MODULE + "/LinkLibraryFiles", DT_Boolean);
+            if (typeof link === "boolean") this.linkLibraryFiles = link;
+            var libDir = Settings.read(SETTINGS_MODULE + "/LibraryLocalDir", DT_String);
+            if (typeof libDir === "string") this.libraryLocalDir = libDir;
          }
       } catch (e) {
          console.writeln("[Nebulis] Warning reading settings: " + e.message);
@@ -899,6 +1014,8 @@ function NebulisSettings() {
             Settings.write(SETTINGS_MODULE + "/OrganizeSubfolders", DT_Boolean, this.organizeSubfolders);
             Settings.write(SETTINGS_MODULE + "/FastDownloadMode", DT_Boolean, this.fastDownloadMode);
             Settings.write(SETTINGS_MODULE + "/ParallelDownloads", DT_Int32, this.parallelDownloads);
+            Settings.write(SETTINGS_MODULE + "/LinkLibraryFiles", DT_Boolean, this.linkLibraryFiles);
+            Settings.write(SETTINGS_MODULE + "/LibraryLocalDir", DT_String, this.libraryLocalDir);
          }
       } catch (e) {
          console.writeln("[Nebulis] Warning saving settings: " + e.message);
@@ -1933,6 +2050,55 @@ function localFileSize(filePath) {
    return getFileSize(filePath);
 }
 
+/** The header cards at the start of a FITS file, as text, up to its END card (40 blocks at most); null when unreadable. */
+function readFitsHead(filePath) {
+   if (typeof File === "undefined") return null;
+   var f = new File;
+   try {
+      f.openForReading(filePath);
+      var text = "";
+      for (var block = 0; block < 40 && f.position < f.size; ++block) {
+         var bytes = f.read(DT_ByteArray, Math.min(2880, f.size - f.position));
+         text += (typeof bytes.utf8ToString === "function") ? String(bytes.utf8ToString()) : String(bytes);
+         if (headEnds(text)) break;
+      }
+      return text;
+   } catch (e) {
+      return null;
+   } finally {
+      try { f.close(); } catch (e2) {}
+   }
+}
+
+/** Whether `text` holds a card that is END, on an 80-character boundary. */
+function headEnds(text) {
+   for (var at = 0; at + 80 <= text.length; at += 80) {
+      if (text.substring(at, at + 8) === "END     ") return true;
+   }
+   return false;
+}
+
+/**
+ * Puts a link at `target` to the library's own file `source`, never touching `source`: { ok, kind, why }. A file
+ * already at `target` (a cut download, an older copy) is removed first; removing a link removes the link only. The
+ * link must then read as `size` bytes, or it is removed and the light is downloaded instead.
+ */
+function linkLibraryFile(source, target, size) {
+   var dir = target.substring(0, target.lastIndexOf("/"));
+   if (dir && !File.directoryExists(dir)) File.createDirectory(dir, true);
+   // A link left from an earlier run whose share is not mounted reads as missing, yet blocks a new link: remove it anyway.
+   try { File.remove(target); } catch (e0) { /* nothing there */ }
+   var cmds = linkCommands(currentPlatform(), source, target);
+   var why = [];
+   for (var i = 0; i < cmds.length; ++i) {
+      var r = runShortCommand(cmds[i]);
+      if (r.ok && localFileSize(target) === size) return { ok: true, kind: i === 0 ? "symbolic" : "hard", why: "" };
+      why.push((i === 0 ? "symbolic link: " : "hard link: ") + (r.ok ? "wrong size" : r.why));
+      try { if (File.exists(target)) File.remove(target); } catch (e) {}
+   }
+   return { ok: false, kind: null, why: why.join("; ") };
+}
+
 // ----------------------------------------------------------------------------
 // Downloads: one run for the dialog's Download button and NebulisAPI.download
 // ----------------------------------------------------------------------------
@@ -2099,6 +2265,8 @@ function NebulisDownload(client, hooks) {
    this.cancelHook = h.isCancelled || null;
    this.packing = h.packing || null;
    this.parallel = Math.max(1, Math.min(4, Math.floor(h.parallel || 1)));
+   // The library's folder on this computer when its lights are linked rather than copied (#190), or null.
+   this.linkRoot = h.linkRoot || null;
    this.stopped = false;
 }
 
@@ -2119,6 +2287,17 @@ NebulisDownload.prototype.isCancelled = function() {
 NebulisDownload.prototype.planLights = function(objId, pick, lightsDir) {
    var files = this.client.listSubframes(objId, pick);
    var plan = planSubframeFiles(files, lightsDir, localFileSize);
+   plan.link = [];
+   if (this.linkRoot && plan.fetch.length > 0) {
+      var found = splitLinkable(plan, this.linkRoot, localFileSize, readFitsHead);
+      this.log("Linking to the library in " + this.linkRoot + ": " + found.linkable + " sub-frame(s) to link" +
+               (found.header > 0 ? ", " + found.header + " to download because Nebulis corrects their FILTER or IMAGETYP" : "") +
+               (found.notFound > 0 ? ", " + found.notFound + " not found there at their size" : "") + ".");
+      if (found.linkable === 0 && found.header === 0) {
+         this.log("None of the sub-frames is in " + this.linkRoot + ". Check that this folder is the Nebulis library " +
+                  "(the folder holding one folder per object), in Settings.");
+      }
+   }
    plan.planFilters = planFiltersOf(files, pick.filters);
    plan.rigs = [];
    for (var r = 0; r < files.length; ++r) {
@@ -2127,7 +2306,8 @@ NebulisDownload.prototype.planLights = function(objId, pick, lightsDir) {
    if (plan.rigs.length > 1) {
       this.log("Shot through " + plan.rigs.length + " rigs: one folder each, so WBPP never mixes them (" + plan.rigs.join(", ") + ").");
    }
-   this.log(files.length + " sub-frame(s): " + plan.skip.length + " already here, " + plan.fetch.length +
+   this.log(files.length + " sub-frame(s): " + plan.skip.length + " already here, " +
+            (plan.link.length > 0 ? plan.link.length + " to link, " : "") + plan.fetch.length +
             " to download (" + formatBytes(plan.bytes) + ").");
    plan.missing = this.client.lastMissing || [];
    if (plan.missing.length > 0) {
@@ -2154,6 +2334,28 @@ NebulisDownload.prototype.fetchLights = function(plan) {
    var next = 0;
    var active = [];
    var polledAt = 0;
+   var linked = 0;
+   var linkFailed = 0;
+   var links = plan.link || [];
+   for (var l = 0; l < links.length && !this.isCancelled(); ++l) {
+      var made = linkLibraryFile(links[l].source, links[l].target, links[l].file.size);
+      if (made.ok) {
+         linked++;
+         continue;
+      }
+      // Linking failed (Windows refuses symbolic links without Developer Mode, a share refuses hard links): this one
+      // is downloaded as usual.
+      if (linkFailed === 0) this.log("Could not link " + links[l].file.name + " (" + made.why + "): downloading it instead.");
+      linkFailed++;
+      plan.fetch.push(links[l]);
+      plan.bytes += links[l].file.size;
+      this.progress.add(1, 0, links[l].file.size);
+      processUIMessages();
+   }
+   if (links.length > 0) {
+      this.log(linked + " sub-frame(s) linked to the library" + (linkFailed > 0 ? ", " + linkFailed + " downloaded because a link could not be made" : "") + ".");
+   }
+   total = plan.fetch.length;
    if (slots > 1 && total > 1) this.log("Downloading " + slots + " sub-frames at once.");
 
    var done = function(item) {
@@ -2232,7 +2434,8 @@ NebulisDownload.prototype.fetchLights = function(plan) {
    }
 
    return { total: total, downloaded: fetched, skipped: plan.skip.length, failed: failed,
-            notFetched: total - fetched - failed.length, cut: cut, stopped: this.isCancelled() };
+            notFetched: total - fetched - failed.length, cut: cut, stopped: this.isCancelled(),
+            linked: linked, linkFailed: linkFailed };
 };
 
 /**
@@ -2396,6 +2599,8 @@ function downloadManifest(plan, pick, meta, rig) {
       filters: filters.slice(),
       keptOnly: !!pick.keptOnly
    };
+   // Lights linked to the library's own files rather than copied (#190): the folder holds links, not copies.
+   if (meta.linkedFiles > 0) m.download.linkedFiles = meta.linkedFiles;
    return m;
 }
 
@@ -2512,11 +2717,24 @@ function writeDownloadManifests(plan, pick, folders, meta) {
  * `options`: { dest, calibrations (default true), precalibrated, asZip }. `hooks`: as NebulisDownload's.
  * Returns plain data (see NebulisAPI.download); throws only when the lights cannot be listed.
  */
+/**
+ * The library's folder on this computer when a download links to its lights (#190), or null: `options.link` (true or
+ * false) overrides the saved setting, and `options.libraryDir` the saved folder. A zip download never links.
+ */
+function linkRootOf(config, options) {
+   var opts = options || {};
+   if (opts.asZip || opts.link === false) return null;
+   if (opts.link !== true && !(config && config.linkLibraryFiles)) return null;
+   var dir = String(opts.libraryDir || (config && config.libraryLocalDir) || "").trim();
+   return dir.length > 0 ? dir : null;
+}
+
 function runDownload(client, obj, pick, options, hooks) {
    var opts = options || {};
    var h = hooks || {};
    var config = client.config;
    var dl = new NebulisDownload(client, h);
+   dl.linkRoot = linkRootOf(config, opts);
    var objId = obj.id || obj.name;
    var folders = objectFolders(config, obj, opts.dest);
    var lightsDir = folders.lights(null);
@@ -2555,7 +2773,8 @@ function runDownload(client, obj, pick, options, hooks) {
 
    var manifests = [];
    if (plan && !stopped) {
-      var meta = { objectName: obj.name || objId, connectorVersion: NEBULIS_VERSION, downloadedAt: new Date().toISOString() };
+      var meta = { objectName: obj.name || objId, connectorVersion: NEBULIS_VERSION, downloadedAt: new Date().toISOString(),
+                   linkedFiles: (lights && lights.linked) || 0 };
       try {
          var v = client.request("GET", "/api/v1/meta/version");
          if (v.ok && v.data) meta.serverVersion = v.data.version || null;
@@ -2676,6 +2895,7 @@ function freeDiskSpace(path) {
 function estimateDownload(client, obj, pick, options, freeSpaceOf) {
    var opts = options || {};
    var dl = new NebulisDownload(client, {});
+   dl.linkRoot = linkRootOf(client.config, opts);
    var folders = objectFolders(client.config, obj, opts.dest);
    var objId = obj.id || obj.name;
    var withCalibration = opts.calibrations !== false;
@@ -2701,6 +2921,7 @@ function estimateDownload(client, obj, pick, options, freeSpaceOf) {
       lightsRoom = all * 2;
    } else {
       out.lights = { files: lightsPlan.fetch.length, bytes: lightsPlan.bytes, here: lightsPlan.skip.length };
+      if (lightsPlan.link.length > 0) out.lights.linked = lightsPlan.link.length;
       lightsRoom = lightsPlan.bytes;
    }
    out.emptyNights = nightsWithoutSubframes(pick.dates, opts.sessions, lightsPlan);
@@ -2789,6 +3010,10 @@ function downloadSizeLine(est, empty) {
    if (est.calibration && est.calibration.sets > 0) {
       parts.push(est.calibration.sets + " calibration set(s), " + formatBytes(est.calibration.bytes));
    }
+   var linked = est.lights.linked || 0;
+   if (parts.length === 0 && linked > 0) {
+      return { text: "Nothing to download: " + linked + " sub-frame(s) will be linked to the library.", warn: false };
+   }
    if (parts.length === 0) {
       // Every ticked night is one of the empty ones: the line about them, added after, says why.
       if (est.noMatch && !(empty && est.emptyNights.length === est.nights)) {
@@ -2803,6 +3028,7 @@ function downloadSizeLine(est, empty) {
    var text = "To download: " + parts.join(" + ");
    if (parts.length > 1) text += " (" + formatBytes(est.bytes) + " in all)";
    text += ".";
+   if (linked > 0) text += " " + linked + " more sub-frame(s) will be linked to the library.";
    var short = null;
    for (var d = 0; d < est.disks.length; ++d) {
       if (est.disks[d].free !== null && est.disks[d].bytes > est.disks[d].free) { short = est.disks[d]; break; }
@@ -2947,6 +3173,7 @@ function newNightsSummaryText(run) {
       }
       var l = o.result.lights;
       var parts = [o.nights.length + " night(s)", l.downloaded + " file(s) downloaded"];
+      if (l.linked > 0) parts.push(l.linked + " linked");
       if (l.failed && l.failed.length > 0) parts.push(l.failed.length + " failed");
       if (o.result.calibration && o.result.calibration.needed) parts.push(o.result.calibration.downloaded + " calibration set(s)");
       if (o.result.calibrationError) parts.push("calibration not fetched");
@@ -3091,6 +3318,8 @@ function lightsSummaryText(lights) {
    var msg = (lights.stopped ? "Lights download stopped." : "Lights download completed.") + "\n\n" +
              "• Downloaded: " + lights.downloaded + " file(s)\n" +
              "• Already here: " + lights.skipped + " file(s)";
+   if (lights.linked > 0) msg += "\n• Linked to the library: " + lights.linked + " file(s)";
+   if (lights.linkFailed > 0) msg += "\n• Downloaded because a link could not be made: " + lights.linkFailed + " file(s)";
    if (lights.stopped) {
       msg += "\n• Not fetched: " + lights.notFetched + " file(s)" +
              (lights.cut > 0 ? ", " + lights.cut + " of them cut halfway (kept as .part, resumed next time)" : "");
@@ -3781,7 +4010,10 @@ var NebulisAPI = {
     * (`lights/<night>/<filter>/`, `calibrations/<darks|flats|flat-darks|bias>/<set>/`, one `RIG_…` folder each
     * with several rigs), same skip of the files already there, same `.part` resume, and manifest.json.
     * Options: { dest, dates (all nights when left out), filters, keptOnly (default true), calibrations (default
-    * true), parallel (1 to 4, default from Settings), precalibrated, onProgress(view), isCancelled(), onLog(text) }.
+    * true), parallel (1 to 4, default from Settings), precalibrated, link, libraryDir, onProgress(view), isCancelled(),
+    * onLog(text) }. `link` (true or false, default from Settings) puts a link to the library's own file in place of
+    * a light this computer reads under `libraryDir` (default from Settings: the library's folder here) at the listed
+    * size, unless Nebulis corrects its FILTER or IMAGETYP; `lights.linked` counts them.
     * `onProgress` gets DownloadProgress.view() (files, sets, bytes, speed, time left, text); `isCancelled` is
     * asked between files and while transfers run, and a stop keeps the `.part` files for the next run. Without
     * `onProgress` and `onLog`, both go to the console. Returns what runDownload returns, plus `progress`.
@@ -3793,12 +4025,13 @@ var NebulisAPI = {
       var pick = { dates: dates, filters: opts.filters || [], keptOnly: opts.keptOnly !== false };
       return withProgress(opts, function(hooks) {
          return runDownload(found.client, found.object, pick,
-                            { dest: opts.dest, calibrations: opts.calibrations !== false, precalibrated: !!opts.precalibrated }, hooks);
+                            { dest: opts.dest, calibrations: opts.calibrations !== false, precalibrated: !!opts.precalibrated,
+                              link: opts.link, libraryDir: opts.libraryDir }, hooks);
       });
    },
 
    /**
-    * What `download` with the same options would bring, without downloading: { lights: { files, bytes, here },
+    * What `download` with the same options would bring, without downloading: { lights: { files, bytes, here, linked },
     * calibration: { sets, files, bytes, here } | null, calibrationError, files, bytes,
     * disks: [{ volume, folder, bytes, free }], enough }. `enough` is false when a disk has less room than
     * the download needs, null when the system does not say.
@@ -3809,7 +4042,8 @@ var NebulisAPI = {
       var dates = (opts.dates && opts.dates.length > 0) ? opts.dates : this.nightsOf(found.client, found.object);
       var pick = { dates: dates, filters: opts.filters || [], keptOnly: opts.keptOnly !== false };
       return estimateDownload(found.client, found.object, pick,
-                              { dest: opts.dest, calibrations: opts.calibrations !== false, precalibrated: !!opts.precalibrated });
+                              { dest: opts.dest, calibrations: opts.calibrations !== false, precalibrated: !!opts.precalibrated,
+                                link: opts.link, libraryDir: opts.libraryDir });
    },
 
    /**
@@ -4062,6 +4296,12 @@ if (typeof module !== "undefined" && module.exports) {
       filtersOfSessions: filtersOfSessions,
       subframeLocalPath: subframeLocalPath,
       planSubframeFiles: planSubframeFiles,
+      libraryLocalPath: libraryLocalPath,
+      lightNeedsHeaderFix: lightNeedsHeaderFix,
+      splitLinkable: splitLinkable,
+      linkCommands: linkCommands,
+      linkRootOf: linkRootOf,
+      headEnds: headEnds,
       downloadedNights: downloadedNights,
       manifestNights: manifestNights,
       publishNightTicks: publishNightTicks,
@@ -4085,6 +4325,7 @@ if (typeof module !== "undefined" && module.exports) {
       mergeManifest: mergeManifest,
       writeDownloadManifests: writeDownloadManifests,
       lightsSummaryText: lightsSummaryText,
+      downloadSizeLine: downloadSizeLine,
       calibrationSummaryText: calibrationSummaryText,
       runPublish: runPublish,
       isLinearView: isLinearView,

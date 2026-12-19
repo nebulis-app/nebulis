@@ -1,4 +1,8 @@
 # Changelog
+## Unreleased
+### New
+- **PixInsight connector: link instead of copy:** when the Nebulis library is also a drive or a network share on the PixInsight computer, tick **Link to the library's files when this computer can read them** in the connector's Settings and choose the library's folder. Lights found there get a link in the lights folder instead of a download: no transfer and no second copy. A light whose filter or frame type Nebulis corrects is still downloaded. (thanks [@tomansi](https://github.com/tomansi) for testing WBPP on a network drive, [@jjmartres](https://github.com/jjmartres))
+
 ## 2.3.4 (345) - December 12th, 2026
 ### Fixed
 - **Stretched frames in the viewer:** a FITS frame opened in the web viewer showed elongated stars and was cut off at the top and bottom, or at the sides for a portrait frame. It now shows the whole frame in its true shape. (thanks [@naamah75](https://github.com/naamah75))

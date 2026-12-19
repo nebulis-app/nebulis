@@ -896,6 +896,7 @@
     "useDownload": "Kies nachten en filters en haal de subframes op met passende darks, flats en bias, in mappen die klaar zijn voor WBPP. Fetch new nights haalt alleen op wat je nog niet hebt.",
     "useCalibration": "Zoek en download de darks, flats en bias die bij je lights passen.",
     "usePublish": "Publiceer de open foto bij het object, met de nachten en bewerkingsstappen erachter, en bewaar je projectbestanden erbij.",
+    "useLink": "Als de Nebulis-bibliotheek op de PixInsight-computer ook een schijf of netwerkshare is, vink dan Link to the library's files when this computer can read them aan in de Settings van de connector en kies daar de map van de bibliotheek. Lights die daarin staan krijgen een koppeling in plaats van een kopie: geen overdracht en geen tweede kopie. Een light waarvan Nebulis het filter of het opnametype corrigeert, wordt nog steeds gedownload. Op Windows vragen koppelingen naar een netwerkshare de ontwikkelaarsmodus.",
     "useMore": "? Help in de connector legt elk onderdeel uit.",
     "troubleLabel": "Als er iets misgaat",
     "troubleUrlTitle": "Niets op de repository-URL",

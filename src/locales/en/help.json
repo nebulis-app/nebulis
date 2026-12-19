@@ -896,6 +896,7 @@
     "useDownload": "Pick nights and filters and get their sub-frames with matching darks, flats and bias, in folders ready for WBPP. Fetch new nights brings only what you do not have yet.",
     "useCalibration": "Find and download the darks, flats and bias that match your lights.",
     "usePublish": "Publish the open picture to its object, with the nights and processing steps behind it, and store your project files with it.",
+    "useLink": "When the Nebulis library is also a drive or a network share on the PixInsight computer, tick Link to the library's files when this computer can read them in the connector's Settings and choose the library's folder there. Lights found in it get a link instead of a copy: no transfer and no second copy. A light whose filter or frame type Nebulis corrects is still downloaded. On Windows, links to a network share need Developer Mode.",
     "useMore": "? Help inside the connector explains every part of it.",
     "troubleLabel": "If something goes wrong",
     "troubleUrlTitle": "Nothing at the repository URL",

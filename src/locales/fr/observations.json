@@ -1390,7 +1390,8 @@
     },
     "clouds": "{{percent}} % de nuages",
     "humidity": "{{percent}} % d'humidité",
-    "stackPicture": "Empilement du télescope, {{when}}"
+    "stackPicture": "Empilement du télescope, {{when}}",
+    "wikipediaCredit": "Texte : Wikipédia, CC BY-SA 4.0"
   },
   "rigTrends": {
     "pageTitle": "{{name}} au fil des nuits",

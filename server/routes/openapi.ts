@@ -31,7 +31,7 @@ import {
 } from '../lib/types/appSettings.js';
 import { WISHLIST_PRIORITIES } from '../lib/wishlist.js';
 import { installPluginSchema, pluginSchemas } from '../lib/plugins/manifest.js';
-import { BookPatchBodySchema, BookPostBodySchema, BookResponseSchema } from '../lib/bookSchemas.js';
+import { BookPatchBodySchema, BookPictureSizeResponseSchema, BookPostBodySchema, BookResponseSchema } from '../lib/bookSchemas.js';
 import {
   LooseObjectsResponseSchema, ProjectDetailResponseSchema, ProjectNightsBodySchema, ProjectPatchBodySchema,
   ProjectPostBodySchema, ProjectSummaryResponseSchema,
@@ -3188,6 +3188,7 @@ export const spec = {
       ProjectNightsBody: jsonSchemaOf(ProjectNightsBodySchema, 'input'),
       BookBody: jsonSchemaOf(BookPostBodySchema, 'input'),
       BookPatchBody: jsonSchemaOf(BookPatchBodySchema, 'input'),
+      BookPictureSize: jsonSchemaOf(BookPictureSizeResponseSchema),
       BookDeleted: {
         type: 'object',
         required: ['deleted'],
@@ -9965,6 +9966,15 @@ export const spec = {
         description: 'Admin only. `title` is required; the rest falls back to its default. The same object listed twice is kept once.',
         requestBody: jsonBody('BookBody'),
         responses: { 200: jsonResponse('The saved book', 'Book'), 422: { description: 'Invalid body' } },
+      },
+    },
+    '/books/picture-size': {
+      get: {
+        summary: "A library picture's size in pixels",
+        tags: ['Books'],
+        description: "For the book editor's resolution check. Reads only the file's header. 404 when the path is outside the library, missing, or not a picture that can be read (FITS, for one).",
+        parameters: [{ name: 'path', in: 'query', required: true, schema: { type: 'string' }, description: "A library path, as a processed picture's or stack's `path`" }],
+        responses: { 200: jsonResponse('Its size, upright', 'BookPictureSize'), 400: { description: 'No path' }, 404: { description: 'No picture at that path' } },
       },
     },
     '/books/{id}': {

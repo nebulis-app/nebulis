@@ -81,7 +81,7 @@ import sharp from '../lib/sharp-optional.js';
 import { assertSafeRaster } from '../lib/imageSniff.js';
 import { linkedThumbnailPath } from '../lib/linkedDerivatives.js';
 import { generateFitsThumbnail, fitsThumbnailIsStale, fitsThumbnailPath, hasFitsRender, type FitsThumbnailTier } from '../lib/fitsThumbnail.js';
-import { buildNightQueues, buildSessionReport, forgetFrameAnalysis, measureLibraryFile, setFrameReview, setFrameReviews, FrameFileError, type FrameAnalysisRow } from '../lib/frameAnalysis/service.js';
+import { buildNightQueues, buildSessionReport, deletedFrameOf, forgetFrameAnalysis, keepDeletedFrame, measureLibraryFile, setFrameReview, setFrameReviews, FrameFileError, type FrameAnalysisRow } from '../lib/frameAnalysis/service.js';
 import { enqueueFrames, queueStateFor } from '../lib/frameAnalysis/queue.js';
 import { frameAnalysisStatus, pendingFrames } from '../lib/frameAnalysis/autoMeasure.js';
 import { clearFrameFailure, failureBlocks, recordFrameFailure } from '../lib/frameAnalysis/failures.js';
@@ -3851,6 +3851,8 @@ router.delete('/file', requireAdmin, (req: Request, res: Response) => {
     return;
   }
   try {
+    // Read before the file goes: deleting drops the frame's measurement with its library row.
+    const deletedFrame = deletedFrameOf(filePath);
     // A linked file is the user's own original: there is no Nebulis copy, so
     // deleting it is permanent. The client has to say it means that.
     const linkedRow = getLinkedFileRow(filePath);
@@ -3866,6 +3868,8 @@ router.delete('/file', requireAdmin, (req: Request, res: Response) => {
     // The frame's measurement and its decision are keyed by this path, and nothing can ever name it
     // again: leaving them behind grows the store with rows for files that no longer exist.
     forgetFrameAnalysis(filePath);
+    // Its measurement still counts in its night, so the frames left keep the grades they were reviewed with.
+    if (deletedFrame) keepDeletedFrame(deletedFrame);
     // Nor can it stay an object's picture: the page would wait for it forever.
     forgetGalleryImage(filePath);
     invalidateAllImagesCache();

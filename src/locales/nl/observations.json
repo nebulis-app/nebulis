@@ -1390,7 +1390,8 @@
     },
     "clouds": "{{percent}} % bewolking",
     "humidity": "{{percent}} % luchtvochtigheid",
-    "stackPicture": "Telescoopstack, {{when}}"
+    "stackPicture": "Telescoopstack, {{when}}",
+    "wikipediaCredit": "Tekst: Wikipedia, CC BY-SA 4.0"
   },
   "rigTrends": {
     "pageTitle": "{{name}} over de nachten",

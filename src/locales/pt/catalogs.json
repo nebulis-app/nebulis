@@ -664,19 +664,16 @@
     "fields": {
       "title": "Título",
       "subtitle": "Subtítulo",
-      "cover": "Capa",
-      "coverNone": "Sem imagem",
+      "coverNeedsObject": "Adicione um objeto para escolher uma capa. Por padrão, usa-se o primeiro.",
       "coverPicture": "Imagem da capa",
-      "coverDefault": "A imagem de capa do objeto",
       "introduction": "Introdução",
       "introductionHint": "Opcional. Texto simples: uma linha em branco inicia um novo parágrafo.",
       "order": "Ordem",
       "index": "Índice final",
       "parts": "Cada capítulo mostra",
-      "objects_one": "{{count}} objeto no livro",
-      "objects_many": "{{count}} objetos no livro",
-      "objects_other": "{{count}} objetos no livro",
-      "picturesPerObject": "Fotos por objeto"
+      "picturesPerObject": "Fotos por objeto",
+      "pictureLayout": "Disposição das imagens",
+      "chapterLayout": "Layout dos capítulos"
     },
     "order": {
       "manual": "Como na lista",
@@ -705,18 +702,12 @@
     "clearConfirm_one": "Remover o objeto deste livro? Ele continua na sua biblioteca.",
     "clearConfirm_other": "Remover os {{count}} objetos deste livro? Eles continuam na sua biblioteca.",
     "clearConfirm_many": "Remover os {{count}} objetos deste livro? Eles continuam na sua biblioteca.",
-    "sections": {
-      "details": "Detalhes",
-      "print": "Opções de impressão"
-    },
     "search": "Buscar um objeto para adicionar",
     "addAll": "Tudo o que foi fotografado",
     "clear": "Remover tudo",
     "sortedOnPrint": "Impresso na ordem escolhida, não como listado aqui.",
     "noObjects": "Ainda não há objetos. Encontre um acima ou adicione vários de uma vez.",
     "missing": "não está mais na biblioteca",
-    "moveUp": "Mover {{name}} para cima",
-    "moveDown": "Mover {{name}} para baixo",
     "remove": "Remover {{name}} do livro",
     "contents": "Sumário",
     "introduction": "Introdução",
@@ -737,12 +728,19 @@
       "parts": {
         "all": "Livro inteiro",
         "cover": "Só a capa",
-        "inside": "Só o miolo"
+        "inside": "Só o miolo",
+        "wrap": "Capa para encadernar (contracapa, lombada, capa)"
       },
       "pages_one": "{{count}} página",
       "pages_many": "{{count}} páginas",
       "pages_other": "{{count}} páginas",
-      "lowRes": "Abaixo de {{dpi}} dpi no tamanho impresso: {{list}}."
+      "lowRes": "Pode parecer desfocado na impressão, abaixo de {{soft}} dpi: {{list}}.",
+      "spine": "Lombada",
+      "mm": "mm",
+      "spineHint_one": "Cerca de {{mm}} mm para {{count}} página interior em papel de 100 g/m². Use a largura indicada pela sua gráfica.",
+      "spineHint_other": "Cerca de {{mm}} mm para {{count}} páginas interiores em papel de 100 g/m². Use a largura indicada pela sua gráfica.",
+      "lowResCover": "{{name}} na capa ({{dpi}} dpi)",
+      "lowResPage": "{{name}} ({{dpi}} dpi)"
     },
     "start": {
       "button": "Criar um livro",
@@ -754,6 +752,67 @@
       "all": "Todas",
       "hint": "A foto principal é impressa grande e as outras abaixo dela, com as datas.",
       "hintAlbum": "As fotos vêm do álbum, na ordem dele. A foto principal é impressa grande e as outras abaixo dela, com as datas."
+    },
+    "steps": {
+      "objects": "Escolha o que entra",
+      "name": "Dê-lhe um nome",
+      "print": "Escolha como imprime"
+    },
+    "preview": {
+      "label": "Pré-visualização da capa",
+      "badge": "Capa",
+      "useAsCover": "Usar {{name}} na capa",
+      "noCover": "A capa não tem imagem. Toque na estrela de um objeto para colocar lá a sua imagem."
+    },
+    "addIntroduction": "Adicionar uma introdução",
+    "moveEarlier": "Mover {{name}} para antes",
+    "moveLater": "Mover {{name}} para depois",
+    "pages": {
+      "heading": "Dentro do livro",
+      "cover": "Capa",
+      "show": "Mostrar {{page}}",
+      "previous": "Página anterior",
+      "next": "Página seguinte",
+      "openFull": "Abrir a pré-visualização completa",
+      "position": "{{n}} de {{total}}",
+      "enlarge": "Ampliar as páginas",
+      "review": "Rever as páginas",
+      "close": "Fechar",
+      "title": "Folha de rosto"
+    },
+    "pictureLayout": {
+      "stacked": "Uma após a outra",
+      "mosaic": "Lado a lado",
+      "stackedHint": "A imagem principal em largura total e as outras duas por linha.",
+      "mosaicHint": "Imagens lado a lado em linhas que preenchem a largura da página, sem cortes."
+    },
+    "chapterLayout": {
+      "picture": "Imagem primeiro",
+      "detailed": "Detalhado",
+      "pictureHint": "Cada capítulo abre com a sua imagem tão grande quanto a página permite, vertical ou horizontal, e depois vêm os detalhes.",
+      "detailedHint": "O nome, uma imagem menor e os detalhes juntos na página."
+    },
+    "ends": {
+      "about": "Sobre este livro",
+      "objects_one": "{{count}} objeto",
+      "objects_other": "{{count}} objetos",
+      "objectsLabel": "Objetos",
+      "nightsLabel": "Noites",
+      "imaged": "Fotografado",
+      "telescopes": "Telescópios",
+      "printed": "Impresso em {{date}}",
+      "madeWith": "Feito com"
+    },
+    "resolution": {
+      "low": "Baixa resolução",
+      "chapter": "Imprime a cerca de {{dpi}} dpi neste papel. Abaixo de {{soft}} dpi uma imagem pode parecer desfocada na impressão.",
+      "cover": "A imagem da capa imprime a cerca de {{dpi}} dpi e pode parecer desfocada. Uma imagem maior, ou larga, preenche melhor a capa."
+    },
+    "view": {
+      "label": "Mostrar",
+      "one": "Uma página",
+      "facing": "Páginas lado a lado",
+      "page": "Página {{page}}"
     }
   }
 }

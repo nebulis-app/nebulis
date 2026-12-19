@@ -1544,7 +1544,8 @@
     },
     "clouds": "chmury {{percent}} %",
     "humidity": "wilgotność {{percent}} %",
-    "stackPicture": "Stos z teleskopu, {{when}}"
+    "stackPicture": "Stos z teleskopu, {{when}}",
+    "wikipediaCredit": "Tekst: Wikipedia, CC BY-SA 4.0"
   },
   "rigTrends": {
     "pageTitle": "{{name}} na przestrzeni nocy",

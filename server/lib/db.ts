@@ -628,6 +628,21 @@ db.exec(`
     measuredAt  TEXT NOT NULL
   );
 
+  -- What was measured in raw frames the user deleted, so the frames left in that night are still judged against the
+  -- same set: without them, deleting the flagged frames raised the night's yardsticks and flagged new ones
+  -- (nebulis-app/nebulis#186). Never listed or graded. 'night' is the frame's night when it was deleted. Dropped
+  -- with its night or its object, and when a file with the same path is measured again.
+  CREATE TABLE IF NOT EXISTS frameMetricsDeleted (
+    relPath     TEXT PRIMARY KEY,
+    objectId    TEXT NOT NULL,
+    night       TEXT NOT NULL,
+    telescopeId TEXT,
+    version     INTEGER NOT NULL,
+    metricsJson TEXT NOT NULL,
+    deletedAt   TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_frameMetricsDeleted_night ON frameMetricsDeleted(objectId, night);
+
   -- The user's own keep / reject call on a raw frame, which wins over the grade the analyzer computed. Keyed on
   -- relPath like frameMetrics. keep = 1 forces the frame in, 0 forces it out; no row = follow the grade.
   CREATE TABLE IF NOT EXISTS frameReview (
@@ -2830,6 +2845,7 @@ export const RESET_LIBRARY_TABLES = [
   'objectIntegrationTotals',
   'frameReview',
   'frameMetrics',
+  'frameMetricsDeleted',
   'frameMeasureFailures',
   'fileSolveFailures',
   'fileGeometryEdits',

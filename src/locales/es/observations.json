@@ -1390,7 +1390,8 @@
     },
     "clouds": "{{percent}} % de nubes",
     "humidity": "{{percent}} % de humedad",
-    "stackPicture": "Apilado del telescopio, {{when}}"
+    "stackPicture": "Apilado del telescopio, {{when}}",
+    "wikipediaCredit": "Texto: Wikipedia, CC BY-SA 4.0"
   },
   "rigTrends": {
     "pageTitle": "{{name}} a lo largo de las noches",

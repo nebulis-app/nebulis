@@ -1,12 +1,12 @@
 # Changelog
-## 2.4.0 (345) - December 16th, 2026
+## 2.4.0 (346) - December 16th, 2026
 ### New
 - **Home page:** Nebulis now opens on a dashboard of widgets for tonight's sky, your targets, your telescope and your recent captures. Arrange your own or start from a ready-made one. See **Help -> Home and dashboards**.
 - **Projects:** group nights of an object into a picture you are working on, then review the frames, stack or export them, and track your goals. Web only. See **Help -> Projects**.
 - **Stacking:** combine your sub-frames into one picture in Nebulis, with darks, flats, bias and satellite trail removal. Administrators only. Web only. See **Help -> Stacking**.
 - **Process a picture:** crop, remove gradients and noise, balance color and stretch a stack, by hand or with **Auto process**, then save a JPEG or TIFF. Administrators only. Web only. See **Help -> Process a picture**.
 - **Albums and sharing:** collect pictures in albums, by hand or from rules, and share an album or an object as a link served by your own server. Web, and the Mac app when connected to a server. See **Help -> Albums** and **Help -> Sharing albums and links**. (thanks [@jjmartres](https://github.com/jjmartres))
-- **Books and printable pages:** print an object as a single page, or put many together as a book with a cover, contents and index. Web only. See **Help -> Printable reports**. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Books and printable pages:** print an object as a single page, or put many together as a book with a cover, title page, contents, index and a closing page about the book. Each chapter can open on its picture, wide or tall, and the editor marks a picture that would print soft. The print view shows one page at a time or two facing pages, as the printed book opens, and for a book printer it prints the cover for binding (back, spine and front on one sheet, with the spine width the printer gives). Web only. See **Help -> Printable reports**. (thanks [@jjmartres](https://github.com/jjmartres))
 - **Retrospective:** a new tab in **Observations** that looks back on a year or any dates: hours, objects, best nights and nights lost to clouds. Web only. See **Help -> Retrospective**. (thanks [@jjmartres](https://github.com/jjmartres))
 - **Send a plan to a DWARF 3:** send tonight's targets from the Planner and the DWARF shoots them on its own, even with Nebulis off. Administrators only. Web only. See **Help -> Planning for a DWARF 3**. (thanks [@tomansi](https://github.com/tomansi))
 - **iPhone and iPad alerts:** get your server's alerts as push notifications in the updated Nebulis app. Administrators only. See **Help -> Alerts**.
@@ -27,6 +27,7 @@
 - **Slow pages while measuring sub-frames:** on Mac and Windows servers, measuring no longer blocks other pages.
 - **DWARF location with JPG import off:** a linked DWARF folder now gets each night's location from the telescope's GPS even when JPG import is off. (thanks [@tomansi](https://github.com/tomansi))
 - **Wind and temperature units:** a night's Conditions card and its printed report now use the units chosen in Settings. (thanks [@tomansi](https://github.com/tomansi))
+- **Frame review after deleting:** deleting the frames flagged in a night no longer flags new ones. The frames left were judged again against a set without the deleted ones, so a frame just above a line could drop under it; a deleted frame's measurement now still counts in its night. (thanks [@jjmartres](https://github.com/jjmartres))
 - **Wrong telescope on a USB drive:** a DWARF plugged into the drive letter a Seestar had used could be taken for the Seestar. Nebulis now checks what the drive is.
 - **Mosaic badge on long objects:** objects such as the Orion Nebula were marked Mosaic although they fit in one frame.
 - **Best now:** objects still up when darkness ends were shown as setting or peaking then.

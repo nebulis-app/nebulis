@@ -1,13 +1,29 @@
 import { Router, Request, Response } from 'express';
 import { requireAdmin } from '../middleware/auth.js';
 import { createBook, deleteBook, getBook, listBooks, updateBook } from '../lib/books.js';
-import { BookPatchBodySchema, BookPostBodySchema } from '../lib/bookSchemas.js';
+import { BookPatchBodySchema, BookPictureSizeQuerySchema, BookPostBodySchema } from '../lib/bookSchemas.js';
+import { bookPictureSize } from '../lib/bookPictureSize.js';
 
 const router = Router();
 
 // GET /api/v1/books
 router.get('/', (_req: Request, res: Response) => {
   res.apiSuccess(listBooks());
+});
+
+// GET /api/v1/books/picture-size?path=: a library picture's size in pixels, for the editor's resolution check.
+router.get('/picture-size', async (req: Request, res: Response) => {
+  const parsed = BookPictureSizeQuerySchema.safeParse(req.query);
+  if (!parsed.success) {
+    res.apiError(400, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? 'Invalid query');
+    return;
+  }
+  const size = await bookPictureSize(parsed.data.path);
+  if (!size) {
+    res.apiError(404, 'NOT_FOUND', 'No picture at that path');
+    return;
+  }
+  res.apiSuccess(size);
 });
 
 // GET /api/v1/books/:id

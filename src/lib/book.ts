@@ -20,16 +20,31 @@ export function bookPageAreaMm(paper: Paper): number {
 }
 
 /**
- * Share of each page kept free when counting pages on screen. Printed text wraps a little differently from the
- * screen's (a date range that fits on one line on screen takes two on paper), so a page filled to the last pixel on
- * screen can spill over on paper. Each part is then given exactly the pages counted (see BookPrint), so a page counted
- * with room to spare is never one short.
+ * How much taller text is counted than it measures on screen, in case a browser wraps printed text a little longer
+ * than on screen. Chrome lays a part out the same on screen and on paper (checked against its own PDF on 2026-12-19),
+ * so this is kept small: each part is given exactly the pages counted (see BookPrint), and text counted too tall
+ * leaves a blank page. Pictures are drawn at a size in mm and never grow, so they get none.
  */
-export const BOOK_PAGE_SLACK = 0.08;
+export const BOOK_TEXT_GROWTH = 0.02;
 
-/** Height counted as usable on one page, in CSS pixels: the page area less the slack. */
+/** Room kept under a chapter's opening picture for its name and caption, in mm (two lines of name, with text growth). */
+export const BOOK_OPENER_CAPTION_MM = 40;
+
+/**
+ * How a chapter is set in a book (components/print/StoryChapter.tsx `inBook`). Picture first: the picture as large as
+ * the page allows, under it the name and caption, so a tall picture is held by the page's height and a wide one by its
+ * width, and the details follow wherever room is left. Detailed: the name, then a picture up to 60% of the page.
+ */
+export function chapterInBook(paper: Paper, layout: 'picture' | 'detailed'): { pictureMaxMm: number; pictureFirst: boolean } {
+  const area = bookPageAreaMm(paper);
+  return layout === 'picture'
+    ? { pictureMaxMm: Math.round(area - BOOK_OPENER_CAPTION_MM), pictureFirst: true }
+    : { pictureMaxMm: Math.round(area * 0.6), pictureFirst: false };
+}
+
+/** The height of one page's printed area, in CSS pixels. */
 export function bookPageHeightPx(paper: Paper): number {
-  return bookPageAreaMm(paper) * (1 - BOOK_PAGE_SLACK) * PX_PER_MM;
+  return bookPageAreaMm(paper) * PX_PER_MM;
 }
 
 const natural = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
@@ -71,45 +86,140 @@ export function orderBookObjects<T extends Pick<AstroObject, 'id' | 'catalogId' 
   return [...picked].sort((a, b) => cmp[order](a, b) || tie(a, b));
 }
 
-/** Where a piece of content that must not be split sits, in px from the top of its part. */
-export interface KeepBlock { top: number; bottom: number }
+/**
+ * Where a piece of content that must not be split sits, in px from the top of its part. `fixed` for a picture, whose
+ * printed size is its size on screen.
+ */
+export interface KeepBlock { top: number; bottom: number; fixed?: boolean }
 
 /**
  * How many pages a part takes when printed: its content flows from page to page, but a block that must stay whole (a
  * picture, a row, a heading with what follows it) moves to the next page rather than being cut. This mirrors what the
  * browser does with `break-inside: avoid`, so the contents can give each chapter's page before printing.
  */
-export function paginate(blocks: KeepBlock[], totalHeight: number, pageHeight: number): number {
-  if (pageHeight <= 0) return 1;
+export function paginate(blocks: KeepBlock[], totalHeight: number, pageHeight: number, textGrowth = 0): number {
+  return pageBreaks(blocks, totalHeight, pageHeight, textGrowth).length + 1;
+}
+
+/**
+ * Where each page after the first starts, in px from the top of the part as it lies on screen (before any block is
+ * pushed down): the top of a block that moved to the next page, or the page's height further on for plain flowing text.
+ * With `textGrowth`, everything but the `fixed` blocks is counted that much taller (see BOOK_TEXT_GROWTH).
+ */
+export function pageBreaks(blocks: KeepBlock[], totalHeight: number, pageHeight: number, textGrowth = 0): number[] {
+  if (pageHeight <= 0) return [];
+  if (textGrowth > 0) {
+    const fixed = blocks.filter(b => b.fixed);
+    // Where a point on screen lands once the text above it has grown: pictures above it count at their own height.
+    const grow = (y: number) => y + textGrowth * (y - fixed.reduce((n, b) => n + Math.min(Math.max(y - b.top, 0), b.bottom - b.top), 0));
+    // And back: grow only ever moves a point down and keeps the order, so halving finds it.
+    const shrink = (g: number) => {
+      let lo = 0, hi = g;
+      for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (grow(mid) < g) lo = mid; else hi = mid; }
+      return hi;
+    };
+    const grown = blocks.map(b => ({ top: grow(b.top), bottom: grow(b.bottom) }));
+    return pageBreaks(grown, grow(totalHeight), pageHeight).map(y => {
+      const block = grown.findIndex(b => Math.abs(b.top - y) < 0.01);
+      return block >= 0 ? blocks[block].top : shrink(y);
+    });
+  }
   let pageTop = 0;
-  let pages = 1;
+  const breaks: number[] = [];
+  // `shift` is how far the blocks moved down so far: a block pushed to the next page pushes all that follows.
+  let shift = 0;
   // A block taller than a page is cut anyway, like any text.
   const advanceTo = (y: number) => {
     while (y - pageTop > pageHeight + 0.5) {
       pageTop += pageHeight;
-      pages += 1;
+      breaks.push(pageTop - shift);
     }
   };
-  // `shift` is how far the blocks moved down so far: a block pushed to the next page pushes all that follows.
-  let shift = 0;
   for (const b of [...blocks].sort((x, y) => x.top - y.top)) {
     const top = b.top + shift;
     const bottom = b.bottom + shift;
     advanceTo(top);
     if (bottom - pageTop > pageHeight + 0.5 && bottom - top <= pageHeight) {
       const nextPage = pageTop + pageHeight;
+      breaks.push(b.top);
       shift += nextPage - top;
       pageTop = nextPage;
-      pages += 1;
     } else {
       advanceTo(bottom);
     }
   }
   advanceTo(totalHeight + shift);
-  return pages;
+  return breaks;
+}
+
+/**
+ * The parts of a book in printed order, named as the print view names them (`data-book-part`): the cover, the contents,
+ * the introduction when there is one, a chapter per object (its id), and the index unless there is none.
+ */
+export function bookPartKeys(chapterIds: string[], hasIntro: boolean, hasIndex: boolean): string[] {
+  return ['cover', 'title', 'contents', ...(hasIntro ? ['intro'] : []), ...chapterIds, ...(hasIndex ? ['index'] : []), 'colophon'];
+}
+
+/** What the title page and the closing page say about the whole book. */
+export interface BookFacts {
+  objects: number;
+  /** Nights imaged, counting a night once however many of the book's objects it went to. */
+  nights: number;
+  /** The first and last of those nights (YYYY-MM-DD), null with none. */
+  first: string | null;
+  last: string | null;
+  /** The telescopes used on them, most nights first. */
+  telescopeIds: string[];
+}
+
+/** The book's objects, the nights spent on them and the telescopes used, from the observations list. */
+export function bookFacts(objectIds: string[], observations: { objectId: string; date: string; telescopeId: string | null }[]): BookFacts {
+  const inBook = new Set(objectIds);
+  const dates = new Set<string>();
+  const scopeNights = new Map<string, Set<string>>();
+  for (const o of observations) {
+    if (!inBook.has(o.objectId)) continue;
+    dates.add(o.date);
+    if (o.telescopeId) {
+      if (!scopeNights.has(o.telescopeId)) scopeNights.set(o.telescopeId, new Set());
+      scopeNights.get(o.telescopeId)!.add(o.date);
+    }
+  }
+  const sorted = [...dates].sort();
+  return {
+    objects: objectIds.length,
+    nights: sorted.length,
+    first: sorted[0] ?? null,
+    last: sorted[sorted.length - 1] ?? null,
+    telescopeIds: [...scopeNights].sort((a, b) => b[1].size - a[1].size || a[0].localeCompare(b[0])).map(([id]) => id),
+  };
 }
 
 /** The first page of each part, given how many pages each takes and the page the first one starts on. */
+/** One printed page: the part it belongs to, which of that part's pages it is (from 0), and its number in the book. */
+export interface BookSheet { key: string; k: number; page: number }
+
+/**
+ * Every printed page in order, numbered as printed: the cover is page 1 (when it prints), the first inside part starts
+ * at `first`, and each part takes the pages counted for it.
+ */
+export function bookSheets(parts: { key: string; pages: number }[], first: number, withCover: boolean): BookSheet[] {
+  const starts = startPages(parts.map(p => p.pages), first);
+  return [
+    ...(withCover ? [{ key: 'cover', k: 0, page: 1 }] : []),
+    ...parts.flatMap((p, i) => Array.from({ length: Math.max(1, p.pages) }, (_, k) => ({ key: p.key, k, page: starts[i] + k }))),
+  ];
+}
+
+/**
+ * The two pages that face each other when the printed book lies open at `page`: an even page on the left, the odd one
+ * after it on the right. The cover, page 1, is a right-hand page with nothing beside it (page 0).
+ */
+export function spreadOf(page: number): [left: number, right: number] {
+  const left = page - (page % 2);
+  return [left, left + 1];
+}
+
 export function startPages(sizes: number[], first: number): number[] {
   const out: number[] = [];
   let page = first;
@@ -170,8 +280,11 @@ export function appendIds(current: string[], more: string[]): string[] {
 /** Bleed a print shop may ask for, in mm: none, 3 (most photo-book services) or 5. */
 export const BOOK_BLEEDS_MM = [0, 3, 5] as const;
 export type BookBleed = (typeof BOOK_BLEEDS_MM)[number];
-/** What one print run holds: the whole book, the cover alone, or the inside pages alone (a cover printed apart). */
-export const BOOK_PRINT_PARTS = ['all', 'cover', 'inside'] as const;
+/**
+ * What one print run holds: the whole book, the cover alone, the inside pages alone (a cover printed apart), or the
+ * cover for binding: back, spine and front on one sheet, as a book printer wraps it round the pages.
+ */
+export const BOOK_PRINT_PARTS = ['all', 'cover', 'inside', 'wrap'] as const;
 export type BookPrintPart = (typeof BOOK_PRINT_PARTS)[number];
 
 /** How a book is printed for a print shop. Lives in the address, like the one-object page's options. */
@@ -182,9 +295,14 @@ export interface PrintShop {
   /** A blank page at the end when the count is odd (most bound books need an even count). */
   even: boolean;
   part: BookPrintPart;
+  /** The spine's width for the cover for binding, in mm, as the printer gives it; null for the estimate. */
+  spineMm: number | null;
 }
 
-export const DEFAULT_PRINT_SHOP: PrintShop = { bleedMm: 0, marks: false, even: false, part: 'all' };
+export const DEFAULT_PRINT_SHOP: PrintShop = { bleedMm: 0, marks: false, even: false, part: 'all', spineMm: null };
+
+/** The widest spine accepted, in mm: thicker than any photo book a printer binds. */
+export const BOOK_MAX_SPINE_MM = 80;
 
 export function parsePrintShop(params: URLSearchParams): PrintShop {
   const bleed = Number(params.get('bleed'));
@@ -194,7 +312,14 @@ export function parsePrintShop(params: URLSearchParams): PrintShop {
     marks: params.get('marks') === '1',
     even: params.get('even') === '1',
     part: (BOOK_PRINT_PARTS as readonly string[]).includes(part ?? '') ? (part as BookPrintPart) : 'all',
+    spineMm: spineParam(params.get('spine')),
   };
+}
+
+function spineParam(raw: string | null): number | null {
+  if (raw === null || raw.trim() === '') return null;
+  const mm = Number(raw);
+  return Number.isFinite(mm) && mm >= 0 && mm <= BOOK_MAX_SPINE_MM ? Math.round(mm * 10) / 10 : null;
 }
 
 /** The options as address parameters; the defaults are left out. */
@@ -204,6 +329,7 @@ export function printShopToParams(o: PrintShop): URLSearchParams {
   if (o.marks) p.set('marks', '1');
   if (o.even) p.set('even', '1');
   if (o.part !== 'all') p.set('part', o.part);
+  if (o.spineMm !== null) p.set('spine', String(o.spineMm));
   return p;
 }
 
@@ -226,13 +352,27 @@ export function sheetOf(paper: Paper, shop: PrintShop): Sheet {
   return { bleed: shop.bleedMm, slug, edge, width: paper.widthMm + 2 * edge, height: paper.heightMm + 2 * edge };
 }
 
+/** Thickness of one leaf (two pages), in mm, for the spine's estimate: about that of 100 g/m² paper. */
+export const BOOK_LEAF_MM = 0.1;
+
+/** Narrowest spine that takes its title, in mm: printers leave a thinner one blank. */
+export const BOOK_SPINE_TEXT_MM = 6;
+
+/** The spine's width for `pages` inside pages, in mm, to one decimal: a guess until the printer gives its own. */
+export function estimateSpineMm(pages: number): number {
+  return Math.round(Math.ceil(Math.max(0, pages) / 2) * BOOK_LEAF_MM * 10) / 10;
+}
+
+/** The sheet of the cover for binding: back, spine and front side by side, with the bleed and marks around them. */
+export function wrapSheetOf(paper: Paper, shop: PrintShop, spineMm: number): Sheet {
+  const one = sheetOf(paper, shop);
+  return { ...one, width: 2 * paper.widthMm + spineMm + 2 * one.edge };
+}
+
 /** Blank pages to add at the end so the count is even, when asked. */
 export function blankPagesToAdd(pages: number, even: boolean): number {
   return even && pages % 2 === 1 ? 1 : 0;
 }
-
-/** Resolution a print shop asks for. */
-export const PRINT_DPI = 300;
 
 /**
  * The resolution a picture prints at, in dots per inch: its pixels over the size it takes on paper. A picture cropped to
@@ -241,6 +381,30 @@ export const PRINT_DPI = 300;
 export function printedDpi(naturalWidth: number, naturalHeight: number, widthMm: number, heightMm: number): number {
   if (widthMm <= 0 || heightMm <= 0) return Infinity;
   return Math.round(Math.min(naturalWidth / (widthMm / 25.4), naturalHeight / (heightMm / 25.4)));
+}
+
+/**
+ * Under this, the editor warns that a picture may look soft in print. Lower than the 300 a print shop asks for, on purpose:
+ * a Seestar frame (1080 x 1920) prints at about 215 dpi as a whole A4 page and looks fine, so warning at 300 would
+ * flag nearly every picture in a book.
+ */
+export const BOOK_SOFT_DPI = 150;
+
+/** The cover's picture box: the paper's full width and 72% of its height, the picture cropped to fill it (BookPrint). */
+export function coverPictureDpi(px: { width: number; height: number }, paper: Paper): number {
+  return printedDpi(px.width, px.height, paper.widthMm, paper.heightMm * 0.72);
+}
+
+/**
+ * The resolution a chapter's main picture prints at. It is fitted whole inside the text width and the height
+ * chapterInBook allows, so the side that fills its box sets it. Picture first never draws a picture larger than its
+ * own pixels at 96 to the inch (components/print/StoryChapter.tsx), so it prints at 96 dpi or more.
+ */
+export function chapterPictureDpi(px: { width: number; height: number }, paper: Paper, layout: 'picture' | 'detailed'): number {
+  const { pictureMaxMm, pictureFirst } = chapterInBook(paper, layout);
+  const widthMm = paper.widthMm - 2 * BOOK_MARGIN_MM.side;
+  const dpi = Math.round(Math.max(px.width / (widthMm / 25.4), px.height / (pictureMaxMm / 25.4)));
+  return pictureFirst ? Math.max(dpi, 96) : dpi;
 }
 
 /** Where the saved books are listed. */
@@ -272,6 +436,42 @@ export function chapterExtras(all: string[], main: string | null, chosen: string
   if (perObject === 1) return [];
   const rest = (chosen ? chosen.filter(id => all.includes(id)) : all).filter(id => id !== main);
   return perObject === 0 ? rest : rest.slice(0, perObject - 1);
+}
+
+/**
+ * What a mosaic row aims for: the sum of its pictures' width-to-height ratios. Pictures side by side that fill the page
+ * are as tall as the page is wide over that sum, so 2.4 gives rows about 76 mm tall on a 182 mm wide page.
+ */
+export const MOSAIC_ROW_ASPECT = 2.4;
+
+/**
+ * Splits pictures, in order, into mosaic rows, so that each row's ratios add up to about `target`: a row of those
+ * pictures side by side, scaled to fill the page's width, is then about the same height as every other. Nothing is
+ * cropped and nothing is left in a bar. The last row may fall short of the target; it still fills the page's width,
+ * unless that would make it taller than the book allows for a picture.
+ * Returns the indexes of `ratios`, row by row.
+ */
+export function mosaicRows(ratios: number[], target = MOSAIC_ROW_ASPECT): number[][] {
+  const n = ratios.length;
+  if (n === 0) return [];
+  const prefix = [0];
+  for (const r of ratios) prefix.push(prefix[prefix.length - 1] + r);
+  // best[j]: the least cost of laying out the first j pictures; from[j]: where the row ending at j starts.
+  const best = [0, ...Array<number>(n).fill(Infinity)];
+  const from = Array<number>(n + 1).fill(0);
+  for (let j = 1; j <= n; j++) {
+    for (let i = 0; i < j; i++) {
+      const sum = prefix[j] - prefix[i];
+      const last = j === n;
+      // A short last row is only mildly worse than a full one; a row that runs long squeezes its pictures small.
+      const miss = sum - target;
+      const cost = best[i] + (last && miss < 0 ? 0.25 * miss * miss : miss * miss);
+      if (cost < best[j]) { best[j] = cost; from[j] = i; }
+    }
+  }
+  const rows: number[][] = [];
+  for (let j = n; j > 0; j = from[j]) rows.unshift(Array.from({ length: j - from[j] }, (_, k) => from[j] + k));
+  return rows;
 }
 
 /** The picture lists an album hands to the book editor, read back from history state. */

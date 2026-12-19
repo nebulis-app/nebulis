@@ -1390,7 +1390,8 @@
     },
     "clouds": "{{percent}} % clouds",
     "humidity": "{{percent}} % humidity",
-    "stackPicture": "Telescope stack, {{when}}"
+    "stackPicture": "Telescope stack, {{when}}",
+    "wikipediaCredit": "Text: Wikipedia, CC BY-SA 4.0"
   },
   "rigTrends": {
     "pageTitle": "{{name}} across nights",

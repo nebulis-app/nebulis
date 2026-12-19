@@ -9,6 +9,10 @@ export const BOOK_ORDERS = ['manual', 'catalog', 'date', 'constellation'] as con
 export type BookOrder = (typeof BOOK_ORDERS)[number];
 export const BOOK_INDEXES = ['none', 'constellation', 'catalog'] as const;
 export type BookIndex = (typeof BOOK_INDEXES)[number];
+export const BOOK_PICTURE_LAYOUTS = ['stacked', 'mosaic'] as const;
+export type BookPictureLayout = (typeof BOOK_PICTURE_LAYOUTS)[number];
+export const BOOK_CHAPTER_LAYOUTS = ['picture', 'detailed'] as const;
+export type BookChapterLayout = (typeof BOOK_CHAPTER_LAYOUTS)[number];
 
 export interface Book {
   id: string;
@@ -32,6 +36,9 @@ export interface Book {
   objectImageIds: Record<string, string>;
   /** Pictures a chapter prints, the main one included; 0 for all. */
   picturesPerObject: number;
+  /** How a chapter lays out more than one picture. */
+  pictureLayout: BookPictureLayout;
+  chapterLayout: BookChapterLayout;
   /** Object id to the pictures its chapter may print, in order. No entry: all of the object's pictures. */
   objectPictureIds: Record<string, string[]>;
   createdAt: string;
@@ -53,6 +60,10 @@ export const createBook = (body: BookBody) =>
 
 export const updateBook = (id: string, body: Partial<BookBody>) =>
   fetchJSON<Book>(`/books/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(body) });
+
+/** A library picture's size in pixels (`path` as a picture gives it), read from its header. */
+export const getBookPictureSize = (path: string) =>
+  fetchJSON<{ width: number; height: number }>(`/books/picture-size?path=${encodeURIComponent(path)}`);
 
 export const deleteBook = (id: string) =>
   fetchJSON<{ deleted: boolean }>(`/books/${encodeURIComponent(id)}`, { method: 'DELETE' });

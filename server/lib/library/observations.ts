@@ -91,7 +91,7 @@ import { sessionLocation, resolvedFromFiles, type SessionLocation } from './sess
 
 import type { SessionWeather } from '../types/session.js';
 import { isLibraryBusy } from '../libraryBusy.js';
-import { forgetBorrowedScaleMetrics } from '../frameAnalysis/cache.js';
+import { forgetBorrowedScaleMetrics, forgetDeletedFrames } from '../frameAnalysis/cache.js';
 export type { SessionWeather };
 
 /**
@@ -2027,6 +2027,8 @@ export function deleteLocalSession(objectId: string, date: string): { failed: st
     // The delete already happened; a stale count is logged, not thrown.
     console.warn(`[library] Could not recount files for ${objectId} after deleting ${date}:`, err);
   }
+  // The night is gone, so the measurements kept for its deleted frames have nothing left to steady.
+  forgetDeletedFrames(objectId, date);
   // A shared folder has one manifest, which is not this object's to rewrite.
   if (!shared) writeObjectManifest(objectId, folderName);
   return { failed };
@@ -2109,6 +2111,8 @@ export function deleteSessionSubFrames(objectId: string, date: string): { delete
       : [];
     stmts.updateObjectFileCount.run(remaining.length, objectId);
   } catch { /* ignore */ }
+  // No sub-frame is left in the night to grade, so the kept measurements of its deleted frames go too.
+  forgetDeletedFrames(objectId, date);
   writeObjectManifest(objectId, folderName);
   return { deleted, failed };
 }

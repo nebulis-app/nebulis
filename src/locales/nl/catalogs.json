@@ -650,18 +650,16 @@
     "fields": {
       "title": "Titel",
       "subtitle": "Ondertitel",
-      "cover": "Omslag",
-      "coverNone": "Zonder afbeelding",
+      "coverNeedsObject": "Voeg een object toe om een omslag te kiezen. Standaard wordt het eerste gebruikt.",
       "coverPicture": "Omslagafbeelding",
-      "coverDefault": "De omslagafbeelding van het object",
       "introduction": "Inleiding",
       "introductionHint": "Optioneel. Gewone tekst: een lege regel begint een nieuwe alinea.",
       "order": "Volgorde",
       "index": "Register achteraan",
       "parts": "Elk hoofdstuk toont",
-      "objects_one": "{{count}} object in het boek",
-      "objects_other": "{{count}} objecten in het boek",
-      "picturesPerObject": "Foto’s per object"
+      "picturesPerObject": "Foto’s per object",
+      "pictureLayout": "Beeldindeling",
+      "chapterLayout": "Hoofdstukindeling"
     },
     "order": {
       "manual": "Zoals in de lijst",
@@ -688,18 +686,12 @@
     "added_other": "{{count}} objecten toegevoegd",
     "clearConfirm_one": "Het object uit dit boek verwijderen? Het blijft in je bibliotheek.",
     "clearConfirm_other": "Alle {{count}} objecten uit dit boek verwijderen? Ze blijven in je bibliotheek.",
-    "sections": {
-      "details": "Details",
-      "print": "Afdrukopties"
-    },
     "search": "Zoek een object om toe te voegen",
     "addAll": "Alles wat gefotografeerd is",
     "clear": "Alles verwijderen",
     "sortedOnPrint": "Afgedrukt in de gekozen volgorde, niet zoals in deze lijst.",
     "noObjects": "Nog geen objecten. Zoek er hierboven een of voeg er meerdere tegelijk toe.",
     "missing": "staat niet meer in de bibliotheek",
-    "moveUp": "{{name}} omhoog",
-    "moveDown": "{{name}} omlaag",
     "remove": "{{name}} uit het boek verwijderen",
     "contents": "Inhoud",
     "introduction": "Inleiding",
@@ -720,11 +712,18 @@
       "parts": {
         "all": "Het hele boek",
         "cover": "Alleen de omslag",
-        "inside": "Alleen de binnenpagina's"
+        "inside": "Alleen de binnenpagina's",
+        "wrap": "Omslag om te binden (achterkant, rug, voorkant)"
       },
       "pages_one": "{{count}} pagina",
       "pages_other": "{{count}} pagina's",
-      "lowRes": "Onder {{dpi}} dpi op hun afdrukformaat: {{list}}."
+      "lowRes": "Kan in druk onscherp lijken, onder {{soft}} dpi: {{list}}.",
+      "spine": "Rug",
+      "mm": "mm",
+      "spineHint_one": "Ongeveer {{mm}} mm voor {{count}} binnenpagina op papier van 100 g/m². Gebruik de breedte die je drukker opgeeft.",
+      "spineHint_other": "Ongeveer {{mm}} mm voor {{count}} binnenpagina's op papier van 100 g/m². Gebruik de breedte die je drukker opgeeft.",
+      "lowResCover": "{{name}} op de omslag ({{dpi}} dpi)",
+      "lowResPage": "{{name}} ({{dpi}} dpi)"
     },
     "start": {
       "button": "Boek maken",
@@ -736,6 +735,67 @@
       "all": "Alle",
       "hint": "De hoofdfoto wordt groot afgedrukt en de andere eronder, met hun datum.",
       "hintAlbum": "De foto’s komen uit het album, in de volgorde daarvan. De hoofdfoto wordt groot afgedrukt en de andere eronder, met hun datum."
+    },
+    "steps": {
+      "objects": "Kies wat erin komt",
+      "name": "Geef het een naam",
+      "print": "Kies hoe het wordt afgedrukt"
+    },
+    "preview": {
+      "label": "Voorbeeld van de omslag",
+      "badge": "Omslag",
+      "useAsCover": "{{name}} op de omslag zetten",
+      "noCover": "Geen afbeelding op de omslag. Druk op de ster bij een object om zijn afbeelding daar te zetten."
+    },
+    "addIntroduction": "Inleiding toevoegen",
+    "moveEarlier": "{{name}} naar voren",
+    "moveLater": "{{name}} naar achteren",
+    "pages": {
+      "heading": "In het boek",
+      "cover": "Omslag",
+      "show": "{{page}} tonen",
+      "previous": "Vorige pagina",
+      "next": "Volgende pagina",
+      "openFull": "Volledig voorbeeld openen",
+      "position": "{{n}} van {{total}}",
+      "enlarge": "Pagina's vergroten",
+      "review": "Pagina's bekijken",
+      "close": "Sluiten",
+      "title": "Titelpagina"
+    },
+    "pictureLayout": {
+      "stacked": "Na elkaar",
+      "mosaic": "Naast elkaar",
+      "stackedHint": "De hoofdafbeelding over de volle breedte, de andere twee per rij.",
+      "mosaicHint": "Afbeeldingen naast elkaar in rijen die de paginabreedte vullen, niets bijgesneden."
+    },
+    "chapterLayout": {
+      "picture": "Afbeelding eerst",
+      "detailed": "Uitgebreid",
+      "pictureHint": "Elk hoofdstuk begint met zijn afbeelding, zo groot als de pagina toelaat, staand of liggend, daarna volgen de gegevens.",
+      "detailedHint": "De naam, een kleinere afbeelding en de gegevens samen op de pagina."
+    },
+    "ends": {
+      "about": "Over dit boek",
+      "objects_one": "{{count}} object",
+      "objects_other": "{{count}} objecten",
+      "objectsLabel": "Objecten",
+      "nightsLabel": "Nachten",
+      "imaged": "Vastgelegd",
+      "telescopes": "Telescopen",
+      "printed": "Gedrukt op {{date}}",
+      "madeWith": "Gemaakt met"
+    },
+    "resolution": {
+      "low": "Lage resolutie",
+      "chapter": "Wordt op dit papier gedrukt met ongeveer {{dpi}} dpi. Onder {{soft}} dpi kan een foto in druk onscherp lijken.",
+      "cover": "De omslagfoto wordt gedrukt met ongeveer {{dpi}} dpi en kan onscherp lijken. Een grotere of brede foto vult de omslag beter."
+    },
+    "view": {
+      "label": "Weergave",
+      "one": "Eén pagina",
+      "facing": "Tegenover elkaar",
+      "page": "Pagina {{page}}"
     }
   }
 }

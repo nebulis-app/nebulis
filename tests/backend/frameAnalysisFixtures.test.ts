@@ -89,7 +89,7 @@ describe('shared frame-analysis fixtures', () => {
 interface VerdictSets {
   version: number;
   sets: { name: string; metrics: FrameMetrics[]; history: FrameMetrics[]; verdicts: FrameVerdict[] }[];
-  nights: { name: string; frames: NightFrame[]; other: NightFrame[]; verdicts: FrameVerdict[] }[];
+  nights: { name: string; frames: NightFrame[]; other: NightFrame[]; deleted?: NightFrame[]; verdicts: FrameVerdict[] }[];
 }
 
 describe('shared verdict sets', () => {
@@ -117,7 +117,7 @@ describe('shared nights (frames ranked each against its own kind)', () => {
 
   for (const night of recorded.nights) {
     it(`${night.name} ranks as recorded`, () => {
-      expectClose(rankNight(night.frames, night.other).verdicts, night.verdicts, night.name);
+      expectClose(rankNight(night.frames, night.other, night.deleted ?? []).verdicts, night.verdicts, night.name);
     });
   }
 

@@ -1390,7 +1390,8 @@
     },
     "clouds": "{{percent}} % di nuvole",
     "humidity": "{{percent}} % di umidità",
-    "stackPicture": "Stack del telescopio, {{when}}"
+    "stackPicture": "Stack del telescopio, {{when}}",
+    "wikipediaCredit": "Testo: Wikipedia, CC BY-SA 4.0"
   },
   "rigTrends": {
     "pageTitle": "{{name}} notte dopo notte",

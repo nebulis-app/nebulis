@@ -1,0 +1,105 @@
+{
+  "width": 200,
+  "height": 150,
+  "channels": 3,
+  "exposureSec": 75,
+  "used": [
+    "light_00.fit",
+    "light_01.fit",
+    "light_02.fit",
+    "light_03.fit",
+    "light_04.fit",
+    "light_05.fit",
+    "light_08.fit",
+    "light_09.fit",
+    "light_10.fit"
+  ],
+  "leftOut": [
+    {
+      "file": "light_06.fit",
+      "reason": "dim"
+    },
+    {
+      "file": "light_07.fit",
+      "reason": "brightSky"
+    },
+    {
+      "file": "light_11.fit",
+      "reason": "fewStars"
+    }
+  ],
+  "reference": "light_02.fit",
+  "coverage": {
+    "x": 16,
+    "y": 8,
+    "width": 176,
+    "height": 136
+  },
+  "starCount": 12,
+  "hotPixels": [
+    4150,
+    8030,
+    10120,
+    15100,
+    18012,
+    22060,
+    26171,
+    28088
+  ],
+  "transforms": {
+    "light_00.fit": {
+      "a": 0.999696,
+      "b": 0.019062,
+      "tx": 6.042,
+      "ty": 1.572
+    },
+    "light_01.fit": {
+      "a": 0.999858,
+      "b": 0.009422,
+      "tx": 3.025,
+      "ty": 0.774
+    },
+    "light_02.fit": {
+      "a": 1,
+      "b": 0,
+      "tx": 0,
+      "ty": 0
+    },
+    "light_03.fit": {
+      "a": 0.997724,
+      "b": -0.006192,
+      "tx": -2.238,
+      "ty": 3.961
+    },
+    "light_04.fit": {
+      "a": 1.000002,
+      "b": -0.019145,
+      "tx": 3.189,
+      "ty": 3.554
+    },
+    "light_05.fit": {
+      "a": 0.999747,
+      "b": -0.028828,
+      "tx": 0.117,
+      "ty": 2.876
+    },
+    "light_08.fit": {
+      "a": 0.999332,
+      "b": -0.057913,
+      "tx": 0.269,
+      "ty": 5.658
+    },
+    "light_09.fit": {
+      "a": 0.99863,
+      "b": -0.067449,
+      "tx": -2.493,
+      "ty": 10.231
+    },
+    "light_10.fit": {
+      "a": 0.997883,
+      "b": -0.076886,
+      "tx": -5.521,
+      "ty": 9.676
+    }
+  }
+}

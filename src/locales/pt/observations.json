@@ -1466,7 +1466,8 @@
     },
     "clouds": "{{percent}} % de nuvens",
     "humidity": "{{percent}} % de umidade",
-    "stackPicture": "Empilhamento do telescópio, {{when}}"
+    "stackPicture": "Empilhamento do telescópio, {{when}}",
+    "wikipediaCredit": "Texto: Wikipédia, CC BY-SA 4.0"
   },
   "rigTrends": {
     "pageTitle": "{{name}} ao longo das noites",

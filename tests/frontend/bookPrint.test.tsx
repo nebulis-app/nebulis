@@ -69,7 +69,7 @@ const night = (objectId: string, date: string) => ({
 const BOOK = {
   id: 'book-1', title: 'Galaxies of a year', subtitle: 'Backyard, 2025', introduction: 'First paragraph.\n\nSecond paragraph.',
   coverObjectId: 'M31', coverImageId: null, objectIds: ['NGC7000', 'M101', 'M31'], order: 'catalog', index: 'constellation',
-  paper: 'a5', tone: 'dark', parts: ['picture', 'about', 'work', 'conditions', 'notes'], createdAt: '', updatedAt: '2026-12-01T00:00:00Z',
+  paper: 'a5', tone: 'dark', pictureLayout: 'stacked', parts: ['picture', 'about', 'work', 'conditions', 'notes'], createdAt: '', updatedAt: '2026-12-01T00:00:00Z',
 };
 
 let root: Root | null = null;
@@ -143,23 +143,73 @@ describe('a book printed', () => {
     const doc = host.querySelector('[data-print-document]') as HTMLElement;
     expect(doc.dataset.tone).toBe('dark');
     expect(doc.textContent).toContain('Galaxies of a year');
-    // The cover is page 1; with nothing laid out (no layout here) each part takes one page.
+    // The cover is page 1 and the title page 2; with nothing laid out (no layout here) each part takes one page.
     expect(lines(host.querySelector('[data-book-part="contents"]'))).toEqual([
-      'Introduction 3', 'Andromeda Galaxy M31 4', 'Pinwheel Galaxy M101 5', 'North America Nebula NGC7000 6', 'Index 7',
+      'Introduction 4', 'Andromeda Galaxy M31 5', 'Pinwheel Galaxy M101 6', 'North America Nebula NGC7000 7', 'Index 8',
     ]);
     expect(host.querySelector('style')?.textContent).toContain('size: 148mm 210mm; margin: 0;');
-    // Each sheet carries its own number, drawn for print: the contents' sheet is page 2.
-    expect(host.querySelector('[data-book-part="contents"] [aria-hidden="true"] div')?.textContent).toBe('2');
+    // Each sheet carries its own number, drawn for print: the contents' sheet is page 3.
+    expect(host.querySelector('[data-book-part="contents"] [aria-hidden="true"] div')?.textContent).toBe('3');
+  });
+
+  it('opens with a title page and closes with a page about the book, and keeps the app off the cover', async () => {
+    api.getObservations.mockResolvedValue([night('M31', '2025-10-02'), night('M101', '2025-11-05'), night('M31', '2025-11-05')]);
+    await render('/print/book/book-1');
+    const title = host.querySelector('[data-book-part="title"]')!;
+    expect(title.querySelector('h1')!.textContent).toBe('Galaxies of a year');
+    expect(title.textContent).toContain('Backyard, 2025');
+    expect(title.textContent).toContain('3 objects');
+    const colophon = host.querySelector('[data-book-part="colophon"]')!;
+    expect(colophon.textContent).toContain('About this book');
+    // Two nights: the night of Nov 5 counts once, though two objects were imaged on it.
+    expect(colophon.textContent).toContain('Nights2');
+    expect(colophon.textContent).toContain('Made with');
+    // Neither page carries a printed number.
+    expect(title.querySelector('[aria-hidden="true"] div.tabular-nums')).toBeNull();
+    expect(colophon.querySelector('[aria-hidden="true"] div.tabular-nums')).toBeNull();
+    expect(host.querySelector('[data-book-part="cover"]')!.textContent).not.toContain('ulis');
   });
 
   it('prints the chapters in the order asked, and the index by constellation', async () => {
     await render('/print/book/book-1');
     const chapters = [...host.querySelectorAll('[data-book-part]')].map(s => s.getAttribute('data-book-part'));
-    expect(chapters).toEqual(['cover', 'contents', 'intro', 'M31', 'M101', 'NGC7000', 'index']);
+    expect(chapters).toEqual(['cover', 'title', 'contents', 'intro', 'M31', 'M101', 'NGC7000', 'index', 'colophon']);
     expect(host.querySelector('[data-book-part="intro"]')?.querySelectorAll('p').length).toBe(2);
     const index = host.querySelector('[data-book-part="index"]');
     expect([...(index?.querySelectorAll('h3') ?? [])].map(h => h.textContent)).toEqual(['Andromeda', 'Cygnus', 'Ursa Major']);
-    expect(lines(index)).toEqual(['Andromeda Galaxy M31 4', 'North America Nebula NGC7000 6', 'Pinwheel Galaxy M101 5']);
+    expect(lines(index)).toEqual(['Andromeda Galaxy M31 5', 'North America Nebula NGC7000 7', 'Pinwheel Galaxy M101 6']);
+  });
+
+  it('prints the catalog description, and credits Wikipedia only when its text is the one printed', async () => {
+    api.getLibraryObjects.mockResolvedValue([{ ...object('M31', 'Andromeda Galaxy', 'Andromeda'), description: 'Fetched from Wikipedia.' }]);
+    api.getBook.mockResolvedValue({ ...BOOK, coverObjectId: null, objectIds: ['M31'] });
+    await render('/print/book/book-1');
+    const chapter = () => host.querySelector('[data-book-part="M31"]')!.textContent ?? '';
+    // No catalog entry: the fetched text prints with its credit.
+    expect(chapter()).toContain('Fetched from Wikipedia.');
+    expect(chapter()).toContain('Text: Wikipedia, CC BY-SA 4.0');
+    act(() => root?.unmount());
+    api.getCatalogEntry.mockResolvedValue({ id: 'M31', name: 'Andromeda Galaxy', description: 'Our own words.' });
+    await render('/print/book/book-1');
+    expect(chapter()).toContain('Our own words.');
+    expect(chapter()).not.toContain('Fetched from Wikipedia.');
+    expect(chapter()).not.toContain('CC BY-SA');
+  });
+
+  it('opens each chapter with its picture, the name under it, when the book puts the picture first', async () => {
+    api.getBook.mockResolvedValue({ ...BOOK, coverObjectId: null, objectIds: ['M31'], chapterLayout: 'picture' });
+    await render('/print/book/book-1');
+    const chapter = host.querySelector('[data-book-part="M31"]')!;
+    const opener = chapter.querySelector('[data-story-opener]')!;
+    expect(opener.querySelector('img')).not.toBeNull();
+    // The name follows the picture.
+    expect(opener.compareDocumentPosition(chapter.querySelector('h1')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // As large as the page allows: A5 is 210 mm tall, less 30 mm of margins and 40 mm for the caption.
+    expect((opener.querySelector('img') as HTMLImageElement).style.maxHeight).toBe('140mm');
+    act(() => root?.unmount());
+    api.getBook.mockResolvedValue({ ...BOOK, coverObjectId: null, objectIds: ['M31'], chapterLayout: 'detailed' });
+    await render('/print/book/book-1');
+    expect(host.querySelector('[data-book-part="M31"] [data-story-opener]')).toBeNull();
   });
 
   it('prints a chapter with the picture the book picked for that object', async () => {
@@ -186,6 +236,25 @@ describe('a book printed', () => {
     expect([...chapter!.querySelectorAll('img')].map(i => i.getAttribute('src'))).toEqual(['/pictures/one.jpg', '/pictures/two.jpg', '/pictures/three.jpg']);
     expect(chapter!.querySelectorAll('[data-story-extra] figcaption')).toHaveLength(2);
     expect(chapter!.querySelector('[data-story-extra]')?.closest('[data-keep]')).not.toBeNull();
+  });
+
+  it('sets the pictures of an object together in rows when the book asks for a mosaic', async () => {
+    const picture = (id: string) => ({
+      id, objectId: 'M31', date: '2025-10-02', filename: `${id}.jpg`, originalName: id, title: '', notes: '', size: 1, mimeType: 'image/jpeg',
+      uploadedAt: '2025-10-03T10:00:00Z', url: `/pictures/${id}.jpg`, path: `M31/processed/${id}.jpg`, thumbUrl: null, previewUrl: null, runId: null,
+    });
+    api.getAllProcessedImagesForObject.mockResolvedValue([picture('one'), picture('two'), picture('three')]);
+    api.getBook.mockResolvedValue({
+      ...BOOK, coverObjectId: null, objectIds: ['M31'], objectImageIds: { M31: 'one' }, picturesPerObject: 0, pictureLayout: 'mosaic',
+    });
+    await render('/print/book/book-1');
+    const chapter = host.querySelector('[data-book-part="M31"]');
+    const rows = [...chapter!.querySelectorAll('[data-story-mosaic]')];
+    // Three 3:2 pictures are too wide for one row at the target height: two, then one in a narrower row.
+    expect(rows.map(r => r.querySelectorAll('img').length)).toEqual([2, 1]);
+    expect([...chapter!.querySelectorAll('[data-story-mosaic] img')].map(i => i.getAttribute('src')))
+      .toEqual(['/pictures/one.jpg', '/pictures/two.jpg', '/pictures/three.jpg']);
+    expect(chapter!.querySelector('[data-story-extra]')).toBeNull();
   });
 
   it('prints one picture per object for a book that does not ask for more', async () => {
@@ -219,13 +288,97 @@ describe('a book printed', () => {
     await render('/print/book/book-1?part=cover');
     expect([...host.querySelectorAll('[data-book-part]')].map(s => s.getAttribute('data-book-part'))).toEqual(['cover']);
     act(() => root?.unmount());
-    // Inside alone: contents, introduction, three chapters and the index make 6 pages, already even.
+    // Inside alone: the title page, contents, introduction, three chapters, the index and the closing page make 8 pages, already even.
     await render('/print/book/book-1?part=inside&even=1');
-    expect([...host.querySelectorAll('[data-book-part]')].map(s => s.getAttribute('data-book-part'))).toEqual(['contents', 'intro', 'M31', 'M101', 'NGC7000', 'index']);
+    expect([...host.querySelectorAll('[data-book-part]')].map(s => s.getAttribute('data-book-part')))
+      .toEqual(['title', 'contents', 'intro', 'M31', 'M101', 'NGC7000', 'index', 'colophon']);
     act(() => root?.unmount());
-    // The whole book is 7 pages with its cover: one blank page makes it 8.
+    // The whole book is 9 pages with its cover: one blank page makes it 10.
     await render('/print/book/book-1?even=1');
     expect(host.querySelector('[data-book-part="blank"]')).not.toBeNull();
+  });
+
+  it('shows one page at a time, the one named by the editor page strip, and keeps the rest laid out', async () => {
+    await render('/print/book/book-1#M101');
+    const out = (part: string) => host.querySelector(`[data-book-part="${part}"]`)!.className.includes('invisible');
+    expect(out('M101')).toBe(false);
+    expect(out('cover')).toBe(true);
+    expect(out('M31')).toBe(true);
+    // Every part is still in the page, so each can be counted and printed.
+    expect(host.querySelectorAll('[data-book-part]')).toHaveLength(9);
+  });
+
+  it('steps through the pages with the strip and the arrow keys', async () => {
+    await render('/print/book/book-1');
+    const out = (part: string) => host.querySelector(`[data-book-part="${part}"]`)!.className.includes('invisible');
+    expect(out('cover')).toBe(false);
+    await act(async () => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); });
+    expect(out('cover')).toBe(true);
+    expect(out('title')).toBe(false);
+    await act(async () => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true })); });
+    expect(out('cover')).toBe(false);
+    await act(async () => { (host.querySelector('button[aria-label="Show Index"]') as HTMLElement).click(); });
+    expect(out('index')).toBe(false);
+  });
+
+  it('shows facing pages as the book lies open, the cover alone on the right, and steps two pages at a time', async () => {
+    await render('/print/book/book-1#M101');
+    const faces = () => [...host.querySelectorAll('[data-spread] > *')].map(f => f.getAttribute('data-face'));
+    const arrow = (key: string) => act(async () => { window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })); });
+    await act(async () => { [...host.querySelectorAll('button')].find(x => x.textContent === 'Facing pages')!.click(); });
+    // Cover 1, title 2, contents 3, introduction 4, M31 5: M101 is page 6, on the left, facing NGC7000.
+    expect(faces()).toEqual(['M101', 'NGC7000']);
+    expect(host.querySelector('[data-face="M101"]')!.getAttribute('aria-label')).toBe('Page 6');
+    // The parts stay laid out for counting and printing, out of sight.
+    expect([...host.querySelectorAll('[data-book-part]')].filter(x => !x.className.includes('invisible')).map(x => x.getAttribute('data-book-part'))).toEqual([]);
+    await arrow('ArrowRight');
+    expect(faces()).toEqual(['index', 'colophon']);
+    await arrow('ArrowRight');
+    expect(faces()).toEqual(['index', 'colophon']);
+    for (let i = 0; i < 4; i++) await arrow('ArrowLeft');
+    expect(faces()).toEqual([null, 'cover']);
+    // The strip goes to a part's first page.
+    await act(async () => { (host.querySelector('button[aria-label="Show Introduction"]') as HTMLElement).click(); });
+    expect(faces()).toEqual(['intro', 'M31']);
+    // Back to one page: the page gone to.
+    await act(async () => { [...host.querySelectorAll('button')].find(x => x.textContent === 'One page')!.click(); });
+    expect(host.querySelector('[data-spread]')).toBeNull();
+    expect(host.querySelector('[data-book-part="intro"]')!.className.includes('invisible')).toBe(false);
+  });
+
+  it('numbers a facing page as printed, and leaves the title page and the closing page without one', async () => {
+    await render('/print/book/book-1#title');
+    await act(async () => { [...host.querySelectorAll('button')].find(x => x.textContent === 'Facing pages')!.click(); });
+    const number = (face: string) => host.querySelector(`[data-face="${face}"] > div.tabular-nums`)?.textContent ?? null;
+    expect(number('title')).toBeNull();
+    expect(number('contents')).toBe('3');
+    // Each facing page draws its part again, so the chapter shows its own content there.
+    expect(host.querySelector('[data-face="contents"]')!.textContent).toContain('Introduction');
+  });
+
+  it('prints the cover for binding on one sheet: back, spine with the title, and front', async () => {
+    await render('/print/book/book-1?part=wrap&spine=8');
+    const wrap = host.querySelector('[data-book-part="wrap"]')!;
+    expect(wrap.querySelector('[data-wrap-front] h1')!.textContent).toBe('Galaxies of a year');
+    expect(wrap.querySelector('[data-wrap-spine]')!.textContent).toBe('Galaxies of a year');
+    expect((wrap.querySelector('[data-wrap-spine]') as HTMLElement).style.width).toBe('8mm');
+    expect(wrap.querySelector('[data-wrap-back]')!.textContent).toContain('3 objects');
+    // The sheet is both A5 pages and the spine wide.
+    expect(host.querySelector('style')!.textContent).toContain('size: 304mm 210mm');
+    // The inside pages are counted, for the spine's estimate, but not printed; there is no cover page of its own.
+    const inside = [...host.querySelectorAll('[data-book-part]')].filter(x => x.getAttribute('data-book-part') !== 'wrap');
+    expect(inside.length).toBeGreaterThan(0);
+    expect(inside.every(x => x.className.includes('print:hidden'))).toBe(true);
+    expect(host.querySelector('[data-book-part="cover"]')).toBeNull();
+  });
+
+  it('leaves a thin spine without its title, and starts from an estimate the printer can replace', async () => {
+    await render('/print/book/book-1?part=wrap');
+    // Title, contents, introduction, three chapters, index and closing page: 8 inside pages, 4 leaves, 0.4 mm.
+    const field = host.querySelector<HTMLInputElement>('input[type="number"]')!;
+    expect(field.placeholder).toBe('0.4');
+    expect(host.textContent).toContain('About 0.4 mm for 8 inside pages');
+    expect(host.querySelector('[data-wrap-spine]')!.textContent).toBe('');
   });
 
   it('still prints, without asking forever, when a list of pictures cannot be read', async () => {
@@ -246,11 +399,12 @@ describe('a book printed', () => {
 
 describe('the book editor', () => {
   it('starts a new book with what the address brings, dropping objects no longer in the library', async () => {
-    await render('/library/books/new?title=My%20Messier&object=M31&object=gone&object=M101&order=catalog&cover=M31');
+    await render('/library/books/new?title=My%20Messier&object=M31&object=gone&object=M101&order=catalog&cover=M101');
     expect((host.querySelector('#book-title') as HTMLInputElement).value).toBe('My Messier');
     expect((host.querySelector('#book-order') as HTMLSelectElement).value).toBe('catalog');
-    expect((host.querySelector('#book-cover') as HTMLSelectElement).value).toBe('M31');
-    expect(lines(host.querySelector('ol'))).toEqual([expect.stringContaining('Andromeda Galaxy'), expect.stringContaining('Pinwheel Galaxy')]);
+    expect(host.querySelector('[aria-label="Use Pinwheel Galaxy on the cover"]')!.getAttribute('aria-pressed')).toBe('true');
+    expect(host.querySelector('[aria-label="Use Andromeda Galaxy on the cover"]')!.getAttribute('aria-pressed')).toBe('false');
+    expect(lines(host.querySelector('[aria-labelledby="book-step-objects"] ol'))).toEqual([expect.stringContaining('Andromeda Galaxy'), expect.stringContaining('Pinwheel Galaxy')]);
   });
 
   it('adds the objects of a year and saves a new book', async () => {
@@ -265,7 +419,7 @@ describe('the book editor', () => {
     // The years with a night, newest first, under the row that goes back.
     expect([...host.querySelectorAll('button')].map(b => b.textContent).filter(x => /^\d{4}$/.test(x ?? ''))).toEqual(['2025', '2024']);
     await press('2025');
-    expect(lines(host.querySelector('ol'))).toEqual([expect.stringContaining('Pinwheel Galaxy'), expect.stringContaining('Andromeda Galaxy')]);
+    expect(lines(host.querySelector('[aria-labelledby="book-step-objects"] ol'))).toEqual([expect.stringContaining('Pinwheel Galaxy'), expect.stringContaining('Andromeda Galaxy')]);
     const save = [...host.querySelectorAll('button')].find(b => b.textContent === 'Save')!;
     await act(async () => { save.click(); });
     for (let i = 0; i < 4; i++) await act(async () => { await new Promise(r => setTimeout(r, 0)); });

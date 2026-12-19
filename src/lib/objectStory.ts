@@ -80,7 +80,12 @@ export interface StoryPicture {
   date: string | null;
   /** When a processed picture was added; null for a stack. */
   addedAt: string | null;
+  /** Printed from the server's rendering (at most RENDERED_PICTURE_PX a side), not the file itself. */
+  rendered?: true;
 }
+
+/** The longest side of the server's rendering of a picture the browser cannot draw (its `previewUrl`). */
+export const RENDERED_PICTURE_PX = 2048;
 
 /**
  * An object's printable pictures: processed pictures, newest first, then telescope stacks in the server's order (newest
@@ -90,9 +95,11 @@ export function storyPictures(processed: ProcessedImage[], stacks: { path: strin
   const made = [...processed]
     .sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt))
     .flatMap((i): StoryPicture[] => {
-      const url = BROWSER_IMAGE.test(i.mimeType) ? i.url : i.previewUrl;
+      const drawn = BROWSER_IMAGE.test(i.mimeType);
+      const url = drawn ? i.url : i.previewUrl;
       if (!url) return [];
-      return [{ id: i.id, path: i.path, url, kind: 'processed', date: i.date && DATE_KEY.test(i.date) ? i.date : null, addedAt: i.uploadedAt }];
+      const picture: StoryPicture = { id: i.id, path: i.path, url, kind: 'processed', date: i.date && DATE_KEY.test(i.date) ? i.date : null, addedAt: i.uploadedAt };
+      return [drawn ? picture : { ...picture, rendered: true }];
     });
   // A processed picture marked from a stack keeps the stack's path: list it once.
   const taken = new Set(made.map(p => p.path));

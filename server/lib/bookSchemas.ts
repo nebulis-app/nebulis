@@ -12,6 +12,10 @@ export const BOOK_ORDERS = ['manual', 'catalog', 'date', 'constellation'] as con
 export const BOOK_INDEXES = ['none', 'constellation', 'catalog'] as const;
 export const BOOK_PAPERS = ['a4', 'a5', 'letter', 'square'] as const;
 export const BOOK_TONES = ['light', 'dark'] as const;
+/** How a chapter lays out several pictures: the main one large with the rest in rows of two, or all packed into a mosaic. */
+export const BOOK_PICTURE_LAYOUTS = ['stacked', 'mosaic'] as const;
+/** How a chapter is laid out: its picture first, as large as the page allows, or the picture with all the details around it. */
+export const BOOK_CHAPTER_LAYOUTS = ['picture', 'detailed'] as const;
 /** The same parts as the one-object page (src/lib/objectStory.ts). */
 export const BOOK_PARTS = ['picture', 'about', 'work', 'conditions', 'notes'] as const;
 
@@ -35,6 +39,8 @@ const fields = {
   albumId: z.string().min(1).nullable().optional(),
   objectImageIds: z.record(z.string().min(1), z.string().min(1)).nullable().optional(),
   picturesPerObject: z.number().int().min(0).max(BOOK_MAX_PICTURES_PER_OBJECT).nullable().optional(),
+  pictureLayout: z.enum(BOOK_PICTURE_LAYOUTS).nullable().optional(),
+  chapterLayout: z.enum(BOOK_CHAPTER_LAYOUTS).nullable().optional(),
   objectPictureIds: z.record(z.string().min(1), z.array(z.string().min(1)).max(500)).nullable().optional(),
 };
 
@@ -46,6 +52,16 @@ export const BookPostBodySchema = z.object({
 export const BookPatchBodySchema = z.object({
   title: z.string().trim().min(1).max(200).optional(),
   ...fields,
+});
+
+/** `GET /books/picture-size`: a library path, as a picture's `path` gives it. */
+export const BookPictureSizeQuerySchema = z.object({
+  path: z.string().min(1).max(2000),
+});
+
+export const BookPictureSizeResponseSchema = z.object({
+  width: z.number().int().describe('Pixels across, upright (EXIF orientation applied)'),
+  height: z.number().int(),
 });
 
 export type BookPostBody = z.infer<typeof BookPostBodySchema>;
@@ -67,6 +83,8 @@ export const BookResponseSchema = z.object({
   albumId: z.string().nullable().describe('The album the book was made from; it may have been deleted since'),
   objectImageIds: z.record(z.string(), z.string()).describe("Object id to the picture its chapter prints (a processed image's id or a stack's library path); no entry for the object's usual picture"),
   picturesPerObject: z.number().int().describe('Pictures a chapter prints, the main one included; 0 for all'),
+  pictureLayout: z.enum(BOOK_PICTURE_LAYOUTS).describe('stacked: the main picture large, the rest in rows of two. mosaic: all of them packed into rows that fill the page width. Only matters when a chapter prints more than one picture'),
+  chapterLayout: z.enum(BOOK_CHAPTER_LAYOUTS).describe('picture: each chapter opens with its picture as large as the page allows, the details after it. detailed: a smaller picture under the name, with the details on the same page'),
   objectPictureIds: z.record(z.string(), z.array(z.string())).describe("Object id to the pictures its chapter may print, in order; no entry for all of the object's pictures"),
   createdAt: z.string(),
   updatedAt: z.string(),

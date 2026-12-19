@@ -1,0 +1,168 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "name": "linked",
+   "recipe": {
+    "crop": null,
+    "background": null,
+    "color": null,
+    "denoise": null,
+    "stretch": {
+     "background": 0.12,
+     "blackSigma": 1.5,
+     "linked": true
+    },
+    "adjust": {
+     "brightness": 0,
+     "contrast": 0,
+     "saturation": 1
+    }
+   },
+   "longSide": null,
+   "region": null,
+   "width": 160,
+   "height": 120
+  },
+  {
+   "name": "unlinked",
+   "recipe": {
+    "crop": null,
+    "background": null,
+    "color": null,
+    "denoise": null,
+    "stretch": {
+     "background": 0.12,
+     "blackSigma": 1.5,
+     "linked": false
+    },
+    "adjust": {
+     "brightness": 0,
+     "contrast": 0,
+     "saturation": 1
+    }
+   },
+   "longSide": null,
+   "region": null,
+   "width": 160,
+   "height": 120
+  },
+  {
+   "name": "everything",
+   "recipe": {
+    "crop": {
+     "left": 0.05,
+     "top": 0.04,
+     "right": 0.06,
+     "bottom": 0.03
+    },
+    "background": {
+     "method": "native",
+     "smoothing": 0.5
+    },
+    "color": {
+     "neutralSky": true,
+     "starBalance": true
+    },
+    "denoise": {
+     "method": "native",
+     "strength": 0.6
+    },
+    "stretch": {
+     "background": 0.12,
+     "blackSigma": 1.5,
+     "linked": true
+    },
+    "adjust": {
+     "brightness": 0.2,
+     "contrast": 0.3,
+     "saturation": 1.2
+    }
+   },
+   "longSide": null,
+   "region": null,
+   "width": 142,
+   "height": 111
+  },
+  {
+   "name": "color-denoise-unlinked",
+   "recipe": {
+    "crop": null,
+    "background": null,
+    "color": {
+     "neutralSky": true,
+     "starBalance": false
+    },
+    "denoise": {
+     "method": "native",
+     "strength": 1
+    },
+    "stretch": {
+     "background": 0.2,
+     "blackSigma": 2,
+     "linked": false
+    },
+    "adjust": {
+     "brightness": 0,
+     "contrast": 0,
+     "saturation": 1
+    }
+   },
+   "longSide": null,
+   "region": null,
+   "width": 160,
+   "height": 120
+  },
+  {
+   "name": "small",
+   "recipe": {
+    "crop": null,
+    "background": null,
+    "color": null,
+    "denoise": null,
+    "stretch": {
+     "background": 0.12,
+     "blackSigma": 1.5,
+     "linked": true
+    },
+    "adjust": {
+     "brightness": -0.1,
+     "contrast": 0.1,
+     "saturation": 0.8
+    }
+   },
+   "longSide": 80,
+   "region": null,
+   "width": 80,
+   "height": 60
+  },
+  {
+   "name": "region",
+   "recipe": {
+    "crop": null,
+    "background": null,
+    "color": null,
+    "denoise": null,
+    "stretch": {
+     "background": 0.12,
+     "blackSigma": 1.5,
+     "linked": true
+    },
+    "adjust": {
+     "brightness": 0,
+     "contrast": 0,
+     "saturation": 1
+    }
+   },
+   "longSide": null,
+   "region": {
+    "x": 0.2,
+    "y": 0.3,
+    "width": 0.5,
+    "height": 0.4
+   },
+   "width": 80,
+   "height": 48
+  }
+ ]
+}

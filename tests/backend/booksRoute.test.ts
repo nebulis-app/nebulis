@@ -15,6 +15,9 @@ const TEST_DATA_DIR = vi.hoisted(() => {
 });
 
 import fs from 'fs';
+import path from 'path';
+import sharp from 'sharp';
+import { getLibraryDir } from '../../server/lib/libraryPath';
 import { apiEnvelope } from '../../server/middleware/apiEnvelope';
 import { booksRouter } from '../../server/routes/books';
 import db from '../../server/lib/db';
@@ -65,7 +68,7 @@ describe('books routes', () => {
     expect(body.data).toMatchObject({
       title: 'Messier', subtitle: null, introduction: null, coverObjectId: null, coverImageId: null,
       objectIds: [], order: 'manual', index: 'constellation', paper: 'a4', tone: 'light',
-      parts: ['picture', 'about', 'work', 'conditions', 'notes'],
+      parts: ['picture', 'about', 'work', 'notes'], chapterLayout: 'picture',
     });
     expect(typeof body.data.id).toBe('string');
   });
@@ -148,6 +151,29 @@ describe('books routes', () => {
     expect((await call('PATCH', `/${created.id}`, { picturesPerObject: null, objectPictureIds: null })).body.data).toMatchObject({ picturesPerObject: 1, objectPictureIds: {} });
   });
 
+  it('lays pictures out stacked unless told otherwise, and keeps the choice', async () => {
+    expect((await call('POST', '/', { title: 'x' })).body.data).toMatchObject({ pictureLayout: 'stacked' });
+    const created = (await call('POST', '/', { title: 'x', pictureLayout: 'mosaic' })).body.data;
+    expect(created).toMatchObject({ pictureLayout: 'mosaic' });
+    expect((await call('PATCH', `/${created.id}`, { title: 'y' })).body.data).toMatchObject({ pictureLayout: 'mosaic' });
+    // Sent as null (web, Android) or left out (Swift), it puts the default back or keeps it.
+    expect((await call('PATCH', `/${created.id}`, { pictureLayout: null })).body.data).toMatchObject({ pictureLayout: 'stacked' });
+    expect((await call('POST', '/', { title: 'x', pictureLayout: null })).body.data).toMatchObject({ pictureLayout: 'stacked' });
+  });
+
+  it('refuses a layout it does not know', async () => {
+    expect((await call('POST', '/', { title: 'x', pictureLayout: 'carousel' })).status).toBe(422);
+  });
+
+  it('opens each chapter of a new book with its picture, and keeps the chapter layout asked for', async () => {
+    expect((await call('POST', '/', { title: 'x' })).body.data).toMatchObject({ chapterLayout: 'picture' });
+    const created = (await call('POST', '/', { title: 'x', chapterLayout: 'detailed' })).body.data;
+    expect(created).toMatchObject({ chapterLayout: 'detailed' });
+    expect((await call('PATCH', `/${created.id}`, { title: 'y' })).body.data).toMatchObject({ chapterLayout: 'detailed' });
+    expect((await call('PATCH', `/${created.id}`, { chapterLayout: null })).body.data).toMatchObject({ chapterLayout: 'picture' });
+    expect((await call('POST', '/', { title: 'x', chapterLayout: 'poster' })).status).toBe(422);
+  });
+
   it('refuses more than 12 as a number of pictures', async () => {
     expect((await call('POST', '/', { title: 'x', picturesPerObject: 13 })).status).toBe(422);
   });
@@ -156,5 +182,38 @@ describe('books routes', () => {
     role = 'viewer';
     expect((await call('POST', '/', { title: 'x' })).status).toBe(403);
     expect((await call('GET', '/')).status).toBe(200);
+  });
+});
+
+describe('GET /books/picture-size', () => {
+  const picture = async (rel: string, width: number, height: number, orientation?: number) => {
+    const abs = path.join(getLibraryDir(), rel);
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    let img = sharp({ create: { width, height, channels: 3, background: '#203040' } }).jpeg();
+    if (orientation) img = img.withMetadata({ orientation });
+    await img.toFile(abs);
+  };
+  const size = (p: string) => call('GET', `/picture-size?path=${encodeURIComponent(p)}`);
+
+  it('reads a picture size from the library', async () => {
+    await picture('M42/stack.jpg', 120, 80);
+    expect((await size('M42/stack.jpg')).body.data).toEqual({ width: 120, height: 80 });
+  });
+
+  it('gives a photo turned by its EXIF orientation upright', async () => {
+    await picture('M42/phone.jpg', 120, 80, 6);
+    expect((await size('M42/phone.jpg')).body.data).toEqual({ width: 80, height: 120 });
+  });
+
+  it('answers 404 for a missing file, a file that is not a picture and a path outside the library', async () => {
+    fs.mkdirSync(path.join(getLibraryDir(), 'M42'), { recursive: true });
+    fs.writeFileSync(path.join(getLibraryDir(), 'M42/notes.txt'), 'not a picture');
+    expect((await size('M42/none.jpg')).status).toBe(404);
+    expect((await size('M42/notes.txt')).status).toBe(404);
+    expect((await size('../outside.jpg')).status).toBe(404);
+  });
+
+  it('asks for a path', async () => {
+    expect((await call('GET', '/picture-size')).status).toBe(400);
   });
 });

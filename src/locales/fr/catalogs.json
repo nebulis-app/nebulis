@@ -651,18 +651,16 @@
     "fields": {
       "title": "Titre",
       "subtitle": "Sous-titre",
-      "cover": "Couverture",
-      "coverNone": "Sans image",
+      "coverNeedsObject": "Ajoutez un objet pour choisir une couverture. Le premier est utilisé par défaut.",
       "coverPicture": "Image de couverture",
-      "coverDefault": "L'image de couverture de l'objet",
       "introduction": "Introduction",
       "introductionHint": "Facultatif. Texte simple : une ligne vide commence un nouveau paragraphe.",
       "order": "Ordre",
       "index": "Index final",
       "parts": "Chaque chapitre montre",
-      "objects_one": "{{count}} objet dans le livre",
-      "objects_other": "{{count}} objets dans le livre",
-      "picturesPerObject": "Images par objet"
+      "picturesPerObject": "Images par objet",
+      "pictureLayout": "Disposition des images",
+      "chapterLayout": "Mise en page des chapitres"
     },
     "order": {
       "manual": "Ordre de la liste",
@@ -691,18 +689,12 @@
     "clearConfirm_one": "Retirer l'objet de ce livre ? Il reste dans votre bibliothèque.",
     "clearConfirm_other": "Retirer les {{count}} objets de ce livre ? Ils restent dans votre bibliothèque.",
     "clearConfirm_many": "Retirer les {{count}} objets de ce livre ? Ils restent dans votre bibliothèque.",
-    "sections": {
-      "details": "Détails",
-      "print": "Options d'impression"
-    },
     "search": "Chercher un objet à ajouter",
     "addAll": "Tout ce qui est photographié",
     "clear": "Tout retirer",
     "sortedOnPrint": "Imprimé dans l'ordre choisi, pas dans celui de cette liste.",
     "noObjects": "Aucun objet pour l'instant. Cherchez-en un ci-dessus ou ajoutez-en plusieurs à la fois.",
     "missing": "n'est plus dans la bibliothèque",
-    "moveUp": "Monter {{name}}",
-    "moveDown": "Descendre {{name}}",
     "remove": "Retirer {{name}} du livre",
     "contents": "Sommaire",
     "introduction": "Introduction",
@@ -723,11 +715,18 @@
       "parts": {
         "all": "Tout le livre",
         "cover": "Couverture seule",
-        "inside": "Pages intérieures seules"
+        "inside": "Pages intérieures seules",
+        "wrap": "Couverture à relier (dos, tranche, face)"
       },
       "pages_one": "{{count}} page",
       "pages_other": "{{count}} pages",
-      "lowRes": "Sous {{dpi}} dpi à leur taille imprimée : {{list}}."
+      "lowRes": "Peut paraître flou à l'impression, sous {{soft}} ppp : {{list}}.",
+      "spine": "Dos",
+      "mm": "mm",
+      "spineHint_one": "Environ {{mm}} mm pour {{count}} page intérieure sur papier de 100 g/m². Utilisez la largeur indiquée par votre imprimeur.",
+      "spineHint_other": "Environ {{mm}} mm pour {{count}} pages intérieures sur papier de 100 g/m². Utilisez la largeur indiquée par votre imprimeur.",
+      "lowResCover": "{{name}} sur la couverture ({{dpi}} ppp)",
+      "lowResPage": "{{name}} ({{dpi}} ppp)"
     },
     "start": {
       "button": "Faire un livre",
@@ -739,6 +738,67 @@
       "all": "Toutes",
       "hint": "L’image principale s’imprime en grand et les autres en dessous, avec leur date.",
       "hintAlbum": "Les images viennent de l’album, dans son ordre. L’image principale s’imprime en grand et les autres en dessous, avec leur date."
+    },
+    "steps": {
+      "objects": "Choisissez ce qu'il contient",
+      "name": "Donnez-lui un nom",
+      "print": "Choisissez comment il s'imprime"
+    },
+    "preview": {
+      "label": "Aperçu de la couverture",
+      "badge": "Couverture",
+      "useAsCover": "Mettre {{name}} en couverture",
+      "noCover": "Pas d'image en couverture. Appuyez sur l'étoile d'un objet pour y mettre son image."
+    },
+    "addIntroduction": "Ajouter une introduction",
+    "moveEarlier": "Avancer {{name}}",
+    "moveLater": "Reculer {{name}}",
+    "pages": {
+      "heading": "Dans le livre",
+      "cover": "Couverture",
+      "show": "Afficher {{page}}",
+      "previous": "Page précédente",
+      "next": "Page suivante",
+      "openFull": "Ouvrir l'aperçu complet",
+      "position": "{{n}} sur {{total}}",
+      "enlarge": "Agrandir les pages",
+      "review": "Parcourir les pages",
+      "close": "Fermer",
+      "title": "Page de titre"
+    },
+    "pictureLayout": {
+      "stacked": "L'une après l'autre",
+      "mosaic": "Côte à côte",
+      "stackedHint": "L'image principale en pleine largeur, les autres deux par ligne.",
+      "mosaicHint": "Images côte à côte en lignes qui remplissent la largeur de la page, sans rien recadrer."
+    },
+    "chapterLayout": {
+      "picture": "Image d'abord",
+      "detailed": "Détaillé",
+      "pictureHint": "Chaque chapitre s'ouvre sur son image, aussi grande que la page le permet, en hauteur ou en largeur, puis viennent les détails.",
+      "detailedHint": "Le nom, une image plus petite et les détails ensemble sur la page."
+    },
+    "ends": {
+      "about": "À propos de ce livre",
+      "objects_one": "{{count}} objet",
+      "objects_other": "{{count}} objets",
+      "objectsLabel": "Objets",
+      "nightsLabel": "Nuits",
+      "imaged": "Photographié",
+      "telescopes": "Télescopes",
+      "printed": "Imprimé le {{date}}",
+      "madeWith": "Réalisé avec"
+    },
+    "resolution": {
+      "low": "Basse résolution",
+      "chapter": "S'imprime à environ {{dpi}} ppp sur ce papier. Sous {{soft}} ppp, une image peut paraître floue à l'impression.",
+      "cover": "L'image de couverture s'imprime à environ {{dpi}} ppp et peut paraître floue. Une image plus grande, ou large, remplit mieux la couverture."
+    },
+    "view": {
+      "label": "Affichage",
+      "one": "Une page",
+      "facing": "Pages en vis-à-vis",
+      "page": "Page {{page}}"
     }
   }
 }

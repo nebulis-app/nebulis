@@ -650,18 +650,16 @@
     "fields": {
       "title": "Título",
       "subtitle": "Subtítulo",
-      "cover": "Portada",
-      "coverNone": "Sin imagen",
+      "coverNeedsObject": "Añade un objeto para elegir una portada. Por defecto se usa el primero.",
       "coverPicture": "Imagen de portada",
-      "coverDefault": "La imagen de portada del objeto",
       "introduction": "Introducción",
       "introductionHint": "Opcional. Texto simple: una línea en blanco empieza un nuevo párrafo.",
       "order": "Orden",
       "index": "Índice final",
       "parts": "Cada capítulo muestra",
-      "objects_one": "{{count}} objeto en el libro",
-      "objects_other": "{{count}} objetos en el libro",
-      "picturesPerObject": "Fotos por objeto"
+      "picturesPerObject": "Fotos por objeto",
+      "pictureLayout": "Disposición de las imágenes",
+      "chapterLayout": "Diseño del capítulo"
     },
     "order": {
       "manual": "Como en la lista",
@@ -690,18 +688,12 @@
     "clearConfirm_one": "¿Quitar el objeto de este libro? Seguirá en tu biblioteca.",
     "clearConfirm_other": "¿Quitar los {{count}} objetos de este libro? Seguirán en tu biblioteca.",
     "clearConfirm_many": "¿Quitar los {{count}} objetos de este libro? Seguirán en tu biblioteca.",
-    "sections": {
-      "details": "Detalles",
-      "print": "Opciones de impresión"
-    },
     "search": "Buscar un objeto para añadir",
     "addAll": "Todo lo fotografiado",
     "clear": "Quitar todo",
     "sortedOnPrint": "Se imprime en el orden elegido, no como aparece en esta lista.",
     "noObjects": "Aún no hay objetos. Busca uno arriba o añade varios a la vez.",
     "missing": "ya no está en la biblioteca",
-    "moveUp": "Subir {{name}}",
-    "moveDown": "Bajar {{name}}",
     "remove": "Quitar {{name}} del libro",
     "contents": "Contenido",
     "introduction": "Introducción",
@@ -722,11 +714,18 @@
       "parts": {
         "all": "Todo el libro",
         "cover": "Solo la portada",
-        "inside": "Solo las páginas interiores"
+        "inside": "Solo las páginas interiores",
+        "wrap": "Cubierta para encuadernar (contracubierta, lomo, portada)"
       },
       "pages_one": "{{count}} página",
       "pages_other": "{{count}} páginas",
-      "lowRes": "Por debajo de {{dpi}} ppp a su tamaño impreso: {{list}}."
+      "lowRes": "Puede verse borroso al imprimir, por debajo de {{soft}} ppp: {{list}}.",
+      "spine": "Lomo",
+      "mm": "mm",
+      "spineHint_one": "Unos {{mm}} mm para {{count}} página interior en papel de 100 g/m². Usa el ancho que indique tu imprenta.",
+      "spineHint_other": "Unos {{mm}} mm para {{count}} páginas interiores en papel de 100 g/m². Usa el ancho que indique tu imprenta.",
+      "lowResCover": "{{name}} en la portada ({{dpi}} ppp)",
+      "lowResPage": "{{name}} ({{dpi}} ppp)"
     },
     "start": {
       "button": "Hacer un libro",
@@ -738,6 +737,67 @@
       "all": "Todas",
       "hint": "La foto principal se imprime grande y las demás debajo, con su fecha.",
       "hintAlbum": "Las fotos vienen del álbum, en su orden. La foto principal se imprime grande y las demás debajo, con su fecha."
+    },
+    "steps": {
+      "objects": "Elige qué incluye",
+      "name": "Ponle nombre",
+      "print": "Elige cómo se imprime"
+    },
+    "preview": {
+      "label": "Vista previa de la portada",
+      "badge": "Portada",
+      "useAsCover": "Usar {{name}} en la portada",
+      "noCover": "La portada no tiene imagen. Pulsa la estrella de un objeto para poner su imagen."
+    },
+    "addIntroduction": "Añadir una introducción",
+    "moveEarlier": "Mover {{name}} antes",
+    "moveLater": "Mover {{name}} después",
+    "pages": {
+      "heading": "Dentro del libro",
+      "cover": "Portada",
+      "show": "Mostrar {{page}}",
+      "previous": "Página anterior",
+      "next": "Página siguiente",
+      "openFull": "Abrir vista previa completa",
+      "position": "{{n}} de {{total}}",
+      "enlarge": "Ampliar las páginas",
+      "review": "Revisar las páginas",
+      "close": "Cerrar",
+      "title": "Portadilla"
+    },
+    "pictureLayout": {
+      "stacked": "Una tras otra",
+      "mosaic": "Una al lado de otra",
+      "stackedHint": "La imagen principal a todo el ancho y las demás de dos en dos.",
+      "mosaicHint": "Imágenes una al lado de otra en filas que ocupan todo el ancho de la página, sin recortar nada."
+    },
+    "chapterLayout": {
+      "picture": "Imagen primero",
+      "detailed": "Detallado",
+      "pictureHint": "Cada capítulo empieza con su imagen tan grande como permite la página, vertical u horizontal, y después los datos.",
+      "detailedHint": "El nombre, una imagen más pequeña y los datos juntos en la página."
+    },
+    "ends": {
+      "about": "Sobre este libro",
+      "objects_one": "{{count}} objeto",
+      "objects_other": "{{count}} objetos",
+      "objectsLabel": "Objetos",
+      "nightsLabel": "Noches",
+      "imaged": "Fotografiado",
+      "telescopes": "Telescopios",
+      "printed": "Impreso el {{date}}",
+      "madeWith": "Hecho con"
+    },
+    "resolution": {
+      "low": "Baja resolución",
+      "chapter": "Se imprime a unos {{dpi}} ppp en este papel. Por debajo de {{soft}} ppp una imagen puede verse borrosa al imprimirla.",
+      "cover": "La imagen de portada se imprime a unos {{dpi}} ppp y puede verse borrosa. Una imagen más grande, o una ancha, llena mejor la portada."
+    },
+    "view": {
+      "label": "Mostrar",
+      "one": "Una página",
+      "facing": "Páginas enfrentadas",
+      "page": "Página {{page}}"
     }
   }
 }

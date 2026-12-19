@@ -2,7 +2,7 @@
  * Stacks a folder of sub-frames with the server's engine and prints what it did, without a server or a library.
  * It only reads the frames. Give `--out` a path outside their folder.
  *
- *   npm run stack:bench -- <folder> --out x.fit [--swift] [--workers n] [--memory MB] [--match text] [--limit n] [--dark f] [--flat f] [--flat-dark f] [--bias f] [--plain-weights] [--lanczos] [--plain-debayer] [--gradient] [--rejection auto|strict|none] [--min n]
+ *   npm run stack:bench -- <folder> --out x.fit [--swift] [--workers n] [--memory MB] [--match text] [--limit n] [--dark f] [--flat f] [--flat-dark f] [--bias f] [--plain-weights] [--lanczos] [--plain-debayer] [--gradient] [--rejection auto|strict|none] [--min n] [--max-rms px]
  *
  * `--dark` and the rest take a file or a folder of them.
  * `--swift` uses the settings of the Swift engine (`nebulis-stack-bench` in the Apple repo), to compare the two.
@@ -24,12 +24,12 @@ const { values, positionals } = parseArgs({
     out: { type: 'string' }, swift: { type: 'boolean', default: false }, workers: { type: 'string' }, memory: { type: 'string' },
     match: { type: 'string' }, limit: { type: 'string' },
     dark: { type: 'string' }, flat: { type: 'string' }, 'flat-dark': { type: 'string' }, bias: { type: 'string' },
-    'plain-weights': { type: 'boolean', default: false }, lanczos: { type: 'boolean', default: false }, 'plain-debayer': { type: 'boolean', default: false }, gradient: { type: 'boolean', default: false }, rejection: { type: 'string' }, min: { type: 'string' },
+    'plain-weights': { type: 'boolean', default: false }, lanczos: { type: 'boolean', default: false }, 'plain-debayer': { type: 'boolean', default: false }, gradient: { type: 'boolean', default: false }, rejection: { type: 'string' }, min: { type: 'string' }, 'max-rms': { type: 'string' },
   },
 });
 const folder = positionals[0];
 if (!folder || !values.out) {
-  console.error('usage: npm run stack:bench -- <folder> --out x.fit [--swift] [--workers n] [--memory MB] [--match text] [--limit n] [--dark f] [--flat f] [--flat-dark f] [--bias f] [--plain-weights] [--lanczos] [--plain-debayer] [--gradient] [--rejection auto|strict|none] [--min n]');
+  console.error('usage: npm run stack:bench -- <folder> --out x.fit [--swift] [--workers n] [--memory MB] [--match text] [--limit n] [--dark f] [--flat f] [--flat-dark f] [--bias f] [--plain-weights] [--lanczos] [--plain-debayer] [--gradient] [--rejection auto|strict|none] [--min n] [--max-rms px]');
   process.exit(2);
 }
 const output = path.resolve(values.out);
@@ -75,7 +75,7 @@ if (Object.values(calibration).some(list => list.length > 0)) {
 const report = await runStack({
   frames: files.map(p => ({ path: p, exposureSec: null, night: null, calibration: calibrations.length - 1, hint: null })), calibrations, output,
   settings: values.swift ? SWIFT_SETTINGS : {
-    ...DEFAULT_SETTINGS, rejection: (values.rejection as typeof DEFAULT_SETTINGS.rejection | undefined) ?? DEFAULT_SETTINGS.rejection, weighting: !values['plain-weights'], resample: values.lanczos ? 'lanczos3' : 'bilinear', debayer: values['plain-debayer'] ? 'bilinear' : values.gradient ? 'gradient' : 'rcd', minFrames: values.min ? Number(values.min) : DEFAULT_SETTINGS.minFrames,
+    ...DEFAULT_SETTINGS, rejection: (values.rejection as typeof DEFAULT_SETTINGS.rejection | undefined) ?? DEFAULT_SETTINGS.rejection, weighting: !values['plain-weights'], resample: values.lanczos ? 'lanczos3' : 'bilinear', debayer: values['plain-debayer'] ? 'bilinear' : values.gradient ? 'gradient' : 'rcd', minFrames: values.min ? Number(values.min) : DEFAULT_SETTINGS.minFrames, maxRms: values['max-rms'] ? Number(values['max-rms']) : DEFAULT_SETTINGS.maxRms,
   }, cards: [], workers, memoryBytes, workerFile,
 }, {
   progress(next) { if (next !== stage) { stageDone(); stage = next; } },

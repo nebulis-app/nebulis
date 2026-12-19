@@ -678,20 +678,16 @@
     "fields": {
       "title": "Tytuł",
       "subtitle": "Podtytuł",
-      "cover": "Okładka",
-      "coverNone": "Bez zdjęcia",
+      "coverNeedsObject": "Dodaj obiekt, aby wybrać okładkę. Domyślnie używany jest pierwszy.",
       "coverPicture": "Zdjęcie na okładce",
-      "coverDefault": "Zdjęcie okładkowe obiektu",
       "introduction": "Wstęp",
       "introductionHint": "Opcjonalnie. Zwykły tekst: pusta linia zaczyna nowy akapit.",
       "order": "Kolejność",
       "index": "Indeks na końcu",
       "parts": "Każdy rozdział zawiera",
-      "objects_one": "{{count}} obiekt w książce",
-      "objects_few": "{{count}} obiekty w książce",
-      "objects_many": "{{count}} obiektów w książce",
-      "objects_other": "{{count}} obiektu w książce",
-      "picturesPerObject": "Zdjęcia na obiekt"
+      "picturesPerObject": "Zdjęcia na obiekt",
+      "pictureLayout": "Układ zdjęć",
+      "chapterLayout": "Układ rozdziałów"
     },
     "order": {
       "manual": "Jak na liście",
@@ -722,18 +718,12 @@
     "clearConfirm_few": "Usunąć wszystkie {{count}} obiekty z tej książki? Pozostaną w bibliotece.",
     "clearConfirm_many": "Usunąć wszystkie {{count}} obiektów z tej książki? Pozostaną w bibliotece.",
     "clearConfirm_other": "Usunąć wszystkie {{count}} obiektu z tej książki? Pozostaną w bibliotece.",
-    "sections": {
-      "details": "Szczegóły",
-      "print": "Opcje druku"
-    },
     "search": "Znajdź obiekt do dodania",
     "addAll": "Wszystkie sfotografowane",
     "clear": "Usuń wszystkie",
     "sortedOnPrint": "W druku w wybranej kolejności, nie jak na tej liście.",
     "noObjects": "Nie ma jeszcze obiektów. Znajdź jeden powyżej albo dodaj kilka naraz.",
     "missing": "nie ma już w bibliotece",
-    "moveUp": "Przesuń {{name}} w górę",
-    "moveDown": "Przesuń {{name}} w dół",
     "remove": "Usuń {{name}} z książki",
     "contents": "Spis treści",
     "introduction": "Wstęp",
@@ -754,13 +744,22 @@
       "parts": {
         "all": "Całą książkę",
         "cover": "Tylko okładkę",
-        "inside": "Tylko strony wewnętrzne"
+        "inside": "Tylko strony wewnętrzne",
+        "wrap": "Okładka do oprawy (tył, grzbiet, przód)"
       },
       "pages_one": "{{count}} strona",
       "pages_few": "{{count}} strony",
       "pages_many": "{{count}} stron",
       "pages_other": "{{count}} strony",
-      "lowRes": "Poniżej {{dpi}} dpi w rozmiarze druku: {{list}}."
+      "lowRes": "Może wyglądać na nieostre w druku, poniżej {{soft}} dpi: {{list}}.",
+      "spine": "Grzbiet",
+      "mm": "mm",
+      "spineHint_one": "Około {{mm}} mm dla {{count}} strony wewnętrznej na papierze 100 g/m². Użyj szerokości podanej przez drukarnię.",
+      "spineHint_few": "Około {{mm}} mm dla {{count}} stron wewnętrznych na papierze 100 g/m². Użyj szerokości podanej przez drukarnię.",
+      "spineHint_many": "Około {{mm}} mm dla {{count}} stron wewnętrznych na papierze 100 g/m². Użyj szerokości podanej przez drukarnię.",
+      "spineHint_other": "Około {{mm}} mm dla {{count}} strony wewnętrznej na papierze 100 g/m². Użyj szerokości podanej przez drukarnię.",
+      "lowResCover": "{{name}} na okładce ({{dpi}} dpi)",
+      "lowResPage": "{{name}} ({{dpi}} dpi)"
     },
     "start": {
       "button": "Stwórz książkę",
@@ -772,6 +771,69 @@
       "all": "Wszystkie",
       "hint": "Zdjęcie główne drukuje się duże, a pozostałe pod nim, z datami.",
       "hintAlbum": "Zdjęcia pochodzą z albumu, w jego kolejności. Zdjęcie główne drukuje się duże, a pozostałe pod nim, z datami."
+    },
+    "steps": {
+      "objects": "Wybierz, co się w niej znajdzie",
+      "name": "Nadaj jej nazwę",
+      "print": "Wybierz sposób druku"
+    },
+    "preview": {
+      "label": "Podgląd okładki",
+      "badge": "Okładka",
+      "useAsCover": "Użyj {{name}} na okładce",
+      "noCover": "Na okładce nie ma zdjęcia. Naciśnij gwiazdkę przy obiekcie, aby umieścić tam jego zdjęcie."
+    },
+    "addIntroduction": "Dodaj wstęp",
+    "moveEarlier": "Przesuń {{name}} wcześniej",
+    "moveLater": "Przesuń {{name}} później",
+    "pages": {
+      "heading": "W środku książki",
+      "cover": "Okładka",
+      "show": "Pokaż {{page}}",
+      "previous": "Poprzednia strona",
+      "next": "Następna strona",
+      "openFull": "Otwórz pełny podgląd",
+      "position": "{{n}} z {{total}}",
+      "enlarge": "Powiększ strony",
+      "review": "Przejrzyj strony",
+      "close": "Zamknij",
+      "title": "Strona tytułowa"
+    },
+    "pictureLayout": {
+      "stacked": "Jedno pod drugim",
+      "mosaic": "Obok siebie",
+      "stackedHint": "Główne zdjęcie na całą szerokość, pozostałe po dwa w rzędzie.",
+      "mosaicHint": "Zdjęcia obok siebie w rzędach wypełniających szerokość strony, bez przycinania."
+    },
+    "chapterLayout": {
+      "picture": "Najpierw zdjęcie",
+      "detailed": "Szczegółowy",
+      "pictureHint": "Każdy rozdział zaczyna się od zdjęcia, tak dużego, jak pozwala strona, pionowego lub poziomego, a potem są szczegóły.",
+      "detailedHint": "Nazwa, mniejsze zdjęcie i szczegóły razem na stronie."
+    },
+    "ends": {
+      "about": "O tej książce",
+      "objects_one": "{{count}} obiekt",
+      "objects_few": "{{count}} obiekty",
+      "objects_many": "{{count}} obiektów",
+      "objects_other": "{{count}} obiektu",
+      "objectsLabel": "Obiekty",
+      "nightsLabel": "Noce",
+      "imaged": "Fotografowane",
+      "telescopes": "Teleskopy",
+      "printed": "Wydrukowano {{date}}",
+      "madeWith": "Utworzono w"
+    },
+    "resolution": {
+      "low": "Niska rozdzielczość",
+      "chapter": "Na tym papierze drukuje się w około {{dpi}} dpi. Poniżej {{soft}} dpi zdjęcie może wyglądać na nieostre w druku.",
+      "cover": "Zdjęcie na okładce drukuje się w około {{dpi}} dpi i może wyglądać na nieostre. Większe lub szerokie zdjęcie lepiej wypełni okładkę."
+    },
+    "view": {
+      "label": "Widok",
+      "one": "Jedna strona",
+      "facing": "Rozkładówka",
+      "page": "Strona {{page}}"
     }
   }
 }

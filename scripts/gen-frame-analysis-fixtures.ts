@@ -242,7 +242,7 @@ function verdictSets(): VerdictSet[] {
 
 const tagged = (metrics: FrameMetrics[], filter: string | null, exposure: string | null): NightFrame[] => metrics.map(m => ({ filter, exposure, metrics: m }));
 
-interface NightSet { name: string; frames: NightFrame[]; other: NightFrame[] }
+interface NightSet { name: string; frames: NightFrame[]; other: NightFrame[]; deleted?: NightFrame[] }
 
 /** Whole nights: frames of different filters, exposures and telescopes are ranked each against its own kind. */
 function nightSets(): NightSet[] {
@@ -284,6 +284,14 @@ function nightSets(): NightSet[] {
       other: [],
     },
     {
+      // Ten good frames and one just above the clouds line stay; the eight cloudy ones were deleted. The deleted ones still
+      // count in the yardsticks, so the frame near the line keeps the grade it had (nebulis-app/nebulis#186).
+      name: 'deleted-frames-still-count',
+      frames: tagged(night(215, 11, { rig: s50 }, i => ({ signal: [4600, 4900, 5200, 5500, 5800, 6100, 6400, 6700, 7000, 7300, 4430][i] })), 'IRCUT', '10.0s'),
+      other: [],
+      deleted: tagged(night(216, 8, { rig: s50, signal: 1500 }), 'IRCUT', '10.0s'),
+    },
+    {
       name: 'other-nights-help-only-their-own-filter',
       frames: [
         ...tagged(night(211, 10, { rig: s50, signal: 31000 }), 'IRCUT', '10.0s'),
@@ -314,7 +322,7 @@ const sets = verdictSets().map(set => {
   return { ...set, verdicts: ranked.verdicts, reference: ranked.reference };
 });
 const nights = nightSets().map(set => {
-  const ranked = rankNight(set.frames, set.other);
+  const ranked = rankNight(set.frames, set.other, set.deleted ?? []);
   return { ...set, verdicts: ranked.verdicts, reference: ranked.reference };
 });
 for (const dir of outDirs) {

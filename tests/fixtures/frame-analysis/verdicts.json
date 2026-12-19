@@ -9841,6 +9841,628 @@
       }
     },
     {
+      "name": "deleted-frames-still-count",
+      "frames": [
+        {
+          "filter": "IRCUT",
+          "exposure": "10.0s",
+          "metrics": {
+            "width": 480,
+            "height": 360,
+            "starCount": 687,
+            "fwhm": 3.272,
+            "elongation": 1.05,
+            "orientation": null,
+            "background": 1204.184,
+            "noise": 14.142,
+            "gradient": 0.02,
+            "peakSNR": 40,
+            "signal": 4555.709,
+            "streak": null,
+            "saturatedFraction": 0,
+            "target": null,
+            "spots": [],
+            "rig": {
+              "camera": "Seestar S50",
+              "focal": 250,
+              "scale": 2.4
+            },
+            "ra": null,
+            "dec": null
+          }
+        },
+        {
+          "filter": "IRCUT",
+          "exposure": "10.0s",
+          "metrics": {
+            "width": 480,
+            "height": 360,
+            "starCount": 666,
+            "fwhm": 3.229,
+            "elongation": 1.105,
+            "orientation": null,
+            "background": 1196.346,
+            "noise": 14.485,
+            "gradient": 0.02,
+            "peakSNR": 40,
+            "signal": 5085.095,
+            "streak": null,
+            "saturatedFraction": 0,
+            "target": null,
+            "spots": [],
+            "rig": {
+              "camera": "Seestar S50",
+              "focal": 250,
+              "scale": 2.4
+            },
+            "ra": null,
+            "dec": null
+          }
+        },
+        {
+          "filter": "IRCUT",
+          "exposure": "10.0s",
+          "metrics": {
+            "width": 480,
+            "height": 360,
+            "starCount": 710,
+            "fwhm": 3.207,
+            "elongation": 1.054,
+            "orientation": null,
+            "background": 1203.261,
+            "noise": 14.252,
+            "gradient": 0.02,
+            "peakSNR": 40,
+            "signal": 5233.173,
+            "streak": null,
+            "saturatedFraction": 0,
+            "target": null,
+            "spots": [],
+            "rig": {
+              "camera": "Seestar S50",
+              "focal": 250,
+              "scale": 2.4
+            },
+            "ra": null,
+            "dec": null
+          }
+        },
+        {
+          "filter": "IRCUT",
+          "exposure": "10.0s",
+          "metrics": {
+            "width": 480,
+            "height": 360,
+            "starCount": 706,
+            "fwhm": 3.149,
+            "elongation": 1.055,
+            "orientation": null,
+            "background": 1200.008,
+            "noise": 14.056,
+            "gradient": 0.02,
+            "peakSNR": 40,
+            "signal": 5572.466,
+            "streak": null,
+            "saturatedFraction": 0,
+            "target": null,
+            "spots": [],
+            "rig": {
+              "camera": "Seestar S50",
+              "focal": 250,
+              "scale": 2.4
+            },
+            "ra": null,
+            "dec": null
+          }
+        },
+        {
+          "filter": "IRCUT",
+          "exposure": "10.0s",
+          "metrics": {
+            "width": 480,
+            "height": 360,
+            "starCount": 683,
+            "fwhm": 3.137,
+            "elongation": 1.102,
+            "orientation": null,
+            "background": 1201.716,
+            "noise": 14.037,
+            "gradient": 0.02,
+            "peakSNR": 40,
+            "signal": 5965.052,
+            "streak": null,
+            "saturatedFraction": 0,
+            "target": null,
+            "spots": [],
+            "rig": {
+              "camera": "Seestar S50",
+              "focal": 250,
+              "scale": 2.4
+            },
+            "ra": null,
+            "dec": null
+          }
+        },
+        {
+          "filter": "IRCUT",
+          "exposure": "10.0s",
+          "metrics": {
+            "width": 480,
+            "height": 360,
+            "starCount": 712,
+            "fwhm": 3.168,
+            "elongation": 1.079,
+            "orientation": null,
+            "background": 1198.239,
+            "noise": 14.281,
+            "gradient": 0.02,
+            "peakSNR": 40,
+            "signal": 5863.975,
+            "streak": null,
+            "saturatedFraction": 0,
+            "target": null,
+            "spots": [],
+            "rig": {
+              "camera": "Seestar S50",
+              "focal": 250,
+              "scale": 2.4
+            },
+            "ra": null,
+            "dec": null
+          }
+        },
+        {
+          "filter": "IRCUT",
+          "exposure": "10.0s",
+          "metrics": {
+            "width": 480,
+            "height": 360,
+            "starCount": 719,
+            "fwhm": 3.303,
+            "elongation": 1.057,
+            "orientation": null,
+            "background": 1205.113,
+            "noise": 13.514,
+            "gradient": 0.02,
+            "peakSNR": 40,
+            "signal": 6325.99,
+            "streak": null,
+            "saturatedFraction": 0,
+            "target": null,
+            "spots": [],
+            "rig": {
+              "camera": "Seestar S50",
+              "focal": 250,
+              "scale": 2.4
+            },
+            "ra": null,
+            "dec": null
+          }
+        },
+        {
+          "filter": "IRCUT",
+          "exposure": "10.0s",
+          "metrics": {
+            "width": 480,
+            "height": 360,
+            "starCount": 728,
+            "fwhm": 3.194,
+            "elongation": 1.108,
+            "orientation": null,
+            "background": 1198.75,
+            "noise": 14.53,
+            "gradient": 0.02,
+            "peakSNR": 40,
+            "signal": 6941.494,
+            "streak": null,
+            "saturatedFraction": 0,
+            "target": null,
+            "spots": [],
+            "rig": {
+              "camera": "Seestar S50",
+              "focal": 250,
+              "scale": 2.4
+            },
+            "ra": null,
+            "dec": null
+          }
+        },
+        {
+          "filter": "IRCUT",
+          "exposure": "10.0s",
+          "metrics": {
+            "width": 480,
+            "height": 360,
+            "starCount": 688,
+            "fwhm": 3.238,
+            "elongation": 1.079,
+            "orientation": null,
+            "background": 1205.883,
+            "noise": 13.465,
+            "gradient": 0.02,
+            "peakSNR": 40,
+            "signal": 7000.684,
+            "streak": null,
+            "saturatedFraction": 0,
+            "target": null,
+            "spots": [],
+            "rig": {
+              "camera": "Seestar S50",
+              "focal": 250,
+              "scale": 2.4
+            },
+            "ra": null,
+            "dec": null
+          }
+        },
+        {
+          "filter": "IRCUT",
+          "exposure": "10.0s",
+          "metrics": {
+            "width": 480,
+            "height": 360,
+            "starCount": 698,
+            "fwhm": 3.075,
+            "elongation": 1.108,
+            "orientation": null,
+            "background": 1205.375,
+            "noise": 14.4,
+            "gradient": 0.02,
+            "peakSNR": 40,
+            "signal": 7120.953,
+            "streak": null,
+            "saturatedFraction": 0,
+            "target": null,
+            "spots": [],
+            "rig": {
+              "camera": "Seestar S50",
+              "focal": 250,
+              "scale": 2.4
+            },
+            "ra": null,
+            "dec": null
+          }
+        },
+        {
+          "filter": "IRCUT",
+          "exposure": "10.0s",
+          "metrics": {
+            "width": 480,
+            "height": 360,
+            "starCount": 684,
+            "fwhm": 3.32,
+            "elongation": 1.051,
+            "orientation": null,
+            "background": 1194.22,
+            "noise": 14.396,
+            "gradient": 0.02,
+            "peakSNR": 40,
+            "signal": 4535.777,
+            "streak": null,
+            "saturatedFraction": 0,
+            "target": null,
+            "spots": [],
+            "rig": {
+              "camera": "Seestar S50",
+              "focal": 250,
+              "scale": 2.4
+            },
+            "ra": null,
+            "dec": null
+          }
+        }
+      ],
+      "other": [],
+      "deleted": [
+        {
+          "filter": "IRCUT",
+          "exposure": "10.0s",
+          "metrics": {
+            "width": 480,
+            "height": 360,
+            "starCount": 687,
+            "fwhm": 3.295,
+            "elongation": 1.094,
+            "orientation": null,
+            "background": 1196.179,
+            "noise": 14.183,
+            "gradient": 0.02,
+            "peakSNR": 40,
+            "signal": 1455.283,
+            "streak": null,
+            "saturatedFraction": 0,
+            "target": null,
+            "spots": [],
+            "rig": {
+              "camera": "Seestar S50",
+              "focal": 250,
+              "scale": 2.4
+            },
+            "ra": null,
+            "dec": null
+          }
+        },
+        {
+          "filter": "IRCUT",
+          "exposure": "10.0s",
+          "metrics": {
+            "width": 480,
+            "height": 360,
+            "starCount": 696,
+            "fwhm": 3.207,
+            "elongation": 1.073,
+            "orientation": null,
+            "background": 1207.235,
+            "noise": 14.55,
+            "gradient": 0.02,
+            "peakSNR": 40,
+            "signal": 1518.839,
+            "streak": null,
+            "saturatedFraction": 0,
+            "target": null,
+            "spots": [],
+            "rig": {
+              "camera": "Seestar S50",
+              "focal": 250,
+              "scale": 2.4
+            },
+            "ra": null,
+            "dec": null
+          }
+        },
+        {
+          "filter": "IRCUT",
+          "exposure": "10.0s",
+          "metrics": {
+            "width": 480,
+            "height": 360,
+            "starCount": 708,
+            "fwhm": 3.194,
+            "elongation": 1.069,
+            "orientation": null,
+            "background": 1206.937,
+            "noise": 13.654,
+            "gradient": 0.02,
+            "peakSNR": 40,
+            "signal": 1511.393,
+            "streak": null,
+            "saturatedFraction": 0,
+            "target": null,
+            "spots": [],
+            "rig": {
+              "camera": "Seestar S50",
+              "focal": 250,
+              "scale": 2.4
+            },
+            "ra": null,
+            "dec": null
+          }
+        },
+        {
+          "filter": "IRCUT",
+          "exposure": "10.0s",
+          "metrics": {
+            "width": 480,
+            "height": 360,
+            "starCount": 726,
+            "fwhm": 3.12,
+            "elongation": 1.099,
+            "orientation": null,
+            "background": 1192.094,
+            "noise": 13.566,
+            "gradient": 0.02,
+            "peakSNR": 40,
+            "signal": 1528.369,
+            "streak": null,
+            "saturatedFraction": 0,
+            "target": null,
+            "spots": [],
+            "rig": {
+              "camera": "Seestar S50",
+              "focal": 250,
+              "scale": 2.4
+            },
+            "ra": null,
+            "dec": null
+          }
+        },
+        {
+          "filter": "IRCUT",
+          "exposure": "10.0s",
+          "metrics": {
+            "width": 480,
+            "height": 360,
+            "starCount": 691,
+            "fwhm": 3.25,
+            "elongation": 1.076,
+            "orientation": null,
+            "background": 1197.152,
+            "noise": 13.777,
+            "gradient": 0.02,
+            "peakSNR": 40,
+            "signal": 1496.763,
+            "streak": null,
+            "saturatedFraction": 0,
+            "target": null,
+            "spots": [],
+            "rig": {
+              "camera": "Seestar S50",
+              "focal": 250,
+              "scale": 2.4
+            },
+            "ra": null,
+            "dec": null
+          }
+        },
+        {
+          "filter": "IRCUT",
+          "exposure": "10.0s",
+          "metrics": {
+            "width": 480,
+            "height": 360,
+            "starCount": 684,
+            "fwhm": 3.207,
+            "elongation": 1.077,
+            "orientation": null,
+            "background": 1207.776,
+            "noise": 13.841,
+            "gradient": 0.02,
+            "peakSNR": 40,
+            "signal": 1552.691,
+            "streak": null,
+            "saturatedFraction": 0,
+            "target": null,
+            "spots": [],
+            "rig": {
+              "camera": "Seestar S50",
+              "focal": 250,
+              "scale": 2.4
+            },
+            "ra": null,
+            "dec": null
+          }
+        },
+        {
+          "filter": "IRCUT",
+          "exposure": "10.0s",
+          "metrics": {
+            "width": 480,
+            "height": 360,
+            "starCount": 709,
+            "fwhm": 3.258,
+            "elongation": 1.05,
+            "orientation": null,
+            "background": 1198.693,
+            "noise": 13.678,
+            "gradient": 0.02,
+            "peakSNR": 40,
+            "signal": 1469.409,
+            "streak": null,
+            "saturatedFraction": 0,
+            "target": null,
+            "spots": [],
+            "rig": {
+              "camera": "Seestar S50",
+              "focal": 250,
+              "scale": 2.4
+            },
+            "ra": null,
+            "dec": null
+          }
+        },
+        {
+          "filter": "IRCUT",
+          "exposure": "10.0s",
+          "metrics": {
+            "width": 480,
+            "height": 360,
+            "starCount": 698,
+            "fwhm": 3.081,
+            "elongation": 1.082,
+            "orientation": null,
+            "background": 1208.278,
+            "noise": 14.529,
+            "gradient": 0.02,
+            "peakSNR": 40,
+            "signal": 1523.099,
+            "streak": null,
+            "saturatedFraction": 0,
+            "target": null,
+            "spots": [],
+            "rig": {
+              "camera": "Seestar S50",
+              "focal": 250,
+              "scale": 2.4
+            },
+            "ra": null,
+            "dec": null
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "score": 65,
+          "grade": "fair",
+          "flags": [],
+          "reasons": []
+        },
+        {
+          "score": 72,
+          "grade": "fair",
+          "flags": [],
+          "reasons": []
+        },
+        {
+          "score": 75,
+          "grade": "good",
+          "flags": [],
+          "reasons": []
+        },
+        {
+          "score": 83,
+          "grade": "good",
+          "flags": [],
+          "reasons": []
+        },
+        {
+          "score": 89,
+          "grade": "good",
+          "flags": [],
+          "reasons": []
+        },
+        {
+          "score": 85,
+          "grade": "good",
+          "flags": [],
+          "reasons": []
+        },
+        {
+          "score": 93,
+          "grade": "good",
+          "flags": [],
+          "reasons": []
+        },
+        {
+          "score": 99,
+          "grade": "good",
+          "flags": [],
+          "reasons": []
+        },
+        {
+          "score": 100,
+          "grade": "good",
+          "flags": [],
+          "reasons": []
+        },
+        {
+          "score": 100,
+          "grade": "good",
+          "flags": [],
+          "reasons": []
+        },
+        {
+          "score": 63,
+          "grade": "fair",
+          "flags": [],
+          "reasons": []
+        }
+      ],
+      "reference": {
+        "stars": 698,
+        "fwhm": 3.207,
+        "elongation": 1.077,
+        "noise": 14.142,
+        "background": 1201.716,
+        "signal": 6953.331999999999,
+        "snr": 151.7716580823297,
+        "weak": false,
+        "bestSnr": null,
+        "bestTarget": null,
+        "otherNoise": null,
+        "otherFrames": 0
+      }
+    },
+    {
       "name": "other-nights-help-only-their-own-filter",
       "frames": [
         {

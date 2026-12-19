@@ -14,7 +14,7 @@ describe('addBookColumns', () => {
   it('gives an existing book no album and no picked pictures', () => {
     const db = oldTable();
     addBookColumns(db);
-    expect(db.prepare('SELECT * FROM books').get()).toEqual({ id: 'b1', title: 'Messier', objectIds: '["M31"]', albumId: null, objectImageIds: '{}', picturesPerObject: 1, objectPictureIds: '{}' });
+    expect(db.prepare('SELECT * FROM books').get()).toEqual({ id: 'b1', title: 'Messier', objectIds: '["M31"]', albumId: null, objectImageIds: '{}', picturesPerObject: 1, pictureLayout: 'stacked', chapterLayout: 'detailed', objectPictureIds: '{}' });
   });
 
   it('can run again', () => {

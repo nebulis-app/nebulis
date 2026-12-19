@@ -650,18 +650,16 @@
     "fields": {
       "title": "Titel",
       "subtitle": "Untertitel",
-      "cover": "Umschlag",
-      "coverNone": "Ohne Bild",
+      "coverNeedsObject": "Füge ein Objekt hinzu, um ein Titelbild zu wählen. Standardmäßig wird das erste verwendet.",
       "coverPicture": "Umschlagbild",
-      "coverDefault": "Das Titelbild des Objekts",
       "introduction": "Einleitung",
       "introductionHint": "Optional. Einfacher Text: Eine Leerzeile beginnt einen neuen Absatz.",
       "order": "Reihenfolge",
       "index": "Register am Ende",
       "parts": "Jedes Kapitel zeigt",
-      "objects_one": "{{count}} Objekt im Buch",
-      "objects_other": "{{count}} Objekte im Buch",
-      "picturesPerObject": "Bilder pro Objekt"
+      "picturesPerObject": "Bilder pro Objekt",
+      "pictureLayout": "Bildanordnung",
+      "chapterLayout": "Kapitellayout"
     },
     "order": {
       "manual": "Wie in der Liste",
@@ -688,18 +686,12 @@
     "added_other": "{{count}} Objekte hinzugefügt",
     "clearConfirm_one": "Das Objekt aus diesem Buch entfernen? Es bleibt in deiner Bibliothek.",
     "clearConfirm_other": "Alle {{count}} Objekte aus diesem Buch entfernen? Sie bleiben in deiner Bibliothek.",
-    "sections": {
-      "details": "Details",
-      "print": "Druckoptionen"
-    },
     "search": "Objekt zum Hinzufügen suchen",
     "addAll": "Alles Fotografierte",
     "clear": "Alle entfernen",
     "sortedOnPrint": "Gedruckt in der gewählten Reihenfolge, nicht wie in dieser Liste.",
     "noObjects": "Noch keine Objekte. Suche oben eins oder füge mehrere auf einmal hinzu.",
     "missing": "nicht mehr in der Bibliothek",
-    "moveUp": "{{name}} nach oben",
-    "moveDown": "{{name}} nach unten",
     "remove": "{{name}} aus dem Buch entfernen",
     "contents": "Inhalt",
     "introduction": "Einleitung",
@@ -720,11 +712,18 @@
       "parts": {
         "all": "Ganzes Buch",
         "cover": "Nur Umschlag",
-        "inside": "Nur Innenseiten"
+        "inside": "Nur Innenseiten",
+        "wrap": "Umschlag zum Binden (Rückseite, Rücken, Vorderseite)"
       },
       "pages_one": "{{count}} Seite",
       "pages_other": "{{count}} Seiten",
-      "lowRes": "Unter {{dpi}} dpi in ihrer Druckgröße: {{list}}."
+      "lowRes": "Kann im Druck unscharf wirken, unter {{soft}} dpi: {{list}}.",
+      "spine": "Buchrücken",
+      "mm": "mm",
+      "spineHint_one": "Etwa {{mm}} mm für {{count}} Innenseite auf 100-g/m²-Papier. Nimm die Breite, die deine Druckerei angibt.",
+      "spineHint_other": "Etwa {{mm}} mm für {{count}} Innenseiten auf 100-g/m²-Papier. Nimm die Breite, die deine Druckerei angibt.",
+      "lowResCover": "{{name}} auf dem Umschlag ({{dpi}} dpi)",
+      "lowResPage": "{{name}} ({{dpi}} dpi)"
     },
     "start": {
       "button": "Buch erstellen",
@@ -736,6 +735,67 @@
       "all": "Alle",
       "hint": "Das Hauptbild wird groß gedruckt, die anderen darunter mit ihrem Datum.",
       "hintAlbum": "Die Bilder kommen aus dem Album, in dessen Reihenfolge. Das Hauptbild wird groß gedruckt, die anderen darunter mit ihrem Datum."
+    },
+    "steps": {
+      "objects": "Wähle, was hineinkommt",
+      "name": "Gib ihm einen Namen",
+      "print": "Wähle, wie es gedruckt wird"
+    },
+    "preview": {
+      "label": "Vorschau des Titelbilds",
+      "badge": "Titelbild",
+      "useAsCover": "{{name}} als Titelbild verwenden",
+      "noCover": "Kein Bild auf dem Titel. Tippe auf den Stern bei einem Objekt, um sein Bild dorthin zu setzen."
+    },
+    "addIntroduction": "Einleitung hinzufügen",
+    "moveEarlier": "{{name}} nach vorn schieben",
+    "moveLater": "{{name}} nach hinten schieben",
+    "pages": {
+      "heading": "Im Buch",
+      "cover": "Titel",
+      "show": "{{page}} anzeigen",
+      "previous": "Vorherige Seite",
+      "next": "Nächste Seite",
+      "openFull": "Volle Vorschau öffnen",
+      "position": "{{n}} von {{total}}",
+      "enlarge": "Seiten vergrößern",
+      "review": "Seiten ansehen",
+      "close": "Schließen",
+      "title": "Titelseite"
+    },
+    "pictureLayout": {
+      "stacked": "Nacheinander",
+      "mosaic": "Nebeneinander",
+      "stackedHint": "Das Hauptbild in voller Breite, die anderen zu zweit in einer Reihe.",
+      "mosaicHint": "Bilder nebeneinander in Reihen, die die Seitenbreite füllen, nichts beschnitten."
+    },
+    "chapterLayout": {
+      "picture": "Bild zuerst",
+      "detailed": "Ausführlich",
+      "pictureHint": "Jedes Kapitel beginnt mit seinem Bild, so groß wie die Seite es erlaubt, hoch oder quer, danach folgen die Angaben.",
+      "detailedHint": "Name, ein kleineres Bild und die Angaben zusammen auf der Seite."
+    },
+    "ends": {
+      "about": "Über dieses Buch",
+      "objects_one": "{{count}} Objekt",
+      "objects_other": "{{count}} Objekte",
+      "objectsLabel": "Objekte",
+      "nightsLabel": "Nächte",
+      "imaged": "Aufgenommen",
+      "telescopes": "Teleskope",
+      "printed": "Gedruckt am {{date}}",
+      "madeWith": "Erstellt mit"
+    },
+    "resolution": {
+      "low": "Niedrige Auflösung",
+      "chapter": "Wird auf diesem Papier mit etwa {{dpi}} dpi gedruckt. Unter {{soft}} dpi kann ein Bild im Druck unscharf wirken.",
+      "cover": "Das Titelbild wird mit etwa {{dpi}} dpi gedruckt und kann unscharf wirken. Ein größeres oder breites Bild füllt den Umschlag besser."
+    },
+    "view": {
+      "label": "Anzeige",
+      "one": "Eine Seite",
+      "facing": "Doppelseiten",
+      "page": "Seite {{page}}"
     }
   }
 }

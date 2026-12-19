@@ -1373,6 +1373,8 @@ body[data-image-editing] [role="dialog"]:has([data-lightbox-pane]) {
 [data-tone='light'] { --paper-bg: #ffffff; --paper-ink: #0f172a; --paper-quiet: #475569; --paper-rule: #cbd5e1; --paper-block: #f1f5f9; }
 /* Crop marks and the white band around them are for the print shop's knife: the same on a light and a dark page. */
 [data-tone] { --paper-band: #ffffff; --paper-mark: #000000; }
+/* The wordmark's "ulis": the app's amber (accent-500 in Dark), fixed so it prints orange from every theme. */
+[data-tone] { --paper-brand: #f59e0b; }
 [data-tone='dark'] { --paper-bg: #020617; --paper-ink: #f1f5f9; --paper-quiet: #94a3b8; --paper-rule: #334155; --paper-block: #0f172a; }
 .night [data-tone] img { filter: none; }
 @media screen {

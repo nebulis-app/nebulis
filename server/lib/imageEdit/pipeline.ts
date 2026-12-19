@@ -24,6 +24,13 @@ export interface LinearImage {
 
 export interface Rendered { rgb: Uint16Array; width: number; height: number }
 
+/**
+ * Raise when the same picture and recipe would give a different result. The Mac's Swift copy (`ImageEdit.version` in the
+ * NebulisStacking package) carries the same number and its tests fail when the two differ. Regenerate the shared fixtures with
+ * `npx tsx scripts/gen-processing-fixtures.ts`.
+ */
+export const IMAGE_EDIT_VERSION = 1;
+
 const MAX_PIXELS = 80_000_000;
 /** A linear picture's sky sits just above its darkest pixel; a stretched one's has been lifted well clear of it. */
 const STRETCHED_SKY = 0.1;

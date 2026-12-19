@@ -1390,7 +1390,8 @@
     },
     "clouds": "{{percent}} % Wolken",
     "humidity": "{{percent}} % Luftfeuchte",
-    "stackPicture": "Teleskop-Stack, {{when}}"
+    "stackPicture": "Teleskop-Stack, {{when}}",
+    "wikipediaCredit": "Text aus der englischen Wikipedia, CC BY-SA 4.0"
   },
   "rigTrends": {
     "pageTitle": "{{name}} über die Nächte",

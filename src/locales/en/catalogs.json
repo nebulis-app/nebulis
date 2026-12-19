@@ -650,18 +650,16 @@
     "fields": {
       "title": "Title",
       "subtitle": "Subtitle",
-      "cover": "Cover",
-      "coverNone": "No picture",
+      "coverNeedsObject": "Add an object to choose a cover. The first one is used by default.",
       "coverPicture": "Cover picture",
-      "coverDefault": "The object's cover picture",
       "introduction": "Introduction",
       "introductionHint": "Optional. Plain text: a blank line starts a new paragraph.",
       "order": "Order",
       "index": "Closing index",
       "parts": "Each chapter shows",
-      "objects_one": "{{count}} object in the book",
-      "objects_other": "{{count}} objects in the book",
-      "picturesPerObject": "Pictures per object"
+      "picturesPerObject": "Pictures per object",
+      "pictureLayout": "Picture layout",
+      "chapterLayout": "Chapter layout"
     },
     "order": {
       "manual": "As listed",
@@ -688,18 +686,12 @@
     "added_other": "Added {{count}} objects",
     "clearConfirm_one": "Remove the object from this book? It stays in your library.",
     "clearConfirm_other": "Remove all {{count}} objects from this book? They stay in your library.",
-    "sections": {
-      "details": "Details",
-      "print": "Print options"
-    },
     "search": "Find an object to add",
     "addAll": "Everything imaged",
     "clear": "Remove all",
     "sortedOnPrint": "Printed in the order chosen, not as listed here.",
     "noObjects": "No objects yet. Find one above, or add several at once.",
     "missing": "no longer in the library",
-    "moveUp": "Move {{name}} up",
-    "moveDown": "Move {{name}} down",
     "remove": "Remove {{name}} from the book",
     "contents": "Contents",
     "introduction": "Introduction",
@@ -720,11 +712,18 @@
       "parts": {
         "all": "Whole book",
         "cover": "Cover only",
-        "inside": "Inside pages only"
+        "inside": "Inside pages only",
+        "wrap": "Cover for binding (back, spine, front)"
       },
       "pages_one": "{{count}} page",
       "pages_other": "{{count}} pages",
-      "lowRes": "Under {{dpi}} dpi at their printed size: {{list}}."
+      "lowRes": "May look soft in print, under {{soft}} dpi: {{list}}.",
+      "spine": "Spine",
+      "mm": "mm",
+      "spineHint_one": "About {{mm}} mm for {{count}} inside page on 100 g/m² paper. Use the width your printer gives.",
+      "spineHint_other": "About {{mm}} mm for {{count}} inside pages on 100 g/m² paper. Use the width your printer gives.",
+      "lowResCover": "{{name}} on the cover ({{dpi}} dpi)",
+      "lowResPage": "{{name}} ({{dpi}} dpi)"
     },
     "start": {
       "button": "Make a book",
@@ -736,6 +735,67 @@
       "all": "All",
       "hint": "The main picture prints large and the others under it, with their dates.",
       "hintAlbum": "Pictures come from the album, in its order. The main picture prints large and the others under it, with their dates."
+    },
+    "steps": {
+      "objects": "Choose what's in it",
+      "name": "Name it",
+      "print": "Choose how it prints"
+    },
+    "preview": {
+      "label": "Cover preview",
+      "badge": "Cover",
+      "useAsCover": "Use {{name}} on the cover",
+      "noCover": "No picture on the cover. Press the star on an object to put its picture there."
+    },
+    "addIntroduction": "Add an introduction",
+    "moveEarlier": "Move {{name}} earlier",
+    "moveLater": "Move {{name}} later",
+    "pages": {
+      "heading": "Inside the book",
+      "cover": "Cover",
+      "show": "Show {{page}}",
+      "previous": "Previous page",
+      "next": "Next page",
+      "openFull": "Open full preview",
+      "position": "{{n}} of {{total}}",
+      "enlarge": "Enlarge the pages",
+      "review": "Review the pages",
+      "close": "Close",
+      "title": "Title page"
+    },
+    "pictureLayout": {
+      "stacked": "One after another",
+      "mosaic": "Side by side",
+      "stackedHint": "The main picture full width, the others two to a row.",
+      "mosaicHint": "Pictures next to each other in rows that fill the page width, nothing cropped."
+    },
+    "chapterLayout": {
+      "picture": "Picture first",
+      "detailed": "Detailed",
+      "pictureHint": "Each chapter opens with its picture as large as the page allows, tall or wide, and the details follow.",
+      "detailedHint": "The name, a smaller picture and the details together on the page."
+    },
+    "ends": {
+      "about": "About this book",
+      "objects_one": "{{count}} object",
+      "objects_other": "{{count}} objects",
+      "objectsLabel": "Objects",
+      "nightsLabel": "Nights",
+      "imaged": "Imaged",
+      "telescopes": "Telescopes",
+      "printed": "Printed {{date}}",
+      "madeWith": "Made with"
+    },
+    "resolution": {
+      "low": "Low resolution",
+      "chapter": "Prints at about {{dpi}} dpi on this paper. Under {{soft}} dpi a picture can look soft in print.",
+      "cover": "The cover picture prints at about {{dpi}} dpi and may look soft. A larger picture, or a wide one, fills the cover better."
+    },
+    "view": {
+      "label": "Show",
+      "one": "One page",
+      "facing": "Facing pages",
+      "page": "Page {{page}}"
     }
   }
 }

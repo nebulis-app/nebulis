@@ -6,7 +6,7 @@
 import { randomUUID } from 'crypto';
 import db from './db.js';
 import {
-  BOOK_INDEXES, BOOK_ORDERS, BOOK_PAPERS, BOOK_PARTS, BOOK_TONES,
+  BOOK_INDEXES, BOOK_ORDERS, BOOK_PAPERS, BOOK_PARTS, BOOK_PICTURE_LAYOUTS, BOOK_TONES, BOOK_CHAPTER_LAYOUTS,
   type BookPatchBody, type BookPostBody,
 } from './bookSchemas.js';
 
@@ -15,6 +15,8 @@ export type BookIndex = (typeof BOOK_INDEXES)[number];
 export type BookPaper = (typeof BOOK_PAPERS)[number];
 export type BookTone = (typeof BOOK_TONES)[number];
 export type BookPart = (typeof BOOK_PARTS)[number];
+export type BookPictureLayout = (typeof BOOK_PICTURE_LAYOUTS)[number];
+export type BookChapterLayout = (typeof BOOK_CHAPTER_LAYOUTS)[number];
 
 export interface Book {
   id: string;
@@ -39,6 +41,9 @@ export interface Book {
   objectImageIds: Record<string, string>;
   /** Pictures a chapter prints, the main one included; 0 for all. */
   picturesPerObject: number;
+  /** How a chapter lays out more than one picture. */
+  pictureLayout: BookPictureLayout;
+  chapterLayout: BookChapterLayout;
   /** Object id to the pictures its chapter may print, in order. No entry: all of the object's pictures. */
   objectPictureIds: Record<string, string[]>;
   createdAt: string;
@@ -50,9 +55,13 @@ export const BOOK_DEFAULTS = {
   index: 'constellation',
   paper: 'a4',
   tone: 'light',
-  parts: [...BOOK_PARTS],
+  // The night-by-night Moon and weather is for the record, not for a book to give: off until asked for.
+  parts: BOOK_PARTS.filter(p => p !== 'conditions'),
   picturesPerObject: 1,
-} as const satisfies Pick<Book, 'order' | 'index' | 'paper' | 'tone' | 'parts' | 'picturesPerObject'>;
+  pictureLayout: 'stacked',
+  // A new book opens each chapter with its picture; one saved before this keeps 'detailed' (booksMigration).
+  chapterLayout: 'picture',
+} as const satisfies Pick<Book, 'order' | 'index' | 'paper' | 'tone' | 'parts' | 'picturesPerObject' | 'pictureLayout' | 'chapterLayout'>;
 
 interface Row {
   id: string;
@@ -70,6 +79,8 @@ interface Row {
   albumId: string | null;
   objectImageIds: string;
   picturesPerObject: number;
+  pictureLayout: string;
+  chapterLayout: string;
   objectPictureIds: string;
   createdAt: string;
   updatedAt: string;
@@ -79,15 +90,15 @@ const stmts = {
   all: db.prepare<[], Row>('SELECT * FROM books ORDER BY updatedAt DESC'),
   byId: db.prepare<[string], Row>('SELECT * FROM books WHERE id = ?'),
   upsert: db.prepare(
-    `INSERT INTO books (id, title, subtitle, introduction, coverObjectId, coverImageId, objectIds, orderBy, indexBy, paper, tone, parts, albumId, objectImageIds, picturesPerObject, objectPictureIds, createdAt, updatedAt)
-     VALUES (@id, @title, @subtitle, @introduction, @coverObjectId, @coverImageId, @objectIds, @orderBy, @indexBy, @paper, @tone, @parts, @albumId, @objectImageIds, @picturesPerObject, @objectPictureIds, @createdAt, @updatedAt)
+    `INSERT INTO books (id, title, subtitle, introduction, coverObjectId, coverImageId, objectIds, orderBy, indexBy, paper, tone, parts, albumId, objectImageIds, picturesPerObject, pictureLayout, chapterLayout, objectPictureIds, createdAt, updatedAt)
+     VALUES (@id, @title, @subtitle, @introduction, @coverObjectId, @coverImageId, @objectIds, @orderBy, @indexBy, @paper, @tone, @parts, @albumId, @objectImageIds, @picturesPerObject, @pictureLayout, @chapterLayout, @objectPictureIds, @createdAt, @updatedAt)
      ON CONFLICT(id) DO UPDATE SET
        title = excluded.title, subtitle = excluded.subtitle, introduction = excluded.introduction,
        coverObjectId = excluded.coverObjectId, coverImageId = excluded.coverImageId,
        objectIds = excluded.objectIds, orderBy = excluded.orderBy, indexBy = excluded.indexBy,
        paper = excluded.paper, tone = excluded.tone, parts = excluded.parts,
        albumId = excluded.albumId, objectImageIds = excluded.objectImageIds,
-       picturesPerObject = excluded.picturesPerObject, objectPictureIds = excluded.objectPictureIds, updatedAt = excluded.updatedAt`,
+       picturesPerObject = excluded.picturesPerObject, pictureLayout = excluded.pictureLayout, chapterLayout = excluded.chapterLayout, objectPictureIds = excluded.objectPictureIds, updatedAt = excluded.updatedAt`,
   ),
   remove: db.prepare('DELETE FROM books WHERE id = ?'),
 };
@@ -150,6 +161,8 @@ function fromRow(r: Row): Book {
     albumId: r.albumId,
     objectImageIds: parseMap(r.objectImageIds),
     picturesPerObject: r.picturesPerObject,
+    pictureLayout: oneOf(r.pictureLayout, BOOK_PICTURE_LAYOUTS, BOOK_DEFAULTS.pictureLayout),
+    chapterLayout: oneOf(r.chapterLayout, BOOK_CHAPTER_LAYOUTS, BOOK_DEFAULTS.chapterLayout),
     objectPictureIds: parseLists(r.objectPictureIds),
     createdAt: r.createdAt,
     updatedAt: r.updatedAt,
@@ -173,6 +186,8 @@ function save(b: Book): void {
     albumId: b.albumId,
     objectImageIds: JSON.stringify(b.objectImageIds),
     picturesPerObject: b.picturesPerObject,
+    pictureLayout: b.pictureLayout,
+    chapterLayout: b.chapterLayout,
     objectPictureIds: JSON.stringify(b.objectPictureIds),
     createdAt: b.createdAt,
     updatedAt: b.updatedAt,
@@ -217,6 +232,8 @@ export function createBook(body: BookPostBody, now = new Date()): Book {
     albumId: body.albumId ?? null,
     objectImageIds: picturesFor(body.objectIds ?? [], body.objectImageIds ?? {}),
     picturesPerObject: body.picturesPerObject ?? BOOK_DEFAULTS.picturesPerObject,
+    pictureLayout: body.pictureLayout ?? BOOK_DEFAULTS.pictureLayout,
+    chapterLayout: body.chapterLayout ?? BOOK_DEFAULTS.chapterLayout,
     objectPictureIds: picturesFor(body.objectIds ?? [], body.objectPictureIds ?? {}),
     createdAt: at,
     updatedAt: at,
@@ -252,6 +269,8 @@ export function updateBook(id: string, body: BookPatchBody, now = new Date()): B
     albumId: pick('albumId', old.albumId, null, v => v),
     objectImageIds: picturesFor(objectIds, pick('objectImageIds', old.objectImageIds, {}, v => v)),
     picturesPerObject: pick('picturesPerObject', old.picturesPerObject, BOOK_DEFAULTS.picturesPerObject, v => v),
+    pictureLayout: pick('pictureLayout', old.pictureLayout, BOOK_DEFAULTS.pictureLayout, v => v),
+    chapterLayout: pick('chapterLayout', old.chapterLayout, BOOK_DEFAULTS.chapterLayout, v => v),
     objectPictureIds: picturesFor(objectIds, pick('objectPictureIds', old.objectPictureIds, {}, v => v)),
     order: pick('order', old.order, BOOK_DEFAULTS.order, v => v),
     index: pick('index', old.index, BOOK_DEFAULTS.index, v => v),

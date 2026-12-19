@@ -1,0 +1,161 @@
+{
+  "version": 2,
+  "width": 200,
+  "height": 150,
+  "bayer": "RGGB",
+  "frames": [
+    {
+      "file": "lights/light_00.fit",
+      "exposureSec": 10,
+      "night": "2026-12-07",
+      "calibration": 0,
+      "hint": {
+        "starCount": 40,
+        "fwhm": 3.2,
+        "elongation": 1.05
+      }
+    },
+    {
+      "file": "lights/light_01.fit",
+      "exposureSec": 10,
+      "night": "2026-12-07",
+      "calibration": 0,
+      "hint": {
+        "starCount": 40,
+        "fwhm": 3.3000000000000003,
+        "elongation": 1.05
+      }
+    },
+    {
+      "file": "lights/light_02.fit",
+      "exposureSec": 10,
+      "night": "2026-12-07",
+      "calibration": 0,
+      "hint": {
+        "starCount": 40,
+        "fwhm": 2.6,
+        "elongation": 1.05
+      }
+    },
+    {
+      "file": "lights/light_03.fit",
+      "exposureSec": 10,
+      "night": "2026-12-07",
+      "calibration": 0,
+      "hint": {
+        "starCount": 40,
+        "fwhm": 3.5,
+        "elongation": 1.05
+      }
+    },
+    {
+      "file": "lights/light_04.fit",
+      "exposureSec": 10,
+      "night": "2026-12-07",
+      "calibration": 0,
+      "hint": {
+        "starCount": 40,
+        "fwhm": 3.6,
+        "elongation": 1.05
+      }
+    },
+    {
+      "file": "lights/light_05.fit",
+      "exposureSec": 10,
+      "night": "2026-12-07",
+      "calibration": 0,
+      "hint": {
+        "starCount": 40,
+        "fwhm": 3.7,
+        "elongation": 1.05
+      }
+    },
+    {
+      "file": "lights/light_06.fit",
+      "exposureSec": 10,
+      "night": "2026-12-07",
+      "calibration": 0,
+      "hint": {
+        "starCount": 40,
+        "fwhm": 3.8000000000000003,
+        "elongation": 1.05
+      }
+    },
+    {
+      "file": "lights/light_07.fit",
+      "exposureSec": 10,
+      "night": "2026-12-07",
+      "calibration": 0,
+      "hint": {
+        "starCount": 40,
+        "fwhm": 3.9000000000000004,
+        "elongation": 1.05
+      }
+    },
+    {
+      "file": "lights/light_08.fit",
+      "exposureSec": 5,
+      "night": "2026-12-08",
+      "calibration": 1,
+      "hint": null
+    },
+    {
+      "file": "lights/light_09.fit",
+      "exposureSec": 5,
+      "night": "2026-12-08",
+      "calibration": 1,
+      "hint": null
+    },
+    {
+      "file": "lights/light_10.fit",
+      "exposureSec": 5,
+      "night": "2026-12-08",
+      "calibration": 1,
+      "hint": null
+    },
+    {
+      "file": "lights/light_11.fit",
+      "exposureSec": 10,
+      "night": "2026-12-07",
+      "calibration": 0,
+      "hint": null
+    }
+  ],
+  "calibrations": [
+    {
+      "darks": [
+        "darks/dark_a_0.fit",
+        "darks/dark_a_1.fit",
+        "darks/dark_a_2.fit"
+      ],
+      "flats": [
+        "flats/flat_0.fit",
+        "flats/flat_1.fit",
+        "flats/flat_2.fit"
+      ],
+      "flatDarks": [],
+      "bias": [
+        "bias/bias_0.fit",
+        "bias/bias_1.fit"
+      ]
+    },
+    {
+      "darks": [
+        "darks/dark_b_0.fit",
+        "darks/dark_b_1.fit"
+      ],
+      "flats": [],
+      "flatDarks": [],
+      "bias": []
+    }
+  ],
+  "settings": {
+    "rejection": "auto",
+    "weighting": true,
+    "debayer": "rcd",
+    "resample": "bilinear",
+    "levels": "stars",
+    "maxRms": 1,
+    "minFrames": 5
+  }
+}

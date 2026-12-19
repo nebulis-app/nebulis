@@ -436,6 +436,13 @@
   },
   {
     "method": "GET",
+    "path": "/books/picture-size",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/catalog",
     "guards": [
       "<anonymous>"

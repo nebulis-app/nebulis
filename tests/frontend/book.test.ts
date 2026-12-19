@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import {
   imagedOfCatalog, newBookHref, parseBookStart,
-  DEFAULT_PRINT_SHOP, blankPagesToAdd, parsePrintShop, printShopToParams, printedDpi, sheetOf,
+  DEFAULT_PRINT_SHOP, blankPagesToAdd, parsePrintShop, printShopToParams, printedDpi, sheetOf, estimateSpineMm, wrapSheetOf,
   appendIds, bookIndex, catalogPrefix, firstNights, nightYears, objectsOfYear, orderBookObjects, paginate, paragraphs, startPages, bookStartFromAlbum,
-  chapterExtras,
+  chapterExtras, mosaicRows, pageBreaks, bookFacts, bookSheets, spreadOf, chapterPictureDpi, coverPictureDpi,
 } from '../../src/lib/book';
 import { pickStoryPicture } from '../../src/lib/objectStory';
 
@@ -122,7 +122,7 @@ describe('small helpers', () => {
 describe('print shop options', () => {
   it('reads and writes them, leaving the defaults out of the address', () => {
     const shop = parsePrintShop(new URLSearchParams('bleed=3&marks=1&even=1&part=inside'));
-    expect(shop).toEqual({ bleedMm: 3, marks: true, even: true, part: 'inside' });
+    expect(shop).toEqual({ bleedMm: 3, marks: true, even: true, part: 'inside', spineMm: null });
     expect(printShopToParams(shop).toString()).toBe('bleed=3&marks=1&even=1&part=inside');
     expect(printShopToParams(DEFAULT_PRINT_SHOP).toString()).toBe('');
   });
@@ -254,5 +254,148 @@ describe('pickStoryPicture', () => {
   it('finds a stack that is now listed as the processed picture made from it', () => {
     const marked = shot('x1', 'M42/stack.jpg');
     expect(pickStoryPicture([shot('other', 'M42/other.jpg'), marked], null, 'M42/stack.jpg')).toBe(marked);
+  });
+});
+
+describe('mosaicRows', () => {
+  const flat = (rows: number[][]) => rows.flat();
+
+  it('keeps every picture once, in order', () => {
+    const ratios = [1.5, 0.66, 1, 1.78, 0.75, 1.33, 1, 2];
+    expect(flat(mosaicRows(ratios))).toEqual(ratios.map((_, i) => i));
+  });
+
+  it('has nothing to lay out for no pictures, and one row for one', () => {
+    expect(mosaicRows([])).toEqual([]);
+    expect(mosaicRows([1.5])).toEqual([[0]]);
+  });
+
+  it('fills rows to about the target, so their heights match', () => {
+    const rows = mosaicRows(Array(12).fill(1), 3);
+    expect(rows.map(r => r.length)).toEqual([3, 3, 3, 3]);
+  });
+
+  it('puts wide pictures in fewer to a row and tall ones in more', () => {
+    expect(mosaicRows([2.4, 2.4, 2.4])).toEqual([[0], [1], [2]]);
+    expect(mosaicRows([0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6])[0].length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('lets only the last row fall short', () => {
+    const ratios = [1, 1, 1, 1, 1, 1, 1];
+    const rows = mosaicRows(ratios, 3);
+    const sums = rows.map(r => r.reduce((s, i) => s + ratios[i], 0));
+    expect(sums.slice(0, -1).every(s => s >= 2 && s <= 4)).toBe(true);
+  });
+});
+
+describe('pageBreaks', () => {
+  it('starts the next page at the top of a block that moved there', () => {
+    // 100 px pages; a 40 px block at 80 to 120 does not fit, so it opens page 2.
+    expect(pageBreaks([{ top: 80, bottom: 120 }], 150, 100)).toEqual([80]);
+  });
+  it('breaks plain flowing content every page height', () => {
+    expect(pageBreaks([], 250, 100)).toEqual([100, 200]);
+  });
+  it('counts text a little taller than it measures, so a full page of text spills over in time', () => {
+    // 95 px of text on a 100 px page: grown by 8% it no longer fits.
+    expect(pageBreaks([], 95, 100, 0.08)).toHaveLength(1);
+    expect(pageBreaks([], 95, 100)).toHaveLength(0);
+  });
+
+  it('counts a picture at its own size: one that fits stays on the page', () => {
+    // A 10 px heading, then a picture down to 98 px: only the heading grows, to 10.8, and the picture still ends by 100.
+    const blocks = [{ top: 0, bottom: 10 }, { top: 12, bottom: 98, fixed: true }];
+    expect(pageBreaks(blocks, 98, 100, 0.08)).toEqual([]);
+    // Counted as text it would have been pushed to the next page, leaving one more page.
+    expect(pageBreaks([{ top: 0, bottom: 10 }, { top: 12, bottom: 98 }], 98, 100, 0.08)).toEqual([12]);
+  });
+
+  it('gives the break of a flowing page back in screen px', () => {
+    // 300 px of text grown by 10% fills 330: the first page ends where 100 grown px of it do.
+    const [first] = pageBreaks([], 300, 100, 0.1);
+    expect(first).toBeCloseTo(100 / 1.1, 3);
+  });
+
+  it('agrees with paginate on the count', () => {
+    const blocks = [{ top: 0, bottom: 60 }, { top: 70, bottom: 130 }, { top: 140, bottom: 190 }];
+    expect(paginate(blocks, 200, 100)).toBe(pageBreaks(blocks, 200, 100).length + 1);
+  });
+});
+
+describe('bookFacts', () => {
+  const obs = (objectId: string, date: string, telescopeId: string | null) => ({ objectId, date, telescopeId });
+  it('counts each night once, spans the first to the last, and lists the telescopes by nights used', () => {
+    const f = bookFacts(['M31', 'M33'], [
+      obs('M31', '2026-10-02', 'a'), obs('M33', '2026-10-02', 'a'), obs('M31', '2026-11-05', 'b'), obs('M33', '2026-12-01', 'a'),
+      // Not in the book.
+      obs('M42', '2026-12-24', 'c'),
+    ]);
+    expect(f).toEqual({ objects: 2, nights: 3, first: '2026-10-02', last: '2026-12-01', telescopeIds: ['a', 'b'] });
+  });
+  it('has no nights for objects never imaged', () => {
+    expect(bookFacts(['M31'], [])).toEqual({ objects: 1, nights: 0, first: null, last: null, telescopeIds: [] });
+  });
+});
+
+describe('printed resolution', () => {
+  const a4 = { id: 'a4' as const, css: 'A4', widthMm: 210, heightMm: 297 };
+  const tall = { width: 1080, height: 1920 };
+  const wide = { width: 1920, height: 1080 };
+  it('fits a chapter picture in the text width and the height the layout allows, the side that fills it setting the dpi', () => {
+    // Picture first on A4: 182 x 227 mm. Tall is held by its height (1920 px over 227 mm), wide by its width.
+    expect(chapterPictureDpi(tall, a4, 'picture')).toBe(215);
+    expect(chapterPictureDpi(wide, a4, 'picture')).toBe(268);
+    // Detailed: at most 160 mm tall, so the tall one prints smaller and sharper.
+    expect(chapterPictureDpi(tall, a4, 'detailed')).toBe(305);
+  });
+  it('never counts a picture first opener under 96 dpi, as it is never drawn larger than its pixels', () => {
+    expect(chapterPictureDpi({ width: 200, height: 150 }, a4, 'picture')).toBe(96);
+    expect(chapterPictureDpi({ width: 200, height: 150 }, a4, 'detailed')).toBe(28);
+  });
+  it('crops the cover picture to fill the page width and 72% of its height', () => {
+    expect(coverPictureDpi(tall, a4)).toBe(131);
+    expect(coverPictureDpi(wide, a4)).toBe(128);
+  });
+});
+
+describe('facing pages', () => {
+  it('numbers every printed page, the cover first and each part over the pages counted for it', () => {
+    const sheets = bookSheets([{ key: 'title', pages: 1 }, { key: 'M42', pages: 2 }, { key: 'index', pages: 0 }], 2, true);
+    expect(sheets).toEqual([
+      { key: 'cover', k: 0, page: 1 },
+      { key: 'title', k: 0, page: 2 },
+      { key: 'M42', k: 0, page: 3 },
+      { key: 'M42', k: 1, page: 4 },
+      // A part not counted yet still takes a page.
+      { key: 'index', k: 0, page: 5 },
+    ]);
+    expect(bookSheets([{ key: 'title', pages: 1 }], 2, false)).toEqual([{ key: 'title', k: 0, page: 2 }]);
+  });
+  it('opens the book with the cover alone on the right, then even pages on the left', () => {
+    expect(spreadOf(1)).toEqual([0, 1]);
+    expect(spreadOf(2)).toEqual([2, 3]);
+    expect(spreadOf(3)).toEqual([2, 3]);
+    expect(spreadOf(10)).toEqual([10, 11]);
+  });
+});
+
+describe('the cover for binding', () => {
+  const a4 = { id: 'a4' as const, css: 'A4', widthMm: 210, heightMm: 297 };
+  it('keeps the spine width the printer gives in the address, to a tenth of a mm', () => {
+    const shop = parsePrintShop(new URLSearchParams('part=wrap&spine=7.25'));
+    expect(shop).toMatchObject({ part: 'wrap', spineMm: 7.3 });
+    expect(printShopToParams(shop).toString()).toBe('part=wrap&spine=7.3');
+    expect(parsePrintShop(new URLSearchParams('spine=')).spineMm).toBeNull();
+    expect(parsePrintShop(new URLSearchParams('spine=-1')).spineMm).toBeNull();
+    expect(parsePrintShop(new URLSearchParams('spine=200')).spineMm).toBeNull();
+  });
+  it('guesses the spine from the inside pages, a tenth of a mm a leaf', () => {
+    expect(estimateSpineMm(16)).toBe(0.8);
+    expect(estimateSpineMm(17)).toBe(0.9);
+    expect(estimateSpineMm(120)).toBe(6);
+  });
+  it('lays back, spine and front on one sheet, with the bleed and the marks around them', () => {
+    expect(wrapSheetOf(a4, { ...DEFAULT_PRINT_SHOP, part: 'wrap' }, 8)).toMatchObject({ width: 428, height: 297, edge: 0 });
+    expect(wrapSheetOf(a4, { ...DEFAULT_PRINT_SHOP, part: 'wrap', bleedMm: 3, marks: true }, 8)).toMatchObject({ width: 454, height: 323, edge: 13 });
   });
 });

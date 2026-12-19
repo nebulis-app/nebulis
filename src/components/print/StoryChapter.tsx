@@ -10,10 +10,15 @@ import { useStoryPictures } from '../../hooks/useStoryPictures';
 import { formatTemp } from '../../lib/forecastScore';
 import { formatDuration } from '../../lib/captureMetrics';
 import { formatDate, formatNumber } from '../../lib/formatLocale';
-import { chapterExtras } from '../../lib/book';
+import { chapterExtras, mosaicRows } from '../../lib/book';
+import type { BookPictureLayout } from '../../lib/api/books';
+import { useImageAspects } from '../../hooks/useImageAspects';
 import {
   nightLabel, nightMoonPercent, pickStoryPicture, NIGHTS_LISTED_ONE_BY_ONE, storyNights, storyYears, type StoryPart,
 } from '../../lib/objectStory';
+
+/** The tallest a mosaic row may be outside a book, in mm. */
+const MOSAIC_MAX_ROW_MM = 150;
 
 interface Props {
   objectId: string;
@@ -23,10 +28,11 @@ interface Props {
   /**
    * Set in a book: the picture's largest height in mm, the same on screen and on paper so the page count measured on
    * screen holds in print, and table headings that do not repeat on each page (the count does not include them).
+   * `pictureFirst` opens the chapter with the picture, its name under it (lib/book.ts chapterInBook).
    */
-  inBook?: { pictureMaxMm: number };
+  inBook?: { pictureMaxMm: number; pictureFirst?: boolean };
   /** More pictures under the main one: how many in all (0 for no limit) and, if chosen, which (ids or library paths). */
-  more?: { perObject: number; chosen?: string[] };
+  more?: { perObject: number; chosen?: string[]; layout?: BookPictureLayout };
 }
 
 /**
@@ -74,7 +80,16 @@ export function StoryChapter({ objectId, parts, picture: pictureId, inBook, more
   const extras = more
     ? chapterExtras(pictures.map(p => p.id), picture?.id ?? null, chosen, more.perObject).map(id => pictures.find(p => p.id === id)!)
     : [];
-  const extraRows = Array.from({ length: Math.ceil(extras.length / 2) }, (_, i) => extras.slice(i * 2, i * 2 + 2));
+  // Picture first: the chapter opens with the main picture, the others after it.
+  const opener = !!inBook?.pictureFirst && shows('picture') && !!picture;
+  const mosaic = more?.layout === 'mosaic' && !!picture && extras.length > 0;
+  // Side by side sets the pictures together, in rows of the same height: all of them, or the others after an opener.
+  const mosaicPictures = mosaic ? (opener ? extras : [picture, ...extras]) : [];
+  // After a full-page opener the other pictures stay smaller, about half a page a row at most.
+  const rowMaxMm = inBook ? (opener ? inBook.pictureMaxMm * 0.55 : inBook.pictureMaxMm) : MOSAIC_MAX_ROW_MM;
+  const aspects = useImageAspects(mosaicPictures.map(p => p.url));
+  const mosaicLines = mosaicRows(aspects).map(row => row.map(i => ({ p: mosaicPictures[i], aspect: aspects[i] })));
+  const extraRows = mosaic ? [] : Array.from({ length: Math.ceil(extras.length / 2) }, (_, i) => extras.slice(i * 2, i * 2 + 2));
   const scopeName = (id: string | null) => telescopes.data?.find(s => s.id === id)?.name ?? null;
 
   const totalSec = nights.reduce((s, n) => s + n.exposureSec, 0) || integration.data?.totalExposureSec || 0;
@@ -92,6 +107,11 @@ export function StoryChapter({ objectId, parts, picture: pictureId, inBook, more
     .map(n => ({ date: n.date, text: detailOf(n.date)?.note?.notes?.trim() ?? '' }))
     .filter(n => n.text);
   const name = object?.name ?? objectId;
+  // The catalog's own text first (with any correction the user made). An object's stored text is otherwise the
+  // Wikipedia summary fetched for it, which may be printed only with its credit (CC BY-SA 4.0).
+  const ownText = catalog.data?.description?.trim() ?? '';
+  const about = ownText || object?.description?.trim() || '';
+  const aboutFromWikipedia = !ownText && !!about;
   const aka = (catalog.data?.alsoKnownAs ?? object?.aliases ?? []).filter(a => a !== name && a !== object?.catalogId);
   const quiet = 'text-[var(--paper-quiet)]';
   // In a book every page is counted from the screen, so nothing may lay out differently on paper.
@@ -101,14 +121,59 @@ export function StoryChapter({ objectId, parts, picture: pictureId, inBook, more
 
   return (
     <>
-      <header className="mb-4 break-inside-avoid" data-keep>
-        <h1 className="font-display text-[22pt] font-bold leading-tight">{name}</h1>
-        <p className={`mt-1 text-[10pt] ${quiet}`}>
-          {[object?.catalogId !== name ? object?.catalogId : null, object?.type, object?.constellation].filter(Boolean).join(' · ')}
-        </p>
-      </header>
+      {opener ? (
+        <>
+          {/* Held by the page's height when tall, by its width when wide; measured apart from its caption, as it prints
+              at exactly this size (only text is counted with room to grow). */}
+          <div className="break-inside-avoid" data-keep data-story-opener>
+            <img
+              src={picture.url}
+              alt={name}
+              style={{ maxHeight: `${inBook!.pictureMaxMm}mm` }}
+              className="mx-auto block h-auto max-w-full"
+            />
+          </div>
+          <header className="mb-6 mt-4 break-inside-avoid" data-keep>
+            <h1 className="font-display text-[22pt] font-bold leading-tight">{name}</h1>
+            <p className={`mt-1 text-[10pt] ${quiet}`}>
+              {[object?.catalogId !== name ? object?.catalogId : null, object?.type, object?.constellation].filter(Boolean).join(' · ')}
+            </p>
+            {nights.length > 0 && (
+              <p className={`mt-0.5 text-[9pt] ${quiet}`}>
+                {[
+                  totalSec ? formatDuration(totalSec) : null,
+                  nights.length > 1 ? `${nightLabel(nights[0].date)} – ${nightLabel(nights[nights.length - 1].date)}` : nightLabel(nights[0].date),
+                  rigs.join(', ') || null,
+                ].filter(Boolean).join(' · ')}
+              </p>
+            )}
+          </header>
+        </>
+      ) : (
+        <header className="mb-4 break-inside-avoid" data-keep>
+          <h1 className="font-display text-[22pt] font-bold leading-tight">{name}</h1>
+          <p className={`mt-1 text-[10pt] ${quiet}`}>
+            {[object?.catalogId !== name ? object?.catalogId : null, object?.type, object?.constellation].filter(Boolean).join(' · ')}
+          </p>
+        </header>
+      )}
 
-      {shows('picture') && (
+      {shows('picture') && mosaic && mosaicLines.map(line => {
+        const sum = line.reduce((n, x) => n + x.aspect, 0);
+        return (
+          // A row fills the page's width, unless that would make it taller than a picture may be: then it is narrower.
+          <div key={line[0].p.id} className="mx-auto mb-[2mm] flex break-inside-avoid gap-[2mm]" data-keep data-story-mosaic
+            style={{ maxWidth: `min(100%, ${(sum * rowMaxMm).toFixed(1)}mm)` }}>
+            {line.map(({ p, aspect }) => (
+              <figure key={p.id} style={{ flex: `${aspect} 1 0%` }} className="min-w-0">
+                <img src={p.url} alt={name} style={{ aspectRatio: aspect }} className="block h-auto w-full object-cover" />
+              </figure>
+            ))}
+          </div>
+        );
+      })}
+
+      {shows('picture') && !mosaic && !opener && (
         picture ? (
           <figure className="mb-5 break-inside-avoid" data-keep>
             <img
@@ -149,7 +214,8 @@ export function StoryChapter({ objectId, parts, picture: pictureId, inBook, more
             [t('objectStory.facts.dec'), object?.dec],
             [t('objectStory.facts.alsoKnownAs'), aka.length ? aka.join(', ') : null],
           ]} />
-          {object?.description && <p className="mt-3 whitespace-pre-line">{object.description}</p>}
+          {about && <p className="mt-3 whitespace-pre-line">{about}</p>}
+          {aboutFromWikipedia && <p className={`mt-1 text-[7.5pt] ${quiet}`}>{t('objectStory.wikipediaCredit')}</p>}
         </StorySection>
       )}
 

@@ -32,6 +32,16 @@ export function forgetBorrowedScaleMetrics(objectId?: string): void {
 }
 
 /**
+ * Drops the kept measurements of an object's deleted frames, of one night or of all its nights: once the night or the
+ * object itself is gone there is nothing left for them to steady.
+ */
+export function forgetDeletedFrames(objectId: string, night?: string): void {
+  if (night === undefined) db.prepare('DELETE FROM frameMetricsDeleted WHERE objectId = ?').run(objectId);
+  else db.prepare('DELETE FROM frameMetricsDeleted WHERE objectId = ? AND night = ?').run(objectId, night);
+  bumpFrameAnalysisCache();
+}
+
+/**
  * Drops the measurement and the decision stored for a file that no longer exists.
  *
  * Every delete path in the library (a single file, a night's sub-frames, a session, an object, a

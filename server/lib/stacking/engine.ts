@@ -32,6 +32,13 @@ export interface StackFrame {
   hint: FrameHint | null;
 }
 
+/**
+ * Raise when the same frames and settings would give a different stack. The Mac's Swift engine carries the same number
+ * (`StackEngine.version`) and its tests fail when the two differ. Regenerate the shared fixtures with
+ * `npx tsx scripts/gen-stacking-fixtures.ts`.
+ */
+export const STACKING_ENGINE_VERSION = 2;
+
 export interface StackSettings {
   rejection: 'auto' | 'strict' | 'none';
   weighting: boolean;
@@ -43,6 +50,21 @@ export interface StackSettings {
   maxRms: number;
   minFrames: number;
 }
+/** A frame's alignment may be this many times as far off as the typical frame's before it is left out. */
+const RMS_SPREAD = 2;
+/** The first pass takes any alignment up to here; the limit that counts is `alignmentLimit`. */
+const LOOSE_RMS = 4;
+
+/**
+ * Soft stars (a wide FWHM) put every frame's alignment off by the same amount, so a fixed limit leaves out a whole good set.
+ * The limit is the setting, or twice the typical (median) error of the frames that did line up, whichever is larger.
+ */
+export function alignmentLimit(rms: number[], maxRms: number): number {
+  if (rms.length === 0) return maxRms;
+  const sorted = [...rms].sort((p, q) => p - q);
+  return Math.max(maxRms, sorted[sorted.length >> 1] * RMS_SPREAD);
+}
+
 export const DEFAULT_SETTINGS: StackSettings = { rejection: 'auto', weighting: true, debayer: 'rcd', resample: 'bilinear', levels: 'stars', maxRms: 1, minFrames: 5 };
 /** What the Swift engine does, for comparing the two. */
 export const SWIFT_SETTINGS: StackSettings = { rejection: 'auto', weighting: false, debayer: 'bilinear', resample: 'bilinear', levels: 'noise', maxRms: 1.5, minFrames: 2 };
@@ -192,12 +214,13 @@ async function stackWith(pool: WorkerPool, input: EngineInput, part: string, { p
   progress('aligning', 0, measured.length);
   const alignments = await pool.map(measured, m => (m === reference
     ? Promise.resolve<Alignment>({ transform: IDENTITY, matches: m.field.stars.length, rms: 0, fluxRatio: 1 })
-    : pool.run('align', { frame: m.field.stars, reference: reference.field.stars, maxRms: settings.maxRms })),
+    : pool.run('align', { frame: m.field.stars, reference: reference.field.stars, maxRms: Math.max(settings.maxRms, LOOSE_RMS) })),
   done => { progress('aligning', done, measured.length); });
+  const rmsLimit = alignmentLimit(alignments.filter((x, i): x is Alignment => !!x && measured[i] !== reference).map(x => x.rms), settings.maxRms);
   const aligned: { m: Measured; transform: Similarity; inverse: Similarity; fluxRatio: number; exposureSec: number | null }[] = [];
   measured.forEach((m, i) => {
     const found = alignments[i], inverse = found && invert(found.transform);
-    if (!found || !inverse) reasons.set(m.index, 'notAligned');
+    if (!found || !inverse || (m !== reference && found.rms > rmsLimit)) reasons.set(m.index, 'notAligned');
     else if (overlap(found.transform, width, height) < MIN_OVERLAP) reasons.set(m.index, 'smallOverlap');
     else aligned.push({ m, transform: found.transform, inverse, fluxRatio: found.fluxRatio, exposureSec: candidates[i].exposureSec });
   });

@@ -5,7 +5,19 @@ import http from 'http';
 import type { AddressInfo } from 'net';
 import express from 'express';
 import sharp from 'sharp';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+// Its own data folder: files that run before this one in the same worker can leave pictures (a telescope stack of M42)
+// in the shared library, and a smart album with no rules would take them in. Nested under <repo>/.test-tmp.
+const TEST_DATA_DIR = vi.hoisted(() => {
+  const _fs = require('fs') as typeof import('fs');
+  const _path = require('path') as typeof import('path');
+  const root = _path.join(process.cwd(), '.test-tmp');
+  _fs.mkdirSync(root, { recursive: true });
+  const dir = _fs.mkdtempSync(_path.join(root, 'nebulis-smart-albums-'));
+  process.env.DATA_DIR = dir;
+  return dir;
+});
 import { apiEnvelope } from '../../server/middleware/apiEnvelope';
 import db from '../../server/lib/db';
 import { decrypt } from '../../server/lib/crypto/secretBox';
@@ -133,6 +145,7 @@ describe('smart album routes', () => {
   afterAll(async () => {
     await new Promise<void>(resolve => server.close(() => resolve()));
     setShareSettings({ enabled: false, publicUrl: '' });
+    fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true });
   });
 
   beforeEach(() => {

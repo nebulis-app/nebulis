@@ -1,5 +1,5 @@
 # Changelog
-## 2.4.0 (346) - December 16th, 2026
+## 2.4.0 (347) - December 16th, 2026
 ### New
 - **Home page:** Nebulis now opens on a dashboard of widgets for tonight's sky, your targets, your telescope and your recent captures. Arrange your own or start from a ready-made one. See **Help -> Home and dashboards**.
 - **Projects:** group nights of an object into a picture you are working on, then review the frames, stack or export them, and track your goals. Web only. See **Help -> Projects**.
@@ -27,6 +27,10 @@
 - **Slow pages while measuring sub-frames:** on Mac and Windows servers, measuring no longer blocks other pages.
 - **DWARF location with JPG import off:** a linked DWARF folder now gets each night's location from the telescope's GPS even when JPG import is off. (thanks [@tomansi](https://github.com/tomansi))
 - **Wind and temperature units:** a night's Conditions card and its printed report now use the units chosen in Settings. (thanks [@tomansi](https://github.com/tomansi))
+- **Sync through a flaky connection:** a file the telescope stops sending for a moment (an SMB timeout or a dropped connection) is tried twice more before it counts as failed, so a night of short Wi-Fi drops no longer fills the import log with errors for files that arrive anyway. When an ASIAIR can't be listed at all, the sync now says so instead of finishing as a success with nothing found. (thanks [@jjmartres](https://github.com/jjmartres))
+- **A frame listed twice after a reclassification:** when an object was moved or merged into another, a leftover record under the old folder could hide from the library check, so the frame showed twice and the file and size totals were too high. The check now marks it missing, and a linked folder's totals count only the files still there. (thanks [@naamah75](https://github.com/naamah75) and [@jjmartres](https://github.com/jjmartres))
+- **Deleting an XISF or PSD:** a processed file with no preview, such as an XISF or PSD, can now be deleted from its tile on the object page. Administrators see a trash button when they hover over the tile, and it asks first. (thanks [@tomansi](https://github.com/tomansi))
+- **Deleting a DWARF night:** deleting a night now removes the whole DWARF session folder, including the telescope's working files and `Thumbnail` folder, unless something in it belongs to another night or object. (thanks [@tomansi](https://github.com/tomansi))
 - **Frame review after deleting:** deleting the frames flagged in a night no longer flags new ones. The frames left were judged again against a set without the deleted ones, so a frame just above a line could drop under it; a deleted frame's measurement now still counts in its night. (thanks [@jjmartres](https://github.com/jjmartres))
 - **Wrong telescope on a USB drive:** a DWARF plugged into the drive letter a Seestar had used could be taken for the Seestar. Nebulis now checks what the drive is.
 - **Mosaic badge on long objects:** objects such as the Orion Nebula were marked Mosaic although they fit in one frame.

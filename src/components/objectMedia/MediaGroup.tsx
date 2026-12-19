@@ -26,6 +26,7 @@ interface Props {
   onToggleFavorite: (item: MediaItem) => void;
   onMarkProcessed?: (item: MediaItem) => void;
   onMarkUnprocessed?: (item: MediaItem) => void;
+  onDelete?: (item: MediaItem) => void;
   /** The FITS files block folds to its heading when hidden; the choice belongs to the viewer, so the page keeps it. */
   fitsHidden?: boolean;
   onToggleFits?: () => void;
@@ -61,7 +62,7 @@ function gridStyle(size: TileSize): React.CSSProperties {
 }
 
 export const MediaGroupSection = memo(function MediaGroupSection({
-  group, items, groupBy, tab, size, showHeader, onOpen, onToggleFavorite, onMarkProcessed, onMarkUnprocessed, fitsHidden = false, onToggleFits, onShowAllSubs, list,
+  group, items, groupBy, tab, size, showHeader, onOpen, onToggleFavorite, onMarkProcessed, onMarkUnprocessed, onDelete, fitsHidden = false, onToggleFits, onShowAllSubs, list,
   headerLead, isAdmin = false, fileCount, showIntegration = true,
 }: Props) {
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -218,7 +219,7 @@ export const MediaGroupSection = memo(function MediaGroupSection({
           <div className="flex shrink-0 gap-2">
             {pictures.map(i => (
               <div key={i.id} className="w-[100px]">
-                <MediaTile item={i} size={COMPACT_THUMB} onOpen={onOpen} onToggleFavorite={onToggleFavorite} onMarkProcessed={onMarkProcessed} onMarkUnprocessed={onMarkUnprocessed} />
+                <MediaTile item={i} size={COMPACT_THUMB} onOpen={onOpen} onToggleFavorite={onToggleFavorite} onMarkProcessed={onMarkProcessed} onMarkUnprocessed={onMarkUnprocessed} onDelete={onDelete} />
               </div>
             ))}
           </div>
@@ -277,7 +278,7 @@ export const MediaGroupSection = memo(function MediaGroupSection({
         {pictures.length > 0 && (
           <div className="grid gap-2" style={gridStyle(size)}>
             {pictures.map(i => (
-              <MediaTile key={i.id} item={i} size={size} onOpen={onOpen} onToggleFavorite={onToggleFavorite} onMarkProcessed={onMarkProcessed} onMarkUnprocessed={onMarkUnprocessed} />
+              <MediaTile key={i.id} item={i} size={size} onOpen={onOpen} onToggleFavorite={onToggleFavorite} onMarkProcessed={onMarkProcessed} onMarkUnprocessed={onMarkUnprocessed} onDelete={onDelete} />
             ))}
           </div>
         )}

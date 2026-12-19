@@ -74,7 +74,7 @@ const importData: ImportAlertData = {
 const importEvent: AlertEvent = { type: 'import.finished', occurredAt: '2026-10-15T06:00:00.000Z', data: importData };
 
 const clearData: ClearNightAlertData = {
-  siteName: 'Verrens-Arvey', night: '2026-10-15', timeZone: 'Europe/Paris', clearHours: 5.5, darkHours: 9.5,
+  siteName: 'Test site', night: '2026-10-15', timeZone: 'Europe/Paris', clearHours: 5.5, darkHours: 9.5,
   longestStart: '2026-10-15T20:00:00.000Z', longestEnd: '2026-10-16T01:30:00.000Z', maxCloudCover: 30, seeing: 1.8,
   moonIllumination: 12, moonDownHours: 4.5, moonRise: null, moonSet: '2026-10-15T21:00:00.000Z',
 };
@@ -103,7 +103,7 @@ describe('alert messages', () => {
 
   it('describes a clear night in local time, in three short lines with the answer first', () => {
     const en = formatAlert({ type: 'night.clear', occurredAt: '', data: clearData }, 'en');
-    expect(en.title).toBe('Clear tonight: Verrens-Arvey');
+    expect(en.title).toBe('Clear tonight: Test site');
     expect(en.body).toBe([
       '5.5 h of 9.5 h clear, best 22:00 to 03:30',
       'Moon 12%, sets 23:00',
@@ -255,7 +255,7 @@ describe('phone requests', () => {
   it('puts the answer in the subtitle and the rest in the body for a clear night', () => {
     const event = { type: 'night.clear', occurredAt: '', data: clearData } as const;
     const body = JSON.parse(buildDeviceRequest(device, event, formatAlert(event, 'en')).body);
-    expect(body.title).toBe('Clear tonight: Verrens-Arvey');
+    expect(body.title).toBe('Clear tonight: Test site');
     expect(body.subtitle).toBe('5.5 h of 9.5 h clear, best 22:00 to 03:30');
     expect(body.body).toBe('Moon 12%, sets 23:00\nSeeing good, clouds up to 30%');
     expect(body.link).toBe('nebulis://sky');

@@ -25,7 +25,7 @@ import {
 import { apiEnvelope } from '../../server/middleware/apiEnvelope';
 import { forecastRouter } from '../../server/routes/forecast';
 
-const SITE = { lat: 45.66, lon: 6.3, timeZone: 'Europe/Paris' };
+const SITE = { lat: 45.5, lon: 1.5, timeZone: 'Europe/Paris' };
 const NOW = new Date('2026-10-31T15:00:00Z'); // 16:00 in Paris, the night of the 31st
 const START = Date.parse('2026-10-31T00:00:00Z');
 const HOURS = 16 * 24;
@@ -40,7 +40,7 @@ function multiModelJson(member: (model: string, m: number, i: number) => number 
       hourly[key] = times.map((_, i) => member(model, m, i));
     }
   }
-  return { latitude: 45.66, longitude: 6.3, hourly };
+  return { latitude: 45.5, longitude: 1.5, hourly };
 }
 
 afterAll(() => {
@@ -76,7 +76,7 @@ describe('parseEnsemble', () => {
   });
 
   it('asks for the three long-range ensembles over 16 days, in UTC unix time', () => {
-    const url = new URL(ensembleUrl(45.66, 6.3));
+    const url = new URL(ensembleUrl(45.5, 1.5));
     expect(url.host).toBe('ensemble-api.open-meteo.com');
     expect(url.searchParams.get('models')).toBe('ecmwf_ifs025_ensemble,gem_global_ensemble,ncep_gefs_seamless');
     expect(url.searchParams.get('forecast_days')).toBe('16');
@@ -94,7 +94,7 @@ describe('computeOutlook', () => {
     expect(nights[14]!.date).toBe('2026-11-14');
     const first = nights[0]!;
     expect(first).toMatchObject({ members: 8, clearMembers: 4, clearProbability: 0.5, cloudMedian: 50 });
-    expect(first.darkHours).toBeGreaterThan(10); // a long autumn night in Savoie
+    expect(first.darkHours).toBeGreaterThan(10); // a long autumn night in central France
     expect(first.models).toEqual([
       { model: 'ecmwf_ifs025_ensemble', label: 'ECMWF', members: 4, clearMembers: 4, clearProbability: 1 },
       { model: 'gem_global_ensemble', label: 'GEM', members: 2, clearMembers: 0, clearProbability: 0 },
@@ -183,23 +183,23 @@ describe('GET /forecast/outlook', () => {
 
   it('returns 15 nights for the coordinates, and fetches once per site', async () => {
     fetchMock.mockResolvedValue(new Response(JSON.stringify(multiModelJson(() => 10)), { status: 200 }));
-    const first = await get('/forecast/outlook?lat=45.66&lon=6.3');
+    const first = await get('/forecast/outlook?lat=45.5&lon=1.5');
     expect(first.status).toBe(200);
     const data = first.body.data as { nights: unknown[]; models: { members: number }[]; thresholds: unknown };
     expect(data.nights.length).toBeGreaterThanOrEqual(14);
     expect(data.models.map(m => m.members)).toEqual([4, 2, 2]);
     expect(data.thresholds).toEqual({ maxCloudCover: 30, minClearHours: 3 });
-    await get('/forecast/outlook?lat=45.66&lon=6.3&maxCloudCover=50');
+    await get('/forecast/outlook?lat=45.5&lon=1.5&maxCloudCover=50');
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('says so when the ensemble cannot be had, with Open-Meteo\'s reason, and checks coordinates', async () => {
     fetchMock.mockResolvedValue(new Response('busy', { status: 503 }));
-    const failed = await get('/forecast/outlook?lat=45.66&lon=6.3');
+    const failed = await get('/forecast/outlook?lat=45.5&lon=1.5');
     expect(failed.status).toBe(502);
     _clearEnsembleCache();
     fetchMock.mockResolvedValue(new Response(JSON.stringify({ error: true, reason: 'Model gfs05 is not supported' }), { status: 400 }));
-    expect(JSON.stringify((await get('/forecast/outlook?lat=45.66&lon=6.3')).body)).toContain('Model gfs05 is not supported');
-    expect((await get('/forecast/outlook?lat=95&lon=6.3')).status).toBe(400);
+    expect(JSON.stringify((await get('/forecast/outlook?lat=45.5&lon=1.5')).body)).toContain('Model gfs05 is not supported');
+    expect((await get('/forecast/outlook?lat=95&lon=1.5')).status).toBe(400);
   });
 });

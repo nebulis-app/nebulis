@@ -111,6 +111,24 @@ describe('rescanSource', () => {
     expect(fileRows(sourceId)).toHaveLength(1);
   });
 
+  it('counts only the files still there in the totals, so a renamed file is not counted twice (#180)', async () => {
+    const root = makeRoot();
+    const { sourceId } = await commitSource(root, SETTINGS, { label: 'x' });
+    const dir = path.join(root, 'Galaxies', 'M 31 - Andromeda');
+    fs.renameSync(
+      path.join(dir, 'Stacked_60_M 31_10.0s_IRCUT_20260102-200000.jpg'),
+      path.join(dir, 'Stacked_60_M 31_10.0s_IRCUT_20260102-200000 (1).jpg'),
+    );
+
+    const r = await rescanSource(sourceId, SETTINGS);
+    expect(r).toMatchObject({ added: 1, missing: 1 });
+    expect(fileRows(sourceId)).toHaveLength(3); // the old row waits out its grace period
+
+    expect(summarizeSources()[0]).toMatchObject({ fileCount: 2, objectCount: 1, bytes: 200, missingCount: 1 });
+    const stats = db.prepare<[string], { lastScanStats: string }>('SELECT lastScanStats FROM librarySources WHERE id = ?').get(sourceId);
+    expect(JSON.parse(stats!.lastScanStats)).toMatchObject({ files: 2, objects: 1, bytes: 200, missing: 1 });
+  });
+
   it('removeMissingNow drops a file missing for the first time without the wait, and keeps the files that are there', async () => {
     const root = makeRoot();
     const { sourceId } = await commitSource(root, SETTINGS, { label: 'x' });

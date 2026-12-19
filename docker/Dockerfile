@@ -8,7 +8,7 @@
 # arm64 build under QEMU got stuck for six hours in vite's "rendering chunks" step
 # (v2.2.0-beta run 41141817614). The native modules the server needs are installed per-arch
 # in the prod-deps stage.
-FROM --platform=$BUILDPLATFORM node:24.24.0-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS deps
+FROM --platform=$BUILDPLATFORM node:24.24.0-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS deps
 
 WORKDIR /app
 
@@ -59,7 +59,7 @@ RUN pnpm exec tsc -p server/tsconfig.json --noCheck --sourceMap --outDir /app/ou
 # on a different platform; the glibc prebuilt that ships in the standard
 # @img/sharp-linux-{arch} package "just works" on Debian. Built for the target
 # architecture; only its node_modules goes into the image, so pnpm does not.
-FROM node:24.24.0-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS prod-deps
+FROM node:24.24.0-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS prod-deps
 WORKDIR /app
 ENV npm_config_store_dir=/pnpm/store
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
@@ -70,7 +70,7 @@ RUN --mount=type=cache,id=pnpm-store-prod,target=/pnpm/store \
   && pnpm rebuild better-sqlite3 sharp
 
 # ── Stage 5: Production image ───────────────────────────────────────
-FROM node:24.24.0-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
+FROM node:24.24.0-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
 
 # smbclient → SMB share access, unzip → in-app plate-solver (ASTAP) installer,
 # tini → PID 1: reaps the child processes the server starts (smbclient, ASTAP, unzip)

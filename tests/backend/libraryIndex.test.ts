@@ -161,6 +161,44 @@ describe('what the reconciler refuses to conclude', () => {
     expect(missingRelPaths('M42')).toEqual([]);
   });
 
+  it('marks a stale row under an old object folder missing without hiding its live replacement', async () => {
+    const dir = seedObject('NGC2175', 'nested');
+    const session = '2026-12-12_00-00-00';
+    const name = 'Light_Omicron Tauri_180.0s_Bin1_20261212-225955_0001.fit';
+    put(dir, `${session}/${name}`, 'same frame');
+    await reconcileLibraryIndex({ full: true });
+
+    // Reproduce #180: after reclassification the live row points into the destination folder, while another row for
+    // the same frame survives under the source object's old folder. Their object-relative paths are identical.
+    db.prepare(`INSERT INTO libraryFiles
+      (objectId, relPath, fileName, originalName, role, captureDate, captureTime, sessionDateOverride,
+       telescopeId, bytes, sourcePath, importedAt, sourceId, mtimeMs, missingSince)
+      SELECT objectId, 'OmicronTauri/' || substr(relPath, length('NGC2175/') + 1), fileName, originalName,
+             role, captureDate, captureTime, sessionDateOverride, telescopeId, bytes, sourcePath, importedAt,
+             sourceId, mtimeMs, NULL
+        FROM libraryFiles WHERE relPath = ?`).run(`NGC2175/${session}/${name}`);
+
+    const result = await reconcileLibraryIndex({ full: true });
+
+    expect(result.filesMarkedMissing).toBe(1);
+    expect(liveRelPaths('NGC2175')).toEqual([`NGC2175/${session}/${name}`]);
+    expect(missingRelPaths('NGC2175')).toEqual([`OmicronTauri/${session}/${name}`]);
+  });
+
+  it('does not take a row whose folder name differs only in case for a stale one', async () => {
+    const dir = seedObject('NGC2175', 'nested');
+    const session = '2026-12-12_00-00-00';
+    const name = 'Light_NGC 2175_180.0s_Bin1_20261212-225955_0001.fit';
+    put(dir, `${session}/${name}`, 'frame');
+    await reconcileLibraryIndex({ full: true });
+    db.prepare('UPDATE libraryFiles SET relPath = ? WHERE relPath = ?').run(`ngc2175/${session}/${name}`, `NGC2175/${session}/${name}`);
+
+    const result = await reconcileLibraryIndex({ full: true });
+
+    expect(result.filesMarkedMissing).toBe(0);
+    expect(missingRelPaths('NGC2175')).toEqual([]);
+  });
+
   it('B3: never writes, renames or deletes anything on disk', async () => {
     const { m31 } = indexedLibrary();
     put(m31, `${FLAT_STACK(9)}`);

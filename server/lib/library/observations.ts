@@ -1946,6 +1946,24 @@ function unlinkOrReport(abs: string): boolean {
   }
 }
 
+/** Every file still under a session folder, as paths relative to the object
+ *  folder (posix), hidden and OS files included. Deeper than four levels, a
+ *  folder is listed as itself rather than walked. */
+function sessionFolderLeftovers(objDir: string, sessionFolder: string): string[] {
+  const out: string[] = [];
+  const walk = (rel: string, depth: number) => {
+    let entries: fs.Dirent[];
+    try { entries = fs.readdirSync(path.join(objDir, rel), { withFileTypes: true }); } catch { return; }
+    for (const ent of entries) {
+      const child = `${rel}/${ent.name}`;
+      if (ent.isDirectory() && depth < 4) walk(child, depth + 1);
+      else out.push(child);
+    }
+  };
+  walk(sessionFolder, 1);
+  return out;
+}
+
 /**
  * Delete all local files for a specific session date and tombstone that date
  * so it is never re-imported from the telescope.
@@ -2006,14 +2024,30 @@ export function deleteLocalSession(objectId: string, date: string): { failed: st
       }
       if (entry.sessionFolder) emptiedDirs.add(entry.sessionFolder);
     }
-    // A nested session folder that gave up all its files is now an empty
-    // directory. Remove it, but only if it really is empty — a sidecar we do
-    // not manage must not be silently taken with it.
+    // A nested session folder is one capture of this night, so the whole folder
+    // goes with it: the Dwarf's working files (img_reference, img_stacked_counter,
+    // Thumbnail/, a thumbnail with no capture date) have no night of their own and
+    // would otherwise be left behind. It is kept only when something in it still
+    // belongs elsewhere: another night, another object, or a file that would not unlink.
     for (const dir of emptiedDirs) {
-      const abs = path.join(objDir, dir);
+      const leftovers = sessionFolderLeftovers(objDir, dir);
+      const keep = leftovers.some(rel => {
+        if (failed.includes(rel)) return true;
+        const row = getLibraryFileRow(`${folderName}/${rel}`);
+        if (row && row.objectId !== objectId) return true;
+        const night = identity.session(rel);
+        return night !== null && night !== date;
+      });
+      if (keep) continue;
       try {
-        if (fs.readdirSync(abs).length === 0) fs.rmdirSync(abs);
-      } catch { /* not empty or unreadable — leave it */ }
+        fs.rmSync(path.join(objDir, dir), { recursive: true, force: true });
+      } catch (err) {
+        console.warn(`[library] could not remove session folder ${dir}:`, err instanceof Error ? err.message : err);
+        continue;
+      }
+      for (const rel of leftovers) {
+        if (rows.has(`${folderName}/${rel}`)) deleteLibraryFileRow(`${folderName}/${rel}`);
+      }
     }
   }
 

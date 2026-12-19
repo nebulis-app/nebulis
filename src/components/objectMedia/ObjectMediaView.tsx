@@ -320,6 +320,8 @@ export function ObjectMediaView({
   });
   const askMarkUnprocessed = useCallback((item: MediaItem) => setUnmarkCandidate(item), []);
   const askMarkProcessed = useCallback((item: MediaItem) => setMarkCandidate(item), []);
+  const [deleteCandidate, setDeleteCandidate] = useState<MediaItem | null>(null);
+  const askDelete = useCallback((item: MediaItem) => setDeleteCandidate(item), []);
 
   const viewerMarkAction = (path: string) => {
     const item = isAdmin ? viewerItems.find(i => i.path === path) : undefined;
@@ -486,6 +488,7 @@ export function ObjectMediaView({
       onToggleFavorite={onToggleFavorite}
       onMarkProcessed={isAdmin ? askMarkProcessed : undefined}
       onMarkUnprocessed={isAdmin ? askMarkUnprocessed : undefined}
+      onDelete={isAdmin ? askDelete : undefined}
       fitsHidden={hideFits}
       onToggleFits={toggleHideFits}
       onShowAllSubs={showAllSubs}
@@ -637,6 +640,7 @@ export function ObjectMediaView({
             onOpen={openItem}
             onToggleFavorite={onToggleFavorite}
             onMarkUnprocessed={isAdmin ? askMarkUnprocessed : undefined}
+            onDelete={isAdmin ? askDelete : undefined}
             onShowAll={() => updateView({ tab: 'processed' })}
           />
 
@@ -776,6 +780,20 @@ export function ObjectMediaView({
           confirmLabel={t('objectMedia.tile.markUnprocessed')}
           onCancel={() => setUnmarkCandidate(null)}
           onConfirm={() => { markUnprocessed.mutate(unmarkCandidate); setUnmarkCandidate(null); }}
+        />
+      )}
+
+      {deleteCandidate && (
+        <ConfirmModal
+          title={t('objectMedia.tile.deleteTitle')}
+          message={t('objectMedia.tile.deleteMessage', { name: deleteCandidate.name })}
+          confirmLabel={t('objectMedia.tile.delete')}
+          pending={deletingId !== null}
+          onCancel={() => setDeleteCandidate(null)}
+          onConfirm={async () => {
+            if (deleteCandidate.recordId) await deleteProcessed(deleteCandidate.recordId);
+            setDeleteCandidate(null);
+          }}
         />
       )}
 

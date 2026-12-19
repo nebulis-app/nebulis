@@ -17,13 +17,14 @@ export const FEATURED_MAX = 3;
  * only two pictures they share the width; with one it stands alone at a sensible width. The grid below no longer
  * repeats them.
  */
-export function FeaturedProcessed({ items, total, onOpen, onToggleFavorite, onMarkUnprocessed, onShowAll }: {
+export function FeaturedProcessed({ items, total, onOpen, onToggleFavorite, onMarkUnprocessed, onDelete, onShowAll }: {
   items: MediaItem[];
   /** Every processed picture the object has, so "See all" appears only when more exist than shown. */
   total: number;
   onOpen: (item: MediaItem) => void;
   onToggleFavorite: (item: MediaItem) => void;
   onMarkUnprocessed?: (item: MediaItem) => void;
+  onDelete?: (item: MediaItem) => void;
   onShowAll: () => void;
 }) {
   const { t } = useTranslation('library');
@@ -63,11 +64,12 @@ export function FeaturedProcessed({ items, total, onOpen, onToggleFavorite, onMa
             onOpen={onOpen}
             onToggleFavorite={onToggleFavorite}
             onMarkUnprocessed={onMarkUnprocessed}
+            onDelete={onDelete}
           />
         </div>
         {rest.map(i => (
           <div key={i.id} className="min-h-0">
-            <MediaTile item={i} size={FEATURED_TILE} hiRes fill={items.length > 2} onOpen={onOpen} onToggleFavorite={onToggleFavorite} onMarkUnprocessed={onMarkUnprocessed} />
+            <MediaTile item={i} size={FEATURED_TILE} hiRes fill={items.length > 2} onOpen={onOpen} onToggleFavorite={onToggleFavorite} onMarkUnprocessed={onMarkUnprocessed} onDelete={onDelete} />
           </div>
         ))}
       </div>

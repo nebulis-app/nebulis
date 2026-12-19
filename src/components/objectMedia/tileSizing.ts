@@ -38,6 +38,12 @@ export function canMarkAsProcessed(item: MediaItem): boolean {
   return item.kind === 'telescope' && (item.isImage || item.isFits) && !!item.date;
 }
 
+/** A processed file the viewer cannot open (XISF, PSD...) has no Delete of its own, since that button lives in the
+ *  viewer, so its tile carries one. */
+export function canDeleteFromTile(item: MediaItem): boolean {
+  return item.kind === 'processed' && !!item.recordId && !opensInViewer(item);
+}
+
 /** An XISF or PSD result has no picture to move back to a night, so it is left out. */
 export function isFinishedPicture(item: MediaItem): boolean {
   return item.kind === 'processed' && item.processed?.source !== 'nebulis-stack';

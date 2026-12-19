@@ -31,8 +31,8 @@ import { createSite, setActiveSite } from '../../server/lib/observingSites';
 import { create as createPlanned } from '../../server/lib/plannedSessions';
 import db from '../../server/lib/db';
 
-const LAT = 45.66;
-const LON = 6.3;
+const LAT = 45.5;
+const LON = 1.5;
 const TZ = 'Europe/Paris';
 const NIGHT = '2026-10-15';
 
@@ -50,7 +50,7 @@ function hours(cloudAt: (iso: string) => number = () => 5, over: Partial<Forecas
 }
 
 const input = (h: ForecastHour[], from = new Date('2026-10-15T15:00:00Z')) => ({
-  hours: h, lat: LAT, lon: LON, timeZone: TZ, siteName: 'Verrens-Arvey', night: NIGHT, maxCloudCover: 30, from,
+  hours: h, lat: LAT, lon: LON, timeZone: TZ, siteName: 'Test site', night: NIGHT, maxCloudCover: 30, from,
 });
 
 afterAll(() => {
@@ -190,7 +190,7 @@ describe('the evening check', () => {
     });
     await new Promise<void>(resolve => receiver.listen(0, '127.0.0.1', resolve));
     base = `http://127.0.0.1:${(receiver.address() as AddressInfo).port}`;
-    const site = createSite({ name: 'Verrens-Arvey', latitude: LAT, longitude: LON, timezone: TZ });
+    const site = createSite({ name: 'Test site', latitude: LAT, longitude: LON, timezone: TZ });
     setActiveSite(site.id);
   });
 
@@ -213,7 +213,7 @@ describe('the evening check', () => {
   it('previews without sending', async () => {
     seed();
     const check = await runClearNightCheck(new Date('2026-10-15T15:00:00Z'), false);
-    expect(check).toMatchObject({ night: NIGHT, reason: 'preview', sent: false, result: { siteName: 'Verrens-Arvey' } });
+    expect(check).toMatchObject({ night: NIGHT, reason: 'preview', sent: false, result: { siteName: 'Test site' } });
   });
 
   it("reads tonight's plan from the planner, and the dew from the forecast, for the preview", async () => {
@@ -255,7 +255,7 @@ describe('the evening check', () => {
     await _clearNightTickForTests();
     expect(received).toHaveLength(1);
     const body = JSON.parse(received[0]!);
-    expect(body).toMatchObject({ event: 'night.clear', title: 'Nuit dégagée ce soir : Verrens-Arvey', data: { night: NIGHT } });
+    expect(body).toMatchObject({ event: 'night.clear', title: 'Nuit dégagée ce soir : Test site', data: { night: NIGHT } });
     expect(lastClearNightCheck()).toMatchObject({ night: NIGHT, sent: true, reason: 'sent' });
   });
 });

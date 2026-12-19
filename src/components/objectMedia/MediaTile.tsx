@@ -1,7 +1,7 @@
 import { memo, useState } from 'react';
 import { Tip } from '../ui/Tip';
 import { useTranslation } from 'react-i18next';
-import { Download, FileDown, Layers, Play, Sparkles, Star, Undo2 } from 'lucide-react';
+import { Download, FileDown, Layers, Play, Sparkles, Star, Trash2, Undo2 } from 'lucide-react';
 import { FitsThumbnail } from '../FitsThumbnail';
 import { StackBadge } from '../stacking/StackBadge';
 import { useTheme } from '../../hooks/useTheme';
@@ -11,7 +11,7 @@ import { localDateKeyOfTimestamp } from '../../lib/nightWindow';
 import { formatBytes } from '../../lib/utils';
 import { variantBadgeClass, variantLabelOf } from '../../lib/variantLabel';
 import type { MediaItem } from '../../lib/api/library';
-import { canMarkAsProcessed, canUnmarkAsProcessed, isFinishedPicture, opensInViewer, TILE_DATE_FROM, TILE_WIDE_FROM, type TileSize } from './tileSizing';
+import { canDeleteFromTile, canMarkAsProcessed, canUnmarkAsProcessed, isFinishedPicture, opensInViewer, TILE_DATE_FROM, TILE_WIDE_FROM, type TileSize } from './tileSizing';
 
 function nightLabel(date: string | null): string | null {
   if (!date) return null;
@@ -25,7 +25,7 @@ function nightLabel(date: string | null): string | null {
  * finished image), and the rest appears on hover.
  */
 export const MediaTile = memo(function MediaTile({
-  item, size, onOpen, onToggleFavorite, onMarkProcessed, onMarkUnprocessed, fill = false, hiRes = false,
+  item, size, onOpen, onToggleFavorite, onMarkProcessed, onMarkUnprocessed, onDelete, fill = false, hiRes = false,
 }: {
   item: MediaItem;
   size: TileSize;
@@ -41,6 +41,9 @@ export const MediaTile = memo(function MediaTile({
   onMarkProcessed?: (item: MediaItem) => void;
   /** Admin only. The undo of the above, on a processed picture a telescope picture can go back to. */
   onMarkUnprocessed?: (item: MediaItem) => void;
+  /** Admin only. Offered on a processed file the viewer cannot open (XISF, PSD...), whose Delete would otherwise be
+   *  out of reach: its tile only downloads it. */
+  onDelete?: (item: MediaItem) => void;
 }) {
   const { t } = useTranslation('library');
   const { isDark, isNight } = useTheme();
@@ -57,10 +60,13 @@ export const MediaTile = memo(function MediaTile({
   const showFormat = item.format === 'FITS' || item.format === 'TIFF';
   const canMarkProcessed = !!onMarkProcessed && canMarkAsProcessed(item);
   const canMarkUnprocessed = !!onMarkUnprocessed && canUnmarkAsProcessed(item);
+  const canDelete = !!onDelete && canDeleteFromTile(item);
   // A variant is its own object (`M31_mosaic`, `M16_Ha`), so its pictures are known by the owning object's id.
   const variant = variantLabelOf(item.objectId);
   const isMosaic = variant === 'Mosaic';
   const canFavorite = item.kind !== 'video' && (item.isImage || item.isFits);
+  // Sits left of whatever else is in the corner (the star, the move-back button), so none of them overlap.
+  const deleteRight = canFavorite ? (canMarkUnprocessed ? 'right-16' : 'right-9') : 'right-1.5';
 
   const surface = isDark ? 'bg-slate-800' : 'bg-slate-100';
   const outline = isFinishedPicture(item) ? 'border border-accent-500/50' : '';
@@ -188,6 +194,19 @@ export const MediaTile = memo(function MediaTile({
             className="rounded-full bg-black/45 p-1.5 text-white opacity-0 transition-opacity focus:opacity-100 focus-visible:ring-2 focus-visible:ring-accent-500 group-hover:opacity-100"
           >
             <Undo2 className="h-3.5 w-3.5" />
+          </button>
+        </Tip>
+      )}
+
+      {canDelete && (
+        <Tip text={t('objectMedia.tile.delete')} describe={false} className={`absolute ${deleteRight} top-1.5 inline-flex`}>
+          <button
+            type="button"
+            onClick={() => onDelete(item)}
+            aria-label={t('objectMedia.tile.delete')}
+            className="rounded-full bg-slate-950/80 p-1.5 text-red-400 opacity-0 transition-opacity hover:text-red-300 focus:opacity-100 focus-visible:ring-2 focus-visible:ring-accent-500 group-hover:opacity-100 group-focus-within:opacity-100"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
           </button>
         </Tip>
       )}

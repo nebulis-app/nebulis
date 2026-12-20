@@ -7,7 +7,15 @@
     "setLocationHint": "Make sure your location is set in Settings, then refresh.",
     "noHourlyData": "No hourly data available for tonight's observing window.",
     "nightsAhead": "The nights ahead",
-    "source": "Source: {{sources}}"
+    "source": "Source: {{sources}}",
+    "hourByHour": "Hour by hour",
+    "tabs": {
+      "label": "Forecast sections",
+      "tonight": "Tonight",
+      "ahead": "Nights ahead",
+      "site": "My site",
+      "events": "Sky events"
+    }
   },
   "tonightHero": {
     "title": "Sky Forecast",

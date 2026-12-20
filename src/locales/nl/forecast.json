@@ -7,7 +7,15 @@
     "setLocationHint": "Controleer of je locatie is ingesteld in Instellingen en vernieuw daarna de weersverwachting.",
     "noHourlyData": "Geen gegevens per uur beschikbaar voor de waarneemperiode van vannacht.",
     "nightsAhead": "De komende nachten",
-    "source": "Bron: {{sources}}"
+    "source": "Bron: {{sources}}",
+    "hourByHour": "Uur per uur",
+    "tabs": {
+      "label": "Onderdelen van de weersverwachting",
+      "tonight": "Vannacht",
+      "ahead": "Komende nachten",
+      "site": "Mijn locatie",
+      "events": "Hemelgebeurtenissen"
+    }
   },
   "tonightHero": {
     "title": "Weersverwachting voor waarnemen",

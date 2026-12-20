@@ -7,7 +7,15 @@
     "setLocationHint": "Assurez-vous que votre position est définie dans Paramètres, puis actualisez.",
     "noHourlyData": "Aucune donnée horaire disponible pour la fenêtre d'observation de ce soir.",
     "nightsAhead": "Les nuits à venir",
-    "source": "Source : {{sources}}"
+    "source": "Source : {{sources}}",
+    "hourByHour": "Heure par heure",
+    "tabs": {
+      "label": "Sections des prévisions",
+      "tonight": "Ce soir",
+      "ahead": "Prochaines nuits",
+      "site": "Mon site",
+      "events": "Événements"
+    }
   },
   "tonightHero": {
     "title": "Prévisions du ciel",

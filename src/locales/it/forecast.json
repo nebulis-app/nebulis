@@ -7,7 +7,15 @@
     "setLocationHint": "Controlla di aver impostato la posizione in Impostazioni, poi aggiorna.",
     "noHourlyData": "Nessun dato orario disponibile per la finestra di osservazione di stanotte.",
     "nightsAhead": "Le prossime notti",
-    "source": "Fonte: {{sources}}"
+    "source": "Fonte: {{sources}}",
+    "hourByHour": "Ora per ora",
+    "tabs": {
+      "label": "Sezioni delle previsioni",
+      "tonight": "Stanotte",
+      "ahead": "Prossime notti",
+      "site": "Il mio sito",
+      "events": "Eventi in cielo"
+    }
   },
   "tonightHero": {
     "title": "Previsioni del cielo",

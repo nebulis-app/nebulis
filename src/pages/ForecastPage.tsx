@@ -11,7 +11,7 @@
  */
 import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient, skipToken } from '@tanstack/react-query';
-import { AlertCircle, RefreshCw, RotateCw } from 'lucide-react';
+import { AlertCircle, ChevronDown, RefreshCw, RotateCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { getForecastForSite, type ForecastHour } from '../lib/api/planner';
 import { getSettings } from '../lib/api/settings';
@@ -31,6 +31,8 @@ import { SkyBackgroundTrend } from '../components/forecast/SkyBackgroundTrend';
 import { IssPasses } from '../components/forecast/IssPasses';
 import { IssTransits } from '../components/forecast/IssTransits';
 import { RatingLegend } from '../components/ui/RatingLegend';
+import { ForecastTabs } from '../components/forecast/ForecastTabs';
+import { forecastPanelId, forecastTabId, useForecastTab } from '../lib/forecastTab';
 import { hoursForNight, resolveImagingWindow } from '../lib/forecastNights';
 
 export function ForecastPage() {
@@ -41,6 +43,7 @@ export function ForecastPage() {
   const subText = isDark ? 'text-slate-400' : 'text-slate-500';
   const queryClient = useQueryClient();
   const [selectedHour, setSelectedHour] = useState<ForecastHour | null>(null);
+  const [tab, setTab] = useForecastTab();
   const [refreshing, setRefreshing] = useState(false);
 
   // temperatureUnit/windSpeedUnit are genuine app-wide preferences, not
@@ -206,100 +209,124 @@ export function ForecastPage() {
 
       {forecast && (
         <>
-          <ForecastHeader
-            isDark={isDark}
-            hours={tonightHours}
-            moonIllumination={forecast.tonight.moonIllumination}
-            timeZone={tz}
-            darkWindow={darkWindow}
-            upcomingNights={upcomingNights}
-            actions={headerActions}
-          />
-
-          {tonightHours.length > 1 ? (
-            <TonightHero
-              hours={tonightHours}
-              tonight={forecast.tonight}
-              timeZone={tz}
-              darkWindow={darkWindow}
-              tempUnit={tempUnit}
-              selectedTime={selectedHour?.time ?? null}
-              onSelect={(h) => setSelectedHour(prev => (prev?.time === h.time ? null : h))}
-              lightPollution={<LightPollutionPill site={currentSite} />}
-            />
-          ) : (
-            <div className={`rounded-2xl border p-6 text-sm ${
-              isDark ? 'bg-slate-900 border-slate-800 text-slate-500' : 'bg-white border-slate-200 text-slate-400'
-            }`}>
-              {t('forecastPage.noHourlyData')}
-            </div>
-          )}
-
-          {selectedHour && (
-            <HourDetail
-              hour={selectedHour}
-              moonIllumination={forecast.tonight.moonIllumination}
-              isDark={isDark}
-              onClose={() => setSelectedHour(null)}
-              tempUnit={tempUnit}
-              windUnit={windUnit}
-              timeZone={tz}
-              darkWindow={darkWindow}
-            />
-          )}
-
-          {/* Right under tonight's ribbon, drawn the same way: the site's own sky over the nights it was imaged, from the frames. */}
-          {locationSet && <SkyBackgroundTrend siteId={effectiveSiteId} isDark={isDark} />}
-
-          {tonightHours.length > 1 && (
-            <ImagingWindow
-              hours={tonightHours}
-              tonight={forecast.tonight}
-              timeZone={tz}
-              darkWindow={darkWindow}
-              tempUnit={tempUnit}
-              windUnit={windUnit}
-              isDark={isDark}
-            />
-          )}
-
-          {tonightHours.length > 1 && <RatingLegend isDark={isDark} />}
-
-          {upcomingNights.length > 0 && (
-            <div>
-              <h2 className={`font-display text-lg font-semibold mb-4 ${isDark ? 'text-slate-100' : 'text-slate-800'}`}>
-                {t('forecastPage.nightsAhead')}
-              </h2>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {upcomingNights.map(night => (
-                  <NightOutlookCard
-                    key={night.date}
-                    night={night}
-                    hours={hoursForNight(forecast.hourly, night.date, tz)}
-                    isDark={isDark}
-                    windUnit={windUnit}
-                    timeZone={tz}
-                  />
-                ))}
-              </div>
-            </div>
-          )}
-
-          <p className={`text-[0.6875rem] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-            {t('forecastPage.source', { sources: [forecast.sources.weather, forecast.sources.seeing].filter(Boolean).join(', ') })}
-          </p>
+        <ForecastHeader
+          isDark={isDark}
+          hours={tonightHours}
+          moonIllumination={forecast.tonight.moonIllumination}
+          timeZone={tz}
+          darkWindow={darkWindow}
+          upcomingNights={upcomingNights}
+          actions={headerActions}
+        />
         </>
       )}
 
-      {/* Past the detailed nights: the odds over two weeks, from ensembles.
-          A separate request, so it shows even when the detailed forecast
-          could not be had. */}
-      {locationSet && <EnsembleOutlook siteId={effectiveSiteId} isDark={isDark} accent={accent} />}
-      {locationSet && <SiteClimate siteId={effectiveSiteId} isDark={isDark} />}
+      {/* One question at a time. The weather tabs need the forecast; the ensemble outlook, the site's own sky and the ISS
+          are separate requests, so they show even when the detailed forecast could not be had. */}
+      {locationSet && !isLoading && (
+        <div className="space-y-6">
+          <ForecastTabs active={tab} onChange={setTab} isDark={isDark} />
+          <div role="tabpanel" id={forecastPanelId(tab)} aria-labelledby={forecastTabId(tab)} className="space-y-8">
+            {tab === 'tonight' && forecast && (
+              <>
+                {tonightHours.length > 1 ? (
+                  <TonightHero
+                    hours={tonightHours}
+                    tonight={forecast.tonight}
+                    timeZone={tz}
+                    darkWindow={darkWindow}
+                    tempUnit={tempUnit}
+                    selectedTime={selectedHour?.time ?? null}
+                    onSelect={(h) => setSelectedHour(prev => (prev?.time === h.time ? null : h))}
+                    lightPollution={<LightPollutionPill site={currentSite} />}
+                  />
+                ) : (
+                  <div className={`rounded-2xl border p-6 text-sm ${
+                    isDark ? 'bg-slate-900 border-slate-800 text-slate-500' : 'bg-white border-slate-200 text-slate-400'
+                  }`}>
+                    {t('forecastPage.noHourlyData')}
+                  </div>
+                )}
 
-      {/* ISS passes over the site this week: also its own request. */}
-      {locationSet && <IssPasses siteId={effectiveSiteId} isDark={isDark} timeZone={tz} />}
-      {locationSet && <IssTransits siteId={effectiveSiteId} isDark={isDark} timeZone={tz} />}
+                {selectedHour && (
+                  <HourDetail
+                    hour={selectedHour}
+                    moonIllumination={forecast.tonight.moonIllumination}
+                    isDark={isDark}
+                    onClose={() => setSelectedHour(null)}
+                    tempUnit={tempUnit}
+                    windUnit={windUnit}
+                    timeZone={tz}
+                    darkWindow={darkWindow}
+                  />
+                )}
+
+                {/* The hour-by-hour table and what the colors mean: there when wanted, folded away otherwise. */}
+                {tonightHours.length > 1 && (
+                  <details className={`group rounded-2xl border ${isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white'}`}>
+                    <summary className={`flex cursor-pointer list-none items-center justify-between px-5 py-4 font-display text-base font-semibold ${isDark ? 'text-slate-100' : 'text-slate-800'}`}>
+                      {t('forecastPage.hourByHour')}
+                      <ChevronDown className="h-4 w-4 transition group-open:rotate-180" aria-hidden="true" />
+                    </summary>
+                    <div className="space-y-6 px-5 pb-5">
+                      <ImagingWindow
+                        hours={tonightHours}
+                        tonight={forecast.tonight}
+                        timeZone={tz}
+                        darkWindow={darkWindow}
+                        tempUnit={tempUnit}
+                        windUnit={windUnit}
+                        isDark={isDark}
+                      />
+                      <RatingLegend isDark={isDark} />
+                    </div>
+                  </details>
+                )}
+              </>
+            )}
+
+            {tab === 'ahead' && (
+              <>
+                {forecast && upcomingNights.length > 0 && (
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {upcomingNights.map(night => (
+                      <NightOutlookCard
+                        key={night.date}
+                        night={night}
+                        hours={hoursForNight(forecast.hourly, night.date, tz)}
+                        isDark={isDark}
+                        windUnit={windUnit}
+                        timeZone={tz}
+                      />
+                    ))}
+                  </div>
+                )}
+                <EnsembleOutlook siteId={effectiveSiteId} isDark={isDark} accent={accent} />
+              </>
+            )}
+
+            {tab === 'site' && (
+              <>
+                <SkyBackgroundTrend siteId={effectiveSiteId} isDark={isDark} />
+                <SiteClimate siteId={effectiveSiteId} isDark={isDark} />
+              </>
+            )}
+
+            {tab === 'events' && (
+              <>
+                <IssPasses siteId={effectiveSiteId} isDark={isDark} timeZone={tz} />
+                <IssTransits siteId={effectiveSiteId} isDark={isDark} timeZone={tz} />
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+      {forecast && (tab === 'tonight' || tab === 'ahead') && (
+        <p className={`text-[0.6875rem] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+          {t('forecastPage.source', { sources: [forecast.sources.weather, forecast.sources.seeing].filter(Boolean).join(', ') })}
+        </p>
+      )}
     </div>
   );
 }

@@ -7,7 +7,15 @@
     "setLocationHint": "Stellen Sie sicher, dass Ihr Standort in den Einstellungen festgelegt ist, und aktualisieren Sie dann.",
     "noHourlyData": "Für das heutige Beobachtungsfenster sind keine Stundendaten verfügbar.",
     "nightsAhead": "Die kommenden Nächte",
-    "source": "Quelle: {{sources}}"
+    "source": "Quelle: {{sources}}",
+    "hourByHour": "Stunde für Stunde",
+    "tabs": {
+      "label": "Bereiche der Vorhersage",
+      "tonight": "Heute Nacht",
+      "ahead": "Kommende Nächte",
+      "site": "Mein Standort",
+      "events": "Himmelsereignisse"
+    }
   },
   "tonightHero": {
     "title": "Himmelsvorhersage",

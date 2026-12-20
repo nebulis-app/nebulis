@@ -5,6 +5,7 @@ test.describe('Ten years of clear nights', () => {
   test('the forecast page gives the coming weeks, the best months and a bar per month', async ({ page }) => {
     await mockAllRoutes(page);
     await page.goto('/forecast');
+    await page.getByRole('tab', { name: 'My site' }).click();
     const card = page.getByRole('region', { name: /ten years of clear nights/i });
     await expect(card).toBeVisible();
     await expect(card.getByText(/next four weeks, in a usual year/i)).toBeVisible();
@@ -22,6 +23,7 @@ test.describe('Ten years of clear nights', () => {
   test('the forecast page lays out the next 30 nights with the Moon and the best stretch', async ({ page }) => {
     await mockAllRoutes(page);
     await page.goto('/forecast');
+    await page.getByRole('tab', { name: 'My site' }).click();
     const card = page.getByRole('region', { name: /ten years of clear nights/i });
     await expect(card.getByRole('heading', { name: /the next 30 nights/i })).toBeVisible();
     await expect(card.getByText(/^Best stretch: .+ to .+\. \d+% of those nights were clear in past years, and the Moon is at most \d+% lit\.$/)).toBeVisible();
@@ -41,6 +43,7 @@ test.describe('Ten years of clear nights', () => {
       return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(ok(buildClimateMock())) });
     });
     await page.goto('/forecast');
+    await page.getByRole('tab', { name: 'My site' }).click();
     const card = page.getByRole('region', { name: /ten years of clear nights/i });
     await expect(card.getByText(/clear nights a year/i)).toBeVisible();
     await card.getByLabel(/clouds that count as clear/i).selectOption('40');
@@ -57,6 +60,7 @@ test.describe('Ten years of clear nights', () => {
       body: JSON.stringify(ok({ ...buildClimateMock(), yearsWithData: 0, weeks: buildClimateMock().weeks.map(w => ({ ...w, clearProbability: null })), months: buildClimateMock().months.map(m => ({ ...m, clearNightsMean: null })), loading: { done: 3, total: 10 } })),
     }));
     await page.goto('/forecast');
+    await page.getByRole('tab', { name: 'My site' }).click();
     await expect(page.getByText(/fetching the weather archive: 3 of 10 years/i)).toBeVisible();
   });
 

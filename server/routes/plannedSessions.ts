@@ -34,7 +34,7 @@ import { log } from '../lib/logger.js';
 import { getProfileById } from '../lib/telescopes.js';
 import * as DwarfSchedule from '../lib/dwarfSchedule/service.js';
 import { DwarfExportError } from '../lib/dwarfSchedule/service.js';
-import { DWARF_CAMERAS, dwarfLiveFrame, type DwarfCamera } from '../lib/dwarfSchedule/liveView.js';
+import { DWARF_CAMERAS, DWARF_STRETCHES, dwarfLiveFrame, type DwarfCamera, type DwarfStretch } from '../lib/dwarfSchedule/liveView.js';
 import { DwarfExportBodySchema } from '../lib/dwarfSchedule/schemas.js';
 
 const router = Router();
@@ -222,17 +222,18 @@ router.post('/dwarf-export', requireAdmin, async (req: Request, res: Response) =
   }
 });
 
-// What the DWARF's camera sees now (tele or wide), as a JPEG, brightened with brighten=1; 204 while the stream is starting. The page
+// What the DWARF's camera sees now (tele or wide), as a JPEG, the telephoto one stretched with stretch=soft|medium|strong; 204 while the stream is starting. The page
 // asks about twice a second.
 router.get('/dwarf-live', requireAdmin, async (req: Request, res: Response) => {
   const telescopeId = typeof req.query.telescopeId === 'string' ? req.query.telescopeId : '';
   const camera = req.query.camera === undefined ? 'tele' : req.query.camera;
-  if (!telescopeId || !DWARF_CAMERAS.includes(camera as DwarfCamera)) {
-    res.apiError(422, 'VALIDATION_ERROR', 'telescopeId is required, and camera is tele or wide');
+  const stretch = req.query.stretch === undefined ? null : req.query.stretch;
+  if (!telescopeId || !DWARF_CAMERAS.includes(camera as DwarfCamera) || (stretch !== null && !DWARF_STRETCHES.includes(stretch as DwarfStretch))) {
+    res.apiError(422, 'VALIDATION_ERROR', 'telescopeId is required, camera is tele or wide, and stretch is soft, medium or strong');
     return;
   }
   try {
-    const { jpeg, error } = await dwarfLiveFrame(telescopeId, camera as DwarfCamera, req.query.brighten === '1');
+    const { jpeg, error } = await dwarfLiveFrame(telescopeId, camera as DwarfCamera, stretch as DwarfStretch | null);
     if (error) { res.apiError(502, 'DWARF_NO_VIDEO', error); return; }
     if (!jpeg) { res.set('Cache-Control', 'no-store').status(204).end(); return; }
     res.set({ 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' });

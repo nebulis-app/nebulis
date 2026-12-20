@@ -28,7 +28,7 @@ import fs from 'fs';
 import sharp from 'sharp';
 import db from '../../server/lib/db';
 import { createProfile } from '../../server/lib/telescopes';
-import { brightenDwarfFrame, dwarfLiveFrame, dwarfRtspUrl, latestDwarfFrame } from '../../server/lib/dwarfSchedule/liveView';
+import { dwarfLiveFrame, stretchDwarfFrame, dwarfRtspUrl, latestDwarfFrame } from '../../server/lib/dwarfSchedule/liveView';
 import { DwarfExportError } from '../../server/lib/dwarfSchedule/service';
 
 afterAll(() => {
@@ -79,45 +79,59 @@ describe('DWARF live video', () => {
     }
   });
 
-  describe('brightened', () => {
-    /** A night frame: sky at 2 to 6 of 255 with random noise, and a bright patch (a galaxy core) big enough to set the white point. */
+  describe('stretched', () => {
+    /** A night frame: sky at 2 to 6 of 255 with random noise, a bright patch (a galaxy core) and a faint one (its halo, at 14). */
     const nightFrame = async () => {
       const w = 320, h = 180, raw = Buffer.alloc(w * h * 3);
       let seed = 7;
       const noise = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed % 5; };
       for (let i = 0; i < w * h; i++) for (let c = 0; c < 3; c++) raw[i * 3 + c] = 2 + noise();
       for (let y = 75; y < 105; y++) for (let x = 145; x < 175; x++) raw.fill(200, (y * w + x) * 3, (y * w + x) * 3 + 3);
+      for (let y = 120; y < 160; y++) for (let x = 240; x < 300; x++) raw.fill(14, (y * w + x) * 3, (y * w + x) * 3 + 3);
       return sharp(raw, { raw: { width: w, height: h, channels: 3 } }).jpeg({ quality: 95 }).toBuffer();
     };
     const meanOf = async (jpeg: Buffer) => (await sharp(jpeg).stats()).channels.slice(0, 3).reduce((a, c) => a + c.mean, 0) / 3;
     /** The sky's mean brightness, from a corner away from the bright patch. */
     const skyOf = async (jpeg: Buffer) => meanOf(await sharp(jpeg).extract({ left: 0, top: 0, width: 80, height: 50 }).toBuffer());
+    /** The faint patch's mean brightness. */
+    const haloOf = async (jpeg: Buffer) => meanOf(await sharp(jpeg).extract({ left: 250, top: 128, width: 40, height: 24 }).toBuffer());
 
-    it('lifts a nearly black sky to a visible gray, and keeps the star brighter', async () => {
+    it('lifts the faint halo more at each level, keeps the soft sky dark, and keeps the core brighter', async () => {
       const frame = await nightFrame();
-      const out = await brightenDwarfFrame('test:sky', frame);
       expect(await skyOf(frame)).toBeLessThan(10);
-      expect(await skyOf(out)).toBeGreaterThan(await skyOf(frame) + 5);
-      const { data, info } = await sharp(out).raw().toBuffer({ resolveWithObject: true });
-      const at = (x: number, y: number) => data[(y * info.width + x) * info.channels];
-      expect(at(160, 90)).toBeGreaterThan(at(20, 20));
+      const sky: number[] = [], halo: number[] = [];
+      for (const level of ['soft', 'medium', 'strong'] as const) {
+        const out = await stretchDwarfFrame('test:sky', frame, level);
+        sky.push(await skyOf(out));
+        halo.push(await haloOf(out));
+        const { data, info } = await sharp(out).raw().toBuffer({ resolveWithObject: true });
+        const at = (x: number, y: number) => data[(y * info.width + x) * info.channels];
+        expect(at(160, 90)).toBeGreaterThan(at(20, 20) + 100);
+      }
+      expect(halo[0]).toBeGreaterThan(await haloOf(frame));
+      expect(halo[1]).toBeGreaterThan(halo[0]);
+      expect(halo[2]).toBeGreaterThan(halo[1]);
+      expect(Math.abs(sky[0] - await skyOf(frame))).toBeLessThan(4);
+      expect(sky[2]).toBeGreaterThan(sky[0]);
     });
 
     it('stretches each new frame once, however often it is asked', async () => {
       const frame = await nightFrame();
-      const first = brightenDwarfFrame('test:cache', frame);
-      expect(brightenDwarfFrame('test:cache', frame)).toBe(first);
+      const first = stretchDwarfFrame('test:cache', frame, 'medium');
+      expect(stretchDwarfFrame('test:cache', frame, 'medium')).toBe(first);
+      expect(stretchDwarfFrame('test:cache', frame, 'strong')).not.toBe(first);
       const next = Buffer.from(frame);
-      expect(brightenDwarfFrame('test:cache', next)).not.toBe(first);
+      expect(stretchDwarfFrame('test:cache', next, 'medium')).not.toBe(first);
     });
 
-    it('is asked for by the route only with brighten', async () => {
+    it('stretches only the telephoto picture, and only when a level is asked for', async () => {
       const id = createProfile({ name: 'Bright DWARF', model: 'Dwarf 3', kind: 'dwarf-3', hostname: '192.0.2.24', autoImportEnabled: false }).id;
       readers.frame = await nightFrame();
-      expect((await dwarfLiveFrame(id, 'tele', false)).jpeg).toBe(readers.frame);
-      const bright = (await dwarfLiveFrame(id, 'tele', true)).jpeg;
+      expect((await dwarfLiveFrame(id, 'tele', null)).jpeg).toBe(readers.frame);
+      expect((await dwarfLiveFrame(id, 'wide', 'strong')).jpeg).toBe(readers.frame);
+      const bright = (await dwarfLiveFrame(id, 'tele', 'medium')).jpeg;
       expect(bright).not.toBe(readers.frame);
-      expect(await skyOf(bright!)).toBeGreaterThan(await skyOf(readers.frame) + 5);
+      expect(await haloOf(bright!)).toBeGreaterThan(await haloOf(readers.frame));
     });
   });
 });

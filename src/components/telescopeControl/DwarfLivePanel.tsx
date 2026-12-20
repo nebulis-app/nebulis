@@ -9,7 +9,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2, VideoOff } from 'lucide-react';
-import { fetchDwarfLiveFrame, type DwarfCamera } from '../../lib/api/plannedSessions';
+import { fetchDwarfLiveFrame, type DwarfCamera, type DwarfStretch } from '../../lib/api/plannedSessions';
 import { buttonClasses, panelClasses } from './styles';
 
 /** Between one picture arriving and the next ask. */
@@ -21,7 +21,9 @@ const RETRY_MS = 3000;
  * 30 s unasked): a DWARF's stream takes 10 to 20 s to give its first picture, and switching would otherwise wait that long.
  */
 const KEEP_WARM_MS = 10_000;
-const BRIGHTEN_KEY = 'nebulis.dwarfLive.brighten';
+const STRETCH_KEY = 'nebulis.dwarfLive.stretch';
+const STRETCH_LEVELS = ['off', 'soft', 'medium', 'strong'] as const;
+type StretchChoice = (typeof STRETCH_LEVELS)[number];
 
 interface Props {
   isDark: boolean;
@@ -31,9 +33,14 @@ interface Props {
 export function DwarfLivePanel({ isDark, telescopeId }: Props) {
   const { t } = useTranslation('planner');
   const [camera, setCamera] = useState<DwarfCamera>('tele');
-  // On by default: at night the frame as shot is nearly black, while the app shows its stack brightened.
-  const [brighten, setBrighten] = useState(() => localStorage.getItem(BRIGHTEN_KEY) !== '0');
-  useEffect(() => { localStorage.setItem(BRIGHTEN_KEY, brighten ? '1' : '0'); }, [brighten]);
+  // Soft by default: at night the frame as shot is nearly black, while the app shows its stack stretched.
+  const [stretch, setStretch] = useState<StretchChoice>(() => {
+    const stored = localStorage.getItem(STRETCH_KEY);
+    return (STRETCH_LEVELS as readonly string[]).includes(stored ?? '') ? stored as StretchChoice : 'soft';
+  });
+  useEffect(() => { localStorage.setItem(STRETCH_KEY, stretch); }, [stretch]);
+  // Only the telephoto picture is stretched: the wide-angle camera shows the surroundings.
+  const asked: DwarfStretch | null = camera === 'tele' && stretch !== 'off' ? stretch : null;
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [visible, setVisible] = useState(() => typeof document === 'undefined' || document.visibilityState === 'visible');
@@ -53,7 +60,7 @@ export function DwarfLivePanel({ isDark, telescopeId }: Props) {
     const ask = async () => {
       let wait = ASK_EVERY_MS;
       try {
-        const blob = await fetchDwarfLiveFrame(telescopeId, camera, brighten, abort.signal);
+        const blob = await fetchDwarfLiveFrame(telescopeId, camera, asked, abort.signal);
         if (abort.signal.aborted) return;
         setError(null);
         if (blob) {
@@ -69,13 +76,13 @@ export function DwarfLivePanel({ isDark, telescopeId }: Props) {
     };
     void ask();
     return () => { abort.abort(); if (timer) clearTimeout(timer); };
-  }, [telescopeId, camera, visible, brighten]);
+  }, [telescopeId, camera, visible, asked]);
 
   useEffect(() => {
     if (!visible) return;
     const other: DwarfCamera = camera === 'tele' ? 'wide' : 'tele';
     const abort = new AbortController();
-    const warm = () => { fetchDwarfLiveFrame(telescopeId, other, false, abort.signal).catch(() => { /* only keeps the stream open */ }); };
+    const warm = () => { fetchDwarfLiveFrame(telescopeId, other, null, abort.signal).catch(() => { /* only keeps the stream open */ }); };
     warm();
     const timer = setInterval(warm, KEEP_WARM_MS);
     return () => { abort.abort(); clearInterval(timer); };
@@ -87,19 +94,26 @@ export function DwarfLivePanel({ isDark, telescopeId }: Props) {
   return (
     <section aria-labelledby={`dwarf-live-${telescopeId}`} className={`${panelClasses(isDark)} ${isDark ? 'text-slate-100' : 'text-slate-800'}`}>
       <div className="mb-2 flex flex-wrap items-center gap-3">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 basis-full">
           <h2 id={`dwarf-live-${telescopeId}`} className="font-display text-lg font-semibold">{t('dwarfLive.title')}</h2>
           <p className={`text-xs ${muted}`}>{t('dwarfLive.subtitle')}</p>
         </div>
-        <button
-          type="button"
-          aria-pressed={brighten}
-          onClick={() => setBrighten(b => !b)}
-          title={t('dwarfLive.brightenHint')}
-          className={`${buttonClasses(isDark, brighten ? 'selected' : 'neutral')} !px-3 !py-1 !text-xs`}
-        >
-          {t('dwarfLive.brighten')}
-        </button>
+        {camera === 'tele' && (
+          <div role="group" aria-label={t('dwarfLive.stretch')} title={t('dwarfLive.stretchHint')} className="flex items-center gap-1.5">
+            <span className={`text-xs ${muted}`}>{t('dwarfLive.stretch')}</span>
+            {STRETCH_LEVELS.map(level => (
+              <button
+                key={level}
+                type="button"
+                aria-pressed={stretch === level}
+                onClick={() => setStretch(level)}
+                className={`${buttonClasses(isDark, stretch === level ? 'selected' : 'neutral')} !px-2.5 !py-1 !text-xs`}
+              >
+                {t(`dwarfLive.stretch_${level}`)}
+              </button>
+            ))}
+          </div>
+        )}
         <div role="group" aria-label={t('dwarfLive.camera')} className="flex gap-1.5">
           {(['tele', 'wide'] as const).map(value => (
             <button

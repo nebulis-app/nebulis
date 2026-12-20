@@ -211,13 +211,15 @@ export const listDwarfDeviceSchedules = (telescopeId: string) =>
   fetchJSON<DwarfDeviceSchedule[]>(`/planned-sessions/dwarf-schedules?telescopeId=${encodeURIComponent(telescopeId)}`);
 
 export type DwarfCamera = 'tele' | 'wide';
+/** How hard the telephoto picture is stretched; null for the picture as shot. */
+export type DwarfStretch = 'soft' | 'medium' | 'strong';
 
 /**
- * What the DWARF's camera sees now, as a JPEG blob, brightened (sky stretched as the DWARFLAB app shows its stack) when asked (the request carries the login, which an <img> src could not); null while the
+ * What the DWARF's camera sees now, as a JPEG blob, the telephoto one stretched (as the DWARFLAB app shows its stack) when a level is given (the request carries the login, which an <img> src could not); null while the
  * stream is starting. Throws with the server's reason when there is no video.
  */
-export async function fetchDwarfLiveFrame(telescopeId: string, camera: DwarfCamera, brighten: boolean, signal?: AbortSignal): Promise<Blob | null> {
-  const res = await fetch(`${BASE}/planned-sessions/dwarf-live?telescopeId=${encodeURIComponent(telescopeId)}&camera=${camera}${brighten ? '&brighten=1' : ''}`, {
+export async function fetchDwarfLiveFrame(telescopeId: string, camera: DwarfCamera, stretch: DwarfStretch | null, signal?: AbortSignal): Promise<Blob | null> {
+  const res = await fetch(`${BASE}/planned-sessions/dwarf-live?telescopeId=${encodeURIComponent(telescopeId)}&camera=${camera}${stretch && camera === 'tele' ? `&stretch=${stretch}` : ''}`, {
     headers: authHeaders(), signal,
   });
   if (res.status === 204) return null;

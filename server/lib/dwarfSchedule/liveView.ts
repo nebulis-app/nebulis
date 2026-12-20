@@ -1,6 +1,5 @@
 import sharp from 'sharp';
 import { sampleMedian } from '../liveStack/render.js';
-import { applyStretch, computeAutoStretch } from '../mtfStretch.js';
 import { RtspFrameReader } from '../liveStack/rtspFrames.js';
 import { dwarfHost } from './service.js';
 
@@ -38,58 +37,74 @@ export function latestDwarfFrame(telescopeId: string, camera: DwarfCamera): Dwar
  * a DWARF 3), and a stream dropped mid-capture cannot be opened again until the capture ends (DWARF 3, 30 s frames, 2026-12-21).
  */
 const DWARF_SILENCE_MS = 180_000;
-/** Width the brightened picture is drawn at: plenty for the page, and a third of the pixels of the 1920-wide video to stretch. */
-const BRIGHTENED_WIDTH = 1280;
+/** Width the stretched picture is drawn at: plenty for the page, and a third of the pixels of the 1920-wide video to stretch. */
+const STRETCHED_WIDTH = 1280;
+/** How hard the telephoto picture is stretched; the wide-angle camera sees the surroundings and is never stretched. */
+export const DWARF_STRETCHES = ['soft', 'medium', 'strong'] as const;
+export type DwarfStretch = (typeof DWARF_STRETCHES)[number];
 /**
- * Where the sky lands, on a 0 to 1 scale. Lower than a Seestar's 15%: the video is 8-bit, so its night sky holds only a few gray
- * levels, and a brighter sky shows them as colored blocks (checked on a DWARF 3 at 0.5 s and 10 s, 2026-12-21).
+ * The asinh curve's strength per level. An asinh stretch lifts the faint sky and halo and bends gently toward white, so the core
+ * and the stars keep their shape: an autostretch to a set sky gray (as for a Seestar) blew them out and made the night sky of the
+ * 8-bit video look hard and noisy (chosen by tomansi on DWARF 3 frames of M31, 2026-12-21).
  */
-const SKY_TARGET = 0.08;
+const ASINH_STRENGTH: Record<DwarfStretch, number> = { soft: 8, medium: 20, strong: 50 };
+/** Share of the sky level kept under the stretch, so the background lands on a dark gray instead of flat black. */
+const SKY_KEPT = 0.25;
 /** How much of each pixel's own color is kept around the stretched brightness: the video's noise is mostly color. */
 const COLOR_KEPT = 0.3;
-/** The last picture brightened per stream, so the twice-a-second asks between two new frames cost nothing. */
-const brightened = new Map<string, { source: Buffer; out: Promise<Buffer> }>();
+/** The last picture stretched per stream and level, so the twice-a-second asks between two new frames cost nothing. */
+const stretched = new Map<string, { source: Buffer; out: Promise<Buffer> }>();
 
 /**
- * The picture with its sky taken off and stretched, as the DWARFLAB app shows its stack: the video itself is the frame as shot,
- * nearly black at night. A 3 x 3 median first takes off the speckle and keeps the stars; one autostretch (mtfStretch, as for a
- * Seestar's live stack) of the brightness then serves the three channels, with their color turned down so the noise stays gray.
+ * The telephoto picture stretched, as the DWARFLAB app shows its stack: the video itself is the frame as shot, nearly black at
+ * night. A 3 x 3 median first takes off the speckle and keeps the stars; the sky is then taken off down to a quarter of its
+ * level, and one asinh curve of the brightness, up to the brightest pixel, serves the three channels with their color turned down.
  */
-export function brightenDwarfFrame(key: string, jpeg: Buffer): Promise<Buffer> {
-  const cached = brightened.get(key);
+export function stretchDwarfFrame(key: string, jpeg: Buffer, level: DwarfStretch): Promise<Buffer> {
+  const cacheKey = `${key}:${level}`;
+  const cached = stretched.get(cacheKey);
   if (cached && cached.source === jpeg) return cached.out;
   const out = (async () => {
-    const { data, info } = await sharp(jpeg).resize({ width: BRIGHTENED_WIDTH, withoutEnlargement: true }).median(3).removeAlpha().raw()
+    const { data, info } = await sharp(jpeg).resize({ width: STRETCHED_WIDTH, withoutEnlargement: true }).median(3).removeAlpha().raw()
       .toBuffer({ resolveWithObject: true });
     const n = info.width * info.height;
     const step = info.channels;
     const planes = [0, 1, 2].map(() => new Float32Array(n));
     for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) planes[c][i] = data[i * step + (step >= 3 ? c : 0)];
+    let skyMean = 0;
     for (const plane of planes) {
       const sky = sampleMedian(plane);
+      skyMean += sky / 3;
       for (let i = 0; i < n; i++) plane[i] -= sky;
     }
+    const pedestal = SKY_KEPT * skyMean;
     const lum = new Float32Array(n);
-    for (let i = 0; i < n; i++) lum[i] = (planes[0][i] + planes[1][i] + planes[2][i]) / 3;
-    const stretch = computeAutoStretch(lum, 8, SKY_TARGET);
+    let top = 1;
+    for (let i = 0; i < n; i++) {
+      lum[i] = (planes[0][i] + planes[1][i] + planes[2][i]) / 3;
+      if (lum[i] > top) top = lum[i];
+    }
+    const b = ASINH_STRENGTH[level];
+    const norm = Math.asinh(b);
+    const curve = (x: number) => Math.asinh((b * Math.max(0, x + pedestal)) / (top + pedestal)) / norm;
     const rgb = Buffer.alloc(n * 3);
     for (let i = 0; i < n; i++) {
-      const l = applyStretch(lum[i], stretch);
+      const l = curve(lum[i]);
       for (let c = 0; c < 3; c++) {
-        const v = l + (applyStretch(planes[c][i], stretch) - l) * COLOR_KEPT;
+        const v = l + (curve(planes[c][i]) - l) * COLOR_KEPT;
         rgb[i * 3 + c] = Math.max(0, Math.min(255, Math.round(v * 255)));
       }
     }
     return sharp(rgb, { raw: { width: info.width, height: info.height, channels: 3 } }).jpeg({ quality: 85 }).toBuffer();
   })();
-  brightened.set(key, { source: jpeg, out });
-  out.catch(() => { if (brightened.get(key)?.out === out) brightened.delete(key); });
+  stretched.set(cacheKey, { source: jpeg, out });
+  out.catch(() => { if (stretched.get(cacheKey)?.out === out) stretched.delete(cacheKey); });
   return out;
 }
 
-/** The newest picture, brightened when asked. The key keeps one cached picture per stream. */
-export async function dwarfLiveFrame(telescopeId: string, camera: DwarfCamera, brighten: boolean): Promise<DwarfLiveFrame> {
+/** The newest picture; the telephoto one stretched when a level is given. The wide-angle picture is always as shot. */
+export async function dwarfLiveFrame(telescopeId: string, camera: DwarfCamera, stretch: DwarfStretch | null): Promise<DwarfLiveFrame> {
   const frame = latestDwarfFrame(telescopeId, camera);
-  if (!brighten || !frame.jpeg) return frame;
-  return { jpeg: await brightenDwarfFrame(`${telescopeId}:${camera}`, frame.jpeg), error: null };
+  if (!stretch || camera !== 'tele' || !frame.jpeg) return frame;
+  return { jpeg: await stretchDwarfFrame(`${telescopeId}:${camera}`, frame.jpeg, stretch), error: null };
 }

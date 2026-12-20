@@ -5746,7 +5746,7 @@ export const spec = {
         parameters: [
           { name: 'telescopeId', in: 'query', required: true, schema: { type: 'string' } },
           { name: 'camera', in: 'query', required: false, schema: { type: 'string', enum: ['tele', 'wide'], default: 'tele' } },
-          { name: 'brighten', in: 'query', required: false, description: '1: the sky taken off and stretched, as the DWARFLAB app shows its stack', schema: { type: 'string', enum: ['1'] } },
+          { name: 'stretch', in: 'query', required: false, description: 'How hard the telephoto picture is stretched, as the DWARFLAB app shows its stack. The wide-angle picture is never stretched.', schema: { type: 'string', enum: ['soft', 'medium', 'strong'] } },
         ],
         responses: {
           200: { description: 'The picture', content: { 'image/jpeg': { schema: { type: 'string', format: 'binary' } } } },

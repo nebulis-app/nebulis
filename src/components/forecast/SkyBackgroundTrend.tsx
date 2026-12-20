@@ -23,8 +23,12 @@ interface Props {
 }
 
 const W = 720;
-const H = 200;
-const PAD = { left: 52, right: 16, top: 14, bottom: 28 };
+const H = 220;
+/** The plot sits above a Moon strip (MOON_H tall) and the month labels. */
+const MOON_H = 9;
+const PAD = { left: 52, right: 16, top: 18, bottom: 34 };
+/** Factors the brightness axis may label, as "×2". */
+const FACTORS = [1, 2, 5, 10, 20, 50, 100];
 
 function dayLabel(date: string, options: Intl.DateTimeFormatOptions): string {
   return formatDate(new Date(`${date}T12:00:00Z`), { ...options, timeZone: 'UTC' });
@@ -33,6 +37,20 @@ function dayLabel(date: string, options: Intl.DateTimeFormatOptions): string {
 const dayOf = (night: string) => Date.parse(`${night}T12:00:00Z`) / 86_400_000;
 const mag = (m: number) => `${m > 0 ? '+' : ''}${formatNumber(m, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const pct = (x: number) => `${Math.round(x * 100)}%`;
+/** Magnitudes to "how many times as bright": 2.5 mag is 10×. */
+const factorOf = (m: number) => 10 ** (0.4 * m);
+const magOf = (f: number) => 2.5 * Math.log10(f);
+const factorText = (f: number) => formatNumber(f, { maximumFractionDigits: f < 10 ? 1 : 0 });
+/** The Moon's lit fraction at noon UTC of a day, from the mean synodic month: close enough to shade a strip. */
+const moonLit = (day: number) => {
+  const phase = (((day - 10_962.76) / 29.530588853) % 1 + 1) % 1; // day 0 = 1970-01-01; new Moon 2000-01-06 18:14 UTC (day 10 962.76)
+  return (1 - Math.cos(2 * Math.PI * phase)) / 2;
+};
+const median = (xs: number[]) => {
+  const v = [...xs].sort((a, b) => a - b);
+  const h = Math.floor(v.length / 2);
+  return v.length % 2 ? v[h] : (v[h - 1] + v[h]) / 2;
+};
 
 export function SkyBackgroundTrend({ siteId, isDark, accent }: Props) {
   const { t } = useTranslation('forecast');
@@ -69,7 +87,8 @@ export function SkyBackgroundTrend({ siteId, isDark, accent }: Props) {
 
   const describe = (n: SkyTrendNight): string => {
     const parts = [
-      n.magnitudesBrighter === 0 ? t('skyBackground.isDarkest') : t('skyBackground.brighter', { mag: mag(n.magnitudesBrighter ?? 0) }),
+      n.magnitudesBrighter === 0 ? t('skyBackground.isDarkest')
+        : t('skyBackground.brighter', { factor: factorText(factorOf(n.magnitudesBrighter ?? 0)), mag: mag(n.magnitudesBrighter ?? 0) }),
       `${formatNumber(n.value, { maximumSignificantDigits: 3 })} ${setup ? unit(setup) : ''}`,
       n.moonless ? t('skyBackground.fromMoonless', { count: n.moonlessFrames, total: n.frames }) : t('skyBackground.fromAll', { count: n.frames }),
       t('skyBackground.moon', { up: pct(n.moonUp), lit: n.moonIllumination !== null ? pct(n.moonIllumination) : '–' }),
@@ -78,15 +97,36 @@ export function SkyBackgroundTrend({ siteId, isDark, accent }: Props) {
     return parts.join(' · ');
   };
 
-  // Scales: the first to the last night across, 0 mag at the bottom up to the brightest night, in half magnitudes.
-  const first = nights.length > 0 ? dayOf(nights[0].night) : 0;
-  const last = nights.length > 0 ? dayOf(nights[nights.length - 1].night) : 1;
+  // Scales: the first to the last night across (a day of margin each side); up the side, how many times as bright as
+  // the darkest moonless night, on a magnitude (log) scale so ×2 and ×10 keep their real spacing.
+  const first = nights.length > 0 ? dayOf(nights[0].night) - 1 : 0;
+  const last = nights.length > 0 ? dayOf(nights[nights.length - 1].night) + 1 : 1;
   const span = Math.max(1, last - first);
-  const top = Math.max(0.5, Math.ceil(Math.max(0, ...nights.map(n => n.magnitudesBrighter ?? 0)) * 2) / 2);
-  const x = (night: string) => PAD.left + ((dayOf(night) - first) / span) * (W - PAD.left - PAD.right);
-  const y = (m: number) => H - PAD.bottom - (m / top) * (H - PAD.top - PAD.bottom);
-  const step = top > 3 ? 1 : 0.5;
-  const ticks = Array.from({ length: Math.floor(top / step) + 1 }, (_, i) => i * step);
+  const brightest = Math.max(0, ...nights.map(n => n.magnitudesBrighter ?? 0));
+  const shownFactors = FACTORS.filter(f => f === 1 || magOf(f) <= brightest + 0.3);
+  const top = Math.max(magOf(2), brightest, magOf(shownFactors[shownFactors.length - 1])) * 1.06;
+  const plotBottom = H - PAD.bottom;
+  const xAt = (day: number) => PAD.left + ((day - first) / span) * (W - PAD.left - PAD.right);
+  const x = (night: string) => xAt(dayOf(night));
+  const y = (m: number) => plotBottom - (Math.max(0, m) / top) * (plotBottom - PAD.top);
+  const days = Array.from({ length: Math.round(span) }, (_, i) => Math.floor(first) + i);
+  const months = days.filter(d => new Date(d * 86_400_000).getUTCDate() === 1);
+  const dayWidth = (W - PAD.left - PAD.right) / span;
+  // The usual moonless sky: the band the moonless nights fall in, once there are a few.
+  const moonlessMags = moonless.map(n => n.magnitudesBrighter ?? 0);
+  const band = moonlessMags.length >= 3 ? { low: Math.min(...moonlessMags), high: Math.max(...moonlessMags) } : null;
+
+  /** What the chart says, in a sentence or two, before anyone reads it. */
+  const headline = (): string[] => {
+    const lines: string[] = [];
+    if (band) {
+      const spread = formatNumber(band.high - band.low, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+      lines.push(t(band.high - band.low <= 0.5 ? 'skyBackground.headlineSteady' : 'skyBackground.headlineVaries', { spread }));
+    }
+    const fullMoon = nights.filter(n => !n.moonless && n.moonUp >= 0.5 && (n.moonIllumination ?? 0) >= 0.7).map(n => n.magnitudesBrighter ?? 0);
+    if (fullMoon.length > 0) lines.push(t('skyBackground.headlineMoon', { factor: factorText(Math.round(factorOf(median(fullMoon)))) }));
+    return lines;
+  };
 
   const summary = (): string | null => {
     if (!setup) return null;
@@ -117,6 +157,9 @@ export function SkyBackgroundTrend({ siteId, isDark, accent }: Props) {
 
       {setup && (
         <>
+          {headline().length > 0 && (
+            <p className={`mt-3 text-base font-medium ${primary}`}>{headline().join(' ')}</p>
+          )}
           {setups.length > 1 && (
             <label className={`mt-4 flex flex-wrap items-center gap-2 text-sm ${muted}`}>
               {t('skyBackground.setupLabel')}
@@ -137,16 +180,36 @@ export function SkyBackgroundTrend({ siteId, isDark, accent }: Props) {
 
           <div className="mt-3 overflow-x-auto">
             <svg viewBox={`0 0 ${W} ${H}`} className="w-full min-w-[32rem]" role="group" aria-label={t('skyBackground.chartLabel', { setup: setupLabel(setup) })}>
-              {ticks.map(m => (
-                <g key={m} aria-hidden="true">
-                  <line x1={PAD.left} x2={W - PAD.right} y1={y(m)} y2={y(m)} stroke={grid} strokeWidth={1} />
-                  <text x={PAD.left - 8} y={y(m) + 4} textAnchor="end" fontSize={8.5} fill={neutral}>{m === 0 ? '0' : `+${formatNumber(m)}`}</text>
+              {band && (
+                <g aria-hidden="true">
+                  <rect x={PAD.left} width={W - PAD.left - PAD.right} y={y(band.high) - 4} height={Math.max(8, y(band.low) - y(band.high) + 8)}
+                    rx={4} fill={accent} opacity={isDark ? 0.14 : 0.12} />
+                  <text x={W - PAD.right - 6} y={y(band.high) - 8} textAnchor="end" fontSize={8.5} fill={neutral}>{t('skyBackground.usualBand')}</text>
+                </g>
+              )}
+              {shownFactors.map(f => (
+                <g key={f} aria-hidden="true">
+                  <line x1={PAD.left} x2={W - PAD.right} y1={y(magOf(f))} y2={y(magOf(f))} stroke={grid} strokeWidth={1} />
+                  <text x={PAD.left - 8} y={y(magOf(f)) + 3} textAnchor="end" fontSize={8.5} fill={neutral}>{`×${formatNumber(f)}`}</text>
                 </g>
               ))}
-              <text x={PAD.left} y={H - 8} fontSize={8.5} fill={neutral} aria-hidden="true">{nights.length > 0 ? dayLabel(nights[0].night, { day: 'numeric', month: 'short', year: 'numeric' }) : ''}</text>
-              <text x={W - PAD.right} y={H - 8} fontSize={8.5} fill={neutral} textAnchor="end" aria-hidden="true">
-                {nights.length > 1 ? dayLabel(nights[nights.length - 1].night, { day: 'numeric', month: 'short', year: 'numeric' }) : ''}
-              </text>
+              <text x={PAD.left - 8} y={PAD.top - 6} textAnchor="end" fontSize={8.5} fill={neutral} aria-hidden="true">{t('skyBackground.axisUp')}</text>
+              {/* The Moon, day by day: the higher dots fall where it is full. */}
+              <g aria-hidden="true">
+                <text x={PAD.left - 8} y={plotBottom + 6 + MOON_H - 1} textAnchor="end" fontSize={8.5} fill={neutral}>{t('skyBackground.moonStrip')}</text>
+                {days.map(d => (
+                  <rect key={d} x={xAt(d + 0.5) - dayWidth / 2} width={dayWidth + 0.5} y={plotBottom + 6} height={MOON_H}
+                    fill={isDark ? '#e2e8f0' : '#64748b'} opacity={0.08 + 0.72 * moonLit(d + 0.5)} />
+                ))}
+                {months.map(d => (
+                  <g key={d}>
+                    <line x1={xAt(d)} x2={xAt(d)} y1={PAD.top} y2={plotBottom + 6 + MOON_H} stroke={grid} strokeWidth={1} strokeDasharray="2 3" />
+                    <text x={xAt(d) + 3} y={plotBottom + 6 + MOON_H + 11} fontSize={8.5} fill={neutral}>
+                      {formatDate(new Date(d * 86_400_000), { month: 'short', ...(span > 300 && new Date(d * 86_400_000).getUTCMonth() === 0 ? { year: 'numeric' } : {}), timeZone: 'UTC' })}
+                    </text>
+                  </g>
+                ))}
+              </g>
               {nights.map(n => {
                 const cx = x(n.night);
                 const cy = y(n.magnitudesBrighter ?? 0);

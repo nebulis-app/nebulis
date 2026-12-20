@@ -44,7 +44,14 @@ describe('SkyBackgroundTrend', () => {
     expect((html.match(/role="img"/g) ?? []).length).toBe(4);
     expect(html).toContain('fill="#fbbf24"');
     expect(html).toContain('Your darkest moonless night');
-    expect(html).toContain('+2.32 mag brighter than your darkest moonless night');
+    expect(html).toContain('8.5× as bright as your darkest moonless night (+2.32 mag)');
+    // The sentence on top: the moonless spread and what the full Moon costs.
+    expect(html).toContain('Your moonless nights are steady: 0.1 mag between the best and the worst.');
+    expect(html).toContain('The full Moon makes your sky about 8× as bright.');
+    // The axis reads in factors, with the usual moonless band and the Moon strip.
+    expect(html).toContain('×2');
+    expect(html).toContain('Your usual moonless sky');
+    expect(html).toContain('>Moon<');
     expect(html).toContain('3 moonless nights so far, over 37 days. A trend needs them spread over about a year');
   });
 
@@ -58,6 +65,12 @@ describe('SkyBackgroundTrend', () => {
     expect(html).toMatch(/<select\b/);
     expect(html).toContain('H · ZWO ASI585MC Air · 605 mm (4 nights)');
     expect(html).toContain('No filter · ZWO ASI585MC Air · 605 mm (1 night)');
+  });
+
+  it('says when the moonless nights vary, and leaves the Moon out when no night had it full', () => {
+    const html = render({ setups: [setup({ nights: [n('2026-09-05', 0), n('2026-09-14', 0.8), n('2026-10-12', 0.3)] })], frames: 300, nights: 3 });
+    expect(html).toContain('Your moonless nights vary by 0.8 mag: haze, damp air or the season.');
+    expect(html).not.toContain('full Moon makes');
   });
 
   it('explains where the values come from when there are none yet', () => {

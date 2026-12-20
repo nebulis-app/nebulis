@@ -1,4 +1,8 @@
 # Changelog
+## Unreleased
+### New
+- **Your sky over the nights:** the Forecast page follows how bright your sky was on each night you imaged, from the background of your frames: one dot per night against your darkest moonless night with the same camera, telescope and filter, the Moon-lit and twilight nights set apart. Once your moonless nights span about a year, it tells you whether your sky is getting brighter. (thanks [@jjmartres](https://github.com/jjmartres))
+
 ## 2.3.4 (345) - December 12th, 2026
 ### Fixed
 - **Stretched frames in the viewer:** a FITS frame opened in the web viewer showed elongated stars and was cut off at the top and bottom, or at the sides for a portrait frame. It now shows the whole frame in its true shape. (thanks [@naamah75](https://github.com/naamah75))

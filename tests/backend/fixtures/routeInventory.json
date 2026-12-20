@@ -1969,6 +1969,13 @@
   },
   {
     "method": "GET",
+    "path": "/library/sky-background",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/library/sources",
     "guards": [
       "requireAdmin",

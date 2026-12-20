@@ -260,3 +260,40 @@ test.describe('Forecast Page: ISS transits', () => {
   });
 });
 
+
+test.describe('Your sky over the nights (jjmartres/nebulis#103)', () => {
+  const night = (date: string, mag: number, moonless = true) => ({
+    night: date, value: 0.016 * 10 ** (0.4 * mag), frames: 100, moonlessFrames: moonless ? 90 : 0, moonless,
+    moonUp: moonless ? 0 : 1, moonIllumination: moonless ? 0.05 : 0.99, targetAltitude: 62, magnitudesBrighter: mag,
+  });
+  const trend = {
+    frames: 400,
+    nights: 4,
+    setups: [{
+      key: 'h', camera: 'ZWO ASI585MC Air', focal: 605, filter: 'H', gain: null, binning: 2, unit: 'e/s/arcsec2',
+      nights: [night('2026-09-05', 0), night('2026-09-14', 0.07), night('2026-09-26', 2.32, false), night('2026-10-12', 0.1)],
+      darkest: { night: '2026-09-05', value: 0.016 }, trend: null,
+    }],
+  };
+
+  test.beforeEach(async ({ page }) => {
+    await mockAllRoutes(page);
+    await page.route('**/library/sky-background**', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(ok(trend)) }));
+    await page.goto('/forecast');
+  });
+
+  test('draws one dot per night and sums the sky up', async ({ page }) => {
+    const card = page.getByRole('region', { name: 'Your sky over the nights' });
+    await expect(card).toBeVisible();
+    await expect(card.getByRole('img')).toHaveCount(4);
+    await expect(card.getByText('Your moonless nights are steady: 0.1 mag between the best and the worst. The full Moon makes your sky about 8× as bright.')).toBeVisible();
+    await expect(card.getByText(/3 moonless nights so far, over 37 days/)).toBeVisible();
+  });
+
+  test('gives a night\'s sky on focus', async ({ page }) => {
+    const card = page.getByRole('region', { name: 'Your sky over the nights' });
+    await card.getByRole('img', { name: /September 26, 2026/ }).focus();
+    await expect(card.getByText('8.5× brighter')).toBeVisible();
+    await expect(card.getByText('Moon 99% lit')).toBeVisible();
+  });
+});

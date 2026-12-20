@@ -253,6 +253,10 @@
     "step3Body": "Wenn Sie unter Einstellungen → Himmel mehr als einen Ort eingerichtet haben, wechselt die Standortauswahl oben rechts die gesamte Prognose sofort zwischen ihnen. Praktisch, um zu Hause mit einem Dunkelhimmel-Ort zu vergleichen, bevor Sie entscheiden, wohin Sie fahren.",
     "step3Alt": "Geöffnete Standortauswahl mit Franklin Tennessee, Nashville - West und Russland als auswählbare Beobachtungsorte",
     "step3Caption": "Prognose → Beobachtungsorte",
+    "step4Title": "Ihren eigenen Himmel Nacht für Nacht verfolgen",
+    "step4Body": "Weiter unten ist „Ihr Himmel Nacht für Nacht“ wie das Nachtband gezeichnet, über die Wochen, in denen Sie fotografiert haben: eine Linie durch Ihre Nächte, ermittelt aus dem Hintergrund Ihrer Aufnahmen, höher und wärmer, je heller der Himmel war, grün bei Ihrem dunkelsten mondlosen Himmel und rot unter dem Vollmond. Das Band hellt sich auf und die Vollmond-Markierungen zeigen, wo der Mond voll war; ein Satz oben fasst zusammen, und wenn Sie auf dem Punkt einer Nacht verweilen, sehen Sie, wie viel Mal heller ihr Himmel war. Verglichen werden nur Nächte mit derselben Kamera, demselben Teleskop und demselben Filter. Sobald Ihre mondlosen Nächte etwa ein Jahr umfassen, zeigt die Karte, ob Ihr Himmel heller wird. Dafür braucht es ein passendes Dark in der Bibliothek, damit die Aufnahmeanalyse den eigenen Pegel der Kamera abziehen kann.",
+    "step4Alt": "Die Karte zum Himmel Nacht für Nacht: ein dunkles Band über die Wochen, bei jedem Vollmond heller, eine farbige Linie durch die fotografierten Nächte und ein Punkt pro Nacht darunter",
+    "step4Caption": "Prognose → Ihr Himmel Nacht für Nacht",
     "note": "Prognosedaten stammen von open-meteo und 7Timer und werden zu einer Bewertung kombiniert, die auf Aufnahmen statt auf allgemeines Wetter abgestimmt ist."
   },
   "tourPlanner": {

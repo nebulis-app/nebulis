@@ -2796,6 +2796,54 @@ export const spec = {
         additionalProperties: true,
         description: 'The night\u2019s frames with their metrics, verdict, review and accepted state, plus the background queue counts. `graded` is false for the Sun, Moon and planets, whose frames carry no metrics or verdict.',
       },
+      LibrarySkyTrend: {
+        type: 'object',
+        required: ['setups', 'frames', 'nights'],
+        properties: {
+          frames: { type: 'integer' },
+          nights: { type: 'integer' },
+          setups: {
+            type: 'array',
+            items: {
+              type: 'object',
+              required: ['key', 'binning', 'unit', 'nights'],
+              properties: {
+                key: { type: 'string' },
+                camera: { type: 'string', nullable: true },
+                focal: { type: 'number', nullable: true },
+                filter: { type: 'string', nullable: true },
+                gain: { type: 'number', nullable: true, description: 'Null in electrons, where the gain is taken out.' },
+                binning: { type: 'integer' },
+                unit: { type: 'string', enum: ['e/s/arcsec2', 'adu/s'] },
+                darkest: { type: 'object', nullable: true, properties: { night: { type: 'string' }, value: { type: 'number' } } },
+                trend: {
+                  type: 'object', nullable: true,
+                  description: 'Moonless nights drift in magnitudes per year (positive: brighter), once they span about a year.',
+                  properties: { magnitudesPerYear: { type: 'number' }, nights: { type: 'integer' }, days: { type: 'integer' } },
+                },
+                nights: {
+                  type: 'array',
+                  items: {
+                    type: 'object',
+                    required: ['night', 'value', 'frames', 'moonlessFrames', 'moonless', 'moonUp'],
+                    properties: {
+                      night: { type: 'string', format: 'date' },
+                      value: { type: 'number' },
+                      frames: { type: 'integer' },
+                      moonlessFrames: { type: 'integer' },
+                      moonless: { type: 'boolean' },
+                      moonUp: { type: 'number' },
+                      moonIllumination: { type: 'number', nullable: true },
+                      targetAltitude: { type: 'number', nullable: true },
+                      magnitudesBrighter: { type: 'number', nullable: true },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
       LibraryFrameNightsResult: {
         type: 'object',
         required: ['objectId', 'nights'],
@@ -7988,6 +8036,21 @@ export const spec = {
         responses: {
           200: jsonResponse('The report and queue counts', 'LibraryFrameAnalysisResult'),
           500: { description: 'FRAME_ANALYSIS_FAILED' },
+        },
+      },
+    },
+    '/library/sky-background': {
+      get: {
+        summary: 'The site sky over the nights',
+        tags: ['Library (Local)'],
+        description: 'From the sky background already measured on each sub: one series per setup (camera, focal length, filter, binning), each night in magnitudes brighter than the setup darkest moonless night. Read-only; the site position only places the Sun and Moon and is not returned.',
+        parameters: [
+          { name: 'siteId', in: 'query', schema: { type: 'string' }, description: 'An observing site; the active one when left out.' },
+        ],
+        responses: {
+          200: jsonResponse('The sky by night, per setup', 'LibrarySkyTrend'),
+          409: { description: 'NO_SITE' },
+          500: { description: 'SKY_TREND_FAILED' },
         },
       },
     },

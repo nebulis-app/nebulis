@@ -26,6 +26,7 @@ import { ImagingWindow } from '../components/forecast/ImagingWindow';
 import { LightPollutionPill } from '../components/forecast/LightPollutionPill';
 import { NightOutlookCard } from '../components/forecast/NightOutlookCard';
 import { EnsembleOutlook } from '../components/forecast/EnsembleOutlook';
+import { SkyBackgroundTrend } from '../components/forecast/SkyBackgroundTrend';
 import { IssPasses } from '../components/forecast/IssPasses';
 import { IssTransits } from '../components/forecast/IssTransits';
 import { RatingLegend } from '../components/ui/RatingLegend';
@@ -245,6 +246,9 @@ export function ForecastPage() {
               darkWindow={darkWindow}
             />
           )}
+
+          {/* Right under tonight's ribbon, drawn the same way: the site's own sky over the nights it was imaged, from the frames. */}
+          {locationSet && <SkyBackgroundTrend siteId={effectiveSiteId} isDark={isDark} />}
 
           {tonightHours.length > 1 && (
             <ImagingWindow

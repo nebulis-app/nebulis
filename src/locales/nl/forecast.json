@@ -224,15 +224,9 @@
   },
   "skyBackground": {
     "title": "Uw hemel nacht na nacht",
-    "lead": "Hoe helder de hemel was in elke nacht dat u fotografeerde, op basis van de achtergrond van uw opnamen. Elke stip is een nacht: hoeveel keer zo helder als uw donkerste maanloze nacht met dezelfde camera, telescoop en hetzelfde filter.",
     "headlineSteady": "Uw maanloze nachten zijn stabiel: {{spread}} mag tussen de beste en de slechtste.",
     "headlineVaries": "Uw maanloze nachten variëren {{spread}} mag: nevel, vochtige lucht of het seizoen.",
     "headlineMoon": "De volle maan maakt uw hemel ongeveer {{factor}}× zo helder.",
-    "axisUp": "↑ helderder",
-    "usualBand": "Uw gebruikelijke maanloze hemel",
-    "moonStrip": "Maan",
-    "basis_one": "{{count}} nacht, {{frames}} opnamen",
-    "basis_other": "{{count}} nachten, {{frames}} opnamen",
     "loading": "De hemel van uw opnamen wordt gelezen…",
     "empty": "Nog geen opname heeft een hemelwaarde. De opname-analyse berekent die zodra er een dark van dezelfde camera, gain en belichting in de bibliotheek staat.",
     "setupLabel": "Camera en filter",
@@ -252,8 +246,6 @@
     "fromAll_other": "uit {{count}} opnamen, maan op of schemering",
     "moon": "Maan boven de horizon bij {{up}} van de opnamen, {{lit}} verlicht",
     "altitude": "doel op {{alt}}°",
-    "legendMoonless": "Maanloos, zon 18° onder de horizon, doel op 30° of hoger",
-    "legendMoon": "Maan op of schemering",
     "trendBrighter_one": "Uw maanloze hemel wordt elk jaar {{mag}} mag helderder, over {{count}} nacht en {{months}} maanden.",
     "trendBrighter_other": "Uw maanloze hemel wordt elk jaar {{mag}} mag helderder, over {{count}} nachten en {{months}} maanden.",
     "trendDarker_one": "Uw maanloze hemel wordt elk jaar {{mag}} mag donkerder, over {{count}} nacht en {{months}} maanden.",
@@ -268,6 +260,12 @@
     "colMoonless": "Maanloos",
     "colMoon": "Maan op",
     "yes": "Ja",
-    "no": "Nee"
+    "no": "Nee",
+    "darkestLine": "Uw donkerste hemel",
+    "fullMoon": "Volle maan",
+    "tipDarkest": "Donkerst",
+    "tipBrighter": "{{factor}}× helderder",
+    "tipNoMoon": "Geen maan",
+    "tipMoon": "Maan {{lit}} verlicht"
   }
 }

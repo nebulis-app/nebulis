@@ -282,18 +282,18 @@ test.describe('Your sky over the nights (jjmartres/nebulis#103)', () => {
     await page.goto('/forecast');
   });
 
-  test('shows one dot per night and the darkest night', async ({ page }) => {
+  test('draws one dot per night and sums the sky up', async ({ page }) => {
     const card = page.getByRole('region', { name: 'Your sky over the nights' });
     await expect(card).toBeVisible();
     await expect(card.getByRole('img')).toHaveCount(4);
-    await expect(card.getByText(/Your darkest moonless night/).first()).toBeVisible();
-    await expect(card.getByText(/3 moonless nights so far, over 37 days/)).toBeVisible();
     await expect(card.getByText('Your moonless nights are steady: 0.1 mag between the best and the worst. The full Moon makes your sky about 8× as bright.')).toBeVisible();
+    await expect(card.getByText(/3 moonless nights so far, over 37 days/)).toBeVisible();
   });
 
-  test('gives a night\'s detail on focus', async ({ page }) => {
+  test('gives a night\'s sky on focus', async ({ page }) => {
     const card = page.getByRole('region', { name: 'Your sky over the nights' });
     await card.getByRole('img', { name: /September 26, 2026/ }).focus();
-    await expect(card.getByText(/8\.5× as bright as your darkest moonless night \(\+2\.32 mag\) · .* Moon up for 100% of the frames, 99% lit/)).toBeVisible();
+    await expect(card.getByText('8.5× brighter')).toBeVisible();
+    await expect(card.getByText('Moon 99% lit')).toBeVisible();
   });
 });

@@ -18,7 +18,7 @@ function render(trend: SkyTrend): string {
   return renderToStaticMarkup(
     <QueryClientProvider client={client}>
       <ThemeProvider>
-        <SkyBackgroundTrend siteId="site-1" isDark accent="#fbbf24" />
+        <SkyBackgroundTrend siteId="site-1" isDark />
       </ThemeProvider>
     </QueryClientProvider>,
   );
@@ -36,22 +36,18 @@ const setup = (over: Partial<SkyTrendSetup> = {}): SkyTrendSetup => ({
 });
 
 describe('SkyBackgroundTrend', () => {
-  it('draws one dot per night, filled when moonless, and opens on the darkest night', () => {
+  it('draws the nights like the night ribbon, with what they say on top', () => {
     const html = render({ setups: [setup()], frames: 400, nights: 4 });
     expect(html).toContain('Your sky over the nights');
-    expect(html).toContain('4 nights, 400 frames');
     expect(html).toContain('H · ZWO ASI585MC Air · 605 mm');
+    // One focusable night per dot on the rail, each telling its sky.
     expect((html.match(/role="img"/g) ?? []).length).toBe(4);
-    expect(html).toContain('fill="#fbbf24"');
     expect(html).toContain('Your darkest moonless night');
     expect(html).toContain('8.5× as bright as your darkest moonless night (+2.32 mag)');
-    // The sentence on top: the moonless spread and what the full Moon costs.
-    expect(html).toContain('Your moonless nights are steady: 0.1 mag between the best and the worst.');
-    expect(html).toContain('The full Moon makes your sky about 8× as bright.');
-    // The axis reads in factors, with the usual moonless band and the Moon strip.
-    expect(html).toContain('×2');
-    expect(html).toContain('Your usual moonless sky');
-    expect(html).toContain('>Moon<');
+    // The sentence on top, the line everything is measured from, and the full Moon of late September.
+    expect(html).toContain('Your moonless nights are steady: 0.1 mag between the best and the worst. The full Moon makes your sky about 8× as bright.');
+    expect(html).toContain('Your darkest sky');
+    expect(html).toContain('Full Moon');
     expect(html).toContain('3 moonless nights so far, over 37 days. A trend needs them spread over about a year');
   });
 

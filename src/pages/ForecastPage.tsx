@@ -293,7 +293,7 @@ export function ForecastPage() {
       {locationSet && <EnsembleOutlook siteId={effectiveSiteId} isDark={isDark} accent={accent} />}
 
       {/* The site's own sky over the nights it was imaged, from the frames: what the forecast cannot tell. */}
-      {locationSet && <SkyBackgroundTrend siteId={effectiveSiteId} isDark={isDark} accent={accent} />}
+      {locationSet && <SkyBackgroundTrend siteId={effectiveSiteId} isDark={isDark} />}
 
       {/* ISS passes over the site this week: also its own request. */}
       {locationSet && <IssPasses siteId={effectiveSiteId} isDark={isDark} timeZone={tz} />}

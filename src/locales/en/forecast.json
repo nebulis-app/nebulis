@@ -224,15 +224,9 @@
   },
   "skyBackground": {
     "title": "Your sky over the nights",
-    "lead": "How bright the sky was on each night you imaged, from the background of your frames. Each dot is a night: how many times as bright as your darkest moonless night with the same camera, telescope and filter.",
     "headlineSteady": "Your moonless nights are steady: {{spread}} mag between the best and the worst.",
     "headlineVaries": "Your moonless nights vary by {{spread}} mag: haze, damp air or the season.",
     "headlineMoon": "The full Moon makes your sky about {{factor}}× as bright.",
-    "axisUp": "↑ brighter",
-    "usualBand": "Your usual moonless sky",
-    "moonStrip": "Moon",
-    "basis_one": "{{count}} night, {{frames}} frames",
-    "basis_other": "{{count}} nights, {{frames}} frames",
     "loading": "Reading the sky of your frames…",
     "empty": "No frame has a sky value yet. Frame analysis works it out when a dark of the same camera, gain and exposure is in the library.",
     "setupLabel": "Camera and filter",
@@ -252,8 +246,6 @@
     "fromAll_other": "from {{count}} frames, Moon up or twilight",
     "moon": "Moon up for {{up}} of the frames, {{lit}} lit",
     "altitude": "target at {{alt}}°",
-    "legendMoonless": "Moonless, Sun 18° down, target 30° up or more",
-    "legendMoon": "Moon up or twilight",
     "trendBrighter_one": "Your moonless sky grows {{mag}} mag brighter a year, over {{count}} night and {{months}} months.",
     "trendBrighter_other": "Your moonless sky grows {{mag}} mag brighter a year, over {{count}} nights and {{months}} months.",
     "trendDarker_one": "Your moonless sky grows {{mag}} mag darker a year, over {{count}} night and {{months}} months.",
@@ -268,6 +260,12 @@
     "colMoonless": "Moonless",
     "colMoon": "Moon up",
     "yes": "Yes",
-    "no": "No"
+    "no": "No",
+    "darkestLine": "Your darkest sky",
+    "fullMoon": "Full Moon",
+    "tipDarkest": "Darkest",
+    "tipBrighter": "{{factor}}× brighter",
+    "tipNoMoon": "No Moon",
+    "tipMoon": "Moon {{lit}} lit"
   }
 }

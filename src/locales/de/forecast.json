@@ -224,15 +224,9 @@
   },
   "skyBackground": {
     "title": "Ihr Himmel Nacht für Nacht",
-    "lead": "Wie hell der Himmel in jeder Nacht war, in der Sie fotografiert haben, ermittelt aus dem Hintergrund Ihrer Aufnahmen. Jeder Punkt ist eine Nacht: wie viel Mal heller als Ihre dunkelste mondlose Nacht mit derselben Kamera, demselben Teleskop und demselben Filter.",
     "headlineSteady": "Ihre mondlosen Nächte sind gleichmäßig: {{spread}} mag zwischen der besten und der schlechtesten.",
     "headlineVaries": "Ihre mondlosen Nächte schwanken um {{spread}} mag: Dunst, Feuchtigkeit oder die Jahreszeit.",
     "headlineMoon": "Der Vollmond macht Ihren Himmel etwa {{factor}}× so hell.",
-    "axisUp": "↑ heller",
-    "usualBand": "Ihr üblicher mondloser Himmel",
-    "moonStrip": "Mond",
-    "basis_one": "{{count}} Nacht, {{frames}} Aufnahmen",
-    "basis_other": "{{count}} Nächte, {{frames}} Aufnahmen",
     "loading": "Der Himmel Ihrer Aufnahmen wird gelesen…",
     "empty": "Noch keine Aufnahme hat einen Himmelswert. Die Aufnahmeanalyse berechnet ihn, sobald ein Dark derselben Kamera, desselben Gains und derselben Belichtung in der Bibliothek liegt.",
     "setupLabel": "Kamera und Filter",
@@ -252,8 +246,6 @@
     "fromAll_other": "aus {{count}} Aufnahmen, Mond oben oder Dämmerung",
     "moon": "Mond über dem Horizont bei {{up}} der Aufnahmen, zu {{lit}} beleuchtet",
     "altitude": "Ziel auf {{alt}}°",
-    "legendMoonless": "Mondlos, Sonne 18° unter dem Horizont, Ziel auf 30° oder höher",
-    "legendMoon": "Mond oben oder Dämmerung",
     "trendBrighter_one": "Ihr mondloser Himmel wird jedes Jahr um {{mag}} mag heller, über {{count}} Nacht und {{months}} Monate.",
     "trendBrighter_other": "Ihr mondloser Himmel wird jedes Jahr um {{mag}} mag heller, über {{count}} Nächte und {{months}} Monate.",
     "trendDarker_one": "Ihr mondloser Himmel wird jedes Jahr um {{mag}} mag dunkler, über {{count}} Nacht und {{months}} Monate.",
@@ -268,6 +260,12 @@
     "colMoonless": "Mondlos",
     "colMoon": "Mond oben",
     "yes": "Ja",
-    "no": "Nein"
+    "no": "Nein",
+    "darkestLine": "Ihr dunkelster Himmel",
+    "fullMoon": "Vollmond",
+    "tipDarkest": "Am dunkelsten",
+    "tipBrighter": "{{factor}}× heller",
+    "tipNoMoon": "Kein Mond",
+    "tipMoon": "Mond zu {{lit}} beleuchtet"
   }
 }

@@ -70,8 +70,9 @@ import { isLibraryMigrating } from '../lib/libraryMaintenance.js';
 import { getLibraryIndexStatus, listMissingFiles, reconcileLibraryIndex } from '../lib/library/libraryIndex.js';
 import { healAllSessions } from '../lib/library/observations.js';
 import { acquireLibraryLock, libraryBusyRefusal, isLibraryBusy } from '../lib/libraryBusy.js';
-import { getSite } from '../lib/observingSites.js';
-import { activeSiteTimeZone } from '../lib/siteTimeZone.js';
+import { getActiveSite, getSite } from '../lib/observingSites.js';
+import { buildSkyTrend } from '../lib/frameAnalysis/skyTrend.js';
+import { activeSiteTimeZone, siteTimeZone } from '../lib/siteTimeZone.js';
 import { StackingExportSchema } from '../lib/stackingExportSchema.js';
 import { ProcessingStatusBodySchema } from '../lib/processingStatusSchema.js';
 import { localParts } from '../lib/timezone.js';
@@ -2392,6 +2393,26 @@ const MAX_QUEUE_NIGHTS = 500;
  * decision and the grade. The object page's night list reads this instead of one full report per night.
  * Read-only; it never starts measuring.
  */
+/**
+ * The site's sky over the nights (jjmartres/nebulis#103), from the sky background already measured on each sub: one
+ * series per setup, each night in magnitudes brighter than the setup's darkest moonless night. The site's position
+ * only serves to place the Sun and Moon; it is not in the answer.
+ */
+router.get('/sky-background', (req: Request, res: Response) => {
+  try {
+    const siteId = typeof req.query.siteId === 'string' && req.query.siteId.length <= 200 ? req.query.siteId : null;
+    const site = (siteId ? getSite(siteId) : null) ?? getActiveSite();
+    if (site.latitude === null || site.longitude === null) {
+      res.apiError(409, 'NO_SITE', 'Set your observing site in Settings to follow the sky over the nights.');
+      return;
+    }
+    res.apiSuccess(buildSkyTrend({ latitude: site.latitude, longitude: site.longitude, timeZone: siteTimeZone(site) }));
+  } catch (err) {
+    log.error({ err }, 'Sky background trend failed');
+    res.apiError(500, 'SKY_TREND_FAILED', 'Could not build the sky background over the nights.');
+  }
+});
+
 router.get('/objects/:objectId/frame-analysis/nights', async (req: Request, res: Response) => {
   const objectId = String(req.params.objectId);
   const dates = [...new Set((queryString(req.query.dates) ?? '').split(',').map(d => d.trim()).filter(Boolean))];

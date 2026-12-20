@@ -253,6 +253,10 @@
     "step3Body": "Si vous avez configuré plusieurs sites dans Paramètres → Ciel, le sélecteur de position en haut à droite bascule instantanément toutes les prévisions entre eux. Pratique pour comparer chez vous à un site sous ciel noir avant de décider où vous rendre.",
     "step3Alt": "Sélecteur de position ouvert montrant Franklin Tennessee, Nashville - West et la Russie comme sites d'observation sélectionnables",
     "step3Caption": "Prévisions → Sites d'observation",
+    "step4Title": "Suivre votre propre ciel au fil des nuits",
+    "step4Body": "Plus bas, « Votre ciel au fil des nuits » montre la luminosité du ciel à chaque nuit d’imagerie, tirée du fond de vos poses : un point par nuit, en magnitudes de plus que votre nuit sans Lune la plus noire avec la même caméra, le même télescope et le même filtre. Les points pleins sont sans Lune ; les points creux avaient la Lune levée ou du crépuscule. Quand vos nuits sans Lune couvrent environ un an, la carte dit si votre ciel s’éclaircit. Il faut un dark correspondant dans la bibliothèque, pour que l’analyse des poses retire le niveau propre de la caméra.",
+    "step4Alt": "Le graphique du ciel au fil des nuits : un point par nuit d’imagerie, les nuits sans Lune pleines en bas et les nuits de pleine Lune creuses deux magnitudes plus haut",
+    "step4Caption": "Forecast → Votre ciel au fil des nuits",
     "note": "Les données de prévisions proviennent d'open-meteo et de 7Timer, combinées en un score adapté à la prise de vue plutôt qu'à la météo générale."
   },
   "tourPlanner": {

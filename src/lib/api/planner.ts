@@ -456,3 +456,38 @@ export async function getBlockVerdicts(
     },
   }));
 }
+
+// Sky background over the nights (jjmartres/nebulis#103)
+export interface SkyTrendNight {
+  night: string;
+  value: number;
+  frames: number;
+  moonlessFrames: number;
+  moonless: boolean;
+  moonUp: number;
+  moonIllumination: number | null;
+  targetAltitude: number | null;
+  magnitudesBrighter: number | null;
+}
+
+export interface SkyTrendSetup {
+  key: string;
+  camera: string | null;
+  focal: number | null;
+  filter: string | null;
+  gain: number | null;
+  binning: number;
+  unit: 'e/s/arcsec2' | 'adu/s';
+  nights: SkyTrendNight[];
+  darkest: { night: string; value: number } | null;
+  trend: { magnitudesPerYear: number; nights: number; days: number } | null;
+}
+
+export interface SkyTrend {
+  setups: SkyTrendSetup[];
+  frames: number;
+  nights: number;
+}
+
+export const getSkyBackground = (siteId: string | null) =>
+  fetchJSON<SkyTrend>(`/library/sky-background${siteId ? `?siteId=${encodeURIComponent(siteId)}` : ''}`);

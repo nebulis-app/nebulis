@@ -313,7 +313,7 @@ function compositesOf(groups: Array<Group & Selection>, states: StackGroupState[
       const groupsByBand: Partial<Record<FilterBand, string>> = {};
       let ready = true;
       const { r, g, b, l } = PRESETS[preset];
-      const used: FilterBand[] = [r, g, b, ...(l ? [l] : [])];
+      const used: FilterBand[] = [...(l ? [l] : []), r, g, b];
       for (const band of used) {
         const e = byBand.get(band);
         if (!e || groupsByBand[band]) continue;

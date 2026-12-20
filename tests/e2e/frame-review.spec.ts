@@ -931,3 +931,79 @@ test.describe('Sub-frame viewer thumbnail strip while stepping', () => {
     expect([...seen]).toEqual([expect.stringContaining(' 0 blank, ')]);
   });
 });
+
+test.describe('Stacked preview (jjmartres/nebulis#105)', () => {
+  test.beforeEach(async ({ page }) => {
+    await mockAllRoutes(page);
+  });
+
+  const group = (over: Record<string, unknown>) => ({
+    group: 'ha|train|cam|1920x1080', filter: 'ha', band: 'Ha', camera: 'ZWO ASI2600MM', panel: null, color: null,
+    exposures: ['300.0s'], nights: ['2024-03-15'], frames: 1, capped: 0, rejected: 2,
+    state: 'none', progress: null, preview: null, error: null, ...over,
+  });
+  const preview = (key: string, used: number) => ({ key, frames: used, used, skipped: 0, reference: 'sub_001.fit', width: 4, height: 3, channels: 1, createdAt: '2024-03-16T10:00:00Z' });
+  const svg = { status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="4" height="3"/>' };
+
+  test("starts a filter's preview, follows it, then shows the picture with what it is", async ({ page }) => {
+    await mockFrames(page);
+    let started = false;
+    const report = (state: 'none' | 'ready') => ({
+      available: ['2024-03-15'], nights: ['2024-03-15'], composites: [],
+      groups: [group(state === 'ready' ? { state: 'ready', preview: preview('a'.repeat(24), 1) } : {})],
+    });
+    await page.route('**/api/library/objects/M42/stack-preview**', async r => {
+      if (r.request().method() === 'POST') {
+        started = true;
+        expect(r.request().postDataJSON()).toEqual({ nights: ['2024-03-15'], groups: ['ha|train|cam|1920x1080'] });
+        await r.fulfill(json(ok({ ...report('none'), groups: [group({ state: 'running', progress: { phase: 'align', done: 0, total: 1 } })] })));
+        return;
+      }
+      await r.fulfill(json(ok(report(started ? 'ready' : 'none'))));
+    });
+    await page.route('**/api/library/stack-preview/*.jpg', r => r.fulfill(svg));
+    await openSubframes(page);
+
+    const card = page.getByRole('region', { name: 'Stacked preview' });
+    await expect(card.getByText('Ha · 1 kept frame · 300.0s · 2 rejected left out')).toBeVisible();
+    await card.getByRole('button', { name: 'Make the preview' }).click();
+    await expect(card.getByRole('status')).toContainText('Aligning: 0 of 1 frames');
+    await expect(card.getByText('1 frame aligned on sub_001.fit and averaged, rejected frames left out. A preview: no calibration, no drizzle.')).toBeVisible();
+    await expect(card.getByRole('img', { name: 'Stacked preview of 1 frame' })).toBeVisible();
+    await expect(card.getByRole('button', { name: 'Make the preview' })).toHaveCount(0);
+  });
+
+  test("a mono camera's filters each get a tab, then compose in color", async ({ page }) => {
+    await mockFrames(page);
+    const bands = ['R', 'G', 'B'] as const;
+    const groups = bands.map((b, i) => group({ group: `${b}|cam`, filter: b.toLowerCase(), band: b, color: false, state: 'ready', preview: preview(String(i).repeat(24), 10) }));
+    await page.route(u => /\/api\/library\/objects\/M42\/stack-preview(\?|$)/.test(u.pathname + u.search), r => r.fulfill(json(ok({
+      available: ['2024-03-15'], nights: ['2024-03-15'], groups,
+      composites: [{ family: 'cam', preset: 'rgb', groups: { R: 'R|cam', G: 'G|cam', B: 'B|cam' }, ready: true }],
+    }))));
+    let asked: unknown = null;
+    await page.route('**/api/library/objects/M42/stack-preview/composite', async r => {
+      asked = r.request().postDataJSON();
+      await r.fulfill(json(ok({ key: 'c'.repeat(24), width: 4, height: 3 })));
+    });
+    await page.route('**/api/library/stack-preview/*.jpg', r => r.fulfill(svg));
+    await openSubframes(page);
+
+    const card = page.getByRole('region', { name: 'Stacked preview' });
+    await expect(card.getByRole('tab')).toHaveCount(3);
+    await card.getByRole('tab', { name: /^G/ }).click();
+    await expect(card.getByRole('tab', { name: /^G/ })).toHaveAttribute('aria-selected', 'true');
+    await card.getByRole('button', { name: 'RGB' }).click();
+    await expect(card.getByRole('img', { name: 'RGB color preview' })).toBeVisible();
+    expect(asked).toEqual({ nights: ['2024-03-15'], family: 'cam', preset: 'rgb' });
+    await expect(card.getByText('RGB from the stacked previews through R, G, B, laid on each other by their stars. Each color is stretched on its own.')).toBeVisible();
+  });
+
+  test('is not there when the night keeps nothing to stack', async ({ page }) => {
+    await mockFrames(page);
+    await page.route('**/api/library/objects/M42/stack-preview**', r =>
+      r.fulfill(json(ok({ available: ['2024-03-15'], nights: ['2024-03-15'], groups: [], composites: [] }))));
+    await openSubframes(page);
+    await expect(page.getByRole('region', { name: 'Stacked preview' })).toHaveCount(0);
+  });
+});

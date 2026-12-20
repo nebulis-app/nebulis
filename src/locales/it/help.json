@@ -416,6 +416,14 @@
     "step6Body": "La pagina Calibrazioni si apre con Cosa manca: i dark, i flat e i flat dark o bias per cui le notti degli ultimi 7, 30 o 90 giorni non hanno un set, abbinati nello stesso modo di Esporta per lo stacking. Le notti che un solo set coprirebbe condividono una riga, quindi tre notti a 300 s, gain 100 e −10 °C richiedono un solo set di dark. Apri una riga per vederne le notti. Quando la libreria contiene un set che ci va vicino, la riga dice cosa lo esclude, per esempio gain 120 invece di 100, oppure la focale di un riduttore 0,75x. Passa il puntatore sulla colonna Calibrazione di una notte nella pagina dell'oggetto per leggere la stessa cosa. I flat corrispondono solo ai light ripresi alla stessa focale, quindi i flat fatti con un riduttore non calibrano mai una notte senza riduttore.",
     "step6Alt": "La scheda Cosa manca nella pagina Calibrazioni, con i dark e i flat da riprendere e le notti che li aspettano",
     "step6Caption": "Calibrazioni → Cosa manca",
+    "step7Title": "Vedere cosa dà la notte",
+    "step7Body": "Sotto i sub-frame di una notte, Anteprima impilata allinea gli scatti tenuti sulle loro stelle e ne fa la media, escludendo satelliti e aerei che ne attraversano solo alcuni. Gli scatti scartati restano fuori, quindi l’anteprima mostra cosa si guadagna scartandoli prima di impilare la notte tu stesso. È solo un’anteprima: niente calibrazione, niente drizzle, niente viene scritto accanto agli scatti. Un amministratore la avvia con Crea l’anteprima; gira in background, una notte alla volta, e richiede qualche minuto. Lo scatto con più stelle è il riferimento, entrano al massimo 300 scatti e un mosaico si impila un pannello alla volta. Tieni o scarta uno scatto e l’anteprima successiva parte dal nuovo insieme.",
+    "step7Alt": "Un’anteprima impilata sotto i sub-frame di una notte, con il numero di scatti tenuti e scartati",
+    "step7Caption": "Osservazione → Sub-frame → Anteprima impilata",
+    "step8Title": "Tutte le notti, filtro per filtro, e a colori",
+    "step8Body": "Nella scheda Sub-frame dell’oggetto, sotto l’elenco delle notti, Anteprima impilata riunisce gli scatti tenuti di tutte le notti, un’anteprima per filtro (e per camera e pannello del mosaico). Scegli le notti da includere; gli scatti con esposizioni diverse vengono portati allo stesso livello di cielo, così si mescolano. Con una camera mono, crea l’anteprima di ogni filtro, poi scegli una palette sotto Colore: RGB, LRGB, SHO (SII, Hα, OIII) o HOO (Hα, OIII). I filtri vengono sovrapposti sulle stelle.",
+    "step8Alt": "Anteprime impilate di un oggetto su più notti, una scheda per filtro e un’immagine a colori sotto",
+    "step8Caption": "Oggetto → Sub-frame → Anteprima impilata",
     "note": "I punteggi dei frame sono misurati rispetto al resto della stessa notte, quindi un frame Scadente è un frame scarso per quella notte, non uno che non supera uno standard fisso."
   },
   "integration": {

@@ -229,6 +229,7 @@ import {
 } from '../lib/library/librarySources.js';
 import type { AttributionOverride } from '../lib/library/treeAttribution.js';
 import { queryString, contentDispositionHeader } from '../lib/queryHelpers.js';
+import { compositePreview, isPreviewKey, previewPath, stackPreviewReport, startStackPreviews } from '../lib/stackPreview/service.js';
 
 // Multer: temp-disk storage for file uploads.
 // Filename is derived from a UUID rather than originalname so two rapid uploads
@@ -2525,6 +2526,67 @@ function frameAnalysisCsv(frames: FrameAnalysisRow[]): string {
   ].map(csvCell).join(','));
   return `${[head.join(','), ...rows].join('\r\n')}\r\n`;
 }
+
+// ─── Stacked preview (jjmartres/nebulis#105) ─────────────────────────────
+/**
+ * An object's kept frames, over one night or several, aligned on their stars and averaged per group (one filter,
+ * camera and size, one mosaic panel), as stretched JPEGs; a mono camera's filters also compose in color. GET lists
+ * the groups and where each stands (and starts nothing); POST starts the groups named, in the background, one at a
+ * time; `composite` makes a color picture of ready mono stacks; `/library/stack-preview/:key.jpg` serves a picture.
+ * `nights` is a comma list (all the object's nights when left out). Nothing is written beside the frames.
+ */
+function stackPreviewIds(req: Request): string[] {
+  const objectId = String(req.params.objectId);
+  return queryString(req.query.includeVariants) === '1' ? resolveVariantIds(objectId, req.userId ?? '') : [objectId];
+}
+
+function nightList(raw: unknown): string[] | null {
+  const list = (Array.isArray(raw) ? raw : typeof raw === 'string' ? raw.split(',') : [])
+    .map(v => String(v).trim()).filter(v => /^\d{4}-\d{2}-\d{2}$/.test(v));
+  return list.length > 0 ? list : null;
+}
+
+router.get('/objects/:objectId/stack-preview', async (req: Request, res: Response) => {
+  try {
+    if (!(await requireLibraryReachable(res))) return;
+    res.apiSuccess(stackPreviewReport(stackPreviewIds(req), nightList(req.query.nights)));
+  } catch (err) {
+    res.apiError(500, 'STACK_PREVIEW_FAILED', err instanceof Error ? err.message : 'Failed to read the stacked previews');
+  }
+});
+
+router.post('/objects/:objectId/stack-preview', requireAdmin, async (req: Request, res: Response) => {
+  try {
+    if (!(await requireLibraryReachable(res))) return;
+    const body = (req.body ?? {}) as { nights?: unknown; groups?: unknown };
+    const groups = Array.isArray(body.groups) ? body.groups.filter((g): g is string => typeof g === 'string') : [];
+    if (groups.length === 0) { res.apiError(400, 'NO_GROUPS', 'Name the groups to stack'); return; }
+    res.apiSuccess(startStackPreviews(stackPreviewIds(req), nightList(body.nights), groups));
+  } catch (err) {
+    res.apiError(500, 'STACK_PREVIEW_FAILED', err instanceof Error ? err.message : 'Failed to start the stacked preview');
+  }
+});
+
+router.post('/objects/:objectId/stack-preview/composite', async (req: Request, res: Response) => {
+  try {
+    if (!(await requireLibraryReachable(res))) return;
+    const body = (req.body ?? {}) as { nights?: unknown; family?: unknown; preset?: unknown };
+    const preset = typeof body.preset === 'string' && ['rgb', 'lrgb', 'sho', 'hoo'].includes(body.preset) ? body.preset as 'rgb' : null;
+    if (!preset || typeof body.family !== 'string') { res.apiError(400, 'INVALID_COMPOSITE', 'A family and a preset (rgb, lrgb, sho, hoo) are needed'); return; }
+    const out = await compositePreview(stackPreviewIds(req), nightList(body.nights), body.family, preset);
+    if (!out) { res.apiError(409, 'NOT_READY', 'Every filter of this composite needs its stacked preview first'); return; }
+    res.apiSuccess(out);
+  } catch (err) {
+    res.apiError(500, 'STACK_PREVIEW_FAILED', err instanceof Error ? err.message : 'Failed to compose the stacked previews');
+  }
+});
+
+router.get('/stack-preview/:key.jpg', (req: Request, res: Response) => {
+  const key = String(req.params.key);
+  if (!isPreviewKey(key) || !fs.existsSync(previewPath(key))) { res.apiError(404, 'NOT_FOUND', 'No such stacked preview'); return; }
+  res.setHeader('Cache-Control', 'private, max-age=86400, immutable');
+  res.sendFile(previewPath(key), { dotfiles: 'allow' });
+});
 
 /** A night's frame analysis as CSV, with an `accepted` column a PixInsight or Siril script can filter on. */
 router.get('/objects/:objectId/sessions/:date/frame-analysis.csv', async (req: Request, res: Response) => {

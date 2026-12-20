@@ -220,6 +220,64 @@ export const spec = {
 
     // ─── Schemas ────────────────────────────────────────────────────
     schemas: {
+      StackPreviewReport: {
+        type: 'object',
+        required: ['available', 'nights', 'groups', 'composites'],
+        properties: {
+          available: { type: 'array', items: { type: 'string', format: 'date' }, description: 'Every night of the object with FITS sub-frames, newest first' },
+          nights: { type: 'array', items: { type: 'string', format: 'date' }, description: 'The nights the groups are made of' },
+          groups: {
+            type: 'array',
+            items: {
+              type: 'object',
+              required: ['group', 'filter', 'band', 'camera', 'panel', 'color', 'exposures', 'nights', 'frames', 'capped', 'rejected', 'state', 'progress', 'preview', 'error'],
+              properties: {
+                group: { type: 'string', description: 'Stable id: filter, camera or train, frame size, panel' },
+                filter: { type: 'string', nullable: true },
+                band: { type: 'string', nullable: true, enum: ['L', 'R', 'G', 'B', 'Ha', 'OIII', 'SII', null] },
+                camera: { type: 'string', nullable: true },
+                panel: { type: 'string', nullable: true },
+                color: { type: 'boolean', nullable: true, description: 'Color camera, mono, or not known before a stack is made' },
+                exposures: { type: 'array', items: { type: 'string' } },
+                nights: { type: 'array', items: { type: 'string', format: 'date' } },
+                frames: { type: 'integer', description: 'Kept frames that go in' },
+                capped: { type: 'integer', description: 'Kept frames past the cap, left out (fewer stars)' },
+                rejected: { type: 'integer', description: 'Frames of the group left out because they are rejected' },
+                state: { type: 'string', enum: ['none', 'queued', 'running', 'ready', 'failed'] },
+                progress: {
+                  type: 'object', nullable: true,
+                  properties: { phase: { type: 'string', enum: ['align', 'stack'] }, done: { type: 'integer' }, total: { type: 'integer' } },
+                },
+                preview: {
+                  type: 'object', nullable: true,
+                  properties: {
+                    key: { type: 'string' }, frames: { type: 'integer' }, used: { type: 'integer' }, skipped: { type: 'integer' },
+                    reference: { type: 'string', description: 'File name of the frame the others were aligned on' },
+                    width: { type: 'integer' }, height: { type: 'integer' }, channels: { type: 'integer' }, flip: { type: 'boolean' },
+                    createdAt: { type: 'string', format: 'date-time' },
+                  },
+                },
+                error: { type: 'string', nullable: true },
+              },
+            },
+          },
+          composites: {
+            type: 'array',
+            items: {
+              type: 'object',
+              required: ['family', 'camera', 'panel', 'preset', 'groups', 'ready'],
+              properties: {
+                family: { type: 'string', description: 'Camera, size and panel the filters share' },
+                camera: { type: 'string', nullable: true },
+                panel: { type: 'string', nullable: true },
+                preset: { type: 'string', enum: ['rgb', 'lrgb', 'sho', 'hoo'] },
+                groups: { type: 'object', additionalProperties: { type: 'string' }, description: 'Group id by band' },
+                ready: { type: 'boolean' },
+              },
+            },
+          },
+        },
+      },
       // Satellite orbit catalog.
       SatelliteCatalogStatus: {
         type: 'object',
@@ -8021,6 +8079,76 @@ export const spec = {
         responses: {
           200: { description: 'The CSV', content: { 'text/csv': { schema: { type: 'string' } } } },
           500: { description: 'FRAME_ANALYSIS_FAILED' },
+        },
+      },
+    },
+    '/library/objects/{objectId}/stack-preview': {
+      get: {
+        summary: 'An object\u2019s stacked previews, by filter',
+        tags: ['Library (Local)'],
+        description: 'The object\u2019s kept FITS frames over the nights asked for, in groups (one filter, camera and size, one mosaic panel), and where each group\u2019s stacked preview stands (jjmartres/nebulis#105). Frames are aligned on their stars, normalized to the reference and averaged with a sigma clip. Also the color composites the mono groups allow. A preview only: no calibration, nothing written next to the frames. Starts nothing.',
+        parameters: [subIdParam('objectId'), { name: 'nights', in: 'query', schema: { type: 'string' }, description: 'Comma list of nights (YYYY-MM-DD); every night of the object when left out' }, { name: 'includeVariants', in: 'query', schema: { type: 'string', enum: ['1'] } }],
+        responses: {
+          200: jsonResponse('The groups', 'StackPreviewReport'),
+          500: { description: 'STACK_PREVIEW_FAILED' },
+        },
+      },
+      post: {
+        summary: 'Start stacked previews',
+        tags: ['Library (Local)'],
+        description: 'Admin only. Starts the groups named, in the background, one at a time; a preview already made for the same frames is kept. Safe to repeat.',
+        parameters: [subIdParam('objectId'), { name: 'includeVariants', in: 'query', schema: { type: 'string', enum: ['1'] } }],
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: {
+            type: 'object', required: ['groups'],
+            properties: {
+              groups: { type: 'array', items: { type: 'string' } },
+              nights: { type: 'array', nullable: true, items: { type: 'string', format: 'date' }, description: 'Every night of the object when null or left out' },
+            },
+          } } },
+        },
+        responses: {
+          200: jsonResponse('The groups', 'StackPreviewReport'),
+          400: { description: 'NO_GROUPS' },
+          500: { description: 'STACK_PREVIEW_FAILED' },
+        },
+      },
+    },
+    '/library/objects/{objectId}/stack-preview/composite': {
+      post: {
+        summary: 'A color picture from mono stacked previews',
+        tags: ['Library (Local)'],
+        description: 'Lays the ready stacks of one family\u2019s filters on each other by their stars and maps them to red, green and blue: rgb, lrgb, sho (SII, H\u03b1, OIII) or hoo (H\u03b1, OIII, OIII). Cached.',
+        parameters: [subIdParam('objectId'), { name: 'includeVariants', in: 'query', schema: { type: 'string', enum: ['1'] } }],
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: {
+            type: 'object', required: ['family', 'preset'],
+            properties: {
+              family: { type: 'string' },
+              preset: { type: 'string', enum: ['rgb', 'lrgb', 'sho', 'hoo'] },
+              nights: { type: 'array', nullable: true, items: { type: 'string', format: 'date' } },
+            },
+          } } },
+        },
+        responses: {
+          200: { description: 'The picture\u2019s key and size', content: { 'application/json': { schema: { type: 'object', properties: { success: { type: 'boolean' }, data: { type: 'object', properties: { key: { type: 'string' }, width: { type: 'integer' }, height: { type: 'integer' } } } } } } } },
+          400: { description: 'INVALID_COMPOSITE' },
+          409: { description: 'NOT_READY: a filter of the composite has no stacked preview yet' },
+          500: { description: 'STACK_PREVIEW_FAILED' },
+        },
+      },
+    },
+    '/library/stack-preview/{key}.jpg': {
+      get: {
+        summary: 'A stacked preview picture',
+        tags: ['Library (Local)'],
+        description: 'By its key; the key changes with the frames, so the picture is cached for good.',
+        parameters: [subIdParam('key')],
+        responses: {
+          200: { description: 'The JPEG', content: { 'image/jpeg': { schema: { type: 'string', format: 'binary' } } } },
+          404: { description: 'NOT_FOUND' },
         },
       },
     },

@@ -259,8 +259,8 @@
     "step4Caption": "Pronóstico → Diez años de noches despejadas",
     "step5Title": "Seguir su propio cielo noche a noche",
     "step5Body": "Más abajo, «Su cielo noche a noche» se dibuja como la cinta de la noche, a lo largo de las semanas en que fotografió: una línea pasa por sus noches, según el fondo de sus tomas, más alta y más cálida cuanto más brillante estaba el cielo, verde en su cielo sin Luna más oscuro y roja bajo la Luna llena. La franja se aclara y las píldoras Luna llena muestran dónde la Luna estaba llena; una frase arriba lo resume, y al pasar sobre el punto de una noche se ve cuántas veces más brillante estaba su cielo. Solo se comparan noches tomadas con la misma cámara, telescopio y filtro. Cuando sus noches sin Luna abarcan cerca de un año, indica si su cielo se está aclarando. Necesita un dark correspondiente en la biblioteca, para que el análisis de tomas quite el nivel propio de la cámara.",
-    "step5Alt": "El gráfico del cielo noche a noche: un punto por noche fotografiada, las noches sin Luna rellenas abajo y las de Luna llena huecas dos magnitudes más arriba",
-    "step5Caption": "Forecast → Su cielo noche a noche",
+    "step5Alt": "La tarjeta del cielo noche a noche: una banda oscura a lo largo de las semanas, más clara en cada luna llena, una línea de color por las noches fotografiadas y un punto por noche debajo",
+    "step5Caption": "Pronóstico → Su cielo noche a noche",
     "note": "Los datos del pronóstico provienen de open-meteo y 7Timer, combinados en una puntuación ajustada para fotografiar en lugar de para el clima general."
   },
   "tourPlanner": {

@@ -1,6 +1,6 @@
 /**
- * The control center for a DWARF 3: the telescope switcher across the top and what the DWARF holds for tonight (DwarfSchedulePanel).
- * There is no live control: a DWARF is run by its own shooting schedule, sent from the planner's Run on telescope.
+ * The control center for a DWARF 3: the telescope switcher across the top, what its cameras see now (DwarfLivePanel, for admins) and what
+ * the DWARF holds for tonight (DwarfSchedulePanel). A DWARF is run by its own shooting schedule, sent from the planner's Run on telescope.
  */
 import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -9,6 +9,7 @@ import { useTheme } from '../hooks/useTheme';
 import { useAuth } from '../contexts/AuthContext';
 import { getActiveSite } from '../lib/api/sites';
 import { listTelescopes } from '../lib/api/telescopes';
+import { DwarfLivePanel } from '../components/telescopeControl/DwarfLivePanel';
 import { DwarfSchedulePanel } from '../components/telescopeControl/DwarfSchedulePanel';
 
 export function DwarfControl({ id, leading }: { id: string; leading?: ReactNode }) {
@@ -27,6 +28,7 @@ export function DwarfControl({ id, leading }: { id: string; leading?: ReactNode 
           {leading}
         </div>
       </section>
+      {isAdmin && <DwarfLivePanel isDark={isDark} telescopeId={id} />}
       <DwarfSchedulePanel isDark={isDark} isAdmin={isAdmin} telescopeId={id} timeZone={site?.timezone} />
     </div>
   );

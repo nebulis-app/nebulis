@@ -111,6 +111,14 @@ function profileAndModel(telescopeId: string): { profile: TelescopeProfile; mode
   return { profile, model };
 }
 
+/** The address of a DWARF set up in Nebulis, for its live video. Throws as the schedule calls do when it is not a DWARF or has none. */
+export function dwarfHost(telescopeId: string): string {
+  const { profile } = profileAndModel(telescopeId);
+  const host = hostFor(profile);
+  if (!host) throw new DwarfExportError('no-host', `${profile.name} has no IP address or hostname`);
+  return host;
+}
+
 export interface PreviewInput {
   night: string;
   telescopeId: string;

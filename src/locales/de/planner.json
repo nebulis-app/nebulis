@@ -787,6 +787,17 @@
       "source": "Quellcode (AGPL-3.0)"
     }
   },
+  "dwarfLive": {
+    "title": "Live-Ansicht",
+    "subtitle": "Was der DWARF gerade sieht, wie in der DWARFLAB-App. Funktioniert auch bei geöffneter App.",
+    "camera": "Kamera",
+    "tele": "Tele",
+    "wide": "Weitwinkel",
+    "alt": "Live-Bild der Kamera {{camera}}",
+    "starting": "Video wird gestartet… Das erste Bild kann 20 Sekunden dauern.",
+    "noVideo": "Kein Video vom DWARF: {{reason}}",
+    "stale": "Das Bild wird nicht mehr aktualisiert: {{reason}}"
+  },
   "dwarfSchedule": {
     "title": "Auf dem Teleskop gespeicherter Plan",
     "subtitle": "Was {{name}} gerade gespeichert hat.",

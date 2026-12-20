@@ -34,6 +34,7 @@ import { log } from '../lib/logger.js';
 import { getProfileById } from '../lib/telescopes.js';
 import * as DwarfSchedule from '../lib/dwarfSchedule/service.js';
 import { DwarfExportError } from '../lib/dwarfSchedule/service.js';
+import { DWARF_CAMERAS, latestDwarfFrame, type DwarfCamera } from '../lib/dwarfSchedule/liveView.js';
 import { DwarfExportBodySchema } from '../lib/dwarfSchedule/schemas.js';
 
 const router = Router();
@@ -216,6 +217,25 @@ router.post('/dwarf-export', requireAdmin, async (req: Request, res: Response) =
   }
   try {
     res.apiSuccess(await DwarfSchedule.exportToDwarf(parsed.data));
+  } catch (err) {
+    sendDwarfError(res, err);
+  }
+});
+
+// What the DWARF's camera sees now (tele or wide), as a JPEG; 204 while the stream is starting. The page asks about twice a second.
+router.get('/dwarf-live', requireAdmin, (req: Request, res: Response) => {
+  const telescopeId = typeof req.query.telescopeId === 'string' ? req.query.telescopeId : '';
+  const camera = req.query.camera === undefined ? 'tele' : req.query.camera;
+  if (!telescopeId || !DWARF_CAMERAS.includes(camera as DwarfCamera)) {
+    res.apiError(422, 'VALIDATION_ERROR', 'telescopeId is required, and camera is tele or wide');
+    return;
+  }
+  try {
+    const { jpeg, error } = latestDwarfFrame(telescopeId, camera as DwarfCamera);
+    if (error) { res.apiError(502, 'DWARF_NO_VIDEO', error); return; }
+    if (!jpeg) { res.set('Cache-Control', 'no-store').status(204).end(); return; }
+    res.set({ 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' });
+    res.send(jpeg);
   } catch (err) {
     sendDwarfError(res, err);
   }

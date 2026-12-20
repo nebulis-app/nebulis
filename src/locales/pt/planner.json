@@ -804,6 +804,17 @@
       "source": "Código-fonte (AGPL-3.0)"
     }
   },
+  "dwarfLive": {
+    "title": "Ao vivo",
+    "subtitle": "O que o DWARF vê agora, como na app DWARFLAB. Funciona também com a app aberta.",
+    "camera": "Câmara",
+    "tele": "Teleobjetiva",
+    "wide": "Grande angular",
+    "alt": "Imagem ao vivo da câmara {{camera}}",
+    "starting": "A iniciar o vídeo… A primeira imagem pode demorar 20 segundos.",
+    "noVideo": "Não chega vídeo do DWARF: {{reason}}",
+    "stale": "A imagem deixou de ser atualizada: {{reason}}"
+  },
   "dwarfSchedule": {
     "title": "Plano salvo no telescópio",
     "subtitle": "O que {{name}} tem salvo agora.",

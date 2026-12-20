@@ -821,6 +821,17 @@
       "source": "Źródło (AGPL-3.0)"
     }
   },
+  "dwarfLive": {
+    "title": "Podgląd na żywo",
+    "subtitle": "To, co DWARF widzi teraz, jak w aplikacji DWARFLAB. Działa także przy otwartej aplikacji.",
+    "camera": "Kamera",
+    "tele": "Teleobiektyw",
+    "wide": "Szeroki kąt",
+    "alt": "Podgląd na żywo z kamery {{camera}}",
+    "starting": "Uruchamianie wideo… Pierwszy obraz może pojawić się po 20 sekundach.",
+    "noVideo": "Brak wideo z DWARF: {{reason}}",
+    "stale": "Obraz przestał się odświeżać: {{reason}}"
+  },
   "dwarfSchedule": {
     "title": "Plan zapisany w teleskopie",
     "subtitle": "Co {{name}} ma teraz zapisane.",

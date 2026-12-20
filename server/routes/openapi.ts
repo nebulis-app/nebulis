@@ -5738,6 +5738,25 @@ export const spec = {
         },
       },
     },
+    '/planned-sessions/dwarf-live': {
+      get: {
+        summary: 'What a DWARF camera sees now',
+        tags: ['Planner'],
+        description: 'Admin only. The newest picture of the telephoto or wide-angle camera, read from its RTSP video (port 554) with ffmpeg, as the DWARFLAB app shows it in live view. 204 while the stream is starting: the first picture can take 20 s. The server stops reading a stream 30 s after it was last asked.',
+        parameters: [
+          { name: 'telescopeId', in: 'query', required: true, schema: { type: 'string' } },
+          { name: 'camera', in: 'query', required: false, schema: { type: 'string', enum: ['tele', 'wide'], default: 'tele' } },
+        ],
+        responses: {
+          200: { description: 'The picture', content: { 'image/jpeg': { schema: { type: 'string', format: 'binary' } } } },
+          204: { description: 'The stream is starting: no picture yet' },
+          403: { description: 'FORBIDDEN. Admin only.' },
+          404: { description: 'DWARF_NOT_FOUND' },
+          422: { description: 'VALIDATION_ERROR, DWARF_NOT_DWARF or DWARF_NO_HOST' },
+          502: { description: 'DWARF_NO_VIDEO: the stream failed, with the reason' },
+        },
+      },
+    },
     '/planned-sessions/dwarf-schedules': {
       get: {
         summary: 'Shooting schedules stored on a DWARF',

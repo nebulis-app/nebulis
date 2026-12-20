@@ -2519,6 +2519,14 @@
   },
   {
     "method": "GET",
+    "path": "/planned-sessions/dwarf-live",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/planned-sessions/dwarf-schedules",
     "guards": [
       "requireAdmin",

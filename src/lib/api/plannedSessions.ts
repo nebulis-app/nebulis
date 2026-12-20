@@ -1,7 +1,7 @@
 /**
  * Planner scheduled blocks: client for /api/v1/planned-sessions.
  */
-import { fetchJSON } from './client';
+import { authHeaders, BASE, errorMessage, fetchJSON } from './client';
 import type { FilterBand } from '../moonProximity';
 
 export interface PlannedSession {
@@ -209,6 +209,24 @@ export const sendDwarfExport = (body: DwarfExportBody) =>
 
 export const listDwarfDeviceSchedules = (telescopeId: string) =>
   fetchJSON<DwarfDeviceSchedule[]>(`/planned-sessions/dwarf-schedules?telescopeId=${encodeURIComponent(telescopeId)}`);
+
+export type DwarfCamera = 'tele' | 'wide';
+
+/**
+ * What the DWARF's camera sees now, as a JPEG blob (the request carries the login, which an <img> src could not); null while the
+ * stream is starting. Throws with the server's reason when there is no video.
+ */
+export async function fetchDwarfLiveFrame(telescopeId: string, camera: DwarfCamera, signal?: AbortSignal): Promise<Blob | null> {
+  const res = await fetch(`${BASE}/planned-sessions/dwarf-live?telescopeId=${encodeURIComponent(telescopeId)}&camera=${camera}`, {
+    headers: authHeaders(), signal,
+  });
+  if (res.status === 204) return null;
+  if (!res.ok) {
+    const body: unknown = await res.json().catch(() => null);
+    throw new Error(errorMessage(body, `HTTP ${res.status}`));
+  }
+  return res.blob();
+}
 
 /** Puts a schedule stored on the DWARF back into the planner (that telescope's blocks of its night). */
 export const loadDwarfDeviceSchedule = (telescopeId: string, scheduleId: string) =>

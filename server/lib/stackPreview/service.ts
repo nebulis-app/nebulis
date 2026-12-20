@@ -161,8 +161,16 @@ export function groupRows(rows: Row[]): Group[] {
     g.meta.exposures.sort((a, b) => parseFloat(a) - parseFloat(b));
     g.meta.nights.sort().reverse();
   }
-  return list.sort((p, q) => q.kept.length - p.kept.length);
+  // One camera's filters together (the camera with the most frames first), in the usual order: L, R, G, B, then the
+  // narrowband ones, then the rest by frame count.
+  const familyFrames = new Map<string, number>();
+  for (const g of list) familyFrames.set(g.family, (familyFrames.get(g.family) ?? 0) + g.kept.length);
+  const rank = (g: Group) => (g.meta.band ? BAND_ORDER.indexOf(g.meta.band) : BAND_ORDER.length);
+  return list.sort((p, q) => (familyFrames.get(q.family)! - familyFrames.get(p.family)!) || p.family.localeCompare(q.family)
+    || rank(p) - rank(q) || q.kept.length - p.kept.length);
 }
+
+const BAND_ORDER: FilterBand[] = ['L', 'R', 'G', 'B', 'Ha', 'OIII', 'SII'];
 
 interface Selection { key: string; abs: string[] }
 
@@ -306,8 +314,9 @@ function compositesOf(groups: Array<Group & Selection>, states: StackGroupState[
       let ready = true;
       const { r, g, b, l } = PRESETS[preset];
       const used: FilterBand[] = [r, g, b, ...(l ? [l] : [])];
-      for (const [band, e] of byBand) {
-        if (!used.includes(band)) continue;
+      for (const band of used) {
+        const e = byBand.get(band);
+        if (!e || groupsByBand[band]) continue;
         groupsByBand[band] = e.g.meta.group;
         if (e.s.state !== 'ready') ready = false;
       }

@@ -162,12 +162,24 @@ describe('groups', () => {
       row('d.fit', '2026-12-04', key('OIII', '300.0s'), true, 900),
       row('e.jpg', '2026-12-04', key('Ha', '300.0s'), true, 999),
     ]);
+    // The usual filter order, not the frame counts.
     expect(groups.map(g => g.meta.band)).toEqual(['Ha', 'OIII']);
     const ha = groups[0];
     expect(ha.kept.map(r => r.name)).toEqual(['b.fit', 'a.fit']);
     expect(ha.rejected).toBe(1);
     expect(ha.meta.exposures).toEqual(['300.0s', '600.0s']);
     expect(ha.meta.nights).toEqual(['2026-12-04', '2026-12-01']);
+  });
+});
+
+describe('group order', () => {
+  it("lists one camera's filters as L, R, G, B whatever their frame counts", () => {
+    const m = { rig: { camera: 'QHY 600M', focal: null }, width: 100, height: 100 };
+    const rows = (['B', 'B', 'B', 'G', 'L', 'R', 'R'] as const).map((f, i) => ({
+      path: `o/${i}.fits`, name: `${i}.fits`, night: '2024-01-01', kept: true, panel: null,
+      comparisonSet: comparisonKey(f, '300.0s', m as never, x => x, 't'), metrics: { ...m, starCount: i },
+    })) as never;
+    expect(groupRows(rows).map(g => g.meta.band)).toEqual(['L', 'R', 'G', 'B']);
   });
 });
 

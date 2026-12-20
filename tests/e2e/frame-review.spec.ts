@@ -931,3 +931,46 @@ test.describe('Sub-frame viewer thumbnail strip while stepping', () => {
     expect([...seen]).toEqual([expect.stringContaining(' 0 blank, ')]);
   });
 });
+
+test.describe('Stacked preview (jjmartres/nebulis#105)', () => {
+  test.beforeEach(async ({ page }) => {
+    await mockAllRoutes(page);
+  });
+
+  test('starts the preview, follows it, then shows the picture with what it is', async ({ page }) => {
+    await mockFrames(page);
+    let started = false;
+    const none = { state: 'none', frames: 1, rejected: 2, progress: null, preview: null, error: null };
+    const ready = {
+      ...none, state: 'ready',
+      preview: { key: 'k1', frames: 1, used: 1, skipped: 0, reference: 'sub_001.fit', width: 4, height: 3, createdAt: '2024-03-16T10:00:00Z', set: null, panel: null },
+    };
+    await page.route('**/api/library/objects/M42/sessions/2024-03-15/stack-preview', async r => {
+      if (r.request().method() === 'POST') {
+        started = true;
+        await r.fulfill(json(ok({ ...none, state: 'running', progress: { phase: 'align', done: 0, total: 1 } })));
+        return;
+      }
+      await r.fulfill(json(ok(started ? ready : none)));
+    });
+    await page.route('**/api/library/objects/M42/sessions/2024-03-15/stack-preview.jpg**', r =>
+      r.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="4" height="3"/>' }));
+    await openSubframes(page);
+
+    const card = page.getByRole('region', { name: 'Stacked preview' });
+    await expect(card.getByText('1 kept frame · 2 rejected left out')).toBeVisible();
+    await card.getByRole('button', { name: 'Make the preview' }).click();
+    await expect(card.getByRole('status')).toContainText('Aligning: 0 of 1 frames');
+    await expect(card.getByText('1 frame aligned on sub_001.fit and averaged, rejected frames left out. A preview: no calibration, no drizzle.')).toBeVisible();
+    await expect(card.getByRole('img', { name: 'Stacked preview of 1 frame' })).toBeVisible();
+    await expect(card.getByRole('button', { name: 'Make the preview' })).toHaveCount(0);
+  });
+
+  test('is not there when the night keeps nothing to stack', async ({ page }) => {
+    await mockFrames(page);
+    await page.route('**/api/library/objects/M42/sessions/2024-03-15/stack-preview', r =>
+      r.fulfill(json(ok({ state: 'none', frames: 0, rejected: 3, progress: null, preview: null, error: null }))));
+    await openSubframes(page);
+    await expect(page.getByRole('region', { name: 'Stacked preview' })).toHaveCount(0);
+  });
+});

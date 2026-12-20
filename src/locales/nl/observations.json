@@ -802,6 +802,27 @@
       },
       "timelineHint": "Klik om naar dat tijdstip te gaan",
       "targetEmpty": "Leeg: het object kon in deze opname niet worden geplaatst. Daarvoor is een plate solve nodig, of een gecentreerd doel dat in de catalogus staat."
+    },
+    "stackPreview": {
+      "title": "Gestapelde voorvertoning",
+      "frames_one": "{{count}} behouden opname",
+      "frames_other": "{{count}} behouden opnamen",
+      "rejected_one": "{{count}} afgekeurde weggelaten",
+      "rejected_other": "{{count}} afgekeurde weggelaten",
+      "make": "Voorvertoning maken",
+      "retry": "Opnieuw proberen",
+      "explain": "Nebulis lijnt de behouden opnamen uit op hun sterren en middelt ze, zodat u ziet wat de nacht oplevert voordat u zelf stapelt. Geen kalibratie, er wordt niets naast de opnamen geschreven. Dit duurt enkele minuten.",
+      "explainViewer": "Voor deze opnamen is nog geen voorvertoning gemaakt.",
+      "queued": "Wacht tot een andere voorvertoning klaar is…",
+      "aligning": "Uitlijnen: {{done}} van {{total}} opnamen",
+      "stacking": "Stapelen: {{done}} van {{total}} opnamen",
+      "failed": "De voorvertoning kon niet worden gemaakt: {{reason}}",
+      "alt_one": "Gestapelde voorvertoning van {{count}} opname",
+      "alt_other": "Gestapelde voorvertoning van {{count}} opnamen",
+      "caption_one": "{{count}} opname uitgelijnd op {{reference}} en gemiddeld, afgekeurde weggelaten. Een voorvertoning: geen kalibratie, geen drizzle.",
+      "caption_other": "{{count}} opnamen uitgelijnd op {{reference}} en gemiddeld, afgekeurde weggelaten. Een voorvertoning: geen kalibratie, geen drizzle.",
+      "skipped_one": "{{count}} opname kon niet worden uitgelijnd.",
+      "skipped_other": "{{count}} opnamen konden niet worden uitgelijnd."
     }
   },
   "calendarShare": {

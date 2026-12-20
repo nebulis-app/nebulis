@@ -229,6 +229,7 @@ import {
 } from '../lib/library/librarySources.js';
 import type { AttributionOverride } from '../lib/library/treeAttribution.js';
 import { queryString, contentDispositionHeader } from '../lib/queryHelpers.js';
+import { previewPath, stackPreviewState, startStackPreview } from '../lib/stackPreview/service.js';
 
 // Multer: temp-disk storage for file uploads.
 // Filename is derived from a UUID rather than originalname so two rapid uploads
@@ -2525,6 +2526,53 @@ function frameAnalysisCsv(frames: FrameAnalysisRow[]): string {
   ].map(csvCell).join(','));
   return `${[head.join(','), ...rows].join('\r\n')}\r\n`;
 }
+
+// ─── Stacked preview (jjmartres/nebulis#105) ─────────────────────────────
+/**
+ * A night's kept frames aligned on their stars and averaged, as one stretched JPEG: a look at what the night adds up
+ * to, before any stacking software. GET says where it stands (and starts nothing); POST starts it in the background,
+ * one at a time; `.jpg` serves the picture once ready. `panel` picks a mosaic panel. Nothing is written beside the frames.
+ */
+function stackPreviewArgs(req: Request): { ids: string[]; date: string; panel: string | null } {
+  const objectId = String(req.params.objectId);
+  const ids = queryString(req.query.includeVariants) === '1' ? resolveVariantIds(objectId, req.userId ?? '') : [objectId];
+  return { ids, date: String(req.params.date), panel: queryString(req.query.panel) ?? null };
+}
+
+router.get('/objects/:objectId/sessions/:date/stack-preview', async (req: Request, res: Response) => {
+  try {
+    if (!(await requireLibraryReachable(res))) return;
+    const { ids, date, panel } = stackPreviewArgs(req);
+    res.apiSuccess(stackPreviewState(ids, date, panel));
+  } catch (err) {
+    res.apiError(500, 'STACK_PREVIEW_FAILED', err instanceof Error ? err.message : 'Failed to read the stacked preview');
+  }
+});
+
+router.post('/objects/:objectId/sessions/:date/stack-preview', requireAdmin, async (req: Request, res: Response) => {
+  try {
+    if (!(await requireLibraryReachable(res))) return;
+    const { ids, date, panel } = stackPreviewArgs(req);
+    const state = startStackPreview(ids, date, panel);
+    if (state.frames === 0) { res.apiError(409, 'NO_FRAMES', 'This night keeps no measured FITS frame to stack'); return; }
+    res.apiSuccess(state);
+  } catch (err) {
+    res.apiError(500, 'STACK_PREVIEW_FAILED', err instanceof Error ? err.message : 'Failed to start the stacked preview');
+  }
+});
+
+router.get('/objects/:objectId/sessions/:date/stack-preview.jpg', async (req: Request, res: Response) => {
+  try {
+    if (!(await requireLibraryReachable(res))) return;
+    const { ids, date, panel } = stackPreviewArgs(req);
+    const state = stackPreviewState(ids, date, panel);
+    if (state.state !== 'ready' || !state.preview) { res.apiError(404, 'NOT_READY', 'No stacked preview for these frames yet'); return; }
+    res.setHeader('Cache-Control', 'private, max-age=300');
+    res.sendFile(previewPath(state.preview.key), { dotfiles: 'allow' });
+  } catch (err) {
+    res.apiError(500, 'STACK_PREVIEW_FAILED', err instanceof Error ? err.message : 'Failed to send the stacked preview');
+  }
+});
 
 /** A night's frame analysis as CSV, with an `accepted` column a PixInsight or Siril script can filter on. */
 router.get('/objects/:objectId/sessions/:date/frame-analysis.csv', async (req: Request, res: Response) => {

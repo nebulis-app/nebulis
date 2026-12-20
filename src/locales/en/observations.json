@@ -802,6 +802,27 @@
       },
       "timelineHint": "Click to jump to that time",
       "targetEmpty": "Empty: the object could not be placed in this frame. It needs a plate solution, or a centered target that is in the catalog."
+    },
+    "stackPreview": {
+      "title": "Stacked preview",
+      "frames_one": "{{count}} kept frame",
+      "frames_other": "{{count}} kept frames",
+      "rejected_one": "{{count}} rejected left out",
+      "rejected_other": "{{count}} rejected left out",
+      "make": "Make the preview",
+      "retry": "Try again",
+      "explain": "Nebulis aligns the kept frames on their stars and averages them, to show what the night adds up to before you stack it yourself. No calibration, nothing written next to the frames. It takes a few minutes.",
+      "explainViewer": "No preview has been made for these frames yet.",
+      "queued": "Waiting for another preview to finish…",
+      "aligning": "Aligning: {{done}} of {{total}} frames",
+      "stacking": "Stacking: {{done}} of {{total}} frames",
+      "failed": "The preview could not be made: {{reason}}",
+      "alt_one": "Stacked preview of {{count}} frame",
+      "alt_other": "Stacked preview of {{count}} frames",
+      "caption_one": "{{count}} frame aligned on {{reference}} and averaged, rejected frames left out. A preview: no calibration, no drizzle.",
+      "caption_other": "{{count}} frames aligned on {{reference}} and averaged, rejected frames left out. A preview: no calibration, no drizzle.",
+      "skipped_one": "{{count}} frame could not be aligned.",
+      "skipped_other": "{{count}} frames could not be aligned."
     }
   },
   "calendarShare": {

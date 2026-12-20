@@ -74,7 +74,34 @@ function rowReader(bitpix: number, bscale: number, bzero: number): RowReader {
  * The stretched thumbnail of a FITS file, or null when the picture is too small to gain from reducing it (the
  * caller then uses the full-resolution path) or is not a layout this reads. Throws for a file that cannot be an image.
  */
+/** A frame read at reduced size, still linear: one plane per color (three for a Bayer mosaic or a cube, else one). */
+export interface ReducedLinear {
+  channels: Float32Array[];
+  width: number;
+  height: number;
+  /** True when the file's rows run bottom-up (ROWORDER): row 0 of `channels` is then the picture's bottom row. */
+  flip: boolean;
+}
+
+/**
+ * The reduced picture before any stretch, for work that needs the sky's own values (the stacked preview). Each output
+ * pixel is the mean of the source block under it, per color for a Bayer mosaic. The long side is `size`; a reduction
+ * under 2 is refused for a mosaic, whose blocks must hold every color.
+ */
+export function reduceFitsLinear(buf: Buffer, size: number, sparse = false): ReducedLinear | null {
+  const r = reduce(buf, size, sparse, 1);
+  return r ? { channels: r.out, width: r.outW, height: r.outH, flip: r.flip } : null;
+}
+
 export function renderReducedFits(buf: Buffer, size: number, sparse: boolean): ReducedRender | null {
+  const r = reduce(buf, size, sparse, MIN_REDUCTION);
+  if (!r) return null;
+  const { out, outW, outH, flip } = r;
+  return stretchToRgb(out, outW, outH, flip, out.length);
+}
+
+/** Shared by both: read the frame into reduced planes. Null when the reduction would be under `minReduction`. */
+function reduce(buf: Buffer, size: number, sparse: boolean, minReduction: number): { out: Float32Array[]; outW: number; outH: number; flip: boolean } | null {
   const header = parseFitsHeader(buf);
   const v = header.values;
   const bitpix = numberCard(v, 'BITPIX', 16);
@@ -96,7 +123,8 @@ export function renderReducedFits(buf: Buffer, size: number, sparse: boolean): R
   }
 
   const reduction = Math.max(width, height) / size;
-  if (reduction < MIN_REDUCTION) return null;
+  if (reduction < minReduction) return null;
+  if (bayerPatternOf(v, cube) && reduction < 2) return null;
 
   const bscale = numberCard(v, 'BSCALE', 1);
   const bzero = numberCard(v, 'BZERO', 0);
@@ -173,6 +201,15 @@ export function renderReducedFits(buf: Buffer, size: number, sparse: boolean): R
     }
   }
 
+  return { out, outW, outH, flip };
+}
+
+function bayerPatternOf(v: Record<string, string | number | boolean>, cube: boolean): string | null {
+  const raw = typeof v.BAYERPAT === 'string' ? v.BAYERPAT.toUpperCase() : '';
+  return !cube && BAYER_PATTERNS.has(raw) ? raw : null;
+}
+
+function stretchToRgb(out: Float32Array[], outW: number, outH: number, flip: boolean, channels: number): ReducedRender {
   // Stretch each channel from the reduced picture, which is already smooth: no separate blur is needed.
   const sampleRate = Math.max(1, Math.floor((outW * outH) / 60_000));
   const params = out.map(ch => computeAutoStretch(ch, sampleRate));

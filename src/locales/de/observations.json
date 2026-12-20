@@ -802,6 +802,27 @@
       },
       "timelineHint": "Klicken, um zu dieser Zeit zu springen",
       "targetEmpty": "Leer: Das Objekt konnte in diesem Bild nicht verortet werden. Dafür braucht es eine Plate-Solve-Lösung oder ein zentriertes Ziel aus dem Katalog."
+    },
+    "stackPreview": {
+      "title": "Gestapelte Vorschau",
+      "frames_one": "{{count}} behaltene Aufnahme",
+      "frames_other": "{{count}} behaltene Aufnahmen",
+      "rejected_one": "{{count}} verworfene ausgelassen",
+      "rejected_other": "{{count}} verworfene ausgelassen",
+      "make": "Vorschau erstellen",
+      "retry": "Erneut versuchen",
+      "explain": "Nebulis richtet die behaltenen Aufnahmen an ihren Sternen aus und mittelt sie, damit Sie sehen, was die Nacht ergibt, bevor Sie selbst stapeln. Keine Kalibrierung, nichts wird neben die Aufnahmen geschrieben. Das dauert einige Minuten.",
+      "explainViewer": "Für diese Aufnahmen wurde noch keine Vorschau erstellt.",
+      "queued": "Wartet, bis eine andere Vorschau fertig ist…",
+      "aligning": "Ausrichten: {{done}} von {{total}} Aufnahmen",
+      "stacking": "Stapeln: {{done}} von {{total}} Aufnahmen",
+      "failed": "Die Vorschau konnte nicht erstellt werden: {{reason}}",
+      "alt_one": "Gestapelte Vorschau aus {{count}} Aufnahme",
+      "alt_other": "Gestapelte Vorschau aus {{count}} Aufnahmen",
+      "caption_one": "{{count}} Aufnahme an {{reference}} ausgerichtet und gemittelt, verworfene ausgelassen. Eine Vorschau: keine Kalibrierung, kein Drizzle.",
+      "caption_other": "{{count}} Aufnahmen an {{reference}} ausgerichtet und gemittelt, verworfene ausgelassen. Eine Vorschau: keine Kalibrierung, kein Drizzle.",
+      "skipped_one": "{{count}} Aufnahme konnte nicht ausgerichtet werden.",
+      "skipped_other": "{{count}} Aufnahmen konnten nicht ausgerichtet werden."
     }
   },
   "calendarShare": {

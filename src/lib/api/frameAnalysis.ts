@@ -230,3 +230,47 @@ export async function downloadFrameAnalysisCsv(objectId: string, date: string, i
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
+
+/** A stacked preview's picture, once made (jjmartres/nebulis#105). */
+export interface StackPreviewMeta {
+  key: string;
+  frames: number;
+  used: number;
+  skipped: number;
+  reference: string;
+  width: number;
+  height: number;
+  createdAt: string;
+  set: string | null;
+  panel: string | null;
+}
+
+/** Where a night's stacked preview stands. */
+export interface StackPreviewState {
+  state: 'none' | 'queued' | 'running' | 'ready' | 'failed';
+  /** Kept frames of the night's main set (and panel) that would go in. */
+  frames: number;
+  /** Frames of that set left out because they are rejected. */
+  rejected: number;
+  progress: { phase: 'align' | 'stack'; done: number; total: number } | null;
+  preview: StackPreviewMeta | null;
+  error: string | null;
+}
+
+const stackPreviewPath = (objectId: string, date: string, includeVariants: boolean, suffix = '') =>
+  `/library/objects/${encodeURIComponent(objectId)}/sessions/${encodeURIComponent(date)}/stack-preview${suffix}`
+    + (includeVariants ? '?includeVariants=1' : '');
+
+/** Where the night's stacked preview stands; starts nothing. */
+export const getStackPreview = (objectId: string, date: string, includeVariants = false) =>
+  fetchJSON<StackPreviewState>(stackPreviewPath(objectId, date, includeVariants));
+
+/** Start the night's stacked preview in the background (admin). Safe to repeat. */
+export const startStackPreview = (objectId: string, date: string, includeVariants = false) =>
+  fetchJSON<StackPreviewState>(stackPreviewPath(objectId, date, includeVariants), { method: 'POST' });
+
+/** The picture itself; `key` changes with the frames, so a new preview is never served from the browser cache. */
+export const stackPreviewImageUrl = (objectId: string, date: string, includeVariants: boolean, key: string) => {
+  const url = `${BASE}${stackPreviewPath(objectId, date, includeVariants, '.jpg')}`;
+  return `${url}${url.includes('?') ? '&' : '?'}k=${encodeURIComponent(key)}`;
+};

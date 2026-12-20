@@ -802,6 +802,27 @@
       },
       "timelineHint": "Fai clic per andare a quell'ora",
       "targetEmpty": "Vuoto: l'oggetto non ha potuto essere localizzato in questo frame. Serve una soluzione astrometrica, o un oggetto centrato presente nel catalogo."
+    },
+    "stackPreview": {
+      "title": "Anteprima impilata",
+      "frames_one": "{{count}} scatto tenuto",
+      "frames_other": "{{count}} scatti tenuti",
+      "rejected_one": "{{count}} scartato escluso",
+      "rejected_other": "{{count}} scartati esclusi",
+      "make": "Crea l’anteprima",
+      "retry": "Riprova",
+      "explain": "Nebulis allinea gli scatti tenuti sulle loro stelle e ne fa la media, per mostrare cosa dà la notte prima che tu la impili. Nessuna calibrazione, niente viene scritto accanto agli scatti. Richiede qualche minuto.",
+      "explainViewer": "Non è ancora stata creata un’anteprima per questi scatti.",
+      "queued": "In attesa che finisca un’altra anteprima…",
+      "aligning": "Allineamento: {{done}} di {{total}} scatti",
+      "stacking": "Impilamento: {{done}} di {{total}} scatti",
+      "failed": "Impossibile creare l’anteprima: {{reason}}",
+      "alt_one": "Anteprima impilata di {{count}} scatto",
+      "alt_other": "Anteprima impilata di {{count}} scatti",
+      "caption_one": "{{count}} scatto allineato su {{reference}} e mediato, scatti scartati esclusi. Un’anteprima: niente calibrazione, niente drizzle.",
+      "caption_other": "{{count}} scatti allineati su {{reference}} e mediati, scatti scartati esclusi. Un’anteprima: niente calibrazione, niente drizzle.",
+      "skipped_one": "{{count}} scatto non è stato allineato.",
+      "skipped_other": "{{count}} scatti non sono stati allineati."
     }
   },
   "calendarShare": {

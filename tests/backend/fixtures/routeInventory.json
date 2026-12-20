@@ -1793,6 +1793,28 @@
     ]
   },
   {
+    "method": "GET",
+    "path": "/library/objects/:objectId/sessions/:date/stack-preview",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/library/objects/:objectId/sessions/:date/stack-preview",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/library/objects/:objectId/sessions/:date/stack-preview.jpg",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
     "method": "DELETE",
     "path": "/library/objects/:objectId/sessions/:date/subframes",
     "guards": [

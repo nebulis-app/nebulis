@@ -220,6 +220,29 @@ export const spec = {
 
     // ─── Schemas ────────────────────────────────────────────────────
     schemas: {
+      StackPreviewState: {
+        type: 'object',
+        required: ['state', 'frames', 'rejected', 'progress', 'preview', 'error'],
+        properties: {
+          state: { type: 'string', enum: ['none', 'queued', 'running', 'ready', 'failed'] },
+          frames: { type: 'integer', description: 'Kept frames of the main set (and panel) that go in' },
+          rejected: { type: 'integer', description: 'Frames of that set left out because they are rejected' },
+          progress: {
+            type: 'object', nullable: true,
+            properties: { phase: { type: 'string', enum: ['align', 'stack'] }, done: { type: 'integer' }, total: { type: 'integer' } },
+          },
+          preview: {
+            type: 'object', nullable: true,
+            properties: {
+              key: { type: 'string' }, frames: { type: 'integer' }, used: { type: 'integer' }, skipped: { type: 'integer' },
+              reference: { type: 'string', description: 'File name of the frame the others were aligned on' },
+              width: { type: 'integer' }, height: { type: 'integer' }, createdAt: { type: 'string', format: 'date-time' },
+              set: { type: 'string', nullable: true }, panel: { type: 'string', nullable: true },
+            },
+          },
+          error: { type: 'string', nullable: true },
+        },
+      },
       // Satellite orbit catalog.
       SatelliteCatalogStatus: {
         type: 'object',
@@ -8021,6 +8044,55 @@ export const spec = {
         responses: {
           200: { description: 'The CSV', content: { 'text/csv': { schema: { type: 'string' } } } },
           500: { description: 'FRAME_ANALYSIS_FAILED' },
+        },
+      },
+    },
+    '/library/objects/{objectId}/sessions/{date}/stack-preview': {
+      get: {
+        summary: 'Where a night\u2019s stacked preview stands',
+        tags: ['Library (Local)'],
+        description: 'The kept FITS frames of the night\u2019s main set (and one mosaic panel) aligned on their stars and averaged with a sigma clip, as one stretched JPEG (jjmartres/nebulis#105). A preview only: no calibration, nothing written next to the frames. Starts nothing.',
+        parameters: [
+          subIdParam('objectId'),
+          subIdParam('date'),
+          { name: 'includeVariants', in: 'query', schema: { type: 'string', enum: ['1'] } },
+          { name: 'panel', in: 'query', schema: { type: 'string' }, description: 'A mosaic panel (`1-2`); the panel with the most kept frames when left out' },
+        ],
+        responses: {
+          200: jsonResponse('The state', 'StackPreviewState'),
+          500: { description: 'STACK_PREVIEW_FAILED' },
+        },
+      },
+      post: {
+        summary: 'Start a night\u2019s stacked preview',
+        tags: ['Library (Local)'],
+        description: 'Admin only. Runs in the background, one preview at a time; a preview already made for the same frames is kept. Safe to repeat.',
+        parameters: [
+          subIdParam('objectId'),
+          subIdParam('date'),
+          { name: 'includeVariants', in: 'query', schema: { type: 'string', enum: ['1'] } },
+          { name: 'panel', in: 'query', schema: { type: 'string' }, description: 'A mosaic panel (`1-2`); the panel with the most kept frames when left out' },
+        ],
+        responses: {
+          200: jsonResponse('The state', 'StackPreviewState'),
+          409: { description: 'NO_FRAMES: the night keeps no measured FITS frame' },
+          500: { description: 'STACK_PREVIEW_FAILED' },
+        },
+      },
+    },
+    '/library/objects/{objectId}/sessions/{date}/stack-preview.jpg': {
+      get: {
+        summary: 'A night\u2019s stacked preview picture',
+        tags: ['Library (Local)'],
+        parameters: [
+          subIdParam('objectId'),
+          subIdParam('date'),
+          { name: 'includeVariants', in: 'query', schema: { type: 'string', enum: ['1'] } },
+          { name: 'panel', in: 'query', schema: { type: 'string' }, description: 'A mosaic panel (`1-2`); the panel with the most kept frames when left out' },
+        ],
+        responses: {
+          200: { description: 'The JPEG', content: { 'image/jpeg': { schema: { type: 'string', format: 'binary' } } } },
+          404: { description: 'NOT_READY' },
         },
       },
     },

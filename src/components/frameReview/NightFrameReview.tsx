@@ -21,6 +21,7 @@ import { useSyncSubframes } from '../../contexts/SyncSubframesContext';
 import { ConfirmModal } from '../ConfirmModal';
 import { FrameReview } from './FrameReview';
 import type { FrameMoreItem } from './FrameMoreMenu';
+import { StackPreview } from './StackPreview';
 
 const PANEL = 'observationDetail.subframesPanel';
 const PAGE = 'observationDetail.page';
@@ -238,6 +239,9 @@ export function NightFrameReview({
         onAutoReviewStarted={onAutoReviewStarted}
         moreItems={moreItems}
       />
+      {report?.graded !== false && (
+        <StackPreview objectId={objectId} date={date} includeVariants={includeVariants} isAdmin={isAdmin} />
+      )}
 
       {confirmForceSync && (
         <ConfirmModal

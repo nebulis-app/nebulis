@@ -802,6 +802,27 @@
       },
       "timelineHint": "Haz clic para ir a esa hora",
       "targetEmpty": "Vacío: no se pudo situar el objeto en esta imagen. Hace falta una resolución astrométrica o un objetivo centrado que esté en el catálogo."
+    },
+    "stackPreview": {
+      "title": "Vista previa apilada",
+      "frames_one": "{{count}} toma conservada",
+      "frames_other": "{{count}} tomas conservadas",
+      "rejected_one": "{{count}} rechazada excluida",
+      "rejected_other": "{{count}} rechazadas excluidas",
+      "make": "Crear la vista previa",
+      "retry": "Reintentar",
+      "explain": "Nebulis alinea las tomas conservadas por sus estrellas y las promedia, para mostrar lo que da la noche antes de que la apile usted mismo. Sin calibración, nada se escribe junto a las tomas. Tarda unos minutos.",
+      "explainViewer": "Aún no se ha creado ninguna vista previa para estas tomas.",
+      "queued": "Esperando a que termine otra vista previa…",
+      "aligning": "Alineando: {{done}} de {{total}} tomas",
+      "stacking": "Apilando: {{done}} de {{total}} tomas",
+      "failed": "No se pudo crear la vista previa: {{reason}}",
+      "alt_one": "Vista previa apilada de {{count}} toma",
+      "alt_other": "Vista previa apilada de {{count}} tomas",
+      "caption_one": "{{count}} toma alineada con {{reference}} y promediada, tomas rechazadas excluidas. Una vista previa: sin calibración ni drizzle.",
+      "caption_other": "{{count}} tomas alineadas con {{reference}} y promediadas, tomas rechazadas excluidas. Una vista previa: sin calibración ni drizzle.",
+      "skipped_one": "{{count}} toma no se pudo alinear.",
+      "skipped_other": "{{count}} tomas no se pudieron alinear."
     }
   },
   "calendarShare": {

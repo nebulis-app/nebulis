@@ -420,6 +420,10 @@
     "step7Body": "Sous les sous-poses d’une nuit, Aperçu empilé aligne les poses gardées sur leurs étoiles et en fait la moyenne, en écartant les satellites et les avions qui n’en traversent que quelques-unes. Les poses rejetées restent à l’écart, l’aperçu montre donc ce que leur rejet apporte avant que vous empiliez la nuit vous-même. Ce n’est qu’un aperçu : ni calibration, ni drizzle, rien n’est écrit à côté des poses. Un administrateur le lance avec Faire l’aperçu ; il tourne en arrière-plan, une nuit à la fois, et prend quelques minutes. La pose qui a le plus d’étoiles sert de référence, 300 poses au plus sont prises, et une mosaïque est empilée panneau par panneau. Gardez ou rejetez une pose et l’aperçu suivant part du nouvel ensemble.",
     "step7Alt": "Un aperçu empilé sous les sous-poses d’une nuit, avec le nombre de poses gardées et rejetées",
     "step7Caption": "Observation → Sous-poses → Aperçu empilé",
+    "step8Title": "Toutes les nuits, filtre par filtre, et en couleur",
+    "step8Body": "Dans l’onglet Sous-poses de l’objet, sous la liste des nuits, Aperçu empilé réunit les poses gardées de toutes les nuits, un aperçu par filtre (et par caméra et panneau de mosaïque). Choisissez les nuits à inclure ; les poses de temps différents sont ramenées au même niveau de ciel, elles se mélangent donc. Avec une caméra mono, faites l’aperçu de chaque filtre, puis choisissez une palette sous Couleur : RGB, LRGB, SHO (SII, Hα, OIII) ou HOO (Hα, OIII). Les filtres sont superposés sur leurs étoiles.",
+    "step8Alt": "Aperçus empilés d’un objet sur plusieurs nuits, un onglet par filtre, et une composition couleur en dessous",
+    "step8Caption": "Objet → Sous-poses → Aperçu empilé",
     "note": "Les notes sont mesurées par rapport au reste de la même nuit : une image Mauvaise est donc mauvaise pour cette nuit, et non une image qui échoue à une norme fixe."
   },
   "integration": {

@@ -1,74 +1,163 @@
 /**
- * A night's stacked preview (jjmartres/nebulis#105): the kept frames aligned on their stars and averaged by the
- * server, to see what the night adds up to before any stacking software. Starting one is an admin action (it is
- * minutes of CPU); anyone can see one that is made. Hidden when the night keeps no measured FITS frame.
+ * Stacked previews (jjmartres/nebulis#105): an object's kept frames, over one night or several, aligned on their stars
+ * and averaged by the server, one picture per group (a filter, a camera, a mosaic panel), to see what the nights add
+ * up to before any stacking software. A mono camera's filters also compose in color (RGB, LRGB, SHO, HOO).
+ * Starting one is an admin action (minutes of CPU); anyone sees one that is made. Hidden when nothing can be stacked.
  */
+import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Layers } from 'lucide-react';
 import { useTheme } from '../../hooks/useTheme';
-import { getStackPreview, startStackPreview, stackPreviewImageUrl, type StackPreviewState } from '../../lib/api/frameAnalysis';
+import {
+  composeStackPreviews, getStackPreviews, startStackPreviews, stackPreviewImageUrl,
+  type CompositeOption, type CompositePreset, type StackGroupState, type StackPreviewReport,
+} from '../../lib/api/frameAnalysis';
 
 const P = 'observationDetail.stackPreview';
+/** Names astronomers use as they are, in every language. */
+const PRESET_LABEL: Record<CompositePreset, string> = { lrgb: 'LRGB', rgb: 'RGB', sho: 'SHO', hoo: 'HOO' };
 
-export function StackPreview({ objectId, date, includeVariants = false, isAdmin }: {
+export function StackPreview({ objectId, night, includeVariants = false, isAdmin }: {
   objectId: string;
-  date: string;
+  /** On a night's page: that night only. Left out on the object page, which picks its nights. */
+  night?: string;
   includeVariants?: boolean;
   isAdmin: boolean;
 }) {
   const { t } = useTranslation('observations');
   const { isDark } = useTheme();
   const queryClient = useQueryClient();
-  const key = ['stack-preview', objectId, date, includeVariants];
-  const { data } = useQuery<StackPreviewState>({
+  // null = every night of the object.
+  // The choice belongs to the page it was made on: another object or night starts from its default again.
+  const owner = `${objectId}|${night ?? ''}`;
+  const [choice, setChoice] = useState<{ owner: string; nights: string[] | null }>({ owner, nights: night ? [night] : null });
+  const picked = choice.owner === owner ? choice.nights : (night ? [night] : null);
+  const setPicked = (nights: string[] | null) => setChoice({ owner, nights });
+  const key = ['stack-preview', objectId, includeVariants, picked?.join(',') ?? 'all'];
+  const { data } = useQuery<StackPreviewReport>({
     queryKey: key,
-    queryFn: () => getStackPreview(objectId, date, includeVariants),
+    queryFn: () => getStackPreviews(objectId, picked, includeVariants),
     staleTime: 10_000,
     retry: false,
-    refetchInterval: q => (q.state.data?.state === 'running' || q.state.data?.state === 'queued' ? 2_000 : false),
+    refetchInterval: q => (q.state.data?.groups?.some(g => g.state === 'running' || g.state === 'queued') ? 2_000 : false),
   });
+  const groups = useMemo(() => (Array.isArray(data?.groups) ? data.groups : []), [data]);
+  const [selected, setSelected] = useState<string | null>(null);
+  const current = groups.find(g => g.group === selected) ?? groups[0] ?? null;
   const start = useMutation({
-    mutationFn: () => startStackPreview(objectId, date, includeVariants),
-    onSuccess: state => queryClient.setQueryData(key, state),
+    mutationFn: (ids: string[]) => startStackPreviews(objectId, picked, ids, includeVariants),
+    onSuccess: report => queryClient.setQueryData(key, report),
   });
 
-  // An older server (or anything without a count) shows nothing.
-  if (!data || typeof data.frames !== 'number' || data.frames === 0) return null;
-  const busy = data.state === 'running' || data.state === 'queued';
-  const p = data.progress;
-  const share = p && p.total > 0 ? ((p.phase === 'align' ? 0 : 0.5) + 0.5 * (p.done / p.total)) : 0;
+  if (!data || groups.length === 0) return null;
   const muted = isDark ? 'text-slate-400' : 'text-slate-500';
+  const chip = (on: boolean) => `rounded-lg border px-2.5 py-1 text-xs transition ${on
+    ? (isDark ? 'border-amber-400/60 bg-amber-400/10 text-amber-200' : 'border-amber-600/50 bg-amber-50 text-amber-800')
+    : (isDark ? 'border-slate-700 text-slate-300 hover:bg-slate-800' : 'border-slate-200 text-slate-600 hover:bg-white')}`;
+  const notReady = groups.filter(g => g.state === 'none' || g.state === 'failed');
 
   return (
     <section
-      aria-labelledby={`stack-preview-${date}`}
+      aria-labelledby={`stack-preview-${objectId}-${night ?? 'all'}`}
       className={`mt-3 rounded-xl border p-3 ${isDark ? 'border-slate-800 bg-slate-950/40' : 'border-slate-200 bg-slate-50'}`}
     >
       <div className="flex flex-wrap items-center gap-2">
         <Layers className={`h-4 w-4 ${muted}`} aria-hidden />
-        <h3 id={`stack-preview-${date}`} className={`text-sm font-medium ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>{t(`${P}.title`)}</h3>
-        <span className={`text-xs ${muted}`}>
-          {t(`${P}.frames`, { count: data.frames })}{data.rejected > 0 ? ` · ${t(`${P}.rejected`, { count: data.rejected })}` : ''}
-        </span>
-        {isAdmin && data.state !== 'ready' && (
-          <button
-            type="button"
-            onClick={() => start.mutate()}
-            disabled={busy || start.isPending}
-            className={`ml-auto rounded-lg border px-3 py-1.5 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-60 ${
-              isDark ? 'border-slate-700 text-slate-300 hover:bg-slate-800' : 'border-slate-200 text-slate-600 hover:bg-white'
-            }`}
-          >
-            {data.state === 'failed' ? t(`${P}.retry`) : t(`${P}.make`)}
+        <h3 id={`stack-preview-${objectId}-${night ?? 'all'}`} className={`text-sm font-medium ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>{t(`${P}.title`)}</h3>
+        {!night && data.available.length > 1 && (
+          <NightPicker available={data.available} picked={picked} onChange={setPicked} isDark={isDark} />
+        )}
+        {isAdmin && notReady.length > 1 && (
+          <button type="button" onClick={() => start.mutate(notReady.map(g => g.group))} disabled={start.isPending} className={`ml-auto ${chip(false)}`}>
+            {t(`${P}.makeAll`, { count: notReady.length })}
           </button>
         )}
       </div>
 
-      {data.state === 'none' && (
-        <p className={`mt-2 text-xs ${muted}`}>{isAdmin ? t(`${P}.explain`) : t(`${P}.explainViewer`)}</p>
+      {groups.length > 1 && (
+        <div role="tablist" aria-label={t(`${P}.groupsLabel`)} className="mt-2 flex flex-wrap gap-1.5">
+          {groups.map(g => (
+            <button key={g.group} type="button" role="tab" aria-selected={g === current} onClick={() => setSelected(g.group)} className={chip(g === current)}>
+              {groupName(g, t)}
+              <span className={`ml-1.5 ${muted}`}>{g.state === 'ready' ? '✓' : g.state === 'running' || g.state === 'queued' ? '…' : t(`${P}.groupFrames`, { count: g.frames })}</span>
+            </button>
+          ))}
+        </div>
       )}
 
+      {current && <GroupView g={current} isAdmin={isAdmin} onStart={() => start.mutate([current.group])} starting={start.isPending} single={groups.length === 1} isDark={isDark} />}
+
+      <Composites objectId={objectId} nights={picked} includeVariants={includeVariants} options={data.composites ?? []} isDark={isDark} chip={chip} />
+    </section>
+  );
+}
+
+function groupName(g: StackGroupState, t: (k: string, o?: Record<string, unknown>) => string): string {
+  const filter = g.band ?? (g.filter ? g.filter.replace(/^\w/, c => c.toUpperCase()) : t(`${P}.noFilter`));
+  return g.panel ? `${filter} · ${t(`${P}.panel`, { panel: g.panel })}` : filter;
+}
+
+function NightPicker({ available, picked, onChange, isDark }: {
+  available: string[]; picked: string[] | null; onChange: (n: string[] | null) => void; isDark: boolean;
+}) {
+  const { t } = useTranslation('observations');
+  const on = (n: string) => picked === null || picked.includes(n);
+  const toggle = (n: string) => {
+    const base = picked ?? available;
+    const next = base.includes(n) ? base.filter(x => x !== n) : [...base, n];
+    onChange(next.length === 0 || next.length === available.length ? null : next);
+  };
+  return (
+    <details className="relative">
+      <summary className={`cursor-pointer list-none rounded-lg border px-2.5 py-1 text-xs ${isDark ? 'border-slate-700 text-slate-300' : 'border-slate-200 text-slate-600'}`}>
+        {picked === null ? t(`${P}.nightsAll`, { count: available.length }) : t(`${P}.nightsSome`, { count: picked.length, total: available.length })}
+      </summary>
+      <div className={`absolute z-20 mt-1 max-h-64 w-48 overflow-auto rounded-lg border p-2 shadow-lg ${isDark ? 'border-slate-700 bg-slate-900' : 'border-slate-200 bg-white'}`}>
+        {available.map(n => (
+          <label key={n} className={`flex items-center gap-2 py-0.5 text-xs ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+            <input type="checkbox" checked={on(n)} onChange={() => toggle(n)} />
+            {n}
+          </label>
+        ))}
+      </div>
+    </details>
+  );
+}
+
+function GroupView({ g, isAdmin, onStart, starting, single, isDark }: {
+  g: StackGroupState; isAdmin: boolean; onStart: () => void; starting: boolean; single: boolean; isDark: boolean;
+}) {
+  const { t } = useTranslation('observations');
+  const muted = isDark ? 'text-slate-400' : 'text-slate-500';
+  const busy = g.state === 'running' || g.state === 'queued';
+  const p = g.progress;
+  const share = p && p.total > 0 ? ((p.phase === 'align' ? 0 : 0.5) + 0.5 * (p.done / p.total)) : 0;
+  const facts = [
+    t(`${P}.frames`, { count: g.frames }),
+    g.nights.length > 1 ? t(`${P}.groupNights`, { count: g.nights.length }) : null,
+    g.exposures.length ? g.exposures.join(', ') : null,
+    g.rejected > 0 ? t(`${P}.rejected`, { count: g.rejected }) : null,
+    g.capped > 0 ? t(`${P}.capped`, { count: g.capped }) : null,
+  ].filter(Boolean).join(' · ');
+  return (
+    <div className="mt-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className={`text-xs ${muted}`}>{single ? `${groupName(g, t)} · ${facts}` : facts}</span>
+        {isAdmin && g.state !== 'ready' && (
+          <button
+            type="button"
+            onClick={onStart}
+            disabled={busy || starting}
+            className={`ml-auto rounded-lg border px-3 py-1.5 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-60 ${
+              isDark ? 'border-slate-700 text-slate-300 hover:bg-slate-800' : 'border-slate-200 text-slate-600 hover:bg-white'
+            }`}
+          >
+            {g.state === 'failed' ? t(`${P}.retry`) : t(`${P}.make`)}
+          </button>
+        )}
+      </div>
+      {g.state === 'none' && <p className={`mt-2 text-xs ${muted}`}>{isAdmin ? t(`${P}.explain`) : t(`${P}.explainViewer`)}</p>}
       {busy && (
         <div className="mt-3" role="status">
           <div className={`h-1.5 overflow-hidden rounded-full ${isDark ? 'bg-slate-800' : 'bg-slate-200'}`}>
@@ -79,28 +168,64 @@ export function StackPreview({ objectId, date, includeVariants = false, isAdmin 
           </p>
         </div>
       )}
-
-      {data.state === 'failed' && (
-        <p role="alert" className={`mt-2 text-xs ${isDark ? 'text-red-400' : 'text-red-600'}`}>{t(`${P}.failed`, { reason: data.error ?? '' })}</p>
-      )}
-
-      {data.state === 'ready' && data.preview && (
+      {g.state === 'failed' && <p role="alert" className={`mt-2 text-xs ${isDark ? 'text-red-400' : 'text-red-600'}`}>{t(`${P}.failed`, { reason: g.error ?? '' })}</p>}
+      {g.state === 'ready' && g.preview && (
         <figure className="mt-3">
-          <a href={stackPreviewImageUrl(objectId, date, includeVariants, data.preview.key)} target="_blank" rel="noreferrer">
-            <img
-              src={stackPreviewImageUrl(objectId, date, includeVariants, data.preview.key)}
-              alt={t(`${P}.alt`, { count: data.preview.used })}
-              width={data.preview.width}
-              height={data.preview.height}
-              className="h-auto w-full rounded-lg bg-black"
-            />
+          <a href={stackPreviewImageUrl(g.preview.key)} target="_blank" rel="noreferrer">
+            <img src={stackPreviewImageUrl(g.preview.key)} alt={t(`${P}.alt`, { count: g.preview.used })} width={g.preview.width} height={g.preview.height} className="h-auto w-full rounded-lg bg-black" />
           </a>
           <figcaption className={`mt-1.5 text-xs ${muted}`}>
-            {t(`${P}.caption`, { count: data.preview.used, reference: data.preview.reference })}
-            {data.preview.skipped > 0 ? ` ${t(`${P}.skipped`, { count: data.preview.skipped })}` : ''}
+            {t(`${P}.caption`, { count: g.preview.used, reference: g.preview.reference })}
+            {g.preview.skipped > 0 ? ` ${t(`${P}.skipped`, { count: g.preview.skipped })}` : ''}
           </figcaption>
         </figure>
       )}
-    </section>
+    </div>
+  );
+}
+
+function Composites({ objectId, nights, includeVariants, options, isDark, chip }: {
+  objectId: string; nights: string[] | null; includeVariants: boolean; options: CompositeOption[];
+  isDark: boolean; chip: (on: boolean) => string;
+}) {
+  const { t } = useTranslation('observations');
+  const [shown, setShown] = useState<{ option: CompositeOption; key: string; width: number; height: number } | null>(null);
+  const make = useMutation({
+    mutationFn: (o: CompositeOption) => composeStackPreviews(objectId, nights, o.family, o.preset, includeVariants).then(r => ({ option: o, ...r })),
+    onSuccess: setShown,
+  });
+  if (options.length === 0) return null;
+  const muted = isDark ? 'text-slate-400' : 'text-slate-500';
+  const names = (o: CompositeOption) => Object.keys(o.groups).join(', ');
+  return (
+    <div className={`mt-4 border-t pt-3 ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className={`mr-1 text-xs font-medium ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>{t(`${P}.color`)}</span>
+        {options.map(o => (
+          <button
+            key={`${o.family}|${o.preset}`}
+            type="button"
+            disabled={!o.ready || make.isPending}
+            onClick={() => make.mutate(o)}
+            title={o.ready ? names(o) : t(`${P}.colorNeeds`, { filters: names(o) })}
+            className={`${chip(shown?.option === o)} disabled:cursor-not-allowed disabled:opacity-50`}
+          >
+            {PRESET_LABEL[o.preset]}
+          </button>
+        ))}
+      </div>
+      {!options.some(o => o.ready) && <p className={`mt-1.5 text-xs ${muted}`}>{t(`${P}.colorHint`)}</p>}
+      {make.isError && <p role="alert" className={`mt-1.5 text-xs ${isDark ? 'text-red-400' : 'text-red-600'}`}>{t(`${P}.failed`, { reason: make.error instanceof Error ? make.error.message : '' })}</p>}
+      {shown && (
+        <figure className="mt-3">
+          <a href={stackPreviewImageUrl(shown.key)} target="_blank" rel="noreferrer">
+            <img src={stackPreviewImageUrl(shown.key)} alt={t(`${P}.colorAlt`, { preset: PRESET_LABEL[shown.option.preset] })} width={shown.width} height={shown.height} className="h-auto w-full rounded-lg bg-black" />
+          </a>
+          <figcaption className={`mt-1.5 text-xs ${muted}`}>
+            {t(`${P}.colorCaption`, { preset: PRESET_LABEL[shown.option.preset], filters: names(shown.option) })}
+          </figcaption>
+        </figure>
+      )}
+    </div>
   );
 }

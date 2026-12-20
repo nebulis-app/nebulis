@@ -24,6 +24,10 @@ export interface StackProgress { phase: 'align' | 'stack'; done: number; total: 
 export interface StackResult {
   /** RGB bytes, `width` × `height`, stretched. */
   rgb: Buffer;
+  /** The stack before the stretch, one plane per color, `width` × `height`: what a color composite is made from. */
+  planes: Float32Array[];
+  /** The planes' rows run bottom-up (the file's ROWORDER); `rgb` is already the right way up. */
+  flip: boolean;
   width: number;
   height: number;
   channels: number;
@@ -45,20 +49,43 @@ function luminance(f: ReducedLinear): Float32Array {
   return out;
 }
 
-function sampledMedian(plane: Float32Array): number {
+/** Median and spread (median absolute deviation) of a plane, from a sample. */
+function planeStats(plane: Float32Array): { median: number; spread: number } {
   const step = Math.max(1, Math.floor(plane.length / 50_000));
-  const vals: number[] = [];
-  for (let i = 0; i < plane.length; i += step) vals.push(plane[i]);
-  vals.sort((p, q) => p - q);
-  return vals[vals.length >> 1] ?? 0;
+  const vals = new Float32Array(Math.ceil(plane.length / step));
+  let k = 0;
+  for (let i = 0; i < plane.length; i += step) vals[k++] = plane[i];
+  const v = vals.subarray(0, k).sort();
+  const median = v[k >> 1] ?? 0;
+  for (let i = 0; i < k; i++) v[i] = Math.abs(v[i] - median);
+  v.sort();
+  return { median, spread: v[k >> 1] ?? 0 };
+}
+
+/**
+ * How a frame's values are brought to the reference's, per color: v' = v·scale + offset, so its sky sits at the
+ * reference's level with the reference's spread. Frames of other nights (another exposure, the Moon, thinner sky) then
+ * average together and are clipped fairly.
+ */
+interface Normalization { scale: number[]; offset: number[] }
+
+function normalizationTo(ref: Array<{ median: number; spread: number }>, f: ReducedLinear): Normalization {
+  const scale: number[] = [], offset: number[] = [];
+  f.channels.forEach((ch, c) => {
+    const st = planeStats(ch);
+    const k = st.spread > 0 && ref[c].spread > 0 ? ref[c].spread / st.spread : 1;
+    scale.push(k);
+    offset.push(ref[c].median - st.median * k);
+  });
+  return { scale, offset };
 }
 
 /**
  * Lays `frame` on the reference grid: for every reference pixel, the frame's value under it (bilinear), shifted so
- * the frame's sky median matches the reference's. Pixels the frame does not cover are left out.
+ * the frame is normalized to the reference (`norm`). Pixels the frame does not cover are left out.
  */
 function forEachWarped(
-  f: ReducedLinear, t: Similarity, offsets: number[],
+  f: ReducedLinear, t: Similarity, norm: Normalization,
   visit: (index: number, channel: number, value: number) => void,
 ): void {
   const { width: w, height: h } = f;
@@ -76,7 +103,7 @@ function forEachWarped(
       for (let c = 0; c < f.channels.length; c++) {
         const p = f.channels[c];
         const v = (p[i00] * (1 - fx) + p[i00 + 1] * fx) * (1 - fy) + (p[i00 + w] * (1 - fx) + p[i00 + w + 1] * fx) * fy;
-        visit(index, c, v + offsets[c]);
+        visit(index, c, v * norm.scale[c] + norm.offset[c]);
       }
     }
   }
@@ -112,12 +139,12 @@ export function stackFrames(paths: string[], opts: StackOptions, onProgress: (p:
   if (!ref) throw new StackError('No frame shows enough stars to align on');
   const { width: W, height: H } = ref;
   const C = ref.channels.length;
-  const refMedians = ref.channels.map(sampledMedian);
+  const refStats = ref.channels.map(planeStats);
 
   const n = new Uint16Array(W * H);
   const mean = Array.from({ length: C }, () => new Float32Array(W * H));
   const m2 = Array.from({ length: C }, () => new Float32Array(W * H));
-  const aligned: Array<{ path: string; t: Similarity; offsets: number[] }> = [];
+  const aligned: Array<{ path: string; t: Similarity; norm: Normalization }> = [];
   const identity: Similarity = { a: 1, b: 0, tx: 0, ty: 0 };
 
   const total = paths.length - refIndex;
@@ -133,10 +160,10 @@ export function stackFrames(paths: string[], opts: StackOptions, onProgress: (p:
       if (!match) { skipped.push({ path: p, reason: 'could not align on the stars' }); continue; }
       t = match.transform;
     }
-    const offsets = f.channels.map((ch, c) => refMedians[c] - sampledMedian(ch));
-    aligned.push({ path: p, t, offsets });
+    const norm = normalizationTo(refStats, f);
+    aligned.push({ path: p, t, norm });
     // Welford's running mean and spread, per pixel and color.
-    forEachWarped(f, t, offsets, (i, c, v) => {
+    forEachWarped(f, t, norm, (i, c, v) => {
       if (c === 0) n[i]++;
       const delta = v - mean[c][i];
       mean[c][i] += delta / n[i];
@@ -151,7 +178,7 @@ export function stackFrames(paths: string[], opts: StackOptions, onProgress: (p:
     onProgress({ phase: 'stack', done: k, total: aligned.length });
     const f = a.path === paths[refIndex] ? ref : load(a.path);
     if (!f) return;
-    forEachWarped(f, a.t, a.offsets, (i, c, v) => {
+    forEachWarped(f, a.t, a.norm, (i, c, v) => {
       const count = n[i];
       if (count >= 4) {
         // Judged against the other frames only: a lone satellite in a few frames inflates the spread it is judged
@@ -182,7 +209,7 @@ export function stackFrames(paths: string[], opts: StackOptions, onProgress: (p:
     for (let y = 0; y < chh; y++) {
       for (let x = 0; x < cw; x++) {
         const i = (y + y0) * W + x + x0;
-        out[y * cw + x] = kept[c][i] > 0 ? sum[c][i] / kept[c][i] : refMedians[c];
+        out[y * cw + x] = kept[c][i] > 0 ? sum[c][i] / kept[c][i] : refStats[c].median;
       }
     }
     return out;
@@ -200,5 +227,5 @@ export function stackFrames(paths: string[], opts: StackOptions, onProgress: (p:
       }
     }
   }
-  return { rgb, width: cw, height: chh, channels: C, origin: { x: x0, y: y0 }, reference: paths[refIndex], used: aligned.length, skipped };
+  return { rgb, planes, flip: ref.flip, width: cw, height: chh, channels: C, origin: { x: x0, y: y0 }, reference: paths[refIndex], used: aligned.length, skipped };
 }

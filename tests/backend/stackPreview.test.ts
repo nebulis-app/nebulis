@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { findStars, matchStars, applySimilarity, type Star, type Similarity } from '../../server/lib/stackPreview/align';
 import { stackFrames } from '../../server/lib/stackPreview/stack';
-import { selectFrames } from '../../server/lib/stackPreview/service';
-import type { FrameAnalysisRow } from '../../server/lib/frameAnalysis/service';
+import { groupOf, groupRows } from '../../server/lib/stackPreview/service';
+import { compose, filterBand, presetsFor, type FilterBand, type MonoStack } from '../../server/lib/stackPreview/compose';
+import { comparisonKey } from '../../server/lib/frameAnalysis/ranking';
 
 /** Stacked preview (jjmartres/nebulis#105): stars, alignment, the clipped stack and which frames go in. */
 
@@ -135,25 +136,99 @@ describe('stackFrames', () => {
   });
 });
 
-describe('selectFrames', () => {
-  const row = (name: string, set: string, kept: boolean, stars: number, panel: string | null = null) => ({
-    path: `obj/2026-12-04/${name}`, name, comparisonSet: set, kept, panel, metrics: { starCount: stars },
-  }) as unknown as FrameAnalysisRow;
+describe('groups', () => {
+  const metrics = (camera: string) => ({ starCount: 0, rig: { camera, focal: 600 }, width: 1920, height: 1080 });
+  const key = (filter: string, exposure: string, panel: string | null = null) =>
+    comparisonKey(filter, exposure, metrics('ZWO ASI2600MM') as never, f => f, 'train1', panel);
+  const row = (name: string, night: string, set: string, kept: boolean, stars: number) => ({
+    path: `obj/${night}/${name}`, name, night, comparisonSet: set, kept, panel: null,
+    metrics: { ...metrics('ZWO ASI2600MM'), starCount: stars },
+  }) as never;
 
-  it('keeps the kept frames of the main set, most stars first, and counts the rejected', () => {
-    const rows = [
-      row('a.fit', 'L', true, 100), row('b.fit', 'L', true, 300), row('c.fit', 'L', false, 50),
-      row('d.fit', 'Ha', true, 900), row('e.jpg', 'L', true, 999),
-    ];
-    const s = selectFrames(rows);
-    expect(s.rows.map(r => r.name)).toEqual(['b.fit', 'a.fit']);
-    expect(s.rejected).toBe(1);
-    expect(s.set).toBe('L');
+  it('drops the exposure from the comparison set, and keeps the filter and the panel', () => {
+    const g = groupOf(key('Ha', '300.0s', '1-2'));
+    expect(g.filter).toBe('ha');
+    expect(g.panel).toBe('1-2');
+    expect(g.group).toBe(groupOf(key('Ha', '600.0s', '1-2')).group);
+    expect(g.group).not.toBe(groupOf(key('OIII', '300.0s', '1-2')).group);
+    expect(g.family).toBe(groupOf(key('OIII', '300.0s', '1-2')).family);
   });
 
-  it('stacks one mosaic panel at a time', () => {
-    const rows = [row('a.fit', 'L', true, 1, '1-1'), row('b.fit', 'L', true, 1, '1-2'), row('c.fit', 'L', true, 1, '1-2')];
-    expect(selectFrames(rows).panel).toBe('1-2');
-    expect(selectFrames(rows, '1-1').rows.map(r => r.name)).toEqual(['a.fit']);
+  it('puts one filter of several nights and exposures together, most stars first', () => {
+    const groups = groupRows([
+      row('a.fit', '2026-12-01', key('Ha', '300.0s'), true, 100),
+      row('b.fit', '2026-12-04', key('Ha', '600.0s'), true, 300),
+      row('c.fit', '2026-12-04', key('Ha', '600.0s'), false, 50),
+      row('d.fit', '2026-12-04', key('OIII', '300.0s'), true, 900),
+      row('e.jpg', '2026-12-04', key('Ha', '300.0s'), true, 999),
+    ]);
+    expect(groups.map(g => g.meta.band)).toEqual(['Ha', 'OIII']);
+    const ha = groups[0];
+    expect(ha.kept.map(r => r.name)).toEqual(['b.fit', 'a.fit']);
+    expect(ha.rejected).toBe(1);
+    expect(ha.meta.exposures).toEqual(['300.0s', '600.0s']);
+    expect(ha.meta.nights).toEqual(['2026-12-04', '2026-12-01']);
+  });
+});
+
+describe('filters and composites', () => {
+  it('reads the band a filter name stands for', () => {
+    expect(['L', 'Lum', 'Red', 'g', 'Blue', 'Ha', 'H-alpha', 'OIII', 'O3', 'SII', 'S2', 'None', 'L-eXtreme', ''].map(filterBand))
+      .toEqual(['L', 'L', 'R', 'G', 'B', 'Ha', 'Ha', 'OIII', 'OIII', 'SII', 'SII', null, null, null]);
+  });
+
+  it('offers the presets the filters allow', () => {
+    expect(presetsFor(['L', 'R', 'G', 'B'])).toEqual(['lrgb', 'rgb']);
+    expect(presetsFor(['Ha', 'OIII', 'SII'])).toEqual(['sho', 'hoo']);
+    expect(presetsFor(['Ha', 'OIII'])).toEqual(['hoo']);
+    expect(presetsFor(['Ha'])).toEqual([]);
+  });
+
+  const W = 300, H = 200;
+  const stars = sky(60, W, H, 9);
+  // One nebula only red sees, one only blue sees: the composite must put them in their colors, wherever each layer sat.
+  const layer = (dx: number, blob: 'r' | 'b' | null) => {
+    const p = render(stars, W, H, rotation(0, dx, -dx));
+    if (blob) {
+      const [cx, cy] = blob === 'r' ? [80 + dx, 60 - dx] : [220 + dx, 140 - dx];
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) p[y * W + x] += 400 * Math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / 200);
+    }
+    return p;
+  };
+  const mono = (band: FilterBand, dx: number, blob: 'r' | 'b' | null): MonoStack => ({ band, plane: layer(dx, blob), width: W, height: H, flip: false });
+
+  it('lays the filters on each other and maps them to red, green and blue', () => {
+    const out = compose([mono('R', 0, 'r'), mono('G', 3, null), mono('B', -4, 'b')], 'rgb');
+    const px = (x: number, y: number) => { const i = (y * out.width + x) * 3; return [out.rgb[i], out.rgb[i + 1], out.rgb[i + 2]]; };
+    // The crop moves the picture; find the red and blue blobs by where red and blue lead most.
+    let redLead = 0, blueLead = 0;
+    for (let y = 0; y < out.height; y++) for (let x = 0; x < out.width; x++) {
+      const [r, g, b] = px(x, y);
+      redLead = Math.max(redLead, r - Math.max(g, b));
+      blueLead = Math.max(blueLead, b - Math.max(r, g));
+    }
+    expect(redLead).toBeGreaterThan(60);
+    expect(blueLead).toBeGreaterThan(60);
+  });
+
+  it('says which filter is missing', () => {
+    expect(() => compose([mono('Ha', 0, null), mono('OIII', 2, null)], 'sho')).toThrow(/SII/);
+  });
+});
+
+describe('normalization', () => {
+  it('stacks frames of different exposures without the short ones dragging the sky down', () => {
+    const W = 400, H = 260;
+    const stars = sky(60, W, H, 4);
+    const files = new Map<string, Buffer>();
+    for (let i = 0; i < 6; i++) {
+      // Half the frames twice as long: twice the sky, twice the stars.
+      const k = i % 2 ? 2 : 1;
+      const p = render(stars, W, H, rotation(0, i, -i), { seed: 30 + i });
+      files.set(`f${i}`, fits(W, H, p.map(v => v * k)));
+    }
+    const r = stackFrames([...files.keys()], { size: 200, read: p => files.get(p)! });
+    expect(r.used).toBe(6);
+    expect(r.planes).toHaveLength(1);
   });
 });

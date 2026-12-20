@@ -935,7 +935,7 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
     case 'frames':
       return (
         <GuideCard icon={Activity} title={t('frames.title')} lead={t('frames.lead')} isDark={isDark}>
-          <TourSteps isDark={isDark} steps={stepsFor('frames', 7, t, [framesListShot, framesPreviewShot, framesSelectShot, framesAnalyzeShot, framesExportShot, framesNeedsShot, framesStackShot])} />
+          <TourSteps isDark={isDark} steps={stepsFor('frames', 8, t, [framesListShot, framesPreviewShot, framesSelectShot, framesAnalyzeShot, framesExportShot, framesNeedsShot, framesStackShot])} />
           <Note isDark={isDark}>{t('frames.note')}</Note>
         </GuideCard>
       );

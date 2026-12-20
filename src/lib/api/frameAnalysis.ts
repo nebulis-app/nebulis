@@ -240,37 +240,69 @@ export interface StackPreviewMeta {
   reference: string;
   width: number;
   height: number;
+  channels: number;
   createdAt: string;
-  set: string | null;
-  panel: string | null;
 }
 
-/** Where a night's stacked preview stands. */
-export interface StackPreviewState {
-  state: 'none' | 'queued' | 'running' | 'ready' | 'failed';
-  /** Kept frames of the night's main set (and panel) that would go in. */
+export type FilterBand = 'L' | 'R' | 'G' | 'B' | 'Ha' | 'OIII' | 'SII';
+export type CompositePreset = 'rgb' | 'lrgb' | 'sho' | 'hoo';
+
+/** One group of frames stacked together: one filter, camera and size, one mosaic panel, over the nights asked for. */
+export interface StackGroupState {
+  group: string;
+  filter: string | null;
+  band: FilterBand | null;
+  camera: string | null;
+  panel: string | null;
+  color: boolean | null;
+  exposures: string[];
+  nights: string[];
   frames: number;
-  /** Frames of that set left out because they are rejected. */
+  capped: number;
   rejected: number;
+  state: 'none' | 'queued' | 'running' | 'ready' | 'failed';
   progress: { phase: 'align' | 'stack'; done: number; total: number } | null;
   preview: StackPreviewMeta | null;
   error: string | null;
 }
 
-const stackPreviewPath = (objectId: string, date: string, includeVariants: boolean, suffix = '') =>
-  `/library/objects/${encodeURIComponent(objectId)}/sessions/${encodeURIComponent(date)}/stack-preview${suffix}`
-    + (includeVariants ? '?includeVariants=1' : '');
+export interface CompositeOption {
+  family: string;
+  preset: CompositePreset;
+  groups: Partial<Record<FilterBand, string>>;
+  ready: boolean;
+}
 
-/** Where the night's stacked preview stands; starts nothing. */
-export const getStackPreview = (objectId: string, date: string, includeVariants = false) =>
-  fetchJSON<StackPreviewState>(stackPreviewPath(objectId, date, includeVariants));
+export interface StackPreviewReport {
+  available: string[];
+  nights: string[];
+  groups: StackGroupState[];
+  composites: CompositeOption[];
+}
 
-/** Start the night's stacked preview in the background (admin). Safe to repeat. */
-export const startStackPreview = (objectId: string, date: string, includeVariants = false) =>
-  fetchJSON<StackPreviewState>(stackPreviewPath(objectId, date, includeVariants), { method: 'POST' });
+const stackBase = (objectId: string) => `/library/objects/${encodeURIComponent(objectId)}/stack-preview`;
+const variants = (includeVariants: boolean, sep: '?' | '&') => (includeVariants ? `${sep}includeVariants=1` : '');
 
-/** The picture itself; `key` changes with the frames, so a new preview is never served from the browser cache. */
-export const stackPreviewImageUrl = (objectId: string, date: string, includeVariants: boolean, key: string) => {
-  const url = `${BASE}${stackPreviewPath(objectId, date, includeVariants, '.jpg')}`;
-  return `${url}${url.includes('?') ? '&' : '?'}k=${encodeURIComponent(key)}`;
-};
+/** The object's groups over `nights` (all its nights when null) and where each stands; starts nothing. */
+export const getStackPreviews = (objectId: string, nights: string[] | null, includeVariants = false) =>
+  fetchJSON<StackPreviewReport>(
+    `${stackBase(objectId)}${nights && nights.length ? `?nights=${encodeURIComponent(nights.join(','))}` : ''}`
+      + variants(includeVariants, nights && nights.length ? '&' : '?'),
+  );
+
+/** Start the previews of `groups` in the background (admin). Safe to repeat. */
+export const startStackPreviews = (objectId: string, nights: string[] | null, groups: string[], includeVariants = false) =>
+  fetchJSON<StackPreviewReport>(`${stackBase(objectId)}${variants(includeVariants, '?')}`, {
+    method: 'POST',
+    body: JSON.stringify({ nights, groups }),
+  });
+
+/** A color picture from ready mono stacks. */
+export const composeStackPreviews = (objectId: string, nights: string[] | null, family: string, preset: CompositePreset, includeVariants = false) =>
+  fetchJSON<{ key: string; width: number; height: number }>(`${stackBase(objectId)}/composite${variants(includeVariants, '?')}`, {
+    method: 'POST',
+    body: JSON.stringify({ nights, family, preset }),
+  });
+
+/** A stacked picture by its key; the key changes with the frames, so it is cached for good. */
+export const stackPreviewImageUrl = (key: string) => `${BASE}/library/stack-preview/${encodeURIComponent(key)}.jpg`;

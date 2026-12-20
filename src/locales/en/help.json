@@ -420,6 +420,10 @@
     "step7Body": "Under a night's Sub-frames, Stacked preview aligns the kept frames on their stars and averages them, leaving out satellites and planes that cross only some of them. Rejected frames stay out, so the preview shows what rejecting them gains before you stack the night yourself. It is a preview only: no calibration, no drizzle, nothing written next to the frames. An administrator starts it with Make the preview; it runs in the background, one night at a time, and takes a few minutes. The frame with the most stars is the reference, at most 300 frames go in, and a mosaic stacks one panel. Keep or reject a frame and the next preview is made from the new set.",
     "step7Alt": "A stacked preview under a night's sub-frames, with the number of frames kept and rejected",
     "step7Caption": "Observation → Sub-frames → Stacked preview",
+    "step8Title": "Every night, filter by filter, and in color",
+    "step8Body": "On the object's Sub-frames tab, under the list of nights, Stacked preview puts the kept frames of every night together, one preview per filter (and per camera and mosaic panel). Pick the nights to include; frames of different exposures are brought to the same sky level, so they mix. With a mono camera, make the preview of each filter, then choose a palette under Color: RGB, LRGB, SHO (SII, Hα, OIII) or HOO (Hα, OIII). The filters are laid on each other by their stars.",
+    "step8Alt": "Stacked previews of an object over several nights, one tab per filter, and a color composite under them",
+    "step8Caption": "Object → Sub-frames → Stacked preview",
     "note": "Frame scores are measured against the rest of the same night, so a Bad frame is one that is poor for that night, not one that fails a fixed standard."
   },
   "integration": {

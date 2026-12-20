@@ -14,7 +14,7 @@ if (parentPort) {
     const paths = message.paths.filter((p): p is string => typeof p === 'string');
     try {
       const r = stackFrames(paths, { size: message.size }, p => port.postMessage({ type: 'progress', ...p }));
-      port.postMessage({ type: 'done', result: r }, [r.rgb.buffer as ArrayBuffer]);
+      port.postMessage({ type: 'done', result: r }, [r.rgb.buffer as ArrayBuffer, ...r.planes.map(p => p.buffer as ArrayBuffer)]);
     } catch (err) {
       port.postMessage({ type: 'failed', message: err instanceof Error ? err.message : String(err) });
     }

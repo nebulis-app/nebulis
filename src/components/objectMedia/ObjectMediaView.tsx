@@ -40,6 +40,7 @@ import { useObjectMedia } from './useObjectMedia';
 import type { ProcessedImage } from '../../types';
 import { useOfferMarkProcessed } from '../../hooks/useOfferMarkProcessed';
 import { setUiSetting } from '../../lib/uiSettings';
+import { StackPreview } from '../frameReview/StackPreview';
 
 const SIZE_KEY = 'nebulis_media_tile_size';
 const HIDE_FITS_KEY = 'nebulis_media_hide_fits';
@@ -677,6 +678,9 @@ export function ObjectMediaView({
               onOldestFirstChange={oldest => updateView({ sort: oldest ? 'oldest' : 'newest' })}
             />
           )}
+
+          {/* Every night together, one stacked preview per filter (jjmartres/nebulis#105). */}
+          {showNightOverview && <StackPreview objectId={objectId} includeVariants isAdmin={isAdmin} />}
 
           {state.tab === 'nights' && (
             <NightsList objectId={objectId} observations={groups.filter(g => g.date)} items={items} solar={solar} layout={nightsLayout} showIntegration={!disc} />

@@ -1793,28 +1793,6 @@
     ]
   },
   {
-    "method": "GET",
-    "path": "/library/objects/:objectId/sessions/:date/stack-preview",
-    "guards": [
-      "<anonymous>"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/library/objects/:objectId/sessions/:date/stack-preview",
-    "guards": [
-      "requireAdmin",
-      "<anonymous>"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/library/objects/:objectId/sessions/:date/stack-preview.jpg",
-    "guards": [
-      "<anonymous>"
-    ]
-  },
-  {
     "method": "DELETE",
     "path": "/library/objects/:objectId/sessions/:date/subframes",
     "guards": [
@@ -1843,6 +1821,28 @@
     "path": "/library/objects/:objectId/sessions/:date/telescope",
     "guards": [
       "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/library/objects/:objectId/stack-preview",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/library/objects/:objectId/stack-preview",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/library/objects/:objectId/stack-preview/composite",
+    "guards": [
       "<anonymous>"
     ]
   },
@@ -2034,6 +2034,13 @@
     "path": "/library/sources/scan",
     "guards": [
       "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/library/stack-preview/:key.jpg",
+    "guards": [
       "<anonymous>"
     ]
   },

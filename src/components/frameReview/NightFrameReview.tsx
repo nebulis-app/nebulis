@@ -240,7 +240,7 @@ export function NightFrameReview({
         moreItems={moreItems}
       />
       {report?.graded !== false && (
-        <StackPreview objectId={objectId} date={date} includeVariants={includeVariants} isAdmin={isAdmin} />
+        <StackPreview objectId={objectId} night={date} includeVariants={includeVariants} isAdmin={isAdmin} />
       )}
 
       {confirmForceSync && (

@@ -1,7 +1,7 @@
 # Changelog
 ## Unreleased
 ### New
-- **Stacked preview:** under a night's sub-frames, **Stacked preview** aligns the kept frames on their stars and averages them on the server, satellites and planes clipped out, to show what the night adds up to before you stack it in PixInsight or Siril. Rejected frames stay out, so it shows what rejecting them gains. A preview only: no calibration, nothing written next to the frames. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Stacked preview:** on an object's Sub-frames tab (and under each night), **Stacked preview** aligns the kept frames on their stars and averages them on the server, satellites and planes clipped out, to show what the nights add up to before you stack them in PixInsight or Siril. One preview per filter, over the nights you pick: frames of different exposures are normalized to the same sky. With a mono camera, the filters compose in color (RGB, LRGB, SHO, HOO). Rejected frames stay out. A preview only: no calibration, nothing written next to the frames. (thanks [@jjmartres](https://github.com/jjmartres))
 
 ## 2.3.4 (345) - December 12th, 2026
 ### Fixed

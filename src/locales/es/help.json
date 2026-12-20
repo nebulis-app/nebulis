@@ -420,6 +420,10 @@
     "step7Body": "Bajo las subtomas de una noche, Vista previa apilada alinea las tomas conservadas por sus estrellas y las promedia, descartando satélites y aviones que solo cruzan algunas. Las tomas rechazadas quedan fuera, así que la vista previa muestra lo que se gana al rechazarlas antes de que apile la noche usted mismo. Es solo una vista previa: sin calibración, sin drizzle, nada se escribe junto a las tomas. Un administrador la inicia con Crear la vista previa; se ejecuta en segundo plano, una noche a la vez, y tarda unos minutos. La toma con más estrellas es la referencia, entran como máximo 300 tomas y un mosaico se apila panel por panel. Conserve o rechace una toma y la siguiente vista previa parte del nuevo conjunto.",
     "step7Alt": "Una vista previa apilada bajo las subtomas de una noche, con el número de tomas conservadas y rechazadas",
     "step7Caption": "Observación → Subtomas → Vista previa apilada",
+    "step8Title": "Todas las noches, filtro a filtro, y en color",
+    "step8Body": "En la pestaña Subtomas del objeto, bajo la lista de noches, Vista previa apilada reúne las tomas conservadas de todas las noches, una vista previa por filtro (y por cámara y panel de mosaico). Elija las noches que incluir; las tomas de distinta exposición se llevan al mismo nivel de cielo, así que se mezclan. Con una cámara mono, cree la vista previa de cada filtro y elija una paleta en Color: RGB, LRGB, SHO (SII, Hα, OIII) o HOO (Hα, OIII). Los filtros se superponen por sus estrellas.",
+    "step8Alt": "Vistas previas apiladas de un objeto en varias noches, una pestaña por filtro y una composición en color debajo",
+    "step8Caption": "Objeto → Subtomas → Vista previa apilada",
     "note": "Las puntuaciones se miden respecto al resto de la misma noche, así que un fotograma Malo es uno que es pobre para esa noche, no uno que incumpla un estándar fijo."
   },
   "integration": {

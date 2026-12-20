@@ -255,7 +255,7 @@
     "step3Caption": "Forecast → Observing sites",
     "step4Title": "Follow your own sky over the nights",
     "step4Body": "Further down, \"Your sky over the nights\" is drawn like the night ribbon, across the weeks you imaged: one line through your nights, from the background of your frames, higher and warmer as the sky was brighter, green at your darkest moonless sky and red under a full Moon. The band lightens and the Full Moon pills show where the Moon was full; a sentence on top sums it up, and resting on a night's dot shows how many times brighter its sky was. Only nights taken with the same camera, telescope and filter are compared. Once your moonless nights span about a year, it says whether your sky is getting brighter. It needs a matching dark in the library, so frame analysis can take the camera's own level off.",
-    "step4Alt": "The sky over the nights chart: one dot per imaged night, moonless nights filled near the bottom and full-Moon nights hollow two magnitudes higher",
+    "step4Alt": "The sky over the nights card: a dark band across the weeks, lighter at each full Moon, one colored line through the imaged nights and a dot per night under it",
     "step4Caption": "Forecast → Your sky over the nights",
     "note": "Forecast data comes from open-meteo and 7Timer, combined into one score tuned for imaging rather than general weather."
   },

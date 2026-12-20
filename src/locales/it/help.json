@@ -255,8 +255,8 @@
     "step3Caption": "Previsioni → Siti di osservazione",
     "step4Title": "Seguire il tuo cielo notte dopo notte",
     "step4Body": "Più in basso, «Il tuo cielo notte dopo notte» è disegnato come il nastro della notte, sulle settimane in cui hai fotografato: una linea passa per le tue notti, ricavata dal fondo dei tuoi scatti, più alta e più calda quanto più il cielo era luminoso, verde al tuo cielo senza Luna più buio e rossa sotto la Luna piena. La fascia si schiarisce e le pillole Luna piena mostrano dove la Luna era piena; una frase in alto riassume, e passando sul punto di una notte vedi quante volte il suo cielo era più luminoso. Si confrontano solo notti con la stessa camera, lo stesso telescopio e lo stesso filtro. Quando le tue notti senza Luna coprono circa un anno, indica se il tuo cielo si sta schiarendo. Serve un dark corrispondente nella libreria, così l'analisi degli scatti può togliere il livello proprio della camera.",
-    "step4Alt": "Il grafico del cielo notte dopo notte: un punto per ogni notte fotografata, le notti senza Luna piene in basso e quelle di Luna piena vuote due magnitudini più in alto",
-    "step4Caption": "Forecast → Il tuo cielo notte dopo notte",
+    "step4Alt": "La scheda del cielo notte dopo notte: una fascia scura lungo le settimane, più chiara a ogni Luna piena, una linea colorata attraverso le notti riprese e un punto per notte sotto",
+    "step4Caption": "Previsioni → Il tuo cielo notte dopo notte",
     "note": "I dati delle previsioni provengono da open-meteo e 7Timer, combinati in un unico punteggio pensato per la ripresa astronomica e non per il meteo in generale."
   },
   "tourPlanner": {

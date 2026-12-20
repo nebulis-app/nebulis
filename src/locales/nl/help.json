@@ -255,8 +255,8 @@
     "step3Caption": "Weersverwachting → Waarneemlocaties",
     "step4Title": "Uw eigen hemel nacht na nacht volgen",
     "step4Body": "Verderop is „Uw hemel nacht na nacht” getekend zoals het nachtlint, over de weken dat u fotografeerde: één lijn door uw nachten, op basis van de achtergrond van uw opnamen, hoger en warmer naarmate de hemel helderder was, groen bij uw donkerste maanloze hemel en rood onder de volle maan. De band licht op en de Volle maan-pillen tonen waar de maan vol was; een zin bovenaan vat het samen, en als u op de stip van een nacht rust, ziet u hoeveel keer helderder de hemel was. Alleen nachten met dezelfde camera, telescoop en hetzelfde filter worden vergeleken. Zodra uw maanloze nachten ongeveer een jaar beslaan, zegt de kaart of uw hemel helderder wordt. Er is een passende dark in de bibliotheek nodig, zodat de opname-analyse het eigen niveau van de camera kan aftrekken.",
-    "step4Alt": "De grafiek van de hemel nacht na nacht: één stip per gefotografeerde nacht, maanloze nachten gevuld onderaan en volle-maannachten hol twee magnitudes hoger",
-    "step4Caption": "Forecast → Uw hemel nacht na nacht",
+    "step4Alt": "De kaart van de hemel nacht na nacht: een donkere band over de weken, lichter bij elke volle maan, één gekleurde lijn door de gefotografeerde nachten en een stip per nacht eronder",
+    "step4Caption": "Weersverwachting → Uw hemel nacht na nacht",
     "note": "Weergegevens van Open-Meteo en 7Timer worden gecombineerd tot één score die op astrofotografie is afgestemd, niet op het weer in het algemeen."
   },
   "tourPlanner": {

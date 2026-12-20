@@ -255,8 +255,8 @@
     "step3Caption": "Prévisions → Sites d'observation",
     "step4Title": "Suivre votre propre ciel au fil des nuits",
     "step4Body": "Plus bas, « Votre ciel au fil des nuits » est dessiné comme le ruban de la nuit, sur les semaines où vous avez imagé : une ligne passe par vos nuits, tirée du fond de vos poses, plus haute et plus chaude quand le ciel était plus clair, verte pour votre ciel sans Lune le plus noir et rouge sous la pleine Lune. La bande s’éclaircit et les pastilles Pleine Lune montrent où la Lune était pleine ; une phrase en tête résume, et le survol du point d’une nuit indique combien de fois son ciel était plus clair. Seules les nuits prises avec la même caméra, le même télescope et le même filtre sont comparées. Quand vos nuits sans Lune couvrent environ un an, la carte dit si votre ciel s’éclaircit. Il faut un dark correspondant dans la bibliothèque, pour que l’analyse des poses retire le niveau propre de la caméra.",
-    "step4Alt": "Le graphique du ciel au fil des nuits : un point par nuit d’imagerie, les nuits sans Lune pleines en bas et les nuits de pleine Lune creuses deux magnitudes plus haut",
-    "step4Caption": "Forecast → Votre ciel au fil des nuits",
+    "step4Alt": "La carte du ciel au fil des nuits : une bande sombre sur les semaines, plus claire à chaque pleine Lune, une ligne colorée à travers les nuits imagées et un point par nuit en dessous",
+    "step4Caption": "Prévisions → Votre ciel au fil des nuits",
     "note": "Les données de prévisions proviennent d'open-meteo et de 7Timer, combinées en un score adapté à la prise de vue plutôt qu'à la météo générale."
   },
   "tourPlanner": {

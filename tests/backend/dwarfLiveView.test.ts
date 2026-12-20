@@ -78,20 +78,24 @@ describe('DWARF live video', () => {
   });
 
   describe('brightened', () => {
-    /** A night frame: sky at 4 of 255 with a little noise, and a bright patch (a galaxy core) big enough to set the white point. */
+    /** A night frame: sky at 2 to 6 of 255 with random noise, and a bright patch (a galaxy core) big enough to set the white point. */
     const nightFrame = async () => {
       const w = 320, h = 180, raw = Buffer.alloc(w * h * 3);
-      for (let i = 0; i < w * h; i++) for (let c = 0; c < 3; c++) raw[i * 3 + c] = 3 + ((i * 7 + c) % 3);
+      let seed = 7;
+      const noise = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed % 5; };
+      for (let i = 0; i < w * h; i++) for (let c = 0; c < 3; c++) raw[i * 3 + c] = 2 + noise();
       for (let y = 75; y < 105; y++) for (let x = 145; x < 175; x++) raw.fill(200, (y * w + x) * 3, (y * w + x) * 3 + 3);
       return sharp(raw, { raw: { width: w, height: h, channels: 3 } }).jpeg({ quality: 95 }).toBuffer();
     };
     const meanOf = async (jpeg: Buffer) => (await sharp(jpeg).stats()).channels.slice(0, 3).reduce((a, c) => a + c.mean, 0) / 3;
+    /** The sky's mean brightness, from a corner away from the bright patch. */
+    const skyOf = async (jpeg: Buffer) => meanOf(await sharp(jpeg).extract({ left: 0, top: 0, width: 80, height: 50 }).toBuffer());
 
     it('lifts a nearly black sky to a visible gray, and keeps the star brighter', async () => {
       const frame = await nightFrame();
       const out = await brightenDwarfFrame('test:sky', frame);
-      expect(await meanOf(frame)).toBeLessThan(10);
-      expect(await meanOf(out)).toBeGreaterThan(20);
+      expect(await skyOf(frame)).toBeLessThan(10);
+      expect(await skyOf(out)).toBeGreaterThan(await skyOf(frame) + 5);
       const { data, info } = await sharp(out).raw().toBuffer({ resolveWithObject: true });
       const at = (x: number, y: number) => data[(y * info.width + x) * info.channels];
       expect(at(160, 90)).toBeGreaterThan(at(20, 20));
@@ -111,7 +115,7 @@ describe('DWARF live video', () => {
       expect((await dwarfLiveFrame(id, 'tele', false)).jpeg).toBe(readers.frame);
       const bright = (await dwarfLiveFrame(id, 'tele', true)).jpeg;
       expect(bright).not.toBe(readers.frame);
-      expect(await meanOf(bright!)).toBeGreaterThan(20);
+      expect(await skyOf(bright!)).toBeGreaterThan(await skyOf(readers.frame) + 5);
     });
   });
 });

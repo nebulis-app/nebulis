@@ -1,5 +1,6 @@
 import sharp from 'sharp';
-import { renderPicture, sampleMedian, type LinearPicture } from '../liveStack/render.js';
+import { sampleMedian } from '../liveStack/render.js';
+import { applyStretch, computeAutoStretch } from '../mtfStretch.js';
 import { RtspFrameReader } from '../liveStack/rtspFrames.js';
 import { dwarfHost } from './service.js';
 
@@ -34,29 +35,47 @@ export function latestDwarfFrame(telescopeId: string, camera: DwarfCamera): Dwar
 
 /** Width the brightened picture is drawn at: plenty for the page, and a third of the pixels of the 1920-wide video to stretch. */
 const BRIGHTENED_WIDTH = 1280;
+/**
+ * Where the sky lands, on a 0 to 1 scale. Lower than a Seestar's 15%: the video is 8-bit, so its night sky holds only a few gray
+ * levels, and a brighter sky shows them as colored blocks (checked on a DWARF 3 at 0.5 s and 10 s, 2026-12-21).
+ */
+const SKY_TARGET = 0.08;
+/** How much of each pixel's own color is kept around the stretched brightness: the video's noise is mostly color. */
+const COLOR_KEPT = 0.3;
 /** The last picture brightened per stream, so the twice-a-second asks between two new frames cost nothing. */
 const brightened = new Map<string, { source: Buffer; out: Promise<Buffer> }>();
 
 /**
- * The picture with its sky taken off and stretched, as the DWARFLAB app shows its stack (about 15% gray sky): the video itself is
- * the frame as shot, nearly black at night. The same autostretch as a Seestar's live stack (render.ts), from the 8-bit video frame:
- * the night sky holds only a few gray levels there, so the stretch shows the video's compression blocks as faint squares.
+ * The picture with its sky taken off and stretched, as the DWARFLAB app shows its stack: the video itself is the frame as shot,
+ * nearly black at night. A 3 x 3 median first takes off the speckle and keeps the stars; one autostretch (mtfStretch, as for a
+ * Seestar's live stack) of the brightness then serves the three channels, with their color turned down so the noise stays gray.
  */
 export function brightenDwarfFrame(key: string, jpeg: Buffer): Promise<Buffer> {
   const cached = brightened.get(key);
   if (cached && cached.source === jpeg) return cached.out;
   const out = (async () => {
-    const { data, info } = await sharp(jpeg).resize({ width: BRIGHTENED_WIDTH, withoutEnlargement: true }).removeAlpha().raw()
+    const { data, info } = await sharp(jpeg).resize({ width: BRIGHTENED_WIDTH, withoutEnlargement: true }).median(3).removeAlpha().raw()
       .toBuffer({ resolveWithObject: true });
     const n = info.width * info.height;
+    const step = info.channels;
     const planes = [0, 1, 2].map(() => new Float32Array(n));
-    for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) planes[c][i] = data[i * info.channels + (info.channels >= 3 ? c : 0)];
+    for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) planes[c][i] = data[i * step + (step >= 3 ? c : 0)];
     for (const plane of planes) {
       const sky = sampleMedian(plane);
       for (let i = 0; i < n; i++) plane[i] -= sky;
     }
-    const picture: LinearPicture = { width: info.width, height: info.height, planes };
-    return renderPicture(picture, 'seestar', 0, 85);
+    const lum = new Float32Array(n);
+    for (let i = 0; i < n; i++) lum[i] = (planes[0][i] + planes[1][i] + planes[2][i]) / 3;
+    const stretch = computeAutoStretch(lum, 8, SKY_TARGET);
+    const rgb = Buffer.alloc(n * 3);
+    for (let i = 0; i < n; i++) {
+      const l = applyStretch(lum[i], stretch);
+      for (let c = 0; c < 3; c++) {
+        const v = l + (applyStretch(planes[c][i], stretch) - l) * COLOR_KEPT;
+        rgb[i * 3 + c] = Math.max(0, Math.min(255, Math.round(v * 255)));
+      }
+    }
+    return sharp(rgb, { raw: { width: info.width, height: info.height, channels: 3 } }).jpeg({ quality: 85 }).toBuffer();
   })();
   brightened.set(key, { source: jpeg, out });
   out.catch(() => { if (brightened.get(key)?.out === out) brightened.delete(key); });

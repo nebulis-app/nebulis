@@ -69,7 +69,11 @@ export class RtspFrameReader {
   /** Why there is no picture, in a sentence for the page; null while frames arrive. */
   error: string | null = null;
 
-  constructor(private readonly url: string) {}
+  /**
+   * @param silenceMs how long the stream may send nothing before it counts as dropped. A Seestar streams all the time; a DWARF
+   *   sends one picture per exposure while it shoots, up to 120 s apart.
+   */
+  constructor(private readonly url: string, private readonly silenceMs = 10_000) {}
 
   /** The newest picture from the stream, starting the stream if it is not running. Null until the first frame arrives. */
   latest(): Buffer | null {
@@ -97,7 +101,7 @@ export class RtspFrameReader {
       child = spawn(ffmpegPath(), [
         '-hide_banner', '-loglevel', 'error', '-nostdin',
         '-fflags', 'nobuffer', '-flags', 'low_delay',
-        '-rtsp_transport', 'tcp', '-timeout', '10000000',
+        '-rtsp_transport', 'tcp', '-timeout', String(this.silenceMs * 1000),
         '-i', this.url,
         '-an', '-vf', `fps=${FRAMES_PER_SECOND}`,
         '-c:v', 'mjpeg', '-q:v', '4', '-f', 'image2pipe', 'pipe:1',

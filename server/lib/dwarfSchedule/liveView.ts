@@ -28,11 +28,16 @@ export interface DwarfLiveFrame {
 export function latestDwarfFrame(telescopeId: string, camera: DwarfCamera): DwarfLiveFrame {
   const url = dwarfRtspUrl(dwarfHost(telescopeId), camera);
   let reader = readers.get(url);
-  if (!reader) { reader = new RtspFrameReader(url); readers.set(url, reader); }
+  if (!reader) { reader = new RtspFrameReader(url, DWARF_SILENCE_MS); readers.set(url, reader); }
   const jpeg = reader.latest();
   return { jpeg, error: jpeg ? null : reader.error };
 }
 
+/**
+ * How long a DWARF's video may stay silent: while it shoots, the telephoto stream sends one picture per exposure (up to 120 s on
+ * a DWARF 3), and a stream dropped mid-capture cannot be opened again until the capture ends (DWARF 3, 30 s frames, 2026-12-21).
+ */
+const DWARF_SILENCE_MS = 180_000;
 /** Width the brightened picture is drawn at: plenty for the page, and a third of the pixels of the 1920-wide video to stretch. */
 const BRIGHTENED_WIDTH = 1280;
 /**

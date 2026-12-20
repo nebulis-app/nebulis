@@ -724,6 +724,21 @@
       "skipped_one": "{{count}} fichier au nom dangereux a été écarté.",
       "skipped_other": "{{count}} fichiers aux noms dangereux ont été écartés.",
       "truncated": "L'archive contient plus de fichiers que la liste ne peut en afficher."
+    },
+    "climate": {
+      "title": "La saison, météo comprise",
+      "bestWeeks": "Meilleures semaines, météo comprise",
+      "bestWeeksHint": "Les semaines où il était le plus souvent levé sous un ciel clair, d'après dix ans de météo du site.",
+      "hoursPerYear": "Heures claires par an",
+      "hoursValue": "{{hours}} h par an",
+      "hoursHint": "Heures claires au-dessus de l'altitude minimale sur une année moyenne.",
+      "bestHours": "Environ {{hours}} heures claires sur cette période.",
+      "basis": "D'après {{years}} ans de météo sur ce site, nuages jusqu'à {{cloud}} %, au-dessus de {{minAlt}}°.",
+      "never": "Aucune heure claire levé",
+      "loading": "Calcul en cours…",
+      "fetching": "Récupération de l'archive météo : {{done}} années sur {{total}}.",
+      "barsTitle": "Heures claires par nuit au-dessus de l'altitude minimale, semaine par semaine (moyenne sur dix ans)",
+      "barLabel": "Semaine du {{date}} : {{hours}} h claires par nuit"
     }
   },
   "galleryPage": {

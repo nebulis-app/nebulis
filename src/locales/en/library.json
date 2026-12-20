@@ -716,6 +716,21 @@
       "skipped_one": "{{count}} file with an unsafe name was left out.",
       "skipped_other": "{{count}} files with unsafe names were left out.",
       "truncated": "The archive has more files than can be listed."
+    },
+    "climate": {
+      "title": "Season, with the weather",
+      "bestWeeks": "Best weeks, with the weather",
+      "bestWeeksHint": "The weeks it was up under a clear sky most often, from ten years of the site's weather.",
+      "hoursPerYear": "Clear hours a year",
+      "hoursValue": "{{hours}} h a year",
+      "hoursHint": "Clear hours above the minimum altitude in a mean year.",
+      "bestHours": "About {{hours}} clear hours in that period.",
+      "basis": "From {{years}} years of weather at this site, clouds up to {{cloud}}%, above {{minAlt}}°.",
+      "never": "No clear hours up",
+      "loading": "Working it out…",
+      "fetching": "Fetching the weather archive: {{done}} of {{total}} years.",
+      "barsTitle": "Clear hours a night above the minimum altitude, week by week (ten-year mean)",
+      "barLabel": "Week of {{date}}: {{hours}} clear h a night"
     }
   },
   "galleryPage": {

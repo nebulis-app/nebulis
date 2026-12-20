@@ -57,6 +57,7 @@ import { ObjectAboutSection } from '../components/objectDetail/ObjectAboutSectio
 import { ObjectProjectPanel } from '../components/objectDetail/ObjectProjectPanel';
 import { ObjectHero } from '../components/objectDetail/ObjectHero';
 import { TonightPanel } from '../components/objectDetail/TonightPanel';
+import { ObjectClimatePanel } from '../components/objectDetail/ObjectClimate';
 import { CometPanel } from '../components/objectDetail/CometPanel';
 import { ObservationsSection } from '../components/objectDetail/ObservationsSection';
 import { ObjectTrashModal } from '../components/objectDetail/ObjectTrashModal';
@@ -804,6 +805,12 @@ export function ObjectDetail() {
     />
   );
 
+  // The object's season under a clear sky, from ten years of the site's weather. Same cases as the Tonight panel.
+  const climatePanel = !isSyntheticDwarfObject && !disc && baseObject?.type !== 'Comet'
+    && raHours != null && decDegrees != null && site?.id && site.latitude != null && site.longitude != null
+    ? <ObjectClimatePanel siteId={site.id} raHours={raHours} decDegrees={decDegrees} />
+    : null;
+
   // Visibility-tonight math doesn't apply to a non-celestial synthetic target.
   // A comet has no catalog position: its panel comes from its ephemeris instead.
   const heroTonight = isSyntheticDwarfObject || disc
@@ -919,6 +926,7 @@ export function ObjectDetail() {
             onReviewStarted={clearReviewNight}
           />
           {aboutPanels}
+          {climatePanel}
         </>
       ) : (
         <>
@@ -954,6 +962,7 @@ export function ObjectDetail() {
           onOpenTrash={isAdmin ? () => setTrashModalOpen(true) : null}
         />
         {aboutPanels}
+          {climatePanel}
         </>
       )}
 

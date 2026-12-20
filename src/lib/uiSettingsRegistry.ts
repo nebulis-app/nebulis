@@ -27,6 +27,8 @@ export const UI_SETTINGS = {
   'nebulis-nav-hidden': 'user',
   'nebulis-nav-order': 'user',
   'nebulis-nav-forecast-default-seeded-v1': 'user',
+  // The Forecast page's last tab.
+  'nebulis-forecast-tab': 'user',
   'nebulis-nav-calibrations-default-seeded-v1': 'user',
   'nebulis-nav-sky-default-seeded-v1': 'user',
   'nebulis-nav-logbook-default-seeded-v1': 'user',
@@ -71,6 +73,8 @@ export const UI_SETTINGS = {
   'planner.planMyNightChoices': 'user',
   'nebulis_plan_run_telescope': 'user',
   'nebulis-iss-transit-radius': 'user',
+  // Forecast → Ten years of clear nights: the cloud limit for a clear hour, per site id (JSON object)
+  'nebulis-climate-max-cloud': 'user',
   'nebulis-sky-map-folds': 'device',
 
   // Telescope control

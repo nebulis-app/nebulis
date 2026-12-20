@@ -2796,6 +2796,54 @@ export const spec = {
         additionalProperties: true,
         description: 'The night\u2019s frames with their metrics, verdict, review and accepted state, plus the background queue counts. `graded` is false for the Sun, Moon and planets, whose frames carry no metrics or verdict.',
       },
+      LibrarySkyTrend: {
+        type: 'object',
+        required: ['setups', 'frames', 'nights'],
+        properties: {
+          frames: { type: 'integer' },
+          nights: { type: 'integer' },
+          setups: {
+            type: 'array',
+            items: {
+              type: 'object',
+              required: ['key', 'binning', 'unit', 'nights'],
+              properties: {
+                key: { type: 'string' },
+                camera: { type: 'string', nullable: true },
+                focal: { type: 'number', nullable: true },
+                filter: { type: 'string', nullable: true },
+                gain: { type: 'number', nullable: true, description: 'Null in electrons, where the gain is taken out.' },
+                binning: { type: 'integer' },
+                unit: { type: 'string', enum: ['e/s/arcsec2', 'adu/s'] },
+                darkest: { type: 'object', nullable: true, properties: { night: { type: 'string' }, value: { type: 'number' } } },
+                trend: {
+                  type: 'object', nullable: true,
+                  description: 'Moonless nights drift in magnitudes per year (positive: brighter), once they span about a year.',
+                  properties: { magnitudesPerYear: { type: 'number' }, nights: { type: 'integer' }, days: { type: 'integer' } },
+                },
+                nights: {
+                  type: 'array',
+                  items: {
+                    type: 'object',
+                    required: ['night', 'value', 'frames', 'moonlessFrames', 'moonless', 'moonUp'],
+                    properties: {
+                      night: { type: 'string', format: 'date' },
+                      value: { type: 'number' },
+                      frames: { type: 'integer' },
+                      moonlessFrames: { type: 'integer' },
+                      moonless: { type: 'boolean' },
+                      moonUp: { type: 'number' },
+                      moonIllumination: { type: 'number', nullable: true },
+                      targetAltitude: { type: 'number', nullable: true },
+                      magnitudesBrighter: { type: 'number', nullable: true },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
       LibraryFrameNightsResult: {
         type: 'object',
         required: ['objectId', 'nights'],
@@ -3532,6 +3580,90 @@ export const spec = {
           },
           source: { type: 'string', enum: ['open-meteo-ensemble'] },
           fetchedAt: { type: 'string', format: 'date-time' },
+        },
+      },
+      SiteClimate: {
+        type: 'object',
+        required: ['years', 'thresholds', 'minAlt', 'weeks', 'months', 'days', 'clearNightsPerYear', 'object', 'yearsWithData', 'loading', 'source'],
+        properties: {
+          years: { type: 'array', items: { type: 'integer' }, description: 'The ten complete years covered, oldest first' },
+          thresholds: {
+            type: 'object',
+            required: ['maxCloudCover', 'minClearHours'],
+            properties: { maxCloudCover: { type: 'number' }, minClearHours: { type: 'number' } },
+          },
+          minAlt: { type: 'number', description: 'Minimum altitude used for the object, degrees' },
+          weeks: {
+            type: 'array',
+            description: '52 weeks from 1 January; the last one or two days of the year are in week 51',
+            items: {
+              type: 'object',
+              required: ['week', 'start', 'nights', 'clearProbability', 'clearHoursMean', 'darkHoursMean', 'humidityMean', 'byYear'],
+              properties: {
+                week: { type: 'integer', minimum: 0, maximum: 51 },
+                start: { type: 'string', description: 'First day of the week, MM-DD' },
+                nights: { type: 'integer', minimum: 0, description: 'Nights with enough archive data, all years together' },
+                clearProbability: { type: 'number', nullable: true, minimum: 0, maximum: 1 },
+                clearHoursMean: { type: 'number', nullable: true },
+                darkHoursMean: { type: 'number', nullable: true },
+                humidityMean: { type: 'number', nullable: true },
+                byYear: { type: 'array', items: { type: 'number', nullable: true }, description: 'Share of clear nights per year of `years`' },
+                objectHoursMean: { type: 'number', nullable: true, description: 'With an object: clear hours per night with it above minAlt' },
+                objectHoursByYear: { type: 'array', items: { type: 'number', nullable: true } },
+              },
+            },
+          },
+          months: {
+            type: 'array',
+            description: 'The twelve calendar months, January first: clear nights in a mean month and in the worst and best year',
+            items: {
+              type: 'object',
+              required: ['month', 'clearNightsMean', 'clearNightsMin', 'clearNightsMax', 'minYear', 'maxYear', 'byYear'],
+              properties: {
+                month: { type: 'integer', minimum: 1, maximum: 12 },
+                clearNightsMean: { type: 'number', nullable: true },
+                clearNightsMin: { type: 'number', nullable: true },
+                clearNightsMax: { type: 'number', nullable: true },
+                minYear: { type: 'integer', nullable: true },
+                maxYear: { type: 'integer', nullable: true },
+                byYear: { type: 'array', items: { type: 'number', nullable: true }, description: 'Clear nights in that month per year of `years`' },
+              },
+            },
+          },
+          days: {
+            type: 'array',
+            description: 'The 365 days of a non-leap year, 1 January first: the share of clear nights from three days before to three days after, over every year (29 February counts with the 28th)',
+            items: {
+              type: 'object',
+              required: ['day', 'nights', 'clearProbability'],
+              properties: {
+                day: { type: 'string', pattern: '^\\d{2}-\\d{2}$' },
+                nights: { type: 'integer' },
+                clearProbability: { type: 'number', minimum: 0, maximum: 1, nullable: true },
+              },
+            },
+          },
+          clearNightsPerYear: { type: 'integer', nullable: true },
+          object: {
+            type: 'object',
+            nullable: true,
+            required: ['hoursPerYear', 'bestStartWeek', 'bestEndWeek', 'bestHours', 'peakWeek'],
+            properties: {
+              hoursPerYear: { type: 'integer' },
+              bestStartWeek: { type: 'integer', nullable: true },
+              bestEndWeek: { type: 'integer', nullable: true, description: 'May be before bestStartWeek: the period wraps past the end of the year' },
+              bestHours: { type: 'integer' },
+              peakWeek: { type: 'integer', nullable: true },
+            },
+          },
+          yearsWithData: { type: 'integer', minimum: 0 },
+          loading: {
+            type: 'object',
+            nullable: true,
+            required: ['done', 'total'],
+            properties: { done: { type: 'integer' }, total: { type: 'integer' } },
+          },
+          source: { type: 'string', enum: ['open-meteo-archive'] },
         },
       },
       // Gear and journal, generated from the same Zod schemas the routes validate with.
@@ -5357,6 +5489,32 @@ export const spec = {
           200: jsonResponse('The outlook', 'ForecastOutlook'),
           400: { description: 'INVALID_COORDS' },
           502: { description: 'OUTLOOK_UNAVAILABLE' },
+        },
+      },
+    },
+
+    '/forecast/climate': {
+      get: {
+        summary: 'Ten years of clear nights at a site, and an object\u2019s best weeks',
+        tags: ['Forecast'],
+        description: [
+          'For each week of the year, how often the night was clear at the site over the last ten complete years: the share of nights with at least `minClearHours` hours of the site\u2019s imaging window at or under `maxCloudCover` (the definition /forecast/outlook uses), per year and over all of them, with clear hours, window length and humidity.',
+          'With `ra` and `dec`, also the clear hours per night the object spent above `minAlt` (the site\u2019s by default), its hours in a mean year and its best weeks.',
+          'The weather is Open-Meteo\u2019s archive (ERA5 reanalysis), fetched once per site and year and kept. The first call for a site starts the fetch in the background and answers with what is there: `loading` says how far it got.',
+        ].join('\n'),
+        parameters: [
+          { name: 'siteId', in: 'query', schema: { type: 'string' } },
+          { name: 'lat', in: 'query', schema: { type: 'number' }, description: 'Use with lon instead of a site' },
+          { name: 'lon', in: 'query', schema: { type: 'number' } },
+          { name: 'maxCloudCover', in: 'query', schema: { type: 'number', minimum: 0, maximum: 100, default: 30 }, description: 'A clear hour has cloud cover at or under this (%)' },
+          { name: 'minClearHours', in: 'query', schema: { type: 'number', minimum: 0.5, maximum: 12, default: 3 }, description: 'A clear night has at least this many clear hours' },
+          { name: 'ra', in: 'query', schema: { type: 'number', minimum: 0, maximum: 24 }, description: 'Object right ascension, hours; with dec' },
+          { name: 'dec', in: 'query', schema: { type: 'number', minimum: -90, maximum: 90 }, description: 'Object declination, degrees; with ra' },
+          { name: 'minAlt', in: 'query', schema: { type: 'number', minimum: 0, maximum: 90 }, description: 'Defaults to the site\u2019s minimum altitude' },
+        ],
+        responses: {
+          200: jsonResponse('The climatology', 'SiteClimate'),
+          400: { description: 'INVALID_COORDS or INVALID_OBJECT' },
         },
       },
     },
@@ -7988,6 +8146,21 @@ export const spec = {
         responses: {
           200: jsonResponse('The report and queue counts', 'LibraryFrameAnalysisResult'),
           500: { description: 'FRAME_ANALYSIS_FAILED' },
+        },
+      },
+    },
+    '/library/sky-background': {
+      get: {
+        summary: 'The site sky over the nights',
+        tags: ['Library (Local)'],
+        description: 'From the sky background already measured on each sub: one series per setup (camera, focal length, filter, binning), each night in magnitudes brighter than the setup darkest moonless night. Read-only; the site position only places the Sun and Moon and is not returned.',
+        parameters: [
+          { name: 'siteId', in: 'query', schema: { type: 'string' }, description: 'An observing site; the active one when left out.' },
+        ],
+        responses: {
+          200: jsonResponse('The sky by night, per setup', 'LibrarySkyTrend'),
+          409: { description: 'NO_SITE' },
+          500: { description: 'SKY_TREND_FAILED' },
         },
       },
     },

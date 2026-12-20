@@ -709,6 +709,14 @@
   },
   {
     "method": "GET",
+    "path": "/forecast/climate",
+    "guards": [
+      "<anonymous>",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/forecast/outlook",
     "guards": [
       "<anonymous>",
@@ -1964,6 +1972,13 @@
     "path": "/library/sample-object",
     "guards": [
       "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/library/sky-background",
+    "guards": [
       "<anonymous>"
     ]
   },

@@ -1,4 +1,10 @@
 # Changelog
+## Unreleased
+### New
+- **Forecast in four tabs:** the Forecast page asks one question at a time: Tonight (the score, the key times and the ribbon, with the hour-by-hour table and the legend folded away), Nights ahead (the next nights and the two-week outlook), My site (your sky over the nights and ten years of clear nights) and Sky events (the ISS). It opens on the tab you used last. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Your sky over the nights:** the Forecast page follows how bright your sky was on each night you imaged, from the background of your frames: one dot per night against your darkest moonless night with the same camera, telescope and filter, the Moon-lit and twilight nights set apart. Once your moonless nights span about a year, it tells you whether your sky is getting brighter. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Ten years of clear nights:** the Forecast page shows how many clear nights the coming four weeks usually bring at your site, the next 30 nights one by one with the Moon and the best clear, dark stretch among them, its best and weakest months, and one bar per month with the worst and the best of the last ten years, from the Open-Meteo weather archive, with a cloud limit you can change. On an object's page, "Season, with the weather" turns it into the object's best weeks under a clear sky and its clear hours in a mean year. (thanks [@jjmartres](https://github.com/jjmartres))
+
 ## 2.3.4 (345) - December 12th, 2026
 ### Fixed
 - **Stretched frames in the viewer:** a FITS frame opened in the web viewer showed elongated stars and was cut off at the top and bottom, or at the sides for a portrait frame. It now shows the whole frame in its true shape. (thanks [@naamah75](https://github.com/naamah75))

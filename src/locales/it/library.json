@@ -716,6 +716,21 @@
       "skipped_one": "{{count}} file con un nome non sicuro è stato escluso.",
       "skipped_other": "{{count}} file con nomi non sicuri sono stati esclusi.",
       "truncated": "L'archivio contiene più file di quanti se ne possano elencare."
+    },
+    "climate": {
+      "title": "La stagione, meteo compreso",
+      "bestWeeks": "Settimane migliori, meteo compreso",
+      "bestWeeksHint": "Le settimane in cui era alto con cielo sereno più spesso, da dieci anni di meteo del sito.",
+      "hoursPerYear": "Ore serene all'anno",
+      "hoursValue": "{{hours}} h all'anno",
+      "hoursHint": "Ore serene sopra l'altitudine minima in un anno medio.",
+      "bestHours": "Circa {{hours}} ore serene in quel periodo.",
+      "basis": "Da {{years}} anni di meteo in questo sito, nuvole fino al {{cloud}}%, sopra {{minAlt}}°.",
+      "never": "Nessuna ora serena in alto",
+      "loading": "Calcolo in corso…",
+      "fetching": "Scaricamento dell'archivio meteo: {{done}} anni su {{total}}.",
+      "barsTitle": "Ore serene per notte sopra l'altitudine minima, settimana per settimana (media di dieci anni)",
+      "barLabel": "Settimana del {{date}}: {{hours}} h serene per notte"
     }
   },
   "galleryPage": {

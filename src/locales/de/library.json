@@ -716,6 +716,21 @@
       "skipped_one": "{{count}} Datei mit unsicherem Namen wurde ausgelassen.",
       "skipped_other": "{{count}} Dateien mit unsicheren Namen wurden ausgelassen.",
       "truncated": "Das Archiv enthält mehr Dateien, als aufgelistet werden können."
+    },
+    "climate": {
+      "title": "Die Saison, mit Wetter",
+      "bestWeeks": "Beste Wochen, mit Wetter",
+      "bestWeeksHint": "Die Wochen, in denen es am häufigsten bei klarem Himmel hoch stand, aus zehn Jahren Wetter am Standort.",
+      "hoursPerYear": "Klare Stunden pro Jahr",
+      "hoursValue": "{{hours}} h pro Jahr",
+      "hoursHint": "Klare Stunden über der Mindesthöhe in einem mittleren Jahr.",
+      "bestHours": "Etwa {{hours}} klare Stunden in diesem Zeitraum.",
+      "basis": "Aus {{years}} Jahren Wetter an diesem Standort, Bewölkung bis {{cloud}} %, über {{minAlt}}°.",
+      "never": "Keine klaren Stunden oben",
+      "loading": "Wird berechnet…",
+      "fetching": "Das Wetterarchiv wird geladen: {{done}} von {{total}} Jahren.",
+      "barsTitle": "Klare Stunden pro Nacht über der Mindesthöhe, Woche für Woche (Mittel aus zehn Jahren)",
+      "barLabel": "Woche ab {{date}}: {{hours}} klare h pro Nacht"
     }
   },
   "galleryPage": {

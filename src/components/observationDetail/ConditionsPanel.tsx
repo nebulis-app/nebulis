@@ -17,6 +17,7 @@ import { MoonDisk } from '../ui/MoonDisk';
 import { Fact, FactGrid, PanelEmpty, SessionPanel } from '../ui/Panel';
 import { cloudVerdict } from '../../lib/cloudVerdict';
 import type { SessionWeather } from '../../types';
+import { ForecastVsFrames } from './ForecastVsFrames';
 
 export interface SkyConditions {
   bortleClass?: number | null;
@@ -26,10 +27,13 @@ export interface SkyConditions {
   moonIllumination?: number | null;
 }
 
-export function ConditionsPanel({ weather, sky, tempUnit }: {
+export function ConditionsPanel({ weather, sky, tempUnit, night, siteId }: {
   weather: SessionWeather | null | undefined;
   sky?: SkyConditions | null;
   tempUnit: 'celsius' | 'fahrenheit';
+  /** The observing night, YYYY-MM-DD: with it, the day-ahead forecast is set against the night's frames. */
+  night?: string;
+  siteId?: string | null;
 }) {
   const sun = useSunWording();
   const { isDark, isNight } = useTheme();
@@ -137,6 +141,8 @@ export function ConditionsPanel({ weather, sky, tempUnit }: {
           {skyFacts.map(f => <Fact key={f.label} label={f.label} value={f.value} />)}
         </FactGrid>
       )}
+
+      {night && <ForecastVsFrames night={night} siteId={siteId ?? null} />}
     </SessionPanel>
   );
 }

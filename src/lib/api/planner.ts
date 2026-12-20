@@ -107,6 +107,53 @@ export interface ForecastOutlook {
 export const getForecastOutlook = (siteId: string) =>
   fetchJSON<ForecastOutlook>(`/forecast/outlook?siteId=${encodeURIComponent(siteId)}`);
 
+/** Forecast against reality (server/lib/forecastVerification.ts): a model's score on the user's frames. */
+export interface VerificationModel {
+  model: string;
+  label: string;
+  hours: number;
+  nights: number;
+  hits: number;
+  correctClear: number;
+  misses: number;
+  falseAlarms: number;
+  accuracy: number | null;
+  /** Balanced accuracy, 0.5 for no skill; null until there is enough to judge. */
+  skill: number | null;
+  /** For Best match: the model it is at this site. */
+  sameAs: string | null;
+  meanCloudWhenCloudy: number | null;
+  meanCloudWhenClear: number | null;
+}
+
+export interface VerificationHour {
+  hour: string;
+  frames: number;
+  cloudyFrames: number;
+  cloudy: boolean;
+  forecasts: Record<string, number | null>;
+}
+
+export interface ForecastVerification {
+  maxCloudCover: number;
+  models: VerificationModel[];
+  best: string | null;
+  nights: { night: string; hours: VerificationHour[] }[];
+  nightsBeforeArchive: number;
+  hours: number;
+  cloudyHours: number;
+  loading: { done: number; total: number } | null;
+  source: string;
+}
+
+/** Each weather model's day-ahead cloud forecast scored against the user's frames, for a site. */
+export const getForecastVerification = (siteId: string | null, maxCloudCover?: number) => {
+  const q = new URLSearchParams();
+  if (siteId) q.set('siteId', siteId);
+  if (maxCloudCover != null) q.set('maxCloudCover', String(maxCloudCover));
+  return fetchJSON<ForecastVerification>(`/forecast/verification${q.size ? `?${q}` : ''}`);
+};
+
 // Planner
 export interface PlannerTarget {
   id: string;

@@ -1,4 +1,8 @@
 # Changelog
+## Unreleased
+### New
+- **Forecast reliability:** the Forecast page says which weather model gets the clouds right at your site, judged by your own frames: each model's forecast from the day before, hour by hour, against the hours your frames found cloudy (half of them flagged clouds by Frame Analysis), scored so that a model always saying "clear" gets no credit, with the model behind the page's own forecast marked. On a night's page, the Conditions panel sets the same forecasts beside that night's frames. (thanks [@jjmartres](https://github.com/jjmartres))
+
 ## 2.3.4 (345) - December 12th, 2026
 ### Fixed
 - **Stretched frames in the viewer:** a FITS frame opened in the web viewer showed elongated stars and was cut off at the top and bottom, or at the sides for a portrait frame. It now shows the whole frame in its true shape. (thanks [@naamah75](https://github.com/naamah75))

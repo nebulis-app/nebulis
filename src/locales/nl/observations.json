@@ -424,7 +424,13 @@
       "bortleClass": "Klasse {{value}}",
       "seeing": "Seeing",
       "ratingOutOf5": "{{value}} / 5",
-      "transparency": "Transparantie"
+      "transparency": "Transparantie",
+      "vsFramesTitle": "Verwachting tegenover uw opnamen",
+      "vsFramesForecast": "Verwachting van de dag ervoor, over de uren met opnamen: {{list}}.",
+      "vsFramesGot_one": "Uw opnamen: {{cloudy}} van {{count}} uur bewolkt.",
+      "vsFramesGot_other": "Uw opnamen: {{cloudy}} van {{count}} uur bewolkt.",
+      "vsFramesUsed": "hier gebruikt",
+      "vsFramesBest": "hier het best"
     },
     "observedFromPanel": {
       "fromImageData": "Uit beeldgegevens",

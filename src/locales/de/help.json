@@ -253,6 +253,10 @@
     "step3Body": "Wenn Sie unter Einstellungen → Himmel mehr als einen Ort eingerichtet haben, wechselt die Standortauswahl oben rechts die gesamte Prognose sofort zwischen ihnen. Praktisch, um zu Hause mit einem Dunkelhimmel-Ort zu vergleichen, bevor Sie entscheiden, wohin Sie fahren.",
     "step3Alt": "Geöffnete Standortauswahl mit Franklin Tennessee, Nashville - West und Russland als auswählbare Beobachtungsorte",
     "step3Caption": "Prognose → Beobachtungsorte",
+    "step4Title": "Wissen, welcher Vorhersage Sie trauen können",
+    "step4Body": "„Zuverlässigkeit der Vorhersage“ vergleicht die Vorhersage jedes Wettermodells vom Vortag Stunde für Stunde mit dem, was Ihre Aufnahmen gesehen haben: Eine Stunde ist bewölkt, wenn die Hälfte ihrer Aufnahmen von der Aufnahmeanalyse als Wolken markiert ist. Jedes Modell erhält einen Wert, den Mittelwert aus erkannten bewölkten Stunden und als klar vorhergesagten klaren Stunden, wobei 50 % dem Zufall entspricht; das beste ist orange. „hier verwendet“ kennzeichnet das Modell hinter der Vorhersage dieser Seite für Ihren Standort. Dafür braucht es Aufnahmen mit Aufnahmezeit seit 2024; beim ersten Mal lädt Nebulis die früheren Vorhersagen im Hintergrund. Auf der Seite einer Nacht stellt das Feld Bedingungen dieselben Vorhersagen neben die Aufnahmen dieser Nacht.",
+    "step4Alt": "Zuverlässigkeit der Vorhersage: ein Balken pro Wettermodell, das beste in Orange, vor einer Marke für den Zufall",
+    "step4Caption": "Prognose → Zuverlässigkeit der Vorhersage",
     "note": "Prognosedaten stammen von open-meteo und 7Timer und werden zu einer Bewertung kombiniert, die auf Aufnahmen statt auf allgemeines Wetter abgestimmt ist."
   },
   "tourPlanner": {

@@ -221,5 +221,26 @@
     "legendBand": "Band where you can see it",
     "openPoint": "Open the nearest point in OpenStreetMap",
     "close": "Close"
+  },
+  "reliability": {
+    "title": "Forecast reliability",
+    "loading": "Checking the forecasts against your frames…",
+    "empty": "No frames with a capture time since 2024 yet. Once Frame Analysis has measured a few nights, this card says which weather model gets the clouds right here.",
+    "notEnough_one": "Checked on {{count}} night so far ({{hours}} hours with frames, {{cloudy}} of them cloudy). A verdict needs at least 5 nights, with 5 cloudy hours and 10 clear ones.",
+    "notEnough_other": "Checked on {{count}} nights so far ({{hours}} hours with frames, {{cloudy}} of them cloudy). A verdict needs at least 5 nights, with 5 cloudy hours and 10 clear ones.",
+    "fetching": "Fetching the past forecasts: {{done}} of {{total}} days.",
+    "best": "Here, {{model}} sees the clouds best: it caught {{caught}} of {{cloudy}} cloudy hours and called {{clearPct}}% of the clear hours clear.",
+    "defaultIsBest": "It is also the forecast this page uses here.",
+    "defaultChance": "The forecast this page uses ({{model}} here) does no better than chance ({{skill}}%).",
+    "defaultScore": "The forecast this page uses ({{model}} here) scores {{skill}}%.",
+    "defaultTag": "used here",
+    "counts": "{{caught}}/{{cloudy}} cloudy hours · {{calledClear}}/{{clear}} clear",
+    "chance": "Chance",
+    "colModel": "Model",
+    "colSkill": "Score",
+    "colCaught": "Cloudy hours caught",
+    "colCalledClear": "Clear hours called clear",
+    "source_one": "From your frames since 2024: {{hours}} hours on {{count}} night, {{cloudy}} of them cloudy (half the frames flagged clouds). Each model's forecast made the day before, from Open-Meteo's archive; above {{cloud}}% cloud counts as cloudy. The score is the mean of the cloudy hours caught and the clear hours called clear: 50% is chance. A thin veil over the whole night does not show in the frames.",
+    "source_other": "From your frames since 2024: {{hours}} hours on {{count}} nights, {{cloudy}} of them cloudy (half the frames flagged clouds). Each model's forecast made the day before, from Open-Meteo's archive; above {{cloud}}% cloud counts as cloudy. The score is the mean of the cloudy hours caught and the clear hours called clear: 50% is chance. A thin veil over the whole night does not show in the frames."
   }
 }

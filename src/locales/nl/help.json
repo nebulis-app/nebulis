@@ -253,6 +253,10 @@
     "step3Body": "Heb je meerdere locaties ingesteld bij Instellingen → Hemel? Met de locatiekeuze rechtsboven bekijk je direct de weersverwachting voor een andere locatie. Handig om thuis met een donkere waarneemlocatie te vergelijken voordat je beslist waar je naartoe gaat.",
     "step3Alt": "De geopende locatiekeuze met Franklin Tennessee, Nashville - West en Russia als waarneemlocaties",
     "step3Caption": "Weersverwachting → Waarneemlocaties",
+    "step4Title": "Weten welke verwachting u kunt vertrouwen",
+    "step4Body": "‘Betrouwbaarheid van de verwachting’ zet de verwachting van elk weermodel, gemaakt op de dag ervoor, uur voor uur naast wat uw eigen opnamen zagen: een uur is bewolkt als de helft van de opnamen door de opname-analyse als wolken is gemarkeerd. Elk model krijgt een score, het gemiddelde van de herkende bewolkte uren en de heldere uren die als helder werden voorspeld, met toeval op 50%, en het beste staat in oranje. ‘hier gebruikt’ markeert het model achter de verwachting van deze pagina voor uw locatie. Er zijn opnamen met een opnametijd sinds 2024 nodig; de eerste keer haalt Nebulis de eerdere verwachtingen op de achtergrond op. Op de pagina van een nacht zet het paneel Omstandigheden dezelfde verwachtingen naast de opnamen van die nacht.",
+    "step4Alt": "Betrouwbaarheid van de verwachting: één balk per weermodel, het beste in oranje, tegenover een markering voor toeval",
+    "step4Caption": "Weersverwachting → Betrouwbaarheid van de verwachting",
     "note": "Weergegevens van Open-Meteo en 7Timer worden gecombineerd tot één score die op astrofotografie is afgestemd, niet op het weer in het algemeen."
   },
   "tourPlanner": {

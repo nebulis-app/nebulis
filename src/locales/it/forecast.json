@@ -221,5 +221,26 @@
     "legendBand": "Fascia da cui è visibile",
     "openPoint": "Apri il punto più vicino in OpenStreetMap",
     "close": "Chiudi"
+  },
+  "reliability": {
+    "title": "Affidabilità delle previsioni",
+    "loading": "Confronto delle previsioni con i tuoi scatti…",
+    "empty": "Ancora nessuno scatto con l’ora di ripresa dal 2024. Quando l’analisi degli scatti avrà misurato qualche notte, questa scheda dirà quale modello meteo azzecca le nuvole qui.",
+    "notEnough_one": "Verificato su {{count}} notte finora ({{hours}} ore con scatti, di cui {{cloudy}} nuvolose). Un verdetto richiede almeno 5 notti, con 5 ore nuvolose e 10 serene.",
+    "notEnough_other": "Verificato su {{count}} notti finora ({{hours}} ore con scatti, di cui {{cloudy}} nuvolose). Un verdetto richiede almeno 5 notti, con 5 ore nuvolose e 10 serene.",
+    "fetching": "Recupero delle previsioni passate: {{done}} giorni su {{total}}.",
+    "best": "Qui {{model}} vede meglio le nuvole: ha individuato {{caught}} ore nuvolose su {{cloudy}} e ha previsto sereno il {{clearPct}}% delle ore serene.",
+    "defaultIsBest": "È anche la previsione che questa pagina usa qui.",
+    "defaultChance": "La previsione che usa questa pagina ({{model}} qui) non fa meglio del caso ({{skill}}%).",
+    "defaultScore": "La previsione che usa questa pagina ({{model}} qui) ottiene il {{skill}}%.",
+    "defaultTag": "usato qui",
+    "counts": "{{caught}}/{{cloudy}} ore nuvolose · {{calledClear}}/{{clear}} serene",
+    "chance": "Caso",
+    "colModel": "Modello",
+    "colSkill": "Punteggio",
+    "colCaught": "Ore nuvolose individuate",
+    "colCalledClear": "Ore serene previste serene",
+    "source_one": "Dai tuoi scatti dal 2024: {{hours}} ore in {{count}} notte, di cui {{cloudy}} nuvolose (metà degli scatti segnati come nuvole). La previsione di ogni modello fatta il giorno prima, dall’archivio di Open-Meteo; oltre il {{cloud}}% di nuvole l’ora conta come nuvolosa. Il punteggio è la media tra le ore nuvolose individuate e le ore serene previste serene: 50% è il caso. Un velo sottile per tutta la notte non si vede negli scatti.",
+    "source_other": "Dai tuoi scatti dal 2024: {{hours}} ore in {{count}} notti, di cui {{cloudy}} nuvolose (metà degli scatti segnati come nuvole). La previsione di ogni modello fatta il giorno prima, dall’archivio di Open-Meteo; oltre il {{cloud}}% di nuvole l’ora conta come nuvolosa. Il punteggio è la media tra le ore nuvolose individuate e le ore serene previste serene: 50% è il caso. Un velo sottile per tutta la notte non si vede negli scatti."
   }
 }

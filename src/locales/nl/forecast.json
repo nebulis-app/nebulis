@@ -221,5 +221,26 @@
     "legendBand": "Strook waar het te zien is",
     "openPoint": "Dichtstbijzijnde punt openen in OpenStreetMap",
     "close": "Sluiten"
+  },
+  "reliability": {
+    "title": "Betrouwbaarheid van de verwachting",
+    "loading": "De verwachtingen worden met uw opnamen vergeleken…",
+    "empty": "Nog geen opnamen met een opnametijd sinds 2024. Zodra de opname-analyse een paar nachten heeft gemeten, laat deze kaart zien welk weermodel de bewolking hier goed voorspelt.",
+    "notEnough_one": "Tot nu toe gecontroleerd op {{count}} nacht ({{hours}} uur met opnamen, waarvan {{cloudy}} bewolkt). Een oordeel vraagt minstens 5 nachten, met 5 bewolkte en 10 heldere uren.",
+    "notEnough_other": "Tot nu toe gecontroleerd op {{count}} nachten ({{hours}} uur met opnamen, waarvan {{cloudy}} bewolkt). Een oordeel vraagt minstens 5 nachten, met 5 bewolkte en 10 heldere uren.",
+    "fetching": "Eerdere verwachtingen ophalen: {{done}} van {{total}} dagen.",
+    "best": "Hier ziet {{model}} de bewolking het best: het herkende {{caught}} van {{cloudy}} bewolkte uren en voorspelde {{clearPct}}% van de heldere uren als helder.",
+    "defaultIsBest": "Het is hier ook de verwachting die deze pagina gebruikt.",
+    "defaultChance": "De verwachting die deze pagina gebruikt (hier {{model}}) doet het niet beter dan toeval ({{skill}}%).",
+    "defaultScore": "De verwachting die deze pagina gebruikt (hier {{model}}) scoort {{skill}}%.",
+    "defaultTag": "hier gebruikt",
+    "counts": "{{caught}}/{{cloudy}} bewolkte uren · {{calledClear}}/{{clear}} helder",
+    "chance": "Toeval",
+    "colModel": "Model",
+    "colSkill": "Score",
+    "colCaught": "Herkende bewolkte uren",
+    "colCalledClear": "Heldere uren als helder voorspeld",
+    "source_one": "Uit uw opnamen sinds 2024: {{hours}} uur in {{count}} nacht, waarvan {{cloudy}} bewolkt (de helft van de opnamen gemarkeerd als wolken). De verwachting van elk model van de dag ervoor, uit het archief van Open-Meteo; boven {{cloud}}% bewolking telt een uur als bewolkt. De score is het gemiddelde van de herkende bewolkte uren en de heldere uren die als helder werden voorspeld: 50% is toeval. Een dunne sluier over de hele nacht is niet te zien in de opnamen.",
+    "source_other": "Uit uw opnamen sinds 2024: {{hours}} uur in {{count}} nachten, waarvan {{cloudy}} bewolkt (de helft van de opnamen gemarkeerd als wolken). De verwachting van elk model van de dag ervoor, uit het archief van Open-Meteo; boven {{cloud}}% bewolking telt een uur als bewolkt. De score is het gemiddelde van de herkende bewolkte uren en de heldere uren die als helder werden voorspeld: 50% is toeval. Een dunne sluier over de hele nacht is niet te zien in de opnamen."
   }
 }

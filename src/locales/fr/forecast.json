@@ -221,5 +221,26 @@
     "legendBand": "Bande où le transit est visible",
     "openPoint": "Ouvrir le point le plus proche dans OpenStreetMap",
     "close": "Fermer"
+  },
+  "reliability": {
+    "title": "Fiabilité des prévisions",
+    "loading": "Comparaison des prévisions avec vos poses…",
+    "empty": "Aucune pose avec une heure de prise depuis 2024. Dès que l’analyse des poses aura mesuré quelques nuits, cette carte dira quel modèle météo voit juste pour les nuages ici.",
+    "notEnough_one": "Vérifié sur {{count}} nuit pour l’instant ({{hours}} heures avec des poses, dont {{cloudy}} nuageuses). Un verdict demande au moins 5 nuits, avec 5 heures nuageuses et 10 claires.",
+    "notEnough_other": "Vérifié sur {{count}} nuits pour l’instant ({{hours}} heures avec des poses, dont {{cloudy}} nuageuses). Un verdict demande au moins 5 nuits, avec 5 heures nuageuses et 10 claires.",
+    "fetching": "Récupération des prévisions passées : {{done}} jours sur {{total}}.",
+    "best": "Ici, {{model}} voit le mieux les nuages : il a repéré {{caught}} heures nuageuses sur {{cloudy}} et annoncé claires {{clearPct}} % des heures claires.",
+    "defaultIsBest": "C’est aussi la prévision qu’utilise cette page ici.",
+    "defaultChance": "La prévision qu’utilise cette page ({{model}} ici) ne fait pas mieux que le hasard ({{skill}} %).",
+    "defaultScore": "La prévision qu’utilise cette page ({{model}} ici) obtient {{skill}} %.",
+    "defaultTag": "utilisé ici",
+    "counts": "{{caught}}/{{cloudy}} heures nuageuses · {{calledClear}}/{{clear}} claires",
+    "chance": "Hasard",
+    "colModel": "Modèle",
+    "colSkill": "Score",
+    "colCaught": "Heures nuageuses repérées",
+    "colCalledClear": "Heures claires annoncées claires",
+    "source_one": "D’après vos poses depuis 2024 : {{hours}} heures sur {{count}} nuit, dont {{cloudy}} nuageuses (la moitié des poses marquées nuages). La prévision de chaque modèle faite la veille, depuis l’archive d’Open-Meteo ; au-dessus de {{cloud}} % de nuages, l’heure compte comme nuageuse. Le score est la moyenne des heures nuageuses repérées et des heures claires annoncées claires : 50 % correspond au hasard. Un voile fin sur toute la nuit ne se voit pas dans les poses.",
+    "source_other": "D’après vos poses depuis 2024 : {{hours}} heures sur {{count}} nuits, dont {{cloudy}} nuageuses (la moitié des poses marquées nuages). La prévision de chaque modèle faite la veille, depuis l’archive d’Open-Meteo ; au-dessus de {{cloud}} % de nuages, l’heure compte comme nuageuse. Le score est la moyenne des heures nuageuses repérées et des heures claires annoncées claires : 50 % correspond au hasard. Un voile fin sur toute la nuit ne se voit pas dans les poses."
   }
 }

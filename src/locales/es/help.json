@@ -253,6 +253,10 @@
     "step3Body": "Si has configurado más de un sitio en Configuración → Cielo, el selector de ubicación arriba a la derecha cambia todo el pronóstico entre ellos al instante. Útil para comparar tu casa con un lugar de cielo oscuro antes de decidir a dónde conducir.",
     "step3Alt": "Selector de ubicación abierto mostrando Franklin Tennessee, Nashville - West y Rusia como sitios de observación seleccionables",
     "step3Caption": "Pronóstico → Sitios de observación",
+    "step4Title": "Saber en qué pronóstico confiar",
+    "step4Body": "«Fiabilidad del pronóstico» compara el pronóstico de cada modelo meteorológico, hecho el día anterior, con lo que vieron sus tomas, hora a hora: una hora está nublada cuando la mitad de sus tomas están marcadas con nubes por el análisis de tomas. Cada modelo recibe una puntuación, la media de las horas nubladas detectadas y las horas despejadas anunciadas despejadas, con el azar en el 50 %, y el mejor aparece en naranja. «usado aquí» marca el modelo detrás del pronóstico de esta página para su sitio. Necesita tomas con hora de captura desde 2024; la primera vez, Nebulis obtiene los pronósticos pasados en segundo plano. En la página de una noche, el panel Condiciones pone los mismos pronósticos junto a las tomas de esa noche.",
+    "step4Alt": "Fiabilidad del pronóstico: una barra por modelo meteorológico, el mejor en naranja, frente a una marca para el azar",
+    "step4Caption": "Pronóstico → Fiabilidad del pronóstico",
     "note": "Los datos del pronóstico provienen de open-meteo y 7Timer, combinados en una puntuación ajustada para fotografiar en lugar de para el clima general."
   },
   "tourPlanner": {

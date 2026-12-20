@@ -253,6 +253,10 @@
     "step3Body": "If you've set up more than one site under Settings → Sky, the location picker in the top right switches the whole forecast between them instantly. Handy for comparing home against a dark-sky spot before deciding where to drive.",
     "step3Alt": "Location picker open showing Franklin Tennessee, Nashville - West, and Russia as selectable observing sites",
     "step3Caption": "Forecast → Observing sites",
+    "step4Title": "Know which forecast to trust",
+    "step4Body": "\"Forecast reliability\" sets each weather model's forecast, made the day before, against what your own frames saw, hour by hour: an hour is cloudy when half of its frames are flagged clouds by Frame Analysis. Each model gets a score, the mean of the cloudy hours it caught and the clear hours it called clear, with chance at 50%, and the best one is in orange. \"used here\" marks the model behind this page's forecast at your site. It needs frames with a capture time since 2024; the first time, Nebulis fetches the past forecasts in the background. On a night's page, the Conditions panel puts the same forecasts beside that night's frames.",
+    "step4Alt": "Forecast reliability: one bar per weather model, the best in orange, against a mark for chance",
+    "step4Caption": "Forecast → Forecast reliability",
     "note": "Forecast data comes from open-meteo and 7Timer, combined into one score tuned for imaging rather than general weather."
   },
   "tourPlanner": {

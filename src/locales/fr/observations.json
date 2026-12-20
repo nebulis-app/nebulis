@@ -424,7 +424,13 @@
       "bortleClass": "Classe {{value}}",
       "seeing": "Seeing",
       "ratingOutOf5": "{{value}} / 5",
-      "transparency": "Transparence"
+      "transparency": "Transparence",
+      "vsFramesTitle": "Prévision face à vos poses",
+      "vsFramesForecast": "Prévision de la veille, sur les heures imagées : {{list}}.",
+      "vsFramesGot_one": "Vos poses : {{cloudy}} heure nuageuse sur {{count}}.",
+      "vsFramesGot_other": "Vos poses : {{cloudy}} heures nuageuses sur {{count}}.",
+      "vsFramesUsed": "utilisé ici",
+      "vsFramesBest": "le meilleur ici"
     },
     "observedFromPanel": {
       "fromImageData": "D'après les données de l'image",

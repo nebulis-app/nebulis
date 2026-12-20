@@ -260,3 +260,45 @@ test.describe('Forecast Page: ISS transits', () => {
   });
 });
 
+
+test.describe('Forecast reliability (jjmartres/nebulis#104)', () => {
+  const model = (id: string, label: string, hits: number, misses: number, correctClear: number, falseAlarms: number, sameAs: string | null = null) => ({
+    model: id, label, hours: hits + misses + correctClear + falseAlarms, nights: 12, hits, misses, correctClear, falseAlarms,
+    accuracy: (hits + correctClear) / (hits + misses + correctClear + falseAlarms),
+    skill: Math.round(((hits / (hits + misses) + correctClear / (correctClear + falseAlarms)) / 2) * 1000) / 1000,
+    sameAs, meanCloudWhenCloudy: 40, meanCloudWhenClear: 20,
+  });
+  const verification = ok({
+    maxCloudCover: 30,
+    models: [
+      model('best_match', 'Best match', 2, 8, 45, 25, 'icon_seamless'),
+      model('ecmwf_ifs025', 'ECMWF', 8, 2, 60, 10),
+      model('icon_seamless', 'ICON', 2, 8, 45, 25),
+      model('gfs_seamless', 'GFS', 5, 5, 55, 15),
+    ],
+    best: 'ecmwf_ifs025',
+    nights: Array.from({ length: 12 }, (_, i) => ({ night: `2026-09-${String(i + 1).padStart(2, '0')}`, hours: [] })),
+    nightsBeforeArchive: 0, hours: 80, cloudyHours: 10, loading: null, source: 'open-meteo-previous-runs',
+  });
+
+  test('names the model that sees the clouds best and how the default forecast does', async ({ page }) => {
+    await mockAllRoutes(page);
+    await page.route('**/forecast/verification**', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(verification) }));
+    await page.goto('/forecast');
+    const card = page.getByRole('region', { name: 'Forecast reliability' });
+    await expect(card.getByText('Here, ECMWF sees the clouds best: it caught 8 of 10 cloudy hours and called 86% of the clear hours clear.', { exact: false })).toBeVisible();
+    await expect(card.getByText(/The forecast this page uses \(ICON here\) does no better than chance \(42%\)\./)).toBeVisible();
+    await expect(card.getByText('8/10 cloudy hours · 60/70 clear')).toBeVisible();
+    await expect(card.getByText('used here', { exact: true })).toBeVisible();
+    await expect(card.getByRole('table')).toContainText('ECMWF');
+  });
+
+  test('says how far the past forecasts got while they are being fetched', async ({ page }) => {
+    await mockAllRoutes(page);
+    await page.route('**/forecast/verification**', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(ok({
+      ...verification.data, models: verification.data.models.map(m => ({ ...m, skill: null })), best: null, loading: { done: 12, total: 40 },
+    })) }));
+    await page.goto('/forecast');
+    await expect(page.getByRole('region', { name: 'Forecast reliability' }).getByText('Fetching the past forecasts: 12 of 40 days.')).toBeVisible();
+  });
+});

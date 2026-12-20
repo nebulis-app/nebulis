@@ -3511,6 +3511,68 @@ export const spec = {
           models: { type: 'array', items: { $ref: '#/components/schemas/ForecastOutlookModel' } },
         },
       },
+      ForecastVerification: {
+        type: 'object',
+        required: ['maxCloudCover', 'models', 'best', 'nights', 'nightsBeforeArchive', 'hours', 'cloudyHours', 'loading', 'source'],
+        properties: {
+          maxCloudCover: { type: 'number', description: 'A forecast above this cloud cover (%) counts as cloudy' },
+          models: { type: 'array', items: { $ref: '#/components/schemas/ForecastVerificationModel' } },
+          best: { type: 'string', nullable: true, description: 'The model with the highest skill, Best match left out; null until one has enough to judge' },
+          nights: {
+            type: 'array',
+            items: {
+              type: 'object',
+              required: ['night', 'hours'],
+              properties: {
+                night: { type: 'string', format: 'date' },
+                hours: {
+                  type: 'array',
+                  items: {
+                    type: 'object',
+                    required: ['hour', 'frames', 'cloudyFrames', 'cloudy', 'forecasts'],
+                    properties: {
+                      hour: { type: 'string', description: 'UTC, YYYY-MM-DDTHH:00Z' },
+                      frames: { type: 'integer' },
+                      cloudyFrames: { type: 'integer', description: 'Frames flagged clouds by Frame Analysis' },
+                      cloudy: { type: 'boolean', description: 'At least half of the hour\u2019s frames flagged clouds' },
+                      forecasts: { type: 'object', additionalProperties: { type: 'number', nullable: true }, description: 'Day-ahead cloud cover (%) by model id' },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          nightsBeforeArchive: { type: 'integer', description: 'Imaged nights before 2024, when the archive starts' },
+          hours: { type: 'integer' },
+          cloudyHours: { type: 'integer' },
+          loading: {
+            type: 'object', nullable: true,
+            required: ['done', 'total'],
+            properties: { done: { type: 'integer' }, total: { type: 'integer' } },
+            description: 'Days of past forecasts fetched so far, while they are being fetched',
+          },
+          source: { type: 'string', enum: ['open-meteo-previous-runs'] },
+        },
+      },
+      ForecastVerificationModel: {
+        type: 'object',
+        required: ['model', 'label', 'hours', 'nights', 'hits', 'correctClear', 'misses', 'falseAlarms', 'accuracy', 'skill', 'sameAs', 'meanCloudWhenCloudy', 'meanCloudWhenClear'],
+        properties: {
+          model: { type: 'string', enum: ['best_match', 'ecmwf_ifs025', 'icon_seamless', 'gfs_seamless', 'meteofrance_seamless', 'ukmo_seamless', 'gem_seamless'] },
+          label: { type: 'string' },
+          hours: { type: 'integer' },
+          nights: { type: 'integer' },
+          hits: { type: 'integer', description: 'Forecast cloudy, frames cloudy' },
+          correctClear: { type: 'integer', description: 'Forecast clear, frames clear' },
+          misses: { type: 'integer', description: 'Forecast clear, frames cloudy' },
+          falseAlarms: { type: 'integer', description: 'Forecast cloudy, frames clear' },
+          accuracy: { type: 'number', nullable: true, description: 'Share of hours right' },
+          skill: { type: 'number', nullable: true, description: 'Balanced accuracy, 0.5 for no skill; null until there is enough to judge' },
+          sameAs: { type: 'string', nullable: true, description: 'For Best match: the model it is at this site' },
+          meanCloudWhenCloudy: { type: 'number', nullable: true },
+          meanCloudWhenClear: { type: 'number', nullable: true },
+        },
+      },
       ForecastOutlook: {
         type: 'object',
         required: ['nights', 'thresholds', 'timeZone', 'models', 'source', 'fetchedAt'],
@@ -5357,6 +5419,26 @@ export const spec = {
           200: jsonResponse('The outlook', 'ForecastOutlook'),
           400: { description: 'INVALID_COORDS' },
           502: { description: 'OUTLOOK_UNAVAILABLE' },
+        },
+      },
+    },
+
+    '/forecast/verification': {
+      get: {
+        summary: 'Forecast against reality: each weather model scored on the user\u2019s frames',
+        tags: ['Forecast'],
+        description: [
+          'For every hour with at least two measured sub-frames since 2024, whether the frames saw clouds (half of them flagged `clouds` by Frame Analysis) against the cloud cover each model forecast one day ahead (Open-Meteo Previous Runs API: Best match, ECMWF, ICON, GFS, M\u00e9t\u00e9o-France, UK Met Office, GEM). Each model gets hits, misses, false alarms and a skill (balanced accuracy) once it has 5 nights, 15 hours, 5 cloudy and 10 clear ones.',
+          'The first call for a site starts fetching the past forecasts in the background and `loading` says how far it got; each day is fetched once and kept. The response carries no coordinates.',
+        ].join('\n'),
+        parameters: [
+          { name: 'siteId', in: 'query', schema: { type: 'string' }, description: 'The active site when left out' },
+          { name: 'maxCloudCover', in: 'query', schema: { type: 'number', minimum: 0, maximum: 100, default: 30 }, description: 'A forecast above this cloud cover (%) counts as cloudy' },
+        ],
+        responses: {
+          200: jsonResponse('The scores', 'ForecastVerification'),
+          400: { description: 'INVALID_THRESHOLD' },
+          409: { description: 'NO_SITE: the site has no coordinates' },
         },
       },
     },

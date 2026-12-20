@@ -424,7 +424,13 @@
       "bortleClass": "Class {{value}}",
       "seeing": "Seeing",
       "ratingOutOf5": "{{value}} / 5",
-      "transparency": "Transparency"
+      "transparency": "Transparency",
+      "vsFramesTitle": "Forecast against your frames",
+      "vsFramesForecast": "Forecast the day before, over the hours you imaged: {{list}}.",
+      "vsFramesGot_one": "Your frames: {{cloudy}} of {{count}} hour cloudy.",
+      "vsFramesGot_other": "Your frames: {{cloudy}} of {{count}} hours cloudy.",
+      "vsFramesUsed": "used here",
+      "vsFramesBest": "best here"
     },
     "observedFromPanel": {
       "fromImageData": "From image data",

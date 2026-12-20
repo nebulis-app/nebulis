@@ -1056,6 +1056,8 @@ if (isLoading) {
                     weather={observation?.weather}
                     sky={observation?.note}
                     tempUnit={tempUnit}
+                    night={date}
+                    siteId={observation?.siteId ?? null}
                   />
           
                   {observation && (

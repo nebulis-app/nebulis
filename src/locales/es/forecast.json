@@ -221,5 +221,26 @@
     "legendBand": "Franja desde la que se ve",
     "openPoint": "Abrir el punto más cercano en OpenStreetMap",
     "close": "Cerrar"
+  },
+  "reliability": {
+    "title": "Fiabilidad del pronóstico",
+    "loading": "Comparando los pronósticos con sus tomas…",
+    "empty": "Todavía no hay tomas con hora de captura desde 2024. Cuando el análisis de tomas haya medido algunas noches, esta tarjeta dirá qué modelo meteorológico acierta con las nubes aquí.",
+    "notEnough_one": "Comprobado en {{count}} noche por ahora ({{hours}} horas con tomas, {{cloudy}} de ellas nubladas). Un veredicto necesita al menos 5 noches, con 5 horas nubladas y 10 despejadas.",
+    "notEnough_other": "Comprobado en {{count}} noches por ahora ({{hours}} horas con tomas, {{cloudy}} de ellas nubladas). Un veredicto necesita al menos 5 noches, con 5 horas nubladas y 10 despejadas.",
+    "fetching": "Obteniendo los pronósticos pasados: {{done}} de {{total}} días.",
+    "best": "Aquí, {{model}} es el que mejor ve las nubes: detectó {{caught}} de {{cloudy}} horas nubladas y anunció despejadas el {{clearPct}} % de las horas despejadas.",
+    "defaultIsBest": "Es también el pronóstico que usa esta página aquí.",
+    "defaultChance": "El pronóstico que usa esta página ({{model}} aquí) no lo hace mejor que el azar ({{skill}} %).",
+    "defaultScore": "El pronóstico que usa esta página ({{model}} aquí) obtiene un {{skill}} %.",
+    "defaultTag": "usado aquí",
+    "counts": "{{caught}}/{{cloudy}} horas nubladas · {{calledClear}}/{{clear}} despejadas",
+    "chance": "Azar",
+    "colModel": "Modelo",
+    "colSkill": "Puntuación",
+    "colCaught": "Horas nubladas detectadas",
+    "colCalledClear": "Horas despejadas anunciadas despejadas",
+    "source_one": "Según sus tomas desde 2024: {{hours}} horas en {{count}} noche, {{cloudy}} de ellas nubladas (la mitad de las tomas marcadas con nubes). El pronóstico de cada modelo hecho el día anterior, del archivo de Open-Meteo; por encima del {{cloud}} % de nubes la hora cuenta como nublada. La puntuación es la media de las horas nubladas detectadas y las horas despejadas anunciadas despejadas: 50 % es el azar. Un velo fino durante toda la noche no se ve en las tomas.",
+    "source_other": "Según sus tomas desde 2024: {{hours}} horas en {{count}} noches, {{cloudy}} de ellas nubladas (la mitad de las tomas marcadas con nubes). El pronóstico de cada modelo hecho el día anterior, del archivo de Open-Meteo; por encima del {{cloud}} % de nubes la hora cuenta como nublada. La puntuación es la media de las horas nubladas detectadas y las horas despejadas anunciadas despejadas: 50 % es el azar. Un velo fino durante toda la noche no se ve en las tomas."
   }
 }

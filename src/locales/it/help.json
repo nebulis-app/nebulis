@@ -253,6 +253,10 @@
     "step3Body": "Se hai configurato più di un sito in Impostazioni → Cielo, il selettore della posizione in alto a destra fa passare all'istante tutte le previsioni da un sito all'altro. Comodo per confrontare casa con un luogo dal cielo buio prima di decidere dove andare.",
     "step3Alt": "Il selettore della posizione aperto con Franklin Tennessee, Nashville - West e Russia come siti di osservazione selezionabili",
     "step3Caption": "Previsioni → Siti di osservazione",
+    "step4Title": "Sapere di quale previsione fidarsi",
+    "step4Body": "«Affidabilità delle previsioni» confronta la previsione di ogni modello meteo, fatta il giorno prima, con ciò che hanno visto i tuoi scatti, ora per ora: un’ora è nuvolosa quando metà dei suoi scatti è segnata come nuvole dall’analisi degli scatti. Ogni modello riceve un punteggio, la media tra le ore nuvolose individuate e le ore serene previste serene, con il caso al 50%, e il migliore è in arancione. «usato qui» indica il modello dietro la previsione di questa pagina per il tuo sito. Servono scatti con l’ora di ripresa dal 2024; la prima volta Nebulis recupera le previsioni passate in background. Nella pagina di una notte, il pannello Condizioni mette le stesse previsioni accanto agli scatti di quella notte.",
+    "step4Alt": "Affidabilità delle previsioni: una barra per modello meteo, il migliore in arancione, rispetto a un segno per il caso",
+    "step4Caption": "Previsioni → Affidabilità delle previsioni",
     "note": "I dati delle previsioni provengono da open-meteo e 7Timer, combinati in un unico punteggio pensato per la ripresa astronomica e non per il meteo in generale."
   },
   "tourPlanner": {

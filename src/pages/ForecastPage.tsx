@@ -26,6 +26,7 @@ import { ImagingWindow } from '../components/forecast/ImagingWindow';
 import { LightPollutionPill } from '../components/forecast/LightPollutionPill';
 import { NightOutlookCard } from '../components/forecast/NightOutlookCard';
 import { EnsembleOutlook } from '../components/forecast/EnsembleOutlook';
+import { ForecastReliability } from '../components/forecast/ForecastReliability';
 import { IssPasses } from '../components/forecast/IssPasses';
 import { IssTransits } from '../components/forecast/IssTransits';
 import { RatingLegend } from '../components/ui/RatingLegend';
@@ -290,6 +291,8 @@ export function ForecastPage() {
           A separate request, so it shows even when the detailed forecast
           could not be had. */}
       {locationSet && <EnsembleOutlook siteId={effectiveSiteId} isDark={isDark} accent={accent} />}
+      {/* Which of those models to trust here, from the user's own frames. */}
+      {locationSet && <ForecastReliability siteId={effectiveSiteId} isDark={isDark} />}
 
       {/* ISS passes over the site this week: also its own request. */}
       {locationSet && <IssPasses siteId={effectiveSiteId} isDark={isDark} timeZone={tz} />}

@@ -221,5 +221,26 @@
     "legendBand": "Streifen, in dem der Transit zu sehen ist",
     "openPoint": "Nächsten Punkt in OpenStreetMap öffnen",
     "close": "Schließen"
+  },
+  "reliability": {
+    "title": "Zuverlässigkeit der Vorhersage",
+    "loading": "Die Vorhersagen werden mit Ihren Aufnahmen verglichen…",
+    "empty": "Seit 2024 gibt es noch keine Aufnahmen mit Aufnahmezeit. Sobald die Aufnahmeanalyse einige Nächte gemessen hat, zeigt diese Karte, welches Wettermodell die Wolken hier richtig vorhersagt.",
+    "notEnough_one": "Bisher an {{count}} Nacht geprüft ({{hours}} Stunden mit Aufnahmen, davon {{cloudy}} bewölkt). Ein Urteil braucht mindestens 5 Nächte mit 5 bewölkten und 10 klaren Stunden.",
+    "notEnough_other": "Bisher an {{count}} Nächten geprüft ({{hours}} Stunden mit Aufnahmen, davon {{cloudy}} bewölkt). Ein Urteil braucht mindestens 5 Nächte mit 5 bewölkten und 10 klaren Stunden.",
+    "fetching": "Frühere Vorhersagen werden geladen: {{done}} von {{total}} Tagen.",
+    "best": "Hier erkennt {{model}} die Wolken am besten: Es hat {{caught}} von {{cloudy}} bewölkten Stunden erkannt und {{clearPct}} % der klaren Stunden als klar vorhergesagt.",
+    "defaultIsBest": "Es ist hier auch die Vorhersage, die diese Seite verwendet.",
+    "defaultChance": "Die Vorhersage dieser Seite (hier {{model}}) ist nicht besser als der Zufall ({{skill}} %).",
+    "defaultScore": "Die Vorhersage dieser Seite (hier {{model}}) erreicht {{skill}} %.",
+    "defaultTag": "hier verwendet",
+    "counts": "{{caught}}/{{cloudy}} bewölkte Stunden · {{calledClear}}/{{clear}} klare",
+    "chance": "Zufall",
+    "colModel": "Modell",
+    "colSkill": "Wert",
+    "colCaught": "Erkannte bewölkte Stunden",
+    "colCalledClear": "Als klar vorhergesagte klare Stunden",
+    "source_one": "Aus Ihren Aufnahmen seit 2024: {{hours}} Stunden in {{count}} Nacht, davon {{cloudy}} bewölkt (die Hälfte der Aufnahmen als Wolken markiert). Die Vorhersage jedes Modells vom Vortag, aus dem Archiv von Open-Meteo; über {{cloud}} % Bewölkung gilt eine Stunde als bewölkt. Der Wert ist der Mittelwert aus erkannten bewölkten Stunden und als klar vorhergesagten klaren Stunden: 50 % entspricht dem Zufall. Ein dünner Schleier über die ganze Nacht ist in den Aufnahmen nicht zu sehen.",
+    "source_other": "Aus Ihren Aufnahmen seit 2024: {{hours}} Stunden in {{count}} Nächten, davon {{cloudy}} bewölkt (die Hälfte der Aufnahmen als Wolken markiert). Die Vorhersage jedes Modells vom Vortag, aus dem Archiv von Open-Meteo; über {{cloud}} % Bewölkung gilt eine Stunde als bewölkt. Der Wert ist der Mittelwert aus erkannten bewölkten Stunden und als klar vorhergesagten klaren Stunden: 50 % entspricht dem Zufall. Ein dünner Schleier über die ganze Nacht ist in den Aufnahmen nicht zu sehen."
   }
 }

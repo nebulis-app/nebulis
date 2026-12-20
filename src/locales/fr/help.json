@@ -253,6 +253,10 @@
     "step3Body": "Si vous avez configuré plusieurs sites dans Paramètres → Ciel, le sélecteur de position en haut à droite bascule instantanément toutes les prévisions entre eux. Pratique pour comparer chez vous à un site sous ciel noir avant de décider où vous rendre.",
     "step3Alt": "Sélecteur de position ouvert montrant Franklin Tennessee, Nashville - West et la Russie comme sites d'observation sélectionnables",
     "step3Caption": "Prévisions → Sites d'observation",
+    "step4Title": "Savoir à quelle prévision se fier",
+    "step4Body": "« Fiabilité des prévisions » compare la prévision de chaque modèle météo, faite la veille, à ce que vos poses ont vu, heure par heure : une heure est nuageuse quand la moitié de ses poses sont marquées nuages par l’analyse des poses. Chaque modèle reçoit un score, la moyenne des heures nuageuses repérées et des heures claires annoncées claires, le hasard étant à 50 %, et le meilleur est en orange. « utilisé ici » signale le modèle derrière la prévision de cette page pour votre site. Il faut des poses avec une heure de prise depuis 2024 ; la première fois, Nebulis récupère les prévisions passées en arrière-plan. Sur la page d’une nuit, le panneau Conditions place les mêmes prévisions à côté des poses de cette nuit.",
+    "step4Alt": "Fiabilité des prévisions : une barre par modèle météo, le meilleur en orange, face à un repère pour le hasard",
+    "step4Caption": "Prévisions → Fiabilité des prévisions",
     "note": "Les données de prévisions proviennent d'open-meteo et de 7Timer, combinées en un score adapté à la prise de vue plutôt qu'à la météo générale."
   },
   "tourPlanner": {

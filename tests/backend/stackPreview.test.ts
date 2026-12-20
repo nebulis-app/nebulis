@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { findStars, matchStars, applySimilarity, type Star, type Similarity } from '../../server/lib/stackPreview/align';
 import { stackFrames } from '../../server/lib/stackPreview/stack';
-import { groupOf, groupRows } from '../../server/lib/stackPreview/service';
-import { compose, filterBand, presetsFor, type FilterBand, type MonoStack } from '../../server/lib/stackPreview/compose';
+import { groupOf, groupRows, looksColor } from '../../server/lib/stackPreview/service';
+import { compose, filterBand, flattenSky, presetsFor, type FilterBand, type MonoStack } from '../../server/lib/stackPreview/compose';
 import { comparisonKey } from '../../server/lib/frameAnalysis/ranking';
 
 /** Stacked preview (jjmartres/nebulis#105): stars, alignment, the clipped stack and which frames go in. */
@@ -172,6 +172,11 @@ describe('groups', () => {
 });
 
 describe('filters and composites', () => {
+  it('reads a color camera from its name until a stack says', () => {
+    expect(['ZWO ASI585MC Air', 'ZWO ASI2600MC Pro', 'QHY268C', 'Seestar S50', 'DWARF 3'].map(looksColor)).toEqual([true, true, true, true, true]);
+    expect(['QHY 600M', 'ZWO ASI2600MM Pro', 'FLI ProLine PL9000', 'FLI PL16803', '', null].map(looksColor)).toEqual([false, false, false, false, false, false]);
+  });
+
   it('reads the band a filter name stands for', () => {
     expect(['L', 'Lum', 'Red', 'g', 'Blue', 'Ha', 'H-alpha', 'OIII', 'O3', 'SII', 'S2', 'None', 'L-eXtreme', ''].map(filterBand))
       .toEqual(['L', 'L', 'R', 'G', 'B', 'Ha', 'Ha', 'OIII', 'OIII', 'SII', 'SII', null, null, null]);
@@ -209,6 +214,15 @@ describe('filters and composites', () => {
     }
     expect(redLead).toBeGreaterThan(60);
     expect(blueLead).toBeGreaterThan(60);
+  });
+
+  it('takes a tilted sky out, and leaves the target', () => {
+    const w = 200, h = 120;
+    const p = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) p[y * w + x] = 100 + 0.5 * x + 0.2 * y + 300 * Math.exp(-((x - 100) ** 2 + (y - 60) ** 2) / 100);
+    flattenSky(p, w, h);
+    expect(Math.abs(p[10 * w + 5] - p[110 * w + 195])).toBeLessThan(2);
+    expect(p[60 * w + 100] - p[10 * w + 5]).toBeGreaterThan(250);
   });
 
   it('says which filter is missing', () => {

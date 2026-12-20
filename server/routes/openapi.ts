@@ -265,9 +265,11 @@ export const spec = {
             type: 'array',
             items: {
               type: 'object',
-              required: ['family', 'preset', 'groups', 'ready'],
+              required: ['family', 'camera', 'panel', 'preset', 'groups', 'ready'],
               properties: {
                 family: { type: 'string', description: 'Camera, size and panel the filters share' },
+                camera: { type: 'string', nullable: true },
+                panel: { type: 'string', nullable: true },
                 preset: { type: 'string', enum: ['rgb', 'lrgb', 'sho', 'hoo'] },
                 groups: { type: 'object', additionalProperties: { type: 'string' }, description: 'Group id by band' },
                 ready: { type: 'boolean' },

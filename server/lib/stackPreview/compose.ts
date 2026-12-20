@@ -60,6 +60,41 @@ function warp(src: MonoStack, t: Similarity, w: number, h: number): Float32Array
   return out;
 }
 
+/**
+ * Takes the sky's tilt out of a plane: a plane fitted to the faintest cells of a 16 × 16 grid, minus its mean. Each
+ * filter's stack has its own gradient (light pollution, the Moon), which would otherwise tint one side of the picture.
+ * Exported for tests.
+ */
+export function flattenSky(p: Float32Array, w: number, h: number): void {
+  const N = 16, cw = Math.max(1, Math.floor(w / N)), ch = Math.max(1, Math.floor(h / N));
+  const cells: Array<{ x: number; y: number; v: number }> = [];
+  const buf = new Float32Array(cw * ch);
+  for (let gy = 0; gy < N; gy++) {
+    for (let gx = 0; gx < N; gx++) {
+      let k = 0;
+      for (let y = gy * ch; y < Math.min(h, (gy + 1) * ch); y += 2) for (let x = gx * cw; x < Math.min(w, (gx + 1) * cw); x += 2) buf[k++] = p[y * w + x];
+      if (k === 0) continue;
+      const v = buf.subarray(0, k).sort()[k >> 1];
+      cells.push({ x: (gx + 0.5) * cw, y: (gy + 0.5) * ch, v });
+    }
+  }
+  if (cells.length < 12) return;
+  // The faintest half: sky, not the target or a bright star's halo.
+  const sky = [...cells].sort((a, b) => a.v - b.v).slice(0, cells.length >> 1);
+  // Least squares for v = a + b·x + c·y.
+  let n = 0, sx = 0, sy = 0, sv = 0, sxx = 0, syy = 0, sxy = 0, sxv = 0, syv = 0;
+  for (const c of sky) { n++; sx += c.x; sy += c.y; sv += c.v; sxx += c.x * c.x; syy += c.y * c.y; sxy += c.x * c.y; sxv += c.x * c.v; syv += c.y * c.v; }
+  const mx = sx / n, my = sy / n, mv = sv / n;
+  const cxx = sxx / n - mx * mx, cyy = syy / n - my * my, cxy = sxy / n - mx * my, cxv = sxv / n - mx * mv, cyv = syv / n - my * mv;
+  const det = cxx * cyy - cxy * cxy;
+  if (Math.abs(det) < 1e-9) return;
+  const b = (cxv * cyy - cyv * cxy) / det, c = (cyv * cxx - cxv * cxy) / det;
+  for (let y = 0; y < h; y++) {
+    const row = c * (y - my);
+    for (let x = 0; x < w; x++) p[y * w + x] -= b * (x - mx) + row;
+  }
+}
+
 /** The preset's color picture from the stacks, laid on the first one the preset names. */
 export function compose(stacks: MonoStack[], preset: CompositePreset): { rgb: Buffer; width: number; height: number } {
   const { r, g, b, l } = PRESETS[preset];
@@ -97,6 +132,7 @@ export function compose(stacks: MonoStack[], preset: CompositePreset): { rgb: Bu
   const stretched = new Map<FilterBand, Float32Array>();
   for (const [band, p] of laid) {
     const c = crop(p);
+    flattenSky(c, cw, ch);
     const params = computeAutoStretch(c, sampleRate);
     for (let i = 0; i < c.length; i++) c[i] = applyStretch(c[i], params);
     stretched.set(band, c);

@@ -74,6 +74,9 @@ export interface StackGroupState {
 export interface CompositeOption {
   /** The groups' common part: same camera, size and panel, filters apart. */
   family: string;
+  /** The family's camera, to tell two families apart. */
+  camera: string | null;
+  panel: string | null;
   preset: CompositePreset;
   /** The groups it needs, by band. */
   groups: Partial<Record<FilterBand, string>>;
@@ -100,6 +103,15 @@ export function groupOf(comparisonSet: string): { group: string; family: string;
   const rest = parts.slice(2);
   const panel = rest.find(p => p.startsWith('panel:'))?.slice(6) ?? null;
   return { group: [parts[0] ?? '', ...rest].join('|'), family: rest.join('|'), filter, panel };
+}
+
+/**
+ * Whether a camera name reads as a color (one-shot color) camera: ZWO's and Player One's "MC", QHY's "C", the smart
+ * telescopes. Only a guess until a stack is made, which tells from the frames themselves. Exported for tests.
+ */
+export function looksColor(camera: string | null | undefined): boolean {
+  const n = (camera ?? '').toLowerCase();
+  return /\d+\s*(mc|c)(\b|pro|air|duo)/.test(n) || /seestar|dwarf|vespera|stellina|origin/.test(n);
 }
 
 /** Nights of the objects with FITS sub-frames, newest first. */
@@ -245,7 +257,7 @@ async function runNext(): Promise<void> {
 
 /** Short-lived cache of the groups, so a page polling every 2 s does not re-read every night and stat every frame. */
 const groupCache = new Map<string, { at: number; groups: Array<Group & Selection> }>();
-const GROUP_TTL_MS = 5_000;
+const GROUP_TTL_MS = 15_000;
 
 function groupsFor(objectIds: string[], nights: string[]): Array<Group & Selection> {
   const key = `${objectIds.join(',')}|${nights.join(',')}`;
@@ -265,7 +277,7 @@ function stateOf(g: Group & Selection): StackGroupState {
   const preview = readMeta(g.key);
   return {
     ...g.meta,
-    color: preview ? preview.channels === 3 : null,
+    color: preview ? preview.channels === 3 : looksColor(g.meta.camera) ? true : null,
     frames: g.abs.length,
     capped: Math.max(0, g.kept.length - MAX_FRAMES),
     rejected: g.rejected,
@@ -299,7 +311,8 @@ function compositesOf(groups: Array<Group & Selection>, states: StackGroupState[
         groupsByBand[band] = e.g.meta.group;
         if (e.s.state !== 'ready') ready = false;
       }
-      out.push({ family, preset, groups: groupsByBand, ready });
+      const first = [...byBand.values()][0].g.meta;
+      out.push({ family, camera: first.camera, panel: first.panel, preset, groups: groupsByBand, ready });
     }
   }
   return out;

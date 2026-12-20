@@ -56,6 +56,7 @@ export function StackPreview({ objectId, night, includeVariants = false, isAdmin
     ? (isDark ? 'border-amber-400/60 bg-amber-400/10 text-amber-200' : 'border-amber-600/50 bg-amber-50 text-amber-800')
     : (isDark ? 'border-slate-700 text-slate-300 hover:bg-slate-800' : 'border-slate-200 text-slate-600 hover:bg-white')}`;
   const notReady = groups.filter(g => g.state === 'none' || g.state === 'failed');
+  const twins = ambiguous(groups, t);
 
   return (
     <section
@@ -79,23 +80,30 @@ export function StackPreview({ objectId, night, includeVariants = false, isAdmin
         <div role="tablist" aria-label={t(`${P}.groupsLabel`)} className="mt-2 flex flex-wrap gap-1.5">
           {groups.map(g => (
             <button key={g.group} type="button" role="tab" aria-selected={g === current} onClick={() => setSelected(g.group)} className={chip(g === current)}>
-              {groupName(g, t)}
+              {groupName(g, t, twins.has(g.group))}
               <span className={`ml-1.5 ${muted}`}>{g.state === 'ready' ? '✓' : g.state === 'running' || g.state === 'queued' ? '…' : t(`${P}.groupFrames`, { count: g.frames })}</span>
             </button>
           ))}
         </div>
       )}
 
-      {current && <GroupView g={current} isAdmin={isAdmin} onStart={() => start.mutate([current.group])} starting={start.isPending} single={groups.length === 1} isDark={isDark} />}
+      {current && <GroupView g={current} withCamera={twins.has(current.group)} isAdmin={isAdmin} onStart={() => start.mutate([current.group])} starting={start.isPending} single={groups.length === 1} isDark={isDark} />}
 
       <Composites objectId={objectId} nights={picked} includeVariants={includeVariants} options={data.composites ?? []} isDark={isDark} chip={chip} />
     </section>
   );
 }
 
-function groupName(g: StackGroupState, t: (k: string, o?: Record<string, unknown>) => string): string {
+function groupName(g: StackGroupState, t: (k: string, o?: Record<string, unknown>) => string, withCamera = false): string {
   const filter = g.band ?? (g.filter ? g.filter.replace(/^\w/, c => c.toUpperCase()) : t(`${P}.noFilter`));
-  return g.panel ? `${filter} · ${t(`${P}.panel`, { panel: g.panel })}` : filter;
+  return [filter, g.panel ? t(`${P}.panel`, { panel: g.panel }) : null, withCamera ? g.camera : null].filter(Boolean).join(' · ');
+}
+
+/** Groups whose names would read the same (one filter through two cameras) also say their camera. */
+function ambiguous(groups: StackGroupState[], t: (k: string, o?: Record<string, unknown>) => string): Set<string> {
+  const seen = new Map<string, number>();
+  for (const g of groups) seen.set(groupName(g, t), (seen.get(groupName(g, t)) ?? 0) + 1);
+  return new Set(groups.filter(g => (seen.get(groupName(g, t)) ?? 0) > 1).map(g => g.group));
 }
 
 function NightPicker({ available, picked, onChange, isDark }: {
@@ -125,8 +133,8 @@ function NightPicker({ available, picked, onChange, isDark }: {
   );
 }
 
-function GroupView({ g, isAdmin, onStart, starting, single, isDark }: {
-  g: StackGroupState; isAdmin: boolean; onStart: () => void; starting: boolean; single: boolean; isDark: boolean;
+function GroupView({ g, withCamera, isAdmin, onStart, starting, single, isDark }: {
+  g: StackGroupState; withCamera: boolean; isAdmin: boolean; onStart: () => void; starting: boolean; single: boolean; isDark: boolean;
 }) {
   const { t } = useTranslation('observations');
   const muted = isDark ? 'text-slate-400' : 'text-slate-500';
@@ -143,7 +151,7 @@ function GroupView({ g, isAdmin, onStart, starting, single, isDark }: {
   return (
     <div className="mt-2">
       <div className="flex flex-wrap items-center gap-2">
-        <span className={`text-xs ${muted}`}>{single ? `${groupName(g, t)} · ${facts}` : facts}</span>
+        <span className={`text-xs ${muted}`}>{single ? `${groupName(g, t, withCamera)} · ${facts}` : facts}</span>
         {isAdmin && g.state !== 'ready' && (
           <button
             type="button"
@@ -197,6 +205,9 @@ function Composites({ objectId, nights, includeVariants, options, isDark, chip }
   if (options.length === 0) return null;
   const muted = isDark ? 'text-slate-400' : 'text-slate-500';
   const names = (o: CompositeOption) => Object.keys(o.groups).join(', ');
+  // Two cameras (or mosaic panels) each with their filters: each palette says whose it is.
+  const several = new Set(options.map(o => o.family)).size > 1;
+  const label = (o: CompositeOption) => [PRESET_LABEL[o.preset], several ? o.camera : null, several && o.panel ? t(`${P}.panel`, { panel: o.panel }) : null].filter(Boolean).join(' · ');
   return (
     <div className={`mt-4 border-t pt-3 ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
       <div className="flex flex-wrap items-center gap-1.5">
@@ -210,7 +221,7 @@ function Composites({ objectId, nights, includeVariants, options, isDark, chip }
             title={o.ready ? names(o) : t(`${P}.colorNeeds`, { filters: names(o) })}
             className={`${chip(shown?.option === o)} disabled:cursor-not-allowed disabled:opacity-50`}
           >
-            {PRESET_LABEL[o.preset]}
+            {label(o)}
           </button>
         ))}
       </div>

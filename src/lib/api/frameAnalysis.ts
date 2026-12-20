@@ -268,6 +268,8 @@ export interface StackGroupState {
 
 export interface CompositeOption {
   family: string;
+  camera: string | null;
+  panel: string | null;
   preset: CompositePreset;
   groups: Partial<Record<FilterBand, string>>;
   ready: boolean;

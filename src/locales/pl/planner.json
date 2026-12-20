@@ -827,6 +827,8 @@
     "camera": "Kamera",
     "tele": "Teleobiektyw",
     "wide": "Szeroki kąt",
+    "brighten": "Rozjaśnij",
+    "brightenHint": "Rozciąga niebo tak, jak aplikacja DWARFLAB pokazuje swój stos. To nadal najnowsza klatka, nie stos.",
     "alt": "Podgląd na żywo z kamery {{camera}}",
     "starting": "Uruchamianie wideo… Pierwszy obraz może pojawić się po 20 sekundach.",
     "noVideo": "Brak wideo z DWARF: {{reason}}",

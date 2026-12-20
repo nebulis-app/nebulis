@@ -793,6 +793,8 @@
     "camera": "Fotocamera",
     "tele": "Teleobiettivo",
     "wide": "Grandangolo",
+    "brighten": "Schiarisci",
+    "brightenHint": "Allunga il cielo come l'app DWARFLAB mostra il suo stacking. Resta l'ultimo scatto, non lo stacking.",
     "alt": "Vista dal vivo della fotocamera {{camera}}",
     "starting": "Avvio del video… La prima immagine può richiedere 20 secondi.",
     "noVideo": "Nessun video dal DWARF: {{reason}}",

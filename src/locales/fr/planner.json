@@ -793,6 +793,8 @@
     "camera": "Caméra",
     "tele": "Téléobjectif",
     "wide": "Grand angle",
+    "brighten": "Éclaircir",
+    "brightenHint": "Étire le ciel comme l'app DWARFLAB affiche son empilement. Cela reste la dernière pose, pas l'empilement.",
     "alt": "Vue en direct de la caméra {{camera}}",
     "starting": "Démarrage de la vidéo… La première image peut prendre 20 secondes.",
     "noVideo": "Aucune vidéo du DWARF : {{reason}}",

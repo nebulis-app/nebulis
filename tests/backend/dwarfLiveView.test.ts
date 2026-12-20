@@ -25,9 +25,10 @@ vi.mock('../../server/lib/liveStack/rtspFrames.js', () => ({
 }));
 
 import fs from 'fs';
+import sharp from 'sharp';
 import db from '../../server/lib/db';
 import { createProfile } from '../../server/lib/telescopes';
-import { dwarfRtspUrl, latestDwarfFrame } from '../../server/lib/dwarfSchedule/liveView';
+import { brightenDwarfFrame, dwarfLiveFrame, dwarfRtspUrl, latestDwarfFrame } from '../../server/lib/dwarfSchedule/liveView';
 import { DwarfExportError } from '../../server/lib/dwarfSchedule/service';
 
 afterAll(() => {
@@ -74,5 +75,43 @@ describe('DWARF live video', () => {
     } catch (err) {
       expect((err as DwarfExportError).code).toBe('no-host');
     }
+  });
+
+  describe('brightened', () => {
+    /** A night frame: sky at 4 of 255 with a little noise, and a bright patch (a galaxy core) big enough to set the white point. */
+    const nightFrame = async () => {
+      const w = 320, h = 180, raw = Buffer.alloc(w * h * 3);
+      for (let i = 0; i < w * h; i++) for (let c = 0; c < 3; c++) raw[i * 3 + c] = 3 + ((i * 7 + c) % 3);
+      for (let y = 75; y < 105; y++) for (let x = 145; x < 175; x++) raw.fill(200, (y * w + x) * 3, (y * w + x) * 3 + 3);
+      return sharp(raw, { raw: { width: w, height: h, channels: 3 } }).jpeg({ quality: 95 }).toBuffer();
+    };
+    const meanOf = async (jpeg: Buffer) => (await sharp(jpeg).stats()).channels.slice(0, 3).reduce((a, c) => a + c.mean, 0) / 3;
+
+    it('lifts a nearly black sky to a visible gray, and keeps the star brighter', async () => {
+      const frame = await nightFrame();
+      const out = await brightenDwarfFrame('test:sky', frame);
+      expect(await meanOf(frame)).toBeLessThan(10);
+      expect(await meanOf(out)).toBeGreaterThan(20);
+      const { data, info } = await sharp(out).raw().toBuffer({ resolveWithObject: true });
+      const at = (x: number, y: number) => data[(y * info.width + x) * info.channels];
+      expect(at(160, 90)).toBeGreaterThan(at(20, 20));
+    });
+
+    it('stretches each new frame once, however often it is asked', async () => {
+      const frame = await nightFrame();
+      const first = brightenDwarfFrame('test:cache', frame);
+      expect(brightenDwarfFrame('test:cache', frame)).toBe(first);
+      const next = Buffer.from(frame);
+      expect(brightenDwarfFrame('test:cache', next)).not.toBe(first);
+    });
+
+    it('is asked for by the route only with brighten', async () => {
+      const id = createProfile({ name: 'Bright DWARF', model: 'Dwarf 3', kind: 'dwarf-3', hostname: '192.0.2.24', autoImportEnabled: false }).id;
+      readers.frame = await nightFrame();
+      expect((await dwarfLiveFrame(id, 'tele', false)).jpeg).toBe(readers.frame);
+      const bright = (await dwarfLiveFrame(id, 'tele', true)).jpeg;
+      expect(bright).not.toBe(readers.frame);
+      expect(await meanOf(bright!)).toBeGreaterThan(20);
+    });
   });
 });

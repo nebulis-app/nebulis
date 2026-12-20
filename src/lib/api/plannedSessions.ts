@@ -213,11 +213,11 @@ export const listDwarfDeviceSchedules = (telescopeId: string) =>
 export type DwarfCamera = 'tele' | 'wide';
 
 /**
- * What the DWARF's camera sees now, as a JPEG blob (the request carries the login, which an <img> src could not); null while the
+ * What the DWARF's camera sees now, as a JPEG blob, brightened (sky stretched as the DWARFLAB app shows its stack) when asked (the request carries the login, which an <img> src could not); null while the
  * stream is starting. Throws with the server's reason when there is no video.
  */
-export async function fetchDwarfLiveFrame(telescopeId: string, camera: DwarfCamera, signal?: AbortSignal): Promise<Blob | null> {
-  const res = await fetch(`${BASE}/planned-sessions/dwarf-live?telescopeId=${encodeURIComponent(telescopeId)}&camera=${camera}`, {
+export async function fetchDwarfLiveFrame(telescopeId: string, camera: DwarfCamera, brighten: boolean, signal?: AbortSignal): Promise<Blob | null> {
+  const res = await fetch(`${BASE}/planned-sessions/dwarf-live?telescopeId=${encodeURIComponent(telescopeId)}&camera=${camera}${brighten ? '&brighten=1' : ''}`, {
     headers: authHeaders(), signal,
   });
   if (res.status === 204) return null;

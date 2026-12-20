@@ -793,6 +793,8 @@
     "camera": "Camera",
     "tele": "Tele",
     "wide": "Groothoek",
+    "brighten": "Ophelderen",
+    "brightenHint": "Rekt de hemel zoals de DWARFLAB-app haar stack toont. Het blijft de nieuwste opname, niet de stack.",
     "alt": "Live beeld van de camera {{camera}}",
     "starting": "Video wordt gestart… Het eerste beeld kan 20 seconden duren.",
     "noVideo": "Geen video van de DWARF: {{reason}}",

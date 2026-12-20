@@ -1,7 +1,8 @@
 /**
  * "Live view", on a DWARF's Control page: what its telephoto or wide-angle camera sees now, the picture the DWARFLAB app shows, so the
  * DWARF can be followed from Nebulis while it moves, tracks or shoots. It works with the app open too. The picture is asked about twice a
- * second while the page is in view, and the other camera now and then so switching is instant; the server stops reading a stream soon
+ * second while the page is in view, and the other camera now and then so switching is instant. Brighten (on by default) stretches the
+ * sky as the app shows its stack; the picture is still the newest frame, not a stack; the server stops reading a stream soon
  * after nobody asks. Server side:
  * server/lib/dwarfSchedule/liveView.ts (GET /planned-sessions/dwarf-live).
  */
@@ -20,6 +21,7 @@ const RETRY_MS = 3000;
  * 30 s unasked): a DWARF's stream takes 10 to 20 s to give its first picture, and switching would otherwise wait that long.
  */
 const KEEP_WARM_MS = 10_000;
+const BRIGHTEN_KEY = 'nebulis.dwarfLive.brighten';
 
 interface Props {
   isDark: boolean;
@@ -29,6 +31,9 @@ interface Props {
 export function DwarfLivePanel({ isDark, telescopeId }: Props) {
   const { t } = useTranslation('planner');
   const [camera, setCamera] = useState<DwarfCamera>('tele');
+  // On by default: at night the frame as shot is nearly black, while the app shows its stack brightened.
+  const [brighten, setBrighten] = useState(() => localStorage.getItem(BRIGHTEN_KEY) !== '0');
+  useEffect(() => { localStorage.setItem(BRIGHTEN_KEY, brighten ? '1' : '0'); }, [brighten]);
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [visible, setVisible] = useState(() => typeof document === 'undefined' || document.visibilityState === 'visible');
@@ -48,7 +53,7 @@ export function DwarfLivePanel({ isDark, telescopeId }: Props) {
     const ask = async () => {
       let wait = ASK_EVERY_MS;
       try {
-        const blob = await fetchDwarfLiveFrame(telescopeId, camera, abort.signal);
+        const blob = await fetchDwarfLiveFrame(telescopeId, camera, brighten, abort.signal);
         if (abort.signal.aborted) return;
         setError(null);
         if (blob) {
@@ -64,13 +69,13 @@ export function DwarfLivePanel({ isDark, telescopeId }: Props) {
     };
     void ask();
     return () => { abort.abort(); if (timer) clearTimeout(timer); };
-  }, [telescopeId, camera, visible]);
+  }, [telescopeId, camera, visible, brighten]);
 
   useEffect(() => {
     if (!visible) return;
     const other: DwarfCamera = camera === 'tele' ? 'wide' : 'tele';
     const abort = new AbortController();
-    const warm = () => { fetchDwarfLiveFrame(telescopeId, other, abort.signal).catch(() => { /* only keeps the stream open */ }); };
+    const warm = () => { fetchDwarfLiveFrame(telescopeId, other, false, abort.signal).catch(() => { /* only keeps the stream open */ }); };
     warm();
     const timer = setInterval(warm, KEEP_WARM_MS);
     return () => { abort.abort(); clearInterval(timer); };
@@ -86,6 +91,15 @@ export function DwarfLivePanel({ isDark, telescopeId }: Props) {
           <h2 id={`dwarf-live-${telescopeId}`} className="font-display text-lg font-semibold">{t('dwarfLive.title')}</h2>
           <p className={`text-xs ${muted}`}>{t('dwarfLive.subtitle')}</p>
         </div>
+        <button
+          type="button"
+          aria-pressed={brighten}
+          onClick={() => setBrighten(b => !b)}
+          title={t('dwarfLive.brightenHint')}
+          className={`${buttonClasses(isDark, brighten ? 'selected' : 'neutral')} !px-3 !py-1 !text-xs`}
+        >
+          {t('dwarfLive.brighten')}
+        </button>
         <div role="group" aria-label={t('dwarfLive.camera')} className="flex gap-1.5">
           {(['tele', 'wide'] as const).map(value => (
             <button

@@ -22,6 +22,7 @@ import {
 } from '../lib/ensembleOutlook.js';
 import { windowPrefsOf } from '../lib/imagingWindow.js';
 import { timeZoneOrLocal } from '../lib/timezone.js';
+import { getForecastVerification } from '../lib/forecastVerification.js';
 
 const router = Router();
 
@@ -187,6 +188,31 @@ router.get('/outlook', burstyRateLimiter, async (req: Request, res: Response) =>
   } catch (err: unknown) {
     res.apiError(502, 'OUTLOOK_UNAVAILABLE', err instanceof Error ? err.message : 'Ensemble forecast unavailable');
   }
+});
+
+/**
+ * GET /forecast/verification: forecast against reality (lib/forecastVerification.ts). Each weather model's day-ahead
+ * cloud cover set against the user's frames, hour by hour, and scored. `maxCloudCover` (0-100, default 30) is the
+ * cloud cover above which a forecast counts as cloudy. The first call for a site starts fetching the past forecasts
+ * in the background: `loading` says how far it got. The response carries no coordinates.
+ */
+router.get('/verification', burstyRateLimiter, (req: Request, res: Response) => {
+  const siteId = typeof req.query.siteId === 'string' ? req.query.siteId : undefined;
+  const raw = req.query.maxCloudCover;
+  const n = Number(raw);
+  if (raw !== undefined && !(Number.isFinite(n) && n >= 0 && n <= 100)) {
+    res.apiError(400, 'INVALID_THRESHOLD', 'maxCloudCover must be between 0 and 100');
+    return;
+  }
+  const site = resolveSite({ siteId });
+  if (site.latitude === null || site.longitude === null) {
+    res.apiError(409, 'NO_SITE', 'Set the observing site\'s coordinates first');
+    return;
+  }
+  res.apiSuccess(getForecastVerification(
+    { lat: site.latitude, lon: site.longitude, timeZone: timeZoneOrLocal(site.timezone) },
+    raw === undefined ? 30 : n,
+  ));
 });
 
 export { router as forecastRouter };

@@ -724,6 +724,14 @@
   },
   {
     "method": "GET",
+    "path": "/forecast/verification",
+    "guards": [
+      "<anonymous>",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/gear",
     "guards": [
       "<anonymous>"

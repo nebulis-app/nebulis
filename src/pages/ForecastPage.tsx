@@ -247,6 +247,9 @@ export function ForecastPage() {
             />
           )}
 
+          {/* Right under tonight's ribbon, drawn the same way: the site's own sky over the nights it was imaged, from the frames. */}
+          {locationSet && <SkyBackgroundTrend siteId={effectiveSiteId} isDark={isDark} />}
+
           {tonightHours.length > 1 && (
             <ImagingWindow
               hours={tonightHours}
@@ -291,9 +294,6 @@ export function ForecastPage() {
           A separate request, so it shows even when the detailed forecast
           could not be had. */}
       {locationSet && <EnsembleOutlook siteId={effectiveSiteId} isDark={isDark} accent={accent} />}
-
-      {/* The site's own sky over the nights it was imaged, from the frames: what the forecast cannot tell. */}
-      {locationSet && <SkyBackgroundTrend siteId={effectiveSiteId} isDark={isDark} />}
 
       {/* ISS passes over the site this week: also its own request. */}
       {locationSet && <IssPasses siteId={effectiveSiteId} isDark={isDark} timeZone={tz} />}

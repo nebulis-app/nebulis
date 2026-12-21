@@ -91,3 +91,19 @@ test.describe('Settings → Plugins: a pasted manifest', () => {
     ]);
   });
 });
+
+test.describe('Settings → Plugins: reference schemas', () => {
+  test('links the three JSON Schemas, opened in a new tab', async ({ page }) => {
+    await mockAdminAuth(page);
+    await mockAllRoutes(page);
+    await mockPlugins(page, [plugin]);
+    await open(page);
+    const line = page.getByTestId('plugin-schemas');
+    await expect(line).toContainText('Writing a plugin? Reference JSON Schemas:');
+    for (const [name, label] of [['manifest', 'manifest'], ['panel', 'panel answer'], ['action', 'action answer']]) {
+      const link = line.getByRole('link', { name: label, exact: true });
+      await expect(link).toHaveAttribute('href', `/api/v1/plugins/schema/${name}.json`);
+      await expect(link).toHaveAttribute('target', '_blank');
+    }
+  });
+});

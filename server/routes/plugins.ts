@@ -13,6 +13,7 @@ import {
 import { breakerState, pendingDeliveries } from '../lib/plugins/delivery.js';
 import { z } from 'zod';
 import { ACTION_SLOTS, canRun, fetchPanel, fetchPluginImage, runAction, slotEntries, uiEntries, type PanelContext } from '../lib/plugins/ui.js';
+import { PLUGIN_SCHEMA_NAMES, isPluginSchemaName, pluginJsonSchema } from '../lib/plugins/jsonSchema.js';
 import { eventsFor, postsEvents, subscribedEvents, wants, PLUGIN_EVENTS, POLL_LIMIT_MAX, EVENT_RETENTION_DAYS, EVENT_SCOPE, isPluginEvent } from '../lib/plugins/events.js';
 
 /**
@@ -135,6 +136,21 @@ function withEvents(plugin: Plugin) {
 // GET /api/v1/plugins
 router.get('/', requireAdmin, (_req: Request, res: Response) => {
   res.apiSuccess(listPlugins().map(withEvents));
+});
+
+// GET /api/v1/plugins/schema and /schema/<name>.json: the reference JSON Schemas for plugin authors (jsonSchema.ts).
+// Open without sign-in (apiAuth lets these two through): they hold nothing about this server, and editors fetch a
+// manifest's `$schema` URL without credentials.
+const SCHEMA_BASE = '/api/v1/plugins/schema';
+router.get('/schema', (_req: Request, res: Response) => {
+  res.apiSuccess(PLUGIN_SCHEMA_NAMES.map(name => ({ name, title: pluginJsonSchema(name).title, url: `${SCHEMA_BASE}/${name}.json` })));
+});
+
+router.get('/schema/:file', (req: Request, res: Response) => {
+  const name = /^([a-z]+)\.json$/.exec(String(req.params.file))?.[1] ?? '';
+  if (!isPluginSchemaName(name)) return res.apiError(404, 'NOT_FOUND', 'No such schema');
+  res.set('Cache-Control', 'public, max-age=3600');
+  res.type('application/schema+json').send(JSON.stringify(pluginJsonSchema(name), null, 2));
 });
 
 // GET /api/v1/plugins/ui: the panels and actions of active plugins, for the page to place in its slots. Every signed-in

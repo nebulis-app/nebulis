@@ -1208,6 +1208,7 @@
     "plannerSuggestionsDef": "Sugerencias para la noche elegida.",
     "uiNote": "Para autores de plugins: liste paneles y acciones en el ui del manifiesto (id, slot, title, path). Un panel responde a GET path?objectId=&date= con bloques: markdown, keyValue, list, table, image, link y card. Cualquier otro, o HTML sin procesar, lo deja no disponible. Una acción recibe un POST { objectId, date } y responde { message, blocks }. Ambas llamadas van firmadas como los eventos.",
     "panelsShotAlt": "Una página de objeto con la pestaña de un plugin abierta, que muestra una tabla de sus noches",
-    "panelsShotCaption": "Página de objeto → pestaña de un plugin"
+    "panelsShotCaption": "Página de objeto → pestaña de un plugin",
+    "schemaNote": "Su Nebulis sirve esquemas JSON de referencia, sin iniciar sesión: /api/v1/plugins/schema/manifest.json para el manifiesto, panel.json para la respuesta de un panel y action.json para la de una acción. Salen de las comprobaciones que hace Nebulis. Ponga el primero en el $schema de un manifiesto para tener autocompletado y comprobaciones en su editor. Configuración → Plugins enlaza los tres."
   }
 }

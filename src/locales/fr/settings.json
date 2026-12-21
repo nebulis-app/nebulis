@@ -3851,6 +3851,12 @@
         "dashboard_card": "une carte sur la page Bibliothèque",
         "planner_suggestions": "des suggestions dans le Planificateur"
       }
+    },
+    "schemas": "Vous écrivez un plugin ? Schémas JSON de référence :",
+    "schema": {
+      "manifest": "manifeste",
+      "panel": "réponse d'un panneau",
+      "action": "réponse d'une action"
     }
   }
 }

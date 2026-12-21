@@ -3851,6 +3851,12 @@
         "dashboard_card": "una scheda nella pagina Libreria",
         "planner_suggestions": "suggerimenti nel Pianificatore"
       }
+    },
+    "schemas": "Scrivi un plugin? Schemi JSON di riferimento:",
+    "schema": {
+      "manifest": "manifesto",
+      "panel": "risposta di un pannello",
+      "action": "risposta di un'azione"
     }
   }
 }

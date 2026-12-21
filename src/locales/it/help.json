@@ -1208,6 +1208,7 @@
     "plannerSuggestionsDef": "Suggerimenti per la notte scelta.",
     "uiNote": "Per gli autori di plugin: elenca pannelli e azioni nel ui del manifesto (id, slot, title, path). Un pannello risponde a GET path?objectId=&date= con blocchi: markdown, keyValue, list, table, image, link e card. Qualsiasi altro, o HTML grezzo, lo rende non disponibile. Un'azione riceve un POST { objectId, date } e risponde { message, blocks }. Entrambe le chiamate sono firmate come gli eventi.",
     "panelsShotAlt": "Una pagina oggetto con la scheda di un plugin aperta, che mostra una tabella delle sue notti",
-    "panelsShotCaption": "Pagina oggetto → scheda di un plugin"
+    "panelsShotCaption": "Pagina oggetto → scheda di un plugin",
+    "schemaNote": "Il tuo Nebulis offre schemi JSON di riferimento, senza accesso: /api/v1/plugins/schema/manifest.json per il manifesto, panel.json per la risposta di un pannello e action.json per quella di un'azione. Derivano dai controlli che Nebulis esegue. Imposta il primo come $schema di un manifesto per avere completamento e controlli nel tuo editor. Impostazioni → Estensioni rimanda a tutti e tre."
   }
 }

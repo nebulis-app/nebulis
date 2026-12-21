@@ -137,6 +137,12 @@ export function apiAuth(req: Request, res: Response, next: NextFunction) {
     return next();
   }
 
+  // The plugin reference JSON Schemas (routes/plugins.ts): generated from code, nothing about this server in them,
+  // and fetched by editors from a manifest's `$schema` without credentials.
+  if ((req.method === 'GET' || req.method === 'HEAD') && /^\/plugins\/schema(?:\/[a-z]+\.json)?\/?$/.test(req.path)) {
+    return next();
+  }
+
   // The native menubar app polls this to pick up applyRequested and mirror the
   // user's channel/auto-update preference onto Sparkle. It has no auth token,
   // and the response is version-status only — nothing sensitive. Writes

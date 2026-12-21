@@ -116,6 +116,17 @@ export function PluginsSection({ isDark }: { isDark: boolean }) {
         ) : undefined}
       >
         <p className={`px-5 py-3.5 border-b text-xs ${border} ${muted}`}>{t('plugins.note')}</p>
+        <p className={`px-5 py-2.5 border-b text-xs ${border} ${muted}`} data-testid="plugin-schemas">
+          {t('plugins.schemas')}{' '}
+          {(['manifest', 'panel', 'action'] as const).map((name, i) => (
+            <span key={name}>
+              {i > 0 && ' · '}
+              <a href={`/api/v1/plugins/schema/${name}.json`} target="_blank" rel="noopener noreferrer" className="underline hover:text-action">
+                {t(`plugins.schema.${name}`)}
+              </a>
+            </span>
+          ))}
+        </p>
 
         <div className="p-4 space-y-4 empty:hidden">
           {fresh && (

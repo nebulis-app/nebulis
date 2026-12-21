@@ -9546,6 +9546,25 @@ export const spec = {
         responses: { 200: jsonResponse('Events', 'PluginEventPage'), 403: { description: 'Not a plugin key' }, 422: { description: 'Bad after or limit' } },
       },
     },
+    '/plugins/schema': {
+      get: {
+        summary: 'The reference JSON Schemas for plugins',
+        tags: ['Plugins'],
+        security: [],
+        description: 'No sign-in. The manifest, panel and action schemas, each with its URL.',
+        responses: { 200: { description: '[{ name, title, url }]' } },
+      },
+    },
+    '/plugins/schema/{file}': {
+      get: {
+        summary: 'A reference JSON Schema for plugins',
+        tags: ['Plugins'],
+        security: [],
+        description: 'No sign-in. JSON Schema (draft-07), generated from the checks Nebulis runs: manifest.json (the manifest a plugin publishes), panel.json (what a panel answers), action.json (what an action answers). A manifest may set `$schema` to this URL.',
+        parameters: [{ name: 'file', in: 'path', required: true, schema: { type: 'string', enum: ['manifest.json', 'panel.json', 'action.json'] } }],
+        responses: { 200: { description: 'The schema', content: { 'application/schema+json': { schema: { type: 'object' } } } }, 404: { description: 'No such schema' } },
+      },
+    },
     '/plugins/ui': {
       get: { summary: 'Panels and actions of active plugins', tags: ['Plugins'], description: 'Any signed-in user; not a plugin key. The web app places them in its slots.', responses: { 200: jsonResponse('Slot entries', 'PluginSlotEntry', true) } },
     },

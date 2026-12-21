@@ -2471,6 +2471,20 @@
   },
   {
     "method": "GET",
+    "path": "/plugins/schema",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/plugins/schema/:file",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/plugins/ui",
     "guards": [
       "<anonymous>"

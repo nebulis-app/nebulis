@@ -3851,6 +3851,12 @@
         "dashboard_card": "a card on the Library page",
         "planner_suggestions": "suggestions in the Planner"
       }
+    },
+    "schemas": "Writing a plugin? Reference JSON Schemas:",
+    "schema": {
+      "manifest": "manifest",
+      "panel": "panel answer",
+      "action": "action answer"
     }
   }
 }

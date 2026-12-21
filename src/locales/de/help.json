@@ -1208,6 +1208,7 @@
     "plannerSuggestionsDef": "Vorschläge für die gewählte Nacht.",
     "uiNote": "Für Plugin-Autoren: Führen Sie Felder und Aktionen im ui des Manifests auf (id, slot, title, path). Ein Feld beantwortet GET path?objectId=&date= mit Blöcken: markdown, keyValue, list, table, image, link und card. Alles andere oder rohes HTML macht es nicht verfügbar. Eine Aktion erhält einen POST { objectId, date } und antwortet mit { message, blocks }. Beide Aufrufe sind wie Ereignisse signiert.",
     "panelsShotAlt": "Eine Objektseite mit geöffnetem Tab eines Plugins, der eine Tabelle seiner Nächte zeigt",
-    "panelsShotCaption": "Objektseite → Tab eines Plugins"
+    "panelsShotCaption": "Objektseite → Tab eines Plugins",
+    "schemaNote": "Ihr Nebulis stellt JSON-Referenzschemas ohne Anmeldung bereit: /api/v1/plugins/schema/manifest.json für das Manifest, panel.json für die Antwort eines Panels und action.json für die einer Aktion. Sie stammen aus den Prüfungen, die Nebulis ausführt. Tragen Sie das erste als $schema eines Manifests ein, um in Ihrem Editor Vervollständigung und Prüfungen zu erhalten. Einstellungen → Plugins verlinkt alle drei."
   }
 }

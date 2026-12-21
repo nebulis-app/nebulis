@@ -6,6 +6,16 @@ import { isDeviceActive, touchDevice } from '../lib/devicePairing.js';
 import { parseClientPlatform, type ClientApp } from '../lib/clientApp.js';
 import { verifyDownloadToken } from '../lib/downloadToken.js';
 import { sessionToken } from '../lib/sessionCookie.js';
+import { PLUGIN_KEY_PREFIX, logPluginCall, verifyPluginKey } from '../lib/plugins/store.js';
+import { scopeFor } from '../lib/plugins/scopes.js';
+
+/** A plugin key sent as `Authorization: Bearer nebp-…` or `X-API-Key: nebp-…`, if any. */
+function candidatePluginKey(req: Request): string | null {
+  const bearer = (req.headers.authorization || '').match(/^Bearer\s+(\S+)$/i)?.[1];
+  if (bearer?.startsWith(PLUGIN_KEY_PREFIX)) return bearer;
+  const header = req.headers['x-api-key'];
+  return typeof header === 'string' && header.startsWith(PLUGIN_KEY_PREFIX) ? header : null;
+}
 
 /** Constant-time string comparison for the API key check below, so a wrong
  *  guess can't be distinguished from a right one by response timing.
@@ -220,6 +230,29 @@ export function apiAuth(req: Request, res: Response, next: NextFunction) {
       req.path.match(/^\/catalog\/sky(\?|$)/)
     )
   ) {
+    return next();
+  }
+
+  // A plugin's key (nebp-…, Bearer or X-API-Key). It carries no user and no role: the call goes through only if one of
+  // the plugin's approved scopes lists it (see lib/plugins/scopes.ts), and every call is logged under the plugin's name.
+  const pluginKey = candidatePluginKey(req);
+  if (pluginKey) {
+    const check = verifyPluginKey(pluginKey);
+    if (!check.ok) {
+      if (check.reason === 'paused') res.apiError(403, 'PLUGIN_PAUSED', `${check.name ?? 'This plugin'} is paused in Settings → Plugins.`);
+      else res.apiError(401, 'PLUGIN_KEY_INVALID', 'This plugin key is not valid. It may have been rotated, or the plugin removed.');
+      return;
+    }
+    // Taken now: by the time the response is sent, req.path is relative to the router that answered.
+    const method = req.method || 'GET';
+    const path = req.path;
+    const scope = scopeFor(method, path, check.scopes);
+    res.on('finish', () => logPluginCall(check.pluginId, method, path, res.statusCode));
+    if (!scope) {
+      res.apiError(403, 'PLUGIN_SCOPE', `${check.name}'s key does not allow ${method} ${path}.`);
+      return;
+    }
+    req.plugin = { id: check.pluginId, name: check.name, scopes: check.scopes, scope };
     return next();
   }
 

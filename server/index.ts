@@ -58,6 +58,9 @@ import { journalRouter } from './routes/journal.js';
 import { stopAllAsiairLive } from './lib/asiair/live.js';
 import { plannedSessionsRouter } from './routes/plannedSessions.js';
 import { wishlistRouter } from './routes/wishlist.js';
+import { pluginsRouter } from './routes/plugins.js';
+import { startPluginDelivery } from './lib/plugins/delivery.js';
+import { startNightEndedScheduler } from './lib/plugins/nightEnded.js';
 import { clientMetricsRouter } from './routes/clientMetrics.js';
 import { reportsRouter } from './routes/reports.js';
 import { preferencesRouter } from './routes/preferences.js';
@@ -455,6 +458,7 @@ v1.use('/gear', gearRouter);
 v1.use('/journal', journalRouter);
 v1.use('/dso', plannerRouter);   // alias: /api/v1/dso for catalog browsing
 v1.use('/wishlist', wishlistRouter);
+v1.use('/plugins', pluginsRouter);
 v1.use('/planned-sessions', plannedSessionsRouter);
 v1.use('/reports', reportsRouter);
 v1.use('/preferences', preferencesRouter);
@@ -868,6 +872,9 @@ function onListening(): void {
     startRunAdoption();
     // Drop chunked uploads left unfinished past their expiry.
     startUploadExpiryScheduler();
+    // Plugins: post their events, and announce each night's end.
+    startPluginDelivery();
+    startNightEndedScheduler();
   }
 
   // Library-wide sweep of the post-import pipeline (session thumbnails and

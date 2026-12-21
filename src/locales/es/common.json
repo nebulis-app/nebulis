@@ -401,5 +401,17 @@
     "hint": "Para un PDF, elige «Guardar como PDF» en el cuadro de impresión.",
     "print": "Imprimir / PDF",
     "footer": "Nebulis · impreso el {{date}}"
+  },
+  "plugins": {
+    "loading": "Consultando el plugin…",
+    "unavailable": "Plugin no disponible",
+    "empty": "Nada que mostrar.",
+    "fromTitle": "Del plugin {{name}}",
+    "dismiss": "Cerrar",
+    "running": "En curso…",
+    "actionFailed": "{{name}} no pudo hacerlo. Inténtelo más tarde.",
+    "actionDone": "Hecho.",
+    "adminOnly": "Solo un administrador puede ejecutar esto",
+    "menuLabel": "De los plugins"
   }
 }

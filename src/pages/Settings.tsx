@@ -17,6 +17,7 @@ import { SoftwareUpdateCard } from '../components/settings/SoftwareUpdateCard';
 import { UsersSection } from '../components/settings/UsersSection';
 import { ConnectedDevicesSection } from '../components/settings/ConnectedDevicesSection';
 import { ApiKeySection } from '../components/settings/ApiKeySection';
+import { PluginsSection } from '../components/settings/PluginsSection';
 import { SingleSignOnPage } from '../components/settings/SingleSignOnPage';
 import { FeaturesSection } from '../components/settings/FeaturesSection';
 import { ConnectionSection } from '../components/settings/ConnectionSection';
@@ -209,6 +210,8 @@ export function SettingsPage() {
         return <StorageLocationSection isDark={isDark} />;
       case 'alerts':
         return <AlertsSection isDark={isDark} />;
+      case 'plugins':
+        return <PluginsSection isDark={isDark} />;
       case 'log':
         return <SystemLogSection isDark={isDark} />;
       case 'danger':

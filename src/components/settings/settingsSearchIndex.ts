@@ -90,6 +90,7 @@ export const SETTINGS_SEARCH_INDEX: SettingsSearchEntry[] = [
   { group: 'account', section: 'sso', labelKey: 'sso.autoCreate', keywords: 'oidc new users accounts viewer' },
   { group: 'account', section: 'sso', labelKey: 'signIn.title', keywords: 'oidc sso link login provider password' },
   { group: 'alerts', labelKey: 'alerts.title', keywords: 'notifications push telegram email sms' },
+  { group: 'plugins', labelKey: 'plugins.title', keywords: 'plugin integration webhook extension scoped key agent' },
   { group: 'alerts', labelKey: 'alerts.clearNight.title', keywords: 'weather notification' },
   { group: 'alerts', labelKey: 'alerts.clearNight.checkTime', keywords: 'clear night weather check time hour' },
   { group: 'alerts', labelKey: 'alerts.clearNight.minClearHours', keywords: 'clear night weather hours minimum' },

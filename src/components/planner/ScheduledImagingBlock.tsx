@@ -14,12 +14,12 @@
  */
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { useDraggable } from '@dnd-kit/core';
-import { AlertTriangle, ArrowUp, FlipHorizontal2, Frame, GripVertical, Info, Moon, X } from 'lucide-react';
+import { AlertTriangle, ArrowUp, FlipHorizontal2, Frame, GripVertical, Info, Moon, Pencil, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { IntegrationRemainingChips } from './IntegrationRemainingChips';
 import { formatHm, SNAP_MINUTES, TIMELINE_GUTTER_PX } from './scheduleGeometry';
 import { useTheme } from '../../hooks/useTheme';
-import type { PlannedSession } from '../../lib/api/plannedSessions';
+import { sessionTitle, type PlannedSession } from '../../lib/api/plannedSessions';
 import type { VisibilityVerdict } from '../../lib/visibilityCheck';
 import type { MoonVerdict } from '../../lib/moonProximity';
 import type { BlockDragData } from './dragData';
@@ -74,6 +74,8 @@ interface ScheduledImagingBlockProps {
    *  with its saved mosaic. Only rendered when the block actually has one
    *  (`session.framingSetup`) — see FramingModal.tsx. */
   onShowFraming?: (session: PlannedSession) => void;
+  /** Gives the block a name of its own; null goes back to the object's name. Without it the block can't be renamed. */
+  onRename?: (id: number, name: string | null) => void;
   /** Provisional Y delta during a drag (px). Parent uses this to render motion. */
   dragDeltaY?: number;
   /** True while the block's create POST is still in-flight (optimistic temp id). */
@@ -103,6 +105,7 @@ export const ScheduledImagingBlock = memo(function ScheduledImagingBlock({
   onResize,
   onShowDetails,
   onShowFraming,
+  onRename,
   dragDeltaY = 0,
   isSaving = false,
   observerTimezone,
@@ -122,6 +125,7 @@ export const ScheduledImagingBlock = memo(function ScheduledImagingBlock({
   const { isNight } = useTheme();
   // Which edge handle (if any) is hovered or mid-drag, so the block that owns it
   // can light up when two blocks share a seam.
+  const [renaming, setRenaming] = useState(false);
   const [engaged, setEngaged] = useState<{ top: boolean; bottom: boolean }>({ top: false, bottom: false });
   const resizing = engaged.top || engaged.bottom;
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
@@ -240,7 +244,25 @@ export const ScheduledImagingBlock = memo(function ScheduledImagingBlock({
           <div className="flex min-w-0 items-center gap-1.5">
             <GripVertical className="h-3 w-3 shrink-0 opacity-40" />
             <PlanOutcomeIcon outcome={session.outcome} />
-            <span className="truncate text-sm font-semibold">{displayName ?? session.objectName}</span>
+            {renaming ? (
+              <SessionNameInput
+                initial={session.name ?? ''}
+                placeholder={displayName ?? session.objectName}
+                label={t('scheduledImagingBlock.nameLabel')}
+                onDone={(name) => {
+                  setRenaming(false);
+                  if (name !== undefined && onRename && (name ?? null) !== (session.name ?? null)) onRename(session.id, name);
+                }}
+              />
+            ) : (
+              <>
+                <span className="truncate text-sm font-semibold" data-testid="planned-block-title">{sessionTitle(session, displayName)}</span>
+                {/* A block named by the user still says which object it is. */}
+                {session.name?.trim() && (
+                  <span className="shrink-0 truncate text-[0.6875rem] text-white/50" title={displayName ?? session.objectName}>{session.objectId || session.objectName}</span>
+                )}
+              </>
+            )}
             {isSaving && <span className="shrink-0 text-[0.625rem] opacity-60">{t('scheduledImagingBlock.saving')}</span>}
           </div>
 
@@ -306,6 +328,17 @@ export const ScheduledImagingBlock = memo(function ScheduledImagingBlock({
       {!isSaving && (
         <div className="absolute right-1 top-1 z-10 flex items-center gap-0.5 opacity-70 transition group-hover:opacity-100">
           <PlanOutcomeActions session={session} />
+          {onRename && session.id > 0 && (
+            <button
+              onClick={(e) => { e.stopPropagation(); setRenaming(true); }}
+              onPointerDown={(e) => e.stopPropagation()}
+              className="flex h-5 w-5 items-center justify-center rounded-full bg-white/10 transition hover:bg-white/20"
+              aria-label={t('scheduledImagingBlock.rename')}
+              title={t('scheduledImagingBlock.rename')}
+            >
+              <Pencil className="h-3 w-3" />
+            </button>
+          )}
           {session.framingSetup && onShowFraming && (
             <button
               onClick={(e) => { e.stopPropagation(); onShowFraming(session); }}
@@ -350,6 +383,51 @@ export const ScheduledImagingBlock = memo(function ScheduledImagingBlock({
     </div>
   );
 });
+
+/**
+ * The block's name, edited in place. Enter or leaving the field saves, Escape cancels. Left empty, the block takes
+ * the object's name again. Pointer and key events stay here, so typing never drags the block.
+ */
+function SessionNameInput({ initial, placeholder, label, onDone }: {
+  initial: string;
+  placeholder: string;
+  label: string;
+  /** The new name (null = the object's), or undefined when cancelled. */
+  onDone: (name: string | null | undefined) => void;
+}) {
+  const [value, setValue] = useState(initial);
+  const done = useRef(false);
+  const finish = (name: string | null | undefined) => {
+    if (done.current) return;
+    done.current = true;
+    onDone(name);
+  };
+  const save = () => finish(value.replace(/\s+/g, ' ').trim() || null);
+  return (
+    <input
+      autoFocus
+      value={value}
+      maxLength={SESSION_NAME_MAX}
+      placeholder={placeholder}
+      aria-label={label}
+      data-testid="planned-block-name"
+      onChange={(e) => setValue(e.target.value)}
+      onFocus={(e) => e.currentTarget.select()}
+      onBlur={save}
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => e.stopPropagation()}
+      onKeyDown={(e) => {
+        e.stopPropagation();
+        if (e.key === 'Enter') { e.preventDefault(); save(); }
+        else if (e.key === 'Escape') { e.preventDefault(); finish(undefined); }
+      }}
+      className="mr-14 min-w-0 flex-1 rounded-lg bg-black/30 px-1.5 py-0.5 text-sm font-semibold text-white outline-none ring-1 ring-inset ring-white/25 placeholder:font-normal placeholder:text-white/40 focus:ring-accent-400"
+    />
+  );
+}
+
+/** Longest name a block may be given (the server's limit). */
+const SESSION_NAME_MAX = 80;
 
 function Chip({ tone, children }: { tone: 'ok' | 'warn' | 'bad'; children: React.ReactNode }) {
   const cls =

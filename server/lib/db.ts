@@ -2587,6 +2587,16 @@ db.prepare('CREATE INDEX IF NOT EXISTS idx_imageFavorites_user ON imageFavorites
   }
 }
 
+// ─── plannedSessions: the user's own name for a block ───────────────────────
+// NULL = the object's name. Shown in Nebulis only: a plan sent to the telescope
+// keeps the object's name, which the library matches the frames by.
+{
+  const cols = db.prepare<[], { name: string }>('PRAGMA table_info(plannedSessions)').all();
+  if (!cols.some(c => c.name === 'name')) {
+    db.prepare('ALTER TABLE plannedSessions ADD COLUMN name TEXT').run();
+  }
+}
+
 /**
  * Seed the first observing site from the legacy `appSettings` location columns.
  *

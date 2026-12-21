@@ -115,6 +115,51 @@ test.describe('Planner Page', () => {
     expect(restored.find(p => p.id === 1)?.startTime).toBe(at(1));
   });
 
+  test('a block is renamed in place, says which object it is, and goes back to the object name when emptied', async ({ page }) => {
+    const now = Date.now();
+    const at = (hours: number) => new Date(now + hours * 3_600_000).toISOString();
+    let session: Record<string, unknown> = {
+      id: 7, objectId: 'IC434', objectName: 'IC434 (NOMOON)', ra: 5.68, dec: -2.46, name: null,
+      startTime: at(1), endTime: at(3), notes: '', framingSetup: null, createdAt: at(0), updatedAt: at(0),
+    };
+    const patches: Record<string, unknown>[] = [];
+    await page.route('**/api/planned-sessions**', async route => {
+      const request = route.request();
+      if (request.method() === 'PATCH') {
+        const patch = request.postDataJSON() as Record<string, unknown>;
+        patches.push(patch);
+        session = { ...session, ...patch };
+        await route.fulfill(json(ok(session)));
+        return;
+      }
+      await route.fulfill(json(ok(request.method() === 'GET' ? [session] : session)));
+    });
+    await page.reload();
+
+    const title = page.getByTestId('planned-block-title');
+    await expect(title).toHaveText('IC434 - IC434 (NOMOON)');
+    await page.getByRole('button', { name: 'Rename' }).click();
+    const field = page.getByTestId('planned-block-name');
+    await field.fill('  Horsehead,  no Moon ');
+    await field.press('Enter');
+    await expect(title).toHaveText('Horsehead, no Moon');
+    await expect(page.getByText('IC434', { exact: true })).toBeVisible();
+    expect(patches).toEqual([{ name: 'Horsehead, no Moon' }]);
+
+    // Escape leaves it as it was.
+    await page.getByRole('button', { name: 'Rename' }).click();
+    await field.fill('Something else');
+    await field.press('Escape');
+    await expect(title).toHaveText('Horsehead, no Moon');
+    expect(patches).toHaveLength(1);
+
+    await page.getByRole('button', { name: 'Rename' }).click();
+    await field.fill('');
+    await field.press('Enter');
+    await expect(title).toHaveText('IC434 - IC434 (NOMOON)');
+    expect(patches[1]).toEqual({ name: null });
+  });
+
   // Each row carries its own night on the schedule's clock, so two targets compare without opening either.
   test('a library row shows when the target is up tonight', async ({ page }) => {
     const bars = page.locator('[data-night-bar]');

@@ -135,7 +135,9 @@
       "endAtFlip": "Il reste peu de temps après le retournement : finir à {{time}} l'évite.",
       "startAfterFlip": "Il y a peu de temps avant le retournement : commencer à {{time}} l'évite."
     },
-    "nativeMosaic": "Mosaïque {{scale}}×"
+    "nativeMosaic": "Mosaïque {{scale}}×",
+    "rename": "Renommer",
+    "nameLabel": "Nom de la session (vide = le nom de l'objet)"
   },
   "libraryPanel": {
     "filterAll": "Tous",

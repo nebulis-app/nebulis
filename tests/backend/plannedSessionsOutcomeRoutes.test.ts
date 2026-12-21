@@ -147,3 +147,27 @@ describe('PATCH /planned-sessions/:id — position', () => {
     expect(list[0]).toMatchObject({ ra: 5.588, dec: -5.391 });
   });
 });
+
+describe('planned-sessions — a block name', () => {
+  const body = { objectId: 'IC434', objectName: 'IC434 (NOMOON)', ra: 5.68, dec: -2.46, startTime: '2026-12-31T20:10:00.000Z', endTime: '2026-12-31T23:20:00.000Z' };
+  const send = async (method: string, path: string, payload: unknown) => {
+    const res = await fetch(`${baseUrl}/planned-sessions${path}`, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    return { status: res.status, body: await res.json() };
+  };
+
+  it('is accepted missing, null and set on create', async () => {
+    expect((await send('POST', '', body)).body.data.name).toBeNull();
+    expect((await send('POST', '', { ...body, name: null })).body.data.name).toBeNull();
+    expect((await send('POST', '', { ...body, name: 'Horsehead, no Moon' })).body.data.name).toBe('Horsehead, no Moon');
+  });
+
+  it('is accepted missing, null and set on patch, and refused past 80 characters', async () => {
+    const { id } = (await send('POST', '', body)).body.data;
+    expect((await send('PATCH', `/${id}`, { name: 'Horsehead in Ha' })).body.data.name).toBe('Horsehead in Ha');
+    expect((await send('PATCH', `/${id}`, { notes: 'clear sky' })).body.data.name).toBe('Horsehead in Ha');
+    expect((await send('PATCH', `/${id}`, { name: null })).body.data.name).toBeNull();
+    expect((await send('PATCH', `/${id}`, { name: 'x'.repeat(81) })).status).toBe(422);
+    const listed = (await fetch(`${baseUrl}/planned-sessions?outcomes=0`).then(r => r.json())).data;
+    expect(listed[0]).toMatchObject({ name: null, objectName: 'IC434 (NOMOON)' });
+  });
+});

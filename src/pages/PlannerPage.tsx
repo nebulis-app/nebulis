@@ -478,7 +478,7 @@ export function PlannerPage() {
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['planned-sessions'] }),
   });
   const updateMut = useMutation({
-    mutationFn: (vars: { id: number; patch: { startTime?: string; endTime?: string; framingSetup?: string; filterBand?: FilterBand | null; filter?: string | null; ra?: number; dec?: number } }) =>
+    mutationFn: (vars: { id: number; patch: { startTime?: string; endTime?: string; framingSetup?: string; filterBand?: FilterBand | null; filter?: string | null; ra?: number; dec?: number; name?: string | null } }) =>
       updatePlannedSession(vars.id, vars.patch),
     onMutate: async (vars) => {
       await queryClient.cancelQueries({ queryKey: ['planned-sessions'] });
@@ -778,6 +778,7 @@ export function PlannerPage() {
             endTime: newEnd.toISOString(),
             filterBand: s.filterBand ?? null,
             filter: s.filter ?? null,
+            name: s.name ?? null,
           }));
         }),
       );
@@ -1431,6 +1432,9 @@ export function PlannerPage() {
   const handleShowFraming = useCallback((s: PlannedSession) => {
     setFramingSession(s);
   }, []);
+  const handleRenameSession = useCallback((id: number, name: string | null) => {
+    updateMutate({ id, patch: { name } });
+  }, [updateMutate]);
 
   // ── Render ─────────────────────────────────────────────────────────────
   if (sitesLoading || plannerQuery.isLoading) {
@@ -1635,6 +1639,7 @@ export function PlannerPage() {
           observerTimezone={observerTimezone}
           onShowDetails={handleShowSessionDetails}
           onShowFraming={handleShowFraming}
+          onRename={isAdmin ? handleRenameSession : undefined}
           headerActions={scheduleActions}
         />
       </div>

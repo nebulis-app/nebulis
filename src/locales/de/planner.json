@@ -135,7 +135,9 @@
       "endAtFlip": "Nach dem Meridian-Flip bleibt wenig übrig: Ein Ende um {{time}} vermeidet ihn.",
       "startAfterFlip": "Vor dem Meridian-Flip liegt wenig: Ein Beginn um {{time}} vermeidet ihn."
     },
-    "nativeMosaic": "{{scale}}× Mosaik"
+    "nativeMosaic": "{{scale}}× Mosaik",
+    "rename": "Umbenennen",
+    "nameLabel": "Name der Sitzung (leer = Name des Objekts)"
   },
   "libraryPanel": {
     "filterAll": "Alle",

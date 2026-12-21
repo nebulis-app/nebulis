@@ -135,7 +135,9 @@
       "endAtFlip": "Na de meridiaanflip blijft weinig over: eindigen om {{time}} voorkomt hem.",
       "startAfterFlip": "Voor de meridiaanflip ligt weinig: beginnen om {{time}} voorkomt hem."
     },
-    "nativeMosaic": "{{scale}}× mozaïek"
+    "nativeMosaic": "{{scale}}× mozaïek",
+    "rename": "Hernoemen",
+    "nameLabel": "Naam van de sessie (leeg = de naam van het object)"
   },
   "libraryPanel": {
     "filterAll": "Alles",

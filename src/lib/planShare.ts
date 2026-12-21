@@ -11,7 +11,7 @@
  * scaled up for crispness. Layout constants mirror the mobile cards so the
  * three clients produce the same image.
  */
-import type { PlannedSession } from './api/plannedSessions';
+import { sessionTitle, type PlannedSession } from './api/plannedSessions';
 import { formatHm } from './timeFormat';
 import { formatDate as formatLocaleDate } from './formatLocale';
 import { computeAltitudeCurve } from './altaz';
@@ -72,7 +72,7 @@ function catalogLabel(s: PlannedSession): string {
 /** Full session label: catalog id + common name, e.g. "M40 - Winnecke 4",
  *  collapsing redundant cases like "M92 - Messier 92" down to "M92". */
 function sessionLabel(s: PlannedSession): string {
-  return formatObjectName(s.objectId, s.objectName);
+  return sessionTitle(s, formatObjectName(s.objectId, s.objectName));
 }
 
 function durationLabel(s: PlannedSession): string | null {

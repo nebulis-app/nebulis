@@ -77,6 +77,7 @@ import type { ObservationCardModel } from '../components/objectDetail/Observatio
 import type { AstroObject, ProcessingStatus } from '../types';
 import { opticsLabel } from '../lib/rigLabel';
 import { formatAliases, HERO_ALIAS_LIMIT } from '../lib/formatDesignation';
+import { PluginPanels } from '../components/plugins/PluginSlot';
 
 /**
  * Requested size for the hero's fallback catalog image, when the object has no
@@ -953,6 +954,8 @@ export function ObjectDetail() {
           trashCount={isAdmin ? trashCount : 0}
           onOpenTrash={isAdmin ? () => setTrashModalOpen(true) : null}
         />
+        {/* The Classic page has no tabs: plugin tabs (object.tab) show as panels under the nights. */}
+        <PluginPanels slot="object.tab" context={{ objectId: activeObjectId }} className="space-y-3" />
         {aboutPanels}
         </>
       )}

@@ -58,6 +58,9 @@ function oneOf<T extends string>(value: string | null, allowed: readonly T[], fa
   return allowed.find(a => a === value) ?? fallback;
 }
 
+/** The URL parameter naming the plugin tab open on the object page (`<pluginId>/<entryId>`), if any. */
+export const PLUGIN_TAB_PARAM = 'plugin';
+
 export function useObjectMedia(objectId: string) {
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -87,6 +90,8 @@ export function useObjectMedia(objectId: string) {
       // The night picked on Sub-frames is that tab's page, not a filter: leaving the tab leaves the night behind, so
       // Projects is never "filtered" to a night it has nothing to do with. A caller that sends a night along keeps it.
       if (patch.tab !== undefined && patch.tab !== from && from === 'sub' && patch.night === undefined) next.delete(PARAM.night);
+      // Picking a tab leaves a plugin's tab (ObjectMediaView's `plugin` parameter), even the tab already underneath it.
+      if (patch.tab !== undefined) next.delete(PLUGIN_TAB_PARAM);
       for (const key of Object.keys(patch)) {
         if (!isViewKey(key)) continue;
         const value = patch[key];

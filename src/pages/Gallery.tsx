@@ -36,6 +36,7 @@ import { isObjectFavoriteVars, type ObjectFavoriteVars } from '../lib/favoriteMu
 import { compareDesignations, catalogFamilyOf, CATALOG_FAMILY_ORDER, type CatalogFamily } from '../lib/designationSort';
 import { FILTER_ON, toolbarIdle } from '../components/filters/selection';
 import { setUiSetting } from '../lib/uiSettings';
+import { PluginPanels } from '../components/plugins/PluginSlot';
 
 type SortKey = 'catalog-asc' | 'name-asc' | 'name-desc' | 'session-date-desc' | 'session-date-asc' | 'session-count-desc' | 'import-desc';
 
@@ -558,6 +559,9 @@ export function Gallery() {
     <div className="space-y-6">
       <TourAnchor id="library" className="block space-y-6">
         <LibraryHeader summary={summary} isDark={isDark} filteredLabel={heroFilteredLabel} pending={isLoading || !!error} />
+
+      {/* Plugins' cards (dashboard.card): nothing renders with no plugin. */}
+      <PluginPanels slot="dashboard.card" context={{}} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" />
 
       {/* Import failure, either a synchronous rejection (e.g. lock conflict)
           or a backend-reported error from a run that already finished. A

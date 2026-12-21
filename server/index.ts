@@ -58,6 +58,10 @@ import { journalRouter } from './routes/journal.js';
 import { stopAllAsiairLive } from './lib/asiair/live.js';
 import { plannedSessionsRouter } from './routes/plannedSessions.js';
 import { wishlistRouter } from './routes/wishlist.js';
+import { pluginsRouter } from './routes/plugins.js';
+import { pluginDemoRouter } from './lib/plugins/demo.js';
+import { startPluginDelivery } from './lib/plugins/delivery.js';
+import { startNightEndedScheduler } from './lib/plugins/nightEnded.js';
 import { clientMetricsRouter } from './routes/clientMetrics.js';
 import { reportsRouter } from './routes/reports.js';
 import { preferencesRouter } from './routes/preferences.js';
@@ -310,6 +314,10 @@ app.use(cors((req, cb) => {
   return cb(null, { ...corsOptions, origin: false });
 }));
 
+// The demo plugin (lib/plugins/demo.ts) checks signatures over the raw body, so it is mounted before the JSON parser,
+// and outside /api/v1's auth: like any plugin, Nebulis calls it, and it refuses an unsigned call.
+app.use('/api/v1/plugin-demo', pluginDemoRouter);
+
 // Bumped from default 100 KB so bulk-upload requests carrying a parallel
 // `relativePaths` JSON array (up to 500 files × deep paths) aren't silently
 // truncated. Anything legitimately larger should use multipart upload.
@@ -455,6 +463,7 @@ v1.use('/gear', gearRouter);
 v1.use('/journal', journalRouter);
 v1.use('/dso', plannerRouter);   // alias: /api/v1/dso for catalog browsing
 v1.use('/wishlist', wishlistRouter);
+v1.use('/plugins', pluginsRouter);
 v1.use('/planned-sessions', plannedSessionsRouter);
 v1.use('/reports', reportsRouter);
 v1.use('/preferences', preferencesRouter);
@@ -868,6 +877,9 @@ function onListening(): void {
     startRunAdoption();
     // Drop chunked uploads left unfinished past their expiry.
     startUploadExpiryScheduler();
+    // Plugins: post their events, and announce each night's end.
+    startPluginDelivery();
+    startNightEndedScheduler();
   }
 
   // Library-wide sweep of the post-import pipeline (session thumbnails and

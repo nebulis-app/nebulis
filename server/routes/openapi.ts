@@ -27,6 +27,9 @@ import {
   WIND_SPEED_UNITS,
 } from '../lib/types/appSettings.js';
 import { WISHLIST_PRIORITIES } from '../lib/wishlist.js';
+import { PLUGIN_SCOPES } from '../lib/plugins/scopes.js';
+import { PLUGIN_EVENTS } from '../lib/plugins/events.js';
+import { PLUGIN_SLOTS } from '../lib/plugins/ui.js';
 import { FILE_CATEGORIES } from '../lib/telescopeFiles.js';
 import { CATALOG_TIERS, CREDIT_SOURCES } from '../lib/catalogPack/manifest.js';
 import { SYSTEM_LOG_CATEGORIES, SYSTEM_LOG_LEVELS } from '../lib/systemLog.js';
@@ -3148,6 +3151,162 @@ export const spec = {
           priority:        { type: 'string', enum: [...WISHLIST_PRIORITIES], default: 'medium' },
           notes:           { type: 'string', default: '' },
           addedAt:         isoDate,
+        },
+      },
+
+      // Plugins
+      PluginScopeRequest: {
+        type: 'object',
+        required: ['scope', 'reason'],
+        properties: {
+          scope:  { type: 'string', enum: [...PLUGIN_SCOPES] },
+          reason: { type: 'string', maxLength: 200, description: 'Shown to the admin on the consent screen.' },
+        },
+      },
+      PluginManifest: {
+        type: 'object',
+        description: 'Served by the plugin at the URL the admin pastes, or pasted as is. config is read by a later phase.',
+        required: ['apiVersion', 'id', 'name', 'version', 'scopes'],
+        properties: {
+          apiVersion:  { type: 'integer', enum: [1] },
+          id:          strEx('dev.example.night-watch'),
+          name:        strEx('Night watch'),
+          version:     strEx('1.0.0'),
+          description: nullable({ type: 'string', maxLength: 500 }),
+          author:      nullable({ type: 'string', maxLength: 120 }),
+          homepage:    nullable({ type: 'string', format: 'uri' }),
+          baseUrl:     nullable({ type: 'string', format: 'uri', description: 'Where Nebulis calls the plugin. Left out by a tool Nebulis never calls (it only reads with its key).' }),
+          health:      nullable({ type: 'string', description: 'Path under baseUrl that answers 2xx when the plugin is up. Needs a baseUrl.' }),
+          scopes:      { type: 'array', items: { $ref: '#/components/schemas/PluginScopeRequest' } },
+          events:      nullable({ type: 'array', items: { type: 'string' }, description: `Events wanted (${PLUGIN_EVENTS.join(', ')}). Unknown names are ignored; an event is sent only when an approved scope covers it.` }),
+          eventDelivery: nullable({ type: 'string', enum: ['webhook', 'poll'], description: 'Left out or null: webhook (POST baseUrl/events, signed). poll: read GET /plugins/me/events.' }),
+          ui:          nullable({ type: 'array', maxItems: 30, items: { $ref: '#/components/schemas/PluginUiEntry' }, description: 'Panels and actions in the web app.' }),
+          config:      nullable({ type: 'object' }),
+        },
+      },
+      Plugin: {
+        type: 'object',
+        required: ['id', 'name', 'version', 'manifestUrl', 'manifest', 'scopes', 'allowLocalNetwork', 'status', 'pendingManifest', 'keyPrefix', 'lastUsedAt', 'createdAt', 'updatedAt'],
+        properties: {
+          id:                strEx('dev.example.night-watch'),
+          name:              strEx('Night watch'),
+          version:           strEx('1.0.0'),
+          manifestUrl:       nullable({ type: 'string', format: 'uri', description: 'Null when the manifest was pasted.' }),
+          manifest:          { $ref: '#/components/schemas/PluginManifest' },
+          scopes:            { type: 'array', items: { type: 'string', enum: [...PLUGIN_SCOPES] }, description: 'The scopes approved.' },
+          allowLocalNetwork: { type: 'boolean', description: 'Calls to the plugin may reach private and loopback addresses.' },
+          status:            { type: 'string', enum: ['active', 'paused'] },
+          pendingManifest:   nullable({ $ref: '#/components/schemas/PluginManifest' }),
+          keyPrefix:         nullable(strEx('nebp-AbCdEf')),
+          lastUsedAt:        nullable(isoDate),
+          createdAt:         isoDate,
+          updatedAt:         isoDate,
+          deliveries: {
+            type: 'object',
+            required: ['delivered', 'dropped', 'lastAt', 'lastError'],
+            description: 'Events posted to the plugin: answered 2xx, given up after every retry, the last attempt.',
+            properties: { delivered: { type: 'integer' }, dropped: { type: 'integer' }, lastAt: nullable(isoDate), lastError: nullable({ type: 'string' }) },
+          },
+          events: {
+            type: 'object',
+            description: 'In GET /plugins only.',
+            properties: {
+              subscribed: { type: 'array', items: { type: 'string', enum: [...PLUGIN_EVENTS] }, description: 'Asked for and covered by an approved scope.' },
+              ignored:    { type: 'array', items: { type: 'string' }, description: 'Listed in the manifest but not sent: unknown, or outside the approved scopes.' },
+              delivery:   { type: 'string', enum: ['webhook', 'poll'] },
+              pending:    { type: 'integer', description: 'Posts waiting (retries included).' },
+              failures:   { type: 'integer', description: 'Failed attempts in a row.' },
+              openUntil:  nullable({ ...isoDate, description: 'Set while the plugin keeps failing: its posts wait until then.' }),
+            },
+          },
+        },
+      },
+      PluginEvent: {
+        type: 'object',
+        required: ['id', 'type', 'occurredAt', 'data'],
+        description: 'The body posted to baseUrl/events (signed with X-Nebulis-Signature: t=<unix>,v1=<hex HMAC-SHA256 of "<t>.<body>">, refused after 5 min), and each item of GET /plugins/me/events.',
+        properties: {
+          id:         strEx('42'),
+          type:       { type: 'string', enum: [...PLUGIN_EVENTS] },
+          occurredAt: isoDate,
+          data:       { type: 'object', additionalProperties: true, description: 'Ids and dates only: session.imported {objectId, date, firstFiles}; image.processed {imageId, objectId, date}; image.solved {objectId, path}; plan.completed {planId, objectId, date, skipped}; night.ended {date}.' },
+        },
+      },
+      PluginUiEntry: {
+        type: 'object',
+        required: ['id', 'slot', 'title', 'path'],
+        properties: {
+          id:    strEx('night-report'),
+          slot:  { type: 'string', description: `One of ${PLUGIN_SLOTS.join(', ')}. Others are skipped, so a plugin can list newer ones.` },
+          title: strEx('Night report'),
+          path:  { type: 'string', description: 'Under baseUrl. A panel is fetched with GET ?objectId=&date=; an action is POSTed { objectId, date }.' },
+          role:  nullable({ type: 'string', enum: ['admin', 'viewer'], description: 'Actions only. Left out or null: admins.' }),
+        },
+      },
+      PluginSlotEntry: {
+        type: 'object',
+        required: ['pluginId', 'pluginName', 'id', 'slot', 'title', 'kind', 'allowed'],
+        properties: {
+          pluginId:   strEx('dev.example.night-watch'),
+          pluginName: strEx('Night watch'),
+          id:         strEx('night-report'),
+          slot:       { type: 'string', enum: [...PLUGIN_SLOTS] },
+          title:      strEx('Night report'),
+          kind:       { type: 'string', enum: ['panel', 'action'] },
+          allowed:    { type: 'boolean', description: 'Whether this user may run the action (always true for a panel).' },
+        },
+      },
+      PluginBlock: {
+        type: 'object',
+        required: ['type'],
+        description: 'One of: markdown {text} (no raw HTML), keyValue {items: [{key, value}]}, list {items, ordered?}, table {columns, rows}, image {src, alt, caption?} (src /api/… for Nebulis, any other path for the plugin, served through GET /plugins/{id}/image), link {label, href} (http(s) URL or a path of this Nebulis), card {title?, blocks} (no nested card). Anything else makes the panel unavailable.',
+        properties: { type: { type: 'string', enum: ['markdown', 'keyValue', 'list', 'table', 'image', 'link', 'card'] } },
+        additionalProperties: true,
+      },
+      PluginPanel: {
+        type: 'object',
+        required: ['available'],
+        properties: {
+          available: { type: 'boolean' },
+          blocks:    { type: 'array', items: { $ref: '#/components/schemas/PluginBlock' }, description: 'When available.' },
+          reason:    { type: 'string', description: 'When unavailable: timeout, invalid, status N, network…' },
+        },
+      },
+      PluginActionResult: {
+        type: 'object',
+        required: ['ok'],
+        properties: {
+          ok:      { type: 'boolean' },
+          message: nullable({ type: 'string', description: 'Shown as a toast.' }),
+          blocks:  nullable({ type: 'array', items: { $ref: '#/components/schemas/PluginBlock' } }),
+          reason:  { type: 'string', description: 'When not ok.' },
+        },
+      },
+      PluginEventPage: {
+        type: 'object',
+        required: ['events', 'next', 'more'],
+        properties: {
+          events: { type: 'array', items: { $ref: '#/components/schemas/PluginEvent' } },
+          next:   { type: 'string', description: 'Pass as after to carry on.' },
+          more:   { type: 'boolean' },
+        },
+      },
+      PluginInstallBody: {
+        type: 'object',
+        description: 'Exactly one of manifestUrl and manifestJson.',
+        properties: {
+          manifestUrl:       nullable({ type: 'string', format: 'uri', description: 'Where Nebulis reads the manifest.' }),
+          manifestJson:      nullable({ type: 'string', maxLength: 65536, description: 'The manifest itself, pasted (JSON text).' }),
+          allowLocalNetwork: nullable({ type: 'boolean', description: 'Left out or null: false.' }),
+          scopes:            nullable({ type: 'array', items: { type: 'string', enum: [...PLUGIN_SCOPES] }, description: 'Left out or null: every scope the manifest asks for.' }),
+        },
+      },
+      PluginWithKey: {
+        type: 'object',
+        required: ['plugin', 'apiKey'],
+        properties: {
+          plugin: { $ref: '#/components/schemas/Plugin' },
+          apiKey: { type: 'string', description: 'Shown once. Send it as Authorization: Bearer or X-API-Key.' },
         },
       },
 
@@ -9350,6 +9509,148 @@ export const spec = {
           404: { description: 'Object not in DSO catalog' },
         },
       },
+    },
+
+    // ── Plugins ───────────────────────────────────────────────────────
+    '/plugins': {
+      get: { summary: 'List installed plugins', tags: ['Plugins'], description: 'Admin only.', responses: { 200: jsonResponse('Plugins', 'Plugin', true) } },
+      post: {
+        summary: 'Install a plugin',
+        tags: ['Plugins'],
+        description: 'Admin only. Reads the manifest at manifestUrl (no redirects; private addresses only with allowLocalNetwork), or takes the one pasted in manifestJson, and returns the plugin with its key, shown once. A plugin key carries no user and no role: it may call only the read routes its scopes list.',
+        requestBody: jsonBody('PluginInstallBody'),
+        responses: { 201: jsonResponse('Installed', 'PluginWithKey'), 409: { description: 'Already installed' }, 422: { description: 'Manifest unreachable or invalid' } },
+      },
+    },
+    '/plugins/demo': {
+      get: {
+        summary: 'Where the demo plugin has its manifest',
+        tags: ['Plugins'],
+        description: 'Admin only. The demo plugin Nebulis serves itself at /api/v1/plugin-demo, installed like any plugin from this manifest URL (on loopback, so with allowLocalNetwork). It is called and signed like any plugin, and reads Nebulis with its own key.',
+        responses: { 200: { description: '{ id, manifestUrl }' } },
+      },
+    },
+    '/plugins/preview': {
+      post: {
+        summary: 'Read a manifest for the consent screen',
+        tags: ['Plugins'],
+        description: 'Admin only. Nothing is saved.',
+        requestBody: jsonBody('PluginInstallBody'),
+        responses: { 200: { description: '{ manifest, installed }' }, 422: { description: 'Manifest unreachable or invalid' } },
+      },
+    },
+    '/plugins/me': {
+      get: { summary: "A plugin's own id, name, scopes and events", tags: ['Plugins'], description: 'Called with a plugin key. events: { subscribed, delivery, signingSecret, retentionDays }; the signing secret changes with the key.', responses: { 200: { description: '{ id, name, scopes, events }' }, 403: { description: 'Not a plugin key' } } },
+    },
+    '/plugins/me/events': {
+      get: {
+        summary: "A plugin's events since an id",
+        tags: ['Plugins'],
+        description: 'Called with a plugin key. Oldest first, the events it gets, in the shape they are posted in; kept 7 days.',
+        parameters: [
+          { name: 'after', in: 'query', required: false, schema: { type: 'integer', minimum: 0 }, description: 'Last event id read; 0 or left out for the oldest kept.' },
+          { name: 'limit', in: 'query', required: false, schema: { type: 'integer', minimum: 1, maximum: 200 } },
+        ],
+        responses: { 200: jsonResponse('Events', 'PluginEventPage'), 403: { description: 'Not a plugin key' }, 422: { description: 'Bad after or limit' } },
+      },
+    },
+    '/plugins/schema': {
+      get: {
+        summary: 'The reference JSON Schemas for plugins',
+        tags: ['Plugins'],
+        security: [],
+        description: 'No sign-in. The manifest, panel and action schemas, each with its URL.',
+        responses: { 200: { description: '[{ name, title, url }]' } },
+      },
+    },
+    '/plugins/schema/{file}': {
+      get: {
+        summary: 'A reference JSON Schema for plugins',
+        tags: ['Plugins'],
+        security: [],
+        description: 'No sign-in. JSON Schema (draft-07), generated from the checks Nebulis runs: manifest.json (the manifest a plugin publishes), panel.json (what a panel answers), action.json (what an action answers). A manifest may set `$schema` to this URL.',
+        parameters: [{ name: 'file', in: 'path', required: true, schema: { type: 'string', enum: ['manifest.json', 'panel.json', 'action.json'] } }],
+        responses: { 200: { description: 'The schema', content: { 'application/schema+json': { schema: { type: 'object' } } } }, 404: { description: 'No such schema' } },
+      },
+    },
+    '/plugins/ui': {
+      get: { summary: 'Panels and actions of active plugins', tags: ['Plugins'], description: 'Any signed-in user; not a plugin key. The web app places them in its slots.', responses: { 200: jsonResponse('Slot entries', 'PluginSlotEntry', true) } },
+    },
+    '/plugins/{id}/ui/{entryId}': {
+      get: {
+        summary: "A plugin's panel",
+        tags: ['Plugins'],
+        description: 'Any signed-in user. Nebulis asks the plugin (3 s), checks the blocks and answers { available: false } when the plugin fails, is slow or sends anything invalid.',
+        parameters: [
+          { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'entryId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'objectId', in: 'query', required: false, schema: { type: 'string' } },
+          { name: 'date', in: 'query', required: false, schema: { type: 'string', format: 'date' } },
+        ],
+        responses: { 200: jsonResponse('Panel', 'PluginPanel'), 404: { description: 'No such panel, or the plugin is paused' }, 422: { description: 'Bad context' } },
+      },
+      post: {
+        summary: "Run a plugin's action",
+        tags: ['Plugins'],
+        description: 'Admins, or any user when the manifest opens the action to viewers. Body { objectId?, date? } (each nullable). The plugin has 10 s.',
+        parameters: [
+          { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'entryId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { 200: jsonResponse('Result', 'PluginActionResult'), 403: { description: 'Not allowed to run it' }, 404: { description: 'No such action' }, 422: { description: 'Bad context' } },
+      },
+    },
+    '/plugins/{id}/image': {
+      get: {
+        summary: "An image of a plugin's panel",
+        tags: ['Plugins'],
+        description: 'Any signed-in user. Fetched from the plugin through the SSRF guard; PNG, JPEG, WebP or GIF only, 5 MB at most.',
+        parameters: [
+          { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'path', in: 'query', required: true, schema: { type: 'string' } },
+        ],
+        responses: { 200: { description: 'The image' }, 404: { description: 'No such image' } },
+      },
+    },
+    '/plugins/events': {
+      get: { summary: 'The events a plugin can ask for', tags: ['Plugins'], description: 'Admin only. Each with the scope it needs (null: none).', responses: { 200: { description: '[{ type, scope }]' } } },
+    },
+    '/plugins/{id}': {
+      patch: {
+        summary: 'Pause or resume a plugin, or allow the local network',
+        tags: ['Plugins'],
+        description: "Admin only. A paused plugin's key is refused at once (403 PLUGIN_PAUSED). Body: { status?: active|paused|null, allowLocalNetwork?: boolean|null }.",
+        parameters: [idParam],
+        responses: { 200: jsonResponse('The plugin', 'Plugin'), 404: { description: 'No such plugin' } },
+      },
+      delete: {
+        summary: 'Remove a plugin',
+        tags: ['Plugins'],
+        description: 'Admin only. Deletes its key and activity; its key stops working at once.',
+        parameters: [idParam],
+        responses: { 200: { description: '{ id, deleted: true }' }, 404: { description: 'No such plugin' } },
+      },
+    },
+    '/plugins/{id}/key': {
+      post: { summary: 'Make a new key', tags: ['Plugins'], description: 'Admin only. The old key stops working at once.', parameters: [idParam], responses: { 200: jsonResponse('The plugin and its new key', 'PluginWithKey') } },
+    },
+    '/plugins/{id}/check': {
+      post: {
+        summary: 'Read the manifest again',
+        tags: ['Plugins'],
+        description: 'Admin only. Body { manifestJson?: string|null }: a plugin installed from a pasted manifest gets its newer one pasted; one installed from a URL reads it again. A version that asks for a new scope or moves to another host waits in pendingManifest for approval; any other change applies at once.',
+        parameters: [idParam],
+        responses: { 200: jsonResponse('The plugin', 'Plugin'), 422: { description: 'Manifest unreachable or invalid' } },
+      },
+    },
+    '/plugins/{id}/approve': {
+      post: { summary: 'Approve the waiting update', tags: ['Plugins'], description: 'Admin only. Body: { scopes?: string[]|null } (all asked for when left out).', parameters: [idParam], responses: { 200: jsonResponse('The plugin', 'Plugin'), 409: { description: 'Nothing waiting' } } },
+    },
+    '/plugins/{id}/health': {
+      get: { summary: "Call the plugin's health path", tags: ['Plugins'], description: 'Admin only. { ok, status, ms, message }.', parameters: [idParam], responses: { 200: { description: 'Health' } } },
+    },
+    '/plugins/{id}/activity': {
+      get: { summary: 'Calls made with the plugin key', tags: ['Plugins'], description: 'Admin only. Newest first, kept 7 days.', parameters: [idParam], responses: { 200: { description: '[{ at, method, path, status }]' } } },
     },
 
     // ── Wishlist ──────────────────────────────────────────────────────

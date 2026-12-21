@@ -18,6 +18,7 @@ const TEST_DATA_DIR = vi.hoisted(() => {
 import { LIBRARY_DIR } from '../../server/lib/paths';
 import { getArchiveDir } from '../../server/lib/library/archiveFolders';
 import { listCalibrationLibrary, findCalibrationBundle, calibrationBundleName, deleteCalibrationBundle } from '../../server/lib/library/calibrationScan';
+import { DARK_TEMP_TOLERANCE_C } from '../../server/lib/stackingMatch';
 import { createProfile } from '../../server/lib/telescopes';
 
 // Each test writes its own frames; a leftover folder from another test would be scanned as part of this one.
@@ -381,6 +382,33 @@ describe('listCalibrationLibrary', () => {
         expect(chained.sensorTempC).toBe(-7); // mean of -6, -7, -8
         const outlier = darks.settingsGroups.find(s => s.fileCount === 1)!;
         expect(outlier.sensorTempC).toBe(-10);
+      });
+
+      it('splits a long chain, so darks shot while an uncooled sensor warms up still serve lights at their own temperature', () => {
+        const scope = freshScope('tec-tolerance-long-chain');
+        const root = path.join(getArchiveDir(scope), 'DWARF_DARK');
+        // Real DWARF 3 sessions: two new ones drifting from 26 to 31 °C, and an older one held at 31 °C. Chained end to end
+        // they averaged 29.3 °C, more than 2 °C from the 27 °C lights the new darks were shot for.
+        const sessions: [string, Record<number, number>][] = [
+          ['tele_exp_60_gain_60_bin_1_2026-12-21-23-28-50-919', { 26: 3, 27: 3, 28: 2, 29: 2 }],
+          ['tele_exp_60_gain_60_bin_1_2026-12-21-20-21-52-554', { 28: 2, 29: 2, 30: 3, 31: 3 }],
+          ['tele_exp_60_gain_60_bin_1_2025-11-12-23-29-02-205', { 31: 10 }],
+        ];
+        for (const [folder, temps] of sessions) {
+          let n = 0;
+          for (const [temp, count] of Object.entries(temps)) {
+            for (let i = 0; i < count; i++, n++) {
+              writeFrame(path.join(root, folder), `raw_60s_60_${String(n).padStart(4, '0')}_20261221-2330${String(n).padStart(2, '0')}000_${temp}C.fits`);
+            }
+          }
+        }
+
+        const darks = listCalibrationLibrary().find(g => g.scope === scope && g.folderName === 'DWARF_DARK')!;
+        expect(darks.settingsGroups.map(s => [s.sensorTempC, s.fileCount])).toEqual([[27.1, 10], [30.5, 20]]);
+        // Every frame is within the stacking match's tolerance of the temperature its set goes by.
+        for (const set of darks.settingsGroups) {
+          for (const f of set.files) expect(Math.abs(f.info!.sensorTempC! - set.sensorTempC!)).toBeLessThanOrEqual(DARK_TEMP_TOLERANCE_C);
+        }
       });
 
       it('does not apply the same tolerance to exposure, binning, or gain — those must match exactly', () => {

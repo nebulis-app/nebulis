@@ -11,7 +11,6 @@ import { dwarfControl, type DwarfCommand, type DwarfLiveStatus } from '../../lib
 import { searchDsoCatalog } from '../../lib/api/planner';
 import { buttonClasses, inputClasses } from './styles';
 
-const FILTERS = ['VIS', 'Astro', 'HO'];
 const COUNT_KEY = 'nebulis.dwarfLive.count';
 
 interface Props {
@@ -45,7 +44,7 @@ export function DwarfLiveControls({ isDark, telescopeId, status }: Props) {
     if (!options || !tele) return;
     setExposure(prev => prev ?? options.exposures.find(e => e.name === tele.exposure)?.value ?? options.exposures[0]?.value ?? null);
     setGain(prev => prev ?? (tele.gain !== null && options.gains.includes(tele.gain) ? tele.gain : options.gains[0] ?? null));
-    setFilter(prev => prev ?? Math.max(0, FILTERS.indexOf(tele.filter ?? 'VIS')));
+    setFilter(prev => prev ?? options.filters.find(f => f.label === tele.filter)?.index ?? options.filters[0]?.index ?? null);
   }, [options, tele]);
   useEffect(() => { localStorage.setItem(COUNT_KEY, String(count)); }, [count]);
 
@@ -120,12 +119,14 @@ export function DwarfLiveControls({ isDark, telescopeId, status }: Props) {
             {options?.gains.map(g => <option key={g} value={g}>{g}</option>)}
           </select>
         </label>
-        <label className="flex flex-col gap-0.5">
-          <span className={`text-xs ${muted}`}>{t('dwarfLive.control.filter')}</span>
-          <select value={filter ?? ''} disabled={!options} onChange={e => setFilter(Number(e.target.value))} className={field}>
-            {FILTERS.map((name, i) => <option key={name} value={i}>{name}</option>)}
-          </select>
-        </label>
+        {options && options.filters.length > 0 && (
+          <label className="flex flex-col gap-0.5">
+            <span className={`text-xs ${muted}`}>{t('dwarfLive.control.filter')}</span>
+            <select value={filter ?? ''} onChange={e => setFilter(Number(e.target.value))} className={field}>
+              {options.filters.map(f => <option key={f.index} value={f.index}>{f.label}</option>)}
+            </select>
+          </label>
+        )}
         <label className="flex flex-col gap-0.5">
           <span className={`text-xs ${muted}`}>{t('dwarfLive.control.count')}</span>
           <input type="number" min={1} max={options?.maxCount ?? 999} value={count}
@@ -133,8 +134,8 @@ export function DwarfLiveControls({ isDark, telescopeId, status }: Props) {
             className={`${field} w-20`} />
         </label>
         <button type="button"
-          disabled={!connected || busy !== null || exposure === null || gain === null || filter === null}
-          onClick={() => void run('shoot', () => dwarfControl.shoot(telescopeId, { exposure: exposure!, gain: gain!, filter: filter!, count }))}
+          disabled={!connected || busy !== null || exposure === null || gain === null || (filter === null && (options?.filters.length ?? 0) > 0)}
+          onClick={() => void run('shoot', () => dwarfControl.shoot(telescopeId, { exposure: exposure!, gain: gain!, filter: options?.filters.length ? filter : null, count }))}
           className={`${buttonClasses(isDark, 'accent')} ${small} inline-flex items-center gap-1.5`}>
           {icon('shoot', Play)}{t('dwarfLive.control.run')}
         </button>

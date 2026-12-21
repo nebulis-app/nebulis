@@ -266,7 +266,7 @@ router.get('/dwarf-live-status', requireAdmin, (req: Request, res: Response) => 
 const DwarfShootSchema = z.object({
   exposure: z.number().int(),
   gain: z.number().int(),
-  filter: z.number().int().min(0).max(2),
+  filter: z.number().int().min(0).max(2).nullable(),
   count: z.number().int().min(1),
 });
 

@@ -93,8 +93,26 @@ describe('DWARF live controls', () => {
     expect(readOptions(body)).toEqual({
       exposures: [{ value: 120, name: '1' }, { value: 150, name: '10' }, { value: 162, name: '60' }],
       gains: [30, 40, 60],
+      filters: [],
       maxCount: 999,
     });
+  });
+
+  it('keeps the controls to the model: DWARF 3 gains from 40 and its three filters, no filter on a DWARF II', async () => {
+    const { optionsForModel } = await import('../../server/lib/dwarfSchedule/liveStatus');
+    const { DWARF_MODELS } = await import('../../server/lib/dwarfSchedule/models');
+    const offered = {
+      exposures: [{ value: 120, name: '1' }, { value: 156, name: '15' }, { value: 162, name: '60' }],
+      gains: [0, 2, 5, 30, 40, 60, 240], filters: [], maxCount: 999,
+    };
+    const d3 = optionsForModel(offered, DWARF_MODELS['dwarf-3']!)!;
+    expect(d3.gains).toEqual([40, 60, 240]);
+    expect(d3.exposures.map(e => e.name)).toEqual(['1', '15', '60']);
+    expect(d3.filters.map(f => f.label)).toEqual(['VIS', 'Astro', 'HO']);
+    const d2 = optionsForModel(offered, DWARF_MODELS['dwarf-2']!)!;
+    expect(d2.exposures.map(e => e.name)).toEqual(['1', '15']);
+    expect(d2.filters).toEqual([]);
+    expect(optionsForModel(offered, DWARF_MODELS['dwarf-mini']!)!.filters.map(f => f.label)).toEqual(['Astro', 'HO']);
   });
 
   it('finds a catalog object by designation, with its coordinates in hours and degrees', async () => {

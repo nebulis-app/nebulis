@@ -112,6 +112,11 @@ function profileAndModel(telescopeId: string): { profile: TelescopeProfile; mode
   return { profile, model };
 }
 
+/** The model of a DWARF set up in Nebulis: its exposures, gains and filters bound the live controls. */
+export function dwarfModelOf(telescopeId: string): DwarfModel {
+  return profileAndModel(telescopeId).model;
+}
+
 /** The address of a DWARF set up in Nebulis, for its live video. Throws as the schedule calls do when it is not a DWARF or has none. */
 export function dwarfHost(telescopeId: string): string {
   const { profile } = profileAndModel(telescopeId);

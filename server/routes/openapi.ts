@@ -4443,11 +4443,12 @@ export const spec = {
           }),
           options: nullable({
             type: 'object',
-            description: 'What the telephoto offers: astro exposures (1 s and longer) by the DWARF index, gains, and the most frames',
-            required: ['exposures', 'gains', 'maxCount'],
+            description: 'What the telephoto offers, kept to the model\'s table: astro exposures (1 s and longer) by the DWARF index, gains, built-in filters, and the most frames',
+            required: ['exposures', 'gains', 'filters', 'maxCount'],
             properties: {
               exposures: { type: 'array', items: { type: 'object', required: ['value', 'name'], properties: { value: { type: 'integer' }, name: { type: 'string' } } } },
               gains: { type: 'array', items: { type: 'integer' } },
+              filters: { type: 'array', description: 'The model\'s built-in filters; empty on a DWARF II', items: { type: 'object', required: ['index', 'label'], properties: { index: { type: 'integer' }, label: { type: 'string' } } } },
               maxCount: { type: 'integer' },
             },
           }),
@@ -5843,7 +5844,7 @@ export const spec = {
             { type: 'object', description: 'shoot', required: ['exposure', 'gain', 'filter', 'count'], properties: {
               exposure: { type: 'integer', description: 'The DWARF exposure index, from options.exposures' },
               gain: { type: 'integer' },
-              filter: { type: 'integer', enum: [0, 1, 2], description: '0 VIS, 1 Astro, 2 HO' },
+              filter: { type: 'integer', enum: [0, 1, 2], nullable: true, description: '0 VIS, 1 Astro, 2 HO, from options.filters; null on a model with none (DWARF II)' },
               count: { type: 'integer', minimum: 1 },
             } },
           ] } } },

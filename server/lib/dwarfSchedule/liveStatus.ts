@@ -13,7 +13,8 @@ import { DwarfClient, DwarfConnectionError } from './client.js';
 import { ProtoReader, ProtoWriter } from './protobuf.js';
 import type { DwarfCamera } from './liveView.js';
 import { encodeSetTime, encodeSetTimezone } from './messages.js';
-import { DwarfExportError, dwarfHost } from './service.js';
+import { DwarfExportError, dwarfHost, dwarfModelOf } from './service.js';
+import { gainIsValid, type DwarfModel } from './models.js';
 
 /** Activity phases, as the one-click GOTO (15233) and the calibration, GOTO and tracking notifications name them. */
 export type DwarfActivityKind = 'focusing' | 'calibrating' | 'goto' | 'tracking' | 'shooting';
@@ -51,8 +52,16 @@ export interface DwarfLiveStatus {
   batteryPercent: number | null;
   charging: boolean | null;
   storage: { freeGb: number; totalGb: number } | null;
-  /** What the telephoto's controls offer: astro exposures (1 s and longer, as the DWARF names them), gains and the most frames. */
-  options: { exposures: { value: number; name: string }[]; gains: number[]; maxCount: number } | null;
+  /**
+   * What the telephoto's controls offer: astro exposures (1 s and longer, as the DWARF names them), gains, the built-in filters and
+   * the most frames. Bound by the model's table (models.ts): a DWARF 3 lists gains under 40 too, and the DWARFLAB app does not.
+   */
+  options: {
+    exposures: { value: number; name: string }[];
+    gains: number[];
+    filters: { index: number; label: string }[];
+    maxCount: number;
+  } | null;
   /** The last order the DWARF refused, with its code (-11501 busy, -11504 calibration failed, …). */
   lastError: { command: DwarfCommand; code: number; at: number } | null;
 }
@@ -221,7 +230,7 @@ export class StatusWatcher {
    * Writes the telephoto's filter, exposure, gain and frame count, then starts shooting (11005). Without a dark for these settings
    * the DWARF answers -11503 or -11530, and the order to go on without one (11050) is sent, as the app does.
    */
-  async shoot(settings: { exposure: number; gain: number; filter: number; count: number }): Promise<void> {
+  async shoot(settings: { exposure: number; gain: number; filter: number | null; count: number }): Promise<void> {
     const client = await this.connection();
     if (!this.params) await this.readSettings();
     const ids = this.params;
@@ -229,12 +238,12 @@ export class StatusWatcher {
     const put = async (cmd: number, data: Buffer) => {
       try { await client.request(15, cmd, data, 3_000); } catch (err) { if (!(err instanceof DwarfConnectionError && err.code === 'timeout')) throw err; }
     };
-    await put(16703, Buffer.from(new ProtoWriter().int(1, ids.filter).int(2, settings.filter).finish()));
+    if (settings.filter !== null) await put(16703, Buffer.from(new ProtoWriter().int(1, ids.filter).int(2, settings.filter).finish()));
     await put(16700, Buffer.from(new ProtoWriter().int(1, ids.exp).int(2, 1).int(3, settings.exposure).finish()));
     await put(16701, Buffer.from(new ProtoWriter().int(1, ids.gain).int(2, 1).int(3, settings.gain).finish()));
     await put(16703, Buffer.from(new ProtoWriter().int(1, ids.count).int(2, settings.count).finish()));
     void this.readSettings();
-    this.send('shoot', client, 11005, Buffer.from(new ProtoWriter().int(1, settings.filter).finish()), code => {
+    this.send('shoot', client, 11005, Buffer.from(new ProtoWriter().int(1, settings.filter ?? 0).finish()), code => {
       if (code !== -11503 && code !== -11530) return false;
       client.request(3, 11050, Buffer.alloc(0), 30_000).catch(() => { /* the DWARF does not always answer it, and goes on */ });
       return true;
@@ -346,7 +355,7 @@ export function readOptions(body: string): DwarfLiveStatus['options'] {
     .filter((v): v is { value: number; name: string } => typeof v === 'object' && /^\d+(\.\d+)?$/.test(v.name) && Number(v.name) >= 1);
   const gains = tele.gain.values.filter((v): v is number => typeof v === 'number');
   const maxCount = data?.shootingTechSettings?.find(p => p.cameraId === 0)?.generalParams?.find(p => p.name === 'stackCount')?.maxValue ?? 999;
-  return { exposures, gains, maxCount };
+  return { exposures, gains, filters: [], maxCount };
 }
 
 export function applySettings(status: DwarfLiveStatus, body: string): void {
@@ -380,7 +389,20 @@ function watcherFor(host: string): StatusWatcher {
 
 /** The DWARF's status now, opening the connection on the first ask. Throws as the schedule calls do for a non-DWARF or no address. */
 export function dwarfLiveStatus(telescopeId: string): DwarfLiveStatus {
-  return watcherFor(dwarfHost(telescopeId)).ask();
+  const status = watcherFor(dwarfHost(telescopeId)).ask();
+  return { ...status, options: optionsForModel(status.options, dwarfModelOf(telescopeId)) };
+}
+
+/** What the DWARF offers, kept to what its model's table allows (models.ts), with the model's built-in filters. */
+export function optionsForModel(options: DwarfLiveStatus['options'], model: DwarfModel): DwarfLiveStatus['options'] {
+  if (!options) return null;
+  const indexes = new Set(model.exposures.map(e => e.index));
+  return {
+    exposures: options.exposures.filter(e => indexes.has(e.value)),
+    gains: options.gains.filter(g => gainIsValid(model, g)),
+    filters: model.filters.map(f => ({ index: f.index, label: f.label })),
+    maxCount: options.maxCount,
+  };
 }
 
 /** The watcher of a DWARF, for its orders (liveControl.ts). */

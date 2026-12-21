@@ -7,7 +7,8 @@ import { getCatalogEntry, findCatalogEntryByExactName } from '../catalogLookup.j
 import { resolveCanonicalId } from '../catalogAliases.js';
 import { parseDecToDegs, parseRaToDegs } from '../fitsWcs.js';
 import { getActiveSite } from '../observingSites.js';
-import { dwarfWatcher } from './liveStatus.js';
+import { dwarfWatcher, optionsForModel } from './liveStatus.js';
+import { dwarfModelOf } from './service.js';
 
 export class DwarfControlError extends Error {
   constructor(readonly code: 'no-site' | 'unknown-object' | 'invalid-settings', message: string) {
@@ -45,15 +46,18 @@ export async function gotoDwarf(telescopeId: string, object: string): Promise<{ 
   return { id: target.id };
 }
 
-/** Exposure by the DWARF's own index, gain, filter 0 VIS / 1 Astro / 2 HO, frames 1 to the DWARF's most. Checked against its lists. */
-export async function shootDwarf(telescopeId: string, settings: { exposure: number; gain: number; filter: number; count: number }): Promise<void> {
+/**
+ * Exposure by the DWARF's own index, gain, filter 0 VIS / 1 Astro / 2 HO (null on a model with none, the DWARF II), frames 1 to the
+ * DWARF's most. Checked against what the DWARF offers, kept to its model's table.
+ */
+export async function shootDwarf(telescopeId: string, settings: { exposure: number; gain: number; filter: number | null; count: number }): Promise<void> {
   const watcher = dwarfWatcher(telescopeId);
   await watcher.connection();
-  const options = watcher.status.options;
+  const options = optionsForModel(watcher.status.options, dwarfModelOf(telescopeId));
   const ok = options !== null
     && options.exposures.some(e => e.value === settings.exposure)
     && options.gains.includes(settings.gain)
-    && [0, 1, 2].includes(settings.filter)
+    && (options.filters.length === 0 ? settings.filter === null : options.filters.some(f => f.index === settings.filter))
     && Number.isInteger(settings.count) && settings.count >= 1 && settings.count <= options.maxCount;
   if (!ok) throw new DwarfControlError('invalid-settings', 'Exposure, gain, filter or frame count is not one the DWARF offers');
   await watcher.shoot(settings);

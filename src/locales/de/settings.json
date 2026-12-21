@@ -3813,6 +3813,14 @@
       "planner_read": "Pläne und Wunschliste",
       "forecast_read": "Aufgezeichnetes Wetter",
       "equipment_read": "Ausrüstung"
-    }
+    },
+    "sourceLabel": "Woher das Manifest kommt",
+    "sourceUrl": "Adresse",
+    "sourcePaste": "Manifest einfügen",
+    "pasteLabel": "Das Manifest der Erweiterung (JSON)",
+    "pasteHint": "Für ein Werkzeug, das Nebulis nur mit seinem Schlüssel liest, genügen ID, Name, Version und Zugriffe. Eine Erweiterung, die Panels zeigt oder Ereignisse erhält, braucht zusätzlich eine baseUrl.",
+    "keyOnly": "nur lesend, Nebulis ruft es nie auf",
+    "pasteUpdate": "Neue Version einfügen",
+    "pasteApply": "Diese Version lesen"
   }
 }

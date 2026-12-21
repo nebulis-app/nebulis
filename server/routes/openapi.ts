@@ -3163,8 +3163,8 @@ export const spec = {
       },
       PluginManifest: {
         type: 'object',
-        description: 'Served by the plugin at the URL the admin pastes. events, ui and config are read by later phases.',
-        required: ['apiVersion', 'id', 'name', 'version', 'baseUrl', 'scopes'],
+        description: 'Served by the plugin at the URL the admin pastes, or pasted as is. events, ui and config are read by later phases.',
+        required: ['apiVersion', 'id', 'name', 'version', 'scopes'],
         properties: {
           apiVersion:  { type: 'integer', enum: [1] },
           id:          strEx('dev.example.night-watch'),
@@ -3173,8 +3173,8 @@ export const spec = {
           description: nullable({ type: 'string', maxLength: 500 }),
           author:      nullable({ type: 'string', maxLength: 120 }),
           homepage:    nullable({ type: 'string', format: 'uri' }),
-          baseUrl:     { type: 'string', format: 'uri', description: 'Where Nebulis calls the plugin.' },
-          health:      nullable({ type: 'string', description: 'Path under baseUrl that answers 2xx when the plugin is up.' }),
+          baseUrl:     nullable({ type: 'string', format: 'uri', description: 'Where Nebulis calls the plugin. Left out by a tool Nebulis never calls (it only reads with its key).' }),
+          health:      nullable({ type: 'string', description: 'Path under baseUrl that answers 2xx when the plugin is up. Needs a baseUrl.' }),
           scopes:      { type: 'array', items: { $ref: '#/components/schemas/PluginScopeRequest' } },
           events:      nullable({ type: 'array', items: { type: 'string' } }),
           ui:          nullable({ type: 'array', items: { type: 'object' } }),
@@ -3188,7 +3188,7 @@ export const spec = {
           id:                strEx('dev.example.night-watch'),
           name:              strEx('Night watch'),
           version:           strEx('1.0.0'),
-          manifestUrl:       { type: 'string', format: 'uri' },
+          manifestUrl:       nullable({ type: 'string', format: 'uri', description: 'Null when the manifest was pasted.' }),
           manifest:          { $ref: '#/components/schemas/PluginManifest' },
           scopes:            { type: 'array', items: { type: 'string', enum: [...PLUGIN_SCOPES] }, description: 'The scopes approved.' },
           allowLocalNetwork: { type: 'boolean', description: 'Calls to the plugin may reach private and loopback addresses.' },
@@ -3202,9 +3202,10 @@ export const spec = {
       },
       PluginInstallBody: {
         type: 'object',
-        required: ['manifestUrl'],
+        description: 'Exactly one of manifestUrl and manifestJson.',
         properties: {
-          manifestUrl:       { type: 'string', format: 'uri' },
+          manifestUrl:       nullable({ type: 'string', format: 'uri', description: 'Where Nebulis reads the manifest.' }),
+          manifestJson:      nullable({ type: 'string', maxLength: 65536, description: 'The manifest itself, pasted (JSON text).' }),
           allowLocalNetwork: nullable({ type: 'boolean', description: 'Left out or null: false.' }),
           scopes:            nullable({ type: 'array', items: { type: 'string', enum: [...PLUGIN_SCOPES] }, description: 'Left out or null: every scope the manifest asks for.' }),
         },
@@ -9425,7 +9426,7 @@ export const spec = {
       post: {
         summary: 'Install a plugin',
         tags: ['Plugins'],
-        description: 'Admin only. Reads the manifest at manifestUrl (no redirects; private addresses only with allowLocalNetwork) and returns the plugin with its key, shown once. A plugin key carries no user and no role: it may call only the read routes its scopes list.',
+        description: 'Admin only. Reads the manifest at manifestUrl (no redirects; private addresses only with allowLocalNetwork), or takes the one pasted in manifestJson, and returns the plugin with its key, shown once. A plugin key carries no user and no role: it may call only the read routes its scopes list.',
         requestBody: jsonBody('PluginInstallBody'),
         responses: { 201: jsonResponse('Installed', 'PluginWithKey'), 409: { description: 'Already installed' }, 422: { description: 'Manifest unreachable or invalid' } },
       },
@@ -9465,7 +9466,7 @@ export const spec = {
       post: {
         summary: 'Read the manifest again',
         tags: ['Plugins'],
-        description: 'Admin only. A version that asks for a new scope or moves to another host waits in pendingManifest for approval; any other change applies at once.',
+        description: 'Admin only. Body { manifestJson?: string|null }: a plugin installed from a pasted manifest gets its newer one pasted; one installed from a URL reads it again. A version that asks for a new scope or moves to another host waits in pendingManifest for approval; any other change applies at once.',
         parameters: [idParam],
         responses: { 200: jsonResponse('The plugin', 'Plugin'), 422: { description: 'Manifest unreachable or invalid' } },
       },

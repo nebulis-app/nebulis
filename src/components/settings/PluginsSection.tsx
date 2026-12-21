@@ -1,13 +1,26 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Activity, Check, Copy, Loader2, MapPin, Pause, Play, Plug, Plus, RefreshCw, KeyRound, Trash2 } from 'lucide-react';
+import { Activity, Check, ClipboardPaste, Copy, Loader2, MapPin, Pause, Play, Plug, Plus, RefreshCw, KeyRound, Trash2 } from 'lucide-react';
 import {
-  approvePlugin, checkPlugin, installPlugin, listPlugins, pluginActivity, pluginHealth, previewPlugin, removePlugin, rotatePluginKey,
+  approvePlugin, checkPlugin, installPlugin, type ManifestSource, listPlugins, pluginActivity, pluginHealth, previewPlugin, removePlugin, rotatePluginKey,
   updatePlugin, PLUGINS_QUERY_KEY, type Plugin, type PluginManifest, type PluginScope,
 } from '../../lib/api/plugins';
 import { Sec, Toggle, getInputClass } from './SettingsUI';
 import { ConfirmModal } from '../ConfirmModal';
+
+/** Shape of a manifest, as a hint in the paste box. The reference schema has every field. */
+const PASTE_PLACEHOLDER = `{
+  "apiVersion": 1,
+  "id": "dev.example.my-tool",
+  "name": "My tool",
+  "version": "1.0.0",
+  "scopes": [{ "scope": "library:read", "reason": "Read my nights" }]
+}`;
+
+function hostOf(url: string | null | undefined): string | null {
+  try { return url ? new URL(url).host : null; } catch { return null; }
+}
 
 /**
  * Settings → Plugins: tools that run on their own and call Nebulis with a key limited to the scopes approved here. A plugin
@@ -22,6 +35,8 @@ export function PluginsSection({ isDark }: { isDark: boolean }) {
 
   const [adding, setAdding] = useState(false);
   const [url, setUrl] = useState('');
+  const [mode, setMode] = useState<'url' | 'paste'>('url');
+  const [pasted, setPasted] = useState('');
   const [allowLocal, setAllowLocal] = useState(false);
   const [preview, setPreview] = useState<PluginManifest | null>(null);
   const [ticked, setTicked] = useState<PluginScope[]>([]);
@@ -34,12 +49,13 @@ export function PluginsSection({ isDark }: { isDark: boolean }) {
   const plugins = useQuery({ queryKey: PLUGINS_QUERY_KEY, queryFn: listPlugins });
   const invalidate = () => queryClient.invalidateQueries({ queryKey: PLUGINS_QUERY_KEY });
 
+  const source = (): ManifestSource => mode === 'url' ? { manifestUrl: url.trim() } : { manifestJson: pasted };
   const read = useMutation({
-    mutationFn: () => previewPlugin(url.trim(), allowLocal),
+    mutationFn: () => previewPlugin(source(), allowLocal),
     onSuccess: ({ manifest }) => { setPreview(manifest); setTicked(manifest.scopes.map(s => s.scope)); },
   });
   const install = useMutation({
-    mutationFn: () => installPlugin(url.trim(), allowLocal, ticked),
+    mutationFn: () => installPlugin(source(), allowLocal, ticked),
     onSuccess: ({ plugin, apiKey }) => {
       setFresh({ name: plugin.name, apiKey });
       resetForm();
@@ -47,7 +63,7 @@ export function PluginsSection({ isDark }: { isDark: boolean }) {
     },
   });
   const change = useMutation({ mutationFn: (v: { id: string; body: Parameters<typeof updatePlugin>[1] }) => updatePlugin(v.id, v.body), onSuccess: () => void invalidate() });
-  const check = useMutation({ mutationFn: checkPlugin, onSuccess: () => void invalidate() });
+  const check = useMutation({ mutationFn: (v: { id: string; manifestJson?: string }) => checkPlugin(v.id, v.manifestJson), onSuccess: () => void invalidate() });
   const approve = useMutation({ mutationFn: (p: Plugin) => approvePlugin(p.id, p.pendingManifest!.scopes.map(s => s.scope)), onSuccess: () => void invalidate() });
   const rotate = useMutation({
     mutationFn: rotatePluginKey,
@@ -58,6 +74,8 @@ export function PluginsSection({ isDark }: { isDark: boolean }) {
   function resetForm() {
     setAdding(false);
     setUrl('');
+    setPasted('');
+    setMode('url');
     setAllowLocal(false);
     setPreview(null);
     setTicked([]);
@@ -120,10 +138,27 @@ export function PluginsSection({ isDark }: { isDark: boolean }) {
             <div className={`rounded-xl border p-4 space-y-3 ${isDark ? 'border-slate-700 bg-slate-900/60' : 'border-slate-200 bg-slate-50'}`}>
               {!preview ? (
                 <form onSubmit={e => { e.preventDefault(); read.mutate(); }} className="space-y-3">
-                  <label className="block">
-                    <span className={`block text-xs font-medium mb-1 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>{t('plugins.urlLabel')}</span>
-                    <input autoFocus value={url} onChange={e => setUrl(e.target.value)} placeholder={t('plugins.urlPlaceholder')} className={inputClass} />
-                  </label>
+                  <div role="radiogroup" aria-label={t('plugins.sourceLabel')} className={`inline-flex rounded-lg p-0.5 text-xs ${isDark ? 'bg-slate-800' : 'bg-slate-200/70'}`}>
+                    {(['url', 'paste'] as const).map(m => (
+                      <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => { setMode(m); read.reset(); }}
+                        className={`px-3 py-1 rounded-lg font-medium transition-colors ${mode === m ? (isDark ? 'bg-slate-700 text-slate-100' : 'bg-white text-slate-900 shadow-sm') : muted}`}>
+                        {t(m === 'url' ? 'plugins.sourceUrl' : 'plugins.sourcePaste')}
+                      </button>
+                    ))}
+                  </div>
+                  {mode === 'url' ? (
+                    <label className="block">
+                      <span className={`block text-xs font-medium mb-1 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>{t('plugins.urlLabel')}</span>
+                      <input autoFocus value={url} onChange={e => setUrl(e.target.value)} placeholder={t('plugins.urlPlaceholder')} className={inputClass} />
+                    </label>
+                  ) : (
+                    <label className="block">
+                      <span className={`block text-xs font-medium mb-1 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>{t('plugins.pasteLabel')}</span>
+                      <textarea autoFocus value={pasted} onChange={e => setPasted(e.target.value)} rows={10} spellCheck={false}
+                        placeholder={PASTE_PLACEHOLDER} className={`${inputClass} font-mono text-xs`} data-testid="plugin-manifest-paste" />
+                      <span className={`block text-xs mt-1 ${muted}`}>{t('plugins.pasteHint')}</span>
+                    </label>
+                  )}
                   <div className="flex items-start gap-3">
                     <Toggle checked={allowLocal} onChange={setAllowLocal} label={t('plugins.localLabel')} />
                     <div className="text-xs">
@@ -133,7 +168,7 @@ export function PluginsSection({ isDark }: { isDark: boolean }) {
                   </div>
                   {read.isError && <p className="text-xs text-rose-500">{error(read.error)}</p>}
                   <div className="flex gap-2">
-                    <button type="submit" disabled={!url.trim() || read.isPending} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-[0.8125rem] font-medium bg-action text-action-ink hover:bg-action-hover transition-colors disabled:opacity-50">
+                    <button type="submit" disabled={!(mode === 'url' ? url.trim() : pasted.trim()) || read.isPending} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-[0.8125rem] font-medium bg-action text-action-ink hover:bg-action-hover transition-colors disabled:opacity-50">
                       {read.isPending && <Loader2 className="w-4 h-4 animate-spin" />}
                       {t('plugins.read')}
                     </button>
@@ -149,7 +184,7 @@ export function PluginsSection({ isDark }: { isDark: boolean }) {
                       {preview.name} <span className={`font-normal ${muted}`}>{preview.version}</span>
                     </div>
                     <div className={`text-xs ${muted}`}>
-                      {[preview.author, new URL(preview.baseUrl).host].filter(Boolean).join(' · ')}
+                      {[preview.author, preview.baseUrl ? new URL(preview.baseUrl).host : t('plugins.keyOnly')].filter(Boolean).join(' · ')}
                     </div>
                     {preview.description && <p className={`text-xs mt-1 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>{preview.description}</p>}
                   </div>
@@ -216,9 +251,9 @@ export function PluginsSection({ isDark }: { isDark: boolean }) {
                 onToggleActivity={() => setOpenActivity(openActivity === p.id ? null : p.id)}
                 onPause={() => change.mutate({ id: p.id, body: { status: p.status === 'paused' ? 'active' : 'paused' } })}
                 onLocal={v => change.mutate({ id: p.id, body: { allowLocalNetwork: v } })}
-                onCheck={() => check.mutate(p.id)}
-                checking={check.isPending && check.variables === p.id}
-                checkError={check.isError && check.variables === p.id ? error(check.error) : null}
+                onCheck={manifestJson => check.mutate({ id: p.id, manifestJson })}
+                checking={check.isPending && check.variables?.id === p.id}
+                checkError={check.isError && check.variables?.id === p.id ? error(check.error) : null}
                 onApprove={() => approve.mutate(p)}
                 onRotate={() => setToRotate(p)}
                 onRemove={() => setToRemove(p)}
@@ -259,7 +294,8 @@ function PluginRow(props: {
   onToggleActivity: () => void;
   onPause: () => void;
   onLocal: (allow: boolean) => void;
-  onCheck: () => void;
+  /** A plugin installed from a pasted manifest passes the newer one. */
+  onCheck: (manifestJson?: string) => void;
   checking: boolean;
   checkError: string | null;
   onApprove: () => void;
@@ -268,6 +304,8 @@ function PluginRow(props: {
 }) {
   const { plugin: p, isDark } = props;
   const { t, i18n } = useTranslation('settings');
+  const [pasting, setPasting] = useState(false);
+  const [update, setUpdate] = useState('');
   const muted = isDark ? 'text-slate-500' : 'text-slate-500';
   const health = useQuery({ queryKey: [...PLUGINS_QUERY_KEY, p.id, 'health'], queryFn: () => pluginHealth(p.id), enabled: p.status === 'active', staleTime: 60_000 });
   const activity = useQuery({ queryKey: [...PLUGINS_QUERY_KEY, p.id, 'activity'], queryFn: () => pluginActivity(p.id), enabled: props.activityOpen });
@@ -319,8 +357,8 @@ function PluginRow(props: {
         <div className={`mt-3 ml-12 rounded-lg border p-3 text-xs space-y-1.5 ${isDark ? 'border-amber-500/30 bg-amber-500/10 text-amber-200' : 'border-amber-300 bg-amber-50 text-amber-800'}`}>
           <div className="font-medium">{t('plugins.pending', { version: p.pendingManifest.version })}</div>
           {newScopes.length > 0 && <div>{t('plugins.pendingScopes', { scopes: newScopes.map(s => t(`plugins.scope.${s.scope.replace(':', '_')}`)).join(', ') })}</div>}
-          {new URL(p.pendingManifest.baseUrl).host !== new URL(p.manifest.baseUrl).host && (
-            <div>{t('plugins.pendingHost', { host: new URL(p.pendingManifest.baseUrl).host })}</div>
+          {p.pendingManifest.baseUrl && hostOf(p.pendingManifest.baseUrl) !== hostOf(p.manifest.baseUrl) && (
+            <div>{t('plugins.pendingHost', { host: hostOf(p.pendingManifest.baseUrl) })}</div>
           )}
           <button type="button" onClick={props.onApprove} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-medium bg-action text-action-ink hover:bg-action-hover">
             <Check className="w-3.5 h-3.5" />{t('plugins.approve')}
@@ -332,17 +370,34 @@ function PluginRow(props: {
         <button type="button" onClick={props.onToggleActivity} className={button} aria-expanded={props.activityOpen}>
           <Activity className="w-3.5 h-3.5" />{t('plugins.activity')}
         </button>
-        <button type="button" onClick={props.onCheck} className={button} disabled={props.checking}>
-          {props.checking ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}{t('plugins.check')}
-        </button>
+        {p.manifestUrl ? (
+          <button type="button" onClick={() => props.onCheck()} className={button} disabled={props.checking}>
+            {props.checking ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}{t('plugins.check')}
+          </button>
+        ) : (
+          <button type="button" onClick={() => setPasting(v => !v)} className={button} aria-expanded={pasting}>
+            <ClipboardPaste className="w-3.5 h-3.5" />{t('plugins.pasteUpdate')}
+          </button>
+        )}
         <button type="button" onClick={props.onRotate} className={button}>
           <KeyRound className="w-3.5 h-3.5" />{t('plugins.rotate')}
         </button>
-        <label className={`inline-flex items-center gap-2 text-xs ${muted}`}>
-          <Toggle checked={p.allowLocalNetwork} onChange={props.onLocal} label={t('plugins.localLabel')} />
-          {t('plugins.localLabel')}
-        </label>
+        {(p.manifestUrl || p.manifest.baseUrl) && (
+          <label className={`inline-flex items-center gap-2 text-xs ${muted}`}>
+            <Toggle checked={p.allowLocalNetwork} onChange={props.onLocal} label={t('plugins.localLabel')} />
+            {t('plugins.localLabel')}
+          </label>
+        )}
       </div>
+      {pasting && (
+        <form className="mt-3 ml-12 space-y-2" onSubmit={e => { e.preventDefault(); props.onCheck(update); }}>
+          <textarea value={update} onChange={e => setUpdate(e.target.value)} rows={8} spellCheck={false} aria-label={t('plugins.pasteLabel')}
+            className={`w-full rounded-lg border px-3 py-2 font-mono text-xs ${isDark ? 'bg-slate-900 border-slate-700 text-slate-200' : 'bg-white border-slate-200 text-slate-800'}`} />
+          <button type="submit" disabled={!update.trim() || props.checking} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-action text-action-ink hover:bg-action-hover disabled:opacity-50">
+            {props.checking && <Loader2 className="w-3.5 h-3.5 animate-spin" />}{t('plugins.pasteApply')}
+          </button>
+        </form>
+      )}
       {props.checkError && <p className="mt-2 ml-12 text-xs text-rose-500">{props.checkError}</p>}
 
       {props.activityOpen && (

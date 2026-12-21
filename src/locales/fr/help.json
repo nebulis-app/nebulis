@@ -1156,10 +1156,10 @@
   "plugins": {
     "title": "Extensions",
     "lead": "Laissez un outil qui tourne à part lire Nebulis : un agent qui passe vos nuits en revue, une veille, une passerelle vers une autre application. Il reçoit sa propre clé, limitée à ce que vous approuvez.",
-    "step1Title": "Récupérez l'adresse du manifeste",
-    "step1Body": "Une extension se décrit dans un petit fichier JSON, son manifeste, servi à une adresse que son auteur vous donne. Démarrez d'abord l'extension, comme l'indiquent ses instructions.",
+    "step1Title": "Récupérez le manifeste",
+    "step1Body": "Une extension se décrit dans un petit fichier JSON, son manifeste : son auteur vous en donne l'adresse, ou le texte lui-même. Démarrez d'abord l'extension, comme l'indiquent ses instructions. Un outil qui ne fait que lire Nebulis avec sa clé (un script, une appli sur un autre ordinateur) n'a rien à démarrer côté Nebulis : un manifeste de quelques lignes suffit.",
     "step2Title": "Lisez ce qu'elle demande",
-    "step2Body": "Ouvrez Paramètres → Extensions, cliquez sur Ajouter une extension, collez l'adresse puis cliquez sur Lire le manifeste. Nebulis affiche le nom, l'auteur, la version, et chaque chose qu'elle demande à lire avec sa raison. Décochez ce que vous ne voulez pas accorder.",
+    "step2Body": "Ouvrez Paramètres → Extensions, cliquez sur Ajouter une extension, collez l'adresse, ou choisissez Coller le manifeste et collez le texte, puis cliquez sur Lire le manifeste. Nebulis affiche le nom de l'extension, son auteur, sa version et chaque chose qu'elle demande à lire, avec sa raison. Décochez ce que vous ne voulez pas donner.",
     "step3Title": "Installez et copiez sa clé",
     "step3Body": "Cliquez sur Installer. Nebulis affiche la clé de l'extension une seule fois : copiez-la dans l'extension. La clé ne fait que lire, et seulement ce que vous avez approuvé.",
     "step4Title": "Gardez un œil dessus",

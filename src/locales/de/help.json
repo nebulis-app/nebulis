@@ -1156,10 +1156,10 @@
   "plugins": {
     "title": "Erweiterungen",
     "lead": "Lassen Sie ein eigenständig laufendes Werkzeug Nebulis lesen: einen Agenten, der Ihre Nächte prüft, eine Überwachung, eine Brücke zu einer anderen App. Es erhält einen eigenen Schlüssel, beschränkt auf das, was Sie freigeben.",
-    "step1Title": "Adresse des Manifests besorgen",
-    "step1Body": "Eine Erweiterung beschreibt sich in einer kleinen JSON-Datei, ihrem Manifest, das unter einer Adresse bereitsteht, die Ihnen der Autor nennt. Starten Sie zuerst die Erweiterung, wie in ihrer Anleitung beschrieben.",
+    "step1Title": "Manifest besorgen",
+    "step1Body": "Eine Erweiterung beschreibt sich in einer kleinen JSON-Datei, ihrem Manifest: Der Autor nennt Ihnen die Adresse oder gibt Ihnen den Text selbst. Starten Sie zuerst die Erweiterung, wie in ihrer Anleitung beschrieben. Ein Werkzeug, das Nebulis nur mit seinem Schlüssel liest (ein Skript, eine App auf einem anderen Rechner), muss in Nebulis nichts starten: Ein Manifest von wenigen Zeilen genügt.",
     "step2Title": "Lesen, was sie verlangt",
-    "step2Body": "Öffnen Sie Einstellungen → Erweiterungen, klicken Sie auf Erweiterung hinzufügen, fügen Sie die Adresse ein und klicken Sie auf Manifest lesen. Nebulis zeigt Name, Autor und Version sowie alles, was sie lesen möchte, mit Begründung. Entfernen Sie den Haken bei allem, was Sie nicht freigeben möchten.",
+    "step2Body": "Öffnen Sie Einstellungen → Erweiterungen, klicken Sie auf Erweiterung hinzufügen, fügen Sie die Adresse ein oder wählen Sie Manifest einfügen und fügen Sie den Text ein, und klicken Sie dann auf Manifest lesen. Nebulis zeigt Name, Autor und Version der Erweiterung sowie alles, was sie lesen möchte, mit Begründung. Entfernen Sie das Häkchen bei allem, was Sie nicht freigeben möchten.",
     "step3Title": "Installieren und Schlüssel kopieren",
     "step3Body": "Klicken Sie auf Installieren. Nebulis zeigt den Schlüssel der Erweiterung nur einmal: Kopieren Sie ihn in die Erweiterung. Der Schlüssel liest nur, und nur das, was Sie freigegeben haben.",
     "step4Title": "Im Blick behalten",

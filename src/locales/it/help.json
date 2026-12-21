@@ -1156,10 +1156,10 @@
   "plugins": {
     "title": "Estensioni",
     "lead": "Lascia che uno strumento che funziona per conto proprio legga Nebulis: un agente che rivede le tue notti, una sorveglianza, un ponte verso un'altra app. Riceve una chiave propria, limitata a ciò che approvi.",
-    "step1Title": "Procurati l'indirizzo del manifesto",
-    "step1Body": "Un'estensione si descrive in un piccolo file JSON, il suo manifesto, servito a un indirizzo che ti dà il suo autore. Avvia prima l'estensione, come dicono le sue istruzioni.",
+    "step1Title": "Procurati il manifesto",
+    "step1Body": "Un'estensione si descrive in un piccolo file JSON, il suo manifesto: il suo autore ti dà l'indirizzo, o il testo stesso. Avvia prima l'estensione, come dicono le sue istruzioni. Uno strumento che legge Nebulis soltanto con la sua chiave (uno script, un'app su un altro computer) non ha nulla da avviare in Nebulis: basta un manifesto di poche righe.",
     "step2Title": "Leggi cosa chiede",
-    "step2Body": "Apri Impostazioni → Estensioni, fai clic su Aggiungi un'estensione, incolla l'indirizzo e fai clic su Leggi il manifesto. Nebulis mostra nome, autore, versione e ogni cosa che chiede di leggere, con il motivo. Togli la spunta a ciò che non vuoi concedere.",
+    "step2Body": "Apri Impostazioni → Estensioni, fai clic su Aggiungi un'estensione, incolla l'indirizzo, oppure scegli Incolla il manifesto e incolla il testo, poi fai clic su Leggi il manifesto. Nebulis mostra nome, autore e versione dell'estensione e ogni cosa che chiede di leggere, con il motivo. Togli la spunta a ciò che non vuoi concedere.",
     "step3Title": "Installa e copia la sua chiave",
     "step3Body": "Fai clic su Installa. Nebulis mostra la chiave dell'estensione una sola volta: copiala nell'estensione. La chiave legge soltanto, e solo ciò che hai approvato.",
     "step4Title": "Tienila d'occhio",

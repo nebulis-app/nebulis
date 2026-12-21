@@ -3813,6 +3813,14 @@
       "planner_read": "Piani e lista dei desideri",
       "forecast_read": "Meteo registrato",
       "equipment_read": "Attrezzatura"
-    }
+    },
+    "sourceLabel": "Da dove viene il manifesto",
+    "sourceUrl": "Indirizzo",
+    "sourcePaste": "Incolla il manifesto",
+    "pasteLabel": "Il manifesto dell'estensione (JSON)",
+    "pasteHint": "Per uno strumento che legge Nebulis soltanto con la sua chiave bastano id, nome, versione e accessi. Un'estensione che mostra pannelli o riceve eventi ha bisogno anche di un baseUrl.",
+    "keyOnly": "sola lettura, Nebulis non lo chiama mai",
+    "pasteUpdate": "Incolla una nuova versione",
+    "pasteApply": "Leggi questa versione"
   }
 }

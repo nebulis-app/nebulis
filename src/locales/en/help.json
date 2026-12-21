@@ -1156,10 +1156,10 @@
   "plugins": {
     "title": "Plugins",
     "lead": "Let a tool that runs on its own read Nebulis: an agent that reviews your nights, a watchdog, a bridge to another app. It gets its own key, limited to what you approve.",
-    "step1Title": "Get the plugin's manifest address",
-    "step1Body": "A plugin describes itself in a small JSON file, its manifest, served at an address its author gives you. Start the plugin first, as its own instructions say.",
+    "step1Title": "Get the plugin's manifest",
+    "step1Body": "A plugin describes itself in a small JSON file, its manifest: its author gives you its address, or the text itself. Start the plugin first, as its own instructions say. A tool that only reads Nebulis with its key (a script, an app on another computer) has nothing to start in Nebulis: a manifest of a few lines is enough.",
     "step2Title": "Read what it asks for",
-    "step2Body": "Open Settings → Plugins, click Add a plugin, paste the address and click Read the manifest. Nebulis shows the plugin's name, author, version, and each thing it asks to read with its reason. Untick what you do not want to give.",
+    "step2Body": "Open Settings → Plugins, click Add a plugin, then paste the address or choose Paste the manifest and paste the text, and click Read the manifest. Nebulis shows the plugin's name, author, version, and each thing it asks to read with its reason. Untick what you do not want to give.",
     "step3Title": "Install and copy its key",
     "step3Body": "Click Install. Nebulis shows the plugin's key once: copy it into the plugin. The key only reads, and only what you approved.",
     "step4Title": "Keep an eye on it",

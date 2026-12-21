@@ -22,7 +22,7 @@ import { notesRouter } from '../../server/routes/notes';
 import { registerUser } from '../../server/lib/auth';
 import db from '../../server/lib/db';
 import { scopeFor, PLUGIN_SCOPES, SCOPE_RULES } from '../../server/lib/plugins/scopes';
-import { installPluginSchema, pluginManifestSchema, updatePluginSchema } from '../../server/lib/plugins/manifest';
+import { approvePluginSchema, checkPluginSchema, installPluginSchema, pluginManifestSchema, previewPluginSchema, updatePluginSchema } from '../../server/lib/plugins/manifest';
 import { addressKind, fetchPluginJson, resolveTarget, PluginFetchError } from '../../server/lib/plugins/ssrf';
 import {
   installPlugin, needsApproval, removePlugin, rotatePluginKey, setPluginStatus, verifyPluginKey, getPlugin, pluginActivity,
@@ -157,7 +157,16 @@ describe('plugin manifest and request bodies', () => {
       { ...MANIFEST, scopes: [{ scope: 'admin', reason: 'all of it' }] },
       { ...MANIFEST, scopes: [{ scope: 'library:read', reason: 'a' }, { scope: 'library:read', reason: 'b' }] },
       { ...MANIFEST, health: 'health' },
+      { ...MANIFEST, baseUrl: null, health: '/health' },
     ]) expect(pluginManifestSchema.safeParse(bad).success).toBe(false);
+  });
+
+  it('takes no baseUrl for a tool Nebulis never calls: missing, null or set', () => {
+    const { baseUrl: _omit, health: _health, ...keyOnly } = MANIFEST;
+    void _omit; void _health;
+    expect(pluginManifestSchema.safeParse(keyOnly).success).toBe(true);
+    expect(pluginManifestSchema.safeParse({ ...keyOnly, baseUrl: null }).success).toBe(true);
+    expect(pluginManifestSchema.safeParse({ ...keyOnly, baseUrl: 'https://example.dev', health: '/health' }).success).toBe(true);
   });
 
   it('install and update bodies take their optional fields missing, null, or set', () => {
@@ -165,6 +174,23 @@ describe('plugin manifest and request bodies', () => {
     expect(installPluginSchema.safeParse({ manifestUrl: 'http://127.0.0.1/m.json', allowLocalNetwork: null, scopes: null }).success).toBe(true);
     expect(installPluginSchema.safeParse({ manifestUrl: 'http://127.0.0.1/m.json', allowLocalNetwork: true, scopes: ['library:read'] }).success).toBe(true);
     expect(installPluginSchema.safeParse({ allowLocalNetwork: true }).success).toBe(false);
+    // A pasted manifest instead of a URL: one of the two, missing or null for the other.
+    const json = JSON.stringify(MANIFEST);
+    expect(installPluginSchema.safeParse({ manifestJson: json }).success).toBe(true);
+    expect(installPluginSchema.safeParse({ manifestUrl: null, manifestJson: json, allowLocalNetwork: null, scopes: null }).success).toBe(true);
+    expect(installPluginSchema.safeParse({ manifestUrl: 'http://127.0.0.1/m.json', manifestJson: null }).success).toBe(true);
+    expect(installPluginSchema.safeParse({ manifestUrl: 'http://127.0.0.1/m.json', manifestJson: json }).success).toBe(false);
+    expect(installPluginSchema.safeParse({ manifestJson: '   ' }).success).toBe(false);
+    expect(installPluginSchema.safeParse({ manifestJson: 'x'.repeat(65_537) }).success).toBe(false);
+    expect(previewPluginSchema.safeParse({ manifestJson: json }).success).toBe(true);
+    expect(previewPluginSchema.safeParse({ manifestUrl: null, manifestJson: json, allowLocalNetwork: true }).success).toBe(true);
+    expect(previewPluginSchema.safeParse({}).success).toBe(false);
+    expect(checkPluginSchema.safeParse({}).success).toBe(true);
+    expect(checkPluginSchema.safeParse({ manifestJson: null }).success).toBe(true);
+    expect(checkPluginSchema.safeParse({ manifestJson: json }).success).toBe(true);
+    expect(approvePluginSchema.safeParse({}).success).toBe(true);
+    expect(approvePluginSchema.safeParse({ scopes: null }).success).toBe(true);
+    expect(approvePluginSchema.safeParse({ scopes: ['library:read'] }).success).toBe(true);
     expect(updatePluginSchema.safeParse({}).success).toBe(true);
     expect(updatePluginSchema.safeParse({ status: null, allowLocalNetwork: null }).success).toBe(true);
     expect(updatePluginSchema.safeParse({ status: 'paused', allowLocalNetwork: false }).success).toBe(true);
@@ -323,6 +349,47 @@ describe('plugin routes and plugin keys', () => {
     const refused = await call('GET', `/plugins/${MANIFEST.id}/health`, { token: adminToken });
     expect(refused.body.data.ok).toBe(false);
     expect(refused.body.data.message).toMatch(/local network/);
+  });
+
+  it('installs a pasted manifest with no baseUrl: a key that reads, nothing to call', async () => {
+    const { baseUrl: _omit, health: _health, ...keyOnly } = MANIFEST;
+    void _omit; void _health;
+    const pasted = JSON.stringify({ ...keyOnly, id: 'dev.example.script', name: 'Script' });
+    const preview = await call('POST', '/plugins/preview', { token: adminToken, body: { manifestJson: pasted } });
+    expect(preview.status).toBe(200);
+    expect(preview.body.data.manifest).toMatchObject({ id: 'dev.example.script' });
+    expect(preview.body.data.manifest.baseUrl).toBeUndefined();
+
+    const installed = await call('POST', '/plugins', { token: adminToken, body: { manifestJson: pasted } });
+    expect(installed.status).toBe(201);
+    expect(installed.body.data.plugin).toMatchObject({ id: 'dev.example.script', manifestUrl: null, scopes: ['library:read'] });
+    const key = installed.body.data.apiKey as string;
+    expect((await call('GET', '/notes', { token: key })).status).toBe(200);
+
+    const health = await call('GET', '/plugins/dev.example.script/health', { token: adminToken });
+    expect(health.body.data).toMatchObject({ ok: null, message: 'The plugin has no health path.' });
+
+    // Nothing to read again: the newer manifest is pasted, and asking for more waits for approval.
+    const noUrl = await call('POST', '/plugins/dev.example.script/check', { token: adminToken, body: {} });
+    expect(noUrl.status).toBe(422);
+    const newer = JSON.stringify({ ...keyOnly, id: 'dev.example.script', name: 'Script', version: '1.1.0' });
+    const applied = await call('POST', '/plugins/dev.example.script/check', { token: adminToken, body: { manifestJson: newer } });
+    expect(applied.body.data).toMatchObject({ version: '1.1.0', pendingManifest: null });
+    const more = JSON.stringify({ ...keyOnly, id: 'dev.example.script', name: 'Script', version: '1.2.0', baseUrl: 'https://script.example' });
+    const held = await call('POST', '/plugins/dev.example.script/check', { token: adminToken, body: { manifestJson: more } });
+    expect(held.body.data).toMatchObject({ version: '1.1.0', pendingManifest: { version: '1.2.0' } });
+    const other = JSON.stringify({ ...keyOnly, id: 'dev.example.other', name: 'Other' });
+    expect((await call('POST', '/plugins/dev.example.script/check', { token: adminToken, body: { manifestJson: other } })).body.error?.code).toBe('PLUGIN_MANIFEST_INVALID');
+  });
+
+  it('refuses a pasted manifest that is not JSON, or not valid', async () => {
+    const notJson = await call('POST', '/plugins/preview', { token: adminToken, body: { manifestJson: '{ "apiVersion": 1,' } });
+    expect(notJson.status).toBe(422);
+    expect(notJson.body.error).toMatchObject({ code: 'PLUGIN_MANIFEST_INVALID', message: 'The pasted manifest is not valid JSON.' });
+    const invalid = await call('POST', '/plugins', { token: adminToken, body: { manifestJson: JSON.stringify({ ...MANIFEST, apiVersion: 2 }) } });
+    expect(invalid.body.error?.code).toBe('PLUGIN_MANIFEST_INVALID');
+    const both = await call('POST', '/plugins', { token: adminToken, body: { manifestUrl: `${pluginUrl}/manifest.json`, manifestJson: JSON.stringify(MANIFEST) } });
+    expect(both.status).toBe(422);
   });
 
   it('only an admin manages plugins', async () => {

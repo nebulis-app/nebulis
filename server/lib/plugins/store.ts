@@ -52,7 +52,8 @@ export interface Plugin {
   id: string;
   name: string;
   version: string;
-  manifestUrl: string;
+  /** Null when the admin pasted the manifest. */
+  manifestUrl: string | null;
   manifest: PluginManifest;
   /** The scopes approved; never more than the manifest asks for. */
   scopes: PluginScope[];
@@ -108,7 +109,7 @@ function toPlugin(row: Row): Plugin {
     id: row.id,
     name: row.name,
     version: row.version,
-    manifestUrl: row.manifestUrl,
+    manifestUrl: row.manifestUrl || null,
     manifest: JSON.parse(row.manifest) as PluginManifest,
     scopes: parseScopes(row.scopes),
     allowLocalNetwork: row.allowLocalNetwork === 1,
@@ -148,14 +149,15 @@ export function approvedScopes(manifest: PluginManifest, ticked?: readonly strin
 export class PluginExistsError extends Error {}
 
 /** Installs a plugin and returns its key, shown once. */
-export function installPlugin(input: { manifest: PluginManifest; manifestUrl: string; scopes: PluginScope[]; allowLocalNetwork: boolean }): { plugin: Plugin; apiKey: string } {
+export function installPlugin(input: { manifest: PluginManifest; manifestUrl: string | null; scopes: PluginScope[]; allowLocalNetwork: boolean }): { plugin: Plugin; apiKey: string } {
   const install = db.transaction(() => {
     if (stmts.one.get(input.manifest.id)) throw new PluginExistsError(`${input.manifest.name} is already installed.`);
     stmts.insert.run({
       id: input.manifest.id,
       name: input.manifest.name,
       version: input.manifest.version,
-      manifestUrl: input.manifestUrl,
+      // The column is NOT NULL (kept as created); empty means pasted.
+      manifestUrl: input.manifestUrl ?? '',
       manifest: JSON.stringify(input.manifest),
       scopes: JSON.stringify(input.scopes),
       allowLocalNetwork: input.allowLocalNetwork ? 1 : 0,

@@ -1156,10 +1156,10 @@
   "plugins": {
     "title": "Uitbreidingen",
     "lead": "Laat een hulpmiddel dat op zichzelf draait Nebulis lezen: een agent die je nachten nakijkt, een bewaker, een brug naar een andere app. Het krijgt een eigen sleutel, beperkt tot wat je goedkeurt.",
-    "step1Title": "Haal het adres van het manifest",
-    "step1Body": "Een uitbreiding beschrijft zichzelf in een klein JSON-bestand, het manifest, op een adres dat de maker je geeft. Start eerst de uitbreiding, zoals de eigen instructies zeggen.",
+    "step1Title": "Haal het manifest op",
+    "step1Body": "Een uitbreiding beschrijft zichzelf in een klein JSON-bestand, het manifest: de maker geeft je het adres, of de tekst zelf. Start eerst de uitbreiding, zoals de eigen instructies zeggen. Een hulpmiddel dat Nebulis alleen leest met zijn sleutel (een script, een app op een andere computer) hoeft in Nebulis niets te starten: een manifest van enkele regels is genoeg.",
     "step2Title": "Lees wat hij vraagt",
-    "step2Body": "Open Instellingen → Uitbreidingen, klik op Uitbreiding toevoegen, plak het adres en klik op Manifest lezen. Nebulis toont naam, maker, versie en alles wat hij wil lezen, met de reden. Vink uit wat je niet wilt geven.",
+    "step2Body": "Open Instellingen → Uitbreidingen, klik op Uitbreiding toevoegen, plak het adres, of kies Manifest plakken en plak de tekst, en klik op Manifest lezen. Nebulis toont de naam, maker en versie van de uitbreiding en alles wat ze wil lezen, met de reden. Vink uit wat je niet wilt geven.",
     "step3Title": "Installeer en kopieer de sleutel",
     "step3Body": "Klik op Installeren. Nebulis toont de sleutel van de uitbreiding één keer: kopieer hem in de uitbreiding. De sleutel leest alleen, en alleen wat je hebt goedgekeurd.",
     "step4Title": "Houd hem in de gaten",

@@ -3813,6 +3813,14 @@
       "planner_read": "Plannen en verlanglijst",
       "forecast_read": "Vastgelegd weer",
       "equipment_read": "Uitrusting"
-    }
+    },
+    "sourceLabel": "Waar het manifest vandaan komt",
+    "sourceUrl": "Adres",
+    "sourcePaste": "Manifest plakken",
+    "pasteLabel": "Het manifest van de uitbreiding (JSON)",
+    "pasteHint": "Voor een hulpmiddel dat Nebulis alleen leest met zijn sleutel zijn id, naam, versie en toegang genoeg. Een uitbreiding die panelen toont of gebeurtenissen ontvangt heeft ook een baseUrl nodig.",
+    "keyOnly": "alleen lezen, Nebulis roept het nooit aan",
+    "pasteUpdate": "Nieuwe versie plakken",
+    "pasteApply": "Deze versie lezen"
   }
 }

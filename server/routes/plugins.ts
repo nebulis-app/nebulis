@@ -2,7 +2,7 @@ import { Router, Request, Response } from 'express';
 import { requireAdmin } from '../middleware/auth.js';
 import { logEvent } from '../lib/systemLog.js';
 import {
-  installPluginSchema, pluginManifestSchema, previewPluginSchema, updatePluginSchema, type PluginManifest,
+  approvePluginSchema, checkPluginSchema, installPluginSchema, pluginManifestSchema, previewPluginSchema, updatePluginSchema, type PluginManifest,
 } from '../lib/plugins/manifest.js';
 import { fetchPluginJson, probePlugin, PluginFetchError } from '../lib/plugins/ssrf.js';
 import {
@@ -18,7 +18,26 @@ const router = Router();
 
 /** Fetches and checks a manifest, through the SSRF guard. */
 async function readManifest(url: string, allowLocalNetwork: boolean): Promise<PluginManifest> {
-  const json = await fetchPluginJson(url, { allowLocalNetwork });
+  return checkManifest(await fetchPluginJson(url, { allowLocalNetwork }));
+}
+
+/** Checks a pasted manifest. */
+function pastedManifest(text: string): PluginManifest {
+  let json: unknown;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    throw new ManifestError('The pasted manifest is not valid JSON.');
+  }
+  return checkManifest(json);
+}
+
+/** The manifest of an install or preview request: read from its URL, or pasted. */
+function manifestOf(body: { manifestUrl?: string | null; manifestJson?: string | null }, allowLocalNetwork: boolean): Promise<PluginManifest> {
+  return body.manifestUrl ? readManifest(body.manifestUrl, allowLocalNetwork) : Promise.resolve().then(() => pastedManifest(body.manifestJson ?? ''));
+}
+
+function checkManifest(json: unknown): PluginManifest {
   const parsed = pluginManifestSchema.safeParse(json);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
@@ -68,12 +87,12 @@ router.post('/preview', requireAdmin, async (req: Request, res: Response) => {
     return;
   }
   try {
-    const manifest = await readManifest(parsed.data.manifestUrl, parsed.data.allowLocalNetwork ?? false);
+    const manifest = await manifestOf(parsed.data, parsed.data.allowLocalNetwork ?? false);
     res.apiSuccess({ manifest, installed: getPlugin(manifest.id) !== null });
   } catch (err) { fail(res, err); }
 });
 
-// POST /api/v1/plugins: install. The manifest is read again, so what is installed is what the server sees now.
+// POST /api/v1/plugins: install. A manifest URL is read again, so what is installed is what the server sees now.
 router.post('/', requireAdmin, async (req: Request, res: Response) => {
   const parsed = installPluginSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -82,13 +101,13 @@ router.post('/', requireAdmin, async (req: Request, res: Response) => {
   }
   const allowLocalNetwork = parsed.data.allowLocalNetwork ?? false;
   try {
-    const manifest = await readManifest(parsed.data.manifestUrl, allowLocalNetwork);
+    const manifest = await manifestOf(parsed.data, allowLocalNetwork);
     const scopes = approvedScopes(manifest, parsed.data.scopes);
     if (!scopes.length) {
       res.apiError(422, 'VALIDATION_ERROR', 'Approve at least one scope.');
       return;
     }
-    const { plugin, apiKey } = installPlugin({ manifest, manifestUrl: parsed.data.manifestUrl, scopes, allowLocalNetwork });
+    const { plugin, apiKey } = installPlugin({ manifest, manifestUrl: parsed.data.manifestUrl ?? null, scopes, allowLocalNetwork });
     audit(req, 'plugin_installed', plugin, `Installed the plugin "${plugin.name}".`);
     res.status(201).apiSuccess({ plugin, apiKey });
   } catch (err) { fail(res, err); }
@@ -123,12 +142,23 @@ router.post('/:id/key', requireAdmin, (req: Request, res: Response) => {
   res.apiSuccess({ plugin: getPlugin(plugin.id), apiKey });
 });
 
-// POST /api/v1/plugins/:id/check: read the manifest again. A version that asks for more waits for approval.
+// POST /api/v1/plugins/:id/check: read the manifest again, or take the newer one pasted ({ manifestJson }) for a plugin
+// installed that way. A version that asks for more waits for approval.
 router.post('/:id/check', requireAdmin, async (req: Request, res: Response) => {
   const plugin = found(req, res);
   if (!plugin) return;
+  const body = checkPluginSchema.safeParse(req.body ?? {});
+  if (!body.success) {
+    res.apiError(422, 'VALIDATION_ERROR', body.error.issues[0]?.message ?? 'Invalid request body');
+    return;
+  }
+  const pasted = body.data.manifestJson?.trim();
+  if (!pasted && !plugin.manifestUrl) {
+    res.apiError(422, 'VALIDATION_ERROR', 'This plugin was installed from a pasted manifest: paste the newer one.');
+    return;
+  }
   try {
-    const next = await readManifest(plugin.manifestUrl, plugin.allowLocalNetwork);
+    const next = pasted ? pastedManifest(pasted) : await readManifest(plugin.manifestUrl!, plugin.allowLocalNetwork);
     if (next.id !== plugin.id) {
       res.apiError(422, 'PLUGIN_MANIFEST_INVALID', `The manifest now describes another plugin (${next.id}).`);
       return;
@@ -145,7 +175,7 @@ router.post('/:id/check', requireAdmin, async (req: Request, res: Response) => {
 
 // POST /api/v1/plugins/:id/approve: take the waiting manifest, with the scopes ticked (all it asks for by default).
 router.post('/:id/approve', requireAdmin, (req: Request, res: Response) => {
-  const parsed = installPluginSchema.pick({ scopes: true }).safeParse(req.body ?? {});
+  const parsed = approvePluginSchema.safeParse(req.body ?? {});
   if (!parsed.success) {
     res.apiError(422, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? 'Invalid request body');
     return;
@@ -172,7 +202,8 @@ router.get('/:id/health', requireAdmin, async (req: Request, res: Response) => {
     return;
   }
   try {
-    const url = new URL(path, plugin.manifest.baseUrl.endsWith('/') ? plugin.manifest.baseUrl : plugin.manifest.baseUrl + '/');
+    const base = plugin.manifest.baseUrl!; // a health path needs a baseUrl (manifest.ts)
+    const url = new URL(path, base.endsWith('/') ? base : base + '/');
     const probe = await probePlugin(url.toString(), { allowLocalNetwork: plugin.allowLocalNetwork, timeoutMs: 3000 });
     res.apiSuccess({ ...probe, message: null });
   } catch (err) {

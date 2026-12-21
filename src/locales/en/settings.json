@@ -3813,6 +3813,14 @@
       "planner_read": "Plans and wishlist",
       "forecast_read": "Recorded weather",
       "equipment_read": "Gear"
-    }
+    },
+    "sourceLabel": "Where the manifest comes from",
+    "sourceUrl": "Address",
+    "sourcePaste": "Paste the manifest",
+    "pasteLabel": "The plugin's manifest (JSON)",
+    "pasteHint": "For a tool that only reads Nebulis with its key, the id, name, version and scopes are enough. Plugins that show panels or get events also need a baseUrl.",
+    "keyOnly": "reads only, Nebulis never calls it",
+    "pasteUpdate": "Paste a new version",
+    "pasteApply": "Read this version"
   }
 }

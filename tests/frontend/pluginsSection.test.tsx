@@ -79,9 +79,10 @@ async function click(el: Element) {
   await act(async () => { (el as HTMLElement).click(); });
   await act(async () => { await new Promise(r => setTimeout(r, 0)); });
 }
-async function type(el: HTMLInputElement, value: string) {
+async function type(el: HTMLInputElement | HTMLTextAreaElement, value: string) {
   await act(async () => {
-    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+    const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+    const setter = Object.getOwnPropertyDescriptor(proto, 'value')!.set!;
     setter.call(el, value);
     el.dispatchEvent(new Event('input', { bubbles: true }));
   });
@@ -105,7 +106,7 @@ describe('Settings → Plugins', () => {
     await type(host.querySelector('input')!, 'http://192.168.1.20:8787/manifest.json');
     await click(host.querySelector('[role="switch"]')!);
     await click(button(enSettings.plugins.read));
-    expect(api.previewPlugin).toHaveBeenCalledWith('http://192.168.1.20:8787/manifest.json', true);
+    expect(api.previewPlugin).toHaveBeenCalledWith({ manifestUrl: 'http://192.168.1.20:8787/manifest.json' }, true);
 
     const consent = host.querySelector('[data-testid="plugin-consent"]')!;
     expect(consent.textContent).toContain('Night watch');
@@ -117,8 +118,27 @@ describe('Settings → Plugins', () => {
     expect([...boxes].map(b => b.checked)).toEqual([true, true]);
     await click(boxes[1]);
     await click(button(enSettings.plugins.install));
-    expect(api.installPlugin).toHaveBeenCalledWith('http://192.168.1.20:8787/manifest.json', true, ['library:read']);
+    expect(api.installPlugin).toHaveBeenCalledWith({ manifestUrl: 'http://192.168.1.20:8787/manifest.json' }, true, ['library:read']);
     expect(host.querySelector<HTMLInputElement>('[data-testid="plugin-key"] input')?.value).toBe('nebp-secret');
+  });
+
+  it('installs a pasted manifest, and a tool with no baseUrl shows it only reads', async () => {
+    api.listPlugins.mockResolvedValue([]);
+    const { baseUrl: _omit, ...keyOnly } = manifest;
+    void _omit;
+    api.previewPlugin.mockResolvedValue({ manifest: keyOnly, installed: false });
+    api.installPlugin.mockResolvedValue({ plugin: plugin(), apiKey: 'nebp-secret' });
+    await render();
+    await click(button(enSettings.plugins.add));
+    await click(host.querySelector('[role="radio"][aria-checked="false"]')!);
+    const box = host.querySelector<HTMLTextAreaElement>('[data-testid="plugin-manifest-paste"]')!;
+    const pasted = JSON.stringify(keyOnly);
+    await type(box, pasted);
+    await click(button(enSettings.plugins.read));
+    expect(api.previewPlugin).toHaveBeenCalledWith({ manifestJson: pasted }, false);
+    expect(host.querySelector('[data-testid="plugin-consent"]')!.textContent).toContain(enSettings.plugins.keyOnly);
+    await click(button(enSettings.plugins.install));
+    expect(api.installPlugin).toHaveBeenCalledWith({ manifestJson: pasted }, false, ['library:read', 'location:read']);
   });
 
   it('shows the error the server gives for a manifest it will not read', async () => {

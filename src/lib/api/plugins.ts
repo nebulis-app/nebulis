@@ -13,7 +13,8 @@ export interface PluginManifest {
   description?: string | null;
   author?: string | null;
   homepage?: string | null;
-  baseUrl: string;
+  /** Left out by a tool Nebulis never calls (it only reads with its key). */
+  baseUrl?: string | null;
   health?: string | null;
   scopes: { scope: PluginScope; reason: string }[];
 }
@@ -22,7 +23,8 @@ export interface Plugin {
   id: string;
   name: string;
   version: string;
-  manifestUrl: string;
+  /** Null when the manifest was pasted. */
+  manifestUrl: string | null;
   manifest: PluginManifest;
   scopes: PluginScope[];
   allowLocalNetwork: boolean;
@@ -40,15 +42,19 @@ export interface PluginHealth { ok: boolean | null; status: number | null; ms: n
 export const PLUGINS_QUERY_KEY = ['plugins'] as const;
 
 export const listPlugins = () => fetchJSON<Plugin[]>('/plugins');
-export const previewPlugin = (manifestUrl: string, allowLocalNetwork: boolean) =>
-  fetchJSON<{ manifest: PluginManifest; installed: boolean }>('/plugins/preview', { method: 'POST', body: JSON.stringify({ manifestUrl, allowLocalNetwork }) });
-export const installPlugin = (manifestUrl: string, allowLocalNetwork: boolean, scopes: PluginScope[]) =>
-  fetchJSON<{ plugin: Plugin; apiKey: string }>('/plugins', { method: 'POST', body: JSON.stringify({ manifestUrl, allowLocalNetwork, scopes }) });
+/** Where the manifest comes from: its URL, or the JSON pasted. */
+export type ManifestSource = { manifestUrl: string } | { manifestJson: string };
+export const previewPlugin = (source: ManifestSource, allowLocalNetwork: boolean) =>
+  fetchJSON<{ manifest: PluginManifest; installed: boolean }>('/plugins/preview', { method: 'POST', body: JSON.stringify({ ...source, allowLocalNetwork }) });
+export const installPlugin = (source: ManifestSource, allowLocalNetwork: boolean, scopes: PluginScope[]) =>
+  fetchJSON<{ plugin: Plugin; apiKey: string }>('/plugins', { method: 'POST', body: JSON.stringify({ ...source, allowLocalNetwork, scopes }) });
 export const updatePlugin = (id: string, body: { status?: 'active' | 'paused'; allowLocalNetwork?: boolean }) =>
   fetchJSON<Plugin>(`/plugins/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(body) });
 export const rotatePluginKey = (id: string) =>
   fetchJSON<{ plugin: Plugin; apiKey: string }>(`/plugins/${encodeURIComponent(id)}/key`, { method: 'POST' });
-export const checkPlugin = (id: string) => fetchJSON<Plugin>(`/plugins/${encodeURIComponent(id)}/check`, { method: 'POST' });
+/** Reads the manifest again, or takes the newer one pasted (for a plugin installed that way). */
+export const checkPlugin = (id: string, manifestJson?: string) =>
+  fetchJSON<Plugin>(`/plugins/${encodeURIComponent(id)}/check`, { method: 'POST', body: JSON.stringify(manifestJson ? { manifestJson } : {}) });
 export const approvePlugin = (id: string, scopes: PluginScope[]) =>
   fetchJSON<Plugin>(`/plugins/${encodeURIComponent(id)}/approve`, { method: 'POST', body: JSON.stringify({ scopes }) });
 export const pluginHealth = (id: string) => fetchJSON<PluginHealth>(`/plugins/${encodeURIComponent(id)}/health`);

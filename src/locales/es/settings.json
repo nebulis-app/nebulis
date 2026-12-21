@@ -3813,6 +3813,14 @@
       "planner_read": "Planes y lista de deseos",
       "forecast_read": "Tiempo registrado",
       "equipment_read": "Equipo"
-    }
+    },
+    "sourceLabel": "De dónde viene el manifiesto",
+    "sourceUrl": "Dirección",
+    "sourcePaste": "Pegar el manifiesto",
+    "pasteLabel": "El manifiesto del complemento (JSON)",
+    "pasteHint": "Para una herramienta que solo lee Nebulis con su clave, bastan el id, el nombre, la versión y los accesos. Un complemento que muestra paneles o recibe eventos también necesita un baseUrl.",
+    "keyOnly": "solo lectura, Nebulis nunca lo llama",
+    "pasteUpdate": "Pegar una nueva versión",
+    "pasteApply": "Leer esta versión"
   }
 }

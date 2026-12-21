@@ -59,15 +59,16 @@ export async function gotoDwarf(telescopeId: string, object: string): Promise<{ 
 
 /**
  * Exposure by the DWARF's own index, gain, filter 0 VIS / 1 Astro / 2 HO (null on a model with none, the DWARF II), frames 1 to the
- * DWARF's most. Checked against what the DWARF offers, kept to its model's table.
+ * DWARF's most. Checked against what the DWARF offers, kept to its model's table. With `auto`, the camera sets exposure and gain and the
+ * filter stays as it is.
  */
-export async function shootDwarf(telescopeId: string, settings: { exposure: number; gain: number; filter: number | null; count: number }): Promise<void> {
+export async function shootDwarf(telescopeId: string, settings: { exposure: number; gain: number; filter: number | null; count: number; auto?: boolean }): Promise<void> {
   const watcher = dwarfWatcher(telescopeId);
   await watcher.connection();
   const options = optionsForModel(watcher.status.options, dwarfModelOf(telescopeId));
   const ok = options !== null
-    && options.exposures.some(e => e.value === settings.exposure)
-    && options.gains.includes(settings.gain)
+    && (settings.auto === true || options.exposures.some(e => e.value === settings.exposure))
+    && (settings.auto === true || options.gains.includes(settings.gain))
     && (options.filters.length === 0 ? settings.filter === null : options.filters.some(f => f.index === settings.filter))
     && Number.isInteger(settings.count) && settings.count >= 1 && settings.count <= options.maxCount;
   if (!ok) throw new DwarfControlError('invalid-settings', 'Exposure, gain, filter or frame count is not one the DWARF offers');

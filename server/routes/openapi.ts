@@ -4401,7 +4401,7 @@ export const spec = {
         properties: {
           connected: { type: 'boolean' },
           error: nullable({ type: 'string', enum: ['unreachable', 'occupied'] }),
-          mode: nullable({ type: 'string', enum: ['deep-sky', 'solar-system'] }),
+          mode: nullable({ type: 'string', enum: ['general', 'deep-sky', 'solar-system', 'milky-way', 'star-trails', 'auto-capture', 'panorama'], description: 'The shooting mode (16402 numbers 1 to 7; Sun, Moon and planets count as solar-system). Only deep-sky and solar-system can be set' }),
           cameras: {
             type: 'object',
             required: ['tele', 'wide'],
@@ -5850,6 +5850,7 @@ export const spec = {
               gain: { type: 'integer' },
               filter: { type: 'integer', enum: [0, 1, 2], nullable: true, description: '0 VIS, 1 Astro, 2 HO, from options.filters; null on a model with none (DWARF II)' },
               count: { type: 'integer', minimum: 1 },
+              auto: { type: 'boolean', description: 'The camera sets exposure and gain (16700/16701 mode 0); exposure and gain are then ignored and the filter is left as it is' },
             } },
           ] } } },
         },

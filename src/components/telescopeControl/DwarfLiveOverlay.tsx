@@ -8,7 +8,12 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Aperture, BatteryCharging, BatteryMedium, HardDrive, Loader2, SunDim, Thermometer } from 'lucide-react';
-import type { DwarfCamera, DwarfLiveStatus } from '../../lib/api/plannedSessions';
+import type { DwarfCamera, DwarfLiveStatus, DwarfModeName } from '../../lib/api/plannedSessions';
+
+/** The API's mode names as the keys of their texts. */
+const MODE_KEYS: Record<DwarfModeName, string> = {
+  'general': 'general', 'deep-sky': 'deepSky', 'solar-system': 'solarSystem', 'milky-way': 'milkyWay', 'star-trails': 'starTrails', 'auto-capture': 'autoCapture', 'panorama': 'panorama',
+};
 
 interface Props {
   status: DwarfLiveStatus | null;
@@ -51,7 +56,7 @@ export function DwarfLiveOverlay({ status, camera }: Props) {
       {(settings.resolution || status.mode) && (
         <div className="absolute right-2 top-2 flex gap-1">
           {settings.resolution && <Chip>{settings.resolution}</Chip>}
-          {status.mode && <Chip>{t(status.mode === 'solar-system' ? 'dwarfLive.modes.solarSystem' : 'dwarfLive.deepSky')}</Chip>}
+          {status.mode && <Chip>{t(`dwarfLive.modes.${MODE_KEYS[status.mode]}`)}</Chip>}
         </div>
       )}
       <div className="absolute left-2 top-2 flex flex-wrap gap-1 sm:bottom-2 sm:top-auto">

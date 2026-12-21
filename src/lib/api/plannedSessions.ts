@@ -226,7 +226,7 @@ export interface DwarfCameraSettings {
 export interface DwarfLiveStatus {
   connected: boolean;
   error: 'unreachable' | 'occupied' | null;
-  mode: DwarfMode | null;
+  mode: DwarfModeName | null;
   cameras: Record<DwarfCamera, DwarfCameraSettings>;
   activity: {
     kind: 'focusing' | 'calibrating' | 'goto' | 'tracking' | 'shooting';
@@ -245,6 +245,7 @@ export interface DwarfLiveStatus {
 }
 export type DwarfCommand = 'calibrate' | 'goto' | 'shoot' | 'stop' | 'focus' | 'autofocus' | 'mode';
 export type DwarfMode = 'deep-sky' | 'solar-system';
+export type DwarfModeName = 'general' | 'deep-sky' | 'solar-system' | 'milky-way' | 'star-trails' | 'auto-capture' | 'panorama';
 export const DWARF_SOLAR_TARGETS = ['moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'] as const;
 export type DwarfSolarTarget = (typeof DWARF_SOLAR_TARGETS)[number];
 
@@ -252,7 +253,7 @@ export type DwarfSolarTarget = (typeof DWARF_SOLAR_TARGETS)[number];
 export const dwarfControl = {
   calibrate: (telescopeId: string) => fetchJSON<{ sent: boolean }>(`/planned-sessions/dwarf-control/calibrate?telescopeId=${encodeURIComponent(telescopeId)}`, { method: 'POST' }),
   goto: (telescopeId: string, object: string) => fetchJSON<{ id: string }>(`/planned-sessions/dwarf-control/goto?telescopeId=${encodeURIComponent(telescopeId)}`, { method: 'POST', body: JSON.stringify({ object }) }),
-  shoot: (telescopeId: string, settings: { exposure: number; gain: number; filter: number | null; count: number }) =>
+  shoot: (telescopeId: string, settings: { exposure: number; gain: number; filter: number | null; count: number; auto?: boolean }) =>
     fetchJSON<{ sent: boolean }>(`/planned-sessions/dwarf-control/shoot?telescopeId=${encodeURIComponent(telescopeId)}`, { method: 'POST', body: JSON.stringify(settings) }),
   focus: (telescopeId: string, direction: 'up' | 'down') =>
     fetchJSON<{ sent: boolean }>(`/planned-sessions/dwarf-control/focus?telescopeId=${encodeURIComponent(telescopeId)}`, { method: 'POST', body: JSON.stringify({ direction }) }),

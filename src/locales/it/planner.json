@@ -831,6 +831,7 @@
       "altaz": "Alt-Az"
     },
     "control": {
+      "autoHint": "La fotocamera regola esposizione e guadagno; il filtro non cambia",
       "mode": "Modalità",
       "focus": "Messa a fuoco",
       "autofocus": "Messa a fuoco automatica",

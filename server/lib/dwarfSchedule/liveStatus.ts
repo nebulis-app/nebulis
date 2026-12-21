@@ -39,7 +39,7 @@ export interface DwarfLiveStatus {
   error: 'unreachable' | 'occupied' | null;
   /** "deep-sky" in the DWARF's astro mode; null for any other mode. */
   /** The shooting mode Nebulis knows: deep sky (2), or solar system (3, and its Sun, Moon and planets: 8, 9, 10). */
-  mode: DwarfMode | null;
+  mode: DwarfModeName | null;
   cameras: Record<DwarfCamera, DwarfCameraSettings>;
   activity: {
     kind: DwarfActivityKind;
@@ -70,13 +70,15 @@ export interface DwarfLiveStatus {
 }
 
 export type DwarfCommand = 'calibrate' | 'goto' | 'shoot' | 'stop' | 'focus' | 'autofocus' | 'mode';
+/** The DWARF's shooting modes. Nebulis sets deep sky and solar system; the others it only reports. */
+export type DwarfModeName = 'general' | 'deep-sky' | 'solar-system' | 'milky-way' | 'star-trails' | 'auto-capture' | 'panorama';
 export type DwarfMode = 'deep-sky' | 'solar-system';
 
 /** The DWARF's shooting mode numbers (16402), as the app lists them: 1 general, 2 deep sky, 3 solar system (8 Sun, 9 Moon, 10 planets), 4 Milky Way, 5 star trails, 6 auto capture, 7 panorama. */
-export function modeFromNumber(n: number): DwarfMode | null {
-  if (n === 2) return 'deep-sky';
-  if (n === 3 || n === 8 || n === 9 || n === 10) return 'solar-system';
-  return null;
+export function modeFromNumber(n: number): DwarfModeName | null {
+  if (n === 8 || n === 9 || n === 10) return 'solar-system';
+  const names: DwarfModeName[] = ['general', 'deep-sky', 'solar-system', 'milky-way', 'star-trails', 'auto-capture', 'panorama'];
+  return names[n - 1] ?? null;
 }
 /** The four camera settings the shoot order writes, by their 64-bit ids. */
 interface ParamIds { exp: bigint; gain: bigint; filter: bigint; count: bigint }
@@ -256,7 +258,8 @@ export class StatusWatcher {
    * Writes the telephoto's filter, exposure, gain and frame count, then starts shooting (11005). Without a dark for these settings
    * the DWARF answers -11503 or -11530, and the order to go on without one (11050) is sent, as the app does.
    */
-  async shoot(settings: { exposure: number; gain: number; filter: number | null; count: number }): Promise<void> {
+  /** With `auto`, the exposure and gain go to the camera's auto mode (16700/16701 mode 0) and the filter is left as it is. */
+  async shoot(settings: { exposure: number; gain: number; filter: number | null; count: number; auto?: boolean }): Promise<void> {
     const client = await this.connection();
     if (!this.params) await this.readSettings();
     const ids = this.params;
@@ -264,9 +267,14 @@ export class StatusWatcher {
     const put = async (cmd: number, data: Buffer) => {
       try { await client.request(15, cmd, data, 3_000); } catch (err) { if (!(err instanceof DwarfConnectionError && err.code === 'timeout')) throw err; }
     };
-    if (settings.filter !== null) await put(16703, Buffer.from(new ProtoWriter().int(1, ids.filter).int(2, settings.filter).finish()));
-    await put(16700, Buffer.from(new ProtoWriter().int(1, ids.exp).int(2, 1).int(3, settings.exposure).finish()));
-    await put(16701, Buffer.from(new ProtoWriter().int(1, ids.gain).int(2, 1).int(3, settings.gain).finish()));
+    if (settings.auto) {
+      await put(16700, Buffer.from(new ProtoWriter().int(1, ids.exp).int(2, 0).finish()));
+      await put(16701, Buffer.from(new ProtoWriter().int(1, ids.gain).int(2, 0).finish()));
+    } else {
+      if (settings.filter !== null) await put(16703, Buffer.from(new ProtoWriter().int(1, ids.filter).int(2, settings.filter).finish()));
+      await put(16700, Buffer.from(new ProtoWriter().int(1, ids.exp).int(2, 1).int(3, settings.exposure).finish()));
+      await put(16701, Buffer.from(new ProtoWriter().int(1, ids.gain).int(2, 1).int(3, settings.gain).finish()));
+    }
     await put(16703, Buffer.from(new ProtoWriter().int(1, ids.count).int(2, settings.count).finish()));
     void this.readSettings();
     this.send('shoot', client, 11005, Buffer.from(new ProtoWriter().int(1, settings.filter ?? 0).finish()), code => {

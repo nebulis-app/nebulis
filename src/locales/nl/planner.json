@@ -831,6 +831,7 @@
       "altaz": "Alt-Az"
     },
     "control": {
+      "autoHint": "De camera stelt belichting en versterking in; het filter blijft",
       "mode": "Modus",
       "focus": "Scherpstelling",
       "autofocus": "Automatische scherpstelling",

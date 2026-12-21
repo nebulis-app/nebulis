@@ -268,6 +268,7 @@ const DwarfShootSchema = z.object({
   gain: z.number().int(),
   filter: z.number().int().min(0).max(2).nullable(),
   count: z.number().int().min(1),
+  auto: z.boolean().optional(),
 });
 
 function sendControlError(res: Response, err: unknown): void {

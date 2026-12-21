@@ -831,6 +831,7 @@
       "altaz": "Alt-Az"
     },
     "control": {
+      "autoHint": "La caméra règle l'exposition et le gain ; le filtre ne change pas",
       "mode": "Mode",
       "focus": "Mise au point",
       "autofocus": "Mise au point automatique",

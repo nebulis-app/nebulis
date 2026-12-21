@@ -9,7 +9,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Focus, Loader2, Sun, SunDim, SunMedium, VideoOff } from 'lucide-react';
-import { dwarfControl, fetchDwarfLiveFrame, type DwarfCamera, type DwarfCommand, type DwarfMode, type DwarfStretch } from '../../lib/api/plannedSessions';
+import { dwarfControl, fetchDwarfLiveFrame, type DwarfCamera, type DwarfCommand, type DwarfMode, type DwarfModeName, type DwarfStretch } from '../../lib/api/plannedSessions';
 import { segment, segmentGroup } from '../filters/selection';
 import { Tip } from '../ui/Tip';
 import { DwarfFocusControls } from './DwarfFocusControls';
@@ -34,6 +34,10 @@ const STRETCH_KEY = 'nebulis.dwarfLive.stretch';
 /** The DWARF's shooting modes, in the app's order. */
 const DWARF_MODES = ['general', 'deepSky', 'solarSystem', 'milkyWay', 'starTrails', 'autoCapture', 'panorama'] as const;
 /** The modes Nebulis can set, and their names in the API. */
+/** The API's mode names as the selector's (and the texts') keys. */
+const MODE_KEYS: Record<DwarfModeName, (typeof DWARF_MODES)[number]> = {
+  'general': 'general', 'deep-sky': 'deepSky', 'solar-system': 'solarSystem', 'milky-way': 'milkyWay', 'star-trails': 'starTrails', 'auto-capture': 'autoCapture', 'panorama': 'panorama',
+};
 const SETTABLE_MODES: Partial<Record<(typeof DWARF_MODES)[number], DwarfMode>> = { deepSky: 'deep-sky', solarSystem: 'solar-system' };
 
 const STRETCH_LEVELS = ['off', 'soft', 'medium'] as const;
@@ -68,7 +72,7 @@ export function DwarfLivePanel({ isDark, telescopeId }: Props) {
   const status = useDwarfLiveStatus(telescopeId, visible);
   // The mode shown is the DWARF's; a change sent from here shows at once, until the DWARF reports it.
   const [switchingMode, setSwitchingMode] = useState(false);
-  const shownMode = status?.mode === 'solar-system' ? 'solarSystem' : 'deepSky';
+  const shownMode = MODE_KEYS[status?.mode ?? 'deep-sky'];
   const changeMode = async (mode: (typeof DWARF_MODES)[number]) => {
     const target = SETTABLE_MODES[mode];
     if (!target) return;

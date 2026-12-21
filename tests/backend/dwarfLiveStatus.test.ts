@@ -23,7 +23,7 @@ describe('DWARF live status', () => {
     expect(status).toMatchObject({ mode: 'deep-sky', storage: { freeGb: 7, totalGb: 104 }, temperatureC: 21, mount: 'eq', batteryPercent: 100 });
     expect(JSON.stringify(status)).not.toContain('40.5');
     applyDeviceState(status, msg(w => w.int(1, 1).bytes(6, msg(d => d.bytes(8, msg(s => s.int(1, 2)))))));
-    expect(status).toMatchObject({ mode: null, mount: 'altaz' });
+    expect(status).toMatchObject({ mode: 'general', mount: 'altaz' });
   });
 
   it('reads exposure, gain, filter and resolution per camera from the camera settings', () => {
@@ -144,10 +144,11 @@ describe('DWARF focus in the live status', () => {
 });
 
 describe('DWARF shooting modes', () => {
-  it('maps the mode numbers Nebulis can set', async () => {
+  it('names the mode numbers', async () => {
     const { modeFromNumber } = await import('../../server/lib/dwarfSchedule/liveStatus');
     expect(modeFromNumber(2)).toBe('deep-sky');
     for (const n of [3, 8, 9, 10]) expect(modeFromNumber(n)).toBe('solar-system');
-    for (const n of [1, 4, 5, 6, 7]) expect(modeFromNumber(n)).toBeNull();
+    expect([1, 4, 5, 6, 7].map(modeFromNumber)).toEqual(['general', 'milky-way', 'star-trails', 'auto-capture', 'panorama']);
+    expect(modeFromNumber(11)).toBeNull();
   });
 });

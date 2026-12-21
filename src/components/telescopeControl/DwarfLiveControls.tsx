@@ -13,6 +13,7 @@ import { Button } from '../ui/Button';
 import { Select } from '../ui/Select';
 import { Tip } from '../ui/Tip';
 import { getInputClass } from '../ui/formClasses';
+import { segment } from '../filters/selection';
 import { setUiSetting, uiSettingsStore } from '../../lib/uiSettings';
 
 const COUNT_KEY = 'nebulis.dwarfLive.count';
@@ -37,6 +38,7 @@ export function DwarfLiveControls({ isDark, telescopeId, status, focusSent }: Pr
   const [object, setObject] = useState('');
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [exposure, setExposure] = useState<number | null>(null);
+  const [auto, setAuto] = useState<boolean | null>(null);
   const [gain, setGain] = useState<number | null>(null);
   const [filter, setFilter] = useState<number | null>(null);
   const [count, setCountState] = useState(() => Number(uiSettingsStore.getItem(COUNT_KEY)) || 10);
@@ -52,6 +54,8 @@ export function DwarfLiveControls({ isDark, telescopeId, status, focusSent }: Pr
   // Until a value is picked, each one follows what the DWARF has now.
   const exposureValue = exposure ?? (options && tele ? options.exposures.find(e => e.name === tele.exposure)?.value ?? options.exposures[0]?.value ?? null : null);
   const gainValue = gain ?? (options && tele ? (tele.gain !== null && options.gains.includes(tele.gain) ? tele.gain : options.gains[0] ?? null) : null);
+  // Auto: the camera sets exposure and gain, and the filter stays; it follows the DWARF until switched here.
+  const autoOn = auto ?? (tele?.exposureAuto === true);
   const filterValue = filter ?? (options && tele ? options.filters.find(f => f.label === tele.filter)?.index ?? options.filters[0]?.index ?? null : null);
 
   const query = object.trim();
@@ -135,22 +139,28 @@ export function DwarfLiveControls({ isDark, telescopeId, status, focusSent }: Pr
       </div>
 
       <div className="flex flex-wrap items-end gap-2">
+        <Tip text={t('dwarfLive.control.autoHint')} describe={false} className="inline-flex">
+          <button type="button" aria-pressed={autoOn} onClick={() => setAuto(!autoOn)}
+            className={`${segment(isDark, autoOn)} !h-10 ring-1 ring-inset ${isDark ? 'ring-slate-700' : 'ring-slate-300'}`}>
+            {t('dwarfLive.auto')}
+          </button>
+        </Tip>
         <label className="flex flex-col gap-0.5">
           <span className={`text-xs ${muted}`}>{t('dwarfLive.exposure')}</span>
-          <Select value={exposureValue ?? ''} disabled={!options} onChange={e => setExposure(Number(e.target.value))} className="w-24">
+          <Select value={exposureValue ?? ''} disabled={!options || autoOn} onChange={e => setExposure(Number(e.target.value))} className="w-24">
             {options?.exposures.map(e => <option key={e.value} value={e.value}>{e.name} s</option>)}
           </Select>
         </label>
         <label className="flex flex-col gap-0.5">
           <span className={`text-xs ${muted}`}>{t('dwarfLive.gain')}</span>
-          <Select value={gainValue ?? ''} disabled={!options} onChange={e => setGain(Number(e.target.value))} className="w-24">
+          <Select value={gainValue ?? ''} disabled={!options || autoOn} onChange={e => setGain(Number(e.target.value))} className="w-24">
             {options?.gains.map(g => <option key={g} value={g}>{g}</option>)}
           </Select>
         </label>
         {options && options.filters.length > 0 && (
           <label className="flex flex-col gap-0.5">
             <span className={`text-xs ${muted}`}>{t('dwarfLive.control.filter')}</span>
-            <Select value={filterValue ?? ''} onChange={e => setFilter(Number(e.target.value))} className="w-28">
+            <Select value={filterValue ?? ''} disabled={autoOn} onChange={e => setFilter(Number(e.target.value))} className="w-28">
               {options.filters.map(f => <option key={f.index} value={f.index}>{f.label}</option>)}
             </Select>
           </label>
@@ -162,8 +172,10 @@ export function DwarfLiveControls({ isDark, telescopeId, status, focusSent }: Pr
             className={`${field} !w-24`} />
         </label>
         <Button variant="primary"
-          disabled={!connected || busy !== null || exposureValue === null || gainValue === null || (filterValue === null && (options?.filters.length ?? 0) > 0)}
-          onClick={() => void run('shoot', () => dwarfControl.shoot(telescopeId, { exposure: exposureValue!, gain: gainValue!, filter: options?.filters.length ? filterValue : null, count }))}
+          disabled={!connected || busy !== null || (!autoOn && (exposureValue === null || gainValue === null)) || (filterValue === null && (options?.filters.length ?? 0) > 0)}
+          onClick={() => void run('shoot', () => dwarfControl.shoot(telescopeId, {
+            exposure: exposureValue ?? 0, gain: gainValue ?? 0, filter: options?.filters.length ? filterValue : null, count, auto: autoOn,
+          }))}
         >
           {icon('shoot', Play)}{t('dwarfLive.control.run')}
         </Button>

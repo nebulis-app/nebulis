@@ -831,6 +831,7 @@
       "altaz": "Alt-Az"
     },
     "control": {
+      "autoHint": "Die Kamera stellt Belichtung und Verstärkung ein; der Filter bleibt",
       "mode": "Modus",
       "focus": "Fokus",
       "autofocus": "Autofokus",

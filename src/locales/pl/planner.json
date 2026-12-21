@@ -865,6 +865,7 @@
       "altaz": "Alt-Az"
     },
     "control": {
+      "autoHint": "Kamera ustawia ekspozycję i wzmocnienie; filtr się nie zmienia",
       "mode": "Tryb",
       "focus": "Ostrość",
       "autofocus": "Autofokus",

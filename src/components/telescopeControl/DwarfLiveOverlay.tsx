@@ -2,37 +2,13 @@
  * What the DWARFLAB app writes over its live view, on the same corners of Nebulis's live view: top right the resolution and the
  * shooting mode; bottom left the exposure, gain and filter of the camera on show; bottom centre what the DWARF is doing
  * (calibrating, going to a target, tracking, shooting n of m); bottom right the mount mode, temperature, battery, free space and
- * the time. Read only; nothing shows until the DWARF answers. The status is asked every 2 s by useDwarfLiveStatus.
+ * the time. Read only; nothing shows until the DWARF answers. The status comes from useDwarfLiveStatus.
  * Server side: server/lib/dwarfSchedule/liveStatus.ts (GET /planned-sessions/dwarf-live-status).
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Aperture, BatteryCharging, BatteryMedium, HardDrive, Loader2, SunDim, Thermometer } from 'lucide-react';
-import { fetchDwarfLiveStatus, type DwarfCamera, type DwarfLiveStatus } from '../../lib/api/plannedSessions';
-
-const ASK_EVERY_MS = 2_000;
-
-/** The DWARF's live status, asked every 2 s while the page is in view; null until it answers. Shared by the overlay and the controls. */
-export function useDwarfLiveStatus(telescopeId: string, visible: boolean): DwarfLiveStatus | null {
-  const [status, setStatus] = useState<DwarfLiveStatus | null>(null);
-  useEffect(() => {
-    if (!visible) return;
-    const abort = new AbortController();
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    const ask = async () => {
-      try {
-        const next = await fetchDwarfLiveStatus(telescopeId, abort.signal);
-        if (!abort.signal.aborted) setStatus(next);
-      } catch {
-        if (!abort.signal.aborted) setStatus(null);
-      }
-      if (!abort.signal.aborted) timer = setTimeout(() => void ask(), ASK_EVERY_MS);
-    };
-    void ask();
-    return () => { abort.abort(); if (timer) clearTimeout(timer); };
-  }, [telescopeId, visible]);
-  return status;
-}
+import type { DwarfCamera, DwarfLiveStatus } from '../../lib/api/plannedSessions';
 
 interface Props {
   status: DwarfLiveStatus | null;
@@ -41,7 +17,7 @@ interface Props {
 
 function Chip({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <span className={`inline-flex items-center gap-1 rounded-md bg-black/45 px-1.5 py-0.5 text-[11px] font-medium leading-tight text-slate-100 sm:text-xs ${className}`}>
+    <span className={`inline-flex items-center gap-1 rounded-lg bg-black/45 px-1.5 py-0.5 text-[11px] font-medium leading-tight text-slate-100 sm:text-xs ${className}`}>
       {children}
     </span>
   );
@@ -104,7 +80,7 @@ export function DwarfLiveOverlay({ status, camera }: Props) {
         </div>
       )}
       <div className="absolute bottom-2 right-2 flex flex-wrap justify-end gap-1">
-        {status.mount && <Chip>{status.mount === 'eq' ? 'EQ' : 'Alt-Az'}</Chip>}
+        {status.mount && <Chip>{t(`dwarfLive.mount.${status.mount}`)}</Chip>}
         {status.temperatureC !== null && (
           <Chip><Thermometer className="h-3 w-3" aria-hidden />{status.temperatureC} °C</Chip>
         )}

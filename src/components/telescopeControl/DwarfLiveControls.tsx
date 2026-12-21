@@ -13,6 +13,7 @@ import { Button } from '../ui/Button';
 import { Select } from '../ui/Select';
 import { Tip } from '../ui/Tip';
 import { getInputClass } from '../ui/formClasses';
+import { setUiSetting, uiSettingsStore } from '../../lib/uiSettings';
 
 const COUNT_KEY = 'nebulis.dwarfLive.count';
 
@@ -36,41 +37,43 @@ export function DwarfLiveControls({ isDark, telescopeId, status }: Props) {
   const [exposure, setExposure] = useState<number | null>(null);
   const [gain, setGain] = useState<number | null>(null);
   const [filter, setFilter] = useState<number | null>(null);
-  const [count, setCount] = useState(() => Number(localStorage.getItem(COUNT_KEY)) || 10);
+  const [count, setCountState] = useState(() => Number(uiSettingsStore.getItem(COUNT_KEY)) || 10);
+  const setCount = (next: number) => { setCountState(next); setUiSetting(COUNT_KEY, String(next)); };
+  // The orders sent from this page: a refusal is shown only for one of them, not for one sent before it opened.
+  const [sent, setSent] = useState<DwarfCommand[]>([]);
   const [busy, setBusy] = useState<DwarfCommand | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const options = status?.options ?? null;
   const tele = status?.cameras.tele;
-  // Start from what the DWARF has now, once it has told it.
-  useEffect(() => {
-    if (!options || !tele) return;
-    setExposure(prev => prev ?? options.exposures.find(e => e.name === tele.exposure)?.value ?? options.exposures[0]?.value ?? null);
-    setGain(prev => prev ?? (tele.gain !== null && options.gains.includes(tele.gain) ? tele.gain : options.gains[0] ?? null));
-    setFilter(prev => prev ?? options.filters.find(f => f.label === tele.filter)?.index ?? options.filters[0]?.index ?? null);
-  }, [options, tele]);
-  useEffect(() => { localStorage.setItem(COUNT_KEY, String(count)); }, [count]);
+  // Until a value is picked, each one follows what the DWARF has now.
+  const exposureValue = exposure ?? (options && tele ? options.exposures.find(e => e.name === tele.exposure)?.value ?? options.exposures[0]?.value ?? null : null);
+  const gainValue = gain ?? (options && tele ? (tele.gain !== null && options.gains.includes(tele.gain) ? tele.gain : options.gains[0] ?? null) : null);
+  const filterValue = filter ?? (options && tele ? options.filters.find(f => f.label === tele.filter)?.index ?? options.filters[0]?.index ?? null : null);
 
+  const query = object.trim();
   useEffect(() => {
-    const q = object.trim();
-    if (q.length < 2) { setSuggestions([]); return; }
+    if (query.length < 2) return;
+    const q = query;
     const timer = setTimeout(() => {
       searchDsoCatalog(q, 8)
         .then(r => setSuggestions(r.results.map(e => (e.commonNames[0] ? `${e.id} · ${e.commonNames[0]}` : e.id))))
         .catch(() => setSuggestions([]));
     }, 250);
     return () => clearTimeout(timer);
-  }, [object]);
+  }, [query]);
+  const shownSuggestions = query.length < 2 ? [] : suggestions;
 
   const run = async (command: DwarfCommand, order: () => Promise<unknown>) => {
     setBusy(command);
     setError(null);
+    setSent(previous => (previous.includes(command) ? previous : [...previous, command]));
     try { await order(); } catch (err) { setError(err instanceof Error ? err.message : String(err)); } finally { setBusy(null); }
   };
 
   const connected = status?.connected === true;
   const active = status?.activity !== null && status?.activity !== undefined;
-  const lastError = status?.lastError && Date.now() - status.lastError.at < 5 * 60_000 ? status.lastError : null;
+  const lastError = status?.lastError && sent.includes(status.lastError.command) ? status.lastError : null;
   const muted = isDark ? 'text-slate-400' : 'text-slate-500';
   const field = `${getInputClass(isDark)} !h-10 !py-0`;
   const icon = (command: DwarfCommand, Icon: typeof Play) =>
@@ -102,7 +105,7 @@ export function DwarfLiveControls({ isDark, telescopeId, status }: Props) {
             aria-label={t('dwarfLive.control.object')}
             className={`${field} min-w-0 flex-1`}
           />
-          <datalist id={listId}>{suggestions.map(s => <option key={s} value={s} />)}</datalist>
+          <datalist id={listId}>{shownSuggestions.map(s => <option key={s} value={s} />)}</datalist>
           <Tip text={t('dwarfLive.control.goto')} describe={false} className="inline-flex">
             <Button type="submit" variant="secondary" aria-label={t('dwarfLive.control.goto')} className="max-sm:!w-10 max-sm:!px-0"
               disabled={!connected || busy !== null || !object.trim()}>
@@ -121,20 +124,20 @@ export function DwarfLiveControls({ isDark, telescopeId, status }: Props) {
       <div className="flex flex-wrap items-end gap-2">
         <label className="flex flex-col gap-0.5">
           <span className={`text-xs ${muted}`}>{t('dwarfLive.exposure')}</span>
-          <Select value={exposure ?? ''} disabled={!options} onChange={e => setExposure(Number(e.target.value))} className="w-24">
+          <Select value={exposureValue ?? ''} disabled={!options} onChange={e => setExposure(Number(e.target.value))} className="w-24">
             {options?.exposures.map(e => <option key={e.value} value={e.value}>{e.name} s</option>)}
           </Select>
         </label>
         <label className="flex flex-col gap-0.5">
           <span className={`text-xs ${muted}`}>{t('dwarfLive.gain')}</span>
-          <Select value={gain ?? ''} disabled={!options} onChange={e => setGain(Number(e.target.value))} className="w-24">
+          <Select value={gainValue ?? ''} disabled={!options} onChange={e => setGain(Number(e.target.value))} className="w-24">
             {options?.gains.map(g => <option key={g} value={g}>{g}</option>)}
           </Select>
         </label>
         {options && options.filters.length > 0 && (
           <label className="flex flex-col gap-0.5">
             <span className={`text-xs ${muted}`}>{t('dwarfLive.control.filter')}</span>
-            <Select value={filter ?? ''} onChange={e => setFilter(Number(e.target.value))} className="w-28">
+            <Select value={filterValue ?? ''} onChange={e => setFilter(Number(e.target.value))} className="w-28">
               {options.filters.map(f => <option key={f.index} value={f.index}>{f.label}</option>)}
             </Select>
           </label>
@@ -146,8 +149,8 @@ export function DwarfLiveControls({ isDark, telescopeId, status }: Props) {
             className={`${field} !w-24`} />
         </label>
         <Button variant="primary"
-          disabled={!connected || busy !== null || exposure === null || gain === null || (filter === null && (options?.filters.length ?? 0) > 0)}
-          onClick={() => void run('shoot', () => dwarfControl.shoot(telescopeId, { exposure: exposure!, gain: gain!, filter: options?.filters.length ? filter : null, count }))}
+          disabled={!connected || busy !== null || exposureValue === null || gainValue === null || (filterValue === null && (options?.filters.length ?? 0) > 0)}
+          onClick={() => void run('shoot', () => dwarfControl.shoot(telescopeId, { exposure: exposureValue!, gain: gainValue!, filter: options?.filters.length ? filterValue : null, count }))}
         >
           {icon('shoot', Play)}{t('dwarfLive.control.run')}
         </Button>

@@ -798,6 +798,10 @@
     "stretch_soft": "Zacht",
     "stretch_medium": "Middel",
     "stretchHint": "Druk om te wisselen: uit, zacht, middel.",
+    "mount": {
+      "eq": "EQ",
+      "altaz": "Alt-Az"
+    },
     "control": {
       "calibrate": "Kalibreren",
       "goto": "GOTO",

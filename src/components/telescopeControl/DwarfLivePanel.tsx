@@ -1,8 +1,8 @@
 /**
  * "Live view", on a DWARF's Control page: what its telephoto or wide-angle camera sees now, the picture the DWARFLAB app shows, so the
  * DWARF can be followed from Nebulis while it moves, tracks or shoots. It works with the app open too. The picture is asked about twice a
- * second while the page is in view, and the other camera now and then so switching is instant. A sun and three buttons set how hard
- * the telephoto picture is stretched (three levels, soft by default; the level on show, pressed again, turns it off), as the app shows its stack; the picture is still
+ * second while the page is in view, and the other camera now and then so switching is instant. One sun button steps the telephoto
+ * stretch through off, soft and medium (soft by default), as the app shows its stack; the picture is still
  * the newest frame, not a stack. The server stops reading a stream soon after nobody asks. Server side:
  * server/lib/dwarfSchedule/liveView.ts (GET /planned-sessions/dwarf-live).
  */
@@ -13,7 +13,9 @@ import { fetchDwarfLiveFrame, type DwarfCamera, type DwarfStretch } from '../../
 import { segment, segmentGroup } from '../filters/selection';
 import { Tip } from '../ui/Tip';
 import { DwarfLiveControls } from './DwarfLiveControls';
-import { DwarfLiveOverlay, useDwarfLiveStatus } from './DwarfLiveOverlay';
+import { DwarfLiveOverlay } from './DwarfLiveOverlay';
+import { useDwarfLiveStatus } from './useDwarfLiveStatus';
+import { setUiSetting, uiSettingsStore } from '../../lib/uiSettings';
 import { panelClasses } from './styles';
 
 /** Between one picture arriving and the next ask. */
@@ -39,15 +41,18 @@ export function DwarfLivePanel({ isDark, telescopeId }: Props) {
   const { t } = useTranslation('planner');
   const [camera, setCamera] = useState<DwarfCamera>('tele');
   // Soft by default: at night the frame as shot is nearly black, while the app shows its stack stretched.
-  const [stretch, setStretch] = useState<StretchChoice>(() => {
-    const stored = localStorage.getItem(STRETCH_KEY);
+  const [stretch, setStretchState] = useState<StretchChoice>(() => {
+    const stored = uiSettingsStore.getItem(STRETCH_KEY);
     return (STRETCH_LEVELS as readonly string[]).includes(stored ?? '') ? stored as StretchChoice : 'soft';
   });
-  useEffect(() => { localStorage.setItem(STRETCH_KEY, stretch); }, [stretch]);
+  const setStretch = (next: StretchChoice) => { setStretchState(next); setUiSetting(STRETCH_KEY, next); };
   // Only the telephoto picture is stretched: the wide-angle camera shows the surroundings.
   const asked: DwarfStretch | null = camera === 'tele' && stretch !== 'off' ? stretch : null;
-  const [url, setUrl] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  // The picture and the error belong to what was asked: a new camera or stretch starts with neither, without a reset in an effect.
+  const frameKey = `${telescopeId}:${camera}:${asked ?? 'off'}`;
+  const [frame, setFrame] = useState<{ key: string; url: string | null; error: string | null }>({ key: '', url: null, error: null });
+  const url = frame.key === frameKey ? frame.url : null;
+  const error = frame.key === frameKey ? frame.error : null;
   const [visible, setVisible] = useState(() => typeof document === 'undefined' || document.visibilityState === 'visible');
 
   const status = useDwarfLiveStatus(telescopeId, visible);
@@ -59,8 +64,6 @@ export function DwarfLivePanel({ isDark, telescopeId }: Props) {
   }, []);
 
   useEffect(() => {
-    setUrl(previous => { if (previous) URL.revokeObjectURL(previous); return null; });
-    setError(null);
     if (!visible) return;
     const abort = new AbortController();
     let timer: ReturnType<typeof setTimeout> | null = null;
@@ -69,21 +72,22 @@ export function DwarfLivePanel({ isDark, telescopeId }: Props) {
       try {
         const blob = await fetchDwarfLiveFrame(telescopeId, camera, asked, abort.signal);
         if (abort.signal.aborted) return;
-        setError(null);
-        if (blob) {
-          const created = URL.createObjectURL(blob);
-          setUrl(previous => { if (previous) URL.revokeObjectURL(previous); return created; });
-        }
+        const created = blob ? URL.createObjectURL(blob) : null;
+        setFrame(previous => {
+          const same = previous.key === frameKey;
+          return { key: frameKey, url: created ?? (same ? previous.url : null), error: null };
+        });
       } catch (err) {
         if (abort.signal.aborted) return;
-        setError(err instanceof Error ? err.message : String(err));
+        const message = err instanceof Error ? err.message : String(err);
+        setFrame(previous => ({ key: frameKey, url: previous.key === frameKey ? previous.url : null, error: message }));
         wait = RETRY_MS;
       }
       timer = setTimeout(() => void ask(), wait);
     };
     void ask();
     return () => { abort.abort(); if (timer) clearTimeout(timer); };
-  }, [telescopeId, camera, visible, asked]);
+  }, [telescopeId, camera, visible, asked, frameKey]);
 
   useEffect(() => {
     if (!visible) return;
@@ -95,6 +99,7 @@ export function DwarfLivePanel({ isDark, telescopeId }: Props) {
     return () => { abort.abort(); clearInterval(timer); };
   }, [telescopeId, camera, visible]);
 
+  // A picture's object URL is let go once another replaces it or the panel closes.
   useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
 
   const muted = isDark ? 'text-slate-400' : 'text-slate-500';

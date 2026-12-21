@@ -1191,6 +1191,7 @@
     "planCompletedDef": "The planned session, its object, its night and whether you skipped it. Needs plans and wishlist.",
     "nightEndedTerm": "The night ends",
     "nightEndedDef": "Only the night's date, at dawn at your active site: never where it is.",
-    "eventsNote": "For plugin authors: events are posted to the plugin's address followed by /events, with an X-Nebulis-Signature header (t=time,v1=HMAC-SHA256 of time.body, keyed with the secret GET /plugins/me gives). Refuse one older than five minutes. A plugin that cannot receive posts sets eventDelivery to poll and reads GET /plugins/me/events instead; events are kept 7 days."
+    "eventsNote": "For plugin authors: events are posted to the plugin's address followed by /events, with an X-Nebulis-Signature header (t=time,v1=HMAC-SHA256 of time.body, keyed with the secret GET /plugins/me gives). Refuse one older than five minutes. A plugin that cannot receive posts sets eventDelivery to poll and reads GET /plugins/me/events instead; events are kept 7 days.",
+    "eventsShotAlt": "A plugin in Settings → Plugins with its events, posted to it, and the number delivered"
   }
 }

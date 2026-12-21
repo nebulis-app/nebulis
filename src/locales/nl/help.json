@@ -1191,6 +1191,7 @@
     "planCompletedDef": "De geplande sessie, haar object, haar nacht en of u ze overgeslagen hebt. Vraagt plannen en verlanglijst.",
     "nightEndedTerm": "De nacht eindigt",
     "nightEndedDef": "Alleen de datum van de nacht, bij dageraad op uw actieve locatie: nooit waar die is.",
-    "eventsNote": "Voor plugin-auteurs: gebeurtenissen worden gestuurd naar het adres van de plugin gevolgd door /events, met een header X-Nebulis-Signature (t=tijd,v1=HMAC-SHA256 van tijd.inhoud, met het geheim dat GET /plugins/me geeft). Weiger er een die ouder is dan vijf minuten. Een plugin die geen berichten kan ontvangen zet eventDelivery op poll en leest in plaats daarvan GET /plugins/me/events; gebeurtenissen worden 7 dagen bewaard."
+    "eventsNote": "Voor plugin-auteurs: gebeurtenissen worden gestuurd naar het adres van de plugin gevolgd door /events, met een header X-Nebulis-Signature (t=tijd,v1=HMAC-SHA256 van tijd.inhoud, met het geheim dat GET /plugins/me geeft). Weiger er een die ouder is dan vijf minuten. Een plugin die geen berichten kan ontvangen zet eventDelivery op poll en leest in plaats daarvan GET /plugins/me/events; gebeurtenissen worden 7 dagen bewaard.",
+    "eventsShotAlt": "Een plugin in Instellingen → Plugins met zijn gebeurtenissen, naar de plugin gestuurd, en het aantal afgeleverde"
   }
 }

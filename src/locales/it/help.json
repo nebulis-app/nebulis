@@ -1191,6 +1191,7 @@
     "planCompletedDef": "La sessione pianificata, il suo oggetto, la sua notte e se l'hai saltata. Richiede piani e lista dei desideri.",
     "nightEndedTerm": "La notte finisce",
     "nightEndedDef": "Solo la data della notte, all'alba nel tuo sito attivo: mai dove si trova.",
-    "eventsNote": "Per gli autori di plugin: gli eventi sono inviati all'indirizzo del plugin seguito da /events, con un'intestazione X-Nebulis-Signature (t=ora,v1=HMAC-SHA256 di ora.corpo, con il segreto dato da GET /plugins/me). Rifiutane uno più vecchio di cinque minuti. Un plugin che non può ricevere invii imposta eventDelivery su poll e legge GET /plugins/me/events; gli eventi sono conservati 7 giorni."
+    "eventsNote": "Per gli autori di plugin: gli eventi sono inviati all'indirizzo del plugin seguito da /events, con un'intestazione X-Nebulis-Signature (t=ora,v1=HMAC-SHA256 di ora.corpo, con il segreto dato da GET /plugins/me). Rifiutane uno più vecchio di cinque minuti. Un plugin che non può ricevere invii imposta eventDelivery su poll e legge GET /plugins/me/events; gli eventi sono conservati 7 giorni.",
+    "eventsShotAlt": "Un plugin in Impostazioni → Plugin con i suoi eventi, inviati al plugin, e il numero di quelli consegnati"
   }
 }

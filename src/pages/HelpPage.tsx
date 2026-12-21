@@ -1587,6 +1587,7 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
           <Note isDark={isDark}>{t('plugins.eventsNote')}</Note>
           <Note isDark={isDark}>{t('plugins.uiNote')}</Note>
           <Note isDark={isDark}>{t('plugins.schemaNote')}</Note>
+          <Note isDark={isDark}>{t('plugins.exampleNote')}</Note>
         </GuideCard>
       );
 

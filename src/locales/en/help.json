@@ -1209,6 +1209,7 @@
     "uiNote": "For plugin authors: list panels and actions in the manifest's ui (id, slot, title, path). A panel answers GET path?objectId=&date= with blocks: markdown, keyValue, list, table, image, link and card. Anything else, or raw HTML, makes it unavailable. An action is POSTed { objectId, date } and answers { message, blocks }. Both calls are signed like events.",
     "panelsShotAlt": "An object page with a plugin's tab open, showing a table of its nights",
     "panelsShotCaption": "Object page → a plugin's tab",
-    "schemaNote": "Your Nebulis serves reference JSON Schemas, without sign-in: /api/v1/plugins/schema/manifest.json for the manifest, panel.json for a panel's answer and action.json for an action's answer. They come from the checks Nebulis runs. Set a manifest's $schema to the first to get completion and checks in your editor. Settings → Plugins links to all three."
+    "schemaNote": "Your Nebulis serves reference JSON Schemas, without sign-in: /api/v1/plugins/schema/manifest.json for the manifest, panel.json for a panel's answer and action.json for an action's answer. They come from the checks Nebulis runs. Set a manifest's $schema to the first to get completion and checks in your editor. Settings → Plugins links to all three.",
+    "exampleNote": "To start a plugin, copy the example in the Nebulis repository, docs/plugins/example/night-log.mjs: one file with no dependencies that serves a manifest, checks signatures, logs events, adds a tab, a night panel, a Library card and an action. docs/plugins/README.md explains each part."
   }
 }

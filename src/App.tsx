@@ -28,6 +28,12 @@ function LegacyControlRedirect() {
   const { search } = useLocation();
   return <Navigate to={`/control/${encodeURIComponent(id)}${search}`} replace />;
 }
+/** A book used to live at /catalogs/books/:id; its query (a book started from a board or an object) goes along. */
+function LegacyBookRedirect() {
+  const { id = '' } = useParams();
+  const { search } = useLocation();
+  return <Navigate to={`/books/${encodeURIComponent(id)}${search}`} replace />;
+}
 const SettingsPage = lazyRoute(() => import('./pages/Settings').then(m => ({ default: m.SettingsPage })));
 const StorageDashboard = lazyRoute(() => import('./components/StorageDashboard').then(m => ({ default: m.StorageDashboard })));
 const CompareView = lazyRoute(() => import('./pages/CompareView').then(m => ({ default: m.CompareView })));
@@ -49,6 +55,10 @@ const RigTrends = lazyRoute(() => import('./pages/RigTrends').then(m => ({ defau
 const Logbook = lazyRoute(() => import('./pages/Logbook').then(m => ({ default: m.Logbook })));
 const NightReport = lazyRoute(() => import('./pages/print/NightReport').then(m => ({ default: m.NightReport })));
 const ObjectReport = lazyRoute(() => import('./pages/print/ObjectReport').then(m => ({ default: m.ObjectReport })));
+const ObjectStory = lazyRoute(() => import('./pages/print/ObjectStory').then(m => ({ default: m.ObjectStory })));
+const BookPrint = lazyRoute(() => import('./pages/print/BookPrint').then(m => ({ default: m.BookPrint })));
+const BooksPage = lazyRoute(() => import('./pages/BooksPage').then(m => ({ default: m.BooksPage })));
+const BookEditor = lazyRoute(() => import('./pages/BookEditor').then(m => ({ default: m.BookEditor })));
 const LogbookReport = lazyRoute(() => import('./pages/print/LogbookReport').then(m => ({ default: m.LogbookReport })));
 const ExplorePage = lazyRoute(() => import('./pages/ExplorePage').then(m => ({ default: m.ExplorePage })));
 const ExploreCategoryPage = lazyRoute(() => import('./pages/ExploreCategoryPage').then(m => ({ default: m.ExploreCategoryPage })));
@@ -204,10 +214,17 @@ function AppShell({ onboardingDismissed }: { onboardingDismissed: boolean }) {
                 <Route path="/catalogs" element={<CatalogsHub />} />
                 <Route path="/catalogs/:catalog" element={<CatalogBoard />} />
                 <Route path="/catalogs/:catalog/mine" element={<MyCatalogWall />} />
+                <Route path="/books" element={<BooksPage />} />
+                <Route path="/books/:id" element={<BookEditor />} />
+                {/* Books first lived under Catalogs; old links and bookmarks land on their own section. */}
+                <Route path="/catalogs/books" element={<Navigate to="/books" replace />} />
+                <Route path="/catalogs/books/:id" element={<LegacyBookRedirect />} />
                 <Route path="/calibrations" element={<CalibrationLibrary />} />
                 <Route path="/logbook" element={<Logbook />} />
                 <Route path="/print/night/:objectId/:date" element={<NightReport />} />
                 <Route path="/print/object/:objectId" element={<ObjectReport />} />
+                <Route path="/print/story/:objectId" element={<ObjectStory />} />
+                <Route path="/print/book/:id" element={<BookPrint />} />
                 <Route path="/print/logbook" element={<LogbookReport />} />
                 <Route path="/telescopes/:id/trends" element={<RigTrends />} />
                 <Route path="/backup" element={<BackupStatus />} />

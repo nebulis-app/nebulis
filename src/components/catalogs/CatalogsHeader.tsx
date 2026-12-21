@@ -45,6 +45,7 @@ export function CatalogsHeader({
       showStats={loaded}
       stats={stats}
       actions={(
+        <div className="flex flex-wrap items-center gap-2">
         <div className={segmentGroup(isDark)} role="group" aria-label={t('catalogRow.view')}>
           {([['grid', LayoutGrid], ['list', List]] as const).map(([id, Icon]) => (
             <button key={id} type="button" className={segment(isDark, layout === id)} aria-pressed={layout === id} onClick={() => onLayoutChange(id)}>
@@ -52,6 +53,7 @@ export function CatalogsHeader({
               {t(`catalogRow.${id}`)}
             </button>
           ))}
+        </div>
         </div>
       )}
     />

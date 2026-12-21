@@ -1,4 +1,12 @@
 # Changelog
+## Unreleased
+### New
+- **An object as a page to keep:** **Print as a page** in an object's … menu lays out its picture as large as the page allows, what the object is, and the nights spent on it with the Moon and the weather, on A4, A5, US Letter or a square page, light or dark. Nothing on it says where you imaged from. (thanks [@jjmartres](https://github.com/jjmartres))
+- **A book of objects:** **Books** puts objects together as a book to print: a cover, the contents with page numbers, an optional introduction, a chapter per object and an index by constellation or catalog. Pick objects one by one or a whole catalog, year or everything imaged, keep your order or sort them; the book is saved, so it prints again after new nights. (thanks [@jjmartres](https://github.com/jjmartres))
+- **A book ready for a print shop:** above a printed book, **For a print shop** adds a 3 or 5 mm bleed and crop marks, makes the page count even, or prints the cover and the inside pages apart, and lists the pictures that would print under 300 dpi. Page numbers are now drawn on each sheet, so they print in every browser. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Start a book where you are:** **Make a book** on a catalog board starts a book with the objects you imaged in it, in catalog order; **Make a book…** in an object's … menu starts one with that object on the cover. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Books in the navigation bar:** turn on **Books** in **Settings → General** to give your books their own section, next to Catalogs, to edit, print or delete them (off by default, like Logbook). Old **Catalogs → Books** links still open it. (thanks [@jjmartres](https://github.com/jjmartres))
+
 ## 2.3.4 (345) - December 12th, 2026
 ### Fixed
 - **Stretched frames in the viewer:** a FITS frame opened in the web viewer showed elongated stars and was cut off at the top and bottom, or at the sides for a portrait frame. It now shows the whole frame in its true shape. (thanks [@naamah75](https://github.com/naamah75))

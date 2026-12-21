@@ -1129,6 +1129,70 @@
     },
     "hardware": "Apparatuur"
   },
+  "objectStory": {
+    "menu": "Afdrukken als pagina",
+    "menuTitle": "Dit object als pagina om te bewaren: de foto, wat het is en de nachten eraan besteed",
+    "makeBook": "Boek maken…",
+    "makeBookTitle": "Een nieuw boek beginnen met dit object op de omslag",
+    "options": {
+      "picture": "Foto",
+      "paper": "Paginaformaat",
+      "tone": "Kleuren",
+      "parts": "Wat de pagina toont"
+    },
+    "paper": {
+      "a4": "A4-pagina",
+      "a5": "A5-pagina",
+      "letter": "US Letter-pagina",
+      "square": "Vierkante pagina"
+    },
+    "tone": {
+      "light": "Lichte pagina",
+      "dark": "Donkere pagina"
+    },
+    "parts": {
+      "picture": "Foto",
+      "about": "Over het object",
+      "work": "Nachten en integratie",
+      "conditions": "Maan en weer",
+      "notes": "Notities van de nachten"
+    },
+    "noPicture": "Nog geen bewerkte foto van dit object.",
+    "about": "Over het object",
+    "work": "Het werk",
+    "notes": "Notities",
+    "facts": {
+      "type": "Soort",
+      "constellation": "Sterrenbeeld",
+      "magnitude": "Magnitude",
+      "size": "Schijnbare grootte",
+      "distance": "Afstand",
+      "ra": "Rechte klimming",
+      "dec": "Declinatie",
+      "alsoKnownAs": "Andere namen",
+      "nights": "Nachten",
+      "integration": "Integratie",
+      "frames": "Opnamen",
+      "span": "Van de eerste tot de laatste nacht",
+      "rig": "Telescopen",
+      "filters": "Per filter"
+    },
+    "lightYears": "{{value}} lichtjaar",
+    "noFilter": "Geen filter",
+    "table": {
+      "night": "Nacht",
+      "rig": "Telescoop",
+      "integration": "Integratie",
+      "moon": "Maan verlicht",
+      "weather": "Weer",
+      "year": "Jaar",
+      "nights": "Nachten",
+      "moonMean": "Maan verlicht (gemiddeld)",
+      "cloudsMean": "Bewolking (gemiddeld)"
+    },
+    "clouds": "{{percent}} % bewolking",
+    "humidity": "{{percent}} % luchtvochtigheid"
+  },
   "rigTrends": {
     "pageTitle": "{{name}} over de nachten",
     "pageTitleBare": "Opstelling over de nachten",

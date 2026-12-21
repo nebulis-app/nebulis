@@ -821,6 +821,7 @@
       "altaz": "Alt-Az"
     },
     "control": {
+      "mode": "Modus",
       "focus": "Scherpstelling",
       "autofocus": "Automatische scherpstelling",
       "calibrate": "Kalibreren",

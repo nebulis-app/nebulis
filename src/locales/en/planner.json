@@ -821,6 +821,7 @@
       "altaz": "Alt-Az"
     },
     "control": {
+      "mode": "Mode",
       "focus": "Focus",
       "autofocus": "Autofocus",
       "calibrate": "Calibrate",

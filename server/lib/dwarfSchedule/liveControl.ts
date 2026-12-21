@@ -7,7 +7,7 @@ import { getCatalogEntry, findCatalogEntryByExactName } from '../catalogLookup.j
 import { resolveCanonicalId } from '../catalogAliases.js';
 import { parseDecToDegs, parseRaToDegs } from '../fitsWcs.js';
 import { getActiveSite } from '../observingSites.js';
-import { dwarfWatcher, optionsForModel } from './liveStatus.js';
+import { dwarfWatcher, optionsForModel, type DwarfMode } from './liveStatus.js';
 import { dwarfModelOf } from './service.js';
 
 export class DwarfControlError extends Error {
@@ -76,6 +76,11 @@ export async function focusInfinityDwarf(telescopeId: string): Promise<void> {
 /** The astro autofocus: it needs stars in the telephoto. */
 export async function autofocusDwarf(telescopeId: string): Promise<void> {
   await dwarfWatcher(telescopeId).autofocus();
+}
+
+/** The shooting mode: deep sky or solar system. */
+export async function setModeDwarf(telescopeId: string, mode: DwarfMode): Promise<void> {
+  await dwarfWatcher(telescopeId).setMode(mode);
 }
 
 export async function stopDwarf(telescopeId: string): Promise<void> {

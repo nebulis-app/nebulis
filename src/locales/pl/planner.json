@@ -855,6 +855,7 @@
       "altaz": "Alt-Az"
     },
     "control": {
+      "mode": "Tryb",
       "focus": "Ostrość",
       "autofocus": "Autofokus",
       "calibrate": "Kalibruj",

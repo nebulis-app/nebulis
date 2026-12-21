@@ -9,7 +9,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Focus, Loader2, Sun, SunDim, SunMedium, VideoOff } from 'lucide-react';
-import { fetchDwarfLiveFrame, type DwarfCamera, type DwarfCommand, type DwarfStretch } from '../../lib/api/plannedSessions';
+import { dwarfControl, fetchDwarfLiveFrame, type DwarfCamera, type DwarfCommand, type DwarfMode, type DwarfStretch } from '../../lib/api/plannedSessions';
 import { segment, segmentGroup } from '../filters/selection';
 import { Tip } from '../ui/Tip';
 import { DwarfFocusControls } from './DwarfFocusControls';
@@ -33,6 +33,8 @@ const STRETCH_KEY = 'nebulis.dwarfLive.stretch';
 /** One button steps through these, and back to off. */
 /** The DWARF's shooting modes, in the app's order. */
 const DWARF_MODES = ['general', 'deepSky', 'solarSystem', 'milkyWay', 'starTrails', 'autoCapture', 'panorama'] as const;
+/** The modes Nebulis can set, and their names in the API. */
+const SETTABLE_MODES: Partial<Record<(typeof DWARF_MODES)[number], DwarfMode>> = { deepSky: 'deep-sky', solarSystem: 'solar-system' };
 
 const STRETCH_LEVELS = ['off', 'soft', 'medium'] as const;
 type StretchChoice = (typeof STRETCH_LEVELS)[number];
@@ -64,6 +66,16 @@ export function DwarfLivePanel({ isDark, telescopeId }: Props) {
   const [visible, setVisible] = useState(() => typeof document === 'undefined' || document.visibilityState === 'visible');
 
   const status = useDwarfLiveStatus(telescopeId, visible);
+  // The mode shown is the DWARF's; a change sent from here shows at once, until the DWARF reports it.
+  const [switchingMode, setSwitchingMode] = useState(false);
+  const shownMode = status?.mode === 'solar-system' ? 'solarSystem' : 'deepSky';
+  const changeMode = async (mode: (typeof DWARF_MODES)[number]) => {
+    const target = SETTABLE_MODES[mode];
+    if (!target) return;
+    setSwitchingMode(true);
+    setFocusSent(previous => (previous.includes('mode') ? previous : [...previous, 'mode']));
+    try { await dwarfControl.mode(telescopeId, target); } catch { /* the refusal comes back in the status */ } finally { setSwitchingMode(false); }
+  };
 
   useEffect(() => {
     const onChange = () => setVisible(document.visibilityState === 'visible');
@@ -155,12 +167,14 @@ export function DwarfLivePanel({ isDark, telescopeId }: Props) {
           <DwarfFocusControls isDark={isDark} telescopeId={telescopeId} status={status}
             onSent={command => setFocusSent(previous => (previous.includes(command) ? previous : [...previous, command]))} />
         )}
-        {/* The DWARF's shooting mode, as in the app. Only deep sky is offered for now; the rest are listed, not selectable. */}
+        {/* The DWARF's shooting mode, as in the app. Deep sky and solar system can be set; the rest are listed, not selectable. */}
         <label className="ml-auto inline-flex items-center">
           <span className="sr-only">{t('dwarfLive.modes.label')}</span>
-          <Select isDark={isDark} value="deepSky" onChange={() => undefined} className="w-auto">
+          <Select isDark={isDark} value={shownMode} className="w-auto"
+            disabled={status?.connected !== true || switchingMode || (status.activity !== null && status.activity !== undefined)}
+            onChange={event => void changeMode(event.target.value as (typeof DWARF_MODES)[number])}>
             {DWARF_MODES.map(mode => (
-              <option key={mode} value={mode} disabled={mode !== 'deepSky'}>{t(`dwarfLive.modes.${mode}`)}</option>
+              <option key={mode} value={mode} disabled={!SETTABLE_MODES[mode]}>{t(`dwarfLive.modes.${mode}`)}</option>
             ))}
           </Select>
         </label>

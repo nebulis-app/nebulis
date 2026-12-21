@@ -51,7 +51,7 @@ export function DwarfLiveOverlay({ status, camera }: Props) {
       {(settings.resolution || status.mode) && (
         <div className="absolute right-2 top-2 flex gap-1">
           {settings.resolution && <Chip>{settings.resolution}</Chip>}
-          {status.mode && <Chip>{t('dwarfLive.deepSky')}</Chip>}
+          {status.mode && <Chip>{t(status.mode === 'solar-system' ? 'dwarfLive.modes.solarSystem' : 'dwarfLive.deepSky')}</Chip>}
         </div>
       )}
       <div className="absolute left-2 top-2 flex flex-wrap gap-1 sm:bottom-2 sm:top-auto">

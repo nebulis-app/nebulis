@@ -38,7 +38,8 @@ export interface DwarfLiveStatus {
   connected: boolean;
   error: 'unreachable' | 'occupied' | null;
   /** "deep-sky" in the DWARF's astro mode; null for any other mode. */
-  mode: 'deep-sky' | null;
+  /** The shooting mode Nebulis knows: deep sky (2), or solar system (3, and its Sun, Moon and planets: 8, 9, 10). */
+  mode: DwarfMode | null;
   cameras: Record<DwarfCamera, DwarfCameraSettings>;
   activity: {
     kind: DwarfActivityKind;
@@ -68,7 +69,15 @@ export interface DwarfLiveStatus {
   lastError: { command: DwarfCommand; code: number; at: number } | null;
 }
 
-export type DwarfCommand = 'calibrate' | 'goto' | 'shoot' | 'stop' | 'focus' | 'autofocus';
+export type DwarfCommand = 'calibrate' | 'goto' | 'shoot' | 'stop' | 'focus' | 'autofocus' | 'mode';
+export type DwarfMode = 'deep-sky' | 'solar-system';
+
+/** The DWARF's shooting mode numbers (16402), as the app lists them: 1 general, 2 deep sky, 3 solar system (8 Sun, 9 Moon, 10 planets), 4 Milky Way, 5 star trails, 6 auto capture, 7 panorama. */
+export function modeFromNumber(n: number): DwarfMode | null {
+  if (n === 2) return 'deep-sky';
+  if (n === 3 || n === 8 || n === 9 || n === 10) return 'solar-system';
+  return null;
+}
 /** The four camera settings the shoot order writes, by their 64-bit ids. */
 interface ParamIds { exp: bigint; gain: bigint; filter: bigint; count: bigint }
 
@@ -297,6 +306,20 @@ export class StatusWatcher {
     })();
   }
 
+  /**
+   * Switches the shooting mode (16402): deep sky (2) or solar system (3). Going to deep sky, the telephoto is made the main
+   * camera again, as the app's T button does. The DWARF answers with the mode it is in.
+   */
+  async setMode(mode: DwarfMode): Promise<void> {
+    const client = await this.connection();
+    this.status.lastError = null;
+    const reply = new ProtoReader(await client.request(14, 16402, Buffer.from(new ProtoWriter().int(1, mode === 'deep-sky' ? 2 : 3).finish()), 10_000));
+    const code = reply.int32(1);
+    if (code < 0) { this.status.lastError = { command: 'mode', code, at: Date.now() }; return; }
+    this.status.mode = modeFromNumber(reply.int32(2)) ?? this.status.mode;
+    if (mode === 'deep-sky') await mainTelephoto(client);
+  }
+
   /** The astro autofocus (15004, mode 0: the full, slow one). It needs stars; its progress comes as notices 15278 and 15280. */
   async autofocus(): Promise<void> {
     const client = await this.connection();
@@ -370,7 +393,7 @@ export class StatusWatcher {
 /** The device state (16405): shooting mode, mount mode, temperature, battery and storage. Its location field is left unread. */
 export function applyDeviceState(status: DwarfLiveStatus, data: Buffer): void {
   const r = new ProtoReader(data);
-  status.mode = r.uint(1) === 2 ? 'deep-sky' : null;
+  status.mode = modeFromNumber(r.uint(1));
   // Field 4 holds the focus: { 2: { 1: position } }.
   if (r.fields.has(4)) {
     const focus = new ProtoReader(r.bytes(4));
@@ -486,11 +509,19 @@ async function prepareAstro(client: DwarfClient): Promise<void> {
     [4, 13001, encodeSetTimezone(tz)],
     [14, 16402, Buffer.from(new ProtoWriter().int(1, 2).finish())],
     [14, 16404, Buffer.from(new ProtoWriter().message(3, new ProtoWriter().int(1, 1).finish()).finish())],
-    // Back to the telephoto, as the app's T button does: high preview quality on the telephoto (10050 {1: 1}), low on the
-    // wide angle (12036 {}). The DWARF has no "main camera" order; the app shows big the camera in high quality.
-    [1, 10050, Buffer.from(new ProtoWriter().int(1, 1).finish())],
-    [2, 12036, Buffer.alloc(0)],
   ];
+  for (const [module, cmd, data] of steps) {
+    try { await client.request(module, cmd, data, 8_000); } catch (err) { if (err instanceof DwarfConnectionError && err.code !== 'timeout') throw err; }
+  }
+  await mainTelephoto(client);
+}
+
+/**
+ * The telephoto as the main camera, as the app's T button does: high preview quality on the telephoto (10050 {1: 1}), low on
+ * the wide angle (12036 {}). The DWARF has no "main camera" order; the app shows big the camera in high quality. Best-effort.
+ */
+async function mainTelephoto(client: DwarfClient): Promise<void> {
+  const steps: Array<[number, number, Buffer]> = [[1, 10050, Buffer.from(new ProtoWriter().int(1, 1).finish())], [2, 12036, Buffer.alloc(0)]];
   for (const [module, cmd, data] of steps) {
     try { await client.request(module, cmd, data, 8_000); } catch (err) { if (err instanceof DwarfConnectionError && err.code !== 'timeout') throw err; }
   }

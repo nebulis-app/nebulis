@@ -142,3 +142,12 @@ describe('DWARF focus in the live status', () => {
     expect(watcher.status.activity).toBeNull();
   });
 });
+
+describe('DWARF shooting modes', () => {
+  it('maps the mode numbers Nebulis can set', async () => {
+    const { modeFromNumber } = await import('../../server/lib/dwarfSchedule/liveStatus');
+    expect(modeFromNumber(2)).toBe('deep-sky');
+    for (const n of [3, 8, 9, 10]) expect(modeFromNumber(n)).toBe('solar-system');
+    for (const n of [1, 4, 5, 6, 7]) expect(modeFromNumber(n)).toBeNull();
+  });
+});

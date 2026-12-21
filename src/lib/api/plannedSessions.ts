@@ -226,7 +226,7 @@ export interface DwarfCameraSettings {
 export interface DwarfLiveStatus {
   connected: boolean;
   error: 'unreachable' | 'occupied' | null;
-  mode: 'deep-sky' | null;
+  mode: DwarfMode | null;
   cameras: Record<DwarfCamera, DwarfCameraSettings>;
   activity: {
     kind: 'focusing' | 'calibrating' | 'goto' | 'tracking' | 'shooting';
@@ -243,7 +243,8 @@ export interface DwarfLiveStatus {
   options: { exposures: { value: number; name: string }[]; gains: number[]; filters: { index: number; label: string }[]; maxCount: number } | null;
   lastError: { command: DwarfCommand; code: number; at: number } | null;
 }
-export type DwarfCommand = 'calibrate' | 'goto' | 'shoot' | 'stop' | 'focus' | 'autofocus';
+export type DwarfCommand = 'calibrate' | 'goto' | 'shoot' | 'stop' | 'focus' | 'autofocus' | 'mode';
+export type DwarfMode = 'deep-sky' | 'solar-system';
 
 /** The basic orders under the live view. Each resolves once the order is sent; the live status shows the progress. */
 export const dwarfControl = {
@@ -255,6 +256,8 @@ export const dwarfControl = {
     fetchJSON<{ sent: boolean }>(`/planned-sessions/dwarf-control/focus?telescopeId=${encodeURIComponent(telescopeId)}`, { method: 'POST', body: JSON.stringify({ direction }) }),
   focusInfinity: (telescopeId: string) => fetchJSON<{ sent: boolean }>(`/planned-sessions/dwarf-control/focus-infinity?telescopeId=${encodeURIComponent(telescopeId)}`, { method: 'POST' }),
   autofocus: (telescopeId: string) => fetchJSON<{ sent: boolean }>(`/planned-sessions/dwarf-control/autofocus?telescopeId=${encodeURIComponent(telescopeId)}`, { method: 'POST' }),
+  mode: (telescopeId: string, mode: DwarfMode) =>
+    fetchJSON<{ sent: boolean }>(`/planned-sessions/dwarf-control/mode?telescopeId=${encodeURIComponent(telescopeId)}`, { method: 'POST', body: JSON.stringify({ mode }) }),
   stop: (telescopeId: string) => fetchJSON<{ sent: boolean }>(`/planned-sessions/dwarf-control/stop?telescopeId=${encodeURIComponent(telescopeId)}`, { method: 'POST' }),
 };
 

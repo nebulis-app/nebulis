@@ -838,6 +838,7 @@
       "altaz": "Alt-Az"
     },
     "control": {
+      "mode": "Modo",
       "focus": "Foco",
       "autofocus": "Foco automático",
       "calibrate": "Calibrar",

@@ -808,6 +808,9 @@
       "uranus": "Uranus",
       "neptune": "Neptune"
     },
+    "mini": {
+      "swap": "Show the {{camera}} picture big"
+    },
     "modes": {
       "label": "Shooting mode",
       "general": "General",

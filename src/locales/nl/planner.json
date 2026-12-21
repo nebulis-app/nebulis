@@ -808,6 +808,9 @@
       "uranus": "Uranus",
       "neptune": "Neptunus"
     },
+    "mini": {
+      "swap": "Beeld van {{camera}} groot tonen"
+    },
     "modes": {
       "label": "Opnamemodus",
       "general": "Algemeen",

@@ -842,6 +842,9 @@
       "uranus": "Uran",
       "neptune": "Neptun"
     },
+    "mini": {
+      "swap": "Pokaż duży obraz z {{camera}}"
+    },
     "modes": {
       "label": "Tryb fotografowania",
       "general": "Ogólny",

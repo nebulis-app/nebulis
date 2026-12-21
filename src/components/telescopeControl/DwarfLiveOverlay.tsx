@@ -59,7 +59,8 @@ export function DwarfLiveOverlay({ status, camera }: Props) {
           {status.mode && <Chip>{t(`dwarfLive.modes.${MODE_KEYS[status.mode]}`)}</Chip>}
         </div>
       )}
-      <div className="absolute left-2 top-2 flex flex-wrap gap-1 sm:bottom-2 sm:top-auto">
+      {/* On a phone these sit under the other camera's small picture (30 % wide, so 30 % of the height too); wider, bottom left. */}
+      <div className="absolute left-2 top-[calc(30%+1rem)] flex flex-wrap gap-1 sm:bottom-2 sm:top-auto">
         {settings.exposure !== null && (
           <Chip>
             <Aperture className="h-3 w-3" aria-hidden />

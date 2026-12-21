@@ -15,7 +15,7 @@
  * checked against that map and indicated with a green / amber / red stripe.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient, keepPreviousData, skipToken } from '@tanstack/react-query';
 import { isRecord } from '../lib/typeGuards';
 import {
@@ -48,6 +48,9 @@ import { LibraryPanel } from '../components/planner/LibraryPanel';
 import { ScheduleTimeline, type GapSuggestion } from '../components/planner/ScheduleTimeline';
 import { AltitudeBandChart } from '../components/planner/AltitudeBandChart';
 import { PlanCalendar } from '../components/planner/PlanCalendar';
+import { PlannerOutlook } from '../components/planner/outlook/PlannerOutlook';
+import { PlannerScaleSwitch } from '../components/planner/outlook/PlannerScaleSwitch';
+import { parseScale } from '../components/planner/outlook/outlookRange';
 import { NightHero } from '../components/planner/NightHero';
 import { NightStrip, type StripNight } from '../components/planner/NightStrip';
 import { NightStripCompact } from '../components/planner/NightStripCompact';
@@ -134,7 +137,14 @@ const STRIP_NIGHTS = 14;
 /** Shortest empty stretch worth offering to fill. */
 const MIN_GAP_MINUTES = 40;
 
+/** The Planner: one night (the default), or the week, month or year outlook when the URL asks for one. */
 export function PlannerPage() {
+  const [params] = useSearchParams();
+  const scale = parseScale(params.get('view'));
+  return scale ? <PlannerOutlook scale={scale} /> : <PlannerNightPage />;
+}
+
+function PlannerNightPage() {
   const { t } = useTranslation('planner');
   const { isDark, isNight, isSpace } = useTheme();
   const { isAdmin } = useAuth();
@@ -1670,6 +1680,10 @@ export function PlannerPage() {
   // the panes are tabs with a height of their own and the page scrolls.
   return (
     <div className="-mt-3 flex flex-col gap-4 lg:h-[calc(100dvh-7.25rem-1px)] lg:min-h-[40rem]">
+      {/* How far to look: this night, or the outlook over a week, a month or a year (PlannerOutlook). */}
+      <div className="flex shrink-0 justify-end">
+        <PlannerScaleSwitch value={null} onChange={scale => { if (scale) navigate(`/planner?view=${scale}&at=${selectedDateKey}`); }} />
+      </div>
       <TourAnchor id="planner" className="block shrink-0">
       <NightHero
         date={selectedDate}

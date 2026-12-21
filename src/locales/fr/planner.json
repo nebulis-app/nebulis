@@ -779,5 +779,74 @@
       "creditBy": "Ciel par",
       "source": "Code source (AGPL-3.0)"
     }
+  },
+  "outlook": {
+    "scaleLabel": "Jusqu'où regarder",
+    "scale": {
+      "night": "Nuit",
+      "week": "Semaine",
+      "month": "Mois",
+      "year": "Année"
+    },
+    "showLabel": "Quoi afficher",
+    "show": {
+      "targets": "Cibles dans le temps",
+      "planned": "Ce qui est planifié"
+    },
+    "previous": {
+      "week": "Semaine précédente",
+      "month": "Mois précédent",
+      "year": "Année précédente"
+    },
+    "next": {
+      "week": "Semaine suivante",
+      "month": "Mois suivant",
+      "year": "Année suivante"
+    },
+    "today": "Aujourd'hui",
+    "noLocation": "Indiquez la position du site dans Paramètres → Sites d'observation pour voir les perspectives.",
+    "error": "Les perspectives n'ont pas pu être calculées. Réessayez dans un instant.",
+    "loading": "Calcul des nuits…",
+    "targets": {
+      "intro": "Chaque ligne est une cible de votre liste de souhaits ou avec un objectif d'intégration encore à atteindre. Une case est une nuit, colorée selon les heures utiles de la cible cette nuit-là : au-dessus de votre hauteur minimale dans la nuit noire, moins ce que la Lune prend (voir la légende). Cliquez sur une nuit pour la planifier.",
+      "none": "Aucune cible à suivre pour l'instant",
+      "noneHint": "Ajoutez des cibles à votre liste de souhaits, ou fixez des objectifs d'intégration sur un objet, pour voir quand chacune est bien placée.",
+      "target": "Cible",
+      "fromWishlist": "Dans votre liste de souhaits",
+      "fromGoal": "A un objectif d'intégration",
+      "best": "Meilleure période : {{range}}",
+      "notUsable": "Inutilisable sur cette période"
+    },
+    "legend": {
+      "title": "Heures utiles",
+      "none": "Aucune",
+      "under": "Moins de {{h}} h",
+      "between": "{{from}} à {{to}} h",
+      "over": "{{h}} h et plus",
+      "best": "Meilleure période",
+      "planned": "Déjà planifié"
+    },
+    "tooltip": {
+      "usable": "{{h}} h utiles",
+      "notUsable": "Inutilisable cette nuit",
+      "night": "{{dark}} h de nuit noire · Lune {{moon}} %",
+      "planned": "Déjà planifié cette nuit",
+      "open": "Cliquez pour planifier cette nuit"
+    },
+    "planned": {
+      "intro": "Les blocs planifiés nuit par nuit, avec les heures de nuit noire et la Lune. La météo n'apparaît que là où une prévision existe. Cliquez sur une nuit pour l'ouvrir.",
+      "weather": "Météo {{score}}",
+      "weatherTitle": "Note de la prévision, {{cloud}} % de nuages",
+      "dark": "{{h}} h de nuit noire",
+      "noDark": "Pas de nuit noire",
+      "nothing": "Rien de planifié",
+      "more_one": "+{{count}} autre",
+      "more_other": "+{{count}} autres",
+      "nights_one": "{{count}} nuit planifiée",
+      "nights_other": "{{count}} nuits planifiées",
+      "moonDark": "Nuit sans Lune",
+      "legendPlanned": "Planifié",
+      "legendMoonDark": "Lune sous {{pct}} %"
+    }
   }
 }

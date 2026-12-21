@@ -80,6 +80,7 @@ import tourPlannerConflictsShot from '../assets/help/tour/planner/conflicts.webp
 import tourPlannerConditionsShot from '../assets/help/tour/planner/conditions.webp';
 import tourPlannerPlanMyNightShot from '../assets/help/tour/planner/plan-my-night.webp';
 import tourPlannerPlanVsActualShot from '../assets/help/tour/planner/plan-vs-actual.webp';
+import tourPlannerOutlookShot from '../assets/help/tour/planner/outlook.webp';
 import tourExploreOverviewShot from '../assets/help/tour/explore/overview.webp';
 import tourExploreCategoryShot from '../assets/help/tour/explore/category.webp';
 import tourExploreCardShot from '../assets/help/tour/explore/card.webp';
@@ -774,6 +775,13 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
                 alt: t(`tourPlanner.step${n}Alt`),
                 caption: t(`tourPlanner.step${n}Caption`),
               })),
+              {
+                title: t('tourPlanner.step7Title'),
+                body: t('tourPlanner.step7Body'),
+                img: tourPlannerOutlookShot,
+                alt: t('tourPlanner.step7Alt'),
+                caption: t('tourPlanner.step7Caption'),
+              },
             ]}
           />
           <div className="mt-8">

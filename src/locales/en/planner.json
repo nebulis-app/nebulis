@@ -779,5 +779,74 @@
       "creditBy": "Sky by",
       "source": "Source (AGPL-3.0)"
     }
+  },
+  "outlook": {
+    "scaleLabel": "How far to look",
+    "scale": {
+      "night": "Night",
+      "week": "Week",
+      "month": "Month",
+      "year": "Year"
+    },
+    "showLabel": "What to show",
+    "show": {
+      "targets": "Targets over time",
+      "planned": "What is planned"
+    },
+    "previous": {
+      "week": "Previous week",
+      "month": "Previous month",
+      "year": "Previous year"
+    },
+    "next": {
+      "week": "Next week",
+      "month": "Next month",
+      "year": "Next year"
+    },
+    "today": "Today",
+    "noLocation": "Set the site's location in Settings → Observing sites to see the outlook.",
+    "error": "The outlook could not be worked out. Try again in a moment.",
+    "loading": "Working out the nights…",
+    "targets": {
+      "intro": "Each row is a target from your wishlist or with an integration goal still to reach. A cell is one night, coloured by the target's usable hours that night: above your minimum altitude in the dark, less what the Moon takes (see the legend). Click a night to plan it.",
+      "none": "No target to follow yet",
+      "noneHint": "Add targets to your wishlist, or set integration goals on an object, to see when each one is well placed.",
+      "target": "Target",
+      "fromWishlist": "On your wishlist",
+      "fromGoal": "Has an integration goal",
+      "best": "Best: {{range}}",
+      "notUsable": "Not usable in this range"
+    },
+    "legend": {
+      "title": "Usable hours",
+      "none": "None",
+      "under": "Under {{h}} h",
+      "between": "{{from}}–{{to}} h",
+      "over": "{{h}} h and more",
+      "best": "Best stretch",
+      "planned": "Already planned"
+    },
+    "tooltip": {
+      "usable": "{{h}} h usable",
+      "notUsable": "Not usable this night",
+      "night": "{{dark}} h of dark · Moon {{moon}}%",
+      "planned": "Already planned this night",
+      "open": "Click to plan this night"
+    },
+    "planned": {
+      "intro": "Planned blocks night by night, with the dark hours and the Moon. The weather shows only where a forecast exists. Click a night to open it.",
+      "weather": "Weather {{score}}",
+      "weatherTitle": "Forecast score, {{cloud}}% cloud",
+      "dark": "{{h}} h dark",
+      "noDark": "No dark window",
+      "nothing": "Nothing planned",
+      "more_one": "+{{count}} more",
+      "more_other": "+{{count}} more",
+      "nights_one": "{{count}} night planned",
+      "nights_other": "{{count}} nights planned",
+      "moonDark": "Moon-dark night",
+      "legendPlanned": "Planned",
+      "legendMoonDark": "Moon under {{pct}}%"
+    }
   }
 }

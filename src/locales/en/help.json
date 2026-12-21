@@ -1206,6 +1206,8 @@
     "dashboardCardDef": "A card at the top.",
     "plannerSuggestionsTerm": "The Planner",
     "plannerSuggestionsDef": "Suggestions for the night picked.",
-    "uiNote": "For plugin authors: list panels and actions in the manifest's ui (id, slot, title, path). A panel answers GET path?objectId=&date= with blocks: markdown, keyValue, list, table, image, link and card. Anything else, or raw HTML, makes it unavailable. An action is POSTed { objectId, date } and answers { message, blocks }. Both calls are signed like events."
+    "uiNote": "For plugin authors: list panels and actions in the manifest's ui (id, slot, title, path). A panel answers GET path?objectId=&date= with blocks: markdown, keyValue, list, table, image, link and card. Anything else, or raw HTML, makes it unavailable. An action is POSTed { objectId, date } and answers { message, blocks }. Both calls are signed like events.",
+    "panelsShotAlt": "An object page with a plugin's tab open, showing a table of its nights",
+    "panelsShotCaption": "Object page → a plugin's tab"
   }
 }

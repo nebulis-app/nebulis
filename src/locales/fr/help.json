@@ -1206,6 +1206,8 @@
     "dashboardCardDef": "Une carte en haut.",
     "plannerSuggestionsTerm": "Le Planificateur",
     "plannerSuggestionsDef": "Des suggestions pour la nuit choisie.",
-    "uiNote": "Pour les auteurs de plugins : listez panneaux et actions dans le ui du manifeste (id, slot, title, path). Un panneau répond à GET path?objectId=&date= par des blocs : markdown, keyValue, list, table, image, link et card. Tout autre bloc, ou du HTML brut, le rend indisponible. Une action reçoit un POST { objectId, date } et répond { message, blocks }. Les deux appels sont signés comme les événements."
+    "uiNote": "Pour les auteurs de plugins : listez panneaux et actions dans le ui du manifeste (id, slot, title, path). Un panneau répond à GET path?objectId=&date= par des blocs : markdown, keyValue, list, table, image, link et card. Tout autre bloc, ou du HTML brut, le rend indisponible. Une action reçoit un POST { objectId, date } et répond { message, blocks }. Les deux appels sont signés comme les événements.",
+    "panelsShotAlt": "Une page d'objet avec l'onglet d'un plugin ouvert, montrant un tableau de ses nuits",
+    "panelsShotCaption": "Page d'objet → onglet d'un plugin"
   }
 }

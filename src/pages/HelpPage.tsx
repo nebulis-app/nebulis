@@ -131,6 +131,7 @@ import ssoLoginShot from '../assets/help/sso/login.webp';
 import ssoSettingsShot from '../assets/help/sso/settings.webp';
 import pluginsConsentShot from '../assets/help/plugins/consent.webp';
 import pluginsEventsShot from '../assets/help/plugins/events.webp';
+import pluginsPanelsShot from '../assets/help/plugins/panels.webp';
 import ssoLinkShot from '../assets/help/sso/your-sign-in.webp';
 import archiveChooseDiskShot from '../assets/help/archive/choose-disk.webp';
 import archiveWhatToCopyShot from '../assets/help/archive/what-to-copy.webp';
@@ -1554,7 +1555,8 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
               title: t(`plugins.step${n}Title`),
               body: t(`plugins.step${n}Body`),
               extra: n === 2 ? <Screenshot src={pluginsConsentShot} alt={t('plugins.shotAlt')} caption={t('plugins.shotCaption')} isDark={isDark} width="max-w-2xl" />
-                : n === 5 ? <Screenshot src={pluginsEventsShot} alt={t('plugins.eventsShotAlt')} caption={t('plugins.shotCaption')} isDark={isDark} width="max-w-2xl" /> : null,
+                : n === 5 ? <Screenshot src={pluginsEventsShot} alt={t('plugins.eventsShotAlt')} caption={t('plugins.shotCaption')} isDark={isDark} width="max-w-2xl" />
+                : n === 6 ? <Screenshot src={pluginsPanelsShot} alt={t('plugins.panelsShotAlt')} caption={t('plugins.panelsShotCaption')} isDark={isDark} width="max-w-2xl" /> : null,
             }))}
           />
           <Terms

@@ -1210,6 +1210,7 @@
     "panelsShotAlt": "An object page with a plugin's tab open, showing a table of its nights",
     "panelsShotCaption": "Object page → a plugin's tab",
     "schemaNote": "Your Nebulis serves reference JSON Schemas, without sign-in: /api/v1/plugins/schema/manifest.json for the manifest, panel.json for a panel's answer and action.json for an action's answer. They come from the checks Nebulis runs. Set a manifest's $schema to the first to get completion and checks in your editor. Settings → Plugins links to all three.",
-    "exampleNote": "To start a plugin, copy the example in the Nebulis repository, docs/plugins/example/night-log.mjs: one file with no dependencies that serves a manifest, checks signatures, logs events, adds a tab, a night panel, a Library card and an action. docs/plugins/README.md explains each part."
+    "exampleNote": "To start a plugin, copy the example in the Nebulis repository, docs/plugins/example/night-log.mjs: one file with no dependencies that serves a manifest, checks signatures, logs events, adds a tab, a night panel, a Library card and an action. docs/plugins/README.md explains each part.",
+    "demoNote": "To see what a plugin does without running anything, click Try the demo plugin in Settings → Plugins. Nebulis serves this demo itself and installs it like any plugin, on the same consent screen: it adds a Night log tab to object pages, a panel and a Mark as reviewed action to night pages, and a card to the Library page. It keeps its log in memory. Remove it when you are done."
   }
 }

@@ -60,6 +60,8 @@ export interface PluginHealth { ok: boolean | null; status: number | null; ms: n
 export const PLUGINS_QUERY_KEY = ['plugins'] as const;
 
 export const listPlugins = () => fetchJSON<Plugin[]>('/plugins');
+/** The demo plugin Nebulis serves itself: its id and the manifest URL to install it from. */
+export const getPluginDemo = () => fetchJSON<{ id: string; manifestUrl: string }>('/plugins/demo');
 /** Where the manifest comes from: its URL, or the JSON pasted. */
 export type ManifestSource = { manifestUrl: string } | { manifestJson: string };
 export const previewPlugin = (source: ManifestSource, allowLocalNetwork: boolean) =>

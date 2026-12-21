@@ -18,6 +18,7 @@ const api = vi.hoisted(() => ({
   installPlugin: vi.fn(),
   pluginHealth: vi.fn(),
   approvePlugin: vi.fn(),
+  getPluginDemo: vi.fn(),
 }));
 vi.mock('../../src/lib/api/plugins', async (orig) => ({ ...(await orig<object>()), ...api }));
 
@@ -54,6 +55,7 @@ let host: HTMLDivElement;
 beforeEach(() => {
   for (const fn of Object.values(api)) fn.mockReset();
   api.pluginHealth.mockResolvedValue({ ok: true, status: 200, ms: 12, message: null });
+  api.getPluginDemo.mockResolvedValue({ id: 'app.nebulis.night-log-demo', manifestUrl: 'http://127.0.0.1:5050/api/v1/plugin-demo/nebulis-plugin.json' });
   host = document.createElement('div');
   document.body.appendChild(host);
   root = createRoot(host);
@@ -139,6 +141,29 @@ describe('Settings → Plugins', () => {
     expect(host.querySelector('[data-testid="plugin-consent"]')!.textContent).toContain(enSettings.plugins.keyOnly);
     await click(button(enSettings.plugins.install));
     expect(api.installPlugin).toHaveBeenCalledWith({ manifestJson: pasted }, false, ['library:read', 'location:read']);
+  });
+
+  it('installs the demo plugin from its manifest URL on the usual consent screen, with nothing to copy', async () => {
+    api.listPlugins.mockResolvedValue([]);
+    const demo = { ...manifest, id: 'app.nebulis.night-log-demo', name: 'Night log (demo)', scopes: [manifest.scopes[0]] };
+    api.previewPlugin.mockResolvedValue({ manifest: demo, installed: false });
+    api.installPlugin.mockResolvedValue({ plugin: plugin({ id: demo.id, name: demo.name }), apiKey: 'nebp-demo' });
+    await render();
+    await click(host.querySelector('[data-testid="plugin-try-demo"]')!);
+    const url = 'http://127.0.0.1:5050/api/v1/plugin-demo/nebulis-plugin.json';
+    expect(api.previewPlugin).toHaveBeenCalledWith({ manifestUrl: url }, true);
+    expect(host.querySelector('[data-testid="plugin-consent"]')!.textContent).toContain('Night log (demo)');
+    await click(button(enSettings.plugins.install));
+    expect(api.installPlugin).toHaveBeenCalledWith({ manifestUrl: url }, true, ['library:read']);
+    const key = host.querySelector('[data-testid="plugin-key"]')!;
+    expect(key.textContent).toContain(enSettings.plugins.demoKey);
+    expect(key.querySelector('input')).toBeNull();
+  });
+
+  it('hides the demo button once the demo is installed', async () => {
+    api.listPlugins.mockResolvedValue([plugin({ id: 'app.nebulis.night-log-demo' })]);
+    await render();
+    expect(host.querySelector('[data-testid="plugin-try-demo"]')).toBeNull();
   });
 
   it('shows the error the server gives for a manifest it will not read', async () => {

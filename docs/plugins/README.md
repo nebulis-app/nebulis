@@ -8,6 +8,20 @@ A plugin is a program of yours that runs next to Nebulis, never inside it. Nebul
 
 [`example/night-log.mjs`](example/night-log.mjs) does all of it in one file with no dependencies. Start from it.
 
+To see a plugin at work first, click **Try the demo plugin** in **Settings → Plugins**. Nebulis serves that same Night log itself and installs it like any plugin, so nothing has to run beside it. Remove it when you are done.
+
+A tool that only **reads** Nebulis (a script, an app on another computer) needs none of the HTTP side: no server, no `baseUrl`. Paste a manifest of a few lines in **Add a plugin → Paste the manifest**, copy the key, and call the API with it:
+
+```json
+{
+  "apiVersion": 1,
+  "id": "dev.example.my-script",
+  "name": "My script",
+  "version": "1.0.0",
+  "scopes": [{ "scope": "library:read", "reason": "Export my nights" }]
+}
+```
+
 ## Reference schemas
 
 Your Nebulis serves them without sign-in. They are generated from the checks Nebulis runs, so they always match your version:
@@ -22,7 +36,7 @@ Set your manifest's `$schema` to the first one to get completion and checks in y
 
 ## 1. The manifest
 
-Serve it as JSON at any URL Nebulis can reach. The admin pastes that URL in **Settings → Plugins → Add a plugin**. Nebulis shows what the plugin asks for, and the admin may untick any scope.
+Serve it as JSON at any URL Nebulis can reach, or give its text to the admin. In **Settings → Plugins → Add a plugin**, the admin pastes the URL, or picks **Paste the manifest** and pastes the text. Nebulis shows what the plugin asks for, and the admin may untick any scope. A plugin installed from its URL is updated with **Check for update**; one pasted, by pasting its newer manifest.
 
 ```json
 {
@@ -41,7 +55,7 @@ Serve it as JSON at any URL Nebulis can reach. The admin pastes that URL in **Se
 }
 ```
 
-`baseUrl` is where Nebulis calls the plugin. A plugin on your own machine or home network needs **Allow the local network** ticked at install.
+`baseUrl` is where Nebulis calls the plugin. A plugin on your own machine or home network needs **Allow the local network** ticked at install. Leave `baseUrl` out only if Nebulis never has to call the plugin: no `health`, no `ui`, and `"eventDelivery": "poll"` if it lists `events`.
 
 ## 2. The key
 

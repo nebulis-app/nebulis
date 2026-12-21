@@ -13,6 +13,7 @@ import {
 import { breakerState, pendingDeliveries } from '../lib/plugins/delivery.js';
 import { z } from 'zod';
 import { ACTION_SLOTS, canRun, fetchPanel, fetchPluginImage, runAction, slotEntries, uiEntries, type PanelContext } from '../lib/plugins/ui.js';
+import { DEMO_PLUGIN_ID, demoManifestUrl, forgetDemo, giveDemoKey } from '../lib/plugins/demo.js';
 import { PLUGIN_SCHEMA_NAMES, isPluginSchemaName, pluginJsonSchema } from '../lib/plugins/jsonSchema.js';
 import { eventsFor, postsEvents, subscribedEvents, wants, PLUGIN_EVENTS, POLL_LIMIT_MAX, EVENT_RETENTION_DAYS, EVENT_SCOPE, isPluginEvent } from '../lib/plugins/events.js';
 
@@ -242,6 +243,12 @@ router.get('/events', requireAdmin, (_req: Request, res: Response) => {
   res.apiSuccess(PLUGIN_EVENTS.map(type => ({ type, scope: EVENT_SCOPE[type] })));
 });
 
+// GET /api/v1/plugins/demo: where the demo plugin Nebulis serves itself (lib/plugins/demo.ts) has its manifest. The page
+// installs it like any plugin, from that URL, with the local network allowed.
+router.get('/demo', requireAdmin, (_req: Request, res: Response) => {
+  res.apiSuccess({ id: DEMO_PLUGIN_ID, manifestUrl: demoManifestUrl() });
+});
+
 // POST /api/v1/plugins/preview: read a manifest for the consent screen. Nothing is saved.
 router.post('/preview', requireAdmin, async (req: Request, res: Response) => {
   const parsed = previewPluginSchema.safeParse(req.body);
@@ -271,6 +278,7 @@ router.post('/', requireAdmin, async (req: Request, res: Response) => {
       return;
     }
     const { plugin, apiKey } = installPlugin({ manifest, manifestUrl: parsed.data.manifestUrl ?? null, scopes, allowLocalNetwork });
+    if (plugin.id === DEMO_PLUGIN_ID) giveDemoKey(apiKey);
     audit(req, 'plugin_installed', plugin, `Installed the plugin "${plugin.name}".`);
     res.status(201).apiSuccess({ plugin, apiKey });
   } catch (err) { fail(res, err); }
@@ -301,6 +309,7 @@ router.post('/:id/key', requireAdmin, (req: Request, res: Response) => {
   const plugin = found(req, res);
   if (!plugin) return;
   const apiKey = rotatePluginKey(plugin.id);
+  if (plugin.id === DEMO_PLUGIN_ID) giveDemoKey(apiKey);
   audit(req, 'plugin_key_rotated', plugin, `Made a new key for the plugin "${plugin.name}".`);
   res.apiSuccess({ plugin: getPlugin(plugin.id), apiKey });
 });
@@ -387,6 +396,7 @@ router.delete('/:id', requireAdmin, (req: Request, res: Response) => {
   const plugin = found(req, res);
   if (!plugin) return;
   removePlugin(plugin.id);
+  if (plugin.id === DEMO_PLUGIN_ID) forgetDemo();
   audit(req, 'plugin_removed', plugin, `Removed the plugin "${plugin.name}".`);
   res.apiSuccess({ id: plugin.id, deleted: true });
 });

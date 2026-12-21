@@ -3857,6 +3857,8 @@
       "manifest": "Manifest",
       "panel": "Antwort eines Panels",
       "action": "Antwort einer Aktion"
-    }
+    },
+    "tryDemo": "Demo-Erweiterung ausprobieren",
+    "demoKey": "Die Demo-Erweiterung hat ihren Schlüssel bereits: nichts zu kopieren. Öffnen Sie ein Objekt, eine Nacht oder die Bibliothek, um zu sehen, was sie hinzufügt."
   }
 }

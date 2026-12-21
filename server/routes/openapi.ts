@@ -9522,6 +9522,14 @@ export const spec = {
         responses: { 201: jsonResponse('Installed', 'PluginWithKey'), 409: { description: 'Already installed' }, 422: { description: 'Manifest unreachable or invalid' } },
       },
     },
+    '/plugins/demo': {
+      get: {
+        summary: 'Where the demo plugin has its manifest',
+        tags: ['Plugins'],
+        description: 'Admin only. The demo plugin Nebulis serves itself at /api/v1/plugin-demo, installed like any plugin from this manifest URL (on loopback, so with allowLocalNetwork). It is called and signed like any plugin, and reads Nebulis with its own key.',
+        responses: { 200: { description: '{ id, manifestUrl }' } },
+      },
+    },
     '/plugins/preview': {
       post: {
         summary: 'Read a manifest for the consent screen',

@@ -3857,6 +3857,8 @@
       "manifest": "manifest",
       "panel": "antwoord van een paneel",
       "action": "antwoord van een actie"
-    }
+    },
+    "tryDemo": "Demo-uitbreiding proberen",
+    "demoKey": "De demo-uitbreiding heeft haar sleutel al: niets te kopiëren. Open een object, een nacht of de Bibliotheek om te zien wat ze toevoegt."
   }
 }

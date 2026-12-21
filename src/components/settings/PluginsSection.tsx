@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Activity, Bell, Check, ClipboardPaste, Copy, Loader2, MapPin, Pause, Play, Plug, Plus, RefreshCw, KeyRound, Trash2 } from 'lucide-react';
+import { Activity, Bell, Check, ClipboardPaste, Copy, Loader2, MapPin, Pause, Play, Plug, Plus, RefreshCw, KeyRound, Sparkles, Trash2 } from 'lucide-react';
 import {
-  approvePlugin, checkPlugin, installPlugin, type ManifestSource, listPlugins, pluginActivity, pluginHealth, previewPlugin, removePlugin, rotatePluginKey,
+  approvePlugin, checkPlugin, getPluginDemo, installPlugin, type ManifestSource, listPlugins, pluginActivity, pluginHealth, previewPlugin, removePlugin, rotatePluginKey,
   updatePlugin, PLUGIN_EVENTS, PLUGINS_QUERY_KEY, type Plugin, type PluginEventType, type PluginManifest, type PluginScope,
 } from '../../lib/api/plugins';
 
@@ -43,7 +43,7 @@ export function PluginsSection({ isDark }: { isDark: boolean }) {
   const [allowLocal, setAllowLocal] = useState(false);
   const [preview, setPreview] = useState<PluginManifest | null>(null);
   const [ticked, setTicked] = useState<PluginScope[]>([]);
-  const [fresh, setFresh] = useState<{ name: string; apiKey: string } | null>(null);
+  const [fresh, setFresh] = useState<{ id: string; name: string; apiKey: string } | null>(null);
   const [copied, setCopied] = useState(false);
   const [toRemove, setToRemove] = useState<Plugin | null>(null);
   const [toRotate, setToRotate] = useState<Plugin | null>(null);
@@ -60,9 +60,27 @@ export function PluginsSection({ isDark }: { isDark: boolean }) {
   const install = useMutation({
     mutationFn: () => installPlugin(source(), allowLocal, ticked),
     onSuccess: ({ plugin, apiKey }) => {
-      setFresh({ name: plugin.name, apiKey });
+      setFresh({ id: plugin.id, name: plugin.name, apiKey });
       resetForm();
       void invalidate();
+    },
+  });
+  // The demo is installed like any plugin: its manifest URL, read on the consent screen, the local network allowed.
+  const demo = useQuery({ queryKey: [...PLUGINS_QUERY_KEY, 'demo'], queryFn: getPluginDemo, staleTime: Infinity });
+  const tryDemo = useMutation({
+    mutationFn: async () => {
+      const { manifestUrl } = demo.data ?? await getPluginDemo();
+      return { manifestUrl, ...(await previewPlugin({ manifestUrl }, true)) };
+    },
+    onSuccess: ({ manifestUrl, manifest }) => {
+      resetForm();
+      setFresh(null);
+      setAdding(true);
+      setMode('url');
+      setUrl(manifestUrl);
+      setAllowLocal(true);
+      setPreview(manifest);
+      setTicked(manifest.scopes.map(s => s.scope));
     },
   });
   const change = useMutation({ mutationFn: (v: { id: string; body: Parameters<typeof updatePlugin>[1] }) => updatePlugin(v.id, v.body), onSuccess: () => void invalidate() });
@@ -70,7 +88,7 @@ export function PluginsSection({ isDark }: { isDark: boolean }) {
   const approve = useMutation({ mutationFn: (p: Plugin) => approvePlugin(p.id, p.pendingManifest!.scopes.map(s => s.scope)), onSuccess: () => void invalidate() });
   const rotate = useMutation({
     mutationFn: rotatePluginKey,
-    onSuccess: ({ plugin, apiKey }) => { setFresh({ name: plugin.name, apiKey }); setToRotate(null); void invalidate(); },
+    onSuccess: ({ plugin, apiKey }) => { setFresh({ id: plugin.id, name: plugin.name, apiKey }); setToRotate(null); void invalidate(); },
   });
   const remove = useMutation({ mutationFn: removePlugin, onSuccess: () => { setToRemove(null); void invalidate(); } });
 
@@ -105,6 +123,19 @@ export function PluginsSection({ isDark }: { isDark: boolean }) {
         description={t('plugins.description')}
         isDark={isDark}
         actions={!adding ? (
+          <div className="flex items-center gap-2">
+          {demo.data && !(plugins.data ?? []).some(p => p.id === demo.data.id) && (
+            <button
+              type="button"
+              onClick={() => tryDemo.mutate()}
+              disabled={tryDemo.isPending}
+              data-testid="plugin-try-demo"
+              className={`shrink-0 inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-[0.8125rem] font-medium border transition-colors disabled:opacity-50 ${isDark ? 'border-slate-700 text-slate-200 hover:bg-slate-800' : 'border-slate-200 text-slate-700 hover:bg-slate-50'}`}
+            >
+              {tryDemo.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+              {t('plugins.tryDemo')}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => { resetForm(); setAdding(true); setFresh(null); }}
@@ -113,6 +144,7 @@ export function PluginsSection({ isDark }: { isDark: boolean }) {
             <Plus className="w-4 h-4" />
             {t('plugins.add')}
           </button>
+          </div>
         ) : undefined}
       >
         <p className={`px-5 py-3.5 border-b text-xs ${border} ${muted}`}>{t('plugins.note')}</p>
@@ -137,7 +169,8 @@ export function PluginsSection({ isDark }: { isDark: boolean }) {
                   {t('plugins.dismiss')}
                 </button>
               </div>
-              <p className={`text-xs ${isDark ? 'text-emerald-400/90' : 'text-emerald-700'}`}>{t('plugins.keyOnce')}</p>
+              <p className={`text-xs ${isDark ? 'text-emerald-400/90' : 'text-emerald-700'}`}>{t(fresh.id === demo.data?.id ? 'plugins.demoKey' : 'plugins.keyOnce')}</p>
+{fresh.id !== demo.data?.id && (
               <div className="flex items-center gap-2">
                 <input readOnly value={fresh.apiKey} onFocus={e => e.currentTarget.select()} aria-label={t('plugins.keyLabel')} className={`${inputClass} font-mono text-xs`} />
                 <button type="button" onClick={copyKey} className="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-emerald-600 text-white hover:bg-emerald-700 transition-colors">
@@ -145,6 +178,7 @@ export function PluginsSection({ isDark }: { isDark: boolean }) {
                   {copied ? t('plugins.copied') : t('plugins.copy')}
                 </button>
               </div>
+              )}
             </div>
           )}
 
@@ -268,6 +302,7 @@ export function PluginsSection({ isDark }: { isDark: boolean }) {
               <Plug className="w-8 h-8 mx-auto mb-2 opacity-40" />
               <p className="text-sm">{t('plugins.none')}</p>
               <p className="text-xs mt-1">{t('plugins.noneHint')}</p>
+              {tryDemo.isError && <p className="text-xs mt-2 text-rose-500">{error(tryDemo.error)}</p>}
             </div>
           )}
         </div>

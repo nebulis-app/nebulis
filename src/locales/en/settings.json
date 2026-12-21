@@ -3857,6 +3857,8 @@
       "manifest": "manifest",
       "panel": "panel answer",
       "action": "action answer"
-    }
+    },
+    "tryDemo": "Try the demo plugin",
+    "demoKey": "The demo plugin already has its key: nothing to copy. Open an object, a night or the Library to see what it adds."
   }
 }

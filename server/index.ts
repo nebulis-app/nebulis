@@ -59,6 +59,7 @@ import { stopAllAsiairLive } from './lib/asiair/live.js';
 import { plannedSessionsRouter } from './routes/plannedSessions.js';
 import { wishlistRouter } from './routes/wishlist.js';
 import { pluginsRouter } from './routes/plugins.js';
+import { pluginDemoRouter } from './lib/plugins/demo.js';
 import { startPluginDelivery } from './lib/plugins/delivery.js';
 import { startNightEndedScheduler } from './lib/plugins/nightEnded.js';
 import { clientMetricsRouter } from './routes/clientMetrics.js';
@@ -312,6 +313,10 @@ app.use(cors((req, cb) => {
   // here would surface as a 500 HTML error page for every blocked asset.
   return cb(null, { ...corsOptions, origin: false });
 }));
+
+// The demo plugin (lib/plugins/demo.ts) checks signatures over the raw body, so it is mounted before the JSON parser,
+// and outside /api/v1's auth: like any plugin, Nebulis calls it, and it refuses an unsigned call.
+app.use('/api/v1/plugin-demo', pluginDemoRouter);
 
 // Bumped from default 100 KB so bulk-upload requests carrying a parallel
 // `relativePaths` JSON array (up to 500 files × deep paths) aren't silently

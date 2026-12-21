@@ -3857,6 +3857,8 @@
       "manifest": "manifiesto",
       "panel": "respuesta de un panel",
       "action": "respuesta de una acción"
-    }
+    },
+    "tryDemo": "Probar el complemento de demostración",
+    "demoKey": "El complemento de demostración ya tiene su clave: no hay nada que copiar. Abre un objeto, una noche o la Biblioteca para ver lo que añade."
   }
 }

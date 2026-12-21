@@ -3857,6 +3857,8 @@
       "manifest": "manifesto",
       "panel": "risposta di un pannello",
       "action": "risposta di un'azione"
-    }
+    },
+    "tryDemo": "Prova l'estensione dimostrativa",
+    "demoKey": "L'estensione dimostrativa ha già la sua chiave: niente da copiare. Apri un oggetto, una notte o la Libreria per vedere cosa aggiunge."
   }
 }

@@ -3857,6 +3857,8 @@
       "manifest": "manifeste",
       "panel": "réponse d'un panneau",
       "action": "réponse d'une action"
-    }
+    },
+    "tryDemo": "Essayer l'extension de démo",
+    "demoKey": "L'extension de démo a déjà sa clé : rien à copier. Ouvrez un objet, une nuit ou la Bibliothèque pour voir ce qu'elle ajoute."
   }
 }

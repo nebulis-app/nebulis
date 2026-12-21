@@ -263,7 +263,7 @@ export function newBookHref(start: BookStart): string {
   if (start.coverObjectId) p.set('cover', start.coverObjectId);
   for (const id of start.objectIds) p.append('object', id);
   const q = p.toString();
-  return `/catalogs/books/new${q ? `?${q}` : ''}`;
+  return `/books/new${q ? `?${q}` : ''}`;
 }
 
 /** Reads what newBookHref wrote. Repeats are dropped; a cover that is not among the objects is ignored. */

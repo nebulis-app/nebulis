@@ -29,11 +29,10 @@ export function BooksPage() {
       <PageTitleRow
         title={t('books.title')}
         isDark={isDark}
-        back={{ to: '/catalogs', label: t('books.backToCatalogs') }}
         showStats={books.isSuccess && list.length > 0}
         stats={[{ value: formatNumber(list.length), label: t('books.count', { count: list.length }) }]}
         actions={isAdmin && (
-          <Button onClick={() => navigate('/catalogs/books/new')}>
+          <Button onClick={() => navigate('/books/new')}>
             <Plus className="h-4 w-4" />
             {t('books.new')}
           </Button>
@@ -49,7 +48,7 @@ export function BooksPage() {
               <div className="flex items-start gap-3">
                 <BookImage className={`mt-0.5 h-5 w-5 shrink-0 ${quiet}`} aria-hidden="true" />
                 <div className="min-w-0">
-                  <Link to={`/catalogs/books/${encodeURIComponent(b.id)}`} className="font-semibold hover:underline">{b.title}</Link>
+                  <Link to={`/books/${encodeURIComponent(b.id)}`} className="font-semibold hover:underline">{b.title}</Link>
                   {b.subtitle && <p className={`text-sm ${quiet}`}>{b.subtitle}</p>}
                   <p className={`mt-1 text-xs ${quiet}`}>
                     {t('books.objects', { count: b.objectIds.length })} · {t('books.changed', { date: formatDate(new Date(b.updatedAt), { day: 'numeric', month: 'short', year: 'numeric' }) })}
@@ -63,7 +62,7 @@ export function BooksPage() {
                 </Button>
                 {isAdmin && (
                   <>
-                    <Button size="sm" variant="ghost" onClick={() => navigate(`/catalogs/books/${encodeURIComponent(b.id)}`)}>
+                    <Button size="sm" variant="ghost" onClick={() => navigate(`/books/${encodeURIComponent(b.id)}`)}>
                       <Pencil className="h-3.5 w-3.5" />
                       {t('books.edit')}
                     </Button>

@@ -33,10 +33,10 @@ async function render(bookHref: string | null) {
 
 describe('Make a book on a catalog board', () => {
   it('links to a new book with the imaged objects', async () => {
-    const { host, done } = await render('/catalogs/books/new?title=Messier&order=catalog&object=M31&object=M42');
+    const { host, done } = await render('/books/new?title=Messier&order=catalog&object=M31&object=M42');
     const link = host.querySelector('a[title^="Start a book"]') as HTMLAnchorElement;
     expect(link.textContent).toBe('Make a book');
-    expect(link.getAttribute('href')).toBe('/catalogs/books/new?title=Messier&order=catalog&object=M31&object=M42');
+    expect(link.getAttribute('href')).toBe('/books/new?title=Messier&order=catalog&object=M31&object=M42');
     done();
   });
 

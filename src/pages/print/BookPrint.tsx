@@ -99,7 +99,7 @@ export function BookPrint() {
   if (book.isError) {
     return (
       <div className="space-y-4">
-        <Button variant="ghost" onClick={() => navigate('/catalogs/books')}><ArrowLeft className="h-4 w-4" />{tc('print.back')}</Button>
+        <Button variant="ghost" onClick={() => navigate('/books')}><ArrowLeft className="h-4 w-4" />{tc('print.back')}</Button>
         <p className="text-sm text-slate-500">{t('books.notFound')}</p>
       </div>
     );
@@ -109,7 +109,7 @@ export function BookPrint() {
     <div className="space-y-4">
       <style>{pageCss}</style>
       <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
-        <Button variant="ghost" onClick={() => navigate(`/catalogs/books/${encodeURIComponent(id)}`)}>
+        <Button variant="ghost" onClick={() => navigate(`/books/${encodeURIComponent(id)}`)}>
           <ArrowLeft className="h-4 w-4" />
           {tc('print.back')}
         </Button>

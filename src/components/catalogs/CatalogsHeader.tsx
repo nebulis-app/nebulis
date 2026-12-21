@@ -5,12 +5,10 @@
  * The per-program progress lives on the panels below.
  */
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
-import { BookImage, LayoutGrid, List } from 'lucide-react';
+import { LayoutGrid, List } from 'lucide-react';
 import { formatNumber } from '../../lib/formatLocale';
 import { PageTitleRow } from '../ui/PageTitleRow';
 import { segment, segmentGroup } from '../filters/selection';
-import { buttonClass } from '../ui/buttonClass';
 
 interface Props {
   isDark: boolean;
@@ -48,11 +46,6 @@ export function CatalogsHeader({
       stats={stats}
       actions={(
         <div className="flex flex-wrap items-center gap-2">
-        {/* Books of objects live with the catalogs, next to the wall and its poster. */}
-        <Link to="/catalogs/books" className={buttonClass('secondary', 'sm', isDark)}>
-          <BookImage className="h-3.5 w-3.5" aria-hidden="true" />
-          {t('books.title')}
-        </Link>
         <div className={segmentGroup(isDark)} role="group" aria-label={t('catalogRow.view')}>
           {([['grid', LayoutGrid], ['list', List]] as const).map(([id, Icon]) => (
             <button key={id} type="button" className={segment(isDark, layout === id)} aria-pressed={layout === id} onClick={() => onLayoutChange(id)}>

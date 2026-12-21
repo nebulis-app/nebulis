@@ -56,7 +56,7 @@ export function BookEditor() {
   if (!isNew && saved.isError) {
     return (
       <div className="space-y-4">
-        <PageTitleRow title={t('books.title')} isDark={isDark} back={{ to: '/catalogs/books', label: t('books.title') }} showStats={false} stats={[]} />
+        <PageTitleRow title={t('books.title')} isDark={isDark} back={{ to: '/books', label: t('books.title') }} showStats={false} stats={[]} />
         <p className={`text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{t('books.notFound')}</p>
       </div>
     );
@@ -157,7 +157,7 @@ function BookForm({ id, saved, start }: { id: string; saved: Book | null; start:
     onSuccess: book => {
       queryClient.setQueryData(['book', book.id], book);
       void queryClient.invalidateQueries({ queryKey: BOOKS_QUERY_KEY });
-      if (isNew) navigate(`/catalogs/books/${encodeURIComponent(book.id)}`, { replace: true });
+      if (isNew) navigate(`/books/${encodeURIComponent(book.id)}`, { replace: true });
     },
   });
   const saveAndPrint = async () => {
@@ -170,7 +170,7 @@ function BookForm({ id, saved, start }: { id: string; saved: Book | null; start:
       <PageTitleRow
         title={isNew ? t('books.new') : draft.title || t('books.title')}
         isDark={isDark}
-        back={{ to: '/catalogs/books', label: t('books.title') }}
+        back={{ to: '/books', label: t('books.title') }}
         showStats={false}
         stats={[]}
         actions={(

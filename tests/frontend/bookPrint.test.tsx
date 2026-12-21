@@ -108,7 +108,7 @@ async function render(path: string) {
           <MemoryRouter initialEntries={[path]}>
             <Routes>
               <Route path="/print/book/:id" element={<BookPrint />} />
-              <Route path="/catalogs/books/:id" element={<BookEditor />} />
+              <Route path="/books/:id" element={<BookEditor />} />
             </Routes>
           </MemoryRouter>
         </ThemeProvider>
@@ -191,7 +191,7 @@ describe('a book printed', () => {
 
 describe('the book editor', () => {
   it('starts a new book with what the address brings, dropping objects no longer in the library', async () => {
-    await render('/catalogs/books/new?title=My%20Messier&object=M31&object=gone&object=M101&order=catalog&cover=M31');
+    await render('/books/new?title=My%20Messier&object=M31&object=gone&object=M101&order=catalog&cover=M31');
     expect((host.querySelector('#book-title') as HTMLInputElement).value).toBe('My Messier');
     expect((host.querySelector('#book-order') as HTMLSelectElement).value).toBe('catalog');
     expect((host.querySelector('#book-cover') as HTMLSelectElement).value).toBe('M31');
@@ -200,7 +200,7 @@ describe('the book editor', () => {
 
   it('adds the objects of a year and saves a new book', async () => {
     api.createBook.mockImplementation(async (body: object) => ({ ...BOOK, ...body, id: 'book-2' }));
-    await render('/catalogs/books/new');
+    await render('/books/new');
     const year = host.querySelector('select[aria-label="Year"]') as HTMLSelectElement;
     expect([...year.options].map(o => o.value)).toEqual(['2025', '2024']);
     const addYear = year.closest('span')!.querySelector('button')!;

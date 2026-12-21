@@ -632,7 +632,6 @@
   },
   "books": {
     "title": "Libros",
-    "backToCatalogs": "Catálogos",
     "count_one": "libro",
     "count_other": "libros",
     "new": "Nuevo libro",

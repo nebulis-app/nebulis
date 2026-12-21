@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
-import { Sun, Moon, Settings, Library, Sparkles, EyeOff, CloudMoon, Calendar, Crosshair, RefreshCw, HelpCircle, LogOut, ShieldCheck, Eye, Images, BookOpen, Aperture, NotebookPen, Telescope, ChevronDown, Compass, Menu, X, MapPin, Map as MapIcon } from 'lucide-react';
+import { Sun, Moon, Settings, Library, Sparkles, EyeOff, CloudMoon, Calendar, Crosshair, RefreshCw, HelpCircle, LogOut, ShieldCheck, Eye, Images, BookOpen, Aperture, NotebookPen, Telescope, ChevronDown, Compass, Menu, X, MapPin, Map as MapIcon, BookImage } from 'lucide-react';
+import { BOOKS_QUERY_KEY, listBooks } from '../lib/api/books';
 import { isSeestarKind, isAsiairKind } from '../lib/telescopePresets';
 import { useState, useRef, useLayoutEffect, type ReactElement } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -108,6 +109,9 @@ export const NAV_LINK_CONFIG: Record<NavItemId | UtilityNavId, {
   catalogs: {
     to: '/catalogs', icon: <BookOpen className="w-4 h-4" />, isActive: (p) => p.startsWith('/catalogs'),
   },
+  books: {
+    to: '/books', icon: <BookImage className="w-4 h-4" />, isActive: (p) => p.startsWith('/books') || p.startsWith('/print/book/'),
+  },
   calibrations: {
     to: '/calibrations', icon: <Aperture className="w-4 h-4" />, isActive: (p) => p.startsWith('/calibrations'),
   },
@@ -143,8 +147,11 @@ export function Layout({ children }: LayoutProps) {
   });
   const { isAdmin } = useAuth();
   const hasControl = allStatus.some(s => isSeestarKind(s.kind) || (isAdmin && isAsiairKind(s.kind)));
+  // Books appear once there is one; the first starts from a catalog board or an object (Make a book).
+  const { data: books = [] } = useQuery({ queryKey: BOOKS_QUERY_KEY, queryFn: listBooks, staleTime: 60_000 });
+  const hasBooks = books.length > 0;
   // Control is for a Seestar (its controls) or an ASIAIR (its night, read-only, admins only), so it only appears once one is set up.
-  const visibleNavItems = orderedItems.filter(item => isVisible(item.id) && (item.id !== 'control' || hasControl));
+  const visibleNavItems = orderedItems.filter(item => isVisible(item.id) && (item.id !== 'control' || hasControl) && (item.id !== 'books' || hasBooks));
   const drawerNavItems = [...visibleNavItems, ...UTILITY_NAV_ITEMS];
   // Nav strip sizing is a measured decision, not an item count. The strip
   // follows the logo and the right-hand cluster sits at the far edge, so how

@@ -28,6 +28,12 @@ function LegacyControlRedirect() {
   const { search } = useLocation();
   return <Navigate to={`/control/${encodeURIComponent(id)}${search}`} replace />;
 }
+/** A book used to live at /catalogs/books/:id; its query (a book started from a board or an object) goes along. */
+function LegacyBookRedirect() {
+  const { id = '' } = useParams();
+  const { search } = useLocation();
+  return <Navigate to={`/books/${encodeURIComponent(id)}${search}`} replace />;
+}
 const SettingsPage = lazyRoute(() => import('./pages/Settings').then(m => ({ default: m.SettingsPage })));
 const StorageDashboard = lazyRoute(() => import('./components/StorageDashboard').then(m => ({ default: m.StorageDashboard })));
 const CompareView = lazyRoute(() => import('./pages/CompareView').then(m => ({ default: m.CompareView })));
@@ -208,8 +214,11 @@ function AppShell({ onboardingDismissed }: { onboardingDismissed: boolean }) {
                 <Route path="/catalogs" element={<CatalogsHub />} />
                 <Route path="/catalogs/:catalog" element={<CatalogBoard />} />
                 <Route path="/catalogs/:catalog/mine" element={<MyCatalogWall />} />
-                <Route path="/catalogs/books" element={<BooksPage />} />
-                <Route path="/catalogs/books/:id" element={<BookEditor />} />
+                <Route path="/books" element={<BooksPage />} />
+                <Route path="/books/:id" element={<BookEditor />} />
+                {/* Books first lived under Catalogs; old links and bookmarks land on their own section. */}
+                <Route path="/catalogs/books" element={<Navigate to="/books" replace />} />
+                <Route path="/catalogs/books/:id" element={<LegacyBookRedirect />} />
                 <Route path="/calibrations" element={<CalibrationLibrary />} />
                 <Route path="/logbook" element={<Logbook />} />
                 <Route path="/print/night/:objectId/:date" element={<NightReport />} />

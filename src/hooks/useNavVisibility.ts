@@ -12,6 +12,7 @@ export type NavItemId =
   | 'control'
   | 'explore'
   | 'catalogs'
+  | 'books'
   | 'calibrations'
   | 'logbook';
 
@@ -33,6 +34,8 @@ export const NAV_ITEMS: { id: NavItemId; labelKey: string }[] = [
   { id: 'control',       labelKey: 'nav.control' },
   { id: 'explore',       labelKey: 'nav.explore' },
   { id: 'catalogs',      labelKey: 'nav.catalogs' },
+  // Shown once there is a book: until then a book starts from a catalog board or an object (Make a book).
+  { id: 'books',         labelKey: 'nav.books' },
   { id: 'calibrations',  labelKey: 'nav.calibrations' },
   { id: 'logbook',       labelKey: 'nav.logbook' },
 ];

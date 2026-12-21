@@ -154,13 +154,13 @@ describe('print shop options', () => {
 describe('starting a book from elsewhere', () => {
   it('writes and reads the address of a new book', () => {
     const href = newBookHref({ title: 'Messier', objectIds: ['M 1', 'M,31', 'M 1'], order: 'catalog', coverObjectId: 'M,31' });
-    expect(href.startsWith('/catalogs/books/new?')).toBe(true);
+    expect(href.startsWith('/books/new?')).toBe(true);
     const start = parseBookStart(new URLSearchParams(href.split('?')[1]));
     expect(start).toEqual({ title: 'Messier', subtitle: undefined, objectIds: ['M 1', 'M,31'], order: 'catalog', coverObjectId: 'M,31' });
   });
 
   it('leaves a bare address bare, and ignores what it does not know', () => {
-    expect(newBookHref({ objectIds: [] })).toBe('/catalogs/books/new');
+    expect(newBookHref({ objectIds: [] })).toBe('/books/new');
     expect(parseBookStart(new URLSearchParams('order=random&cover=X&object=a&title=%20'))).toEqual({
       title: undefined, subtitle: undefined, objectIds: ['a'], order: undefined, coverObjectId: undefined,
     });

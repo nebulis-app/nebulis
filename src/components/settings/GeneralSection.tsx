@@ -10,7 +10,7 @@ import type { Settings as SettingsType } from '../../types';
 import { Sec, Row, Seg, RadioCard, Toggle } from './SettingsUI';
 import { browserTimeZone, isKnownTimeZone, nextOffsetChange } from '../../lib/timeZones';
 import { TimeZonePicker, TimeZoneNote } from '../ui/TimeZonePicker';
-import { Library, Images, Calendar, CloudMoon, Crosshair, Map as MapIcon, Compass, BookOpen, Aperture, NotebookPen, Telescope, GripVertical } from 'lucide-react';
+import { Library, Images, Calendar, CloudMoon, Crosshair, Map as MapIcon, Compass, BookOpen, Aperture, NotebookPen, Telescope, GripVertical, BookImage } from 'lucide-react';
 import { Select } from '../ui/Select';
 
 const NAV_ITEM_ICONS: Record<NavItemId, React.ReactNode> = {
@@ -21,6 +21,7 @@ const NAV_ITEM_ICONS: Record<NavItemId, React.ReactNode> = {
   planner:       <Crosshair className="w-4 h-4" />,
   sky:           <MapIcon className="w-4 h-4" />,
   control:       <Telescope className="w-4 h-4" />,
+  books:         <BookImage className="w-4 h-4" />,
   explore:       <Compass className="w-4 h-4" />,
   catalogs:      <BookOpen className="w-4 h-4" />,
   calibrations:  <Aperture className="w-4 h-4" />,

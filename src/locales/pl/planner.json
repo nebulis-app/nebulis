@@ -831,8 +831,7 @@
     "stretch_off": "Wył.",
     "stretch_soft": "Łagodne",
     "stretch_medium": "Średnie",
-    "stretch_strong": "Mocne",
-    "stretchHint": "Rozciąga obraz teleobiektywu tak, jak aplikacja DWARFLAB pokazuje swój stos. To nadal najnowsza klatka, nie stos.",
+    "stretchHint": "Naciśnij, aby zmienić: wyłączone, łagodne, średnie.",
     "control": {
       "calibrate": "Kalibruj",
       "goto": "GOTO",

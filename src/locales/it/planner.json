@@ -797,8 +797,7 @@
     "stretch_off": "No",
     "stretch_soft": "Leggero",
     "stretch_medium": "Medio",
-    "stretch_strong": "Forte",
-    "stretchHint": "Allunga l'immagine del teleobiettivo come l'app DWARFLAB mostra il suo stacking. Resta l'ultimo scatto, non lo stacking.",
+    "stretchHint": "Premi per cambiare: spento, delicato, medio.",
     "control": {
       "calibrate": "Calibra",
       "goto": "GOTO",

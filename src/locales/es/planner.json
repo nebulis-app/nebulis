@@ -797,8 +797,7 @@
     "stretch_off": "No",
     "stretch_soft": "Suave",
     "stretch_medium": "Medio",
-    "stretch_strong": "Fuerte",
-    "stretchHint": "Estira la imagen del teleobjetivo como la app DWARFLAB muestra su apilado. Sigue siendo la última toma, no el apilado.",
+    "stretchHint": "Pulsa para cambiar: apagado, suave, medio.",
     "control": {
       "calibrate": "Calibrar",
       "goto": "GOTO",

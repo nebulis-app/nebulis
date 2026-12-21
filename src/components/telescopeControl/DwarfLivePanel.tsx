@@ -8,7 +8,7 @@
  */
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2, SunMedium, VideoOff } from 'lucide-react';
+import { Loader2, Sun, SunDim, SunMedium, VideoOff } from 'lucide-react';
 import { fetchDwarfLiveFrame, type DwarfCamera, type DwarfStretch } from '../../lib/api/plannedSessions';
 import { segment, segmentGroup } from '../filters/selection';
 import { Tip } from '../ui/Tip';
@@ -26,7 +26,8 @@ const RETRY_MS = 3000;
  */
 const KEEP_WARM_MS = 10_000;
 const STRETCH_KEY = 'nebulis.dwarfLive.stretch';
-const STRETCH_LEVELS = ['off', 'soft', 'medium', 'strong'] as const;
+/** One button steps through these, and back to off. */
+const STRETCH_LEVELS = ['off', 'soft', 'medium'] as const;
 type StretchChoice = (typeof STRETCH_LEVELS)[number];
 
 interface Props {
@@ -44,7 +45,6 @@ export function DwarfLivePanel({ isDark, telescopeId }: Props) {
   });
   useEffect(() => { localStorage.setItem(STRETCH_KEY, stretch); }, [stretch]);
   // Only the telephoto picture is stretched: the wide-angle camera shows the surroundings.
-  const levelIndex = STRETCH_LEVELS.indexOf(stretch);
   const asked: DwarfStretch | null = camera === 'tele' && stretch !== 'off' ? stretch : null;
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -113,25 +113,19 @@ export function DwarfLivePanel({ isDark, telescopeId }: Props) {
           ))}
         </div>
         {camera === 'tele' && (
-          <div role="group" aria-label={t('dwarfLive.stretch')} className={segmentGroup(isDark)}>
-            <Tip text={`${t('dwarfLive.stretch')}: ${t(`dwarfLive.stretch_${stretch}`)}. ${t('dwarfLive.stretchHint')}`} focusable className="inline-flex h-8 w-8 items-center justify-center">
-              <SunMedium aria-hidden="true" className={`h-4 w-4 ${stretch === 'off' ? muted : 'text-accent-400'}`} />
-            </Tip>
-            {STRETCH_LEVELS.slice(1).map((level, i) => (
-              <Tip key={level} text={t(`dwarfLive.stretch_${level}`)} describe={false} className="inline-flex">
-                <button
-                  type="button"
-                  aria-label={t(`dwarfLive.stretch_${level}`)}
-                  aria-pressed={stretch === level}
-                  // The level on show, pressed again, turns the stretch off.
-                  onClick={() => setStretch(stretch === level ? 'off' : level)}
-                  className={`${segment(isDark, stretch === level)} !w-9 !px-0`}
-                >
-                  <span aria-hidden="true" className={`rounded-full bg-current ${['h-1.5 w-1.5', 'h-2 w-2', 'h-2.5 w-2.5'][i]} ${i < levelIndex ? '' : 'opacity-40'}`} />
-                </button>
-              </Tip>
-            ))}
-          </div>
+          <Tip text={`${t('dwarfLive.stretch')}: ${t(`dwarfLive.stretch_${stretch}`)}. ${t('dwarfLive.stretchHint')}`} describe={false} className="inline-flex">
+            <button
+              type="button"
+              aria-label={`${t('dwarfLive.stretch')}: ${t(`dwarfLive.stretch_${stretch}`)}`}
+              aria-pressed={stretch !== 'off'}
+              onClick={() => setStretch(STRETCH_LEVELS[(STRETCH_LEVELS.indexOf(stretch) + 1) % STRETCH_LEVELS.length])}
+              className={`${segment(isDark, false)} !h-10 !w-10 !px-0 ring-1 ring-inset ${isDark ? 'ring-slate-700' : 'ring-slate-300'}`}
+            >
+              {stretch === 'off' && <SunDim aria-hidden="true" className={`h-5 w-5 ${muted}`} />}
+              {stretch === 'soft' && <SunMedium aria-hidden="true" className="h-5 w-5 text-accent-400" />}
+              {stretch === 'medium' && <Sun aria-hidden="true" className="h-5 w-5 text-accent-400" />}
+            </button>
+          </Tip>
         )}
       </div>
       <div className="relative aspect-video overflow-hidden rounded-xl bg-black">

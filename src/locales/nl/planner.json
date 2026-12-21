@@ -797,8 +797,7 @@
     "stretch_off": "Uit",
     "stretch_soft": "Zacht",
     "stretch_medium": "Middel",
-    "stretch_strong": "Sterk",
-    "stretchHint": "Rekt het telebeeld zoals de DWARFLAB-app haar stack toont. Het blijft de nieuwste opname, niet de stack.",
+    "stretchHint": "Druk om te wisselen: uit, zacht, middel.",
     "control": {
       "calibrate": "Kalibreren",
       "goto": "GOTO",

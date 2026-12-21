@@ -224,14 +224,14 @@ router.post('/dwarf-export', requireAdmin, async (req: Request, res: Response) =
   }
 });
 
-// What the DWARF's camera sees now (tele or wide), as a JPEG, the telephoto one stretched with stretch=soft|medium|strong; 204 while the stream is starting. The page
+// What the DWARF's camera sees now (tele or wide), as a JPEG, the telephoto one stretched with stretch=soft|medium; 204 while the stream is starting. The page
 // asks about twice a second.
 router.get('/dwarf-live', requireAdmin, async (req: Request, res: Response) => {
   const telescopeId = typeof req.query.telescopeId === 'string' ? req.query.telescopeId : '';
   const camera = req.query.camera === undefined ? 'tele' : req.query.camera;
   const stretch = req.query.stretch === undefined ? null : req.query.stretch;
   if (!telescopeId || !DWARF_CAMERAS.includes(camera as DwarfCamera) || (stretch !== null && !DWARF_STRETCHES.includes(stretch as DwarfStretch))) {
-    res.apiError(422, 'VALIDATION_ERROR', 'telescopeId is required, camera is tele or wide, and stretch is soft, medium or strong');
+    res.apiError(422, 'VALIDATION_ERROR', 'telescopeId is required, camera is tele or wide, and stretch is soft or medium');
     return;
   }
   try {

@@ -814,8 +814,7 @@
     "stretch_off": "Não",
     "stretch_soft": "Suave",
     "stretch_medium": "Médio",
-    "stretch_strong": "Forte",
-    "stretchHint": "Estica a imagem da teleobjetiva como a app DWARFLAB mostra o seu empilhamento. Continua a ser a última fotografia, não o empilhamento.",
+    "stretchHint": "Toque para mudar: desligado, suave, médio.",
     "control": {
       "calibrate": "Calibrar",
       "goto": "GOTO",

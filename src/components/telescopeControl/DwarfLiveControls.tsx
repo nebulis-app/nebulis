@@ -11,6 +11,7 @@ import { dwarfControl, type DwarfCommand, type DwarfLiveStatus } from '../../lib
 import { searchDsoCatalog } from '../../lib/api/planner';
 import { Button } from '../ui/Button';
 import { Select } from '../ui/Select';
+import { Tip } from '../ui/Tip';
 import { getInputClass } from '../ui/formClasses';
 
 const COUNT_KEY = 'nebulis.dwarfLive.count';
@@ -75,13 +76,19 @@ export function DwarfLiveControls({ isDark, telescopeId, status }: Props) {
   const icon = (command: DwarfCommand, Icon: typeof Play) =>
     busy === command ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Icon className="h-4 w-4" aria-hidden />;
 
+  // On a phone the three order buttons show only their icon; the name stays as the aria-label and in a Tip.
+  const label = (key: string) => <span className="hidden sm:inline">{t(key)}</span>;
+
   return (
     <div className="mt-3 space-y-2.5">
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="secondary" disabled={!connected || busy !== null} onClick={() => void run('calibrate', () => dwarfControl.calibrate(telescopeId))}>
-          {icon('calibrate', Crosshair)}{t('dwarfLive.control.calibrate')}
-        </Button>
-        <form className="order-last flex min-w-0 basis-full items-center gap-2 sm:order-none sm:basis-0 sm:flex-1" onSubmit={e => {
+        <Tip text={t('dwarfLive.control.calibrate')} describe={false} className="inline-flex">
+          <Button variant="secondary" aria-label={t('dwarfLive.control.calibrate')} className="max-sm:!w-10 max-sm:!px-0"
+            disabled={!connected || busy !== null} onClick={() => void run('calibrate', () => dwarfControl.calibrate(telescopeId))}>
+            {icon('calibrate', Crosshair)}{label('dwarfLive.control.calibrate')}
+          </Button>
+        </Tip>
+        <form className="flex min-w-0 flex-1 items-center gap-2" onSubmit={e => {
           e.preventDefault();
           const target = object.split(' · ')[0].trim();
           if (target) void run('goto', () => dwarfControl.goto(telescopeId, target));
@@ -96,13 +103,19 @@ export function DwarfLiveControls({ isDark, telescopeId, status }: Props) {
             className={`${field} min-w-0 flex-1`}
           />
           <datalist id={listId}>{suggestions.map(s => <option key={s} value={s} />)}</datalist>
-          <Button type="submit" variant="secondary" disabled={!connected || busy !== null || !object.trim()}>
-            {icon('goto', Navigation)}{t('dwarfLive.control.goto')}
-          </Button>
+          <Tip text={t('dwarfLive.control.goto')} describe={false} className="inline-flex">
+            <Button type="submit" variant="secondary" aria-label={t('dwarfLive.control.goto')} className="max-sm:!w-10 max-sm:!px-0"
+              disabled={!connected || busy !== null || !object.trim()}>
+              {icon('goto', Navigation)}{label('dwarfLive.control.goto')}
+            </Button>
+          </Tip>
         </form>
-        <Button variant="danger" disabled={!connected || busy !== null || !active} onClick={() => void run('stop', () => dwarfControl.stop(telescopeId))}>
-          {icon('stop', Square)}{t('dwarfLive.control.stop')}
-        </Button>
+        <Tip text={t('dwarfLive.control.stop')} describe={false} className="inline-flex">
+          <Button variant="danger" aria-label={t('dwarfLive.control.stop')} className="max-sm:!w-10 max-sm:!px-0"
+            disabled={!connected || busy !== null || !active} onClick={() => void run('stop', () => dwarfControl.stop(telescopeId))}>
+            {icon('stop', Square)}{label('dwarfLive.control.stop')}
+          </Button>
+        </Tip>
       </div>
 
       <div className="flex flex-wrap items-end gap-2">

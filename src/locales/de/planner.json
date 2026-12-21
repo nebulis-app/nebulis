@@ -797,8 +797,7 @@
     "stretch_off": "Aus",
     "stretch_soft": "Sanft",
     "stretch_medium": "Mittel",
-    "stretch_strong": "Stark",
-    "stretchHint": "Streckt das Telebild, wie die DWARFLAB-App ihren Stack zeigt. Es bleibt das neueste Einzelbild, nicht der Stack.",
+    "stretchHint": "Drücken zum Wechseln: aus, sanft, mittel.",
     "control": {
       "calibrate": "Kalibrieren",
       "goto": "GOTO",

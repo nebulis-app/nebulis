@@ -100,7 +100,7 @@ describe('DWARF live video', () => {
       const frame = await nightFrame();
       expect(await skyOf(frame)).toBeLessThan(10);
       const sky: number[] = [], halo: number[] = [];
-      for (const level of ['soft', 'medium', 'strong'] as const) {
+      for (const level of ['soft', 'medium'] as const) {
         const out = await stretchDwarfFrame('test:sky', frame, level);
         sky.push(await skyOf(out));
         halo.push(await haloOf(out));
@@ -110,16 +110,15 @@ describe('DWARF live video', () => {
       }
       expect(halo[0]).toBeGreaterThan(await haloOf(frame));
       expect(halo[1]).toBeGreaterThan(halo[0]);
-      expect(halo[2]).toBeGreaterThan(halo[1]);
       expect(Math.abs(sky[0] - await skyOf(frame))).toBeLessThan(4);
-      expect(sky[2]).toBeGreaterThan(sky[0]);
+      expect(sky[1]).toBeGreaterThan(sky[0]);
     });
 
     it('stretches each new frame once, however often it is asked', async () => {
       const frame = await nightFrame();
       const first = stretchDwarfFrame('test:cache', frame, 'medium');
       expect(stretchDwarfFrame('test:cache', frame, 'medium')).toBe(first);
-      expect(stretchDwarfFrame('test:cache', frame, 'strong')).not.toBe(first);
+      expect(stretchDwarfFrame('test:cache', frame, 'soft')).not.toBe(first);
       const next = Buffer.from(frame);
       expect(stretchDwarfFrame('test:cache', next, 'medium')).not.toBe(first);
     });
@@ -128,7 +127,7 @@ describe('DWARF live video', () => {
       const id = createProfile({ name: 'Bright DWARF', model: 'Dwarf 3', kind: 'dwarf-3', hostname: '192.0.2.24', autoImportEnabled: false }).id;
       readers.frame = await nightFrame();
       expect((await dwarfLiveFrame(id, 'tele', null)).jpeg).toBe(readers.frame);
-      expect((await dwarfLiveFrame(id, 'wide', 'strong')).jpeg).toBe(readers.frame);
+      expect((await dwarfLiveFrame(id, 'wide', 'medium')).jpeg).toBe(readers.frame);
       const bright = (await dwarfLiveFrame(id, 'tele', 'medium')).jpeg;
       expect(bright).not.toBe(readers.frame);
       expect(await haloOf(bright!)).toBeGreaterThan(await haloOf(readers.frame));

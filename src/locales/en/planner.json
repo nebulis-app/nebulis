@@ -797,8 +797,7 @@
     "stretch_off": "Off",
     "stretch_soft": "Soft",
     "stretch_medium": "Medium",
-    "stretch_strong": "Strong",
-    "stretchHint": "Stretches the telephoto picture as the DWARFLAB app shows its stack. It is still the newest frame, not the stack.",
+    "stretchHint": "Press to step: off, soft, medium.",
     "control": {
       "calibrate": "Calibrate",
       "goto": "GOTO",

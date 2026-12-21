@@ -797,8 +797,7 @@
     "stretch_off": "Non",
     "stretch_soft": "Doux",
     "stretch_medium": "Moyen",
-    "stretch_strong": "Fort",
-    "stretchHint": "Étire l'image du téléobjectif comme l'app DWARFLAB affiche son empilement. Cela reste la dernière pose, pas l'empilement.",
+    "stretchHint": "Appuyez pour changer : désactivé, doux, moyen.",
     "control": {
       "calibrate": "Calibrer",
       "goto": "GOTO",

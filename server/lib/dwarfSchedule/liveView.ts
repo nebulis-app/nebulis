@@ -40,7 +40,7 @@ const DWARF_SILENCE_MS = 180_000;
 /** Width the stretched picture is drawn at: plenty for the page, and a third of the pixels of the 1920-wide video to stretch. */
 const STRETCHED_WIDTH = 1280;
 /** How hard the telephoto picture is stretched; the wide-angle camera sees the surroundings and is never stretched. */
-export const DWARF_STRETCHES = ['soft', 'medium', 'strong'] as const;
+export const DWARF_STRETCHES = ['soft', 'medium'] as const;
 export type DwarfStretch = (typeof DWARF_STRETCHES)[number];
 /**
  * The asinh curve's strength per level. An asinh stretch lifts the faint sky and halo and bends gently toward white, so the core
@@ -48,7 +48,7 @@ export type DwarfStretch = (typeof DWARF_STRETCHES)[number];
  * 8-bit video look hard and noisy. Tried by tomansi on the DWARF 3, 2026-12-21: 8 was fine and 20 already too much, so 8 is the
  middle level.
  */
-const ASINH_STRENGTH: Record<DwarfStretch, number> = { soft: 4, medium: 8, strong: 13 };
+const ASINH_STRENGTH: Record<DwarfStretch, number> = { soft: 4, medium: 8 };
 /** Share of the sky level kept under the stretch, so the background lands on a dark gray instead of flat black. */
 const SKY_KEPT = 0.25;
 /** How much of each pixel's own color is kept around the stretched brightness: the video's noise is mostly color. */

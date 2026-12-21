@@ -212,7 +212,7 @@ export const listDwarfDeviceSchedules = (telescopeId: string) =>
 
 export type DwarfCamera = 'tele' | 'wide';
 /** How hard the telephoto picture is stretched; null for the picture as shot. */
-export type DwarfStretch = 'soft' | 'medium' | 'strong';
+export type DwarfStretch = 'soft' | 'medium';
 
 /** What the DWARFLAB app writes over its live view (GET /planned-sessions/dwarf-live-status). Read only. */
 export interface DwarfCameraSettings {

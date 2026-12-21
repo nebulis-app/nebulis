@@ -1,4 +1,8 @@
 # Changelog
+## Unreleased
+### New
+- **Week, month and year in the Planner:** switch the Planner from **Night** to **Week**, **Month** or **Year** to choose targets ahead. **Targets over time** shows each target on your wishlist or with an integration goal, night by night, coloured by its usable hours (above your minimum altitude in the dark, less what the Moon takes), with its best stretch underlined. **What is planned** shows your blocks as a week, a month grid or a year, with each night's dark hours and Moon, and the weather where a forecast exists. Click a night to plan it. (thanks [@jjmartres](https://github.com/jjmartres))
+
 ## 2.3.4 (345) - December 12th, 2026
 ### Fixed
 - **Stretched frames in the viewer:** a FITS frame opened in the web viewer showed elongated stars and was cut off at the top and bottom, or at the sides for a portrait frame. It now shows the whole frame in its true shape. (thanks [@naamah75](https://github.com/naamah75))

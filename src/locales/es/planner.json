@@ -779,5 +779,74 @@
       "creditBy": "Cielo de",
       "source": "Código fuente (AGPL-3.0)"
     }
+  },
+  "outlook": {
+    "scaleLabel": "Hasta dónde mirar",
+    "scale": {
+      "night": "Noche",
+      "week": "Semana",
+      "month": "Mes",
+      "year": "Año"
+    },
+    "showLabel": "Qué mostrar",
+    "show": {
+      "targets": "Objetivos en el tiempo",
+      "planned": "Lo planificado"
+    },
+    "previous": {
+      "week": "Semana anterior",
+      "month": "Mes anterior",
+      "year": "Año anterior"
+    },
+    "next": {
+      "week": "Semana siguiente",
+      "month": "Mes siguiente",
+      "year": "Año siguiente"
+    },
+    "today": "Hoy",
+    "noLocation": "Indica la ubicación del sitio en Configuración → Sitios de observación para ver las perspectivas.",
+    "error": "No se pudieron calcular las perspectivas. Inténtalo de nuevo en un momento.",
+    "loading": "Calculando las noches…",
+    "targets": {
+      "intro": "Cada fila es un objeto de tu lista de deseos o con un objetivo de integración aún por alcanzar. Una casilla es una noche, coloreada según las horas útiles del objeto esa noche: por encima de tu altura mínima en la noche oscura, menos lo que quita la Luna (mira la leyenda). Haz clic en una noche para planificarla.",
+      "none": "Todavía no hay objetos que seguir",
+      "noneHint": "Añade objetos a tu lista de deseos, o fija objetivos de integración en un objeto, para ver cuándo está bien situado cada uno.",
+      "target": "Objeto",
+      "fromWishlist": "En tu lista de deseos",
+      "fromGoal": "Tiene un objetivo de integración",
+      "best": "Mejor periodo: {{range}}",
+      "notUsable": "No aprovechable en este periodo"
+    },
+    "legend": {
+      "title": "Horas útiles",
+      "none": "Ninguna",
+      "under": "Menos de {{h}} h",
+      "between": "De {{from}} a {{to}} h",
+      "over": "{{h}} h o más",
+      "best": "Mejor periodo",
+      "planned": "Ya planificado"
+    },
+    "tooltip": {
+      "usable": "{{h}} h útiles",
+      "notUsable": "No aprovechable esta noche",
+      "night": "{{dark}} h de noche oscura · Luna {{moon}} %",
+      "planned": "Ya planificado esta noche",
+      "open": "Haz clic para planificar esta noche"
+    },
+    "planned": {
+      "intro": "Los bloques planificados noche a noche, con las horas de noche oscura y la Luna. El tiempo solo aparece donde hay previsión. Haz clic en una noche para abrirla.",
+      "weather": "Tiempo {{score}}",
+      "weatherTitle": "Puntuación de la previsión, {{cloud}} % de nubes",
+      "dark": "{{h}} h de noche oscura",
+      "noDark": "Sin noche oscura",
+      "nothing": "Nada planificado",
+      "more_one": "+{{count}} más",
+      "more_other": "+{{count}} más",
+      "nights_one": "{{count}} noche planificada",
+      "nights_other": "{{count}} noches planificadas",
+      "moonDark": "Noche sin Luna",
+      "legendPlanned": "Planificado",
+      "legendMoonDark": "Luna por debajo del {{pct}} %"
+    }
   }
 }

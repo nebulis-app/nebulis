@@ -779,5 +779,74 @@
       "creditBy": "Hemel door",
       "source": "Broncode (AGPL-3.0)"
     }
+  },
+  "outlook": {
+    "scaleLabel": "Hoe ver vooruit kijken",
+    "scale": {
+      "night": "Nacht",
+      "week": "Week",
+      "month": "Maand",
+      "year": "Jaar"
+    },
+    "showLabel": "Wat tonen",
+    "show": {
+      "targets": "Objecten in de tijd",
+      "planned": "Wat er gepland is"
+    },
+    "previous": {
+      "week": "Vorige week",
+      "month": "Vorige maand",
+      "year": "Vorig jaar"
+    },
+    "next": {
+      "week": "Volgende week",
+      "month": "Volgende maand",
+      "year": "Volgend jaar"
+    },
+    "today": "Vandaag",
+    "noLocation": "Stel de locatie van de site in onder Instellingen → Waarnemingslocaties om het vooruitzicht te zien.",
+    "error": "Het vooruitzicht kon niet worden berekend. Probeer het zo opnieuw.",
+    "loading": "Nachten worden berekend…",
+    "targets": {
+      "intro": "Elke rij is een object van je verlanglijst of met een integratiedoel dat nog niet gehaald is. Een vakje is een nacht, gekleurd naar de bruikbare uren van het object die nacht: boven je minimale hoogte in het donker, min wat de maan kost (zie de legenda). Klik op een nacht om die te plannen.",
+      "none": "Nog geen objecten om te volgen",
+      "noneHint": "Zet objecten op je verlanglijst, of stel integratiedoelen in op een object, om te zien wanneer elk goed staat.",
+      "target": "Object",
+      "fromWishlist": "Op je verlanglijst",
+      "fromGoal": "Heeft een integratiedoel",
+      "best": "Beste periode: {{range}}",
+      "notUsable": "Niet bruikbaar in deze periode"
+    },
+    "legend": {
+      "title": "Bruikbare uren",
+      "none": "Geen",
+      "under": "Minder dan {{h}} u",
+      "between": "{{from}}–{{to}} u",
+      "over": "{{h}} u en meer",
+      "best": "Beste periode",
+      "planned": "Al gepland"
+    },
+    "tooltip": {
+      "usable": "{{h}} u bruikbaar",
+      "notUsable": "Deze nacht niet bruikbaar",
+      "night": "{{dark}} u donker · maan {{moon}}%",
+      "planned": "Deze nacht al gepland",
+      "open": "Klik om deze nacht te plannen"
+    },
+    "planned": {
+      "intro": "De geplande blokken nacht voor nacht, met de donkere uren en de maan. Het weer staat er alleen waar een verwachting is. Klik op een nacht om die te openen.",
+      "weather": "Weer {{score}}",
+      "weatherTitle": "Score van de verwachting, {{cloud}}% bewolking",
+      "dark": "{{h}} u donker",
+      "noDark": "Geen donkere periode",
+      "nothing": "Niets gepland",
+      "more_one": "+{{count}} meer",
+      "more_other": "+{{count}} meer",
+      "nights_one": "{{count}} nacht gepland",
+      "nights_other": "{{count}} nachten gepland",
+      "moonDark": "Maanloze nacht",
+      "legendPlanned": "Gepland",
+      "legendMoonDark": "Maan onder {{pct}}%"
+    }
   }
 }

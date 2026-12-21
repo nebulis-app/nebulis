@@ -779,5 +779,74 @@
       "creditBy": "Himmel von",
       "source": "Quellcode (AGPL-3.0)"
     }
+  },
+  "outlook": {
+    "scaleLabel": "Wie weit schauen",
+    "scale": {
+      "night": "Nacht",
+      "week": "Woche",
+      "month": "Monat",
+      "year": "Jahr"
+    },
+    "showLabel": "Was anzeigen",
+    "show": {
+      "targets": "Ziele im Zeitverlauf",
+      "planned": "Was geplant ist"
+    },
+    "previous": {
+      "week": "Vorherige Woche",
+      "month": "Vorheriger Monat",
+      "year": "Vorheriges Jahr"
+    },
+    "next": {
+      "week": "Nächste Woche",
+      "month": "Nächster Monat",
+      "year": "Nächstes Jahr"
+    },
+    "today": "Heute",
+    "noLocation": "Legen Sie unter Einstellungen → Beobachtungsorte die Position des Standorts fest, um die Vorschau zu sehen.",
+    "error": "Die Vorschau konnte nicht berechnet werden. Versuchen Sie es gleich noch einmal.",
+    "loading": "Nächte werden berechnet…",
+    "targets": {
+      "intro": "Jede Zeile ist ein Objekt von Ihrer Wunschliste oder mit einem noch offenen Integrationsziel. Ein Feld ist eine Nacht, gefärbt nach den nutzbaren Stunden des Objekts in dieser Nacht: über Ihrer Mindesthöhe in der Dunkelheit, abzüglich dessen, was der Mond kostet (siehe Legende). Klicken Sie auf eine Nacht, um sie zu planen.",
+      "none": "Noch keine Objekte zu verfolgen",
+      "noneHint": "Fügen Sie Objekte zu Ihrer Wunschliste hinzu oder legen Sie Integrationsziele für ein Objekt fest, um zu sehen, wann jedes gut steht.",
+      "target": "Objekt",
+      "fromWishlist": "Auf Ihrer Wunschliste",
+      "fromGoal": "Hat ein Integrationsziel",
+      "best": "Beste Zeit: {{range}}",
+      "notUsable": "In diesem Zeitraum nicht nutzbar"
+    },
+    "legend": {
+      "title": "Nutzbare Stunden",
+      "none": "Keine",
+      "under": "Unter {{h}} h",
+      "between": "{{from}}–{{to}} h",
+      "over": "{{h}} h und mehr",
+      "best": "Beste Zeit",
+      "planned": "Bereits geplant"
+    },
+    "tooltip": {
+      "usable": "{{h}} h nutzbar",
+      "notUsable": "In dieser Nacht nicht nutzbar",
+      "night": "{{dark}} h Dunkelheit · Mond {{moon}} %",
+      "planned": "In dieser Nacht bereits geplant",
+      "open": "Klicken, um diese Nacht zu planen"
+    },
+    "planned": {
+      "intro": "Die geplanten Blöcke Nacht für Nacht, mit den dunklen Stunden und dem Mond. Das Wetter erscheint nur, wo es eine Vorhersage gibt. Klicken Sie auf eine Nacht, um sie zu öffnen.",
+      "weather": "Wetter {{score}}",
+      "weatherTitle": "Vorhersagewert, {{cloud}} % Bewölkung",
+      "dark": "{{h}} h dunkel",
+      "noDark": "Keine dunkle Zeit",
+      "nothing": "Nichts geplant",
+      "more_one": "+{{count}} weiterer",
+      "more_other": "+{{count}} weitere",
+      "nights_one": "{{count}} Nacht geplant",
+      "nights_other": "{{count}} Nächte geplant",
+      "moonDark": "Mondlose Nacht",
+      "legendPlanned": "Geplant",
+      "legendMoonDark": "Mond unter {{pct}} %"
+    }
   }
 }

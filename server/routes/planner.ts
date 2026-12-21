@@ -65,6 +65,8 @@ import { computeBestTonightScore } from '../lib/bestTonightScore.js';
 import { showpieceScore } from '../lib/explore/showpiece.js';
 import { tonightRank } from '../lib/explore/rank.js';
 import { buildMoonTrack, moonPenaltyFor } from '../lib/tonightMoon.js';
+import { computeOutlook, nightDates, OUTLOOK_MAX_NIGHTS, type OutlookTargetInput } from '../lib/plannerOutlook.js';
+import { getIntegrationProgressForGoalObjects } from '../lib/library/integration.js';
 import SunCalc from 'suncalc';
 import { WishlistPatchBodySchema } from '../lib/wishlistSchemas.js';
 import { parseLocalNoon, resolvePlannerDarkWindow, resolvePlannerTimelineWindow } from '../lib/plannerNight.js';
@@ -301,6 +303,63 @@ router.delete('/comets/:kind/:designation', requireAdmin, (req: Request, res: Re
     return;
   }
   res.apiSuccess({ removed: true });
+});
+
+const PlannerOutlookQuerySchema = z.object({
+  /** First and last nights of the range (YYYY-MM-DD, site time), at most OUTLOOK_MAX_NIGHTS apart. */
+  from: z.string().refine(isPlausibleCalendarDate, 'from must be a real calendar date (YYYY-MM-DD)'),
+  to: z.string().refine(isPlausibleCalendarDate, 'to must be a real calendar date (YYYY-MM-DD)'),
+  siteId: z.string().optional(),
+});
+
+/** What the outlook follows: wishlist targets, and objects with an integration goal not reached yet. */
+async function outlookTargets(): Promise<OutlookTargetInput[]> {
+  const byId = new Map<string, OutlookTargetInput>();
+  const add = (objectId: string, source: 'wishlist' | 'goal', fallbackName?: string) => {
+    const entry = getById(objectId) ?? getByName(objectId);
+    if (!entry) return;
+    const known = byId.get(entry.id);
+    if (known) { if (!known.sources.includes(source)) known.sources.push(source); return; }
+    byId.set(entry.id, { id: entry.id, name: entry.name || fallbackName || entry.id, type: entry.type, ra: entry.ra, dec: entry.dec, sources: [source] });
+  };
+  for (const item of getWishlistAll()) add(item.objectId, 'wishlist', item.name);
+  try {
+    for (const p of await getIntegrationProgressForGoalObjects()) if (!p.complete) add(p.objectId, 'goal');
+  } catch (err) {
+    log.warn({ err: err instanceof Error ? err.message : String(err) }, '[planner] outlook: goals unavailable');
+  }
+  return [...byId.values()];
+}
+
+// GET /api/v1/planner/outlook?from=YYYY-MM-DD&to=YYYY-MM-DD
+// Each night of the range, and each followed target's usable hours on it (lib/plannerOutlook.ts). No site name or
+// coordinates in the answer.
+router.get('/outlook', async (req: Request, res: Response) => {
+  const parsed = PlannerOutlookQuerySchema.safeParse(req.query);
+  if (!parsed.success) {
+    res.apiError(422, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? 'Invalid query parameters');
+    return;
+  }
+  const { from, to, siteId } = parsed.data;
+  if (to < from || nightDates(from, to).length > OUTLOOK_MAX_NIGHTS) {
+    res.apiError(422, 'VALIDATION_ERROR', `from must not be after to, and the range is at most ${OUTLOOK_MAX_NIGHTS} nights`);
+    return;
+  }
+  const site = resolveSite({ siteId });
+  if (site.latitude === null || site.longitude === null) {
+    res.apiSuccess({ locationSet: false, from, to, nights: [], targets: [] });
+    return;
+  }
+  const timeZone = await observerTimezoneForCoordinates(site.latitude, site.longitude, site.timezone || null);
+  const outlook = await computeOutlook({
+    lat: site.latitude,
+    lon: site.longitude,
+    timeZone,
+    minAlt: site.minAlt,
+    horizonProfile: site.horizonProfile.length === 36 ? site.horizonProfile : undefined,
+    windowPrefs: windowPrefsOf(site),
+  }, from, to, await outlookTargets());
+  res.apiSuccess({ locationSet: true, ...outlook });
 });
 
 // GET /api/v1/planner/tonight

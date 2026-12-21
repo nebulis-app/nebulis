@@ -779,5 +779,74 @@
       "creditBy": "Cielo di",
       "source": "Sorgente (AGPL-3.0)"
     }
+  },
+  "outlook": {
+    "scaleLabel": "Quanto lontano guardare",
+    "scale": {
+      "night": "Notte",
+      "week": "Settimana",
+      "month": "Mese",
+      "year": "Anno"
+    },
+    "showLabel": "Cosa mostrare",
+    "show": {
+      "targets": "Obiettivi nel tempo",
+      "planned": "Cosa è pianificato"
+    },
+    "previous": {
+      "week": "Settimana precedente",
+      "month": "Mese precedente",
+      "year": "Anno precedente"
+    },
+    "next": {
+      "week": "Settimana successiva",
+      "month": "Mese successivo",
+      "year": "Anno successivo"
+    },
+    "today": "Oggi",
+    "noLocation": "Imposta la posizione del sito in Impostazioni → Siti di osservazione per vedere le prospettive.",
+    "error": "Non è stato possibile calcolare le prospettive. Riprova tra poco.",
+    "loading": "Calcolo delle notti…",
+    "targets": {
+      "intro": "Ogni riga è un oggetto della tua lista dei desideri o con un obiettivo di integrazione ancora da raggiungere. Una casella è una notte, colorata secondo le ore utili dell'oggetto quella notte: sopra la tua altezza minima nel buio, meno quello che toglie la Luna (vedi la legenda). Fai clic su una notte per pianificarla.",
+      "none": "Ancora nessun oggetto da seguire",
+      "noneHint": "Aggiungi oggetti alla tua lista dei desideri, o fissa obiettivi di integrazione su un oggetto, per vedere quando ognuno è ben posizionato.",
+      "target": "Oggetto",
+      "fromWishlist": "Nella tua lista dei desideri",
+      "fromGoal": "Ha un obiettivo di integrazione",
+      "best": "Periodo migliore: {{range}}",
+      "notUsable": "Non utilizzabile in questo periodo"
+    },
+    "legend": {
+      "title": "Ore utili",
+      "none": "Nessuna",
+      "under": "Meno di {{h}} h",
+      "between": "Da {{from}} a {{to}} h",
+      "over": "{{h}} h e oltre",
+      "best": "Periodo migliore",
+      "planned": "Già pianificato"
+    },
+    "tooltip": {
+      "usable": "{{h}} h utili",
+      "notUsable": "Non utilizzabile questa notte",
+      "night": "{{dark}} h di buio · Luna {{moon}}%",
+      "planned": "Già pianificato questa notte",
+      "open": "Fai clic per pianificare questa notte"
+    },
+    "planned": {
+      "intro": "I blocchi pianificati notte per notte, con le ore di buio e la Luna. Il meteo compare solo dove esiste una previsione. Fai clic su una notte per aprirla.",
+      "weather": "Meteo {{score}}",
+      "weatherTitle": "Punteggio della previsione, {{cloud}}% di nuvole",
+      "dark": "{{h}} h di buio",
+      "noDark": "Nessuna finestra di buio",
+      "nothing": "Niente di pianificato",
+      "more_one": "+{{count}} altro",
+      "more_other": "+{{count}} altri",
+      "nights_one": "{{count}} notte pianificata",
+      "nights_other": "{{count}} notti pianificate",
+      "moonDark": "Notte senza Luna",
+      "legendPlanned": "Pianificato",
+      "legendMoonDark": "Luna sotto il {{pct}}%"
+    }
   }
 }

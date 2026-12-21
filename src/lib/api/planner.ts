@@ -456,3 +456,37 @@ export async function getBlockVerdicts(
     },
   }));
 }
+
+/** One night of the Planner's outlook (server/lib/plannerOutlook.ts). */
+export interface PlannerOutlookNight {
+  date: string;
+  darkStart: string | null;
+  darkEnd: string | null;
+  darkHours: number;
+  moonIllumination: number;
+  moonPhase: string;
+}
+
+/** A followed target over the outlook's range: its usable hours each night, in the order of `nights`. */
+export interface PlannerOutlookTarget {
+  id: string;
+  name: string;
+  type: string;
+  sources: ('wishlist' | 'goal')[];
+  hours: number[];
+  best: { from: string; to: string } | null;
+  opens: string | null;
+  closes: string | null;
+}
+
+export interface PlannerOutlook {
+  locationSet: boolean;
+  from: string;
+  to: string;
+  nights: PlannerOutlookNight[];
+  targets: PlannerOutlookTarget[];
+}
+
+/** Each night from `from` to `to` (site dates, at most 400 nights), and each wishlist or goal target's usable hours. */
+export const getPlannerOutlook = (from: string, to: string, siteId?: string | null) =>
+  fetchJSON<PlannerOutlook>(`/planner/outlook?from=${from}&to=${to}${siteId ? `&siteId=${encodeURIComponent(siteId)}` : ''}`);

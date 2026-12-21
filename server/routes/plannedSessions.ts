@@ -35,7 +35,7 @@ import { getProfileById } from '../lib/telescopes.js';
 import * as DwarfSchedule from '../lib/dwarfSchedule/service.js';
 import { DwarfExportError } from '../lib/dwarfSchedule/service.js';
 import { dwarfLiveStatus } from '../lib/dwarfSchedule/liveStatus.js';
-import { DWARF_SOLAR_TARGETS, DwarfControlError, autofocusDwarf, gotoSolarDwarf, type DwarfSolarTarget, calibrateDwarf, focusInfinityDwarf, focusStepDwarf, gotoDwarf, setModeDwarf, shootDwarf, stopDwarf } from '../lib/dwarfSchedule/liveControl.js';
+import { DWARF_SOLAR_TARGETS, DwarfControlError, applySettingsDwarf, autofocusDwarf, gotoSolarDwarf, type DwarfSolarTarget, calibrateDwarf, focusInfinityDwarf, focusStepDwarf, gotoDwarf, setModeDwarf, shootDwarf, stopDwarf } from '../lib/dwarfSchedule/liveControl.js';
 import { DWARF_CAMERAS, DWARF_STRETCHES, dwarfLiveFrame, type DwarfCamera, type DwarfStretch } from '../lib/dwarfSchedule/liveView.js';
 import { DwarfExportBodySchema } from '../lib/dwarfSchedule/schemas.js';
 
@@ -271,6 +271,13 @@ const DwarfShootSchema = z.object({
   auto: z.boolean().optional(),
 });
 
+const DwarfSettingsSchema = z.object({
+  auto: z.boolean().optional(),
+  exposure: z.number().int().optional(),
+  gain: z.number().int().optional(),
+  filter: z.number().int().min(0).max(2).optional(),
+}).refine(s => Object.keys(s).length > 0, 'Give auto, exposure, gain or filter');
+
 function sendControlError(res: Response, err: unknown): void {
   if (err instanceof DwarfControlError) {
     const status = err.code === 'unknown-object' ? 404 : 422;
@@ -283,8 +290,8 @@ function sendControlError(res: Response, err: unknown): void {
 router.post('/dwarf-control/:action', requireAdmin, async (req: Request, res: Response) => {
   const telescopeId = typeof req.query.telescopeId === 'string' ? req.query.telescopeId : '';
   const action = String(req.params.action ?? '');
-  if (!telescopeId || !['calibrate', 'goto', 'shoot', 'stop', 'focus', 'focus-infinity', 'autofocus', 'mode'].includes(action)) {
-    res.apiError(422, 'VALIDATION_ERROR', 'telescopeId is required, and the action is calibrate, goto, shoot, stop, focus, focus-infinity, autofocus or mode');
+  if (!telescopeId || !['calibrate', 'goto', 'shoot', 'stop', 'focus', 'focus-infinity', 'autofocus', 'mode', 'settings'].includes(action)) {
+    res.apiError(422, 'VALIDATION_ERROR', 'telescopeId is required, and the action is calibrate, goto, shoot, stop, focus, focus-infinity, autofocus, mode or settings');
     return;
   }
   try {
@@ -292,6 +299,11 @@ router.post('/dwarf-control/:action', requireAdmin, async (req: Request, res: Re
     else if (action === 'stop') await stopDwarf(telescopeId);
     else if (action === 'focus-infinity') await focusInfinityDwarf(telescopeId);
     else if (action === 'autofocus') await autofocusDwarf(telescopeId);
+    else if (action === 'settings') {
+      const parsed = DwarfSettingsSchema.safeParse(req.body);
+      if (!parsed.success) { res.apiError(422, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? 'Invalid settings'); return; }
+      await applySettingsDwarf(telescopeId, parsed.data);
+    }
     else if (action === 'mode') {
       const mode = req.body?.mode;
       if (mode !== 'deep-sky' && mode !== 'solar-system') { res.apiError(422, 'VALIDATION_ERROR', 'mode is deep-sky or solar-system'); return; }

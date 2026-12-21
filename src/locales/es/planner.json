@@ -831,7 +831,8 @@
       "altaz": "Alt-Az"
     },
     "control": {
-      "autoHint": "La cámara ajusta la exposición y la ganancia; el filtro no cambia",
+      "settings": "Ajustes",
+      "autoHint": "La cámara ajusta la exposición; la ganancia y el filtro no cambian",
       "mode": "Modo",
       "focus": "Enfoque",
       "autofocus": "Autoenfoque",

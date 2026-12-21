@@ -78,10 +78,23 @@ export function DwarfLiveControls({ isDark, telescopeId, status, focusSent }: Pr
     try { await order(); } catch (err) { setError(err instanceof Error ? err.message : String(err)); } finally { setBusy(null); }
   };
 
+  /**
+   * A setting goes to the DWARF at once, as in the app. The choice shows here while it is sent, then the DWARF's own value takes
+   * over again (the server reads the settings back before answering; the status comes every 2 s).
+   */
+  const apply = (change: { auto?: boolean; exposure?: number; gain?: number; filter?: number }, show: () => void) => {
+    show();
+    void run('settings', () => dwarfControl.settings(telescopeId, change)).finally(() => {
+      setTimeout(() => { setAuto(null); setExposure(null); setGain(null); setFilter(null); }, 2_500);
+    });
+  };
+
   const connected = status?.connected === true;
   const active = status?.activity !== null && status?.activity !== undefined;
   // In solar system mode the GOTO picks the Moon or a planet (the Sun is left out: it needs the solar filter).
   const solarMode = status?.mode === 'solar-system';
+  // The settings are deep sky's (their ids are read for mode 2): in another mode the DWARF refuses them (-3).
+  const deepSky = status?.mode === 'deep-sky';
   const lastError = status?.lastError && (sent.includes(status.lastError.command) || focusSent.includes(status.lastError.command)) ? status.lastError : null;
   const muted = isDark ? 'text-slate-400' : 'text-slate-500';
   const field = `${getInputClass(isDark)} !h-10 !py-0`;
@@ -140,27 +153,27 @@ export function DwarfLiveControls({ isDark, telescopeId, status, focusSent }: Pr
 
       <div className="flex flex-wrap items-end gap-2">
         <Tip text={t('dwarfLive.control.autoHint')} describe={false} className="inline-flex">
-          <button type="button" aria-pressed={autoOn} onClick={() => setAuto(!autoOn)}
+          <button type="button" aria-pressed={autoOn} disabled={!connected || busy !== null || !deepSky} onClick={() => apply(!autoOn ? { auto: true } : { exposure: exposureValue ?? undefined, gain: gainValue ?? undefined }, () => setAuto(!autoOn))}
             className={`${segment(isDark, autoOn)} !h-10 ring-1 ring-inset ${isDark ? 'ring-slate-700' : 'ring-slate-300'}`}>
             {t('dwarfLive.auto')}
           </button>
         </Tip>
         <label className="flex flex-col gap-0.5">
           <span className={`text-xs ${muted}`}>{t('dwarfLive.exposure')}</span>
-          <Select value={exposureValue ?? ''} disabled={!options || autoOn} onChange={e => setExposure(Number(e.target.value))} className="w-24">
+          <Select value={exposureValue ?? ''} disabled={!options || autoOn || !deepSky} onChange={e => { const value = Number(e.target.value); apply({ exposure: value }, () => setExposure(value)); }} className="w-24">
             {options?.exposures.map(e => <option key={e.value} value={e.value}>{e.name} s</option>)}
           </Select>
         </label>
         <label className="flex flex-col gap-0.5">
           <span className={`text-xs ${muted}`}>{t('dwarfLive.gain')}</span>
-          <Select value={gainValue ?? ''} disabled={!options || autoOn} onChange={e => setGain(Number(e.target.value))} className="w-24">
+          <Select value={gainValue ?? ''} disabled={!options || autoOn || !deepSky} onChange={e => { const value = Number(e.target.value); apply({ gain: value }, () => setGain(value)); }} className="w-24">
             {options?.gains.map(g => <option key={g} value={g}>{g}</option>)}
           </Select>
         </label>
         {options && options.filters.length > 0 && (
           <label className="flex flex-col gap-0.5">
             <span className={`text-xs ${muted}`}>{t('dwarfLive.control.filter')}</span>
-            <Select value={filterValue ?? ''} disabled={autoOn} onChange={e => setFilter(Number(e.target.value))} className="w-28">
+            <Select value={filterValue ?? ''} disabled={autoOn || !deepSky} onChange={e => { const value = Number(e.target.value); apply({ filter: value }, () => setFilter(value)); }} className="w-28">
               {options.filters.map(f => <option key={f.index} value={f.index}>{f.label}</option>)}
             </Select>
           </label>

@@ -69,7 +69,7 @@ export interface DwarfLiveStatus {
   lastError: { command: DwarfCommand; code: number; at: number } | null;
 }
 
-export type DwarfCommand = 'calibrate' | 'goto' | 'shoot' | 'stop' | 'focus' | 'autofocus' | 'mode';
+export type DwarfCommand = 'calibrate' | 'goto' | 'shoot' | 'stop' | 'focus' | 'autofocus' | 'mode' | 'settings';
 /** The DWARF's shooting modes. Nebulis sets deep sky and solar system; the others it only reports. */
 export type DwarfModeName = 'general' | 'deep-sky' | 'solar-system' | 'milky-way' | 'star-trails' | 'auto-capture' | 'panorama';
 export type DwarfMode = 'deep-sky' | 'solar-system';
@@ -258,7 +258,34 @@ export class StatusWatcher {
    * Writes the telephoto's filter, exposure, gain and frame count, then starts shooting (11005). Without a dark for these settings
    * the DWARF answers -11503 or -11530, and the order to go on without one (11050) is sent, as the app does.
    */
-  /** With `auto`, the exposure and gain go to the camera's auto mode (16700/16701 mode 0) and the filter is left as it is. */
+  /**
+   * Writes the telephoto's settings at once, as the app does when one is changed: `auto` puts the exposure in the camera's auto
+   * mode (16700 mode 0; the gain has none), or back to manual with the given values; or one of exposure (16700), gain (16701), filter
+   * (16703). The settings read again afterwards, so the overlay shows what the DWARF took.
+   */
+  async applySettings(change: { auto?: boolean; exposure?: number; gain?: number; filter?: number }): Promise<void> {
+    const client = await this.connection();
+    if (!this.params) await this.readSettings();
+    const ids = this.params;
+    if (!ids) throw new DwarfExportError('unreachable', 'The DWARF did not give its camera settings');
+    this.status.lastError = null;
+    const put = async (cmd: number, data: Buffer) => {
+      const reply = await client.request(15, cmd, data, 3_000).catch((err: unknown) => {
+        if (err instanceof DwarfConnectionError && err.code === 'timeout') return null;
+        throw err;
+      });
+      const code = reply ? new ProtoReader(reply).int32(1) : 0;
+      if (code < 0) this.status.lastError = { command: 'settings', code, at: Date.now() };
+    };
+    // Only the exposure has an auto mode in deep sky (its modes are 0 and 1); the gain is manual only, and 16701 mode 0 gives -3.
+    if (change.auto === true) await put(16700, Buffer.from(new ProtoWriter().int(1, ids.exp).int(2, 0).finish()));
+    if (change.exposure !== undefined) await put(16700, Buffer.from(new ProtoWriter().int(1, ids.exp).int(2, 1).int(3, change.exposure).finish()));
+    if (change.gain !== undefined) await put(16701, Buffer.from(new ProtoWriter().int(1, ids.gain).int(2, 1).int(3, change.gain).finish()));
+    if (change.filter !== undefined) await put(16703, Buffer.from(new ProtoWriter().int(1, ids.filter).int(2, change.filter).finish()));
+    await this.readSettings();
+  }
+
+  /** With `auto`, the exposure goes to the camera's auto mode (16700 mode 0); gain and filter are left as they are. */
   async shoot(settings: { exposure: number; gain: number; filter: number | null; count: number; auto?: boolean }): Promise<void> {
     const client = await this.connection();
     if (!this.params) await this.readSettings();
@@ -269,7 +296,6 @@ export class StatusWatcher {
     };
     if (settings.auto) {
       await put(16700, Buffer.from(new ProtoWriter().int(1, ids.exp).int(2, 0).finish()));
-      await put(16701, Buffer.from(new ProtoWriter().int(1, ids.gain).int(2, 0).finish()));
     } else {
       if (settings.filter !== null) await put(16703, Buffer.from(new ProtoWriter().int(1, ids.filter).int(2, settings.filter).finish()));
       await put(16700, Buffer.from(new ProtoWriter().int(1, ids.exp).int(2, 1).int(3, settings.exposure).finish()));

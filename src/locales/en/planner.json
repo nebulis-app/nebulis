@@ -831,7 +831,8 @@
       "altaz": "Alt-Az"
     },
     "control": {
-      "autoHint": "The camera sets exposure and gain; the filter stays as it is",
+      "settings": "Settings",
+      "autoHint": "The camera sets the exposure; gain and filter stay as they are",
       "mode": "Mode",
       "focus": "Focus",
       "autofocus": "Autofocus",

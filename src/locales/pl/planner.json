@@ -865,7 +865,8 @@
       "altaz": "Alt-Az"
     },
     "control": {
-      "autoHint": "Kamera ustawia ekspozycję i wzmocnienie; filtr się nie zmienia",
+      "settings": "Ustawienia",
+      "autoHint": "Kamera ustawia ekspozycję; wzmocnienie i filtr się nie zmieniają",
       "mode": "Tryb",
       "focus": "Ostrość",
       "autofocus": "Autofokus",

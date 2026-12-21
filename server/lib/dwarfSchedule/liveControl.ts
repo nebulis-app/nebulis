@@ -59,8 +59,8 @@ export async function gotoDwarf(telescopeId: string, object: string): Promise<{ 
 
 /**
  * Exposure by the DWARF's own index, gain, filter 0 VIS / 1 Astro / 2 HO (null on a model with none, the DWARF II), frames 1 to the
- * DWARF's most. Checked against what the DWARF offers, kept to its model's table. With `auto`, the camera sets exposure and gain and the
- * filter stays as it is.
+ * DWARF's most. Checked against what the DWARF offers, kept to its model's table. With `auto`, the camera sets the exposure, and gain and
+ * filter stay as they are.
  */
 export async function shootDwarf(telescopeId: string, settings: { exposure: number; gain: number; filter: number | null; count: number; auto?: boolean }): Promise<void> {
   const watcher = dwarfWatcher(telescopeId);
@@ -73,6 +73,22 @@ export async function shootDwarf(telescopeId: string, settings: { exposure: numb
     && Number.isInteger(settings.count) && settings.count >= 1 && settings.count <= options.maxCount;
   if (!ok) throw new DwarfControlError('invalid-settings', 'Exposure, gain, filter or frame count is not one the DWARF offers');
   await watcher.shoot(settings);
+}
+
+/**
+ * Changes one telephoto setting at once: auto on (the exposure to the camera; the gain has no auto mode), or manual exposure and gain, or exposure, gain or
+ * filter alone. Checked against what the DWARF offers, kept to its model's table.
+ */
+export async function applySettingsDwarf(telescopeId: string, change: { auto?: boolean; exposure?: number; gain?: number; filter?: number }): Promise<void> {
+  const watcher = dwarfWatcher(telescopeId);
+  await watcher.connection();
+  const options = optionsForModel(watcher.status.options, dwarfModelOf(telescopeId));
+  const ok = options !== null
+    && (change.exposure === undefined || options.exposures.some(e => e.value === change.exposure))
+    && (change.gain === undefined || options.gains.includes(change.gain))
+    && (change.filter === undefined || options.filters.some(f => f.index === change.filter));
+  if (!ok) throw new DwarfControlError('invalid-settings', 'Exposure, gain or filter is not one the DWARF offers');
+  await watcher.applySettings(change);
 }
 
 /** One step of the telephoto focus, up (towards far) or down. */

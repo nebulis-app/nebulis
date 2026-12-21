@@ -1210,6 +1210,6 @@
     "panelsShotAlt": "Une page d'objet avec l'onglet d'un plugin ouvert, montrant un tableau de ses nuits",
     "panelsShotCaption": "Page d'objet → onglet d'un plugin",
     "schemaNote": "Votre Nebulis sert des schémas JSON de référence, sans connexion : /api/v1/plugins/schema/manifest.json pour le manifeste, panel.json pour la réponse d'un panneau et action.json pour celle d'une action. Ils sont tirés des contrôles que fait Nebulis. Mettez le premier dans le $schema d'un manifeste pour avoir la complétion et les vérifications dans votre éditeur. Paramètres → Extensions donne le lien vers les trois.",
-    "exampleNote": "Pour commencer un plugin, copiez l'exemple du dépôt de Nebulis, docs/plugins/example/night-log.mjs : un seul fichier sans dépendance, qui sert un manifeste, vérifie les signatures, garde les événements, ajoute un onglet, un panneau de nuit, une carte dans la Bibliothèque et une action. docs/plugins/README.md explique chaque partie."
+    "exampleNote": "Pour commencer une extension, copiez l'exemple du dépôt de Nebulis, docs/plugins/example/night-log.mjs : un seul fichier sans dépendance, qui sert un manifeste, vérifie les signatures, garde les événements, ajoute un onglet, un panneau de nuit, une carte dans la Bibliothèque et une action. docs/plugins/README.md explique chaque partie."
   }
 }

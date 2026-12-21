@@ -1210,6 +1210,6 @@
     "panelsShotAlt": "Eine Objektseite mit geöffnetem Tab eines Plugins, der eine Tabelle seiner Nächte zeigt",
     "panelsShotCaption": "Objektseite → Tab eines Plugins",
     "schemaNote": "Ihr Nebulis stellt JSON-Referenzschemas ohne Anmeldung bereit: /api/v1/plugins/schema/manifest.json für das Manifest, panel.json für die Antwort eines Panels und action.json für die einer Aktion. Sie stammen aus den Prüfungen, die Nebulis ausführt. Tragen Sie das erste als $schema eines Manifests ein, um in Ihrem Editor Vervollständigung und Prüfungen zu erhalten. Einstellungen → Erweiterungen verlinkt alle drei.",
-    "exampleNote": "Um ein Plugin zu beginnen, kopieren Sie das Beispiel aus dem Nebulis-Repository, docs/plugins/example/night-log.mjs: eine einzige Datei ohne Abhängigkeiten, die ein Manifest bereitstellt, Signaturen prüft, Ereignisse speichert und einen Tab, ein Nacht-Panel, eine Karte in der Bibliothek und eine Aktion hinzufügt. docs/plugins/README.md erklärt jeden Teil."
+    "exampleNote": "Um eine Erweiterung zu beginnen, kopieren Sie das Beispiel aus dem Nebulis-Repository, docs/plugins/example/night-log.mjs: eine einzige Datei ohne Abhängigkeiten, die ein Manifest bereitstellt, Signaturen prüft, Ereignisse speichert und einen Tab, ein Nacht-Panel, eine Karte in der Bibliothek und eine Aktion hinzufügt. docs/plugins/README.md erklärt jeden Teil."
   }
 }

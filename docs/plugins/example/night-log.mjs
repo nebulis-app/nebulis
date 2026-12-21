@@ -170,11 +170,17 @@ export function createPlugin(options = {}) {
 
   // ── Polling, for a plugin Nebulis cannot reach with posts ──
 
-  let after = 0;
+  // `next` is where to read from next time, even when no event in between was for this plugin. A real plugin keeps it.
+  let after = '0';
   async function pollOnce() {
-    const page = await api(`/plugins/me/events?after=${after}&limit=100`);
-    for (const e of page) { remember(e); after = Math.max(after, Number(e.id)); }
-    return page.length;
+    let count = 0;
+    for (;;) {
+      const page = await api(`/plugins/me/events?after=${after}&limit=100`);
+      for (const e of page.events) remember(e);
+      count += page.events.length;
+      after = page.next;
+      if (!page.more) return count;
+    }
   }
 
   // ── HTTP ──

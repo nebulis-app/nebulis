@@ -16,7 +16,8 @@ const DATA: Record<string, unknown> = {
   '/plugins/me': { events: { get signingSecret() { return secret; } } },
   '/library/objects/NGC869/sessions': [{ date: '2026-12-04', subFrameCount: 550 }, { date: '2026-11-07', subFrameCount: 120 }],
   '/library/objects/NGC869/sessions/2026-12-04/frame-analysis': { frames: [{ kept: true }, { kept: true }, { kept: false }] },
-  '/plugins/me/events?after=0&limit=100': [{ id: '7', type: 'night.ended', occurredAt: '2026-12-05T07:10:00.000Z', data: { date: '2026-12-05' } }],
+  '/plugins/me/events?after=0&limit=100': { events: [{ id: '7', type: 'night.ended', occurredAt: '2026-12-05T07:10:00.000Z', data: { date: '2026-12-05' } }], next: '9', more: true },
+  '/plugins/me/events?after=9&limit=100': { events: [], next: '12', more: false },
 };
 const fakeFetch = async (url: string, init: { headers: Record<string, string> }) => {
   const path = url.replace('http://nebulis:5050/api/v1', '');
@@ -92,6 +93,6 @@ describe('the example plugin', () => {
   it('can poll instead', async () => {
     expect(await plugin.pollOnce()).toBe(1);
     expect(plugin.events[0]).toMatchObject({ id: '7', type: 'night.ended' });
-    expect(calls).toContain('/plugins/me/events?after=0&limit=100');
+    expect(calls).toEqual(expect.arrayContaining(['/plugins/me/events?after=0&limit=100', '/plugins/me/events?after=9&limit=100']));
   });
 });

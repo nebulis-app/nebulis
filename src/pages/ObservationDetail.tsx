@@ -66,6 +66,8 @@ import type { SessionFile, ProcessedImage } from '../types';
 import type { CompareItem } from '../components/observationDetail/types';
 import { invalidatePictureQueries } from '../lib/pictureQueries';
 import { setUiSetting } from '../lib/uiSettings';
+import { PluginActionResultView, PluginPanels } from '../components/plugins/PluginSlot';
+import { usePluginActions } from '../components/plugins/usePluginSlot';
 
 /** A capture timestamp ("20260330-201431", else anything `Date` reads) as a
  *  Date, or null when it is neither. */
@@ -754,6 +756,8 @@ function ObservationDetailPage() {
     finally { setSettingGalleryId(null); }
   }, [objectId, settingGalleryId, queryClient]);
 
+  // Plugins: their actions in the … menu, their panels beside the night's facts.
+  const pluginActions = usePluginActions('observation.actions', { objectId, date });
 
 if (!objectId || !date) return null;
 
@@ -858,7 +862,9 @@ if (isLoading) {
           syncSubframes: subFrames.length === 0 && objectId && date ? { run: () => openSync(objectId, date), online: telescopeOnline } : null,
           addProcessed: processedImages.length === 0 ? () => { setPendingUploadFile(null); setShowUploadModal(true); } : null,
         } : undefined}
+        pluginActions={pluginActions.actions}
         details={(
+          <>
           <NightFacts
             weather={observation?.weather}
             tempUnit={tempUnit}
@@ -869,10 +875,14 @@ if (isLoading) {
             onOpenNote={() => setNotesModalOpen(true)}
             gear={nightGear}
           />
+          <PluginPanels slot="observation.side" context={{ objectId, date }} className="mt-4 space-y-3" />
+          </>
         )}
         onMove={observation && isAdmin ? () => setShowMoveModal(true) : null}
         onDelete={observation && isAdmin ? () => setShowDeleteModal(true) : null}
       />
+
+      <PluginActionResultView last={pluginActions.last} onClose={pluginActions.clear} />
 
       {/* Compare mode page-level banner */}
       {compareMode && (

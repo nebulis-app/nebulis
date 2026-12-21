@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Filter, Grid3x3, ImagePlus, LayoutGrid, SlidersHorizontal, Star } from 'lucide-react';
+import { Filter, Grid3x3, ImagePlus, LayoutGrid, SlidersHorizontal, Star, Plug } from 'lucide-react';
 import { useTheme } from '../../hooks/useTheme';
 import { useClickOutside } from '../../hooks/useClickOutside';
 import { useSunWording } from './solarObjectContext';
@@ -34,8 +34,13 @@ interface Props {
   onUpload: (() => void) | null;
 }
 
-export function MediaTabs({ state, update, counts, isAdmin, solar = false, canSyncSubframes = true, trailing }: Pick<Props, 'state' | 'update' | 'counts'> & {
+export function MediaTabs({ state, update, counts, isAdmin, solar = false, canSyncSubframes = true, trailing, pluginTabs = [], activePluginTab = null, onPluginTab }: Pick<Props, 'state' | 'update' | 'counts'> & {
   isAdmin: boolean;
+  /** Tabs plugins add (object.tab), after Nebulis's own. */
+  pluginTabs?: { key: string; label: string; pluginName: string }[];
+  /** The plugin tab open, if any: then none of Nebulis's tabs shows as selected. */
+  activePluginTab?: string | null;
+  onPluginTab?: (key: string) => void;
   /** The Sun: its Nights tab reads Days. */
   solar?: boolean;
   /** False when no telescope could ever supply sub-frames (an object built from uploads alone): the Subframes tab
@@ -57,7 +62,7 @@ export function MediaTabs({ state, update, counts, isAdmin, solar = false, canSy
     <div className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b pb-2 sm:pb-0 ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
     <div role="tablist" aria-label={t('objectMedia.tabsLabel')} className="flex min-w-0 items-center gap-1 overflow-x-auto no-scrollbar">
       {tabs.map(id => {
-        const active = id === state.tab;
+        const active = id === state.tab && !activePluginTab;
         const count = counts?.[id] ?? 0;
         return (
           <button
@@ -87,8 +92,28 @@ export function MediaTabs({ state, update, counts, isAdmin, solar = false, canSy
           </button>
         );
       })}
+      {pluginTabs.map(p => {
+        const active = p.key === activePluginTab;
+        return (
+          <button
+            key={p.key}
+            role="tab"
+            type="button"
+            aria-selected={active}
+            title={p.pluginName}
+            data-testid="plugin-tab"
+            onClick={() => onPluginTab?.(p.key)}
+            className={`font-display text-[0.8125rem] font-medium inline-flex items-center gap-1.5 px-3.5 py-2.5 border-b-2 -mb-px whitespace-nowrap transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${
+              active ? TAB_ACTIVE : `border-transparent ${isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-slate-800'}`
+            }`}
+          >
+            <Plug className="w-3.5 h-3.5" aria-hidden="true" />
+            {p.label}
+          </button>
+        );
+      })}
     </div>
-    {trailing && <div className="sm:pb-1.5">{trailing}</div>}
+    {trailing && !activePluginTab && <div className="sm:pb-1.5">{trailing}</div>}
     </div>
   );
 }

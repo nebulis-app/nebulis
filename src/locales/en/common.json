@@ -401,5 +401,17 @@
     "hint": "Choose \"Save as PDF\" in the print dialog for a PDF.",
     "print": "Print / PDF",
     "footer": "Nebulis · printed {{date}}"
+  },
+  "plugins": {
+    "loading": "Asking the plugin…",
+    "unavailable": "Plugin unavailable",
+    "empty": "Nothing to show.",
+    "fromTitle": "From the plugin {{name}}",
+    "dismiss": "Dismiss",
+    "running": "Running…",
+    "actionFailed": "{{name}} could not do it. Try again later.",
+    "actionDone": "Done.",
+    "adminOnly": "Only an admin can run this",
+    "menuLabel": "From plugins"
   }
 }

@@ -13,6 +13,7 @@ import {
   Puzzle,
   Bell,
   Sparkles,
+  Plug,
 } from 'lucide-react';
 
 /** Sidebar section id -> label key. Absent ids render a divider only. */
@@ -118,6 +119,8 @@ export const SETTINGS_NAV: SettingsNavGroup[] = [
     ],
   },
   { id: 'alerts', labelKey: 'nav.alerts', icon: Bell, adminOnly: true, section: 'system' },
+  // Tools that run on their own and read Nebulis with a key limited to the scopes approved here.
+  { id: 'plugins', labelKey: 'nav.plugins', icon: Plug, adminOnly: true, section: 'system' },
   { id: 'updates', labelKey: 'nav.updates', icon: Download, adminOnly: true, section: 'system' },
   { id: 'log', labelKey: 'nav.log', icon: ScrollText, adminOnly: true, section: 'advanced' },
   { id: 'danger', labelKey: 'nav.danger', icon: AlertTriangle, danger: true, adminOnly: true, section: 'advanced' },

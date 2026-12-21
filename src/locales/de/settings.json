@@ -33,7 +33,8 @@
     "sectionSystem": "System",
     "sectionAdvanced": "Erweitert",
     "sso": "Single Sign-on",
-    "planner": "Planer"
+    "planner": "Planer",
+    "plugins": "Erweiterungen"
   },
   "page": {
     "viewOnlyBanner": "Nur-Lese-Modus. Wende dich an einen Admin, um Änderungen vorzunehmen.",
@@ -3757,6 +3758,105 @@
     "rememberChoices": {
       "label": "Meine Auswahl in „Meine Nacht planen“ merken",
       "description": "„Meine Nacht planen“ öffnet mit der Dauer, dem Schwerpunkt, der Wolkengrenze und den anderen Einstellungen vom letzten Mal statt mit den Standardwerten."
+    }
+  },
+  "plugins": {
+    "title": "Erweiterungen",
+    "description": "Werkzeuge, die eigenständig laufen (ein Agent, der Ihre Nächte prüft, eine Überwachung, eine Brücke zu einer anderen App) und Nebulis mit einem eigenen Schlüssel lesen.",
+    "add": "Erweiterung hinzufügen",
+    "note": "Der Schlüssel einer Erweiterung liest nur, und nur das, was Sie hier freigeben. Er handelt nie als Benutzer und erreicht nie Benutzer, Schlüssel, Speicher oder Servereinstellungen.",
+    "keyTitle": "Schlüssel für {{name}}",
+    "dismiss": "Ausblenden",
+    "keyOnce": "Kopieren Sie diesen Schlüssel jetzt in die Erweiterung: Er wird nicht noch einmal angezeigt.",
+    "keyLabel": "Schlüssel der Erweiterung",
+    "copied": "Kopiert",
+    "copy": "Kopieren",
+    "urlLabel": "Adresse des Manifests der Erweiterung",
+    "urlPlaceholder": "https://beispiel.dev/nebulis-plugin.json",
+    "localLabel": "Lokales Netzwerk erlauben",
+    "localHint": "Erlaubt Nebulis, eine Erweiterung auf diesem Rechner oder in Ihrem Heimnetz aufzurufen. Lassen Sie es für eine Erweiterung im Internet aus.",
+    "read": "Manifest lesen",
+    "cancel": "Abbrechen",
+    "asks": "Sie möchte lesen:",
+    "consentNote": "Entfernen Sie den Haken bei allem, was Sie nicht freigeben möchten. Sie können die Erweiterung jederzeit pausieren, einen neuen Schlüssel erstellen oder sie entfernen.",
+    "install": "Installieren",
+    "loading": "Wird geladen…",
+    "none": "Noch keine Erweiterung",
+    "noneHint": "Fügen Sie die Adresse des Manifests einer Erweiterung ein, um sie hinzuzufügen.",
+    "removeTitle": "{{name}} entfernen?",
+    "removeMessage": "Ihr Schlüssel funktioniert sofort nicht mehr, und ihr Aktivitätsprotokoll wird gelöscht.",
+    "remove": "Entfernen",
+    "rotateTitle": "Neuer Schlüssel für {{name}}?",
+    "rotateMessage": "Der aktuelle Schlüssel funktioniert sofort nicht mehr. Kopieren Sie den neuen in die Erweiterung.",
+    "rotate": "Neuer Schlüssel",
+    "failed": "Etwas ist schiefgelaufen.",
+    "paused": "Pausiert",
+    "up": "Erreichbar, {{ms}} ms",
+    "down": "Antwortet nicht",
+    "noHealth": "Keine Statusprüfung",
+    "lastUsed": "letzter Aufruf {{when}}",
+    "neverUsed": "noch kein Aufruf",
+    "pause": "Pausieren",
+    "resume": "Fortsetzen",
+    "removeAria": "{{name}} entfernen",
+    "pending": "Version {{version}} wartet auf Ihre Freigabe.",
+    "pendingScopes": "Sie möchte zusätzlich lesen: {{scopes}}.",
+    "pendingHost": "Sie läuft jetzt unter {{host}}.",
+    "approve": "Freigeben",
+    "activity": "Aktivität",
+    "check": "Nach Update suchen",
+    "noActivity": "Kein Aufruf in den letzten 7 Tagen.",
+    "activityKept": "Aufrufe werden 7 Tage aufbewahrt.",
+    "scope": {
+      "library_read": "Bibliothek: Objekte, Nächte, Integration, Notizen",
+      "location_read": "Orte: Beobachtungsorte und wo Nächte aufgenommen wurden",
+      "planner_read": "Pläne und Wunschliste",
+      "forecast_read": "Aufgezeichnetes Wetter",
+      "equipment_read": "Ausrüstung"
+    },
+    "sourceLabel": "Woher das Manifest kommt",
+    "sourceUrl": "Adresse",
+    "sourcePaste": "Manifest einfügen",
+    "pasteLabel": "Das Manifest der Erweiterung (JSON)",
+    "pasteHint": "Für ein Werkzeug, das Nebulis nur mit seinem Schlüssel liest, genügen ID, Name, Version und Zugriffe. Eine Erweiterung, die Panels zeigt oder Ereignisse erhält, braucht zusätzlich eine baseUrl.",
+    "keyOnly": "nur lesend, Nebulis ruft es nie auf",
+    "pasteUpdate": "Neue Version einfügen",
+    "pasteApply": "Diese Version lesen",
+    "events": {
+      "title": "Ereignisse",
+      "asks": "Es möchte benachrichtigt werden, wenn:",
+      "none": "Kein Ereignis",
+      "webhook": "an das Plugin gesendet",
+      "poll": "vom Plugin abgerufen",
+      "delivered": "{{count}} zugestellt",
+      "dropped": "{{count}} aufgegeben",
+      "pending": "{{count}} wartend",
+      "lastError": "Letzter Fehler: {{error}}",
+      "resting": "Schlägt wiederholt fehl: nächster Versuch um {{when}}",
+      "ignored": "Nicht gesendet (hier unbekannt oder außerhalb dessen, was es lesen darf): {{events}}",
+      "type": {
+        "session_imported": "die Dateien einer Nacht importiert sind",
+        "image_processed": "ein bearbeitetes Bild hinzugefügt wird",
+        "image_solved": "ein Bild astrometrisch gelöst ist",
+        "plan_completed": "die Nacht einer geplanten Sitzung vorbei ist",
+        "night_ended": "die Nacht endet"
+      }
+    },
+    "ui": {
+      "asks": "Es fügt den Seiten hinzu:",
+      "slot": {
+        "object_tab": "einen Tab auf Objektseiten",
+        "observation_side": "ein Feld auf Nachtseiten",
+        "observation_actions": "eine Aktion im …-Menü einer Nacht",
+        "dashboard_card": "eine Karte auf der Bibliotheksseite",
+        "planner_suggestions": "Vorschläge im Planer"
+      }
+    },
+    "schemas": "Sie schreiben eine Erweiterung? JSON-Referenzschemas:",
+    "schema": {
+      "manifest": "Manifest",
+      "panel": "Antwort eines Panels",
+      "action": "Antwort einer Aktion"
     }
   }
 }

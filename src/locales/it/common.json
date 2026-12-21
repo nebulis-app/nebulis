@@ -401,5 +401,17 @@
     "hint": "Scegli \"Salva come PDF\" nella finestra di stampa per ottenere un PDF.",
     "print": "Stampa / PDF",
     "footer": "Nebulis · stampato il {{date}}"
+  },
+  "plugins": {
+    "loading": "Interrogazione del plugin…",
+    "unavailable": "Plugin non disponibile",
+    "empty": "Niente da mostrare.",
+    "fromTitle": "Dal plugin {{name}}",
+    "dismiss": "Chiudi",
+    "running": "In corso…",
+    "actionFailed": "{{name}} non è riuscito a farlo. Riprova più tardi.",
+    "actionDone": "Fatto.",
+    "adminOnly": "Solo un amministratore può eseguirlo",
+    "menuLabel": "Dai plugin"
   }
 }

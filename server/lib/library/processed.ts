@@ -34,6 +34,7 @@ import {
 import { getRunDates } from './processingRuns.js';
 import { recordLibraryFile } from './libraryFiles.js';
 import { moveImageFavorites, dropImageFavorites } from './favorites.js';
+import { emitPluginEvent } from '../plugins/events.js';
 
 // Single source of truth for every processed-image format: which extensions
 // are accepted, whether each can be rendered in an <img> tag, and the MIME
@@ -300,6 +301,7 @@ export function addProcessedImage(
   const uploadedAt = new Date().toISOString();
   stmts.insertProcessedImage.run(id, objectId, date, filename, originalName, title, notes, size, mimeType, uploadedAt, runId, source);
   syncProcessingStatus(objectId);
+  emitPluginEvent('image.processed', { imageId: id, objectId, date });
 
   const folderName = getFolderName(objectId);
   const runDates = getRunDates(runId);

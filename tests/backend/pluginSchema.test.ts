@@ -61,7 +61,7 @@ describe('the manifest schema', () => {
 
   it('has every manifest field, and $schema for editors', () => {
     expect(Object.keys(schema.properties).sort()).toEqual(['$schema', ...Object.keys(pluginManifestSchema.shape)].sort());
-    expect([...schema.required].sort()).toEqual(['apiVersion', 'baseUrl', 'id', 'name', 'scopes', 'version']);
+    expect([...schema.required].sort()).toEqual(['apiVersion', 'id', 'name', 'scopes', 'version']);
     // Unknown keys are accepted and dropped by Nebulis, so the schema must not refuse them either.
     expect(schema.additionalProperties).toBeUndefined();
   });

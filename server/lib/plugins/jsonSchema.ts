@@ -46,8 +46,8 @@ const MANIFEST_HINTS: Record<string, JsonObject> = {
   description: { description: 'One or two sentences on the consent screen.' },
   author: { description: 'A person or an organisation.' },
   homepage: { description: 'Where to read about the plugin: an http(s) URL.' },
-  baseUrl: { description: 'Where Nebulis calls the plugin (health, events, panels, actions): an http(s) URL.' },
-  health: { description: 'Path under baseUrl that answers 2xx when the plugin is up.', examples: ['/health'] },
+  baseUrl: { description: 'Where Nebulis calls the plugin (health, events posted, panels, actions): an http(s) URL. Left out by a tool that only reads Nebulis with its key; then no health, no ui, and events (if any) with eventDelivery poll.' },
+  health: { description: 'Path under baseUrl that answers 2xx when the plugin is up. Needs a baseUrl.', examples: ['/health'] },
   scopes: { description: 'The read access asked for, each with a one-line reason shown to the admin. The admin may untick any. Each scope once.' },
   events: {
     description: `Event types wanted. Names this Nebulis does not know are ignored, so a plugin can list newer ones. Known: ${PLUGIN_EVENTS.join(', ')}.`,

@@ -3852,7 +3852,7 @@
         "planner_suggestions": "suggerimenti nel Pianificatore"
       }
     },
-    "schemas": "Scrivi un plugin? Schemi JSON di riferimento:",
+    "schemas": "Scrivi un'estensione? Schemi JSON di riferimento:",
     "schema": {
       "manifest": "manifesto",
       "panel": "risposta di un pannello",

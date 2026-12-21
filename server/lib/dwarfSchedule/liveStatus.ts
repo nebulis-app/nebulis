@@ -478,7 +478,7 @@ export function holdDwarfStatus(host: string): () => void {
   return watcherFor(host).hold();
 }
 
-/** Clock, timezone, astro (deep-sky) mode and the telephoto camera, as the app sets them before a GOTO. Each step best-effort. */
+/** Clock, timezone, astro (deep-sky) mode and the telephoto as the main camera, as the app sets them before a GOTO. Each step best-effort. */
 async function prepareAstro(client: DwarfClient): Promise<void> {
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const steps: Array<[number, number, Buffer]> = [
@@ -486,6 +486,10 @@ async function prepareAstro(client: DwarfClient): Promise<void> {
     [4, 13001, encodeSetTimezone(tz)],
     [14, 16402, Buffer.from(new ProtoWriter().int(1, 2).finish())],
     [14, 16404, Buffer.from(new ProtoWriter().message(3, new ProtoWriter().int(1, 1).finish()).finish())],
+    // Back to the telephoto, as the app's T button does: high preview quality on the telephoto (10050 {1: 1}), low on the
+    // wide angle (12036 {}). The DWARF has no "main camera" order; the app shows big the camera in high quality.
+    [1, 10050, Buffer.from(new ProtoWriter().int(1, 1).finish())],
+    [2, 12036, Buffer.alloc(0)],
   ];
   for (const [module, cmd, data] of steps) {
     try { await client.request(module, cmd, data, 8_000); } catch (err) { if (err instanceof DwarfConnectionError && err.code !== 'timeout') throw err; }

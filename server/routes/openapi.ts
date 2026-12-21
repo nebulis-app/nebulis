@@ -4397,7 +4397,7 @@ export const spec = {
       DwarfLiveStatus: {
         type: 'object',
         description: 'What the DWARFLAB app writes over its live view. Read only.',
-        required: ['connected', 'error', 'mode', 'cameras', 'activity', 'mount', 'temperatureC', 'batteryPercent', 'charging', 'storage', 'options', 'lastError'],
+        required: ['connected', 'error', 'mode', 'cameras', 'activity', 'mount', 'temperatureC', 'batteryPercent', 'charging', 'storage', 'focusPosition', 'options', 'lastError'],
         properties: {
           connected: { type: 'boolean' },
           error: nullable({ type: 'string', enum: ['unreachable', 'occupied'] }),
@@ -4441,6 +4441,7 @@ export const spec = {
             required: ['freeGb', 'totalGb'],
             properties: { freeGb: { type: 'integer' }, totalGb: { type: 'integer' } },
           }),
+          focusPosition: { type: 'integer', nullable: true, description: 'The telephoto focus motor position, in the DWARF steps' },
           options: nullable({
             type: 'object',
             description: 'What the telephoto offers, kept to the model\'s table: astro exposures (1 s and longer) by the DWARF index, gains, built-in filters, and the most frames',
@@ -4457,7 +4458,7 @@ export const spec = {
             description: 'The last order the DWARF refused, with its code',
             required: ['command', 'code', 'at'],
             properties: {
-              command: { type: 'string', enum: ['calibrate', 'goto', 'shoot', 'stop'] },
+              command: { type: 'string', enum: ['calibrate', 'goto', 'shoot', 'stop', 'focus', 'autofocus'] },
               code: { type: 'integer' },
               at: { type: 'integer', description: 'Epoch ms' },
             },
@@ -5830,16 +5831,17 @@ export const spec = {
     },
     '/planned-sessions/dwarf-control/{action}': {
       post: {
-        summary: 'Calibrate, go to an object, shoot or stop a DWARF',
+        summary: 'Calibrate, go to an object, shoot, stop or focus a DWARF',
         tags: ['Planner'],
-        description: 'Admin only. The basic orders under the live view, as in the DWARFLAB app. calibrate: 11000 with the active site. goto: the one-click GOTO (11013) to a catalog object, which calibrates first when needed and then tracks. shoot: writes the telephoto filter, exposure, gain and frame count, then starts shooting (11005), going on without a dark when there is none. stop: the capture (11006) when shooting, else the GOTO or tracking (11015). Returns once the order is sent; GET /planned-sessions/dwarf-live-status shows the progress and the refusal code as lastError.',
+        description: 'Admin only. The basic orders under the live view, as in the DWARFLAB app. calibrate: 11000 with the active site. goto: the one-click GOTO (11013) to a catalog object, which calibrates first when needed and then tracks. shoot: writes the telephoto filter, exposure, gain and frame count, then starts shooting (11005), going on without a dark when there is none. stop: the capture (11006) when shooting, the autofocus (15005) while it focuses, else the GOTO or tracking (11015). focus: one step of the telephoto focus motor (15001), up or down. focus-infinity: steps the focus to the infinity position the DWARF keeps (15011). autofocus: the astro autofocus (15004), which needs stars. Returns once the order is sent; GET /planned-sessions/dwarf-live-status shows the progress and the refusal code as lastError.',
         parameters: [
-          { name: 'action', in: 'path', required: true, schema: { type: 'string', enum: ['calibrate', 'goto', 'shoot', 'stop'] } },
+          { name: 'action', in: 'path', required: true, schema: { type: 'string', enum: ['calibrate', 'goto', 'shoot', 'stop', 'focus', 'focus-infinity', 'autofocus'] } },
           { name: 'telescopeId', in: 'query', required: true, schema: { type: 'string' } },
         ],
         requestBody: {
           required: false,
           content: { 'application/json': { schema: { oneOf: [
+            { type: 'object', description: 'focus', required: ['direction'], properties: { direction: { type: 'string', enum: ['up', 'down'] } } },
             { type: 'object', description: 'goto', required: ['object'], properties: { object: { type: 'string', maxLength: 100, description: 'Catalog id, designation or name: M31, NGC 457' } } },
             { type: 'object', description: 'shoot', required: ['exposure', 'gain', 'filter', 'count'], properties: {
               exposure: { type: 'integer', description: 'The DWARF exposure index, from options.exposures' },

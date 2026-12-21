@@ -125,3 +125,20 @@ describe('DWARF live controls', () => {
     expect(() => resolveObject('Not a real object 12345')).toThrow(DwarfControlError);
   });
 });
+
+describe('DWARF focus in the live status', () => {
+  it('reads the focus position from the device state and its notice, and shows the autofocus', async () => {
+    const { StatusWatcher, applyDeviceState } = await import('../../server/lib/dwarfSchedule/liveStatus');
+    const { ProtoWriter } = await import('../../server/lib/dwarfSchedule/protobuf');
+    const state = new ProtoWriter().int(1, 2).message(4, new ProtoWriter().message(2, new ProtoWriter().int(1, 635).finish()).finish()).finish();
+    const watcher = new StatusWatcher('192.0.2.1');
+    applyDeviceState(watcher.status, Buffer.from(state));
+    expect(watcher.status.focusPosition).toBe(635);
+    watcher.handleNotify(15257, Buffer.from(new ProtoWriter().int(1, 636).finish()));
+    expect(watcher.status.focusPosition).toBe(636);
+    watcher.handleNotify(15278, Buffer.from(new ProtoWriter().int(1, 1).finish()));
+    expect(watcher.status.activity?.kind).toBe('focusing');
+    watcher.handleNotify(15278, Buffer.from(new ProtoWriter().int(1, 3).finish()));
+    expect(watcher.status.activity).toBeNull();
+  });
+});

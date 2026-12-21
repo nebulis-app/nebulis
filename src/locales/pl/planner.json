@@ -832,11 +832,21 @@
     "stretch_soft": "Łagodne",
     "stretch_medium": "Średnie",
     "stretchHint": "Naciśnij, aby zmienić: wyłączone, łagodne, średnie.",
+    "focus": {
+      "title": "Ostrość",
+      "infinity": "Ostrość na nieskończoność",
+      "up": "Ostrość o krok w górę",
+      "down": "Ostrość o krok w dół",
+      "position": "Pozycja ostrości",
+      "autofocus": "Autofokus (potrzebne gwiazdy)"
+    },
     "mount": {
       "eq": "EQ",
       "altaz": "Alt-Az"
     },
     "control": {
+      "focus": "Ostrość",
+      "autofocus": "Autofokus",
       "calibrate": "Kalibruj",
       "goto": "GOTO",
       "object": "Obiekt",
@@ -849,6 +859,7 @@
       "occupied": "Inna aplikacja trzyma DWARF: zamknij ją, aby wysyłać polecenia stąd.",
       "refused": {
         "busy": "DWARF jest zajęty",
+        "autofocusFailed": "autofokus nie znalazł gwiazd do ustawienia ostrości",
         "calibrationFailed": "kalibracja nieudana: brak gwiazd, chmury lub przeszkoda",
         "other": "DWARF odmówił (kod {{code}})"
       }

@@ -798,11 +798,21 @@
     "stretch_soft": "Leggero",
     "stretch_medium": "Medio",
     "stretchHint": "Premi per cambiare: spento, delicato, medio.",
+    "focus": {
+      "title": "Messa a fuoco",
+      "infinity": "Fuoco all'infinito",
+      "up": "Fuoco su di un passo",
+      "down": "Fuoco giù di un passo",
+      "position": "Posizione del fuoco",
+      "autofocus": "Autofocus (servono stelle)"
+    },
     "mount": {
       "eq": "EQ",
       "altaz": "Alt-Az"
     },
     "control": {
+      "focus": "Messa a fuoco",
+      "autofocus": "Messa a fuoco automatica",
       "calibrate": "Calibra",
       "goto": "GOTO",
       "object": "Oggetto",
@@ -815,6 +825,7 @@
       "occupied": "Un'altra app tiene il DWARF: chiudila per inviare comandi da qui.",
       "refused": {
         "busy": "il DWARF è occupato",
+        "autofocusFailed": "la messa a fuoco automatica non ha trovato stelle",
         "calibrationFailed": "calibrazione fallita: niente stelle, nuvole o un ostacolo",
         "other": "il DWARF l'ha rifiutato (codice {{code}})"
       }

@@ -52,6 +52,8 @@ export interface DwarfLiveStatus {
   batteryPercent: number | null;
   charging: boolean | null;
   storage: { freeGb: number; totalGb: number } | null;
+  /** The telephoto's focus motor position (16405, then notice 15257), in the DWARF's steps. */
+  focusPosition: number | null;
   /**
    * What the telephoto's controls offer: astro exposures (1 s and longer, as the DWARF names them), gains, the built-in filters and
    * the most frames. Bound by the model's table (models.ts): a DWARF 3 lists gains under 40 too, and the DWARFLAB app does not.
@@ -66,7 +68,7 @@ export interface DwarfLiveStatus {
   lastError: { command: DwarfCommand; code: number; at: number } | null;
 }
 
-export type DwarfCommand = 'calibrate' | 'goto' | 'shoot' | 'stop';
+export type DwarfCommand = 'calibrate' | 'goto' | 'shoot' | 'stop' | 'focus' | 'autofocus';
 /** The four camera settings the shoot order writes, by their 64-bit ids. */
 interface ParamIds { exp: bigint; gain: bigint; filter: bigint; count: bigint }
 
@@ -86,7 +88,7 @@ const ONE_CLICK_PHASES: Record<number, DwarfActivityKind> = { 1: 'focusing', 2: 
 const emptyCamera = (): DwarfCameraSettings => ({ exposure: null, exposureAuto: false, gain: null, gainAuto: false, filter: null, resolution: null });
 const emptyStatus = (): DwarfLiveStatus => ({
   connected: false, error: null, mode: null, cameras: { tele: emptyCamera(), wide: emptyCamera() }, activity: null,
-  mount: null, temperatureC: null, batteryPercent: null, charging: null, storage: null, options: null, lastError: null,
+  mount: null, temperatureC: null, batteryPercent: null, charging: null, storage: null, focusPosition: null, options: null, lastError: null,
 });
 
 /** One DWARF's status, kept up to date while the page asks. */
@@ -102,6 +104,7 @@ export class StatusWatcher {
   private phases = new Map<DwarfActivityKind, { state: number; target: string | null; at: number }>();
   private frames: { total: number; done: number; stacked: number } | null = null;
   private params: ParamIds | null = null;
+  private focusRun: Promise<void> | null = null;
 
   constructor(private readonly host: string) {}
 
@@ -204,7 +207,8 @@ export class StatusWatcher {
    */
   private send(command: DwarfCommand, client: DwarfClient, cmd: number, data: Buffer, onCode?: (code: number) => boolean): void {
     this.status.lastError = null;
-    client.request(3, cmd, data, 15 * 60_000).then(
+    // Focus orders (15000-15099) go to module 8; the rest here to the astro module, 3.
+    client.request(cmd >= 15000 && cmd < 15100 ? 8 : 3, cmd, data, 15 * 60_000).then(
       reply => {
         const code = new ProtoReader(reply).int32(cmd === 11005 ? 1 : 2) || new ProtoReader(reply).int32(1);
         if (code < 0 && !(onCode?.(code))) this.status.lastError = { command, code, at: Date.now() };
@@ -250,11 +254,61 @@ export class StatusWatcher {
     });
   }
 
-  /** Stops what runs: the capture (11006) when shooting, else the GOTO or tracking (11015). */
+  /**
+   * One step of the telephoto's focus motor (15001): `up` raises the position (direction 0, towards far), `down` lowers it. The
+   * DWARF answers at once and sends the new position (15257).
+   */
+  async focusStep(direction: 'up' | 'down'): Promise<void> {
+    const client = await this.connection();
+    this.status.lastError = null;
+    const reply = await client.request(8, 15001, Buffer.from(new ProtoWriter().int(1, direction === 'up' ? 0 : 1).finish()), 6_000);
+    const code = new ProtoReader(reply).int32(1);
+    if (code < 0) this.status.lastError = { command: 'focus', code, at: Date.now() };
+  }
+
+  /**
+   * Steps the focus to the infinity position the DWARF keeps (15011), one step at a time as the app's +/- do: there is no single
+   * order for it. Runs in the background, at most 400 steps, and stops on a refusal or once the position is reached.
+   */
+  async focusInfinity(): Promise<void> {
+    const client = await this.connection();
+    this.status.lastError = null;
+    const target = new ProtoReader(await client.request(8, 15011, Buffer.alloc(0), 6_000)).int32(2);
+    if (this.focusRun) return;
+    this.focusRun = (async () => {
+      try {
+        if (this.status.focusPosition === null) await this.readDeviceState();
+        for (let i = 0; i < 400 && this.client === client; i++) {
+          const now = this.status.focusPosition;
+          if (now === null || now === target) break;
+          const reply = await client.request(8, 15001, Buffer.from(new ProtoWriter().int(1, now < target ? 0 : 1).finish()), 6_000);
+          const code = new ProtoReader(reply).int32(1);
+          if (code < 0) { this.status.lastError = { command: 'focus', code, at: Date.now() }; break; }
+          // The new position comes as a notice; without one, count the step.
+          const before = now;
+          for (let w = 0; w < 16 && this.status.focusPosition === before; w++) await new Promise(r => setTimeout(r, 50));
+          if (this.status.focusPosition === before) this.status.focusPosition = before + (before < target ? 1 : -1);
+        }
+      } catch (err) {
+        if (err instanceof DwarfConnectionError) this.dropped();
+      } finally {
+        this.focusRun = null;
+      }
+    })();
+  }
+
+  /** The astro autofocus (15004, mode 0: the full, slow one). It needs stars; its progress comes as notices 15278 and 15280. */
+  async autofocus(): Promise<void> {
+    const client = await this.connection();
+    this.send('autofocus', client, 15004, Buffer.from(new ProtoWriter().int(1, 0).finish()));
+  }
+
+  /** Stops what runs: the capture (11006) when shooting, the autofocus (15005) while it focuses, else the GOTO or tracking (11015). */
   async stop(): Promise<void> {
     const client = await this.connection();
-    const shooting = this.status.activity?.kind === 'shooting';
-    this.send('stop', client, shooting ? 11006 : 11015, Buffer.alloc(0));
+    const kind = this.status.activity?.kind;
+    if (kind === 'focusing' && this.phases.get('focusing')) this.send('stop', client, 15005, Buffer.alloc(0));
+    else this.send('stop', client, kind === 'shooting' ? 11006 : 11015, Buffer.alloc(0));
   }
 
   /** One notification from the DWARF (public for the tests). */
@@ -265,6 +319,10 @@ export class StatusWatcher {
       case 15202: this.status.charging = r.uint(1) === 1; break;
       case 15203: this.status.storage = { freeGb: r.uint(1), totalGb: r.uint(2) }; break;
       case 15243: this.status.temperatureC = r.int32(2); break;
+      case 15257: this.status.focusPosition = r.int32(1); return;
+      // Astro autofocus, slow (15278) and fast (15280): { 1: state }.
+      case 15278:
+      case 15280: this.phase('focusing', r.uint(1), null); break;
       case 15208: this.phase('shooting', r.uint(1), null); if (r.uint(1) !== 1 && r.uint(1) !== 2) this.frames = null; break;
       case 15209: {
         const total = r.uint(1);
@@ -313,6 +371,11 @@ export class StatusWatcher {
 export function applyDeviceState(status: DwarfLiveStatus, data: Buffer): void {
   const r = new ProtoReader(data);
   status.mode = r.uint(1) === 2 ? 'deep-sky' : null;
+  // Field 4 holds the focus: { 2: { 1: position } }.
+  if (r.fields.has(4)) {
+    const focus = new ProtoReader(r.bytes(4));
+    if (focus.fields.has(2)) status.focusPosition = new ProtoReader(focus.bytes(2)).int32(1);
+  }
   if (!r.fields.has(6)) return;
   const d = new ProtoReader(r.bytes(6));
   const sub = (field: number) => (d.fields.has(field) ? new ProtoReader(d.bytes(field)) : null);
@@ -326,7 +389,6 @@ export function applyDeviceState(status: DwarfLiveStatus, data: Buffer): void {
   if (battery?.fields.has(1)) status.batteryPercent = battery.uint(1);
 }
 
-/** The camera settings from the HTTP API: the 64-bit paramIds are not needed, so plain JSON.parse is fine. */
 /** The 64-bit ids of the telephoto's exposure, gain, filter and frame count, read as text (they do not fit a JavaScript number). */
 export function readParamIds(body: string): ParamIds | null {
   type Param = { name?: string; paramId?: string };
@@ -358,6 +420,7 @@ export function readOptions(body: string): DwarfLiveStatus['options'] {
   return { exposures, gains, filters: [], maxCount };
 }
 
+/** The camera settings from the HTTP API: the 64-bit paramIds are not needed, so plain JSON.parse is fine. */
 export function applySettings(status: DwarfLiveStatus, body: string): void {
   type Param = { name?: string; currentValue?: number; currentMode?: number; values?: { value: number; name: string }[] };
   const data = (JSON.parse(body) as { data?: { cameraParams?: { cameraId: number; specialParams?: Record<string, Param>; generalParams?: Param[] }[] } }).data;

@@ -239,10 +239,11 @@ export interface DwarfLiveStatus {
   batteryPercent: number | null;
   charging: boolean | null;
   storage: { freeGb: number; totalGb: number } | null;
+  focusPosition: number | null;
   options: { exposures: { value: number; name: string }[]; gains: number[]; filters: { index: number; label: string }[]; maxCount: number } | null;
   lastError: { command: DwarfCommand; code: number; at: number } | null;
 }
-export type DwarfCommand = 'calibrate' | 'goto' | 'shoot' | 'stop';
+export type DwarfCommand = 'calibrate' | 'goto' | 'shoot' | 'stop' | 'focus' | 'autofocus';
 
 /** The basic orders under the live view. Each resolves once the order is sent; the live status shows the progress. */
 export const dwarfControl = {
@@ -250,6 +251,10 @@ export const dwarfControl = {
   goto: (telescopeId: string, object: string) => fetchJSON<{ id: string }>(`/planned-sessions/dwarf-control/goto?telescopeId=${encodeURIComponent(telescopeId)}`, { method: 'POST', body: JSON.stringify({ object }) }),
   shoot: (telescopeId: string, settings: { exposure: number; gain: number; filter: number | null; count: number }) =>
     fetchJSON<{ sent: boolean }>(`/planned-sessions/dwarf-control/shoot?telescopeId=${encodeURIComponent(telescopeId)}`, { method: 'POST', body: JSON.stringify(settings) }),
+  focus: (telescopeId: string, direction: 'up' | 'down') =>
+    fetchJSON<{ sent: boolean }>(`/planned-sessions/dwarf-control/focus?telescopeId=${encodeURIComponent(telescopeId)}`, { method: 'POST', body: JSON.stringify({ direction }) }),
+  focusInfinity: (telescopeId: string) => fetchJSON<{ sent: boolean }>(`/planned-sessions/dwarf-control/focus-infinity?telescopeId=${encodeURIComponent(telescopeId)}`, { method: 'POST' }),
+  autofocus: (telescopeId: string) => fetchJSON<{ sent: boolean }>(`/planned-sessions/dwarf-control/autofocus?telescopeId=${encodeURIComponent(telescopeId)}`, { method: 'POST' }),
   stop: (telescopeId: string) => fetchJSON<{ sent: boolean }>(`/planned-sessions/dwarf-control/stop?telescopeId=${encodeURIComponent(telescopeId)}`, { method: 'POST' }),
 };
 

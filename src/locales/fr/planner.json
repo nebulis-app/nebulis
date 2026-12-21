@@ -798,11 +798,21 @@
     "stretch_soft": "Doux",
     "stretch_medium": "Moyen",
     "stretchHint": "Appuyez pour changer : désactivé, doux, moyen.",
+    "focus": {
+      "title": "Mise au point",
+      "infinity": "Mise au point à l'infini",
+      "up": "Monter la mise au point d'un pas",
+      "down": "Descendre la mise au point d'un pas",
+      "position": "Position de mise au point",
+      "autofocus": "Autofocus (il faut des étoiles)"
+    },
     "mount": {
       "eq": "EQ",
       "altaz": "Alt-Az"
     },
     "control": {
+      "focus": "Mise au point",
+      "autofocus": "Mise au point automatique",
       "calibrate": "Calibrer",
       "goto": "GOTO",
       "object": "Objet",
@@ -815,6 +825,7 @@
       "occupied": "Une autre app tient le DWARF : fermez-la pour envoyer des ordres d'ici.",
       "refused": {
         "busy": "le DWARF est occupé",
+        "autofocusFailed": "l'autofocus n'a trouvé aucune étoile sur laquelle faire la mise au point",
         "calibrationFailed": "calibration échouée : pas d'étoiles, nuages ou obstacle",
         "other": "le DWARF a refusé (code {{code}})"
       }

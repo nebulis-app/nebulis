@@ -1,6 +1,6 @@
 /**
  * The basic orders under a DWARF's live view, as in the DWARFLAB app: calibrate, go to an object (and track it), shoot with the
- * telephoto's exposure, gain, filter and frame count, and stop. They go through the live status connection (liveStatus.ts),
+ * telephoto's exposure, gain, filter and frame count, stop, and the telephoto focus (a step up or down, to infinity, autofocus). They go through the live status connection (liveStatus.ts),
  * whose notifications then show the progress; each call returns as soon as the order is sent.
  */
 import { getCatalogEntry, findCatalogEntryByExactName } from '../catalogLookup.js';
@@ -61,6 +61,21 @@ export async function shootDwarf(telescopeId: string, settings: { exposure: numb
     && Number.isInteger(settings.count) && settings.count >= 1 && settings.count <= options.maxCount;
   if (!ok) throw new DwarfControlError('invalid-settings', 'Exposure, gain, filter or frame count is not one the DWARF offers');
   await watcher.shoot(settings);
+}
+
+/** One step of the telephoto focus, up (towards far) or down. */
+export async function focusStepDwarf(telescopeId: string, direction: 'up' | 'down'): Promise<void> {
+  await dwarfWatcher(telescopeId).focusStep(direction);
+}
+
+/** Steps the focus to the infinity position the DWARF keeps. */
+export async function focusInfinityDwarf(telescopeId: string): Promise<void> {
+  await dwarfWatcher(telescopeId).focusInfinity();
+}
+
+/** The astro autofocus: it needs stars in the telephoto. */
+export async function autofocusDwarf(telescopeId: string): Promise<void> {
+  await dwarfWatcher(telescopeId).autofocus();
 }
 
 export async function stopDwarf(telescopeId: string): Promise<void> {

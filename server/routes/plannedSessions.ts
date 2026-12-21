@@ -35,7 +35,7 @@ import { getProfileById } from '../lib/telescopes.js';
 import * as DwarfSchedule from '../lib/dwarfSchedule/service.js';
 import { DwarfExportError } from '../lib/dwarfSchedule/service.js';
 import { dwarfLiveStatus } from '../lib/dwarfSchedule/liveStatus.js';
-import { DwarfControlError, calibrateDwarf, gotoDwarf, shootDwarf, stopDwarf } from '../lib/dwarfSchedule/liveControl.js';
+import { DwarfControlError, autofocusDwarf, calibrateDwarf, focusInfinityDwarf, focusStepDwarf, gotoDwarf, shootDwarf, stopDwarf } from '../lib/dwarfSchedule/liveControl.js';
 import { DWARF_CAMERAS, DWARF_STRETCHES, dwarfLiveFrame, type DwarfCamera, type DwarfStretch } from '../lib/dwarfSchedule/liveView.js';
 import { DwarfExportBodySchema } from '../lib/dwarfSchedule/schemas.js';
 
@@ -282,13 +282,20 @@ function sendControlError(res: Response, err: unknown): void {
 router.post('/dwarf-control/:action', requireAdmin, async (req: Request, res: Response) => {
   const telescopeId = typeof req.query.telescopeId === 'string' ? req.query.telescopeId : '';
   const action = String(req.params.action ?? '');
-  if (!telescopeId || !['calibrate', 'goto', 'shoot', 'stop'].includes(action)) {
-    res.apiError(422, 'VALIDATION_ERROR', 'telescopeId is required, and the action is calibrate, goto, shoot or stop');
+  if (!telescopeId || !['calibrate', 'goto', 'shoot', 'stop', 'focus', 'focus-infinity', 'autofocus'].includes(action)) {
+    res.apiError(422, 'VALIDATION_ERROR', 'telescopeId is required, and the action is calibrate, goto, shoot, stop, focus, focus-infinity or autofocus');
     return;
   }
   try {
     if (action === 'calibrate') await calibrateDwarf(telescopeId);
     else if (action === 'stop') await stopDwarf(telescopeId);
+    else if (action === 'focus-infinity') await focusInfinityDwarf(telescopeId);
+    else if (action === 'autofocus') await autofocusDwarf(telescopeId);
+    else if (action === 'focus') {
+      const direction = req.body?.direction;
+      if (direction !== 'up' && direction !== 'down') { res.apiError(422, 'VALIDATION_ERROR', 'direction is up or down'); return; }
+      await focusStepDwarf(telescopeId, direction);
+    }
     else if (action === 'goto') {
       const object = typeof req.body?.object === 'string' ? req.body.object : '';
       if (!object.trim() || object.length > 100) { res.apiError(422, 'VALIDATION_ERROR', 'object is required'); return; }

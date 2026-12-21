@@ -8,10 +8,11 @@
  */
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2, Sun, SunDim, SunMedium, VideoOff } from 'lucide-react';
-import { fetchDwarfLiveFrame, type DwarfCamera, type DwarfStretch } from '../../lib/api/plannedSessions';
+import { Focus, Loader2, Sun, SunDim, SunMedium, VideoOff } from 'lucide-react';
+import { fetchDwarfLiveFrame, type DwarfCamera, type DwarfCommand, type DwarfStretch } from '../../lib/api/plannedSessions';
 import { segment, segmentGroup } from '../filters/selection';
 import { Tip } from '../ui/Tip';
+import { DwarfFocusControls } from './DwarfFocusControls';
 import { DwarfLiveControls } from './DwarfLiveControls';
 import { DwarfLiveOverlay } from './DwarfLiveOverlay';
 import { useDwarfLiveStatus } from './useDwarfLiveStatus';
@@ -40,6 +41,9 @@ interface Props {
 export function DwarfLivePanel({ isDark, telescopeId }: Props) {
   const { t } = useTranslation('planner');
   const [camera, setCamera] = useState<DwarfCamera>('tele');
+  // The focus button opens a line of focus controls under the picture (telephoto only).
+  const [focusOpen, setFocusOpen] = useState(false);
+  const [focusSent, setFocusSent] = useState<DwarfCommand[]>([]);
   // Soft by default: at night the frame as shot is nearly black, while the app shows its stack stretched.
   const [stretch, setStretchState] = useState<StretchChoice>(() => {
     const stored = uiSettingsStore.getItem(STRETCH_KEY);
@@ -132,6 +136,21 @@ export function DwarfLivePanel({ isDark, telescopeId }: Props) {
             </button>
           </Tip>
         )}
+        {camera === 'tele' && (
+          <button
+            type="button"
+            aria-expanded={focusOpen}
+            onClick={() => setFocusOpen(open => !open)}
+            className={`${segment(isDark, focusOpen)} !h-10 gap-1.5 ring-1 ring-inset ${isDark ? 'ring-slate-700' : 'ring-slate-300'}`}
+          >
+            <Focus aria-hidden="true" className="h-5 w-5" />
+            {t('dwarfLive.focus.title')}
+          </button>
+        )}
+        {camera === 'tele' && focusOpen && (
+          <DwarfFocusControls isDark={isDark} telescopeId={telescopeId} status={status}
+            onSent={command => setFocusSent(previous => (previous.includes(command) ? previous : [...previous, command]))} />
+        )}
       </div>
       <div className="relative aspect-video overflow-hidden rounded-xl bg-black">
         {url && <img src={url} alt={t('dwarfLive.alt', { camera: t(`dwarfLive.${camera}`) })} className="h-full w-full object-contain" />}
@@ -146,7 +165,7 @@ export function DwarfLivePanel({ isDark, telescopeId }: Props) {
           <p role="alert" className="absolute inset-x-0 top-0 bg-black/70 px-3 py-1.5 text-xs text-amber-300">{t('dwarfLive.stale', { reason: error })}</p>
         )}
       </div>
-      <DwarfLiveControls isDark={isDark} telescopeId={telescopeId} status={status} />
+      <DwarfLiveControls isDark={isDark} telescopeId={telescopeId} status={status} focusSent={focusSent} />
     </section>
   );
 }

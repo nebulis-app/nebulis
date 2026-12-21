@@ -798,11 +798,21 @@
     "stretch_soft": "Zacht",
     "stretch_medium": "Middel",
     "stretchHint": "Druk om te wisselen: uit, zacht, middel.",
+    "focus": {
+      "title": "Scherpstelling",
+      "infinity": "Scherpstellen op oneindig",
+      "up": "Scherpstelling één stap omhoog",
+      "down": "Scherpstelling één stap omlaag",
+      "position": "Scherpstelpositie",
+      "autofocus": "Autofocus (heeft sterren nodig)"
+    },
     "mount": {
       "eq": "EQ",
       "altaz": "Alt-Az"
     },
     "control": {
+      "focus": "Scherpstelling",
+      "autofocus": "Automatische scherpstelling",
       "calibrate": "Kalibreren",
       "goto": "GOTO",
       "object": "Hemelobject",
@@ -815,6 +825,7 @@
       "occupied": "Een andere app houdt de DWARF vast: sluit die om hiervandaan opdrachten te sturen.",
       "refused": {
         "busy": "de DWARF is bezig",
+        "autofocusFailed": "de automatische scherpstelling vond geen sterren",
         "calibrationFailed": "kalibratie mislukt: geen sterren, wolken of iets in de weg",
         "other": "de DWARF weigerde (code {{code}})"
       }

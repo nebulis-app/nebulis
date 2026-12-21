@@ -798,11 +798,21 @@
     "stretch_soft": "Soft",
     "stretch_medium": "Medium",
     "stretchHint": "Press to step: off, soft, medium.",
+    "focus": {
+      "title": "Focus",
+      "infinity": "Focus to infinity",
+      "up": "Focus up one step",
+      "down": "Focus down one step",
+      "position": "Focus position",
+      "autofocus": "Autofocus (needs stars)"
+    },
     "mount": {
       "eq": "EQ",
       "altaz": "Alt-Az"
     },
     "control": {
+      "focus": "Focus",
+      "autofocus": "Autofocus",
       "calibrate": "Calibrate",
       "goto": "GOTO",
       "object": "Object",
@@ -815,6 +825,7 @@
       "occupied": "Another app holds the DWARF: close it to send orders from here.",
       "refused": {
         "busy": "the DWARF is busy",
+        "autofocusFailed": "the autofocus found no stars to focus on",
         "calibrationFailed": "calibration failed: no stars, clouds or something in the way",
         "other": "the DWARF refused it (code {{code}})"
       }

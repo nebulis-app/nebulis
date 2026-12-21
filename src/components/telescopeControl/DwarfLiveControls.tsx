@@ -21,15 +21,17 @@ interface Props {
   isDark: boolean;
   telescopeId: string;
   status: DwarfLiveStatus | null;
+  /** Orders sent from the focus buttons above the picture, so their refusals show here too. */
+  focusSent: DwarfCommand[];
 }
 
 /** A refusal code in words, for the codes the DWARF is known to send. */
 function refusal(code: number, t: (key: string, opts?: Record<string, unknown>) => string): string {
-  const known: Record<number, string> = { [-11501]: 'busy', [-11504]: 'calibrationFailed', [-16309]: 'busy' };
+  const known: Record<number, string> = { [-11501]: 'busy', [-11504]: 'calibrationFailed', [-15100]: 'autofocusFailed', [-15101]: 'autofocusFailed', [-16309]: 'busy' };
   return known[code] ? t(`dwarfLive.control.refused.${known[code]}`) : t('dwarfLive.control.refused.other', { code });
 }
 
-export function DwarfLiveControls({ isDark, telescopeId, status }: Props) {
+export function DwarfLiveControls({ isDark, telescopeId, status, focusSent }: Props) {
   const { t } = useTranslation('planner');
   const listId = useId();
   const [object, setObject] = useState('');
@@ -73,7 +75,7 @@ export function DwarfLiveControls({ isDark, telescopeId, status }: Props) {
 
   const connected = status?.connected === true;
   const active = status?.activity !== null && status?.activity !== undefined;
-  const lastError = status?.lastError && sent.includes(status.lastError.command) ? status.lastError : null;
+  const lastError = status?.lastError && (sent.includes(status.lastError.command) || focusSent.includes(status.lastError.command)) ? status.lastError : null;
   const muted = isDark ? 'text-slate-400' : 'text-slate-500';
   const field = `${getInputClass(isDark)} !h-10 !py-0`;
   const icon = (command: DwarfCommand, Icon: typeof Play) =>

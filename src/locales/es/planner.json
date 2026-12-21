@@ -798,11 +798,21 @@
     "stretch_soft": "Suave",
     "stretch_medium": "Medio",
     "stretchHint": "Pulsa para cambiar: apagado, suave, medio.",
+    "focus": {
+      "title": "Enfoque",
+      "infinity": "Enfocar a infinito",
+      "up": "Subir el enfoque un paso",
+      "down": "Bajar el enfoque un paso",
+      "position": "Posición del enfoque",
+      "autofocus": "Autoenfoque (necesita estrellas)"
+    },
     "mount": {
       "eq": "EQ",
       "altaz": "Alt-Az"
     },
     "control": {
+      "focus": "Enfoque",
+      "autofocus": "Autoenfoque",
       "calibrate": "Calibrar",
       "goto": "GOTO",
       "object": "Objeto",
@@ -815,6 +825,7 @@
       "occupied": "Otra app tiene el DWARF: ciérrala para enviar órdenes desde aquí.",
       "refused": {
         "busy": "el DWARF está ocupado",
+        "autofocusFailed": "el autoenfoque no encontró estrellas en las que enfocar",
         "calibrationFailed": "falló la calibración: sin estrellas, nubes o algo delante",
         "other": "el DWARF la rechazó (código {{code}})"
       }

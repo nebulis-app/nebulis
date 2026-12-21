@@ -34,7 +34,6 @@ export const NAV_ITEMS: { id: NavItemId; labelKey: string }[] = [
   { id: 'control',       labelKey: 'nav.control' },
   { id: 'explore',       labelKey: 'nav.explore' },
   { id: 'catalogs',      labelKey: 'nav.catalogs' },
-  // Shown once there is a book: until then a book starts from a catalog board or an object (Make a book).
   { id: 'books',         labelKey: 'nav.books' },
   { id: 'calibrations',  labelKey: 'nav.calibrations' },
   { id: 'logbook',       labelKey: 'nav.logbook' },
@@ -69,6 +68,8 @@ const DEFAULT_HIDDEN_SEEDS: { id: NavItemId; seededKey: UiSettingKey }[] = [
   { id: 'sky',          seededKey: 'nebulis-nav-sky-default-seeded-v1' },
   // Each night's logbook is on its night page; the page of every night is for those who log a lot.
   { id: 'logbook',      seededKey: 'nebulis-nav-logbook-default-seeded-v1' },
+  // Books are for those who print them; a book also starts from a catalog board or an object (Make a book).
+  { id: 'books',        seededKey: 'nebulis-nav-books-default-seeded-v1' },
 ];
 
 /** The mirror case: an item whose default flipped the other way, from hidden

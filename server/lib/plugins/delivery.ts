@@ -1,5 +1,5 @@
 /**
- * Posting events to plugins (jjmartres/nebulis#6). Each event a plugin wants is queued (events.ts) and posted here, off
+ * Posting events to plugins. Each event a plugin wants is queued (events.ts) and posted here, off
  * the request that caused it, to `baseUrl + /events`, through the SSRF guard (ssrf.ts), within 10 s.
  *
  * - The body is the event, `{ id, type, occurredAt, data }`.
@@ -94,6 +94,7 @@ const defaultPoster: Poster = (url, body, headers, plugin) =>
 async function attempt(event: PluginEvent, plugin: Plugin, post: Poster, now: number): Promise<string | null> {
   const secret = pluginSecret(plugin.id);
   if (!secret) return 'No signing secret';
+  if (!plugin.manifest.baseUrl) return 'The plugin has no baseUrl';
   const { body, headers } = buildDelivery(event, secret, Math.floor(now / 1000));
   try {
     const res = await post(eventsUrl(plugin.manifest.baseUrl), body, headers, plugin);

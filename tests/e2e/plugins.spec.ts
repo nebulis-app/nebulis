@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { mockAllRoutes, mockAdminAuth, json, ok } from './fixtures/mocks';
 
 /**
- * Settings → Plugins, events (jjmartres/nebulis#6): the consent screen lists the events a plugin wants, and each
+ * Settings → Plugins, events: the consent screen lists the events a plugin wants, and each
  * plugin shows the events it gets, how many reached it, and its last failure.
  */
 
@@ -64,5 +64,30 @@ test.describe('Settings → Plugins: events', () => {
     const asks = page.getByTestId('plugin-consent-events');
     await expect(asks).toContainText('It wants to be told when:');
     await expect(asks.getByRole('listitem')).toHaveText(["a night's files are imported", 'the night ends']);
+  });
+});
+
+test.describe('Settings → Plugins: a pasted manifest', () => {
+  test('installs a tool that only reads, from its manifest pasted, and posts the text', async ({ page }) => {
+    await mockAdminAuth(page);
+    await mockAllRoutes(page);
+    const tool = { apiVersion: 1, id: 'dev.example.script', name: 'My script', version: '1.0.0', scopes: [{ scope: 'library:read', reason: 'Read my nights' }] };
+    const bodies: unknown[] = [];
+    await page.route('**/api/plugins', r => r.request().method() === 'POST'
+      ? (bodies.push(r.request().postDataJSON()), r.fulfill(json(ok({ plugin: { ...plugin, ...tool, manifest: tool, manifestUrl: null, events: { ...plugin.events, subscribed: [], ignored: [] } }, apiKey: 'nebp-secret' }))))
+      : r.fulfill(json(ok([]))));
+    await page.route('**/api/plugins/preview', r => { bodies.push(r.request().postDataJSON()); return r.fulfill(json(ok({ manifest: tool, installed: false }))); });
+    await open(page);
+    await page.getByRole('button', { name: 'Add a plugin' }).click();
+    await page.getByRole('radio', { name: 'Paste the manifest' }).click();
+    await page.getByTestId('plugin-manifest-paste').fill(JSON.stringify(tool));
+    await page.getByRole('button', { name: 'Read the manifest' }).click();
+    await expect(page.getByTestId('plugin-consent')).toContainText('reads only, Nebulis never calls it');
+    await page.getByRole('button', { name: 'Install' }).click();
+    await expect(page.getByTestId('plugin-key').locator('input')).toHaveValue('nebp-secret');
+    expect(bodies).toEqual([
+      { manifestJson: JSON.stringify(tool), allowLocalNetwork: false },
+      { manifestJson: JSON.stringify(tool), allowLocalNetwork: false, scopes: ['library:read'] },
+    ]);
   });
 });

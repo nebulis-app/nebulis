@@ -872,7 +872,7 @@ function onListening(): void {
     startRunAdoption();
     // Drop chunked uploads left unfinished past their expiry.
     startUploadExpiryScheduler();
-    // Plugins: post their events, and announce each night's end (jjmartres/nebulis#6).
+    // Plugins: post their events, and announce each night's end.
     startPluginDelivery();
     startNightEndedScheduler();
   }

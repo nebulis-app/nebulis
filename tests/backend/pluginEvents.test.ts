@@ -21,7 +21,7 @@ import { pluginsRouter } from '../../server/routes/plugins';
 import db from '../../server/lib/db';
 import { pluginManifestSchema, type PluginManifest } from '../../server/lib/plugins/manifest';
 import { getPlugin, installPlugin, pluginSecret, removePlugin, rotatePluginKey, setPluginStatus } from '../../server/lib/plugins/store';
-import { emitPluginEvent, eventsFor, wants, EVENT_SCOPE, PLUGIN_EVENTS } from '../../server/lib/plugins/events';
+import { emitPluginEvent, eventsFor, postsEvents, wants, EVENT_SCOPE, PLUGIN_EVENTS } from '../../server/lib/plugins/events';
 import {
   buildDelivery, deliverDue, signPayload, verifySignature, pendingDeliveries, breakerState, _resetPluginDeliveryForTests,
   RETRY_DELAYS_MS, BREAKER_FAILURES, BREAKER_OPEN_MS, type Poster,
@@ -86,6 +86,28 @@ describe('signature', () => {
     expect(first).toMatch(/^whsec_/);
     rotatePluginKey(plugin.id);
     expect(pluginSecret(plugin.id)).not.toBe(first);
+  });
+});
+
+describe('a tool with no baseUrl', () => {
+  it('must read its events: a manifest asking for posts without a baseUrl is refused', () => {
+    const base = manifest();
+    const { baseUrl: _omit, ...noBase } = base;
+    void _omit;
+    expect(pluginManifestSchema.safeParse(noBase).success).toBe(false);
+    expect(pluginManifestSchema.safeParse({ ...noBase, eventDelivery: null }).success).toBe(false);
+    expect(pluginManifestSchema.safeParse({ ...noBase, eventDelivery: 'poll' }).success).toBe(true);
+    expect(pluginManifestSchema.safeParse({ ...noBase, events: null }).success).toBe(true);
+    expect(pluginManifestSchema.safeParse({ ...noBase, events: [] }).success).toBe(true);
+  });
+
+  it('is never posted to, and polls what it gets', () => {
+    const { plugin } = install({ baseUrl: null, eventDelivery: 'poll' });
+    const p = getPlugin(plugin.id)!;
+    expect(postsEvents(p)).toBe(false);
+    emitPluginEvent('night.ended', { date: '2026-12-05' });
+    expect(eventsFor(p, 0, 10).events.map(e => e.type)).toEqual(['night.ended']);
+    expect(db.prepare('SELECT COUNT(*) AS n FROM plugin_deliveries').get()).toEqual({ n: 0 });
   });
 });
 

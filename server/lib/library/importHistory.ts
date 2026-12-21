@@ -112,7 +112,7 @@ export function writeImportHistory(status: ImportStatus, acc: ImportHistoryAccum
   } catch (err) {
     console.warn('[import] alert failed:', err instanceof Error ? err.message : err);
   }
-  // Plugins (jjmartres/nebulis#6): one `session.imported` per night that got files, once the run is over.
+  // Plugins: one `session.imported` per night that got files, once the run is over.
   if (!status.cancelled && newFilesCount > 0) {
     for (const s of acc.sessionsTouched.values()) {
       emitPluginEvent('session.imported', { objectId: s.objectId, date: s.date, firstFiles: s.isNew });

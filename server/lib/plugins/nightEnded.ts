@@ -1,5 +1,5 @@
 /**
- * `night.ended` and `plan.completed` (jjmartres/nebulis#6). A night ends at dawn at the active site: the end of its
+ * `night.ended` and `plan.completed`. A night ends at dawn at the active site: the end of its
  * imaging window (astronomical twilight by default, lib/imagingWindow.ts), or 06:00 local time when there is no dark
  * window or no site position. At that moment plugins get `night.ended` with the night's date (never the place), and
  * one `plan.completed` per session planned in that night.

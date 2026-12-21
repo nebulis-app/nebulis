@@ -1,5 +1,5 @@
 /**
- * Events for plugins (jjmartres/nebulis#6). Something happens in Nebulis (a night's files imported, a processed image
+ * Events for plugins. Something happens in Nebulis (a night's files imported, a processed image
  * added, a picture plate-solved, a planned session's night over, a night ended); each plugin that listed that event in
  * its manifest, and whose scopes let it read what it is about, gets it: posted to `baseUrl + /events` (delivery.ts) or
  * read with `GET /plugins/me/events?after=<id>`. Both give the same `{ id, type, occurredAt, data }`.
@@ -95,7 +95,8 @@ export function wants(plugin: Pick<Plugin, 'manifest' | 'scopes'>, type: PluginE
 
 /** Whether Nebulis posts this plugin's events, or leaves it to poll. */
 export function postsEvents(plugin: Pick<Plugin, 'manifest'>): boolean {
-  return plugin.manifest.eventDelivery !== 'poll';
+  // A tool with no baseUrl has nowhere to be posted to: it reads its events (manifest.ts makes it say so).
+  return plugin.manifest.eventDelivery !== 'poll' && !!plugin.manifest.baseUrl;
 }
 
 type Listener = () => void;

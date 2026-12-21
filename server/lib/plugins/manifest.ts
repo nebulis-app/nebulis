@@ -37,7 +37,10 @@ export const pluginManifestSchema = z.object({
   eventDelivery: z.enum(['webhook', 'poll']).nullable().optional(),
   ui: z.array(z.unknown()).max(50).nullable().optional(),
   config: z.record(z.string(), z.unknown()).nullable().optional(),
-}).refine(m => m.baseUrl || !m.health, { path: ['health'], message: 'A health path needs a baseUrl' });
+}).refine(m => m.baseUrl || !m.health, { path: ['health'], message: 'A health path needs a baseUrl' })
+  .refine(m => m.baseUrl || !m.events?.length || m.eventDelivery === 'poll', {
+    path: ['eventDelivery'], message: 'Events are posted to baseUrl: give one, or set eventDelivery to poll',
+  });
 export type PluginManifest = z.infer<typeof pluginManifestSchema>;
 
 /** A pasted manifest: the JSON text, at most 64 KB. */

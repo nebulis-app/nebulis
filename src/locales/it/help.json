@@ -1192,6 +1192,20 @@
     "nightEndedTerm": "La notte finisce",
     "nightEndedDef": "Solo la data della notte, all'alba nel tuo sito attivo: mai dove si trova.",
     "eventsNote": "Per gli autori di plugin: gli eventi sono inviati all'indirizzo del plugin seguito da /events, con un'intestazione X-Nebulis-Signature (t=ora,v1=HMAC-SHA256 di ora.corpo, con il segreto dato da GET /plugins/me). Rifiutane uno più vecchio di cinque minuti. Un plugin che non può ricevere invii imposta eventDelivery su poll e legge GET /plugins/me/events; gli eventi sono conservati 7 giorni.",
-    "eventsShotAlt": "Un plugin in Impostazioni → Plugin con i suoi eventi, inviati al plugin, e il numero di quelli consegnati"
+    "eventsShotAlt": "Un plugin in Impostazioni → Plugin con i suoi eventi, inviati al plugin, e il numero di quelli consegnati",
+    "step6Title": "Vederlo nelle pagine",
+    "step6Body": "Un plugin può anche aggiungere pannelli e azioni alle pagine, elencati nella schermata di consenso. Nebulis chiede ogni pannello al plugin e lo disegna da sé, quindi un plugin non può cambiare l'aspetto di Nebulis né eseguire nulla nel tuo browser. Un pannello che non risponde entro 3 secondi mostra Plugin non disponibile, e la pagina non lo aspetta mai. Tutti gli utenti connessi vedono i pannelli; le azioni sono per gli amministratori, a meno che il plugin non ne apra una ai lettori.",
+    "slotsLabel": "Dove può comparire un plugin",
+    "objectTabTerm": "Pagine degli oggetti",
+    "objectTabDef": "Una scheda accanto a Immagini, Notti e alle altre (nella pagina Classica, un pannello sotto le notti).",
+    "observationSideTerm": "Pagine delle notti",
+    "observationSideDef": "Un pannello sotto i dati della notte.",
+    "observationActionsTerm": "Il menu … di una notte",
+    "observationActionsDef": "Un'azione, ad esempio inviare la notte al plugin perché la esamini. Il risultato compare sotto l'immagine.",
+    "dashboardCardTerm": "La pagina Libreria",
+    "dashboardCardDef": "Una scheda in alto.",
+    "plannerSuggestionsTerm": "Il Pianificatore",
+    "plannerSuggestionsDef": "Suggerimenti per la notte scelta.",
+    "uiNote": "Per gli autori di plugin: elenca pannelli e azioni nel ui del manifesto (id, slot, title, path). Un pannello risponde a GET path?objectId=&date= con blocchi: markdown, keyValue, list, table, image, link e card. Qualsiasi altro, o HTML grezzo, lo rende non disponibile. Un'azione riceve un POST { objectId, date } e risponde { message, blocks }. Entrambe le chiamate sono firmate come gli eventi."
   }
 }

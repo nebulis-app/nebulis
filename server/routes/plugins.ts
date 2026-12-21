@@ -11,6 +11,8 @@ import {
   pluginSecret,
 } from '../lib/plugins/store.js';
 import { breakerState, pendingDeliveries } from '../lib/plugins/delivery.js';
+import { z } from 'zod';
+import { ACTION_SLOTS, canRun, fetchPanel, fetchPluginImage, runAction, slotEntries, uiEntries, type PanelContext } from '../lib/plugins/ui.js';
 import { eventsFor, postsEvents, subscribedEvents, wants, PLUGIN_EVENTS, POLL_LIMIT_MAX, EVENT_RETENTION_DAYS, EVENT_SCOPE, isPluginEvent } from '../lib/plugins/events.js';
 
 /**
@@ -133,6 +135,90 @@ function withEvents(plugin: Plugin) {
 // GET /api/v1/plugins
 router.get('/', requireAdmin, (_req: Request, res: Response) => {
   res.apiSuccess(listPlugins().map(withEvents));
+});
+
+// GET /api/v1/plugins/ui: the panels and actions of active plugins, for the page to place in its slots. Every signed-in
+// user sees the panels; `allowed` says whether this user may run each action.
+router.get('/ui', (req: Request, res: Response) => {
+  if (req.plugin) {
+    res.apiError(403, 'FORBIDDEN', 'A plugin key cannot call this.');
+    return;
+  }
+  res.apiSuccess(slotEntries(listPlugins(), req.userRole));
+});
+
+const contextSchema = z.object({
+  objectId: z.string().trim().min(1).max(200).nullable().optional(),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'date must be YYYY-MM-DD').nullable().optional(),
+});
+
+/** The plugin and its panel or action, if both exist and the plugin is active; answers 404 otherwise. */
+function uiEntryOf(req: Request, res: Response, kind: 'panel' | 'action') {
+  const plugin = getPlugin(String(req.params.id));
+  const entry = plugin && plugin.status === 'active'
+    ? uiEntries(plugin).find(e => e.id === String(req.params.entryId) && ACTION_SLOTS.includes(e.slot) === (kind === 'action'))
+    : undefined;
+  if (!plugin || !entry || req.plugin) {
+    res.apiError(404, 'NOT_FOUND', 'No such plugin panel.');
+    return null;
+  }
+  return { plugin, entry };
+}
+
+// GET /api/v1/plugins/:id/ui/:entryId?objectId=&date=: a panel, asked of the plugin and checked. Always 200: a plugin
+// that fails, is slow (3 s) or answers something invalid gives { available: false }.
+router.get('/:id/ui/:entryId', async (req: Request, res: Response) => {
+  const found = uiEntryOf(req, res, 'panel');
+  if (!found) return;
+  const ctx = contextSchema.safeParse({ objectId: req.query.objectId ?? null, date: req.query.date ?? null });
+  if (!ctx.success) {
+    res.apiError(422, 'VALIDATION_ERROR', ctx.error.issues[0]?.message ?? 'Invalid context');
+    return;
+  }
+  res.apiSuccess(await fetchPanel(found.plugin, found.entry, ctx.data as PanelContext));
+});
+
+// POST /api/v1/plugins/:id/ui/:entryId: run an action. Admins only, unless the manifest opens it to viewers.
+router.post('/:id/ui/:entryId', async (req: Request, res: Response) => {
+  const found = uiEntryOf(req, res, 'action');
+  if (!found) return;
+  if (!canRun(found.entry, req.userRole)) {
+    res.apiError(403, 'FORBIDDEN', 'Only an admin can run this.');
+    return;
+  }
+  const ctx = contextSchema.safeParse(req.body ?? {});
+  if (!ctx.success) {
+    res.apiError(422, 'VALIDATION_ERROR', ctx.error.issues[0]?.message ?? 'Invalid context');
+    return;
+  }
+  const outcome = await runAction(found.plugin, found.entry, ctx.data as PanelContext);
+  logEvent({
+    category: 'settings', event: 'plugin_action', message: `Ran "${found.entry.title}" of the plugin "${found.plugin.name}".`,
+    userId: req.userId, username: req.username,
+    metadata: { pluginId: found.plugin.id, action: found.entry.id, ok: outcome.ok, ...ctx.data },
+  });
+  res.apiSuccess(outcome);
+});
+
+// GET /api/v1/plugins/:id/image?path=/…: an image of the plugin, fetched through the SSRF guard so the page only loads
+// images from Nebulis. Raster only (no SVG), 5 MB at most.
+router.get('/:id/image', async (req: Request, res: Response) => {
+  const plugin = getPlugin(String(req.params.id));
+  const p = typeof req.query.path === 'string' ? req.query.path : '';
+  if (!plugin || plugin.status !== 'active' || req.plugin || uiEntries(plugin).length === 0) {
+    res.apiError(404, 'NOT_FOUND', 'No such plugin.');
+    return;
+  }
+  const image = await fetchPluginImage(plugin, p);
+  if (!image) {
+    res.apiError(404, 'NOT_FOUND', 'The plugin has no such image.');
+    return;
+  }
+  res.setHeader('Content-Type', image.type);
+  res.setHeader('Cache-Control', 'private, max-age=300');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Content-Security-Policy', "default-src 'none'");
+  res.end(image.body);
 });
 
 // GET /api/v1/plugins/events: the events a plugin can ask for, with the scope each needs.

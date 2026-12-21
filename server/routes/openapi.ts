@@ -29,6 +29,7 @@ import {
 import { WISHLIST_PRIORITIES } from '../lib/wishlist.js';
 import { PLUGIN_SCOPES } from '../lib/plugins/scopes.js';
 import { PLUGIN_EVENTS } from '../lib/plugins/events.js';
+import { PLUGIN_SLOTS } from '../lib/plugins/ui.js';
 import { FILE_CATEGORIES } from '../lib/telescopeFiles.js';
 import { CATALOG_TIERS, CREDIT_SOURCES } from '../lib/catalogPack/manifest.js';
 import { SYSTEM_LOG_CATEGORIES, SYSTEM_LOG_LEVELS } from '../lib/systemLog.js';
@@ -3164,7 +3165,7 @@ export const spec = {
       },
       PluginManifest: {
         type: 'object',
-        description: 'Served by the plugin at the URL the admin pastes, or pasted as is. ui and config are read by later phases.',
+        description: 'Served by the plugin at the URL the admin pastes, or pasted as is. config is read by a later phase.',
         required: ['apiVersion', 'id', 'name', 'version', 'scopes'],
         properties: {
           apiVersion:  { type: 'integer', enum: [1] },
@@ -3179,7 +3180,7 @@ export const spec = {
           scopes:      { type: 'array', items: { $ref: '#/components/schemas/PluginScopeRequest' } },
           events:      nullable({ type: 'array', items: { type: 'string' }, description: `Events wanted (${PLUGIN_EVENTS.join(', ')}). Unknown names are ignored; an event is sent only when an approved scope covers it.` }),
           eventDelivery: nullable({ type: 'string', enum: ['webhook', 'poll'], description: 'Left out or null: webhook (POST baseUrl/events, signed). poll: read GET /plugins/me/events.' }),
-          ui:          nullable({ type: 'array', items: { type: 'object' } }),
+          ui:          nullable({ type: 'array', maxItems: 30, items: { $ref: '#/components/schemas/PluginUiEntry' }, description: 'Panels and actions in the web app.' }),
           config:      nullable({ type: 'object' }),
         },
       },
@@ -3229,6 +3230,56 @@ export const spec = {
           type:       { type: 'string', enum: [...PLUGIN_EVENTS] },
           occurredAt: isoDate,
           data:       { type: 'object', additionalProperties: true, description: 'Ids and dates only: session.imported {objectId, date, firstFiles}; image.processed {imageId, objectId, date}; image.solved {objectId, path}; plan.completed {planId, objectId, date, skipped}; night.ended {date}.' },
+        },
+      },
+      PluginUiEntry: {
+        type: 'object',
+        required: ['id', 'slot', 'title', 'path'],
+        properties: {
+          id:    strEx('night-report'),
+          slot:  { type: 'string', description: `One of ${PLUGIN_SLOTS.join(', ')}. Others are skipped, so a plugin can list newer ones.` },
+          title: strEx('Night report'),
+          path:  { type: 'string', description: 'Under baseUrl. A panel is fetched with GET ?objectId=&date=; an action is POSTed { objectId, date }.' },
+          role:  nullable({ type: 'string', enum: ['admin', 'viewer'], description: 'Actions only. Left out or null: admins.' }),
+        },
+      },
+      PluginSlotEntry: {
+        type: 'object',
+        required: ['pluginId', 'pluginName', 'id', 'slot', 'title', 'kind', 'allowed'],
+        properties: {
+          pluginId:   strEx('dev.example.night-watch'),
+          pluginName: strEx('Night watch'),
+          id:         strEx('night-report'),
+          slot:       { type: 'string', enum: [...PLUGIN_SLOTS] },
+          title:      strEx('Night report'),
+          kind:       { type: 'string', enum: ['panel', 'action'] },
+          allowed:    { type: 'boolean', description: 'Whether this user may run the action (always true for a panel).' },
+        },
+      },
+      PluginBlock: {
+        type: 'object',
+        required: ['type'],
+        description: 'One of: markdown {text} (no raw HTML), keyValue {items: [{key, value}]}, list {items, ordered?}, table {columns, rows}, image {src, alt, caption?} (src /api/… for Nebulis, any other path for the plugin, served through GET /plugins/{id}/image), link {label, href} (http(s) URL or a path of this Nebulis), card {title?, blocks} (no nested card). Anything else makes the panel unavailable.',
+        properties: { type: { type: 'string', enum: ['markdown', 'keyValue', 'list', 'table', 'image', 'link', 'card'] } },
+        additionalProperties: true,
+      },
+      PluginPanel: {
+        type: 'object',
+        required: ['available'],
+        properties: {
+          available: { type: 'boolean' },
+          blocks:    { type: 'array', items: { $ref: '#/components/schemas/PluginBlock' }, description: 'When available.' },
+          reason:    { type: 'string', description: 'When unavailable: timeout, invalid, status N, network…' },
+        },
+      },
+      PluginActionResult: {
+        type: 'object',
+        required: ['ok'],
+        properties: {
+          ok:      { type: 'boolean' },
+          message: nullable({ type: 'string', description: 'Shown as a toast.' }),
+          blocks:  nullable({ type: 'array', items: { $ref: '#/components/schemas/PluginBlock' } }),
+          reason:  { type: 'string', description: 'When not ok.' },
         },
       },
       PluginEventPage: {
@@ -9493,6 +9544,45 @@ export const spec = {
           { name: 'limit', in: 'query', required: false, schema: { type: 'integer', minimum: 1, maximum: 200 } },
         ],
         responses: { 200: jsonResponse('Events', 'PluginEventPage'), 403: { description: 'Not a plugin key' }, 422: { description: 'Bad after or limit' } },
+      },
+    },
+    '/plugins/ui': {
+      get: { summary: 'Panels and actions of active plugins', tags: ['Plugins'], description: 'Any signed-in user; not a plugin key. The web app places them in its slots.', responses: { 200: jsonResponse('Slot entries', 'PluginSlotEntry', true) } },
+    },
+    '/plugins/{id}/ui/{entryId}': {
+      get: {
+        summary: "A plugin's panel",
+        tags: ['Plugins'],
+        description: 'Any signed-in user. Nebulis asks the plugin (3 s), checks the blocks and answers { available: false } when the plugin fails, is slow or sends anything invalid.',
+        parameters: [
+          { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'entryId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'objectId', in: 'query', required: false, schema: { type: 'string' } },
+          { name: 'date', in: 'query', required: false, schema: { type: 'string', format: 'date' } },
+        ],
+        responses: { 200: jsonResponse('Panel', 'PluginPanel'), 404: { description: 'No such panel, or the plugin is paused' }, 422: { description: 'Bad context' } },
+      },
+      post: {
+        summary: "Run a plugin's action",
+        tags: ['Plugins'],
+        description: 'Admins, or any user when the manifest opens the action to viewers. Body { objectId?, date? } (each nullable). The plugin has 10 s.',
+        parameters: [
+          { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'entryId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { 200: jsonResponse('Result', 'PluginActionResult'), 403: { description: 'Not allowed to run it' }, 404: { description: 'No such action' }, 422: { description: 'Bad context' } },
+      },
+    },
+    '/plugins/{id}/image': {
+      get: {
+        summary: "An image of a plugin's panel",
+        tags: ['Plugins'],
+        description: 'Any signed-in user. Fetched from the plugin through the SSRF guard; PNG, JPEG, WebP or GIF only, 5 MB at most.',
+        parameters: [
+          { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'path', in: 'query', required: true, schema: { type: 'string' } },
+        ],
+        responses: { 200: { description: 'The image' }, 404: { description: 'No such image' } },
       },
     },
     '/plugins/events': {

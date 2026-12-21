@@ -1192,6 +1192,20 @@
     "nightEndedTerm": "Termina la noche",
     "nightEndedDef": "Solo la fecha de la noche, al amanecer en su sitio activo: nunca dónde está.",
     "eventsNote": "Para autores de plugins: los eventos se envían a la dirección del plugin seguida de /events, con una cabecera X-Nebulis-Signature (t=hora,v1=HMAC-SHA256 de hora.cuerpo, con el secreto que da GET /plugins/me). Rechace uno de más de cinco minutos. Un plugin que no puede recibir envíos pone eventDelivery en poll y lee GET /plugins/me/events; los eventos se guardan 7 días.",
-    "eventsShotAlt": "Un plugin en Configuración → Plugins con sus eventos, enviados al plugin, y el número entregado"
+    "eventsShotAlt": "Un plugin en Configuración → Plugins con sus eventos, enviados al plugin, y el número entregado",
+    "step6Title": "Verlo en las páginas",
+    "step6Body": "Un plugin también puede añadir paneles y acciones a las páginas, que aparecen en la pantalla de consentimiento. Nebulis pide cada panel al plugin y lo dibuja él mismo, así que un plugin no puede cambiar el aspecto de Nebulis ni ejecutar nada en su navegador. Un panel que no responde en 3 segundos muestra Plugin no disponible, y la página nunca lo espera. Todos los usuarios conectados ven los paneles; las acciones son para administradores, salvo que el plugin abra una a los lectores.",
+    "slotsLabel": "Dónde puede aparecer un plugin",
+    "objectTabTerm": "Páginas de objeto",
+    "objectTabDef": "Una pestaña junto a Imágenes, Noches y las demás (en la página Clásica, un panel bajo las noches).",
+    "observationSideTerm": "Páginas de noche",
+    "observationSideDef": "Un panel bajo los datos de la noche.",
+    "observationActionsTerm": "El menú … de una noche",
+    "observationActionsDef": "Una acción, como enviar la noche al plugin para que la revise. El resultado aparece bajo la imagen.",
+    "dashboardCardTerm": "La página Biblioteca",
+    "dashboardCardDef": "Una tarjeta arriba.",
+    "plannerSuggestionsTerm": "El Planificador",
+    "plannerSuggestionsDef": "Sugerencias para la noche elegida.",
+    "uiNote": "Para autores de plugins: liste paneles y acciones en el ui del manifiesto (id, slot, title, path). Un panel responde a GET path?objectId=&date= con bloques: markdown, keyValue, list, table, image, link y card. Cualquier otro, o HTML sin procesar, lo deja no disponible. Una acción recibe un POST { objectId, date } y responde { message, blocks }. Ambas llamadas van firmadas como los eventos."
   }
 }

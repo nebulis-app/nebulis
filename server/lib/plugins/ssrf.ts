@@ -109,7 +109,12 @@ export async function resolveTarget(raw: string, allowLocalNetwork: boolean): Pr
   return { url, address: addresses[0].address, family: addresses[0].family === 6 ? 6 : 4 };
 }
 
-interface RawResponse { status: number; body: Buffer; contentType: string; ms: number }
+export interface RawResponse { status: number; body: Buffer; contentType: string; ms: number }
+
+/** One call to a plugin, through the guard. `timeoutMs` bounds the whole call, connection to last byte. */
+export async function pluginRequest(raw: string, opts: PluginFetchOptions): Promise<RawResponse> {
+  return request(raw, opts);
+}
 
 async function request(raw: string, opts: PluginFetchOptions): Promise<RawResponse> {
   const target = await resolveTarget(raw, opts.allowLocalNetwork);
@@ -117,7 +122,14 @@ async function request(raw: string, opts: PluginFetchOptions): Promise<RawRespon
   const maxBytes = opts.maxBytes ?? 256 * 1024;
   const started = Date.now();
   const client = target.url.protocol === 'https:' ? https : http;
-  return new Promise<RawResponse>((resolve, reject) => {
+  return new Promise<RawResponse>((resolveRaw, rejectRaw) => {
+    // The socket timeout below only catches a silent plugin; this one bounds a slow trickle too.
+    const deadline = setTimeout(() => {
+      req.destroy();
+      rejectRaw(new PluginFetchError('TIMEOUT', `The plugin did not answer within ${Math.round(timeoutMs / 1000)} s.`));
+    }, timeoutMs);
+    const resolve = (v: RawResponse) => { clearTimeout(deadline); resolveRaw(v); };
+    const reject = (e: unknown) => { clearTimeout(deadline); rejectRaw(e); };
     const body = opts.body === undefined ? null : Buffer.from(opts.body, 'utf8');
     const req = client.request(target.url, {
       method: opts.method ?? 'GET',

@@ -6,10 +6,33 @@ import { PLUGIN_SCOPES } from './scopes.js';
  * Nebulis reads it, shows what it asks for, and issues a key limited to the scopes the admin approved. A tool that only
  * reads Nebulis with its key (a script, an app on another machine) needs no `baseUrl`: Nebulis never calls it. `events`
  * lists the events it wants (events.ts), sent to `baseUrl + /events` or read with `GET /plugins/me/events`
- * (`eventDelivery`); `ui` and `config` are kept for the later phases (panels, settings form) and not used yet.
+ * (`eventDelivery`); `ui` lists its panels and actions (ui.ts). `config` is kept for a later phase (settings form) and
+ * not used yet.
  */
 
 export const PLUGIN_API_VERSION = 1;
+
+const uiPath = z.string().trim().max(300).regex(/^\/(?!\/)[^\s]*$/, 'Must be a path starting with /');
+
+/**
+ * One entry of the manifest's `ui` list (ui.ts): a panel or an action in a named slot of the web app. Entries for slots
+ * this Nebulis does not know are kept and skipped, so a plugin can list newer ones.
+ */
+export const uiEntrySchema = z.object({
+  /** Unique within the plugin: `night-report`. */
+  id: z.string().trim().min(1).max(60).regex(/^[a-z0-9][a-z0-9-]*$/, 'Lowercase letters, digits and dashes'),
+  slot: z.string().trim().min(1).max(60),
+  /** Tab, panel or menu label. The plugin may write it in the user's language. */
+  title: z.string().trim().min(1).max(60),
+  /** Under baseUrl. */
+  path: uiPath,
+  /** Actions only: who may run it. Left out or null: admins. */
+  role: z.enum(['admin', 'viewer']).nullable().optional(),
+});
+export type UiEntry = z.infer<typeof uiEntrySchema>;
+
+export const uiListSchema = z.array(uiEntrySchema).max(30)
+  .refine(list => new Set(list.map(e => e.id)).size === list.length, 'A ui id is listed twice');
 
 const text = (max: number) => z.string().trim().min(1).max(max);
 const httpUrl = z.string().trim().max(2000).url().refine(u => /^https?:\/\//i.test(u), 'Must be an http or https URL');
@@ -24,7 +47,7 @@ export const pluginManifestSchema = z.object({
   description: z.string().trim().max(500).nullable().optional(),
   author: z.string().trim().max(120).nullable().optional(),
   homepage: httpUrl.nullable().optional(),
-  /** Where Nebulis calls the plugin (health now, events and panels later). Left out by a tool Nebulis never calls. */
+  /** Where Nebulis calls the plugin: health, events, panels and actions. Left out by a tool Nebulis never calls. */
   baseUrl: httpUrl.nullable().optional(),
   /** Path under baseUrl that answers 2xx when the plugin is up. */
   health: z.string().trim().max(200).regex(/^\/[^\s]*$/, 'Must be a path starting with /').nullable().optional(),
@@ -35,12 +58,14 @@ export const pluginManifestSchema = z.object({
   events: z.array(z.string().max(80)).max(50).nullable().optional(),
   /** `webhook` (the default): Nebulis posts each event to baseUrl + /events. `poll`: the plugin reads them itself. */
   eventDelivery: z.enum(['webhook', 'poll']).nullable().optional(),
-  ui: z.array(z.unknown()).max(50).nullable().optional(),
+  /** Panels and actions in the web app (ui.ts). */
+  ui: uiListSchema.nullable().optional(),
   config: z.record(z.string(), z.unknown()).nullable().optional(),
 }).refine(m => m.baseUrl || !m.health, { path: ['health'], message: 'A health path needs a baseUrl' })
   .refine(m => m.baseUrl || !m.events?.length || m.eventDelivery === 'poll', {
     path: ['eventDelivery'], message: 'Events are posted to baseUrl: give one, or set eventDelivery to poll',
   });
+  .refine(m => m.baseUrl || !m.ui?.length, { path: ['ui'], message: 'Panels and actions are fetched from baseUrl: give one' });
 export type PluginManifest = z.infer<typeof pluginManifestSchema>;
 
 /** A pasted manifest: the JSON text, at most 64 KB. */

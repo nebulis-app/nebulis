@@ -19,6 +19,7 @@ export interface PluginManifest {
   scopes: { scope: PluginScope; reason: string }[];
   events?: string[] | null;
   eventDelivery?: 'webhook' | 'poll' | null;
+  ui?: { id: string; slot: string; title: string; path: string; role?: 'admin' | 'viewer' | null }[] | null;
 }
 
 export const PLUGIN_EVENTS = ['session.imported', 'image.processed', 'image.solved', 'plan.completed', 'night.ended'] as const;

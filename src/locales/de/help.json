@@ -1192,6 +1192,20 @@
     "nightEndedTerm": "Die Nacht endet",
     "nightEndedDef": "Nur das Datum der Nacht, bei Morgendämmerung an Ihrem aktiven Standort: nie der Ort.",
     "eventsNote": "Für Plugin-Autoren: Ereignisse werden an die Adresse des Plugins mit angehängtem /events gesendet, mit einem Header X-Nebulis-Signature (t=Zeit,v1=HMAC-SHA256 von Zeit.Inhalt, mit dem Geheimnis aus GET /plugins/me). Lehnen Sie eines ab, das älter als fünf Minuten ist. Ein Plugin, das keine Sendungen empfangen kann, setzt eventDelivery auf poll und liest stattdessen GET /plugins/me/events; Ereignisse werden 7 Tage aufbewahrt.",
-    "eventsShotAlt": "Ein Plugin unter Einstellungen → Plugins mit seinen Ereignissen, an das Plugin gesendet, und der Zahl der zugestellten"
+    "eventsShotAlt": "Ein Plugin unter Einstellungen → Plugins mit seinen Ereignissen, an das Plugin gesendet, und der Zahl der zugestellten",
+    "step6Title": "Es in den Seiten sehen",
+    "step6Body": "Ein Plugin kann den Seiten auch Felder und Aktionen hinzufügen; sie stehen auf dem Zustimmungsbildschirm. Nebulis fragt jedes Feld beim Plugin ab und zeichnet es selbst, sodass ein Plugin weder das Aussehen von Nebulis ändern noch etwas in Ihrem Browser ausführen kann. Ein Feld, das nicht innerhalb von 3 Sekunden antwortet, zeigt Plugin nicht verfügbar, und die Seite wartet nie darauf. Alle angemeldeten Benutzer sehen die Felder; Aktionen sind Administratoren vorbehalten, es sei denn, das Plugin gibt eine für Leser frei.",
+    "slotsLabel": "Wo ein Plugin erscheinen kann",
+    "objectTabTerm": "Objektseiten",
+    "objectTabDef": "Ein Tab neben Bilder, Nächte und den anderen (auf der klassischen Seite ein Feld unter den Nächten).",
+    "observationSideTerm": "Nachtseiten",
+    "observationSideDef": "Ein Feld unter den Angaben zur Nacht.",
+    "observationActionsTerm": "Das …-Menü einer Nacht",
+    "observationActionsDef": "Eine Aktion, etwa die Nacht zur Prüfung an das Plugin senden. Das Ergebnis erscheint unter dem Bild.",
+    "dashboardCardTerm": "Die Bibliotheksseite",
+    "dashboardCardDef": "Eine Karte oben.",
+    "plannerSuggestionsTerm": "Der Planer",
+    "plannerSuggestionsDef": "Vorschläge für die gewählte Nacht.",
+    "uiNote": "Für Plugin-Autoren: Führen Sie Felder und Aktionen im ui des Manifests auf (id, slot, title, path). Ein Feld beantwortet GET path?objectId=&date= mit Blöcken: markdown, keyValue, list, table, image, link und card. Alles andere oder rohes HTML macht es nicht verfügbar. Eine Aktion erhält einen POST { objectId, date } und antwortet mit { message, blocks }. Beide Aufrufe sind wie Ereignisse signiert."
   }
 }

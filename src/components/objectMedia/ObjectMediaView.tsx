@@ -4,6 +4,7 @@
  * in one filterable grid. Nights are only a way to group it. The By-night page
  * (`ObservationsSection`) is the alternative, picked in Settings → Library.
  */
+import { useSearchParams } from 'react-router-dom';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -36,10 +37,12 @@ import { mediaAside } from './mediaAside';
 import { groupUsesTileSize } from './nightLayout';
 import { MediaFilterChips, MediaTabs, MediaToolbar, type NightsLayout } from './MediaToolbar';
 import { canMarkAsProcessed, canUnmarkAsProcessed, TILE_DEFAULT, opensInViewer, parseTileSize, type TileSize } from './tileSizing';
-import { useObjectMedia } from './useObjectMedia';
+import { useObjectMedia, PLUGIN_TAB_PARAM } from './useObjectMedia';
 import type { ProcessedImage } from '../../types';
 import { useOfferMarkProcessed } from '../../hooks/useOfferMarkProcessed';
 import { setUiSetting } from '../../lib/uiSettings';
+import { PluginPanelBody } from '../plugins/PluginSlot';
+import { usePluginEntries } from '../plugins/usePluginSlot';
 
 const SIZE_KEY = 'nebulis_media_tile_size';
 const HIDE_FITS_KEY = 'nebulis_media_hide_fits';
@@ -418,6 +421,16 @@ export function ObjectMediaView({
 
   const showAllSubs = useCallback((date: string) => updateView({ tab: 'sub', night: date }), [updateView]);
 
+  // Plugin tabs (object.tab, jjmartres/nebulis#7): kept in the URL like Nebulis's own tabs.
+  const pluginTabs = usePluginEntries('object.tab').filter(e => e.kind === 'panel');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const pluginTabKey = searchParams.get(PLUGIN_TAB_PARAM);
+  const pluginTab = pluginTabs.find(e => `${e.pluginId}/${e.id}` === pluginTabKey) ?? null;
+  const openPluginTab = useCallback((key: string) => {
+    hold();
+    setSearchParams(prev => { const next = new URLSearchParams(prev); next.set(PLUGIN_TAB_PARAM, key); return next; }, { replace: true });
+  }, [hold, setSearchParams]);
+
   const nothingAtAll = !media.isLoading && (tabCounts?.all ?? 0) === 0 && media.activeFilterCount === 0 && state.tab === 'all';
   // The Subframes tab opens on a list of nights; a night's frames are one click in, with a way back.
   const subEmpty = !media.isLoading && state.tab === 'sub' && (media.counts?.sub ?? 0) === 0;
@@ -520,6 +533,9 @@ export function ObjectMediaView({
       <MediaTabs
         state={state}
         update={updateView}
+        pluginTabs={pluginTabs.map(e => ({ key: `${e.pluginId}/${e.id}`, label: e.title, pluginName: e.pluginName }))}
+        activePluginTab={pluginTab ? `${pluginTab.pluginId}/${pluginTab.id}` : null}
+        onPluginTab={openPluginTab}
         counts={tabCounts}
         isAdmin={isAdmin}
         solar={solar}
@@ -544,7 +560,12 @@ export function ObjectMediaView({
           />
         ) : undefined}
       />
-      <div ref={panel} style={holdStyle} className={`rounded-2xl border p-3 sm:p-4 ${
+      {pluginTab && (
+        <div className={`rounded-2xl border p-3 sm:p-4 ${isDark ? 'border-slate-800 bg-slate-900/40' : 'border-slate-200 bg-white/60'}`} role="tabpanel" aria-label={pluginTab.title}>
+          <PluginPanelBody entry={pluginTab} context={{ objectId }} />
+        </div>
+      )}
+      <div ref={panel} style={holdStyle} hidden={!!pluginTab} className={`rounded-2xl border p-3 sm:p-4 ${
         dragging
           ? isDark ? 'border-accent-500/60 bg-accent-500/10' : 'border-accent-400 bg-accent-50'
           : isDark ? 'border-slate-800 bg-slate-900/40' : 'border-slate-200 bg-white/60'

@@ -8,6 +8,7 @@ import {
 } from '../../lib/api/plugins';
 
 const isKnownEvent = (e: string): e is PluginEventType => (PLUGIN_EVENTS as readonly string[]).includes(e);
+const UI_SLOTS = ['object.tab', 'observation.side', 'observation.actions', 'dashboard.card', 'planner.suggestions'];
 import { Sec, Toggle, getInputClass } from './SettingsUI';
 import { ConfirmModal } from '../ConfirmModal';
 
@@ -219,6 +220,16 @@ export function PluginsSection({ isDark }: { isDark: boolean }) {
                       <div className={`text-xs font-medium mb-1 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>{t('plugins.events.asks')}</div>
                       <ul className={`text-xs list-disc pl-5 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
                         {(preview.events ?? []).filter(isKnownEvent).map(e => <li key={e}>{t(`plugins.events.type.${e.replace('.', '_')}`)}</li>)}
+                      </ul>
+                    </div>
+                  )}
+                  {(preview.ui ?? []).some(u => UI_SLOTS.includes(u.slot)) && (
+                    <div data-testid="plugin-consent-ui">
+                      <div className={`text-xs font-medium mb-1 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>{t('plugins.ui.asks')}</div>
+                      <ul className={`text-xs list-disc pl-5 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                        {(preview.ui ?? []).filter(u => UI_SLOTS.includes(u.slot)).map(u => (
+                          <li key={u.id}><span className="font-medium">{u.title}</span>: {t(`plugins.ui.slot.${u.slot.replace('.', '_')}`)}</li>
+                        ))}
                       </ul>
                     </div>
                   )}

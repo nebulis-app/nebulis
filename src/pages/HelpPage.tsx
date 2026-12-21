@@ -1550,7 +1550,7 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
         <GuideCard icon={Plug} title={t('plugins.title')} lead={t('plugins.lead')} isDark={isDark}>
           <Steps
             isDark={isDark}
-            steps={[1, 2, 3, 4, 5].map(n => ({
+            steps={[1, 2, 3, 4, 5, 6].map(n => ({
               title: t(`plugins.step${n}Title`),
               body: t(`plugins.step${n}Body`),
               extra: n === 2 ? <Screenshot src={pluginsConsentShot} alt={t('plugins.shotAlt')} caption={t('plugins.shotCaption')} isDark={isDark} width="max-w-2xl" />
@@ -1573,8 +1573,17 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
               d: <span className="break-words">{t(`plugins.${k}Def`)}</span>,
             }))}
           />
+          <Terms
+            isDark={isDark}
+            label={t('plugins.slotsLabel')}
+            items={['objectTab', 'observationSide', 'observationActions', 'dashboardCard', 'plannerSuggestions'].map(k => ({
+              t: t(`plugins.${k}Term`),
+              d: <span className="break-words">{t(`plugins.${k}Def`)}</span>,
+            }))}
+          />
           <Note isDark={isDark}>{t('plugins.note')}</Note>
           <Note isDark={isDark}>{t('plugins.eventsNote')}</Note>
+          <Note isDark={isDark}>{t('plugins.uiNote')}</Note>
         </GuideCard>
       );
 

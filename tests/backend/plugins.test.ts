@@ -145,7 +145,7 @@ describe('plugin manifest and request bodies', () => {
     expect(pluginManifestSchema.safeParse({ ...MANIFEST, ...nulls }).success).toBe(true);
     expect(pluginManifestSchema.safeParse({
       ...MANIFEST, description: 'Watches the night', author: 'Example', homepage: 'https://example.dev', health: '/health',
-      events: ['session.imported'], ui: [{ slot: 'object.tab' }], config: { type: 'object' },
+      events: ['session.imported'], ui: [{ id: 'report', slot: 'object.tab', title: 'Report', path: '/report' }], config: { type: 'object' },
     }).success).toBe(true);
   });
 

@@ -3841,6 +3841,16 @@
         "plan_completed": "a planned session's night is over",
         "night_ended": "the night ends"
       }
+    },
+    "ui": {
+      "asks": "It adds to the pages:",
+      "slot": {
+        "object_tab": "a tab on object pages",
+        "observation_side": "a panel on night pages",
+        "observation_actions": "an action in a night's … menu",
+        "dashboard_card": "a card on the Library page",
+        "planner_suggestions": "suggestions in the Planner"
+      }
     }
   }
 }

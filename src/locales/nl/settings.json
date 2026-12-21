@@ -3841,6 +3841,16 @@
         "plan_completed": "de nacht van een geplande sessie voorbij is",
         "night_ended": "de nacht eindigt"
       }
+    },
+    "ui": {
+      "asks": "Het voegt toe aan de pagina's:",
+      "slot": {
+        "object_tab": "een tabblad op objectpagina's",
+        "observation_side": "een paneel op nachtpagina's",
+        "observation_actions": "een actie in het …-menu van een nacht",
+        "dashboard_card": "een kaart op de Bibliotheekpagina",
+        "planner_suggestions": "suggesties in de Planner"
+      }
     }
   }
 }

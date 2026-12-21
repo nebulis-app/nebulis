@@ -3841,6 +3841,16 @@
         "plan_completed": "die Nacht einer geplanten Sitzung vorbei ist",
         "night_ended": "die Nacht endet"
       }
+    },
+    "ui": {
+      "asks": "Es fügt den Seiten hinzu:",
+      "slot": {
+        "object_tab": "einen Tab auf Objektseiten",
+        "observation_side": "ein Feld auf Nachtseiten",
+        "observation_actions": "eine Aktion im …-Menü einer Nacht",
+        "dashboard_card": "eine Karte auf der Bibliotheksseite",
+        "planner_suggestions": "Vorschläge im Planer"
+      }
     }
   }
 }

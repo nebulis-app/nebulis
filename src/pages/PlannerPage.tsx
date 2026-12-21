@@ -122,6 +122,7 @@ import { formatHm } from '../lib/timeFormat';
 import SunCalc from 'suncalc';
 import { BodyScrollLock } from '../components/ui/BodyScrollLock';
 import { choiceSelected } from '../components/filters/selection';
+import { PluginPanels } from '../components/plugins/PluginSlot';
 
 const TIMELINE_BUFFER_MS = 30 * 60_000; // 30-min padding beyond sunset/sunrise
 // Monotonic source of optimistic-row ids. `-Date.now()` collided when two
@@ -1703,6 +1704,9 @@ export function PlannerPage() {
         }
       />
       </TourAnchor>
+
+      {/* Plugins' suggestions for the night picked (planner.suggestions, jjmartres/nebulis#7). */}
+      <PluginPanels slot="planner.suggestions" context={{ date: selectedDateKey }} className="grid shrink-0 gap-3 lg:grid-cols-2" />
 
       {/* Pick a night, then read that night. The night picker only needs a
           week of width, so the plan-level actions share its row. On a phone the

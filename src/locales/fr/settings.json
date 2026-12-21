@@ -3841,6 +3841,16 @@
         "plan_completed": "la nuit d'une session planifiée est passée",
         "night_ended": "la nuit se termine"
       }
+    },
+    "ui": {
+      "asks": "Il ajoute aux pages :",
+      "slot": {
+        "object_tab": "un onglet sur les pages d'objet",
+        "observation_side": "un panneau sur les pages de nuit",
+        "observation_actions": "une action dans le menu … d'une nuit",
+        "dashboard_card": "une carte sur la page Bibliothèque",
+        "planner_suggestions": "des suggestions dans le Planificateur"
+      }
     }
   }
 }

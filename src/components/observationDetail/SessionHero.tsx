@@ -39,7 +39,7 @@ import {
   NotebookPen,
   Pencil,
   Sparkles,
-  Trash2, Layers, Printer } from 'lucide-react';
+  Trash2, Layers, Printer, Plug } from 'lucide-react';
 import { useClickOutside } from '../../hooks/useClickOutside';
 import { useImageFocalPoint } from '../../hooks/useImageFocalPoint';
 import { FitsPreview } from '../FitsPreview';
@@ -49,6 +49,7 @@ import { HERO_IMAGES } from '../../lib/heroImagery';
 import { TelescopeChip } from './TelescopeChip';
 import { CaptureRail } from '../ui/CaptureRail';
 import type { TelescopeProfile } from '../../lib/api/telescopes';
+import type { PluginMenuAction } from '../plugins/usePluginSlot';
 
 /** What is actually being shown as the session's picture. */
 export type HeroMedia =
@@ -121,6 +122,8 @@ interface Props {
   emptyTabActions?: EmptyTabActions;
   /** What the night was like, where it was shot and the note, under the actions. */
   details?: React.ReactNode;
+  /** Plugin actions for this night (observation.actions), listed in the … menu. */
+  pluginActions?: PluginMenuAction[];
   hasNote: boolean;
   /** Moves this observation's files to a different catalog object. Null for a
    *  viewer who may not run it. */
@@ -153,7 +156,7 @@ export function SessionHero({
   media, badge, onOpenMedia, onResetCrown, emptyReason,
   telescope, telescopes, isAdmin, optics,
   captureMetrics, accent, sidePanel,
-  onOpenNotes, hasNote, onExport = null, onPrint = null, emptyTabActions, details = null, onMove, onDelete,
+  onOpenNotes, hasNote, onExport = null, onPrint = null, emptyTabActions, details = null, pluginActions = [], onMove, onDelete,
 }: Props) {
   const { t } = useTranslation('observations');
   const [showLocation, setShowLocation] = useState(false);
@@ -499,6 +502,7 @@ export function SessionHero({
               onMove={onMove}
               onDelete={onDelete}
               onPrint={onPrint}
+              pluginActions={pluginActions}
             />
           </div>
           {details}
@@ -547,15 +551,17 @@ function Badge({ badge }: { badge: NonNullable<HeroBadge> }) {
  *  Drops back onto a solid surface once open, same as ObjectHero's menu:
  *  a translucent menu over a photograph is unreadable. */
 function OverflowMenu({
-  onShowLocation, onMove, onDelete, onPrint = null, emptyTabActions,
+  onShowLocation, onMove, onDelete, onPrint = null, emptyTabActions, pluginActions = [],
 }: {
   emptyTabActions?: EmptyTabActions;
+  pluginActions?: PluginMenuAction[];
   onPrint?: (() => void) | null;
   onShowLocation: () => void;
   onMove: (() => void) | null;
   onDelete: (() => void) | null;
 }) {
   const { t } = useTranslation('observations');
+  const { t: tc } = useTranslation('common');
   const [open, setOpen] = useState(false);
   const [menuPos, setMenuPos] = useState<{ top: number; right: number } | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -642,6 +648,26 @@ function OverflowMenu({
               <Printer className="h-3.5 w-3.5 text-slate-400" />
               {t('observationDetail.hero.print')}
             </button>
+          )}
+          {pluginActions.length > 0 && (
+            <>
+              <div role="separator" className="my-1 border-t border-slate-800" />
+              <div className="px-3.5 pt-1 pb-0.5 text-[0.6875rem] uppercase tracking-wide text-slate-500">{tc('plugins.menuLabel')}</div>
+              {pluginActions.map(a => (
+                <button
+                  key={a.key}
+                  role="menuitem"
+                  disabled={a.disabled}
+                  title={a.disabled && !a.running ? tc('plugins.adminOnly') : tc('plugins.fromTitle', { name: a.pluginName })}
+                  onClick={() => { setOpen(false); a.run(); }}
+                  className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[0.8125rem] text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  {a.running ? <Loader2 className="h-3.5 w-3.5 animate-spin text-slate-400" /> : <Plug className="h-3.5 w-3.5 text-slate-400" />}
+                  {a.label}
+                </button>
+              ))}
+              <div role="separator" className="my-1 border-t border-slate-800" />
+            </>
           )}
           {onMove && (
             <button

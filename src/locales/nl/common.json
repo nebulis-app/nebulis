@@ -401,5 +401,17 @@
     "hint": "Kies \"Opslaan als PDF\" in het afdrukvenster voor een PDF.",
     "print": "Afdrukken / PDF",
     "footer": "Nebulis · afgedrukt op {{date}}"
+  },
+  "plugins": {
+    "loading": "Plugin wordt bevraagd…",
+    "unavailable": "Plugin niet beschikbaar",
+    "empty": "Niets te tonen.",
+    "fromTitle": "Van de plugin {{name}}",
+    "dismiss": "Sluiten",
+    "running": "Bezig…",
+    "actionFailed": "{{name}} kon het niet doen. Probeer het later opnieuw.",
+    "actionDone": "Klaar.",
+    "adminOnly": "Alleen een beheerder kan dit uitvoeren",
+    "menuLabel": "Van plugins"
   }
 }

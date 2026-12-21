@@ -401,5 +401,17 @@
     "hint": "Pour un PDF, choisissez « Enregistrer au format PDF » dans la fenêtre d'impression.",
     "print": "Imprimer / PDF",
     "footer": "Nebulis · imprimé le {{date}}"
+  },
+  "plugins": {
+    "loading": "Interrogation du plugin…",
+    "unavailable": "Plugin indisponible",
+    "empty": "Rien à afficher.",
+    "fromTitle": "Du plugin {{name}}",
+    "dismiss": "Fermer",
+    "running": "En cours…",
+    "actionFailed": "{{name}} n'a pas pu le faire. Réessayez plus tard.",
+    "actionDone": "C'est fait.",
+    "adminOnly": "Seul un administrateur peut lancer ceci",
+    "menuLabel": "Des plugins"
   }
 }

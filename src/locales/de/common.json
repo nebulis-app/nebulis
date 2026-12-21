@@ -401,5 +401,17 @@
     "hint": "Für ein PDF im Druckdialog „Als PDF speichern“ wählen.",
     "print": "Drucken / PDF",
     "footer": "Nebulis · gedruckt am {{date}}"
+  },
+  "plugins": {
+    "loading": "Plugin wird abgefragt…",
+    "unavailable": "Plugin nicht verfügbar",
+    "empty": "Nichts anzuzeigen.",
+    "fromTitle": "Vom Plugin {{name}}",
+    "dismiss": "Schließen",
+    "running": "Läuft…",
+    "actionFailed": "{{name}} konnte es nicht ausführen. Versuchen Sie es später erneut.",
+    "actionDone": "Erledigt.",
+    "adminOnly": "Nur ein Administrator kann dies ausführen",
+    "menuLabel": "Von Plugins"
   }
 }

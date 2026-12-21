@@ -2411,10 +2411,31 @@
     ]
   },
   {
+    "method": "GET",
+    "path": "/plugins/:id/image",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
     "method": "POST",
     "path": "/plugins/:id/key",
     "guards": [
       "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/plugins/:id/ui/:entryId",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/plugins/:id/ui/:entryId",
+    "guards": [
       "<anonymous>"
     ]
   },
@@ -2445,6 +2466,13 @@
     "path": "/plugins/preview",
     "guards": [
       "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/plugins/ui",
+    "guards": [
       "<anonymous>"
     ]
   },

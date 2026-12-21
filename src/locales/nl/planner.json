@@ -799,6 +799,8 @@
     "stretch_medium": "Middel",
     "stretch_strong": "Sterk",
     "stretchHint": "Rekt het telebeeld zoals de DWARFLAB-app haar stack toont. Het blijft de nieuwste opname, niet de stack.",
+    "stretchLess": "Minder rekken",
+    "stretchMore": "Meer rekken",
     "alt": "Live beeld van de camera {{camera}}",
     "starting": "Video wordt gestart… Het eerste beeld kan 20 seconden duren.",
     "noVideo": "Geen video van de DWARF: {{reason}}",

@@ -1,14 +1,14 @@
 /**
  * "Live view", on a DWARF's Control page: what its telephoto or wide-angle camera sees now, the picture the DWARFLAB app shows, so the
  * DWARF can be followed from Nebulis while it moves, tracks or shoots. It works with the app open too. The picture is asked about twice a
- * second while the page is in view, and the other camera now and then so switching is instant. Brighten (on by default) stretches the
- * sky as the app shows its stack; the picture is still the newest frame, not a stack; the server stops reading a stream soon
- * after nobody asks. Server side:
+ * second while the page is in view, and the other camera now and then so switching is instant. A sun with down and up arrows sets how
+ * hard the telephoto picture is stretched (off and three levels, soft by default), as the app shows its stack; the picture is still
+ * the newest frame, not a stack. The server stops reading a stream soon after nobody asks. Server side:
  * server/lib/dwarfSchedule/liveView.ts (GET /planned-sessions/dwarf-live).
  */
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2, VideoOff } from 'lucide-react';
+import { ChevronDown, ChevronUp, Loader2, SunMedium, VideoOff } from 'lucide-react';
 import { fetchDwarfLiveFrame, type DwarfCamera, type DwarfStretch } from '../../lib/api/plannedSessions';
 import { buttonClasses, panelClasses } from './styles';
 
@@ -40,6 +40,7 @@ export function DwarfLivePanel({ isDark, telescopeId }: Props) {
   });
   useEffect(() => { localStorage.setItem(STRETCH_KEY, stretch); }, [stretch]);
   // Only the telephoto picture is stretched: the wide-angle camera shows the surroundings.
+  const levelIndex = STRETCH_LEVELS.indexOf(stretch);
   const asked: DwarfStretch | null = camera === 'tele' && stretch !== 'off' ? stretch : null;
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -99,19 +100,40 @@ export function DwarfLivePanel({ isDark, telescopeId }: Props) {
           <p className={`text-xs ${muted}`}>{t('dwarfLive.subtitle')}</p>
         </div>
         {camera === 'tele' && (
-          <div role="group" aria-label={t('dwarfLive.stretch')} title={t('dwarfLive.stretchHint')} className="flex items-center gap-1.5">
-            <span className={`text-xs ${muted}`}>{t('dwarfLive.stretch')}</span>
-            {STRETCH_LEVELS.map(level => (
-              <button
-                key={level}
-                type="button"
-                aria-pressed={stretch === level}
-                onClick={() => setStretch(level)}
-                className={`${buttonClasses(isDark, stretch === level ? 'selected' : 'neutral')} !px-2.5 !py-1 !text-xs`}
-              >
-                {t(`dwarfLive.stretch_${level}`)}
-              </button>
-            ))}
+          <div
+            role="group"
+            aria-label={t('dwarfLive.stretch')}
+            title={`${t('dwarfLive.stretch')}: ${t(`dwarfLive.stretch_${stretch}`)}. ${t('dwarfLive.stretchHint')}`}
+            className="flex items-center gap-1"
+          >
+            <SunMedium aria-hidden="true" className={`h-4 w-4 ${stretch === 'off' ? muted : isDark ? 'text-amber-300' : 'text-amber-500'}`} />
+            <button
+              type="button"
+              aria-label={t('dwarfLive.stretchLess')}
+              disabled={levelIndex === 0}
+              onClick={() => setStretch(STRETCH_LEVELS[levelIndex - 1])}
+              className={`${buttonClasses(isDark, 'neutral')} !px-1.5 !py-1 disabled:opacity-40`}
+            >
+              <ChevronDown aria-hidden="true" className="h-3.5 w-3.5" />
+            </button>
+            <span role="status" aria-label={t(`dwarfLive.stretch_${stretch}`)} className="flex gap-0.5 px-0.5">
+              {STRETCH_LEVELS.slice(1).map((level, i) => (
+                <span
+                  key={level}
+                  aria-hidden="true"
+                  className={`h-2 w-2 rounded-full ${i < levelIndex ? isDark ? 'bg-amber-300' : 'bg-amber-500' : isDark ? 'bg-slate-600' : 'bg-slate-300'}`}
+                />
+              ))}
+            </span>
+            <button
+              type="button"
+              aria-label={t('dwarfLive.stretchMore')}
+              disabled={levelIndex === STRETCH_LEVELS.length - 1}
+              onClick={() => setStretch(STRETCH_LEVELS[levelIndex + 1])}
+              className={`${buttonClasses(isDark, 'neutral')} !px-1.5 !py-1 disabled:opacity-40`}
+            >
+              <ChevronUp aria-hidden="true" className="h-3.5 w-3.5" />
+            </button>
           </div>
         )}
         <div role="group" aria-label={t('dwarfLive.camera')} className="flex gap-1.5">

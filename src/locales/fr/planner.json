@@ -799,6 +799,8 @@
     "stretch_medium": "Moyen",
     "stretch_strong": "Fort",
     "stretchHint": "Étire l'image du téléobjectif comme l'app DWARFLAB affiche son empilement. Cela reste la dernière pose, pas l'empilement.",
+    "stretchLess": "Moins d'étirement",
+    "stretchMore": "Plus d'étirement",
     "alt": "Vue en direct de la caméra {{camera}}",
     "starting": "Démarrage de la vidéo… La première image peut prendre 20 secondes.",
     "noVideo": "Aucune vidéo du DWARF : {{reason}}",

@@ -1,6 +1,6 @@
 /**
  * What the DWARFLAB app writes over its live view, on the same corners of Nebulis's live view: top right the resolution and the
- * shooting mode; bottom left the exposure, gain and filter of the camera on show; bottom centre what the DWARF is doing
+ * shooting mode; bottom left (top left on a phone, where the bottom row has no room) the exposure, gain and filter of the camera on show; bottom centre what the DWARF is doing
  * (calibrating, going to a target, tracking, shooting n of m); bottom right the mount mode, temperature, battery, free space and
  * the time. Read only; nothing shows until the DWARF answers. The status comes from useDwarfLiveStatus.
  * Server side: server/lib/dwarfSchedule/liveStatus.ts (GET /planned-sessions/dwarf-live-status).
@@ -54,7 +54,7 @@ export function DwarfLiveOverlay({ status, camera }: Props) {
           {status.mode && <Chip>{t('dwarfLive.deepSky')}</Chip>}
         </div>
       )}
-      <div className="absolute bottom-2 left-2 flex flex-wrap gap-1">
+      <div className="absolute left-2 top-2 flex flex-wrap gap-1 sm:bottom-2 sm:top-auto">
         {settings.exposure !== null && (
           <Chip>
             <Aperture className="h-3 w-3" aria-hidden />

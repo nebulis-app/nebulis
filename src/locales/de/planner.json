@@ -799,8 +799,6 @@
     "stretch_medium": "Mittel",
     "stretch_strong": "Stark",
     "stretchHint": "Streckt das Telebild, wie die DWARFLAB-App ihren Stack zeigt. Es bleibt das neueste Einzelbild, nicht der Stack.",
-    "stretchLess": "Weniger strecken",
-    "stretchMore": "Stärker strecken",
     "alt": "Live-Bild der Kamera {{camera}}",
     "starting": "Video wird gestartet… Das erste Bild kann 20 Sekunden dauern.",
     "noVideo": "Kein Video vom DWARF: {{reason}}",

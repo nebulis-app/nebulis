@@ -799,8 +799,6 @@
     "stretch_medium": "Medium",
     "stretch_strong": "Strong",
     "stretchHint": "Stretches the telephoto picture as the DWARFLAB app shows its stack. It is still the newest frame, not the stack.",
-    "stretchLess": "Less stretch",
-    "stretchMore": "More stretch",
     "alt": "Live view from the {{camera}} camera",
     "starting": "Starting the video… The first picture can take 20 seconds.",
     "noVideo": "No video from the DWARF: {{reason}}",

@@ -799,8 +799,6 @@
     "stretch_medium": "Medio",
     "stretch_strong": "Forte",
     "stretchHint": "Allunga l'immagine del teleobiettivo come l'app DWARFLAB mostra il suo stacking. Resta l'ultimo scatto, non lo stacking.",
-    "stretchLess": "Meno stretching",
-    "stretchMore": "Più stretching",
     "alt": "Vista dal vivo della fotocamera {{camera}}",
     "starting": "Avvio del video… La prima immagine può richiedere 20 secondi.",
     "noVideo": "Nessun video dal DWARF: {{reason}}",

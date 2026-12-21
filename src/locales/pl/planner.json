@@ -833,8 +833,6 @@
     "stretch_medium": "Średnie",
     "stretch_strong": "Mocne",
     "stretchHint": "Rozciąga obraz teleobiektywu tak, jak aplikacja DWARFLAB pokazuje swój stos. To nadal najnowsza klatka, nie stos.",
-    "stretchLess": "Słabsze rozciągnięcie",
-    "stretchMore": "Mocniejsze rozciągnięcie",
     "alt": "Podgląd na żywo z kamery {{camera}}",
     "starting": "Uruchamianie wideo… Pierwszy obraz może pojawić się po 20 sekundach.",
     "noVideo": "Brak wideo z DWARF: {{reason}}",

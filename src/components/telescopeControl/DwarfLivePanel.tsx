@@ -1,14 +1,14 @@
 /**
  * "Live view", on a DWARF's Control page: what its telephoto or wide-angle camera sees now, the picture the DWARFLAB app shows, so the
  * DWARF can be followed from Nebulis while it moves, tracks or shoots. It works with the app open too. The picture is asked about twice a
- * second while the page is in view, and the other camera now and then so switching is instant. A sun with down and up arrows sets how
- * hard the telephoto picture is stretched (off and three levels, soft by default), as the app shows its stack; the picture is still
+ * second while the page is in view, and the other camera now and then so switching is instant. A sun and three buttons set how hard
+ * the telephoto picture is stretched (three levels, soft by default; the level on show, pressed again, turns it off), as the app shows its stack; the picture is still
  * the newest frame, not a stack. The server stops reading a stream soon after nobody asks. Server side:
  * server/lib/dwarfSchedule/liveView.ts (GET /planned-sessions/dwarf-live).
  */
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, ChevronUp, Loader2, SunMedium, VideoOff } from 'lucide-react';
+import { Loader2, SunMedium, VideoOff } from 'lucide-react';
 import { fetchDwarfLiveFrame, type DwarfCamera, type DwarfStretch } from '../../lib/api/plannedSessions';
 import { buttonClasses, panelClasses } from './styles';
 
@@ -99,45 +99,8 @@ export function DwarfLivePanel({ isDark, telescopeId }: Props) {
           <h2 id={`dwarf-live-${telescopeId}`} className="font-display text-lg font-semibold">{t('dwarfLive.title')}</h2>
           <p className={`text-xs ${muted}`}>{t('dwarfLive.subtitle')}</p>
         </div>
-        {camera === 'tele' && (
-          <div
-            role="group"
-            aria-label={t('dwarfLive.stretch')}
-            title={`${t('dwarfLive.stretch')}: ${t(`dwarfLive.stretch_${stretch}`)}. ${t('dwarfLive.stretchHint')}`}
-            className="flex items-center gap-1"
-          >
-            <SunMedium aria-hidden="true" className={`h-4 w-4 ${stretch === 'off' ? muted : isDark ? 'text-amber-300' : 'text-amber-500'}`} />
-            <button
-              type="button"
-              aria-label={t('dwarfLive.stretchLess')}
-              disabled={levelIndex === 0}
-              onClick={() => setStretch(STRETCH_LEVELS[levelIndex - 1])}
-              className={`${buttonClasses(isDark, 'neutral')} !px-1.5 !py-1 disabled:opacity-40`}
-            >
-              <ChevronDown aria-hidden="true" className="h-3.5 w-3.5" />
-            </button>
-            <span role="status" aria-label={t(`dwarfLive.stretch_${stretch}`)} className="flex gap-0.5 px-0.5">
-              {STRETCH_LEVELS.slice(1).map((level, i) => (
-                <span
-                  key={level}
-                  aria-hidden="true"
-                  className={`h-2 w-2 rounded-full ${i < levelIndex ? isDark ? 'bg-amber-300' : 'bg-amber-500' : isDark ? 'bg-slate-600' : 'bg-slate-300'}`}
-                />
-              ))}
-            </span>
-            <button
-              type="button"
-              aria-label={t('dwarfLive.stretchMore')}
-              disabled={levelIndex === STRETCH_LEVELS.length - 1}
-              onClick={() => setStretch(STRETCH_LEVELS[levelIndex + 1])}
-              className={`${buttonClasses(isDark, 'neutral')} !px-1.5 !py-1 disabled:opacity-40`}
-            >
-              <ChevronUp aria-hidden="true" className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        )}
         <div role="group" aria-label={t('dwarfLive.camera')} className="flex gap-1.5">
-          {(['tele', 'wide'] as const).map(value => (
+          {(['wide', 'tele'] as const).map(value => (
             <button
               key={value}
               type="button"
@@ -149,6 +112,37 @@ export function DwarfLivePanel({ isDark, telescopeId }: Props) {
             </button>
           ))}
         </div>
+        {camera === 'tele' && (
+          <div
+            role="group"
+            aria-label={t('dwarfLive.stretch')}
+            title={`${t('dwarfLive.stretch')}: ${t(`dwarfLive.stretch_${stretch}`)}. ${t('dwarfLive.stretchHint')}`}
+            className="flex items-center gap-1.5"
+          >
+            <SunMedium aria-hidden="true" className={`h-4 w-4 ${stretch === 'off' ? muted : isDark ? 'text-amber-300' : 'text-amber-500'}`} />
+            {STRETCH_LEVELS.slice(1).map((level, i) => (
+              <button
+                key={level}
+                type="button"
+                aria-label={t(`dwarfLive.stretch_${level}`)}
+                aria-pressed={stretch === level}
+                title={t(`dwarfLive.stretch_${level}`)}
+                // The level on show, pressed again, turns the stretch off.
+                onClick={() => setStretch(stretch === level ? 'off' : level)}
+                className={`flex h-6 w-6 items-center justify-center rounded-full border transition-colors ${
+                  stretch === level
+                    ? isDark ? 'border-amber-300 bg-amber-300/20' : 'border-amber-500 bg-amber-100'
+                    : isDark ? 'border-slate-600 hover:border-slate-400' : 'border-slate-300 hover:border-slate-500'}`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`rounded-full ${['h-1.5 w-1.5', 'h-2 w-2', 'h-2.5 w-2.5'][i]} ${
+                    i < levelIndex ? isDark ? 'bg-amber-300' : 'bg-amber-500' : isDark ? 'bg-slate-500' : 'bg-slate-400'}`}
+                />
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       <div className="relative aspect-video overflow-hidden rounded-xl bg-black">
         {url && <img src={url} alt={t('dwarfLive.alt', { camera: t(`dwarfLive.${camera}`) })} className="h-full w-full object-contain" />}

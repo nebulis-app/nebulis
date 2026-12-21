@@ -816,8 +816,6 @@
     "stretch_medium": "Médio",
     "stretch_strong": "Forte",
     "stretchHint": "Estica a imagem da teleobjetiva como a app DWARFLAB mostra o seu empilhamento. Continua a ser a última fotografia, não o empilhamento.",
-    "stretchLess": "Menos estiramento",
-    "stretchMore": "Mais estiramento",
     "alt": "Imagem ao vivo da câmara {{camera}}",
     "starting": "A iniciar o vídeo… A primeira imagem pode demorar 20 segundos.",
     "noVideo": "Não chega vídeo do DWARF: {{reason}}",

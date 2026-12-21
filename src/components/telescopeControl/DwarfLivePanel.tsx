@@ -164,7 +164,7 @@ export function DwarfLivePanel({ isDark, telescopeId }: Props) {
         <Tip text={t(miniOn ? 'dwarfLive.mini.hide' : 'dwarfLive.mini.show')} describe={false} className="inline-flex">
           <button type="button" aria-pressed={miniOn} aria-label={t(miniOn ? 'dwarfLive.mini.hide' : 'dwarfLive.mini.show')} onClick={() => setMiniOn(!miniOn)}
             className={`${segment(isDark, miniOn)} !h-8 !w-8 !px-0 ring-1 ring-inset ${isDark ? 'ring-slate-700' : 'ring-slate-300'}`}>
-            <PictureInPicture2 aria-hidden="true" className="h-4 w-4" />
+            <PictureInPicture2 aria-hidden="true" className="h-4 w-4 rotate-180" />
           </button>
         </Tip>
         <div role="group" aria-label={t('dwarfLive.tele')} className={segmentGroup(isDark)}>

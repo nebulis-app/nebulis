@@ -3821,6 +3821,26 @@
     "pasteHint": "Pour un outil qui ne fait que lire Nebulis avec sa clé, l'id, le nom, la version et les accès suffisent. Une extension qui affiche des panneaux ou reçoit des événements a aussi besoin d'un baseUrl.",
     "keyOnly": "lecture seule, Nebulis ne l'appelle jamais",
     "pasteUpdate": "Coller une nouvelle version",
-    "pasteApply": "Lire cette version"
+    "pasteApply": "Lire cette version",
+    "events": {
+      "title": "Événements",
+      "asks": "Il veut être prévenu quand :",
+      "none": "Aucun événement",
+      "webhook": "envoyés au plugin",
+      "poll": "lus par le plugin",
+      "delivered": "{{count}} remis",
+      "dropped": "{{count}} abandonnés",
+      "pending": "{{count}} en attente",
+      "lastError": "Dernier échec : {{error}}",
+      "resting": "Échecs répétés : prochain essai à {{when}}",
+      "ignored": "Non envoyés (inconnus ici, ou hors de ce qu'il peut lire) : {{events}}",
+      "type": {
+        "session_imported": "les fichiers d'une nuit sont importés",
+        "image_processed": "une image traitée est ajoutée",
+        "image_solved": "une image est résolue astrométriquement",
+        "plan_completed": "la nuit d'une session planifiée est passée",
+        "night_ended": "la nuit se termine"
+      }
+    }
   }
 }

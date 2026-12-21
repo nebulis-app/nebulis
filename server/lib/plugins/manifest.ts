@@ -4,8 +4,9 @@ import { PLUGIN_SCOPES } from './scopes.js';
 /**
  * A plugin's manifest: one JSON document, served at a URL the admin pastes in Settings → Plugins or pasted there as is.
  * Nebulis reads it, shows what it asks for, and issues a key limited to the scopes the admin approved. A tool that only
- * reads Nebulis with its key (a script, an app on another machine) needs no `baseUrl`: Nebulis never calls it. `events`, `ui` and `config` are kept for
- * the later phases (webhooks, panels, settings form) and not used yet.
+ * reads Nebulis with its key (a script, an app on another machine) needs no `baseUrl`: Nebulis never calls it. `events`
+ * lists the events it wants (events.ts), sent to `baseUrl + /events` or read with `GET /plugins/me/events`
+ * (`eventDelivery`); `ui` and `config` are kept for the later phases (panels, settings form) and not used yet.
  */
 
 export const PLUGIN_API_VERSION = 1;
@@ -30,7 +31,10 @@ export const pluginManifestSchema = z.object({
   /** The access asked for, each with a one-line reason shown to the admin. */
   scopes: z.array(z.object({ scope: z.enum(PLUGIN_SCOPES), reason: text(200) })).min(1).max(PLUGIN_SCOPES.length)
     .refine(list => new Set(list.map(s => s.scope)).size === list.length, 'A scope is listed twice'),
+  /** Event types wanted; names Nebulis does not know are ignored, so a plugin can list newer ones. */
   events: z.array(z.string().max(80)).max(50).nullable().optional(),
+  /** `webhook` (the default): Nebulis posts each event to baseUrl + /events. `poll`: the plugin reads them itself. */
+  eventDelivery: z.enum(['webhook', 'poll']).nullable().optional(),
   ui: z.array(z.unknown()).max(50).nullable().optional(),
   config: z.record(z.string(), z.unknown()).nullable().optional(),
 }).refine(m => m.baseUrl || !m.health, { path: ['health'], message: 'A health path needs a baseUrl' });

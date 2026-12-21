@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Activity, Check, ClipboardPaste, Copy, Loader2, MapPin, Pause, Play, Plug, Plus, RefreshCw, KeyRound, Trash2 } from 'lucide-react';
+import { Activity, Bell, Check, ClipboardPaste, Copy, Loader2, MapPin, Pause, Play, Plug, Plus, RefreshCw, KeyRound, Trash2 } from 'lucide-react';
 import {
   approvePlugin, checkPlugin, installPlugin, type ManifestSource, listPlugins, pluginActivity, pluginHealth, previewPlugin, removePlugin, rotatePluginKey,
-  updatePlugin, PLUGINS_QUERY_KEY, type Plugin, type PluginManifest, type PluginScope,
+  updatePlugin, PLUGIN_EVENTS, PLUGINS_QUERY_KEY, type Plugin, type PluginEventType, type PluginManifest, type PluginScope,
 } from '../../lib/api/plugins';
+
+const isKnownEvent = (e: string): e is PluginEventType => (PLUGIN_EVENTS as readonly string[]).includes(e);
 import { Sec, Toggle, getInputClass } from './SettingsUI';
 import { ConfirmModal } from '../ConfirmModal';
 
@@ -212,6 +214,14 @@ export function PluginsSection({ isDark }: { isDark: boolean }) {
                       ))}
                     </ul>
                   </div>
+                  {(preview.events ?? []).some(isKnownEvent) && (
+                    <div data-testid="plugin-consent-events">
+                      <div className={`text-xs font-medium mb-1 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>{t('plugins.events.asks')}</div>
+                      <ul className={`text-xs list-disc pl-5 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                        {(preview.events ?? []).filter(isKnownEvent).map(e => <li key={e}>{t(`plugins.events.type.${e.replace('.', '_')}`)}</li>)}
+                      </ul>
+                    </div>
+                  )}
                   <p className={`text-xs ${muted}`}>{t('plugins.consentNote')}</p>
                   {install.isError && <p className="text-xs text-rose-500">{error(install.error)}</p>}
                   <div className="flex gap-2">
@@ -353,6 +363,8 @@ function PluginRow(props: {
         </div>
       </div>
 
+      {p.events && p.events.subscribed.length > 0 && <EventsLine plugin={p} isDark={isDark} when={when} />}
+
       {p.pendingManifest && (
         <div className={`mt-3 ml-12 rounded-lg border p-3 text-xs space-y-1.5 ${isDark ? 'border-amber-500/30 bg-amber-500/10 text-amber-200' : 'border-amber-300 bg-amber-50 text-amber-800'}`}>
           <div className="font-medium">{t('plugins.pending', { version: p.pendingManifest.version })}</div>
@@ -423,5 +435,36 @@ function PluginRow(props: {
         </div>
       )}
     </li>
+  );
+}
+
+/** The events a plugin gets, and how their delivery stands: delivered, given up, waiting, the last failure. */
+function EventsLine({ plugin: p, isDark, when }: { plugin: Plugin; isDark: boolean; when: (iso: string) => string }) {
+  const { t } = useTranslation('settings');
+  const muted = isDark ? 'text-slate-500' : 'text-slate-500';
+  const ev = p.events!;
+  const d = p.deliveries ?? { delivered: 0, dropped: 0, lastAt: null, lastError: null };
+  const counts = ev.delivery === 'webhook'
+    ? [t('plugins.events.delivered', { count: d.delivered }), d.dropped > 0 ? t('plugins.events.dropped', { count: d.dropped }) : null, ev.pending > 0 ? t('plugins.events.pending', { count: ev.pending }) : null]
+    : [];
+  return (
+    <div className={`mt-2 ml-12 text-xs space-y-1 ${muted}`} data-testid="plugin-events">
+      <div className="flex items-start gap-1.5">
+        <Bell className="w-3.5 h-3.5 mt-px shrink-0" aria-hidden="true" />
+        <span>
+          <span className={isDark ? 'text-slate-300' : 'text-slate-700'}>{t('plugins.events.title')}</span>
+          {' ('}{t(`plugins.events.${ev.delivery}`)}{'): '}
+          {ev.subscribed.map(e => t(`plugins.events.type.${e.replace('.', '_')}`)).join(', ')}
+        </span>
+      </div>
+      {counts.length > 0 && (
+        <div className="ml-5">
+          {counts.filter(Boolean).join(' · ')}
+        </div>
+      )}
+      {ev.openUntil && <div className={`ml-5 ${isDark ? 'text-amber-400' : 'text-amber-700'}`}>{t('plugins.events.resting', { when: when(ev.openUntil) })}</div>}
+      {d.lastError && <div className="ml-5 text-rose-500">{t('plugins.events.lastError', { error: d.lastError })}</div>}
+      {ev.ignored.length > 0 && <div className="ml-5">{t('plugins.events.ignored', { events: ev.ignored.join(', ') })}</div>}
+    </div>
   );
 }

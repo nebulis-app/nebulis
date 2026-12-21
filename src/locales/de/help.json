@@ -1177,6 +1177,20 @@
     "forecastDef": "Das Wetter, das Nebulis für vergangene Nächte aufgezeichnet hat.",
     "equipmentTerm": "Ausrüstung",
     "equipmentDef": "Ihre Kameras, Montierungen, Filter und die übrige Ausrüstung.",
-    "note": "Der Schlüssel einer Erweiterung ändert nie etwas, handelt nie in Ihrem Namen und erreicht nie Benutzer, Schlüssel, Speicher oder Servereinstellungen. Eine Erweiterung auf diesem Rechner oder in Ihrem Heimnetz braucht Lokales Netzwerk erlauben: Lassen Sie es für eine Erweiterung im Internet aus."
+    "note": "Der Schlüssel einer Erweiterung ändert nie etwas, handelt nie in Ihrem Namen und erreicht nie Benutzer, Schlüssel, Speicher oder Servereinstellungen. Eine Erweiterung auf diesem Rechner oder in Ihrem Heimnetz braucht Lokales Netzwerk erlauben: Lassen Sie es für eine Erweiterung im Internet aus.",
+    "step5Title": "Es über Ereignisse informieren",
+    "step5Body": "Ein Plugin kann verlangen, benachrichtigt zu werden, wenn etwas geschieht; das steht unter dem, was es lesen möchte. Nebulis sendet jedes Ereignis an das Plugin, signiert, damit das Plugin weiß, dass es von Ihrem Nebulis stammt, und versucht es einen halben Tag lang erneut, wenn das Plugin nicht antwortet. Jedes Plugin zeigt seine Ereignisse und wie viele angekommen sind.",
+    "eventsLabel": "Ereignisse, die ein Plugin erhalten kann",
+    "sessionImportedTerm": "Eine Nacht wird importiert",
+    "sessionImportedDef": "Das Objekt und das Datum der Nacht. Erfordert die Bibliothek.",
+    "imageProcessedTerm": "Ein bearbeitetes Bild kommt hinzu",
+    "imageProcessedDef": "Das Bild, sein Objekt und seine Nacht. Erfordert die Bibliothek.",
+    "imageSolvedTerm": "Ein Bild wird astrometrisch gelöst",
+    "imageSolvedDef": "Das Objekt und das Bild. Erfordert die Bibliothek.",
+    "planCompletedTerm": "Eine geplante Nacht ist vorbei",
+    "planCompletedDef": "Die geplante Sitzung, ihr Objekt, ihre Nacht und ob Sie sie übersprungen haben. Erfordert Pläne und Wunschliste.",
+    "nightEndedTerm": "Die Nacht endet",
+    "nightEndedDef": "Nur das Datum der Nacht, bei Morgendämmerung an Ihrem aktiven Standort: nie der Ort.",
+    "eventsNote": "Für Plugin-Autoren: Ereignisse werden an die Adresse des Plugins mit angehängtem /events gesendet, mit einem Header X-Nebulis-Signature (t=Zeit,v1=HMAC-SHA256 von Zeit.Inhalt, mit dem Geheimnis aus GET /plugins/me). Lehnen Sie eines ab, das älter als fünf Minuten ist. Ein Plugin, das keine Sendungen empfangen kann, setzt eventDelivery auf poll und liest stattdessen GET /plugins/me/events; Ereignisse werden 7 Tage aufbewahrt."
   }
 }

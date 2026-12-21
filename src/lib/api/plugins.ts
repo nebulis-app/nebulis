@@ -17,6 +17,20 @@ export interface PluginManifest {
   baseUrl?: string | null;
   health?: string | null;
   scopes: { scope: PluginScope; reason: string }[];
+  events?: string[] | null;
+  eventDelivery?: 'webhook' | 'poll' | null;
+}
+
+export const PLUGIN_EVENTS = ['session.imported', 'image.processed', 'image.solved', 'plan.completed', 'night.ended'] as const;
+export type PluginEventType = (typeof PLUGIN_EVENTS)[number];
+
+export interface PluginEventsState {
+  subscribed: PluginEventType[];
+  ignored: string[];
+  delivery: 'webhook' | 'poll';
+  pending: number;
+  failures: number;
+  openUntil: string | null;
 }
 
 export interface Plugin {
@@ -34,6 +48,9 @@ export interface Plugin {
   lastUsedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  deliveries?: { delivered: number; dropped: number; lastAt: string | null; lastError: string | null };
+  /** In the list only. */
+  events?: PluginEventsState;
 }
 
 export interface PluginCall { at: string; method: string; path: string; status: number }

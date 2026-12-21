@@ -3821,6 +3821,26 @@
     "pasteHint": "For a tool that only reads Nebulis with its key, the id, name, version and scopes are enough. Plugins that show panels or get events also need a baseUrl.",
     "keyOnly": "reads only, Nebulis never calls it",
     "pasteUpdate": "Paste a new version",
-    "pasteApply": "Read this version"
+    "pasteApply": "Read this version",
+    "events": {
+      "title": "Events",
+      "asks": "It wants to be told when:",
+      "none": "No event",
+      "webhook": "posted to the plugin",
+      "poll": "read by the plugin",
+      "delivered": "{{count}} delivered",
+      "dropped": "{{count}} given up",
+      "pending": "{{count}} waiting",
+      "lastError": "Last failure: {{error}}",
+      "resting": "It keeps failing: next try at {{when}}",
+      "ignored": "Not sent (unknown here, or outside what it may read): {{events}}",
+      "type": {
+        "session_imported": "a night's files are imported",
+        "image_processed": "a processed image is added",
+        "image_solved": "a picture is plate-solved",
+        "plan_completed": "a planned session's night is over",
+        "night_ended": "the night ends"
+      }
+    }
   }
 }

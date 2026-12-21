@@ -9,6 +9,7 @@
  */
 import { logEvent } from '../systemLog.js';
 import { emitAlert } from '../alerts/delivery.js';
+import { emitPluginEvent } from '../plugins/events.js';
 import { stmts } from './objects.js';
 import { refreshSessionFocals } from './sessionOptics.js';
 import type { ImportStatus, TouchedObject, TouchedSession } from './importTypes.js';
@@ -110,6 +111,12 @@ export function writeImportHistory(status: ImportStatus, acc: ImportHistoryAccum
     alertImport(acc, status, newFilesCount);
   } catch (err) {
     console.warn('[import] alert failed:', err instanceof Error ? err.message : err);
+  }
+  // Plugins (jjmartres/nebulis#6): one `session.imported` per night that got files, once the run is over.
+  if (!status.cancelled && newFilesCount > 0) {
+    for (const s of acc.sessionsTouched.values()) {
+      emitPluginEvent('session.imported', { objectId: s.objectId, date: s.date, firstFiles: s.isNew });
+    }
   }
   // Nights that received files may now carry a FOCALLEN and a camera they did not before: re-read them (one header
   // per night touched) so the run still ends with its sessions' optical train known, as it did before. The reads are

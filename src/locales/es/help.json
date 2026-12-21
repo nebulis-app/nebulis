@@ -1177,6 +1177,20 @@
     "forecastDef": "El tiempo que Nebulis registró en las noches pasadas.",
     "equipmentTerm": "Equipo",
     "equipmentDef": "Tus cámaras, monturas, filtros y el resto de tu equipo.",
-    "note": "La clave de un complemento nunca cambia nada, nunca actúa en tu nombre y nunca llega a los usuarios, las claves, el almacenamiento o la configuración del servidor. Un complemento en este equipo o en tu red doméstica necesita Permitir la red local: déjalo desactivado para un complemento en Internet."
+    "note": "La clave de un complemento nunca cambia nada, nunca actúa en tu nombre y nunca llega a los usuarios, las claves, el almacenamiento o la configuración del servidor. Un complemento en este equipo o en tu red doméstica necesita Permitir la red local: déjalo desactivado para un complemento en Internet.",
+    "step5Title": "Que se entere de lo que pasa",
+    "step5Body": "Un plugin puede pedir que se le avise cuando pasa algo, mostrado bajo lo que pide leer. Nebulis envía cada evento al plugin, firmado para que el plugin sepa que viene de su Nebulis, y lo reintenta durante medio día si el plugin no responde. Cada plugin muestra sus eventos y cuántos le han llegado.",
+    "eventsLabel": "Eventos que un plugin puede recibir",
+    "sessionImportedTerm": "Se importa una noche",
+    "sessionImportedDef": "El objeto y la fecha de la noche. Requiere la biblioteca.",
+    "imageProcessedTerm": "Se añade una imagen procesada",
+    "imageProcessedDef": "La imagen, su objeto y su noche. Requiere la biblioteca.",
+    "imageSolvedTerm": "Se resuelve una imagen",
+    "imageSolvedDef": "El objeto y la imagen. Requiere la biblioteca.",
+    "planCompletedTerm": "Termina una noche planificada",
+    "planCompletedDef": "La sesión planificada, su objeto, su noche y si la omitió. Requiere planes y lista de deseos.",
+    "nightEndedTerm": "Termina la noche",
+    "nightEndedDef": "Solo la fecha de la noche, al amanecer en su sitio activo: nunca dónde está.",
+    "eventsNote": "Para autores de plugins: los eventos se envían a la dirección del plugin seguida de /events, con una cabecera X-Nebulis-Signature (t=hora,v1=HMAC-SHA256 de hora.cuerpo, con el secreto que da GET /plugins/me). Rechace uno de más de cinco minutos. Un plugin que no puede recibir envíos pone eventDelivery en poll y lee GET /plugins/me/events; los eventos se guardan 7 días."
   }
 }

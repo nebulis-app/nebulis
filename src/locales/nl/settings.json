@@ -3821,6 +3821,26 @@
     "pasteHint": "Voor een hulpmiddel dat Nebulis alleen leest met zijn sleutel zijn id, naam, versie en toegang genoeg. Een uitbreiding die panelen toont of gebeurtenissen ontvangt heeft ook een baseUrl nodig.",
     "keyOnly": "alleen lezen, Nebulis roept het nooit aan",
     "pasteUpdate": "Nieuwe versie plakken",
-    "pasteApply": "Deze versie lezen"
+    "pasteApply": "Deze versie lezen",
+    "events": {
+      "title": "Gebeurtenissen",
+      "asks": "Het wil een melding wanneer:",
+      "none": "Geen gebeurtenis",
+      "webhook": "naar de plugin gestuurd",
+      "poll": "door de plugin opgehaald",
+      "delivered": "{{count}} afgeleverd",
+      "dropped": "{{count}} opgegeven",
+      "pending": "{{count}} wachtend",
+      "lastError": "Laatste fout: {{error}}",
+      "resting": "Mislukt steeds: volgende poging om {{when}}",
+      "ignored": "Niet verstuurd (hier onbekend, of buiten wat het mag lezen): {{events}}",
+      "type": {
+        "session_imported": "de bestanden van een nacht geïmporteerd zijn",
+        "image_processed": "een bewerkte afbeelding wordt toegevoegd",
+        "image_solved": "een afbeelding astrometrisch is opgelost",
+        "plan_completed": "de nacht van een geplande sessie voorbij is",
+        "night_ended": "de nacht eindigt"
+      }
+    }
   }
 }

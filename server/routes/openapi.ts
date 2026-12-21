@@ -28,6 +28,7 @@ import {
 } from '../lib/types/appSettings.js';
 import { WISHLIST_PRIORITIES } from '../lib/wishlist.js';
 import { PLUGIN_SCOPES } from '../lib/plugins/scopes.js';
+import { PLUGIN_EVENTS } from '../lib/plugins/events.js';
 import { FILE_CATEGORIES } from '../lib/telescopeFiles.js';
 import { CATALOG_TIERS, CREDIT_SOURCES } from '../lib/catalogPack/manifest.js';
 import { SYSTEM_LOG_CATEGORIES, SYSTEM_LOG_LEVELS } from '../lib/systemLog.js';
@@ -3163,7 +3164,7 @@ export const spec = {
       },
       PluginManifest: {
         type: 'object',
-        description: 'Served by the plugin at the URL the admin pastes, or pasted as is. events, ui and config are read by later phases.',
+        description: 'Served by the plugin at the URL the admin pastes, or pasted as is. ui and config are read by later phases.',
         required: ['apiVersion', 'id', 'name', 'version', 'scopes'],
         properties: {
           apiVersion:  { type: 'integer', enum: [1] },
@@ -3176,7 +3177,8 @@ export const spec = {
           baseUrl:     nullable({ type: 'string', format: 'uri', description: 'Where Nebulis calls the plugin. Left out by a tool Nebulis never calls (it only reads with its key).' }),
           health:      nullable({ type: 'string', description: 'Path under baseUrl that answers 2xx when the plugin is up. Needs a baseUrl.' }),
           scopes:      { type: 'array', items: { $ref: '#/components/schemas/PluginScopeRequest' } },
-          events:      nullable({ type: 'array', items: { type: 'string' } }),
+          events:      nullable({ type: 'array', items: { type: 'string' }, description: `Events wanted (${PLUGIN_EVENTS.join(', ')}). Unknown names are ignored; an event is sent only when an approved scope covers it.` }),
+          eventDelivery: nullable({ type: 'string', enum: ['webhook', 'poll'], description: 'Left out or null: webhook (POST baseUrl/events, signed). poll: read GET /plugins/me/events.' }),
           ui:          nullable({ type: 'array', items: { type: 'object' } }),
           config:      nullable({ type: 'object' }),
         },
@@ -3198,6 +3200,44 @@ export const spec = {
           lastUsedAt:        nullable(isoDate),
           createdAt:         isoDate,
           updatedAt:         isoDate,
+          deliveries: {
+            type: 'object',
+            required: ['delivered', 'dropped', 'lastAt', 'lastError'],
+            description: 'Events posted to the plugin: answered 2xx, given up after every retry, the last attempt.',
+            properties: { delivered: { type: 'integer' }, dropped: { type: 'integer' }, lastAt: nullable(isoDate), lastError: nullable({ type: 'string' }) },
+          },
+          events: {
+            type: 'object',
+            description: 'In GET /plugins only.',
+            properties: {
+              subscribed: { type: 'array', items: { type: 'string', enum: [...PLUGIN_EVENTS] }, description: 'Asked for and covered by an approved scope.' },
+              ignored:    { type: 'array', items: { type: 'string' }, description: 'Listed in the manifest but not sent: unknown, or outside the approved scopes.' },
+              delivery:   { type: 'string', enum: ['webhook', 'poll'] },
+              pending:    { type: 'integer', description: 'Posts waiting (retries included).' },
+              failures:   { type: 'integer', description: 'Failed attempts in a row.' },
+              openUntil:  nullable({ ...isoDate, description: 'Set while the plugin keeps failing: its posts wait until then.' }),
+            },
+          },
+        },
+      },
+      PluginEvent: {
+        type: 'object',
+        required: ['id', 'type', 'occurredAt', 'data'],
+        description: 'The body posted to baseUrl/events (signed with X-Nebulis-Signature: t=<unix>,v1=<hex HMAC-SHA256 of "<t>.<body>">, refused after 5 min), and each item of GET /plugins/me/events.',
+        properties: {
+          id:         strEx('42'),
+          type:       { type: 'string', enum: [...PLUGIN_EVENTS] },
+          occurredAt: isoDate,
+          data:       { type: 'object', additionalProperties: true, description: 'Ids and dates only: session.imported {objectId, date, firstFiles}; image.processed {imageId, objectId, date}; image.solved {objectId, path}; plan.completed {planId, objectId, date, skipped}; night.ended {date}.' },
+        },
+      },
+      PluginEventPage: {
+        type: 'object',
+        required: ['events', 'next', 'more'],
+        properties: {
+          events: { type: 'array', items: { $ref: '#/components/schemas/PluginEvent' } },
+          next:   { type: 'string', description: 'Pass as after to carry on.' },
+          more:   { type: 'boolean' },
         },
       },
       PluginInstallBody: {
@@ -9441,7 +9481,22 @@ export const spec = {
       },
     },
     '/plugins/me': {
-      get: { summary: "A plugin's own id, name and scopes", tags: ['Plugins'], description: 'Called with a plugin key.', responses: { 200: { description: '{ id, name, scopes }' }, 403: { description: 'Not a plugin key' } } },
+      get: { summary: "A plugin's own id, name, scopes and events", tags: ['Plugins'], description: 'Called with a plugin key. events: { subscribed, delivery, signingSecret, retentionDays }; the signing secret changes with the key.', responses: { 200: { description: '{ id, name, scopes, events }' }, 403: { description: 'Not a plugin key' } } },
+    },
+    '/plugins/me/events': {
+      get: {
+        summary: "A plugin's events since an id",
+        tags: ['Plugins'],
+        description: 'Called with a plugin key. Oldest first, the events it gets, in the shape they are posted in; kept 7 days.',
+        parameters: [
+          { name: 'after', in: 'query', required: false, schema: { type: 'integer', minimum: 0 }, description: 'Last event id read; 0 or left out for the oldest kept.' },
+          { name: 'limit', in: 'query', required: false, schema: { type: 'integer', minimum: 1, maximum: 200 } },
+        ],
+        responses: { 200: jsonResponse('Events', 'PluginEventPage'), 403: { description: 'Not a plugin key' }, 422: { description: 'Bad after or limit' } },
+      },
+    },
+    '/plugins/events': {
+      get: { summary: 'The events a plugin can ask for', tags: ['Plugins'], description: 'Admin only. Each with the scope it needs (null: none).', responses: { 200: { description: '[{ type, scope }]' } } },
     },
     '/plugins/{id}': {
       patch: {

@@ -1177,6 +1177,20 @@
     "forecastDef": "Het weer dat Nebulis voor afgelopen nachten heeft vastgelegd.",
     "equipmentTerm": "Uitrusting",
     "equipmentDef": "Je camera's, montering, filters en de rest van je uitrusting.",
-    "note": "De sleutel van een uitbreiding verandert nooit iets, handelt nooit namens jou en komt nooit bij gebruikers, sleutels, opslag of serverinstellingen. Een uitbreiding op deze computer of je thuisnetwerk heeft Lokaal netwerk toestaan nodig: laat het uit voor een uitbreiding op internet."
+    "note": "De sleutel van een uitbreiding verandert nooit iets, handelt nooit namens jou en komt nooit bij gebruikers, sleutels, opslag of serverinstellingen. Een uitbreiding op deze computer of je thuisnetwerk heeft Lokaal netwerk toestaan nodig: laat het uit voor een uitbreiding op internet.",
+    "step5Title": "Laat het horen wat er gebeurt",
+    "step5Body": "Een plugin kan vragen een melding te krijgen wanneer er iets gebeurt; dat staat onder wat het wil lezen. Nebulis stuurt elke gebeurtenis naar de plugin, ondertekend zodat de plugin weet dat ze van uw Nebulis komt, en probeert het een halve dag opnieuw als de plugin niet antwoordt. Elke plugin toont zijn gebeurtenissen en hoeveel er aangekomen zijn.",
+    "eventsLabel": "Gebeurtenissen die een plugin kan ontvangen",
+    "sessionImportedTerm": "Een nacht wordt geïmporteerd",
+    "sessionImportedDef": "Het object en de datum van de nacht. Vraagt de bibliotheek.",
+    "imageProcessedTerm": "Een bewerkte afbeelding wordt toegevoegd",
+    "imageProcessedDef": "De afbeelding, haar object en haar nacht. Vraagt de bibliotheek.",
+    "imageSolvedTerm": "Een afbeelding wordt astrometrisch opgelost",
+    "imageSolvedDef": "Het object en de afbeelding. Vraagt de bibliotheek.",
+    "planCompletedTerm": "Een geplande nacht is voorbij",
+    "planCompletedDef": "De geplande sessie, haar object, haar nacht en of u ze overgeslagen hebt. Vraagt plannen en verlanglijst.",
+    "nightEndedTerm": "De nacht eindigt",
+    "nightEndedDef": "Alleen de datum van de nacht, bij dageraad op uw actieve locatie: nooit waar die is.",
+    "eventsNote": "Voor plugin-auteurs: gebeurtenissen worden gestuurd naar het adres van de plugin gevolgd door /events, met een header X-Nebulis-Signature (t=tijd,v1=HMAC-SHA256 van tijd.inhoud, met het geheim dat GET /plugins/me geeft). Weiger er een die ouder is dan vijf minuten. Een plugin die geen berichten kan ontvangen zet eventDelivery op poll en leest in plaats daarvan GET /plugins/me/events; gebeurtenissen worden 7 dagen bewaard."
   }
 }

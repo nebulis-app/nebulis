@@ -4,7 +4,7 @@ import dns from 'node:dns/promises';
 import net from 'node:net';
 
 /**
- * Every call Nebulis makes to a plugin (its manifest, its health path) goes through here. The host is resolved once, every
+ * Every call Nebulis makes to a plugin (its manifest, its health path, its events) goes through here. The host is resolved once, every
  * address it resolves to must be allowed, and the connection is pinned to the address checked, so a DNS answer that
  * changes between the check and the connection (rebinding) cannot reach another machine. Redirects are never followed.
  *
@@ -74,6 +74,11 @@ export interface PluginFetchOptions {
   allowLocalNetwork: boolean;
   timeoutMs?: number;
   maxBytes?: number;
+  /** GET by default. */
+  method?: 'GET' | 'POST';
+  /** Sent as is, with its own Content-Length. */
+  body?: string;
+  headers?: Record<string, string>;
 }
 
 interface Target { url: URL; address: string; family: 4 | 6 }
@@ -113,9 +118,15 @@ async function request(raw: string, opts: PluginFetchOptions): Promise<RawRespon
   const started = Date.now();
   const client = target.url.protocol === 'https:' ? https : http;
   return new Promise<RawResponse>((resolve, reject) => {
+    const body = opts.body === undefined ? null : Buffer.from(opts.body, 'utf8');
     const req = client.request(target.url, {
-      method: 'GET',
-      headers: { Accept: 'application/json', 'User-Agent': 'Nebulis-Plugins/1' },
+      method: opts.method ?? 'GET',
+      headers: {
+        Accept: 'application/json',
+        'User-Agent': 'Nebulis-Plugins/1',
+        ...(opts.headers ?? {}),
+        ...(body ? { 'Content-Length': String(body.length) } : {}),
+      },
       timeout: timeoutMs,
       // Pinned to the address checked above.
       lookup: (_host, options, cb) => {
@@ -146,7 +157,7 @@ async function request(raw: string, opts: PluginFetchOptions): Promise<RawRespon
     });
     req.on('timeout', () => { req.destroy(); reject(new PluginFetchError('TIMEOUT', `The plugin did not answer within ${Math.round(timeoutMs / 1000)} s.`)); });
     req.on('error', err => reject(err instanceof PluginFetchError ? err : new PluginFetchError('NETWORK', err.message)));
-    req.end();
+    req.end(body ?? undefined);
   });
 }
 
@@ -163,4 +174,10 @@ export async function fetchPluginJson(url: string, opts: PluginFetchOptions): Pr
 export async function probePlugin(url: string, opts: PluginFetchOptions): Promise<{ ok: boolean; status: number; ms: number }> {
   const res = await request(url, { ...opts, maxBytes: opts.maxBytes ?? 16 * 1024 });
   return { ok: res.status >= 200 && res.status < 300, status: res.status, ms: res.ms };
+}
+
+/** POSTs a body to a plugin and returns its status; the answer's body is read (up to 1 MB) and dropped. */
+export async function postToPlugin(url: string, body: string, headers: Record<string, string>, opts: PluginFetchOptions): Promise<{ status: number; ms: number }> {
+  const res = await request(url, { ...opts, method: 'POST', body, headers, maxBytes: opts.maxBytes ?? 1024 * 1024 });
+  return { status: res.status, ms: res.ms };
 }

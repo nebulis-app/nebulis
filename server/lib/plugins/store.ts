@@ -46,6 +46,28 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_plugin_activity_plugin ON plugin_activity(pluginId, at);
 `);
 
+// Phase 2 (events): each plugin's signing secret and how its deliveries went. Added to a table that may already exist.
+{
+  const have = new Set((db.prepare('PRAGMA table_info(plugins)').all() as { name: string }[]).map(c => c.name));
+  const add = (name: string, type: string) => { if (!have.has(name)) db.exec(`ALTER TABLE plugins ADD COLUMN ${name} ${type}`); };
+  add('webhookSecret', 'TEXT');
+  add('delivered', 'INTEGER NOT NULL DEFAULT 0');
+  add('dropped', 'INTEGER NOT NULL DEFAULT 0');
+  add('lastDeliveryAt', 'TEXT');
+  add('lastDeliveryError', 'TEXT');
+}
+// The posts waiting for each plugin (delivery.ts). Here, so removing a plugin can clear them without loading events.ts.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS plugin_deliveries (
+    eventId   INTEGER NOT NULL,
+    pluginId  TEXT NOT NULL,
+    attempts  INTEGER NOT NULL DEFAULT 0,
+    nextAt    INTEGER NOT NULL,
+    PRIMARY KEY (eventId, pluginId)
+  );
+  CREATE INDEX IF NOT EXISTS idx_plugin_deliveries_next ON plugin_deliveries(nextAt);
+`);
+
 export type PluginStatus = 'active' | 'paused';
 
 export interface Plugin {
@@ -65,20 +87,28 @@ export interface Plugin {
   lastUsedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  /** How its events went: posted and answered 2xx, given up after every retry, the last attempt. */
+  deliveries: { delivered: number; dropped: number; lastAt: string | null; lastError: string | null };
 }
 
 interface Row {
   id: string; name: string; version: string; manifestUrl: string; manifest: string; scopes: string;
   allowLocalNetwork: number; status: string; pendingManifest: string | null; createdAt: string; updatedAt: string;
   keyPrefix: string | null; lastUsedAt: number | null;
+  delivered: number; dropped: number; lastDeliveryAt: string | null; lastDeliveryError: string | null;
 }
 
 const SELECT = `SELECT p.*, k.keyPrefix, k.lastUsedAt FROM plugins p LEFT JOIN plugin_keys k ON k.pluginId = p.id`;
 const stmts = {
   all: db.prepare<[], Row>(`${SELECT} ORDER BY p.name COLLATE NOCASE`),
   one: db.prepare<[string], Row>(`${SELECT} WHERE p.id = ?`),
-  insert: db.prepare(`INSERT INTO plugins (id, name, version, manifestUrl, manifest, scopes, allowLocalNetwork, status, createdAt, updatedAt)
-    VALUES (@id, @name, @version, @manifestUrl, @manifest, @scopes, @allowLocalNetwork, 'active', @now, @now)`),
+  insert: db.prepare(`INSERT INTO plugins (id, name, version, manifestUrl, manifest, scopes, allowLocalNetwork, status, webhookSecret, createdAt, updatedAt)
+    VALUES (@id, @name, @version, @manifestUrl, @manifest, @scopes, @allowLocalNetwork, 'active', @secret, @now, @now)`),
+  setSecret: db.prepare<[string, string]>('UPDATE plugins SET webhookSecret = ? WHERE id = ?'),
+  secret: db.prepare<[string], { webhookSecret: string | null }>('SELECT webhookSecret FROM plugins WHERE id = ?'),
+  delivered: db.prepare<[string, string]>('UPDATE plugins SET delivered = delivered + 1, lastDeliveryAt = ?, lastDeliveryError = NULL WHERE id = ?'),
+  failedAttempt: db.prepare<[string, string, string]>('UPDATE plugins SET lastDeliveryAt = ?, lastDeliveryError = ? WHERE id = ?'),
+  dropped: db.prepare<[string]>('UPDATE plugins SET dropped = dropped + 1 WHERE id = ?'),
   setStatus: db.prepare<[string, string, string]>('UPDATE plugins SET status = ?, updatedAt = ? WHERE id = ?'),
   setLocal: db.prepare<[number, string, string]>('UPDATE plugins SET allowLocalNetwork = ?, updatedAt = ? WHERE id = ?'),
   setManifest: db.prepare(`UPDATE plugins SET name = @name, version = @version, manifest = @manifest, scopes = @scopes,
@@ -119,7 +149,33 @@ function toPlugin(row: Row): Plugin {
     lastUsedAt: row.lastUsedAt ? new Date(row.lastUsedAt).toISOString() : null,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
+    deliveries: { delivered: row.delivered ?? 0, dropped: row.dropped ?? 0, lastAt: row.lastDeliveryAt ?? null, lastError: row.lastDeliveryError ?? null },
   };
+}
+
+const newSecret = () => 'whsec_' + randomBytes(32).toString('base64url');
+
+/**
+ * The secret Nebulis signs this plugin's events with. Plugins installed before events existed get one the first time
+ * it is asked for. The plugin reads it with its own key (`GET /plugins/me`); a new key also brings a new secret.
+ */
+export function pluginSecret(id: string): string | null {
+  const row = stmts.secret.get(id);
+  if (!row) return null;
+  if (row.webhookSecret) return row.webhookSecret;
+  const secret = newSecret();
+  stmts.setSecret.run(secret, id);
+  return secret;
+}
+
+export function recordDelivered(id: string): void {
+  stmts.delivered.run(new Date().toISOString(), id);
+}
+
+/** One failed attempt; `gaveUp` when it was the last one. */
+export function recordDeliveryFailure(id: string, error: string, gaveUp: boolean): void {
+  stmts.failedAttempt.run(new Date().toISOString(), error.slice(0, 300), id);
+  if (gaveUp) stmts.dropped.run(id);
 }
 
 const hashKey = (key: string) => createHash('sha256').update(key).digest('hex');
@@ -161,6 +217,7 @@ export function installPlugin(input: { manifest: PluginManifest; manifestUrl: st
       manifest: JSON.stringify(input.manifest),
       scopes: JSON.stringify(input.scopes),
       allowLocalNetwork: input.allowLocalNetwork ? 1 : 0,
+      secret: newSecret(),
       now: new Date().toISOString(),
     });
     return issueKey(input.manifest.id);
@@ -177,14 +234,18 @@ export function setAllowLocalNetwork(id: string, allow: boolean): void {
   stmts.setLocal.run(allow ? 1 : 0, new Date().toISOString(), id);
 }
 
-/** A new key; the old one stops working at once. */
+/** A new key, and a new signing secret; the old ones stop working at once. */
 export function rotatePluginKey(id: string): string {
-  return db.transaction(() => issueKey(id))();
+  return db.transaction(() => {
+    stmts.setSecret.run(newSecret(), id);
+    return issueKey(id);
+  })();
 }
 
-/** Removes the plugin, its key and its activity. What it wrote (notes) stays. */
+/** Removes the plugin, its key, its activity and the events still waiting for it. What it wrote (notes) stays. */
 export function removePlugin(id: string): boolean {
   return db.transaction(() => {
+    db.prepare('DELETE FROM plugin_deliveries WHERE pluginId = ?').run(id);
     stmts.deleteKeys.run(id);
     stmts.deleteActivity.run(id);
     return stmts.remove.run(id).changes > 0;

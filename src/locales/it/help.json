@@ -1177,6 +1177,20 @@
     "forecastDef": "Il meteo che Nebulis ha registrato per le notti passate.",
     "equipmentTerm": "Attrezzatura",
     "equipmentDef": "Le tue fotocamere, montature, filtri e il resto dell'attrezzatura.",
-    "note": "La chiave di un'estensione non modifica mai nulla, non agisce mai al tuo posto e non raggiunge mai utenti, chiavi, archiviazione o impostazioni del server. Un'estensione su questo computer o sulla rete di casa ha bisogno di Consenti la rete locale: lascialo disattivato per un'estensione su Internet."
+    "note": "La chiave di un'estensione non modifica mai nulla, non agisce mai al tuo posto e non raggiunge mai utenti, chiavi, archiviazione o impostazioni del server. Un'estensione su questo computer o sulla rete di casa ha bisogno di Consenti la rete locale: lascialo disattivato per un'estensione su Internet.",
+    "step5Title": "Fargli sapere cosa succede",
+    "step5Body": "Un plugin può chiedere di essere avvisato quando succede qualcosa, mostrato sotto ciò che chiede di leggere. Nebulis invia ogni evento al plugin, firmato perché il plugin sappia che viene dal tuo Nebulis, e riprova per mezza giornata se il plugin non risponde. Ogni plugin mostra i suoi eventi e quanti gli sono arrivati.",
+    "eventsLabel": "Eventi che un plugin può ricevere",
+    "sessionImportedTerm": "Una notte viene importata",
+    "sessionImportedDef": "L'oggetto e la data della notte. Richiede la libreria.",
+    "imageProcessedTerm": "Viene aggiunta un'immagine elaborata",
+    "imageProcessedDef": "L'immagine, il suo oggetto e la sua notte. Richiede la libreria.",
+    "imageSolvedTerm": "Un'immagine viene risolta",
+    "imageSolvedDef": "L'oggetto e l'immagine. Richiede la libreria.",
+    "planCompletedTerm": "Una notte pianificata è passata",
+    "planCompletedDef": "La sessione pianificata, il suo oggetto, la sua notte e se l'hai saltata. Richiede piani e lista dei desideri.",
+    "nightEndedTerm": "La notte finisce",
+    "nightEndedDef": "Solo la data della notte, all'alba nel tuo sito attivo: mai dove si trova.",
+    "eventsNote": "Per gli autori di plugin: gli eventi sono inviati all'indirizzo del plugin seguito da /events, con un'intestazione X-Nebulis-Signature (t=ora,v1=HMAC-SHA256 di ora.corpo, con il segreto dato da GET /plugins/me). Rifiutane uno più vecchio di cinque minuti. Un plugin che non può ricevere invii imposta eventDelivery su poll e legge GET /plugins/me/events; gli eventi sono conservati 7 giorni."
   }
 }

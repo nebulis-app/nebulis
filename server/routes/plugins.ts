@@ -8,7 +8,10 @@ import { fetchPluginJson, probePlugin, PluginFetchError } from '../lib/plugins/s
 import {
   applyManifest, approvedScopes, getPlugin, installPlugin, listPlugins, needsApproval, pluginActivity, PluginExistsError,
   removePlugin, rotatePluginKey, setAllowLocalNetwork, setPendingManifest, setPluginStatus, type Plugin,
+  pluginSecret,
 } from '../lib/plugins/store.js';
+import { breakerState, pendingDeliveries } from '../lib/plugins/delivery.js';
+import { eventsFor, postsEvents, subscribedEvents, wants, PLUGIN_EVENTS, POLL_LIMIT_MAX, EVENT_RETENTION_DAYS, EVENT_SCOPE, isPluginEvent } from '../lib/plugins/events.js';
 
 /**
  * Settings → Plugins. Every route here is the admin's, except `GET /plugins/me`, which a plugin's own key may call to
@@ -65,18 +68,76 @@ function found(req: Request, res: Response): Plugin | null {
   return plugin;
 }
 
-// GET /api/v1/plugins/me: the plugin's own key reads its name and scopes.
+// GET /api/v1/plugins/me: the plugin's own key reads its name, its scopes, the events it gets and the secret they are
+// signed with.
 router.get('/me', (req: Request, res: Response) => {
   if (!req.plugin) {
     res.apiError(403, 'FORBIDDEN', 'Only a plugin key can call this.');
     return;
   }
-  res.apiSuccess({ id: req.plugin.id, name: req.plugin.name, scopes: req.plugin.scopes });
+  const plugin = getPlugin(req.plugin.id);
+  if (!plugin) {
+    res.apiError(404, 'NOT_FOUND', 'No such plugin.');
+    return;
+  }
+  res.apiSuccess({
+    id: plugin.id,
+    name: plugin.name,
+    scopes: req.plugin.scopes,
+    events: {
+      // What it asked for that its scopes allow; anything else listed is not sent.
+      subscribed: subscribedEvents(plugin).filter(t => wants(plugin, t)),
+      delivery: postsEvents(plugin) ? 'webhook' : 'poll',
+      signingSecret: pluginSecret(plugin.id),
+      retentionDays: EVENT_RETENTION_DAYS,
+    },
+  });
 });
+
+// GET /api/v1/plugins/me/events?after=<id>&limit=<n>: the events since `after`, oldest first, in the shape they are
+// posted in. For a plugin that cannot receive webhooks, or to catch up after being down.
+router.get('/me/events', (req: Request, res: Response) => {
+  if (!req.plugin) {
+    res.apiError(403, 'FORBIDDEN', 'Only a plugin key can call this.');
+    return;
+  }
+  const plugin = getPlugin(req.plugin.id);
+  if (!plugin) {
+    res.apiError(404, 'NOT_FOUND', 'No such plugin.');
+    return;
+  }
+  const after = Number(req.query.after ?? 0);
+  const limit = Number(req.query.limit ?? 100);
+  if (!Number.isInteger(after) || after < 0 || !Number.isInteger(limit) || limit < 1) {
+    res.apiError(422, 'VALIDATION_ERROR', `after must be an event id (0 for the oldest kept) and limit 1 to ${POLL_LIMIT_MAX}.`);
+    return;
+  }
+  res.apiSuccess(eventsFor(plugin, after, limit));
+});
+
+/** A plugin as the admin sees it, with its events and how their delivery stands. */
+function withEvents(plugin: Plugin) {
+  return {
+    ...plugin,
+    events: {
+      subscribed: subscribedEvents(plugin).filter(t => wants(plugin, t)),
+      // Listed in the manifest but not sent: unknown to this Nebulis, or outside the scopes approved.
+      ignored: (plugin.manifest.events ?? []).filter(t => !isPluginEvent(t) || !wants(plugin, t)),
+      delivery: postsEvents(plugin) ? 'webhook' : 'poll',
+      pending: pendingDeliveries(plugin.id),
+      ...breakerState(plugin.id),
+    },
+  };
+}
 
 // GET /api/v1/plugins
 router.get('/', requireAdmin, (_req: Request, res: Response) => {
-  res.apiSuccess(listPlugins());
+  res.apiSuccess(listPlugins().map(withEvents));
+});
+
+// GET /api/v1/plugins/events: the events a plugin can ask for, with the scope each needs.
+router.get('/events', requireAdmin, (_req: Request, res: Response) => {
+  res.apiSuccess(PLUGIN_EVENTS.map(type => ({ type, scope: EVENT_SCOPE[type] })));
 });
 
 // POST /api/v1/plugins/preview: read a manifest for the consent screen. Nothing is saved.

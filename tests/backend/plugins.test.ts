@@ -111,6 +111,7 @@ describe('plugin scopes', () => {
     expect(scopeFor('GET', '/sites', ['location:read'])).toBe('location:read');
     expect(scopeFor('GET', '/observations/locations', ['library:read', 'planner:read'])).toBeNull();
     expect(scopeFor('GET', '/plugins/me', [])).toBe('self');
+    expect(scopeFor('GET', '/plugins/me/events', [])).toBe('self');
   });
 
   it('never lets a key write, nor reach users, keys, plugins, storage or settings', () => {
@@ -303,7 +304,8 @@ describe('plugin routes and plugin keys', () => {
     const admin = await call('GET', '/plugins', { token: key });
     expect(admin.status).toBe(403);
     const me = await call('GET', '/plugins/me', { token: key });
-    expect(me.body.data).toEqual({ id: MANIFEST.id, name: MANIFEST.name, scopes: ['library:read'] });
+    expect(me.body.data).toMatchObject({ id: MANIFEST.id, name: MANIFEST.name, scopes: ['library:read'] });
+    expect(me.body.data.events).toMatchObject({ subscribed: [], delivery: 'webhook' });
 
     const activity = await call('GET', `/plugins/${MANIFEST.id}/activity`, { token: adminToken });
     const calls = (activity.body.data as { method: string; path: string; status: number }[]).map(a => `${a.method} ${a.path} ${a.status}`);

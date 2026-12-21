@@ -1177,6 +1177,20 @@
     "forecastDef": "The weather Nebulis recorded for past nights.",
     "equipmentTerm": "Gear",
     "equipmentDef": "Your cameras, mounts, filters and the rest of your gear.",
-    "note": "A plugin key never changes anything, never acts as you, and never reaches users, keys, storage or server settings. A plugin on this machine or your home network needs Allow the local network: leave it off for a plugin on the internet."
+    "note": "A plugin key never changes anything, never acts as you, and never reaches users, keys, storage or server settings. A plugin on this machine or your home network needs Allow the local network: leave it off for a plugin on the internet.",
+    "step5Title": "Let it hear what happens",
+    "step5Body": "A plugin can ask to be told when something happens, listed under the things it asks to read. Nebulis posts each event to the plugin, signed so the plugin knows it comes from your Nebulis, and tries again for half a day if the plugin does not answer. Each plugin shows its events and how many reached it.",
+    "eventsLabel": "Events a plugin can hear",
+    "sessionImportedTerm": "A night is imported",
+    "sessionImportedDef": "The object and the night's date. Needs the library.",
+    "imageProcessedTerm": "A processed image is added",
+    "imageProcessedDef": "The image, its object and its night. Needs the library.",
+    "imageSolvedTerm": "A picture is plate-solved",
+    "imageSolvedDef": "The object and the picture. Needs the library.",
+    "planCompletedTerm": "A planned night is over",
+    "planCompletedDef": "The planned session, its object, its night and whether you skipped it. Needs plans and wishlist.",
+    "nightEndedTerm": "The night ends",
+    "nightEndedDef": "Only the night's date, at dawn at your active site: never where it is.",
+    "eventsNote": "For plugin authors: events are posted to the plugin's address followed by /events, with an X-Nebulis-Signature header (t=time,v1=HMAC-SHA256 of time.body, keyed with the secret GET /plugins/me gives). Refuse one older than five minutes. A plugin that cannot receive posts sets eventDelivery to poll and reads GET /plugins/me/events instead; events are kept 7 days."
   }
 }

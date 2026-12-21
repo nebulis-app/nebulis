@@ -2420,7 +2420,22 @@
   },
   {
     "method": "GET",
+    "path": "/plugins/events",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/plugins/me",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/plugins/me/events",
     "guards": [
       "<anonymous>"
     ]

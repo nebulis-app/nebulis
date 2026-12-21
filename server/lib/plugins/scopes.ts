@@ -62,15 +62,17 @@ export const SCOPE_RULES: Readonly<Record<PluginScope, readonly Rule[]>> = {
   ],
 };
 
-/** Every plugin key may read who it is. */
+/** Every plugin key may read who it is, and its own events. */
 const SELF = r('GET', '/plugins/me');
+const SELF_EVENTS = r('GET', '/plugins/me/events');
 
 export function isPluginScope(value: string): value is PluginScope {
   return (PLUGIN_SCOPES as readonly string[]).includes(value);
 }
 
 /**
- * The scope that lets this key make this call, or null. `HEAD` is read as `GET`. 'self' for `GET /plugins/me`.
+ * The scope that lets this key make this call, or null. `HEAD` is read as `GET`. 'self' for `GET /plugins/me` and
+ * `GET /plugins/me/events`.
  */
 export function scopeFor(method: string, path: string, granted: readonly string[]): PluginScope | 'self' | null {
   const m = (method === 'HEAD' ? 'GET' : method.toUpperCase()) as Method;
@@ -78,7 +80,7 @@ export function scopeFor(method: string, path: string, granted: readonly string[
   try { p = decodeURIComponent(path); } catch { return null; }
   // A path that climbs or doubles slashes is never matched, whatever it decodes to.
   if (p.includes('..') || p.includes('//') || p.includes('\\')) return null;
-  if (m === SELF[0] && SELF[1].test(path)) return 'self';
+  if (m === SELF[0] && (SELF[1].test(path) || SELF_EVENTS[1].test(path))) return 'self';
   for (const scope of granted) {
     if (!isPluginScope(scope)) continue;
     if (SCOPE_RULES[scope].some(([rm, re]) => rm === m && re.test(path))) return scope;

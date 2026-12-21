@@ -13,6 +13,7 @@ import { fetchDwarfLiveFrame, type DwarfCamera, type DwarfCommand, type DwarfStr
 import { segment, segmentGroup } from '../filters/selection';
 import { Tip } from '../ui/Tip';
 import { DwarfFocusControls } from './DwarfFocusControls';
+import { Select } from '../ui/Select';
 import { DwarfLiveControls } from './DwarfLiveControls';
 import { DwarfLiveOverlay } from './DwarfLiveOverlay';
 import { useDwarfLiveStatus } from './useDwarfLiveStatus';
@@ -30,6 +31,9 @@ const RETRY_MS = 3000;
 const KEEP_WARM_MS = 10_000;
 const STRETCH_KEY = 'nebulis.dwarfLive.stretch';
 /** One button steps through these, and back to off. */
+/** The DWARF's shooting modes, in the app's order. */
+const DWARF_MODES = ['general', 'deepSky', 'solarSystem', 'milkyWay', 'starTrails', 'autoCapture', 'panorama'] as const;
+
 const STRETCH_LEVELS = ['off', 'soft', 'medium'] as const;
 type StretchChoice = (typeof STRETCH_LEVELS)[number];
 
@@ -151,6 +155,15 @@ export function DwarfLivePanel({ isDark, telescopeId }: Props) {
           <DwarfFocusControls isDark={isDark} telescopeId={telescopeId} status={status}
             onSent={command => setFocusSent(previous => (previous.includes(command) ? previous : [...previous, command]))} />
         )}
+        {/* The DWARF's shooting mode, as in the app. Only deep sky is offered for now; the rest are listed, not selectable. */}
+        <label className="ml-auto inline-flex items-center">
+          <span className="sr-only">{t('dwarfLive.modes.label')}</span>
+          <Select isDark={isDark} value="deepSky" onChange={() => undefined} className="w-auto">
+            {DWARF_MODES.map(mode => (
+              <option key={mode} value={mode} disabled={mode !== 'deepSky'}>{t(`dwarfLive.modes.${mode}`)}</option>
+            ))}
+          </Select>
+        </label>
       </div>
       <div className="relative aspect-video overflow-hidden rounded-xl bg-black">
         {url && <img src={url} alt={t('dwarfLive.alt', { camera: t(`dwarfLive.${camera}`) })} className="h-full w-full object-contain" />}

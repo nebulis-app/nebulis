@@ -798,6 +798,16 @@
     "stretch_soft": "Doux",
     "stretch_medium": "Moyen",
     "stretchHint": "Appuyez pour changer : désactivé, doux, moyen.",
+    "modes": {
+      "label": "Mode de prise de vue",
+      "general": "Général",
+      "deepSky": "Ciel profond",
+      "solarSystem": "Système solaire",
+      "milkyWay": "Voie lactée",
+      "starTrails": "Filés d'étoiles",
+      "autoCapture": "Capture automatique",
+      "panorama": "Panoramique"
+    },
     "focus": {
       "title": "Mise au point",
       "infinity": "Mise au point à l'infini",

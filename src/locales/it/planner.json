@@ -798,6 +798,16 @@
     "stretch_soft": "Leggero",
     "stretch_medium": "Medio",
     "stretchHint": "Premi per cambiare: spento, delicato, medio.",
+    "modes": {
+      "label": "Modalità di ripresa",
+      "general": "Generale",
+      "deepSky": "Cielo profondo",
+      "solarSystem": "Sistema solare",
+      "milkyWay": "Via Lattea",
+      "starTrails": "Scie stellari",
+      "autoCapture": "Cattura automatica",
+      "panorama": "Panoramica"
+    },
     "focus": {
       "title": "Messa a fuoco",
       "infinity": "Fuoco all'infinito",

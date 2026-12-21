@@ -798,6 +798,16 @@
     "stretch_soft": "Zacht",
     "stretch_medium": "Middel",
     "stretchHint": "Druk om te wisselen: uit, zacht, middel.",
+    "modes": {
+      "label": "Opnamemodus",
+      "general": "Algemeen",
+      "deepSky": "Deep-sky",
+      "solarSystem": "Zonnestelsel",
+      "milkyWay": "Melkweg",
+      "starTrails": "Sterrensporen",
+      "autoCapture": "Automatische opname",
+      "panorama": "Panoramisch"
+    },
     "focus": {
       "title": "Scherpstelling",
       "infinity": "Scherpstellen op oneindig",

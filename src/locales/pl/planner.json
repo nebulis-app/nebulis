@@ -832,6 +832,16 @@
     "stretch_soft": "Łagodne",
     "stretch_medium": "Średnie",
     "stretchHint": "Naciśnij, aby zmienić: wyłączone, łagodne, średnie.",
+    "modes": {
+      "label": "Tryb fotografowania",
+      "general": "Ogólny",
+      "deepSky": "Głębokie niebo",
+      "solarSystem": "Układ Słoneczny",
+      "milkyWay": "Droga Mleczna",
+      "starTrails": "Ślady gwiazd",
+      "autoCapture": "Automatyczne zdjęcia",
+      "panorama": "Panorama"
+    },
     "focus": {
       "title": "Ostrość",
       "infinity": "Ostrość na nieskończoność",

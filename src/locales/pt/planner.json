@@ -815,6 +815,16 @@
     "stretch_soft": "Suave",
     "stretch_medium": "Médio",
     "stretchHint": "Toque para mudar: desligado, suave, médio.",
+    "modes": {
+      "label": "Modo de captura",
+      "general": "Geral",
+      "deepSky": "Céu profundo",
+      "solarSystem": "Sistema solar",
+      "milkyWay": "Via Láctea",
+      "starTrails": "Rastros de estrelas",
+      "autoCapture": "Captura automática",
+      "panorama": "Panorâmica"
+    },
     "focus": {
       "title": "Foco",
       "infinity": "Focar no infinito",

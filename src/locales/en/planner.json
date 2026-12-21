@@ -798,6 +798,16 @@
     "stretch_soft": "Soft",
     "stretch_medium": "Medium",
     "stretchHint": "Press to step: off, soft, medium.",
+    "modes": {
+      "label": "Shooting mode",
+      "general": "General",
+      "deepSky": "Deep sky",
+      "solarSystem": "Solar system",
+      "milkyWay": "Milky Way",
+      "starTrails": "Star trails",
+      "autoCapture": "Auto capture",
+      "panorama": "Panorama"
+    },
     "focus": {
       "title": "Focus",
       "infinity": "Focus to infinity",

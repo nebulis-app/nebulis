@@ -798,6 +798,16 @@
     "stretch_soft": "Sanft",
     "stretch_medium": "Mittel",
     "stretchHint": "Drücken zum Wechseln: aus, sanft, mittel.",
+    "modes": {
+      "label": "Aufnahmemodus",
+      "general": "Allgemein",
+      "deepSky": "Deep Sky",
+      "solarSystem": "Sonnensystem",
+      "milkyWay": "Milchstraße",
+      "starTrails": "Sternspuren",
+      "autoCapture": "Automatische Aufnahme",
+      "panorama": "Panorama"
+    },
     "focus": {
       "title": "Fokus",
       "infinity": "Auf unendlich fokussieren",

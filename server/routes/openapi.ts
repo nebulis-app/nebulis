@@ -8323,6 +8323,19 @@ export const spec = {
         },
       },
     },
+    '/dso/outlook': {
+      get: {
+        summary: 'Targets night by night over a range',
+        tags: ['DSO Catalog'],
+        description: 'The same handler as GET /planner/outlook.',
+        parameters: [
+          { name: 'from', in: 'query', required: true, schema: { type: 'string', format: 'date' } },
+          { name: 'to', in: 'query', required: true, schema: { type: 'string', format: 'date' } },
+          { name: 'siteId', in: 'query', schema: { type: 'string' } },
+        ],
+        responses: { 200: { description: 'See GET /planner/outlook' }, 422: { description: 'VALIDATION_ERROR' } },
+      },
+    },
     '/dso/comets': {
       get: {
         summary: 'Comets and asteroids for the planner',
@@ -9295,6 +9308,30 @@ export const spec = {
           { name: 'designation', in: 'path', required: true, schema: { type: 'string' } },
         ],
         responses: { 200: { description: 'Removed' }, 403: { description: 'FORBIDDEN. Admin only.' }, 404: { description: 'NOT_FOUND' }, 422: { description: 'VALIDATION_ERROR' } },
+      },
+    },
+    '/planner/outlook': {
+      get: {
+        summary: 'Targets night by night over a range',
+        tags: ['Planner'],
+        description: [
+          'For each night from `from` to `to` (site dates, at most 400 nights): the imaging window, its length and the Moon.',
+          'For each followed target (the wishlist, and objects with an integration goal not reached yet): its usable hours on',
+          'each night, which is the time above the site floor and horizon inside the imaging window, less the share the Moon',
+          'takes for the filter the target is shot through. The same rules as the night planner. Also its best stretch, and the',
+          'first and last nights with at least an hour. Targets are sorted by the night their window opens.',
+          '',
+          'The answer carries no site name or coordinates. `locationSet: false` (empty lists) when the site has no location.',
+        ].join('\n'),
+        parameters: [
+          { name: 'from', in: 'query', required: true, schema: { type: 'string', format: 'date' } },
+          { name: 'to', in: 'query', required: true, schema: { type: 'string', format: 'date' } },
+          { name: 'siteId', in: 'query', schema: { type: 'string' }, description: 'Plan from this site instead of the active one' },
+        ],
+        responses: {
+          200: { description: '{ locationSet, from, to, nights: [{ date, darkStart, darkEnd, darkHours, moonIllumination, moonPhase }], targets: [{ id, name, type, sources, hours[], best: { from, to } | null, opens, closes }] }' },
+          422: { description: 'VALIDATION_ERROR: a date that does not exist, from after to, or more than 400 nights' },
+        },
       },
     },
     '/planner/tonight': {

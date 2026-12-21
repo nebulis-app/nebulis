@@ -637,6 +637,13 @@
     ]
   },
   {
+    "method": "GET",
+    "path": "/dso/outlook",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
     "method": "POST",
     "path": "/dso/plan",
     "guards": [
@@ -2321,6 +2328,13 @@
   {
     "method": "GET",
     "path": "/planner/curve/:objectId",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/planner/outlook",
     "guards": [
       "<anonymous>"
     ]

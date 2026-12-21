@@ -5,7 +5,7 @@ import { useTheme } from '../../hooks/useTheme';
 import type { PluginBlock, PluginCell } from '../../lib/api/pluginUi';
 
 /**
- * Draws a plugin's panel from its blocks (jjmartres/nebulis#7). Everything a plugin sends is text put into React
+ * Draws a plugin's panel from its blocks. Everything a plugin sends is text put into React
  * elements: no HTML string is ever handed to the page, so a plugin cannot run script or restyle Nebulis. The server
  * checked the blocks already; this side checks links and images again.
  */

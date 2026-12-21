@@ -1705,7 +1705,7 @@ export function PlannerPage() {
       />
       </TourAnchor>
 
-      {/* Plugins' suggestions for the night picked (planner.suggestions, jjmartres/nebulis#7). */}
+      {/* Plugins' suggestions for the night picked (planner.suggestions). */}
       <PluginPanels slot="planner.suggestions" context={{ date: selectedDateKey }} className="grid shrink-0 gap-3 lg:grid-cols-2" />
 
       {/* Pick a night, then read that night. The night picker only needs a

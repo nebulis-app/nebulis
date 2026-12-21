@@ -560,7 +560,7 @@ export function Gallery() {
       <TourAnchor id="library" className="block space-y-6">
         <LibraryHeader summary={summary} isDark={isDark} filteredLabel={heroFilteredLabel} pending={isLoading || !!error} />
 
-      {/* Plugins' cards (dashboard.card, jjmartres/nebulis#7): nothing renders with no plugin. */}
+      {/* Plugins' cards (dashboard.card): nothing renders with no plugin. */}
       <PluginPanels slot="dashboard.card" context={{}} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" />
 
       {/* Import failure, either a synchronous rejection (e.g. lock conflict)

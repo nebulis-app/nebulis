@@ -127,6 +127,18 @@ const call = async (method: string, path: string, token: string, body?: unknown)
   return { status: res.status, type, body: type.includes('json') ? await res.json() as Any : Buffer.from(await res.arrayBuffer()) };
 };
 
+describe('a plugin with no baseUrl', () => {
+  it('cannot list panels or actions, and has none to show', () => {
+    const m = manifest(UI);
+    const { baseUrl: _omit, health: _health, ...noBase } = m;
+    void _omit; void _health;
+    expect(pluginManifestSchema.safeParse(noBase).success).toBe(false);
+    expect(pluginManifestSchema.safeParse({ ...noBase, ui: null }).success).toBe(true);
+    expect(pluginManifestSchema.safeParse({ ...noBase, ui: [] }).success).toBe(true);
+    expect(uiEntries({ manifest: { ...m, baseUrl: null }, scopes: ['library:read', 'planner:read'] })).toEqual([]);
+  });
+});
+
 describe('manifest ui', () => {
   it('takes panels and actions, and refuses bad ids, paths that leave the plugin and twins', () => {
     expect(() => manifest(UI)).not.toThrow();

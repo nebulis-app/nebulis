@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Plugin panels (jjmartres/nebulis#7): whatever a plugin sends is drawn as text in React elements. A hostile string
+ * Plugin panels: whatever a plugin sends is drawn as text in React elements. A hostile string
  * never becomes markup, a script link never becomes a link, and an image never loads from outside Nebulis.
  */
 import { describe, it, expect, afterEach } from 'vitest';

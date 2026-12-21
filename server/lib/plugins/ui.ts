@@ -1,5 +1,5 @@
 /**
- * Plugin panels and actions (jjmartres/nebulis#7). A plugin shows up only in named slots of the web app, and only as
+ * Plugin panels and actions. A plugin shows up only in named slots of the web app, and only as
  * data: Nebulis asks it for a panel, checks the answer against a small block schema, and draws the blocks itself. No
  * plugin script, style or HTML ever reaches the page.
  *
@@ -92,6 +92,8 @@ export function isPluginSlot(v: string): v is PluginSlot {
 
 /** The plugin's ui entries Nebulis can show: a known slot, and a scope that covers it. */
 export function uiEntries(plugin: Pick<Plugin, 'manifest' | 'scopes'>): Array<UiEntry & { slot: PluginSlot }> {
+  // Nothing to fetch panels from without a baseUrl (manifest.ts refuses ui entries then; this is the second lock).
+  if (!plugin.manifest.baseUrl) return [];
   const parsed = uiListSchema.safeParse(plugin.manifest.ui ?? []);
   if (!parsed.success) return [];
   return parsed.data.filter((e): e is UiEntry & { slot: PluginSlot } => {
@@ -165,6 +167,7 @@ export async function fetchPanel(plugin: Plugin, entry: UiEntry, ctx: PanelConte
   const query = new URLSearchParams();
   if (ctx.objectId) query.set('objectId', ctx.objectId);
   if (ctx.date) query.set('date', ctx.date);
+  if (!plugin.manifest.baseUrl) return { available: false, reason: 'no baseUrl' };
   const url = joinUrl(plugin.manifest.baseUrl, entry.path, query);
   try {
     const res = await pluginRequest(url, {
@@ -187,8 +190,10 @@ export type ActionOutcome =
 /** Runs an action. Never throws. */
 export async function runAction(plugin: Plugin, entry: UiEntry, ctx: PanelContext): Promise<ActionOutcome> {
   const body = JSON.stringify({ objectId: ctx.objectId ?? null, date: ctx.date ?? null });
+  const baseUrl = plugin.manifest.baseUrl;
+  if (!baseUrl) return { ok: false, reason: 'no baseUrl' };
   try {
-    const res = await pluginRequest(joinUrl(plugin.manifest.baseUrl, entry.path), {
+    const res = await pluginRequest(joinUrl(baseUrl, entry.path), {
       allowLocalNetwork: plugin.allowLocalNetwork, timeoutMs: ACTION_TIMEOUT_MS, maxBytes: PANEL_MAX_BYTES,
       method: 'POST', body, headers: { 'Content-Type': 'application/json', ...signed(plugin, body) },
     });
@@ -210,9 +215,10 @@ export function isImageType(contentType: string): boolean {
 
 /** Fetches one image of the plugin, for the proxy. Raster types only, 5 MB at most. */
 export async function fetchPluginImage(plugin: Plugin, p: string): Promise<{ type: string; body: Buffer } | null> {
-  if (!/^\/(?!\/)[^\s\\]*$/.test(p) || p.length > 1000) return null;
+  const baseUrl = plugin.manifest.baseUrl;
+  if (!baseUrl || !/^\/(?!\/)[^\s\\]*$/.test(p) || p.length > 1000) return null;
   try {
-    const res = await pluginRequest(joinUrl(plugin.manifest.baseUrl, p), {
+    const res = await pluginRequest(joinUrl(baseUrl, p), {
       allowLocalNetwork: plugin.allowLocalNetwork, timeoutMs: ACTION_TIMEOUT_MS, maxBytes: IMAGE_MAX_BYTES,
       headers: { Accept: IMAGE_TYPES.join(', '), ...signed(plugin, '') },
     });

@@ -64,7 +64,7 @@ export const pluginManifestSchema = z.object({
 }).refine(m => m.baseUrl || !m.health, { path: ['health'], message: 'A health path needs a baseUrl' })
   .refine(m => m.baseUrl || !m.events?.length || m.eventDelivery === 'poll', {
     path: ['eventDelivery'], message: 'Events are posted to baseUrl: give one, or set eventDelivery to poll',
-  });
+  })
   .refine(m => m.baseUrl || !m.ui?.length, { path: ['ui'], message: 'Panels and actions are fetched from baseUrl: give one' });
 export type PluginManifest = z.infer<typeof pluginManifestSchema>;
 

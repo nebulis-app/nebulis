@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { mockAllRoutes, mockAdminAuth, mockViewerAuth, json, ok } from './fixtures/mocks';
 
 /**
- * Plugin panels and actions (jjmartres/nebulis#7), with a mocked plugin: the page places what GET /plugins/ui lists,
+ * Plugin panels and actions, with a mocked plugin: the page places what GET /plugins/ui lists,
  * draws each panel's blocks, shows a failing one as "Plugin unavailable", and runs an action from a night's … menu.
  */
 

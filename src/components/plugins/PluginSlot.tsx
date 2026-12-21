@@ -7,7 +7,7 @@ import { PluginBlocks } from './PluginBlocks';
 import { usePluginEntries, type LastPluginAction } from './usePluginSlot';
 
 /**
- * Where plugins show up in the page (jjmartres/nebulis#7). Each slot asks the server which plugins sit there; each panel
+ * Where plugins show up in the page. Each slot asks the server which plugins sit there; each panel
  * is fetched on its own, so a slow or broken plugin only ever shows "Plugin unavailable" in its own box, and the page
  * never waits for it. With no plugin installed nothing here renders.
  */

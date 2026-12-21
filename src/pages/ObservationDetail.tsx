@@ -756,7 +756,7 @@ function ObservationDetailPage() {
     finally { setSettingGalleryId(null); }
   }, [objectId, settingGalleryId, queryClient]);
 
-  // Plugins (jjmartres/nebulis#7): their actions in the … menu, their panels beside the night's facts.
+  // Plugins: their actions in the … menu, their panels beside the night's facts.
   const pluginActions = usePluginActions('observation.actions', { objectId, date });
 
 if (!objectId || !date) return null;

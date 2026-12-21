@@ -421,7 +421,7 @@ export function ObjectMediaView({
 
   const showAllSubs = useCallback((date: string) => updateView({ tab: 'sub', night: date }), [updateView]);
 
-  // Plugin tabs (object.tab, jjmartres/nebulis#7): kept in the URL like Nebulis's own tabs.
+  // Plugin tabs (object.tab): kept in the URL like Nebulis's own tabs.
   const pluginTabs = usePluginEntries('object.tab').filter(e => e.kind === 'panel');
   const [searchParams, setSearchParams] = useSearchParams();
   const pluginTabKey = searchParams.get(PLUGIN_TAB_PARAM);

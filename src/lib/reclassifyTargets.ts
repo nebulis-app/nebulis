@@ -1,0 +1,47 @@
+/**
+ * What the Reclassify picker offers: the catalog's results plus the user's own library objects.
+ *
+ * The catalog has no comets, asteroids or custom targets, so searching it alone hid objects that are already in the
+ * library, such as the comet a star-named folder really belongs to.
+ */
+import type { AstroObject } from '../types';
+import type { DsoEntry } from './api/planner';
+import { matchesSearch, searchKey } from './dsoSearch';
+import { rankTargets } from './plannerSearch';
+
+export type ReclassifyTarget = Pick<DsoEntry, 'id' | 'ngcName' | 'name' | 'type' | 'constellation' | 'commonNames' | 'aliases'>;
+
+/** Collections of captures (star trails, videos...), not targets in the sky. The server writes their types. */
+const COLLECTION_TYPES = new Set(['Star Trails', 'Timelapse', 'Milky Way', 'Meteors']);
+const MAX_LIBRARY_RESULTS = 8;
+
+function fromLibrary(o: AstroObject): ReclassifyTarget {
+  return {
+    id: o.id,
+    ngcName: o.catalogId || o.id,
+    name: o.name || o.id,
+    type: o.type,
+    constellation: o.constellation && o.constellation !== 'Unknown' ? o.constellation : null,
+    commonNames: o.nicknames ?? [],
+    aliases: o.aliases ?? [],
+  };
+}
+
+/** Matches for `query`, without `currentId`. An object in both sources is listed once, as the catalog has it. */
+export function reclassifyTargets(
+  query: string,
+  currentId: string,
+  catalog: readonly ReclassifyTarget[],
+  library: readonly AstroObject[],
+): ReclassifyTarget[] {
+  if (!searchKey(query)) return [];
+  const listed = new Set(catalog.map(r => r.id));
+  const own = library
+    .filter(o => !listed.has(o.id) && !COLLECTION_TYPES.has(o.type))
+    .map(fromLibrary)
+    .filter(o => o.id !== currentId && matchesSearch(o, query));
+  return rankTargets(
+    [...rankTargets(own, query).slice(0, MAX_LIBRARY_RESULTS), ...catalog.filter(r => r.id !== currentId)],
+    query,
+  );
+}

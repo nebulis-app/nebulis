@@ -1,4 +1,8 @@
 # Changelog
+## Unreleased
+### Fixed
+- **Reclassify to a comet:** the search in **Reclassify object** now also finds objects already in your library, such as comets, which are not in the catalog. Web only. (thanks [@tomansi](https://github.com/tomansi))
+
 ## 2.4.0 (347) - December 16th, 2026
 ### New
 - **Home page:** Nebulis now opens on a dashboard of widgets for tonight's sky, your targets, your telescope and your recent captures. Arrange your own or start from a ready-made one. See **Help -> Home and dashboards**.

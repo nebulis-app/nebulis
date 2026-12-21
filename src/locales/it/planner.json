@@ -798,6 +798,16 @@
     "stretch_soft": "Leggero",
     "stretch_medium": "Medio",
     "stretchHint": "Premi per cambiare: spento, delicato, medio.",
+    "solar": {
+      "moon": "Luna",
+      "mercury": "Mercurio",
+      "venus": "Venere",
+      "mars": "Marte",
+      "jupiter": "Giove",
+      "saturn": "Saturno",
+      "uranus": "Urano",
+      "neptune": "Nettuno"
+    },
     "modes": {
       "label": "Modalità di ripresa",
       "general": "Generale",

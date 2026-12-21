@@ -815,6 +815,16 @@
     "stretch_soft": "Suave",
     "stretch_medium": "Médio",
     "stretchHint": "Toque para mudar: desligado, suave, médio.",
+    "solar": {
+      "moon": "Lua",
+      "mercury": "Mercúrio",
+      "venus": "Vénus",
+      "mars": "Marte",
+      "jupiter": "Júpiter",
+      "saturn": "Saturno",
+      "uranus": "Urano",
+      "neptune": "Neptuno"
+    },
     "modes": {
       "label": "Modo de captura",
       "general": "Geral",

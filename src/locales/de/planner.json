@@ -798,6 +798,16 @@
     "stretch_soft": "Sanft",
     "stretch_medium": "Mittel",
     "stretchHint": "Drücken zum Wechseln: aus, sanft, mittel.",
+    "solar": {
+      "moon": "Mond",
+      "mercury": "Merkur",
+      "venus": "Venus",
+      "mars": "Mars",
+      "jupiter": "Jupiter",
+      "saturn": "Saturn",
+      "uranus": "Uranus",
+      "neptune": "Neptun"
+    },
     "modes": {
       "label": "Aufnahmemodus",
       "general": "Allgemein",

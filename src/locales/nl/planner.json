@@ -798,6 +798,16 @@
     "stretch_soft": "Zacht",
     "stretch_medium": "Middel",
     "stretchHint": "Druk om te wisselen: uit, zacht, middel.",
+    "solar": {
+      "moon": "Maan",
+      "mercury": "Mercurius",
+      "venus": "Venus",
+      "mars": "Mars",
+      "jupiter": "Jupiter",
+      "saturn": "Saturnus",
+      "uranus": "Uranus",
+      "neptune": "Neptunus"
+    },
     "modes": {
       "label": "Opnamemodus",
       "general": "Algemeen",

@@ -5843,6 +5843,7 @@ export const spec = {
           content: { 'application/json': { schema: { oneOf: [
             { type: 'object', description: 'mode', required: ['mode'], properties: { mode: { type: 'string', enum: ['deep-sky', 'solar-system'] } } },
             { type: 'object', description: 'focus', required: ['direction'], properties: { direction: { type: 'string', enum: ['up', 'down'] } } },
+            { type: 'object', description: 'goto to the Moon or a planet (11014): the mode goes to its solar-system child first', required: ['solar'], properties: { solar: { type: 'string', enum: ['mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'moon'] } } },
             { type: 'object', description: 'goto', required: ['object'], properties: { object: { type: 'string', maxLength: 100, description: 'Catalog id, designation or name: M31, NGC 457' } } },
             { type: 'object', description: 'shoot', required: ['exposure', 'gain', 'filter', 'count'], properties: {
               exposure: { type: 'integer', description: 'The DWARF exposure index, from options.exposures' },

@@ -35,7 +35,7 @@ import { getProfileById } from '../lib/telescopes.js';
 import * as DwarfSchedule from '../lib/dwarfSchedule/service.js';
 import { DwarfExportError } from '../lib/dwarfSchedule/service.js';
 import { dwarfLiveStatus } from '../lib/dwarfSchedule/liveStatus.js';
-import { DwarfControlError, autofocusDwarf, calibrateDwarf, focusInfinityDwarf, focusStepDwarf, gotoDwarf, setModeDwarf, shootDwarf, stopDwarf } from '../lib/dwarfSchedule/liveControl.js';
+import { DWARF_SOLAR_TARGETS, DwarfControlError, autofocusDwarf, gotoSolarDwarf, type DwarfSolarTarget, calibrateDwarf, focusInfinityDwarf, focusStepDwarf, gotoDwarf, setModeDwarf, shootDwarf, stopDwarf } from '../lib/dwarfSchedule/liveControl.js';
 import { DWARF_CAMERAS, DWARF_STRETCHES, dwarfLiveFrame, type DwarfCamera, type DwarfStretch } from '../lib/dwarfSchedule/liveView.js';
 import { DwarfExportBodySchema } from '../lib/dwarfSchedule/schemas.js';
 
@@ -300,6 +300,11 @@ router.post('/dwarf-control/:action', requireAdmin, async (req: Request, res: Re
       const direction = req.body?.direction;
       if (direction !== 'up' && direction !== 'down') { res.apiError(422, 'VALIDATION_ERROR', 'direction is up or down'); return; }
       await focusStepDwarf(telescopeId, direction);
+    }
+    else if (action === 'goto' && typeof req.body?.solar === 'string') {
+      const solar = req.body.solar as string;
+      if (!Object.hasOwn(DWARF_SOLAR_TARGETS, solar)) { res.apiError(422, 'VALIDATION_ERROR', `solar is one of ${Object.keys(DWARF_SOLAR_TARGETS).join(', ')}`); return; }
+      await gotoSolarDwarf(telescopeId, solar as DwarfSolarTarget);
     }
     else if (action === 'goto') {
       const object = typeof req.body?.object === 'string' ? req.body.object : '';

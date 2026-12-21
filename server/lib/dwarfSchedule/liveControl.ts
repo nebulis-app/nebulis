@@ -39,6 +39,17 @@ export async function calibrateDwarf(telescopeId: string): Promise<void> {
   await dwarfWatcher(telescopeId).calibrate(latitude, longitude);
 }
 
+/** The solar system targets Nebulis offers, with the DWARF's index. The Sun is left out: pointing at it needs the solar filter. */
+export const DWARF_SOLAR_TARGETS = { mercury: 1, venus: 2, mars: 3, jupiter: 4, saturn: 5, uranus: 6, neptune: 7, moon: 8 } as const;
+export type DwarfSolarTarget = keyof typeof DWARF_SOLAR_TARGETS;
+
+/** GOTO to the Moon or a planet, then tracking. */
+export async function gotoSolarDwarf(telescopeId: string, target: DwarfSolarTarget): Promise<void> {
+  const { latitude, longitude } = sitePlace();
+  const name = target.charAt(0).toUpperCase() + target.slice(1);
+  await dwarfWatcher(telescopeId).gotoSolar(DWARF_SOLAR_TARGETS[target], name, latitude, longitude);
+}
+
 export async function gotoDwarf(telescopeId: string, object: string): Promise<{ id: string }> {
   const target = resolveObject(object);
   const { latitude, longitude } = sitePlace();

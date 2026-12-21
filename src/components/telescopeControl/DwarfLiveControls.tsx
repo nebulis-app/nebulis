@@ -7,7 +7,7 @@
 import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Crosshair, Loader2, Navigation, Play, Square } from 'lucide-react';
-import { dwarfControl, type DwarfCommand, type DwarfLiveStatus } from '../../lib/api/plannedSessions';
+import { DWARF_SOLAR_TARGETS, dwarfControl, type DwarfCommand, type DwarfLiveStatus, type DwarfSolarTarget } from '../../lib/api/plannedSessions';
 import { searchDsoCatalog } from '../../lib/api/planner';
 import { Button } from '../ui/Button';
 import { Select } from '../ui/Select';
@@ -43,6 +43,7 @@ export function DwarfLiveControls({ isDark, telescopeId, status, focusSent }: Pr
   const setCount = (next: number) => { setCountState(next); setUiSetting(COUNT_KEY, String(next)); };
   // The orders sent from this page: a refusal is shown only for one of them, not for one sent before it opened.
   const [sent, setSent] = useState<DwarfCommand[]>([]);
+  const [solar, setSolar] = useState<DwarfSolarTarget>('moon');
   const [busy, setBusy] = useState<DwarfCommand | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -75,6 +76,8 @@ export function DwarfLiveControls({ isDark, telescopeId, status, focusSent }: Pr
 
   const connected = status?.connected === true;
   const active = status?.activity !== null && status?.activity !== undefined;
+  // In solar system mode the GOTO picks the Moon or a planet (the Sun is left out: it needs the solar filter).
+  const solarMode = status?.mode === 'solar-system';
   const lastError = status?.lastError && (sent.includes(status.lastError.command) || focusSent.includes(status.lastError.command)) ? status.lastError : null;
   const muted = isDark ? 'text-slate-400' : 'text-slate-500';
   const field = `${getInputClass(isDark)} !h-10 !py-0`;
@@ -95,9 +98,16 @@ export function DwarfLiveControls({ isDark, telescopeId, status, focusSent }: Pr
         </Tip>
         <form className="flex min-w-0 flex-1 items-center gap-2" onSubmit={e => {
           e.preventDefault();
+          if (solarMode) { void run('goto', () => dwarfControl.gotoSolar(telescopeId, solar)); return; }
           const target = object.split(' · ')[0].trim();
           if (target) void run('goto', () => dwarfControl.goto(telescopeId, target));
         }}>
+          {solarMode ? (
+            <Select isDark={isDark} value={solar} onChange={e => setSolar(e.target.value as DwarfSolarTarget)}
+              aria-label={t('dwarfLive.control.object')} className="min-w-0 flex-1">
+              {DWARF_SOLAR_TARGETS.map(target => <option key={target} value={target}>{t(`dwarfLive.solar.${target}`)}</option>)}
+            </Select>
+          ) : (<>
           <input
             type="text"
             value={object}
@@ -108,9 +118,10 @@ export function DwarfLiveControls({ isDark, telescopeId, status, focusSent }: Pr
             className={`${field} min-w-0 flex-1`}
           />
           <datalist id={listId}>{shownSuggestions.map(s => <option key={s} value={s} />)}</datalist>
+          </>)}
           <Tip text={t('dwarfLive.control.goto')} describe={false} className="inline-flex">
             <Button type="submit" variant="secondary" aria-label={t('dwarfLive.control.goto')} className="max-sm:!w-10 max-sm:!px-0"
-              disabled={!connected || busy !== null || !object.trim()}>
+              disabled={!connected || busy !== null || (!solarMode && !object.trim())}>
               {icon('goto', Navigation)}{label('dwarfLive.control.goto')}
             </Button>
           </Tip>

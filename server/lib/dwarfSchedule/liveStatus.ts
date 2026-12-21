@@ -226,6 +226,19 @@ export class StatusWatcher {
     );
   }
 
+  /**
+   * The one-click GOTO to a solar system target (11014): `index` is the DWARF's (1 Mercury … 7 Neptune, 8 Moon). The mode goes to
+   * the target's solar-system child first (9 Moon, 10 planets), as the app does; the DWARF calibrates when it needs to, then tracks.
+   */
+  async gotoSolar(index: number, name: string, latitude: number, longitude: number): Promise<void> {
+    const client = await this.connection();
+    const mode = index === 8 ? 9 : 10;
+    await prepareAstro(client, mode);
+    this.status.mode = 'solar-system';
+    this.send('goto', client, 11014, Buffer.from(new ProtoWriter()
+      .int(1, index).double(2, longitude).double(3, latitude).string(4, name).int(5, mode).finish()));
+  }
+
   async calibrate(latitude: number, longitude: number): Promise<void> {
     const client = await this.connection();
     this.send('calibrate', client, 11000, Buffer.from(new ProtoWriter().double(1, longitude).double(2, latitude).finish()));
@@ -502,18 +515,18 @@ export function holdDwarfStatus(host: string): () => void {
 }
 
 /** Clock, timezone, astro (deep-sky) mode and the telephoto as the main camera, as the app sets them before a GOTO. Each step best-effort. */
-async function prepareAstro(client: DwarfClient): Promise<void> {
+async function prepareAstro(client: DwarfClient, mode = 2): Promise<void> {
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const steps: Array<[number, number, Buffer]> = [
     [4, 13000, encodeSetTime(Math.floor(Date.now() / 1000), -new Date().getTimezoneOffset() / 60)],
     [4, 13001, encodeSetTimezone(tz)],
-    [14, 16402, Buffer.from(new ProtoWriter().int(1, 2).finish())],
+    [14, 16402, Buffer.from(new ProtoWriter().int(1, mode).finish())],
     [14, 16404, Buffer.from(new ProtoWriter().message(3, new ProtoWriter().int(1, 1).finish()).finish())],
   ];
   for (const [module, cmd, data] of steps) {
     try { await client.request(module, cmd, data, 8_000); } catch (err) { if (err instanceof DwarfConnectionError && err.code !== 'timeout') throw err; }
   }
-  await mainTelephoto(client);
+  if (mode === 2) await mainTelephoto(client);
 }
 
 /**

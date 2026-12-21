@@ -1,4 +1,9 @@
 # Changelog
+## Unreleased
+### New
+- **Plugins:** tools that run on their own (an agent that reviews your nights, a watchdog, a bridge to another app) can now read Nebulis with their own key instead of an admin one. Add one in **Settings -> Plugins** from the address of its manifest, or paste the manifest itself: Nebulis shows what it asks to read, and the key it issues reads only what you approve. Locations are their own permission. A tool that only reads with its key (a script, an app on another computer) needs nothing else: a manifest of a few lines is enough. Pause a plugin, give it a new key, see every call it made in the last 7 days, or remove it at any time. The Help page explains how. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Plugin events:** a plugin can now ask to be told when a night is imported, a processed image is added, a picture is plate-solved, a planned night is over or the night ends. Nebulis posts each event to the plugin, signed, and tries again for half a day if it does not answer; a plugin that cannot receive posts reads them instead. Events carry only ids and dates, never where you image, and reach a plugin only when what it may read covers them. **Settings -> Plugins** shows each plugin's events and how many reached it. (thanks [@jjmartres](https://github.com/jjmartres))
+
 ## 2.3.4 (345) - December 12th, 2026
 ### Fixed
 - **Stretched frames in the viewer:** a FITS frame opened in the web viewer showed elongated stars and was cut off at the top and bottom, or at the sides for a portrait frame. It now shows the whole frame in its true shape. (thanks [@naamah75](https://github.com/naamah75))

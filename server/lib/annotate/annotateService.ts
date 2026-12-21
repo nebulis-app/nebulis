@@ -41,6 +41,7 @@ import { notableInFrame } from './notableObjects.js';
 import { bodiesForPicture, fieldCone, solarSystemMarks, SkybotError, type SkybotFetch } from './skybot.js';
 import { activeSiteTimeZone } from '../siteTimeZone.js';
 import { zonedDateTimeToUtc } from '../timezone.js';
+import { emitPluginEvent } from '../plugins/events.js';
 
 export type AnnotateQuality = 'solved' | 'header' | 'approximate' | 'unavailable';
 
@@ -593,6 +594,7 @@ export async function startSolve(relPath: string): Promise<SolveJobState> {
       stmts.clearFailure.run(relPath);
       solveJobs.delete(relPath);
       log.info(`[annotate] solved ${path.basename(relPath)} (${source})`);
+      if (ctx.objectId) emitPluginEvent('image.solved', { objectId: ctx.objectId, path: relPath });
     })
     .catch(err => {
       const message = err instanceof SolveFailedError || err instanceof Error ? err.message : String(err);

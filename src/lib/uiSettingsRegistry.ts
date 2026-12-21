@@ -92,6 +92,7 @@ export const UI_SETTINGS = {
   'nebulis.control.hardwareOpen': 'device',
   'nebulis.dwarfLive.stretch': 'user',
   'nebulis.dwarfLive.count': 'user',
+  'nebulis.dwarfLive.mini': 'user',
 
   // Notices already read, so they do not come back after site data is cleared
   'nebulis-tour-seen-v1': 'user',

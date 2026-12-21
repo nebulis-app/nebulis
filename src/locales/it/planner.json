@@ -809,6 +809,8 @@
       "neptune": "Nettuno"
     },
     "mini": {
+      "hide": "Nascondi la miniatura dell'altra fotocamera",
+      "show": "Mostra l'altra fotocamera in miniatura",
       "swap": "Mostra in grande l'immagine di {{camera}}"
     },
     "modes": {

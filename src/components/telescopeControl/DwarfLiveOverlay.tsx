@@ -18,6 +18,8 @@ const MODE_KEYS: Record<DwarfModeName, string> = {
 interface Props {
   status: DwarfLiveStatus | null;
   camera: DwarfCamera;
+  /** Whether the other camera shows small in the top left corner (the chips then sit under it on a phone). */
+  miniOn?: boolean;
 }
 
 function Chip({ children, className = '' }: { children: ReactNode; className?: string }) {
@@ -28,7 +30,7 @@ function Chip({ children, className = '' }: { children: ReactNode; className?: s
   );
 }
 
-export function DwarfLiveOverlay({ status, camera }: Props) {
+export function DwarfLiveOverlay({ status, camera, miniOn = true }: Props) {
   const { t } = useTranslation('planner');
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -60,7 +62,7 @@ export function DwarfLiveOverlay({ status, camera }: Props) {
         </div>
       )}
       {/* On a phone these sit under the other camera's small picture (30 % wide, so 30 % of the height too); wider, bottom left. */}
-      <div className="absolute left-2 top-[calc(30%+1rem)] flex flex-wrap gap-1 sm:bottom-2 sm:top-auto">
+      <div className={`absolute left-2 flex flex-wrap gap-1 sm:bottom-2 sm:top-auto ${miniOn ? 'top-[calc(30%+1rem)]' : 'top-2'}`}>
         {settings.exposure !== null && (
           <Chip>
             <Aperture className="h-3 w-3" aria-hidden />

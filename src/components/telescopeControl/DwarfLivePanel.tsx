@@ -8,7 +8,7 @@
  */
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Focus, Loader2, Sun, SunDim, SunMedium, VideoOff } from 'lucide-react';
+import { Focus, Loader2, PictureInPicture2, Sun, SunDim, SunMedium, VideoOff } from 'lucide-react';
 import { dwarfControl, fetchDwarfLiveFrame, type DwarfCamera, type DwarfCommand, type DwarfMode, type DwarfModeName, type DwarfStretch } from '../../lib/api/plannedSessions';
 import { segment, segmentGroup } from '../filters/selection';
 import { Tip } from '../ui/Tip';
@@ -31,6 +31,9 @@ const RETRY_MS = 3000;
 const STRETCH_KEY = 'nebulis.dwarfLive.stretch';
 /** The small picture of the other camera is asked less often than the main one. */
 const MINI_EVERY_MS = 1_500;
+/** Hidden, the other camera is still asked now and then, so its stream stays open and switching is quick. */
+const MINI_HIDDEN_EVERY_MS = 10_000;
+const MINI_KEY = 'nebulis.dwarfLive.mini';
 /** One button steps through these, and back to off. */
 /** The DWARF's shooting modes, in the app's order. */
 const DWARF_MODES = ['general', 'deepSky', 'solarSystem', 'milkyWay', 'starTrails', 'autoCapture', 'panorama'] as const;
@@ -54,6 +57,9 @@ export function DwarfLivePanel({ isDark, telescopeId }: Props) {
   const [camera, setCamera] = useState<DwarfCamera>('tele');
   // The focus button opens a line of focus controls under the picture (telephoto only).
   const [focusOpen, setFocusOpen] = useState(false);
+  // Unlike the app, the small picture stays during a capture: the wide angle is useful to watch then. It can be hidden here.
+  const [miniOn, setMiniState] = useState(() => uiSettingsStore.getItem(MINI_KEY) !== 'off');
+  const setMiniOn = (on: boolean) => { setMiniState(on); setUiSetting(MINI_KEY, on ? 'on' : 'off'); };
   const [focusSent, setFocusSent] = useState<DwarfCommand[]>([]);
   // Soft by default: at night the frame as shot is nearly black, while the app shows its stack stretched.
   const [stretch, setStretchState] = useState<StretchChoice>(() => {
@@ -118,7 +124,7 @@ export function DwarfLivePanel({ isDark, telescopeId }: Props) {
   const other: DwarfCamera = camera === 'tele' ? 'wide' : 'tele';
   const miniKey = `${telescopeId}:${other}`;
   const [mini, setMini] = useState<{ key: string; url: string | null }>({ key: '', url: null });
-  const miniUrl = mini.key === miniKey ? mini.url : null;
+  const miniUrl = miniOn && mini.key === miniKey ? mini.url : null;
   useEffect(() => {
     if (!visible) return;
     const abort = new AbortController();
@@ -127,16 +133,16 @@ export function DwarfLivePanel({ isDark, telescopeId }: Props) {
       try {
         const blob = await fetchDwarfLiveFrame(telescopeId, other, null, abort.signal);
         if (abort.signal.aborted) return;
-        if (blob) {
+        if (miniOn && blob) {
           const created = URL.createObjectURL(blob);
           setMini({ key: miniKey, url: created });
         }
       } catch { /* the main picture reports trouble; the small one just waits */ }
-      if (!abort.signal.aborted) timer = setTimeout(() => void ask(), MINI_EVERY_MS);
+      if (!abort.signal.aborted) timer = setTimeout(() => void ask(), miniOn ? MINI_EVERY_MS : MINI_HIDDEN_EVERY_MS);
     };
     void ask();
     return () => { abort.abort(); if (timer) clearTimeout(timer); };
-  }, [telescopeId, other, miniKey, visible]);
+  }, [telescopeId, other, miniKey, visible, miniOn]);
   useEffect(() => () => { if (mini.url) URL.revokeObjectURL(mini.url); }, [mini.url]);
 
   // A picture's object URL is let go once another replaces it or the panel closes.
@@ -155,6 +161,12 @@ export function DwarfLivePanel({ isDark, telescopeId }: Props) {
           className={`${segment(isDark, camera === 'wide')} !h-10 ring-1 ring-inset ${isDark ? 'ring-slate-700' : 'ring-slate-300'}`}>
           {t('dwarfLive.wide')}
         </button>
+        <Tip text={t(miniOn ? 'dwarfLive.mini.hide' : 'dwarfLive.mini.show')} describe={false} className="inline-flex">
+          <button type="button" aria-pressed={miniOn} aria-label={t(miniOn ? 'dwarfLive.mini.hide' : 'dwarfLive.mini.show')} onClick={() => setMiniOn(!miniOn)}
+            className={`${segment(isDark, miniOn)} !h-8 !w-8 !px-0 ring-1 ring-inset ${isDark ? 'ring-slate-700' : 'ring-slate-300'}`}>
+            <PictureInPicture2 aria-hidden="true" className="h-4 w-4" />
+          </button>
+        </Tip>
         <div role="group" aria-label={t('dwarfLive.tele')} className={segmentGroup(isDark)}>
           <button type="button" aria-pressed={camera === 'tele'} onClick={() => setCamera('tele')} className={segment(isDark, camera === 'tele')}>
             {t('dwarfLive.tele')}
@@ -208,12 +220,12 @@ export function DwarfLivePanel({ isDark, telescopeId }: Props) {
             <span role={error ? 'alert' : 'status'}>{error ? t('dwarfLive.noVideo', { reason: error }) : t('dwarfLive.starting')}</span>
           </div>
         )}
-        <DwarfLiveOverlay status={status} camera={camera} />
+        <DwarfLiveOverlay status={status} camera={camera} miniOn={miniOn} />
         {/* The other camera, small, as in the app: pressing it swaps the two, as the T and W buttons do. */}
-        <button type="button" onClick={() => setCamera(other)} aria-label={t('dwarfLive.mini.swap', { camera: t(`dwarfLive.${other}`) })}
+        {miniOn && <button type="button" onClick={() => setCamera(other)} aria-label={t('dwarfLive.mini.swap', { camera: t(`dwarfLive.${other}`) })}
           className="absolute left-2 top-2 aspect-video w-[30%] overflow-hidden rounded-lg bg-black ring-1 ring-white/40 hover:ring-white/70">
           {miniUrl && <img src={miniUrl} alt="" className="h-full w-full object-cover" />}
-        </button>
+        </button>}
         {url && error && (
           <p role="alert" className="absolute inset-x-0 top-0 bg-black/70 px-3 py-1.5 text-xs text-amber-300">{t('dwarfLive.stale', { reason: error })}</p>
         )}

@@ -809,6 +809,8 @@
       "neptune": "Neptune"
     },
     "mini": {
+      "hide": "Masquer la miniature de l'autre caméra",
+      "show": "Afficher l'autre caméra en miniature",
       "swap": "Afficher en grand l'image de {{camera}}"
     },
     "modes": {

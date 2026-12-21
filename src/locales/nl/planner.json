@@ -809,6 +809,8 @@
       "neptune": "Neptunus"
     },
     "mini": {
+      "hide": "Klein beeld van de andere camera verbergen",
+      "show": "Andere camera klein tonen",
       "swap": "Beeld van {{camera}} groot tonen"
     },
     "modes": {

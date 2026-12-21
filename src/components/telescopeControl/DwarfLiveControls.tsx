@@ -9,7 +9,9 @@ import { useTranslation } from 'react-i18next';
 import { Crosshair, Loader2, Navigation, Play, Square } from 'lucide-react';
 import { dwarfControl, type DwarfCommand, type DwarfLiveStatus } from '../../lib/api/plannedSessions';
 import { searchDsoCatalog } from '../../lib/api/planner';
-import { buttonClasses, inputClasses } from './styles';
+import { Button } from '../ui/Button';
+import { Select } from '../ui/Select';
+import { getInputClass } from '../ui/formClasses';
 
 const COUNT_KEY = 'nebulis.dwarfLive.count';
 
@@ -69,24 +71,23 @@ export function DwarfLiveControls({ isDark, telescopeId, status }: Props) {
   const active = status?.activity !== null && status?.activity !== undefined;
   const lastError = status?.lastError && Date.now() - status.lastError.at < 5 * 60_000 ? status.lastError : null;
   const muted = isDark ? 'text-slate-400' : 'text-slate-500';
-  const small = '!px-3 !py-1.5 !text-sm';
-  const field = `${inputClasses(isDark)} !py-1.5 !text-sm`;
+  const field = `${getInputClass(isDark)} !h-10 !py-0`;
   const icon = (command: DwarfCommand, Icon: typeof Play) =>
     busy === command ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Icon className="h-4 w-4" aria-hidden />;
 
   return (
     <div className="mt-3 space-y-2.5">
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" disabled={!connected || busy !== null} onClick={() => void run('calibrate', () => dwarfControl.calibrate(telescopeId))}
-          className={`${buttonClasses(isDark, 'neutral')} ${small} inline-flex items-center gap-1.5`}>
+        <Button variant="secondary" disabled={!connected || busy !== null} onClick={() => void run('calibrate', () => dwarfControl.calibrate(telescopeId))}>
           {icon('calibrate', Crosshair)}{t('dwarfLive.control.calibrate')}
-        </button>
-        <form className="flex min-w-0 flex-1 items-center gap-2" onSubmit={e => {
+        </Button>
+        <form className="order-last flex min-w-0 basis-full items-center gap-2 sm:order-none sm:basis-0 sm:flex-1" onSubmit={e => {
           e.preventDefault();
           const target = object.split(' · ')[0].trim();
           if (target) void run('goto', () => dwarfControl.goto(telescopeId, target));
         }}>
           <input
+            type="text"
             value={object}
             onChange={e => setObject(e.target.value)}
             list={listId}
@@ -95,54 +96,52 @@ export function DwarfLiveControls({ isDark, telescopeId, status }: Props) {
             className={`${field} min-w-0 flex-1`}
           />
           <datalist id={listId}>{suggestions.map(s => <option key={s} value={s} />)}</datalist>
-          <button type="submit" disabled={!connected || busy !== null || !object.trim()}
-            className={`${buttonClasses(isDark, 'neutral')} ${small} inline-flex items-center gap-1.5`}>
+          <Button type="submit" variant="secondary" disabled={!connected || busy !== null || !object.trim()}>
             {icon('goto', Navigation)}{t('dwarfLive.control.goto')}
-          </button>
+          </Button>
         </form>
-        <button type="button" disabled={!connected || busy !== null || !active} onClick={() => void run('stop', () => dwarfControl.stop(telescopeId))}
-          className={`${buttonClasses(isDark, 'dangerOutline')} ${small} inline-flex items-center gap-1.5`}>
+        <Button variant="danger" disabled={!connected || busy !== null || !active} onClick={() => void run('stop', () => dwarfControl.stop(telescopeId))}>
           {icon('stop', Square)}{t('dwarfLive.control.stop')}
-        </button>
+        </Button>
       </div>
 
       <div className="flex flex-wrap items-end gap-2">
         <label className="flex flex-col gap-0.5">
           <span className={`text-xs ${muted}`}>{t('dwarfLive.exposure')}</span>
-          <select value={exposure ?? ''} disabled={!options} onChange={e => setExposure(Number(e.target.value))} className={field}>
+          <Select value={exposure ?? ''} disabled={!options} onChange={e => setExposure(Number(e.target.value))} className="w-24">
             {options?.exposures.map(e => <option key={e.value} value={e.value}>{e.name} s</option>)}
-          </select>
+          </Select>
         </label>
         <label className="flex flex-col gap-0.5">
           <span className={`text-xs ${muted}`}>{t('dwarfLive.gain')}</span>
-          <select value={gain ?? ''} disabled={!options} onChange={e => setGain(Number(e.target.value))} className={field}>
+          <Select value={gain ?? ''} disabled={!options} onChange={e => setGain(Number(e.target.value))} className="w-24">
             {options?.gains.map(g => <option key={g} value={g}>{g}</option>)}
-          </select>
+          </Select>
         </label>
         {options && options.filters.length > 0 && (
           <label className="flex flex-col gap-0.5">
             <span className={`text-xs ${muted}`}>{t('dwarfLive.control.filter')}</span>
-            <select value={filter ?? ''} onChange={e => setFilter(Number(e.target.value))} className={field}>
+            <Select value={filter ?? ''} onChange={e => setFilter(Number(e.target.value))} className="w-28">
               {options.filters.map(f => <option key={f.index} value={f.index}>{f.label}</option>)}
-            </select>
+            </Select>
           </label>
         )}
         <label className="flex flex-col gap-0.5">
           <span className={`text-xs ${muted}`}>{t('dwarfLive.control.count')}</span>
           <input type="number" min={1} max={options?.maxCount ?? 999} value={count}
             onChange={e => setCount(Math.max(1, Math.min(options?.maxCount ?? 999, Math.round(Number(e.target.value) || 1))))}
-            className={`${field} w-20`} />
+            className={`${field} !w-24`} />
         </label>
-        <button type="button"
+        <Button variant="primary"
           disabled={!connected || busy !== null || exposure === null || gain === null || (filter === null && (options?.filters.length ?? 0) > 0)}
           onClick={() => void run('shoot', () => dwarfControl.shoot(telescopeId, { exposure: exposure!, gain: gain!, filter: options?.filters.length ? filter : null, count }))}
-          className={`${buttonClasses(isDark, 'accent')} ${small} inline-flex items-center gap-1.5`}>
+        >
           {icon('shoot', Play)}{t('dwarfLive.control.run')}
-        </button>
+        </Button>
       </div>
 
       {(error || lastError) && (
-        <p role="alert" className="text-sm text-red-500">
+        <p role="alert" className={`text-sm ${isDark ? 'text-red-400' : 'text-red-700'}`}>
           {error ?? t('dwarfLive.control.refusedBy', { command: t(`dwarfLive.control.${lastError!.command === 'shoot' ? 'run' : lastError!.command}`), reason: refusal(lastError!.code, t) })}
         </p>
       )}

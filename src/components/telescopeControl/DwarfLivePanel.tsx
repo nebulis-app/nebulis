@@ -10,9 +10,11 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2, SunMedium, VideoOff } from 'lucide-react';
 import { fetchDwarfLiveFrame, type DwarfCamera, type DwarfStretch } from '../../lib/api/plannedSessions';
+import { segment, segmentGroup } from '../filters/selection';
+import { Tip } from '../ui/Tip';
 import { DwarfLiveControls } from './DwarfLiveControls';
 import { DwarfLiveOverlay, useDwarfLiveStatus } from './DwarfLiveOverlay';
-import { buttonClasses, panelClasses } from './styles';
+import { panelClasses } from './styles';
 
 /** Between one picture arriving and the next ask. */
 const ASK_EVERY_MS = 500;
@@ -103,47 +105,31 @@ export function DwarfLivePanel({ isDark, telescopeId }: Props) {
           <h2 id={`dwarf-live-${telescopeId}`} className="font-display text-lg font-semibold">{t('dwarfLive.title')}</h2>
           <p className={`text-xs ${muted}`}>{t('dwarfLive.subtitle')}</p>
         </div>
-        <div role="group" aria-label={t('dwarfLive.camera')} className="flex gap-1.5">
+        <div role="group" aria-label={t('dwarfLive.camera')} className={segmentGroup(isDark)}>
           {(['wide', 'tele'] as const).map(value => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={camera === value}
-              onClick={() => setCamera(value)}
-              className={`${buttonClasses(isDark, camera === value ? 'selected' : 'neutral')} !px-3 !py-1 !text-xs`}
-            >
+            <button key={value} type="button" aria-pressed={camera === value} onClick={() => setCamera(value)} className={segment(isDark, camera === value)}>
               {t(`dwarfLive.${value}`)}
             </button>
           ))}
         </div>
         {camera === 'tele' && (
-          <div
-            role="group"
-            aria-label={t('dwarfLive.stretch')}
-            title={`${t('dwarfLive.stretch')}: ${t(`dwarfLive.stretch_${stretch}`)}. ${t('dwarfLive.stretchHint')}`}
-            className="flex items-center gap-1.5"
-          >
-            <SunMedium aria-hidden="true" className={`h-4 w-4 ${stretch === 'off' ? muted : isDark ? 'text-amber-300' : 'text-amber-500'}`} />
+          <div role="group" aria-label={t('dwarfLive.stretch')} className={segmentGroup(isDark)}>
+            <Tip text={`${t('dwarfLive.stretch')}: ${t(`dwarfLive.stretch_${stretch}`)}. ${t('dwarfLive.stretchHint')}`} focusable className="inline-flex h-8 w-8 items-center justify-center">
+              <SunMedium aria-hidden="true" className={`h-4 w-4 ${stretch === 'off' ? muted : 'text-accent-400'}`} />
+            </Tip>
             {STRETCH_LEVELS.slice(1).map((level, i) => (
-              <button
-                key={level}
-                type="button"
-                aria-label={t(`dwarfLive.stretch_${level}`)}
-                aria-pressed={stretch === level}
-                title={t(`dwarfLive.stretch_${level}`)}
-                // The level on show, pressed again, turns the stretch off.
-                onClick={() => setStretch(stretch === level ? 'off' : level)}
-                className={`flex h-6 w-6 items-center justify-center rounded-full border transition-colors ${
-                  stretch === level
-                    ? isDark ? 'border-amber-300 bg-amber-300/20' : 'border-amber-500 bg-amber-100'
-                    : isDark ? 'border-slate-600 hover:border-slate-400' : 'border-slate-300 hover:border-slate-500'}`}
-              >
-                <span
-                  aria-hidden="true"
-                  className={`rounded-full ${['h-1.5 w-1.5', 'h-2 w-2', 'h-2.5 w-2.5'][i]} ${
-                    i < levelIndex ? isDark ? 'bg-amber-300' : 'bg-amber-500' : isDark ? 'bg-slate-500' : 'bg-slate-400'}`}
-                />
-              </button>
+              <Tip key={level} text={t(`dwarfLive.stretch_${level}`)} describe={false} className="inline-flex">
+                <button
+                  type="button"
+                  aria-label={t(`dwarfLive.stretch_${level}`)}
+                  aria-pressed={stretch === level}
+                  // The level on show, pressed again, turns the stretch off.
+                  onClick={() => setStretch(stretch === level ? 'off' : level)}
+                  className={`${segment(isDark, stretch === level)} !w-9 !px-0`}
+                >
+                  <span aria-hidden="true" className={`rounded-full bg-current ${['h-1.5 w-1.5', 'h-2 w-2', 'h-2.5 w-2.5'][i]} ${i < levelIndex ? '' : 'opacity-40'}`} />
+                </button>
+              </Tip>
             ))}
           </div>
         )}

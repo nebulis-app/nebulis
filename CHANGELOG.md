@@ -1,4 +1,8 @@
 # Changelog
+## Unreleased
+### New
+- **Name a planned session:** in the Planner, a block's pencil (**Rename**) gives it a name of its own, such as "Horsehead, no Moon"; left empty, it shows the object's name. The name is shown in Nebulis only: a plan sent to the telescope keeps the object's name, so the frames still match the library. (thanks [@jjmartres](https://github.com/jjmartres))
+
 ## 2.3.4 (345) - December 12th, 2026
 ### Fixed
 - **Stretched frames in the viewer:** a FITS frame opened in the web viewer showed elongated stars and was cut off at the top and bottom, or at the sides for a portrait frame. It now shows the whole frame in its true shape. (thanks [@naamah75](https://github.com/naamah75))

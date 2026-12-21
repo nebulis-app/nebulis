@@ -15,7 +15,7 @@ import { computeAltitudeCurve } from '../../lib/altaz';
 import { twilightGradientCss, type TwilightMarks } from '../../lib/plannerNight';
 import { useTheme } from '../../hooks/useTheme';
 import { formatHm, hourTicks } from './scheduleGeometry';
-import type { PlannedSession } from '../../lib/api/plannedSessions';
+import { sessionTitle, type PlannedSession } from '../../lib/api/plannedSessions';
 
 interface AltitudeBandChartProps {
   nightStart: Date;
@@ -191,7 +191,7 @@ export function AltitudeBandChart({
         setHover({
           svgX: timeToX(best.time),
           sessionId: c.session.id,
-          objectName: c.session.objectName,
+          objectName: sessionTitle(c.session),
           time: best.time,
           alt: best.alt,
           curveY: Math.max(plotTop, Math.min(plotBottom, altToY(best.alt))),
@@ -429,7 +429,7 @@ export function AltitudeBandChart({
               {(() => {
                 const maxChars = Math.floor((xEnd - xStart - LABEL_PAD * 2) / LABEL_CHAR_WIDTH);
                 if (maxChars < 3) return null;
-                const name = session.objectName;
+                const name = sessionTitle(session);
                 const label = name.length > maxChars ? `${name.slice(0, maxChars - 1).trimEnd()}…` : name;
                 return (
                   <text

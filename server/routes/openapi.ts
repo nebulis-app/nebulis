@@ -4206,6 +4206,7 @@ export const spec = {
           filterBand:  nullable({ type: 'string', enum: ['broadband', 'narrowband'] }),
           filter:      nullable({ type: 'string' }),
           skipped:     { type: 'integer', enum: [0, 1] },
+          name:        nullable({ type: 'string', maxLength: 80, description: "The user's own name for the block; null = the object's name. Shown in Nebulis only: a plan sent to the telescope keeps objectName." }),
           lightPollutionFilter: { type: 'boolean', description: 'Derived, list only: whether the telescope LP filter goes in when this block is sent in a plan' },
           createdAt:   { type: 'string' },
           updatedAt:   { type: 'string' },
@@ -4256,6 +4257,7 @@ export const spec = {
           notes:      { type: 'string' },
           filterBand: nullable({ type: 'string', enum: ['broadband', 'narrowband'] }),
           filter:     nullable({ type: 'string' }),
+          name:       nullable({ type: 'string', maxLength: 80, description: "Optional. The block's own name; null, blank or left out = the object's name" }),
         },
       },
       PlannedSessionUpdateInput: {
@@ -4270,6 +4272,7 @@ export const spec = {
           skipped:      { type: 'boolean' },
           ra:           { type: 'number', minimum: 0, exclusiveMaximum: 24, description: 'Hours. A new position, for a comet or asteroid block moved to another time.' },
           dec:          { type: 'number', minimum: -90, maximum: 90, description: 'Degrees.' },
+          name:         nullable({ type: 'string', maxLength: 80, description: "Rename the block; null or blank goes back to the object's name" }),
         },
       },
       PlannedSessionDeleted: {
@@ -5543,9 +5546,9 @@ export const spec = {
     },
     '/planned-sessions/{id}': {
       patch: {
-        summary: 'Move, resize or edit a block',
+        summary: 'Move, resize, rename or edit a block',
         tags: ['Planner'],
-        description: 'Admin only. Only the fields sent change; `null` clears the filter or band. Marking `skipped` keeps the block but excludes it from the plan totals.',
+        description: 'Admin only. Only the fields sent change; `null` clears the filter, the band or the name. Marking `skipped` keeps the block but excludes it from the plan totals.',
         parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer' } }],
         requestBody: jsonBody('PlannedSessionUpdateInput'),
         responses: {

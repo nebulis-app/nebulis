@@ -141,3 +141,28 @@ describe('plannedSessions position', () => {
     expect(update(row.id, { dec: -1 })).toMatchObject({ ra: 14.89, dec: -1 });
   });
 });
+
+describe('plannedSessions name', () => {
+  beforeEach(() => {
+    db.prepare('DELETE FROM plannedSessions').run();
+  });
+  const sample = { objectId: 'IC434', objectName: 'IC434 (NOMOON)', ra: 5.68, dec: -2.46, startTime: '2026-12-31T20:10:00Z', endTime: '2026-12-31T23:20:00Z' };
+
+  it('is null unless given, and a blank name is stored as null', () => {
+    expect(create(sample).name).toBeNull();
+    expect(create({ ...sample, name: null }).name).toBeNull();
+    expect(create({ ...sample, name: '   ' }).name).toBeNull();
+    expect(create({ ...sample, name: '  Horsehead,   no Moon ' }).name).toBe('Horsehead, no Moon');
+  });
+
+  it('is renamed by a patch, kept through other patches, and cleared by null or a blank name', () => {
+    const row = create(sample);
+    expect(update(row.id, { name: 'Horsehead in Ha' })?.name).toBe('Horsehead in Ha');
+    const moved = update(row.id, { startTime: '2026-12-31T21:00:00Z', filter: 'Ha' });
+    expect(moved?.name).toBe('Horsehead in Ha');
+    expect(moved?.objectName).toBe('IC434 (NOMOON)');
+    expect(update(row.id, { name: '' })?.name).toBeNull();
+    update(row.id, { name: 'again' });
+    expect(update(row.id, { name: null })?.name).toBeNull();
+  });
+});

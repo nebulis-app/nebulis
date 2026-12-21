@@ -99,6 +99,8 @@ interface ScheduleTimelineProps {
    *  its saved mosaic. Passed through to ScheduledImagingBlock, which only
    *  shows the shortcut icon when a block actually has one saved. */
   onShowFraming?: (session: PlannedSession) => void;
+  /** Gives a block a name of its own (null = the object's name). Passed through to ScheduledImagingBlock. */
+  onRename?: (id: number, name: string | null) => void;
   /** Buttons for the end of the header: what you do with the plan as a whole (copy, share). */
   headerActions?: ReactNode;
   /** Reports the runtime pixels-per-minute scale so the page's drag/drop math
@@ -195,6 +197,7 @@ export const ScheduleTimeline = forwardRef<HTMLDivElement, ScheduleTimelineProps
     onResize,
     onShowDetails,
     onShowFraming,
+    onRename,
     headerActions,
     onScaleChange,
     observerTimezone,
@@ -535,6 +538,7 @@ export const ScheduleTimeline = forwardRef<HTMLDivElement, ScheduleTimelineProps
                 onResize={onResize}
                 onShowDetails={onShowDetails}
                 onShowFraming={onShowFraming}
+                onRename={onRename}
                 dragDeltaY={dragDeltaById.get(s.id)}
                 isSaving={s.id < 0}
                 observerTimezone={observerTimezone}

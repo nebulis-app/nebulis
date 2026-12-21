@@ -135,7 +135,9 @@
       "imaging": "{{minutes}} min di ripresa al netto della pausa per il flip",
       "endAtFlip": "Resta poco dopo il meridian flip: terminare alle {{time}} lo evita.",
       "startAfterFlip": "C'è poco prima del meridian flip: iniziare alle {{time}} lo evita."
-    }
+    },
+    "rename": "Rinomina",
+    "nameLabel": "Nome della sessione (vuoto = il nome dell'oggetto)"
   },
   "libraryPanel": {
     "filterAll": "Tutti",

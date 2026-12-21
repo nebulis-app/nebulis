@@ -27,6 +27,9 @@ export interface PlannedSession {
   filter: string | null;
   /** 1 when the user marked this block as deliberately skipped, else 0. */
   skipped: number;
+  /** The user's own name for the block ("Horsehead, no Moon"), or null to show the object's name.
+   *  Shown in Nebulis only: a plan sent to the telescope keeps the object's name. */
+  name: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -41,6 +44,7 @@ export interface PlannedSessionInput {
   notes?: string;
   filterBand?: FilterBand | null;
   filter?: string | null;
+  name?: string | null;
 }
 
 const stmts = {
@@ -52,8 +56,8 @@ const stmts = {
   ),
   getById: db.prepare<[number], PlannedSession>('SELECT * FROM plannedSessions WHERE id = ?'),
   insert: db.prepare(
-    `INSERT INTO plannedSessions (objectId, objectName, ra, dec, startTime, endTime, notes, filterBand, filter)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO plannedSessions (objectId, objectName, ra, dec, startTime, endTime, notes, filterBand, filter, name)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ),
   update: db.prepare(
     `UPDATE plannedSessions
@@ -68,6 +72,7 @@ const stmts = {
   // Separate from `update`: its COALESCEs cannot set a column back to NULL.
   setFilterBand: db.prepare(`UPDATE plannedSessions SET filterBand = ?, updatedAt = datetime('now') WHERE id = ?`),
   setFilter: db.prepare(`UPDATE plannedSessions SET filter = ?, updatedAt = datetime('now') WHERE id = ?`),
+  setName: db.prepare(`UPDATE plannedSessions SET name = ?, updatedAt = datetime('now') WHERE id = ?`),
   setPosition: db.prepare(
     `UPDATE plannedSessions SET ra = COALESCE(?, ra), dec = COALESCE(?, dec), updatedAt = datetime('now') WHERE id = ?`,
   ),
@@ -102,6 +107,12 @@ function canonicalizeIso(iso: string): string {
   return new Date(iso).toISOString();
 }
 
+/** A blank name is stored as null: the block shows the object's name. */
+function cleanName(name: string | null | undefined): string | null {
+  const trimmed = name?.replace(/\s+/g, ' ').trim();
+  return trimmed ? trimmed : null;
+}
+
 export function create(input: PlannedSessionInput): PlannedSession {
   const result = stmts.insert.run(
     input.objectId,
@@ -113,6 +124,7 @@ export function create(input: PlannedSessionInput): PlannedSession {
     input.notes ?? '',
     input.filterBand ?? null,
     input.filter?.trim() || null,
+    cleanName(input.name),
   );
   const row = stmts.getById.get(Number(result.lastInsertRowid));
   if (!row) throw new Error('[plannedSessions] insert succeeded but row not found');
@@ -121,7 +133,7 @@ export function create(input: PlannedSessionInput): PlannedSession {
 
 export function update(
   id: number,
-  patch: Partial<Pick<PlannedSession, 'startTime' | 'endTime' | 'notes' | 'framingSetup' | 'filterBand' | 'filter' | 'ra' | 'dec'>> & {
+  patch: Partial<Pick<PlannedSession, 'startTime' | 'endTime' | 'notes' | 'framingSetup' | 'filterBand' | 'filter' | 'ra' | 'dec' | 'name'>> & {
     skipped?: boolean;
   },
 ): PlannedSession | null {
@@ -137,6 +149,7 @@ export function update(
   );
   if (patch.filterBand !== undefined) stmts.setFilterBand.run(patch.filterBand, id);
   if (patch.filter !== undefined) stmts.setFilter.run(patch.filter?.trim() || null, id);
+  if (patch.name !== undefined) stmts.setName.run(cleanName(patch.name), id);
   if (patch.ra !== undefined || patch.dec !== undefined) stmts.setPosition.run(patch.ra ?? null, patch.dec ?? null, id);
   return stmts.getById.get(id) ?? null;
 }

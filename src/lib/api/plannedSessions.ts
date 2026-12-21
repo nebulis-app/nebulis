@@ -24,6 +24,9 @@ export interface PlannedSession {
   /** 1 when the user marked the block as deliberately skipped. Absent on
    *  rows from servers that predate plan vs actual. */
   skipped?: number;
+  /** The user's own name for the block, or null to show the object's name. Absent from servers that predate it.
+   *  Shown in Nebulis only: a plan sent to the telescope keeps the object's name. */
+  name?: string | null;
   /** Plan vs actual, computed by the server from the library on read
    *  (server/lib/planOutcome.ts). Null when it could not be computed. */
   outcome?: PlanOutcome | null;
@@ -50,6 +53,7 @@ export interface PlannedSessionCreate {
   notes?: string;
   filterBand?: FilterBand | null;
   filter?: string | null;
+  name?: string | null;
 }
 
 interface PlannedSessionPatch {
@@ -64,7 +68,13 @@ interface PlannedSessionPatch {
   /** A comet or asteroid block moved to another time takes the body's position then. */
   ra?: number;
   dec?: number;
+  /** Rename the block; null or blank goes back to the object's name. */
+  name?: string | null;
 }
+
+/** What a block is called: the user's name for it, or else the object's. */
+export const sessionTitle = (s: Pick<PlannedSession, 'name' | 'objectName'>, objectLabel?: string): string =>
+  s.name?.trim() || objectLabel || s.objectName;
 
 export const listPlannedSessions = (range?: { from: string; to: string }) => {
   const qs = range ? `?from=${encodeURIComponent(range.from)}&to=${encodeURIComponent(range.to)}` : '';

@@ -135,7 +135,9 @@
       "endAtFlip": "Queda poco después del volteo de meridiano: terminar a las {{time}} lo evita.",
       "startAfterFlip": "Hay poco antes del volteo de meridiano: empezar a las {{time}} lo evita."
     },
-    "nativeMosaic": "Mosaico {{scale}}×"
+    "nativeMosaic": "Mosaico {{scale}}×",
+    "rename": "Renombrar",
+    "nameLabel": "Nombre de la sesión (vacío = el nombre del objeto)"
   },
   "libraryPanel": {
     "filterAll": "Todos",

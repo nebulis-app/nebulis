@@ -3,7 +3,7 @@
  *
  * GET    /api/v1/planned-sessions?from=ISO&to=ISO   List sessions overlapping window.
  * POST   /api/v1/planned-sessions                    Create a new scheduled block.
- * PATCH  /api/v1/planned-sessions/:id                Move / resize / edit notes / filter band.
+ * PATCH  /api/v1/planned-sessions/:id                Move / resize / rename / edit notes / filter band.
  * DELETE /api/v1/planned-sessions/:id                Remove a block.
  *
  * GET    /api/v1/planned-sessions/nights?from=YYYY-MM-DD&to=YYYY-MM-DD
@@ -23,6 +23,9 @@ import { activeSiteTimeZone } from '../lib/siteTimeZone.js';
 import { log } from '../lib/logger.js';
 
 const router = Router();
+
+/** Longest name a planned block may be given. */
+export const SESSION_NAME_MAX = 80;
 
 const ListQuerySchema = z.object({
   from: z.string().datetime().optional(),
@@ -77,6 +80,8 @@ const CreateBodySchema = z.object({
   notes: z.string().optional(),
   filterBand: z.enum(['broadband', 'narrowband']).nullable().optional(),
   filter: z.string().max(64).nullable().optional(),
+  /** The user's own name for the block; null, blank or left out = the object's name. */
+  name: z.string().max(SESSION_NAME_MAX).nullable().optional(),
 });
 
 const UpdateBodySchema = z.object({
@@ -92,6 +97,8 @@ const UpdateBodySchema = z.object({
   /** A new position, for a comet or asteroid block moved to another time (it is somewhere else then). */
   ra: z.number().min(0).lt(24).optional(),
   dec: z.number().min(-90).max(90).optional(),
+  /** Rename the block; null or blank goes back to the object's name. */
+  name: z.string().max(SESSION_NAME_MAX).nullable().optional(),
 });
 
 router.get('/', (req: Request, res: Response) => {

@@ -25,6 +25,7 @@ import { getCatalogEntry, findCatalogEntryByExactName } from '../catalogLookup.j
 import { resolveCanonicalId } from '../catalogAliases.js';
 import { addDaysToDateKey, localDateKey, localParts, zonedDateTimeToUtc } from '../timezone.js';
 import { DwarfClient, DwarfConnectionError, type WebSocketCtor } from './client.js';
+import { holdDwarfStatus } from './liveStatus.js';
 import {
   Cmd, Module, ScheduleErrorCode, ScheduleState, decodeCode, decodeGetAllReply, decodeIdCode, decodeReplaceReply,
   decodeSyncReply, encodeIdPassword, encodeScheduleRequest, encodeSetLocation, encodeSetTime,
@@ -177,6 +178,16 @@ function connectionCode(err: DwarfConnectionError): 'timeout' | 'occupied' | 'un
 }
 
 async function withClient<T>(host: string, deps: ServiceDeps, fn: (c: DwarfClient) => Promise<T>): Promise<T> {
+  // The live view's status connection steps aside, so the DWARF (one client at a time) takes this one.
+  const release = holdDwarfStatus(host);
+  try {
+    return await withOwnClient(host, deps, fn);
+  } finally {
+    release();
+  }
+}
+
+async function withOwnClient<T>(host: string, deps: ServiceDeps, fn: (c: DwarfClient) => Promise<T>): Promise<T> {
   let client: DwarfClient;
   try {
     client = await DwarfClient.connect(host, { WebSocketImpl: deps.WebSocketImpl });

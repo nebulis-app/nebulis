@@ -4394,6 +4394,55 @@ export const spec = {
           removed: { type: 'integer' },
         },
       },
+      DwarfLiveStatus: {
+        type: 'object',
+        description: 'What the DWARFLAB app writes over its live view. Read only.',
+        required: ['connected', 'error', 'mode', 'cameras', 'activity', 'mount', 'temperatureC', 'batteryPercent', 'charging', 'storage'],
+        properties: {
+          connected: { type: 'boolean' },
+          error: nullable({ type: 'string', enum: ['unreachable', 'occupied'] }),
+          mode: nullable({ type: 'string', enum: ['deep-sky'] }),
+          cameras: {
+            type: 'object',
+            required: ['tele', 'wide'],
+            properties: Object.fromEntries(['tele', 'wide'].map(camera => [camera, {
+              type: 'object',
+              required: ['exposure', 'exposureAuto', 'gain', 'gainAuto', 'filter', 'resolution'],
+              properties: {
+                exposure: nullable({ type: 'string', description: 'As the DWARF names it: "10", "1/30"' }),
+                exposureAuto: { type: 'boolean' },
+                gain: nullable({ type: 'integer' }),
+                gainAuto: { type: 'boolean' },
+                filter: nullable({ type: 'string', description: 'VIS, Astro or HO; null on the wide-angle camera' }),
+                resolution: nullable({ type: 'string', description: '4K or 1080P' }),
+              },
+            }])),
+          },
+          activity: nullable({
+            type: 'object',
+            required: ['kind', 'state', 'target', 'frames'],
+            properties: {
+              kind: { type: 'string', enum: ['focusing', 'calibrating', 'goto', 'tracking', 'shooting'] },
+              state: { type: 'string', enum: ['running', 'stopping', 'solving'] },
+              target: nullable({ type: 'string' }),
+              frames: nullable({
+                type: 'object',
+                required: ['total', 'done', 'stacked'],
+                properties: { total: { type: 'integer' }, done: { type: 'integer' }, stacked: { type: 'integer' } },
+              }),
+            },
+          }),
+          mount: nullable({ type: 'string', enum: ['eq', 'altaz'] }),
+          temperatureC: nullable({ type: 'integer' }),
+          batteryPercent: nullable({ type: 'integer' }),
+          charging: nullable({ type: 'boolean' }),
+          storage: nullable({
+            type: 'object',
+            required: ['freeGb', 'totalGb'],
+            properties: { freeGb: { type: 'integer' }, totalGb: { type: 'integer' } },
+          }),
+        },
+      },
       DwarfDeviceSchedule: {
         type: 'object',
         required: ['scheduleId', 'name', 'state', 'result', 'startTime', 'endTime', 'locked', 'fromNebulis', 'tasks'],
@@ -5755,6 +5804,20 @@ export const spec = {
           404: { description: 'DWARF_NOT_FOUND' },
           422: { description: 'VALIDATION_ERROR, DWARF_NOT_DWARF or DWARF_NO_HOST' },
           502: { description: 'DWARF_NO_VIDEO: the stream failed, with the reason' },
+        },
+      },
+    },
+    '/planned-sessions/dwarf-live-status': {
+      get: {
+        summary: 'What a DWARF is doing, as its app shows over the live view',
+        tags: ['Planner'],
+        description: 'Admin only. Camera settings (exposure, gain, filter, resolution), shooting mode, what the DWARF is doing (calibrating, going to a target, tracking, shooting n of m), mount mode, temperature, battery and free space. Read only. The server keeps one connection to the DWARF while it is asked, and closes it 30 s after the last ask and while a plan is sent.',
+        parameters: [{ name: 'telescopeId', in: 'query', required: true, schema: { type: 'string' } }],
+        responses: {
+          200: jsonResponse('The status', 'DwarfLiveStatus'),
+          403: { description: 'FORBIDDEN. Admin only.' },
+          404: { description: 'DWARF_NOT_FOUND' },
+          422: { description: 'VALIDATION_ERROR, DWARF_NOT_DWARF or DWARF_NO_HOST' },
         },
       },
     },

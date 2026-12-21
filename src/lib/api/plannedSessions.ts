@@ -214,6 +214,37 @@ export type DwarfCamera = 'tele' | 'wide';
 /** How hard the telephoto picture is stretched; null for the picture as shot. */
 export type DwarfStretch = 'soft' | 'medium' | 'strong';
 
+/** What the DWARFLAB app writes over its live view (GET /planned-sessions/dwarf-live-status). Read only. */
+export interface DwarfCameraSettings {
+  exposure: string | null;
+  exposureAuto: boolean;
+  gain: number | null;
+  gainAuto: boolean;
+  filter: string | null;
+  resolution: string | null;
+}
+export interface DwarfLiveStatus {
+  connected: boolean;
+  error: 'unreachable' | 'occupied' | null;
+  mode: 'deep-sky' | null;
+  cameras: Record<DwarfCamera, DwarfCameraSettings>;
+  activity: {
+    kind: 'focusing' | 'calibrating' | 'goto' | 'tracking' | 'shooting';
+    state: 'running' | 'stopping' | 'solving';
+    target: string | null;
+    frames: { total: number; done: number; stacked: number } | null;
+  } | null;
+  mount: 'eq' | 'altaz' | null;
+  temperatureC: number | null;
+  batteryPercent: number | null;
+  charging: boolean | null;
+  storage: { freeGb: number; totalGb: number } | null;
+}
+
+export function fetchDwarfLiveStatus(telescopeId: string, signal?: AbortSignal): Promise<DwarfLiveStatus> {
+  return fetchJSON<DwarfLiveStatus>(`/planned-sessions/dwarf-live-status?telescopeId=${encodeURIComponent(telescopeId)}`, { signal });
+}
+
 /**
  * What the DWARF's camera sees now, as a JPEG blob, the telephoto one stretched (as the DWARFLAB app shows its stack) when a level is given (the request carries the login, which an <img> src could not); null while the
  * stream is starting. Throws with the server's reason when there is no video.

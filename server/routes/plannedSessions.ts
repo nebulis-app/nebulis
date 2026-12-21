@@ -34,6 +34,7 @@ import { log } from '../lib/logger.js';
 import { getProfileById } from '../lib/telescopes.js';
 import * as DwarfSchedule from '../lib/dwarfSchedule/service.js';
 import { DwarfExportError } from '../lib/dwarfSchedule/service.js';
+import { dwarfLiveStatus } from '../lib/dwarfSchedule/liveStatus.js';
 import { DWARF_CAMERAS, DWARF_STRETCHES, dwarfLiveFrame, type DwarfCamera, type DwarfStretch } from '../lib/dwarfSchedule/liveView.js';
 import { DwarfExportBodySchema } from '../lib/dwarfSchedule/schemas.js';
 
@@ -238,6 +239,22 @@ router.get('/dwarf-live', requireAdmin, async (req: Request, res: Response) => {
     if (!jpeg) { res.set('Cache-Control', 'no-store').status(204).end(); return; }
     res.set({ 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' });
     res.send(jpeg);
+  } catch (err) {
+    sendDwarfError(res, err);
+  }
+});
+
+// What the DWARFLAB app writes over its live view: the camera settings, what the DWARF is doing, mount mode, temperature, battery
+// and free space. Read only. The page asks every 2 s while the live view is in view.
+router.get('/dwarf-live-status', requireAdmin, (req: Request, res: Response) => {
+  const telescopeId = typeof req.query.telescopeId === 'string' ? req.query.telescopeId : '';
+  if (!telescopeId) {
+    res.apiError(422, 'VALIDATION_ERROR', 'telescopeId is required');
+    return;
+  }
+  try {
+    res.set('Cache-Control', 'no-store');
+    res.apiSuccess(dwarfLiveStatus(telescopeId));
   } catch (err) {
     sendDwarfError(res, err);
   }

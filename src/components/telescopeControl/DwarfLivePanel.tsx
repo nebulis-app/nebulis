@@ -10,6 +10,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2, SunMedium, VideoOff } from 'lucide-react';
 import { fetchDwarfLiveFrame, type DwarfCamera, type DwarfStretch } from '../../lib/api/plannedSessions';
+import { DwarfLiveOverlay } from './DwarfLiveOverlay';
 import { buttonClasses, panelClasses } from './styles';
 
 /** Between one picture arriving and the next ask. */
@@ -152,8 +153,9 @@ export function DwarfLivePanel({ isDark, telescopeId }: Props) {
             <span role={error ? 'alert' : 'status'}>{error ? t('dwarfLive.noVideo', { reason: error }) : t('dwarfLive.starting')}</span>
           </div>
         )}
+        <DwarfLiveOverlay telescopeId={telescopeId} camera={camera} visible={visible} />
         {url && error && (
-          <p role="alert" className="absolute inset-x-0 bottom-0 bg-black/70 px-3 py-1.5 text-xs text-amber-300">{t('dwarfLive.stale', { reason: error })}</p>
+          <p role="alert" className="absolute inset-x-0 top-0 bg-black/70 px-3 py-1.5 text-xs text-amber-300">{t('dwarfLive.stale', { reason: error })}</p>
         )}
       </div>
     </section>

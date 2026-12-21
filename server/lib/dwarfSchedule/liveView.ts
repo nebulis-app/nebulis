@@ -45,9 +45,10 @@ export type DwarfStretch = (typeof DWARF_STRETCHES)[number];
 /**
  * The asinh curve's strength per level. An asinh stretch lifts the faint sky and halo and bends gently toward white, so the core
  * and the stars keep their shape: an autostretch to a set sky gray (as for a Seestar) blew them out and made the night sky of the
- * 8-bit video look hard and noisy (chosen by tomansi on DWARF 3 frames of M31, 2026-12-21).
+ * 8-bit video look hard and noisy. Tried by tomansi on the DWARF 3, 2026-12-21: 8 was fine and 20 already too much, so 8 is the
+ middle level.
  */
-const ASINH_STRENGTH: Record<DwarfStretch, number> = { soft: 8, medium: 20, strong: 50 };
+const ASINH_STRENGTH: Record<DwarfStretch, number> = { soft: 4, medium: 8, strong: 13 };
 /** Share of the sky level kept under the stretch, so the background lands on a dark gray instead of flat black. */
 const SKY_KEPT = 0.25;
 /** How much of each pixel's own color is kept around the stretched brightness: the video's noise is mostly color. */

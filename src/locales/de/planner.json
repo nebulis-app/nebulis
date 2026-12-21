@@ -799,6 +799,23 @@
     "stretch_medium": "Mittel",
     "stretch_strong": "Stark",
     "stretchHint": "Streckt das Telebild, wie die DWARFLAB-App ihren Stack zeigt. Es bleibt das neueste Einzelbild, nicht der Stack.",
+    "control": {
+      "calibrate": "Kalibrieren",
+      "goto": "GOTO",
+      "object": "Objekt",
+      "objectPlaceholder": "Objekt: M31, NGC 457…",
+      "stop": "Stopp",
+      "run": "Ausführen",
+      "filter": "Filter",
+      "count": "Anzahl",
+      "refusedBy": "{{command}}: {{reason}}",
+      "occupied": "Eine andere App hält das DWARF: schließe sie, um von hier Befehle zu senden.",
+      "refused": {
+        "busy": "das DWARF ist beschäftigt",
+        "calibrationFailed": "Kalibrierung fehlgeschlagen: keine Sterne, Wolken oder ein Hindernis",
+        "other": "das DWARF hat abgelehnt (Code {{code}})"
+      }
+    },
     "statusLabel": "Was das DWARF meldet",
     "deepSky": "Deep Sky",
     "exposure": "Belichtung",

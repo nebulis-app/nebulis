@@ -10,7 +10,8 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2, SunMedium, VideoOff } from 'lucide-react';
 import { fetchDwarfLiveFrame, type DwarfCamera, type DwarfStretch } from '../../lib/api/plannedSessions';
-import { DwarfLiveOverlay } from './DwarfLiveOverlay';
+import { DwarfLiveControls } from './DwarfLiveControls';
+import { DwarfLiveOverlay, useDwarfLiveStatus } from './DwarfLiveOverlay';
 import { buttonClasses, panelClasses } from './styles';
 
 /** Between one picture arriving and the next ask. */
@@ -46,6 +47,8 @@ export function DwarfLivePanel({ isDark, telescopeId }: Props) {
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [visible, setVisible] = useState(() => typeof document === 'undefined' || document.visibilityState === 'visible');
+
+  const status = useDwarfLiveStatus(telescopeId, visible);
 
   useEffect(() => {
     const onChange = () => setVisible(document.visibilityState === 'visible');
@@ -153,11 +156,12 @@ export function DwarfLivePanel({ isDark, telescopeId }: Props) {
             <span role={error ? 'alert' : 'status'}>{error ? t('dwarfLive.noVideo', { reason: error }) : t('dwarfLive.starting')}</span>
           </div>
         )}
-        <DwarfLiveOverlay telescopeId={telescopeId} camera={camera} visible={visible} />
+        <DwarfLiveOverlay status={status} camera={camera} />
         {url && error && (
           <p role="alert" className="absolute inset-x-0 top-0 bg-black/70 px-3 py-1.5 text-xs text-amber-300">{t('dwarfLive.stale', { reason: error })}</p>
         )}
       </div>
+      <DwarfLiveControls isDark={isDark} telescopeId={telescopeId} status={status} />
     </section>
   );
 }

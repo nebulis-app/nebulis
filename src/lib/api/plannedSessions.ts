@@ -239,7 +239,19 @@ export interface DwarfLiveStatus {
   batteryPercent: number | null;
   charging: boolean | null;
   storage: { freeGb: number; totalGb: number } | null;
+  options: { exposures: { value: number; name: string }[]; gains: number[]; maxCount: number } | null;
+  lastError: { command: DwarfCommand; code: number; at: number } | null;
 }
+export type DwarfCommand = 'calibrate' | 'goto' | 'shoot' | 'stop';
+
+/** The basic orders under the live view. Each resolves once the order is sent; the live status shows the progress. */
+export const dwarfControl = {
+  calibrate: (telescopeId: string) => fetchJSON<{ sent: boolean }>(`/planned-sessions/dwarf-control/calibrate?telescopeId=${encodeURIComponent(telescopeId)}`, { method: 'POST' }),
+  goto: (telescopeId: string, object: string) => fetchJSON<{ id: string }>(`/planned-sessions/dwarf-control/goto?telescopeId=${encodeURIComponent(telescopeId)}`, { method: 'POST', body: JSON.stringify({ object }) }),
+  shoot: (telescopeId: string, settings: { exposure: number; gain: number; filter: number; count: number }) =>
+    fetchJSON<{ sent: boolean }>(`/planned-sessions/dwarf-control/shoot?telescopeId=${encodeURIComponent(telescopeId)}`, { method: 'POST', body: JSON.stringify(settings) }),
+  stop: (telescopeId: string) => fetchJSON<{ sent: boolean }>(`/planned-sessions/dwarf-control/stop?telescopeId=${encodeURIComponent(telescopeId)}`, { method: 'POST' }),
+};
 
 export function fetchDwarfLiveStatus(telescopeId: string, signal?: AbortSignal): Promise<DwarfLiveStatus> {
   return fetchJSON<DwarfLiveStatus>(`/planned-sessions/dwarf-live-status?telescopeId=${encodeURIComponent(telescopeId)}`, { signal });

@@ -799,6 +799,23 @@
     "stretch_medium": "Medium",
     "stretch_strong": "Strong",
     "stretchHint": "Stretches the telephoto picture as the DWARFLAB app shows its stack. It is still the newest frame, not the stack.",
+    "control": {
+      "calibrate": "Calibrate",
+      "goto": "GOTO",
+      "object": "Object",
+      "objectPlaceholder": "Object: M31, NGC 457…",
+      "stop": "Stop",
+      "run": "Run",
+      "filter": "Filter",
+      "count": "Count",
+      "refusedBy": "{{command}}: {{reason}}",
+      "occupied": "Another app holds the DWARF: close it to send orders from here.",
+      "refused": {
+        "busy": "the DWARF is busy",
+        "calibrationFailed": "calibration failed: no stars, clouds or something in the way",
+        "other": "the DWARF refused it (code {{code}})"
+      }
+    },
     "statusLabel": "What the DWARF reports",
     "deepSky": "Deep sky",
     "exposure": "Exposure",

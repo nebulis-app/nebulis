@@ -799,6 +799,23 @@
     "stretch_medium": "Medio",
     "stretch_strong": "Fuerte",
     "stretchHint": "Estira la imagen del teleobjetivo como la app DWARFLAB muestra su apilado. Sigue siendo la última toma, no el apilado.",
+    "control": {
+      "calibrate": "Calibrar",
+      "goto": "GOTO",
+      "object": "Objeto",
+      "objectPlaceholder": "Objeto: M31, NGC 457…",
+      "stop": "Parar",
+      "run": "Ejecutar",
+      "filter": "Filtro",
+      "count": "Contar",
+      "refusedBy": "{{command}}: {{reason}}",
+      "occupied": "Otra app tiene el DWARF: ciérrala para enviar órdenes desde aquí.",
+      "refused": {
+        "busy": "el DWARF está ocupado",
+        "calibrationFailed": "falló la calibración: sin estrellas, nubes o algo delante",
+        "other": "el DWARF la rechazó (código {{code}})"
+      }
+    },
     "statusLabel": "Lo que indica el DWARF",
     "deepSky": "Cielo profundo",
     "exposure": "Exposición",

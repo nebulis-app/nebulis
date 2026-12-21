@@ -2503,6 +2503,14 @@
   },
   {
     "method": "POST",
+    "path": "/planned-sessions/dwarf-control/:action",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
     "path": "/planned-sessions/dwarf-export",
     "guards": [
       "requireAdmin",

@@ -1,0 +1,64 @@
+/**
+ * The basic orders under a DWARF's live view, as in the DWARFLAB app: calibrate, go to an object (and track it), shoot with the
+ * telephoto's exposure, gain, filter and frame count, and stop. They go through the live status connection (liveStatus.ts),
+ * whose notifications then show the progress; each call returns as soon as the order is sent.
+ */
+import { getCatalogEntry, findCatalogEntryByExactName } from '../catalogLookup.js';
+import { resolveCanonicalId } from '../catalogAliases.js';
+import { parseDecToDegs, parseRaToDegs } from '../fitsWcs.js';
+import { getActiveSite } from '../observingSites.js';
+import { dwarfWatcher } from './liveStatus.js';
+
+export class DwarfControlError extends Error {
+  constructor(readonly code: 'no-site' | 'unknown-object' | 'invalid-settings', message: string) {
+    super(message);
+  }
+}
+
+/** Where the DWARF is, from the active observing site: the calibration and the GOTO need it. */
+function sitePlace(): { latitude: number; longitude: number } {
+  const site = getActiveSite();
+  if (site.latitude === null || site.longitude === null) throw new DwarfControlError('no-site', 'The active observing site has no latitude and longitude');
+  return { latitude: site.latitude, longitude: site.longitude };
+}
+
+/** A catalog object by id, designation or name, with its coordinates in hours and degrees. */
+export function resolveObject(query: string): { id: string; name: string; raHours: number; decDeg: number } {
+  const q = query.trim();
+  const entry = q ? getCatalogEntry(resolveCanonicalId(q)) ?? findCatalogEntryByExactName(q) : undefined;
+  if (!entry || entry.ra === undefined || entry.dec === undefined) throw new DwarfControlError('unknown-object', `No catalog object called "${q}"`);
+  // The catalog keeps RA in hours as a number; text coordinates ("00h42m44s") are read as such.
+  const raHours = typeof entry.ra === 'number' || /^-?\d+(\.\d+)?$/.test(String(entry.ra)) ? Number(entry.ra) : parseRaToDegs(String(entry.ra)) / 15;
+  const decDeg = typeof entry.dec === 'number' || /^-?\d+(\.\d+)?$/.test(String(entry.dec)) ? Number(entry.dec) : parseDecToDegs(String(entry.dec));
+  return { id: entry.id, name: entry.id, raHours, decDeg };
+}
+
+export async function calibrateDwarf(telescopeId: string): Promise<void> {
+  const { latitude, longitude } = sitePlace();
+  await dwarfWatcher(telescopeId).calibrate(latitude, longitude);
+}
+
+export async function gotoDwarf(telescopeId: string, object: string): Promise<{ id: string }> {
+  const target = resolveObject(object);
+  const { latitude, longitude } = sitePlace();
+  await dwarfWatcher(telescopeId).goto(target, latitude, longitude);
+  return { id: target.id };
+}
+
+/** Exposure by the DWARF's own index, gain, filter 0 VIS / 1 Astro / 2 HO, frames 1 to the DWARF's most. Checked against its lists. */
+export async function shootDwarf(telescopeId: string, settings: { exposure: number; gain: number; filter: number; count: number }): Promise<void> {
+  const watcher = dwarfWatcher(telescopeId);
+  await watcher.connection();
+  const options = watcher.status.options;
+  const ok = options !== null
+    && options.exposures.some(e => e.value === settings.exposure)
+    && options.gains.includes(settings.gain)
+    && [0, 1, 2].includes(settings.filter)
+    && Number.isInteger(settings.count) && settings.count >= 1 && settings.count <= options.maxCount;
+  if (!ok) throw new DwarfControlError('invalid-settings', 'Exposure, gain, filter or frame count is not one the DWARF offers');
+  await watcher.shoot(settings);
+}
+
+export async function stopDwarf(telescopeId: string): Promise<void> {
+  await dwarfWatcher(telescopeId).stop();
+}

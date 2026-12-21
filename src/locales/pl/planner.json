@@ -833,6 +833,23 @@
     "stretch_medium": "Średnie",
     "stretch_strong": "Mocne",
     "stretchHint": "Rozciąga obraz teleobiektywu tak, jak aplikacja DWARFLAB pokazuje swój stos. To nadal najnowsza klatka, nie stos.",
+    "control": {
+      "calibrate": "Kalibruj",
+      "goto": "GOTO",
+      "object": "Obiekt",
+      "objectPlaceholder": "Obiekt: M31, NGC 457…",
+      "stop": "Zatrzymaj",
+      "run": "Uruchom",
+      "filter": "Filtr",
+      "count": "Liczba",
+      "refusedBy": "{{command}}: {{reason}}",
+      "occupied": "Inna aplikacja trzyma DWARF: zamknij ją, aby wysyłać polecenia stąd.",
+      "refused": {
+        "busy": "DWARF jest zajęty",
+        "calibrationFailed": "kalibracja nieudana: brak gwiazd, chmury lub przeszkoda",
+        "other": "DWARF odmówił (kod {{code}})"
+      }
+    },
     "statusLabel": "Co zgłasza DWARF",
     "deepSky": "Głębokie niebo",
     "exposure": "Ekspozycja",

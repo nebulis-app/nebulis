@@ -4397,7 +4397,7 @@ export const spec = {
       DwarfLiveStatus: {
         type: 'object',
         description: 'What the DWARFLAB app writes over its live view. Read only.',
-        required: ['connected', 'error', 'mode', 'cameras', 'activity', 'mount', 'temperatureC', 'batteryPercent', 'charging', 'storage'],
+        required: ['connected', 'error', 'mode', 'cameras', 'activity', 'mount', 'temperatureC', 'batteryPercent', 'charging', 'storage', 'options', 'lastError'],
         properties: {
           connected: { type: 'boolean' },
           error: nullable({ type: 'string', enum: ['unreachable', 'occupied'] }),
@@ -4440,6 +4440,26 @@ export const spec = {
             type: 'object',
             required: ['freeGb', 'totalGb'],
             properties: { freeGb: { type: 'integer' }, totalGb: { type: 'integer' } },
+          }),
+          options: nullable({
+            type: 'object',
+            description: 'What the telephoto offers: astro exposures (1 s and longer) by the DWARF index, gains, and the most frames',
+            required: ['exposures', 'gains', 'maxCount'],
+            properties: {
+              exposures: { type: 'array', items: { type: 'object', required: ['value', 'name'], properties: { value: { type: 'integer' }, name: { type: 'string' } } } },
+              gains: { type: 'array', items: { type: 'integer' } },
+              maxCount: { type: 'integer' },
+            },
+          }),
+          lastError: nullable({
+            type: 'object',
+            description: 'The last order the DWARF refused, with its code',
+            required: ['command', 'code', 'at'],
+            properties: {
+              command: { type: 'string', enum: ['calibrate', 'goto', 'shoot', 'stop'] },
+              code: { type: 'integer' },
+              at: { type: 'integer', description: 'Epoch ms' },
+            },
           }),
         },
       },
@@ -5804,6 +5824,36 @@ export const spec = {
           404: { description: 'DWARF_NOT_FOUND' },
           422: { description: 'VALIDATION_ERROR, DWARF_NOT_DWARF or DWARF_NO_HOST' },
           502: { description: 'DWARF_NO_VIDEO: the stream failed, with the reason' },
+        },
+      },
+    },
+    '/planned-sessions/dwarf-control/{action}': {
+      post: {
+        summary: 'Calibrate, go to an object, shoot or stop a DWARF',
+        tags: ['Planner'],
+        description: 'Admin only. The basic orders under the live view, as in the DWARFLAB app. calibrate: 11000 with the active site. goto: the one-click GOTO (11013) to a catalog object, which calibrates first when needed and then tracks. shoot: writes the telephoto filter, exposure, gain and frame count, then starts shooting (11005), going on without a dark when there is none. stop: the capture (11006) when shooting, else the GOTO or tracking (11015). Returns once the order is sent; GET /planned-sessions/dwarf-live-status shows the progress and the refusal code as lastError.',
+        parameters: [
+          { name: 'action', in: 'path', required: true, schema: { type: 'string', enum: ['calibrate', 'goto', 'shoot', 'stop'] } },
+          { name: 'telescopeId', in: 'query', required: true, schema: { type: 'string' } },
+        ],
+        requestBody: {
+          required: false,
+          content: { 'application/json': { schema: { oneOf: [
+            { type: 'object', description: 'goto', required: ['object'], properties: { object: { type: 'string', maxLength: 100, description: 'Catalog id, designation or name: M31, NGC 457' } } },
+            { type: 'object', description: 'shoot', required: ['exposure', 'gain', 'filter', 'count'], properties: {
+              exposure: { type: 'integer', description: 'The DWARF exposure index, from options.exposures' },
+              gain: { type: 'integer' },
+              filter: { type: 'integer', enum: [0, 1, 2], description: '0 VIS, 1 Astro, 2 HO' },
+              count: { type: 'integer', minimum: 1 },
+            } },
+          ] } } },
+        },
+        responses: {
+          200: { description: 'Sent. goto answers { id } with the catalog id it went to.' },
+          403: { description: 'FORBIDDEN. Admin only.' },
+          404: { description: 'DWARF_NOT_FOUND or DWARF_UNKNOWN_OBJECT' },
+          422: { description: 'VALIDATION_ERROR, DWARF_NO_SITE, DWARF_INVALID_SETTINGS, DWARF_NOT_DWARF or DWARF_NO_HOST' },
+          504: { description: 'DWARF_UNREACHABLE, DWARF_OCCUPIED or DWARF_TIMEOUT' },
         },
       },
     },

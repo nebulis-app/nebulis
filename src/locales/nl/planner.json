@@ -799,6 +799,23 @@
     "stretch_medium": "Middel",
     "stretch_strong": "Sterk",
     "stretchHint": "Rekt het telebeeld zoals de DWARFLAB-app haar stack toont. Het blijft de nieuwste opname, niet de stack.",
+    "control": {
+      "calibrate": "Kalibreren",
+      "goto": "GOTO",
+      "object": "Hemelobject",
+      "objectPlaceholder": "Hemelobject: M31, NGC 457…",
+      "stop": "Stoppen",
+      "run": "Uitvoeren",
+      "filter": "Filter",
+      "count": "Aantal",
+      "refusedBy": "{{command}}: {{reason}}",
+      "occupied": "Een andere app houdt de DWARF vast: sluit die om hiervandaan opdrachten te sturen.",
+      "refused": {
+        "busy": "de DWARF is bezig",
+        "calibrationFailed": "kalibratie mislukt: geen sterren, wolken of iets in de weg",
+        "other": "de DWARF weigerde (code {{code}})"
+      }
+    },
     "statusLabel": "Wat de DWARF meldt",
     "deepSky": "Diepe hemel",
     "exposure": "Belichting",

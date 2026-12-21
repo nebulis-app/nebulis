@@ -10,9 +10,10 @@
  * The device state also carries the DWARF's location: it is not read here, and never leaves this file.
  */
 import { DwarfClient, DwarfConnectionError } from './client.js';
-import { ProtoReader } from './protobuf.js';
+import { ProtoReader, ProtoWriter } from './protobuf.js';
 import type { DwarfCamera } from './liveView.js';
-import { dwarfHost } from './service.js';
+import { encodeSetTime, encodeSetTimezone } from './messages.js';
+import { DwarfExportError, dwarfHost } from './service.js';
 
 /** Activity phases, as the one-click GOTO (15233) and the calibration, GOTO and tracking notifications name them. */
 export type DwarfActivityKind = 'focusing' | 'calibrating' | 'goto' | 'tracking' | 'shooting';
@@ -50,7 +51,15 @@ export interface DwarfLiveStatus {
   batteryPercent: number | null;
   charging: boolean | null;
   storage: { freeGb: number; totalGb: number } | null;
+  /** What the telephoto's controls offer: astro exposures (1 s and longer, as the DWARF names them), gains and the most frames. */
+  options: { exposures: { value: number; name: string }[]; gains: number[]; maxCount: number } | null;
+  /** The last order the DWARF refused, with its code (-11501 busy, -11504 calibration failed, …). */
+  lastError: { command: DwarfCommand; code: number; at: number } | null;
 }
+
+export type DwarfCommand = 'calibrate' | 'goto' | 'shoot' | 'stop';
+/** The four camera settings the shoot order writes, by their 64-bit ids. */
+interface ParamIds { exp: bigint; gain: bigint; filter: bigint; count: bigint }
 
 /** How long the connection stays open after the page last asked. */
 const IDLE_MS = 30_000;
@@ -68,7 +77,7 @@ const ONE_CLICK_PHASES: Record<number, DwarfActivityKind> = { 1: 'focusing', 2: 
 const emptyCamera = (): DwarfCameraSettings => ({ exposure: null, exposureAuto: false, gain: null, gainAuto: false, filter: null, resolution: null });
 const emptyStatus = (): DwarfLiveStatus => ({
   connected: false, error: null, mode: null, cameras: { tele: emptyCamera(), wide: emptyCamera() }, activity: null,
-  mount: null, temperatureC: null, batteryPercent: null, charging: null, storage: null,
+  mount: null, temperatureC: null, batteryPercent: null, charging: null, storage: null, options: null, lastError: null,
 });
 
 /** One DWARF's status, kept up to date while the page asks. */
@@ -83,6 +92,7 @@ export class StatusWatcher {
   /** Per phase, its last state: the one shown is the newest one still running. */
   private phases = new Map<DwarfActivityKind, { state: number; target: string | null; at: number }>();
   private frames: { total: number; done: number; stacked: number } | null = null;
+  private params: ParamIds | null = null;
 
   constructor(private readonly host: string) {}
 
@@ -153,10 +163,89 @@ export class StatusWatcher {
       const res = await fetch(`http://${this.host.includes(':') ? `[${this.host}]` : this.host}:8082/shootingMode/getParamAndSetting`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"modeId":2}', signal: AbortSignal.timeout(5_000),
       });
-      if (res.ok) applySettings(this.status, await res.text());
+      if (res.ok) {
+        const body = await res.text();
+        applySettings(this.status, body);
+        this.params = readParamIds(body) ?? this.params;
+        this.status.options = readOptions(body) ?? this.status.options;
+      }
     } catch {
       /* the next read tries again; the WebSocket says whether the DWARF is there */
     }
+  }
+
+  /** The open connection, opening it when needed: the orders go through the one the status listens on. */
+  async connection(): Promise<DwarfClient> {
+    this.lastAskedMs = Date.now();
+    if (this.held > 0) throw new DwarfExportError('occupied', 'A plan is being sent to the DWARF');
+    if (!this.client) {
+      if (this.retryTimer) { clearTimeout(this.retryTimer); this.retryTimer = null; }
+      while (this.connecting) await new Promise(r => setTimeout(r, 100));
+      if (!this.client) await this.open();
+    }
+    if (!this.client) {
+      throw new DwarfExportError(this.status.error === 'occupied' ? 'occupied' : 'unreachable', `Could not connect to the DWARF at ${this.host}`);
+    }
+    return this.client;
+  }
+
+  /**
+   * Sends an order that answers only when it ends (a calibration or a GOTO answers after a minute or more): the reply's code is
+   * kept as the last error when the DWARF refuses, and the status notifications show the progress meanwhile.
+   */
+  private send(command: DwarfCommand, client: DwarfClient, cmd: number, data: Buffer, onCode?: (code: number) => boolean): void {
+    this.status.lastError = null;
+    client.request(3, cmd, data, 15 * 60_000).then(
+      reply => {
+        const code = new ProtoReader(reply).int32(cmd === 11005 ? 1 : 2) || new ProtoReader(reply).int32(1);
+        if (code < 0 && !(onCode?.(code))) this.status.lastError = { command, code, at: Date.now() };
+      },
+      err => { if (err instanceof DwarfConnectionError) this.dropped(); },
+    );
+  }
+
+  async calibrate(latitude: number, longitude: number): Promise<void> {
+    const client = await this.connection();
+    this.send('calibrate', client, 11000, Buffer.from(new ProtoWriter().double(1, longitude).double(2, latitude).finish()));
+  }
+
+  /** The one-click GOTO (11013): it calibrates first when needed, then tracks. Astro mode and the camera are set up first. */
+  async goto(target: { name: string; raHours: number; decDeg: number }, latitude: number, longitude: number): Promise<void> {
+    const client = await this.connection();
+    await prepareAstro(client);
+    this.send('goto', client, 11013, Buffer.from(new ProtoWriter()
+      .double(1, target.raHours).double(2, target.decDeg).string(3, target.name).double(4, longitude).double(5, latitude).int(6, 2).finish()));
+  }
+
+  /**
+   * Writes the telephoto's filter, exposure, gain and frame count, then starts shooting (11005). Without a dark for these settings
+   * the DWARF answers -11503 or -11530, and the order to go on without one (11050) is sent, as the app does.
+   */
+  async shoot(settings: { exposure: number; gain: number; filter: number; count: number }): Promise<void> {
+    const client = await this.connection();
+    if (!this.params) await this.readSettings();
+    const ids = this.params;
+    if (!ids) throw new DwarfExportError('unreachable', 'The DWARF did not give its camera settings');
+    const put = async (cmd: number, data: Buffer) => {
+      try { await client.request(15, cmd, data, 3_000); } catch (err) { if (!(err instanceof DwarfConnectionError && err.code === 'timeout')) throw err; }
+    };
+    await put(16703, Buffer.from(new ProtoWriter().int(1, ids.filter).int(2, settings.filter).finish()));
+    await put(16700, Buffer.from(new ProtoWriter().int(1, ids.exp).int(2, 1).int(3, settings.exposure).finish()));
+    await put(16701, Buffer.from(new ProtoWriter().int(1, ids.gain).int(2, 1).int(3, settings.gain).finish()));
+    await put(16703, Buffer.from(new ProtoWriter().int(1, ids.count).int(2, settings.count).finish()));
+    void this.readSettings();
+    this.send('shoot', client, 11005, Buffer.from(new ProtoWriter().int(1, settings.filter).finish()), code => {
+      if (code !== -11503 && code !== -11530) return false;
+      client.request(3, 11050, Buffer.alloc(0), 30_000).catch(() => { /* the DWARF does not always answer it, and goes on */ });
+      return true;
+    });
+  }
+
+  /** Stops what runs: the capture (11006) when shooting, else the GOTO or tracking (11015). */
+  async stop(): Promise<void> {
+    const client = await this.connection();
+    const shooting = this.status.activity?.kind === 'shooting';
+    this.send('stop', client, shooting ? 11006 : 11015, Buffer.alloc(0));
   }
 
   /** One notification from the DWARF (public for the tests). */
@@ -229,6 +318,37 @@ export function applyDeviceState(status: DwarfLiveStatus, data: Buffer): void {
 }
 
 /** The camera settings from the HTTP API: the 64-bit paramIds are not needed, so plain JSON.parse is fine. */
+/** The 64-bit ids of the telephoto's exposure, gain, filter and frame count, read as text (they do not fit a JavaScript number). */
+export function readParamIds(body: string): ParamIds | null {
+  type Param = { name?: string; paramId?: string };
+  const data = (JSON.parse(body.replace(/"paramId"\s*:\s*(\d+)/g, '"paramId":"$1"')) as {
+    data?: { cameraParams?: { cameraId: number; specialParams?: Record<string, Param>; generalParams?: Param[] }[];
+      shootingTechSettings?: { cameraId: number; generalParams?: Param[] }[] };
+  }).data;
+  const tele = data?.cameraParams?.find(p => p.cameraId === 0);
+  const tech = data?.shootingTechSettings?.find(p => p.cameraId === 0);
+  const ids = [tele?.specialParams?.exp?.paramId, tele?.specialParams?.gain?.paramId,
+    tele?.generalParams?.find(p => p.name === 'filterType')?.paramId, tech?.generalParams?.find(p => p.name === 'stackCount')?.paramId];
+  if (ids.some(id => !id || id === '0')) return null;
+  const [exp, gain, filter, count] = ids.map(id => BigInt(id!));
+  return { exp, gain, filter, count };
+}
+
+/** The astro exposures (1 s and longer), gains and most frames the telephoto offers. */
+export function readOptions(body: string): DwarfLiveStatus['options'] {
+  type Param = { name?: string; values?: ({ value: number; name: string } | number)[]; maxValue?: number };
+  const data = (JSON.parse(body) as {
+    data?: { cameraParams?: { cameraId: number; specialParams?: Record<string, Param> }[]; shootingTechSettings?: { cameraId: number; generalParams?: Param[] }[] };
+  }).data;
+  const tele = data?.cameraParams?.find(p => p.cameraId === 0)?.specialParams;
+  if (!tele?.exp?.values || !tele.gain?.values) return null;
+  const exposures = tele.exp.values
+    .filter((v): v is { value: number; name: string } => typeof v === 'object' && /^\d+(\.\d+)?$/.test(v.name) && Number(v.name) >= 1);
+  const gains = tele.gain.values.filter((v): v is number => typeof v === 'number');
+  const maxCount = data?.shootingTechSettings?.find(p => p.cameraId === 0)?.generalParams?.find(p => p.name === 'stackCount')?.maxValue ?? 999;
+  return { exposures, gains, maxCount };
+}
+
 export function applySettings(status: DwarfLiveStatus, body: string): void {
   type Param = { name?: string; currentValue?: number; currentMode?: number; values?: { value: number; name: string }[] };
   const data = (JSON.parse(body) as { data?: { cameraParams?: { cameraId: number; specialParams?: Record<string, Param>; generalParams?: Param[] }[] } }).data;
@@ -263,7 +383,26 @@ export function dwarfLiveStatus(telescopeId: string): DwarfLiveStatus {
   return watcherFor(dwarfHost(telescopeId)).ask();
 }
 
+/** The watcher of a DWARF, for its orders (liveControl.ts). */
+export function dwarfWatcher(telescopeId: string): StatusWatcher {
+  return watcherFor(dwarfHost(telescopeId));
+}
+
 /** Closes the status connection to this DWARF until the returned function is called (around sending or deleting a plan). */
 export function holdDwarfStatus(host: string): () => void {
   return watcherFor(host).hold();
+}
+
+/** Clock, timezone, astro (deep-sky) mode and the telephoto camera, as the app sets them before a GOTO. Each step best-effort. */
+async function prepareAstro(client: DwarfClient): Promise<void> {
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const steps: Array<[number, number, Buffer]> = [
+    [4, 13000, encodeSetTime(Math.floor(Date.now() / 1000), -new Date().getTimezoneOffset() / 60)],
+    [4, 13001, encodeSetTimezone(tz)],
+    [14, 16402, Buffer.from(new ProtoWriter().int(1, 2).finish())],
+    [14, 16404, Buffer.from(new ProtoWriter().message(3, new ProtoWriter().int(1, 1).finish()).finish())],
+  ];
+  for (const [module, cmd, data] of steps) {
+    try { await client.request(module, cmd, data, 8_000); } catch (err) { if (err instanceof DwarfConnectionError && err.code !== 'timeout') throw err; }
+  }
 }

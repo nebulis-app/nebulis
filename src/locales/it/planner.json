@@ -799,6 +799,23 @@
     "stretch_medium": "Medio",
     "stretch_strong": "Forte",
     "stretchHint": "Allunga l'immagine del teleobiettivo come l'app DWARFLAB mostra il suo stacking. Resta l'ultimo scatto, non lo stacking.",
+    "control": {
+      "calibrate": "Calibra",
+      "goto": "GOTO",
+      "object": "Oggetto",
+      "objectPlaceholder": "Oggetto: M31, NGC 457…",
+      "stop": "Ferma",
+      "run": "Esegui",
+      "filter": "Filtro",
+      "count": "Numero",
+      "refusedBy": "{{command}}: {{reason}}",
+      "occupied": "Un'altra app tiene il DWARF: chiudila per inviare comandi da qui.",
+      "refused": {
+        "busy": "il DWARF è occupato",
+        "calibrationFailed": "calibrazione fallita: niente stelle, nuvole o un ostacolo",
+        "other": "il DWARF l'ha rifiutato (codice {{code}})"
+      }
+    },
     "statusLabel": "Cosa segnala il DWARF",
     "deepSky": "Cielo profondo",
     "exposure": "Esposizione",

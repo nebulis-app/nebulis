@@ -70,3 +70,40 @@ describe('DWARF live status', () => {
     expect(w.status).toMatchObject({ batteryPercent: 87, storage: { freeGb: 6, totalGb: 104 }, temperatureC: 19 });
   });
 });
+
+describe('DWARF live controls', () => {
+  const body = JSON.stringify({ data: {
+    cameraParams: [{ cameraId: 0,
+      specialParams: { exp: { paramId: "ID_EXP", values: [{ value: 3, name: '1/30' }, { value: 111, name: '0.5' }, { value: 120, name: '1' }, { value: 150, name: '10' }, { value: 162, name: '60' }] },
+        gain: { paramId: "ID_GAIN", values: [30, 40, 60] } },
+      generalParams: [{ name: 'filterType', paramId: "ID_FILTER", currentValue: 0 }] }],
+    shootingTechSettings: [{ cameraId: 0, generalParams: [{ name: 'stackCount', paramId: "ID_COUNT", maxValue: 999 }] }],
+  } })
+    // The DWARF sends the ids as bare numbers too large for a JavaScript number: written into the text after stringify.
+    .replace('"ID_EXP"', '144396663052566529').replace('"ID_GAIN"', '144396663052566530')
+    .replace('"ID_FILTER"', '144396663052566541').replace('"ID_COUNT"', '144678138029277200');
+
+  it('reads the 64-bit setting ids exactly, as text', async () => {
+    const { readParamIds } = await import('../../server/lib/dwarfSchedule/liveStatus');
+    expect(readParamIds(body)).toEqual({ exp: 144396663052566529n, gain: 144396663052566530n, filter: 144396663052566541n, count: 144678138029277200n });
+  });
+
+  it('offers the astro exposures of 1 s and longer, the gains and the most frames', async () => {
+    const { readOptions } = await import('../../server/lib/dwarfSchedule/liveStatus');
+    expect(readOptions(body)).toEqual({
+      exposures: [{ value: 120, name: '1' }, { value: 150, name: '10' }, { value: 162, name: '60' }],
+      gains: [30, 40, 60],
+      maxCount: 999,
+    });
+  });
+
+  it('finds a catalog object by designation, with its coordinates in hours and degrees', async () => {
+    const { resolveObject, DwarfControlError } = await import('../../server/lib/dwarfSchedule/liveControl');
+    const m31 = resolveObject('M31');
+    expect(m31.raHours).toBeGreaterThan(0.6);
+    expect(m31.raHours).toBeLessThan(0.8);
+    expect(m31.decDeg).toBeGreaterThan(41);
+    expect(m31.decDeg).toBeLessThan(41.5);
+    expect(() => resolveObject('Not a real object 12345')).toThrow(DwarfControlError);
+  });
+});

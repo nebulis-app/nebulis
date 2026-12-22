@@ -8,11 +8,11 @@ import { Modal } from '../ui/Modal';
 import { useTheme } from '../../hooks/useTheme';
 import { searchDsoCatalog } from '../../lib/api/planner';
 import { getLibraryObjects, reclassifyObject } from '../../lib/api/library';
-import { reclassifyTargets, type ReclassifyTarget } from '../../lib/reclassifyTargets';
+import { searchTargets, type SearchTarget } from '../../lib/targetSearch';
 
 /** Every other name this object goes by, split so each kind gets its own pill
  *  style: catalog designations (M/NGC/IC/Caldwell/Sharpless) and common names. */
-function otherNames(r: ReclassifyTarget): { designations: string[]; common: string[] } {
+function otherNames(r: SearchTarget): { designations: string[]; common: string[] } {
   const seen = new Set([r.id.toLowerCase(), r.name.toLowerCase()]);
   const fresh = (n: string) => {
     const k = n.toLowerCase();
@@ -28,7 +28,7 @@ function otherNames(r: ReclassifyTarget): { designations: string[]; common: stri
 
 /** Title + pills for one catalog object. The id is a pill only when a common
  *  name takes the title, so a bare "NGC5980" is never printed twice. */
-function ObjectNames({ entry, isDark }: { entry: ReclassifyTarget; isDark: boolean }) {
+function ObjectNames({ entry, isDark }: { entry: SearchTarget; isDark: boolean }) {
   const { designations, common } = otherNames(entry);
   const hasName = entry.name.toLowerCase() !== entry.id.toLowerCase();
   const pill = 'inline-flex items-center rounded-full px-2 py-0.5 text-[0.6875rem] font-medium leading-4';
@@ -84,7 +84,7 @@ export function ReclassifyModal({
   const [query, setQuery] = useState('');
   const [debounced, setDebounced] = useState('');
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [picked, setPicked] = useState<ReclassifyTarget | null>(null);
+  const [picked, setPicked] = useState<SearchTarget | null>(null);
   const [remember, setRemember] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -121,7 +121,7 @@ export function ReclassifyModal({
     queryFn: getLibraryObjects,
     staleTime: 5 * 60 * 1000,
   });
-  const results = reclassifyTargets(debounced, objectId, searchData?.results ?? [], libraryObjects ?? []);
+  const results = searchTargets(debounced, objectId, searchData?.results ?? [], libraryObjects ?? []);
   const existingTarget = picked ? libraryObjects?.find(o => o.id === picked.id) ?? null : null;
 
   const mutation = useMutation({

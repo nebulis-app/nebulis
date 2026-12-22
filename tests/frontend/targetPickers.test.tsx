@@ -1,22 +1,24 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeAll, vi, afterEach } from 'vitest';
-import { act } from 'react';
+import { act, type ReactElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import i18n from '../../src/i18n';
 import { ThemeProvider } from '../../src/hooks/useTheme';
 import { ReclassifyModal } from '../../src/components/objectDetail/ReclassifyModal';
-import { reclassifyTargets, type ReclassifyTarget } from '../../src/lib/reclassifyTargets';
+import { MoveObservationModal } from '../../src/components/MoveObservationModal';
+import { searchTargets, type SearchTarget } from '../../src/lib/targetSearch';
 import type { AstroObject } from '../../src/types';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const api = vi.hoisted(() => ({
   reclassifyObject: vi.fn(async () => ({ mode: 'merge', objectId: 'C2025A6Lemmon' })),
+  moveObservation: vi.fn(async () => ({ moved: 1 })),
   searchDsoCatalog: vi.fn(async () => ({ results: [] })),
 }));
-vi.mock('../../src/lib/api/library', async (orig) => ({ ...(await orig<object>()), reclassifyObject: api.reclassifyObject }));
+vi.mock('../../src/lib/api/library', async (orig) => ({ ...(await orig<object>()), reclassifyObject: api.reclassifyObject, moveObservation: api.moveObservation }));
 vi.mock('../../src/lib/api/planner', async (orig) => ({ ...(await orig<object>()), searchDsoCatalog: api.searchDsoCatalog }));
 
 const object = (id: string, name: string, type: string, over: Partial<AstroObject> = {}) => ({
@@ -28,11 +30,11 @@ const STAR = object('TYC1495-1515-1', 'TYC 1495-1515-1', 'Unknown');
 const COMET = object('C2025A6Lemmon', 'C 2025 A6 Lemmon', 'Comet');
 const M31 = object('M31', 'Andromeda Galaxy', 'Galaxy', { aliases: ['NGC224'] });
 const LIBRARY = [STAR, COMET, M31, object('DWARFVideos', 'DWARF Videos', 'Timelapse')];
-const catalogEntry = (id: string, name = id): ReclassifyTarget =>
+const catalogEntry = (id: string, name = id): SearchTarget =>
   ({ id, ngcName: id, name, type: 'Galaxy', constellation: null, commonNames: [], aliases: [] });
 
-describe('reclassifyTargets', () => {
-  const ids = (q: string, catalog: ReclassifyTarget[] = []) => reclassifyTargets(q, STAR.id, catalog, LIBRARY).map(r => r.id);
+describe('searchTargets', () => {
+  const ids = (q: string, catalog: SearchTarget[] = []) => searchTargets(q, STAR.id, catalog, LIBRARY).map(r => r.id);
 
   it.each(['C 2025 A6 Lemmon', 'C/2025 A6 (Lemmon)', 'c2025a6', 'lemmon'])('finds a library comet typed as "%s"', q => {
     expect(ids(q)).toEqual([COMET.id]);
@@ -52,7 +54,7 @@ describe('reclassifyTargets', () => {
   });
 });
 
-describe('ReclassifyModal', () => {
+describe('the pickers', () => {
   let root: Root | null = null;
   let container: HTMLElement | null = null;
 
@@ -66,7 +68,7 @@ describe('ReclassifyModal', () => {
   const button = (text: string) =>
     Array.from(document.querySelectorAll('button')).find(b => b.textContent?.includes(text)) as HTMLButtonElement;
 
-  it('merges a star-named object into a comet that only the library knows', async () => {
+  async function openAndSearch(modal: ReactElement, query: string) {
     vi.useFakeTimers();
     const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
     client.setQueryData(['library-objects'], LIBRARY);
@@ -77,7 +79,7 @@ describe('ReclassifyModal', () => {
       <QueryClientProvider client={client}>
         <MemoryRouter>
           <ThemeProvider>
-            <ReclassifyModal objectId={STAR.id} displayName={STAR.name} onClose={() => {}} />
+            {modal}
           </ThemeProvider>
         </MemoryRouter>
       </QueryClientProvider>,
@@ -85,10 +87,14 @@ describe('ReclassifyModal', () => {
 
     const input = document.querySelector<HTMLInputElement>('input:not([type="checkbox"])')!;
     await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, 'C 2025 A6 Lemmon');
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, query);
       input.dispatchEvent(new Event('input', { bubbles: true }));
       await vi.advanceTimersByTimeAsync(400);
     });
+  }
+
+  it('Reclassify merges a star-named object into a comet that only the library knows', async () => {
+    await openAndSearch(<ReclassifyModal objectId={STAR.id} displayName={STAR.name} onClose={() => {}} />, 'C 2025 A6 Lemmon');
     expect(document.body.textContent).not.toContain('No matches');
     expect(button('C 2025 A6 Lemmon').textContent).toContain('In your library');
 
@@ -99,5 +105,21 @@ describe('ReclassifyModal', () => {
       await vi.advanceTimersByTimeAsync(10);
     });
     expect(api.reclassifyObject).toHaveBeenCalledWith('TYC1495-1515-1', 'C2025A6Lemmon', true);
+  });
+
+  it('Move observation sends a night to a comet that only the library knows', async () => {
+    await openAndSearch(
+      <MoveObservationModal isOpen onClose={() => {}} objectId={STAR.id} date="2025-10-20" displayName={STAR.name} formattedDate="Oct 20" />,
+      'C 2025 A6 Lemmon',
+    );
+    expect(button('C 2025 A6 Lemmon').textContent).toContain('In your library');
+
+    act(() => button('C 2025 A6 Lemmon').click());
+    expect(document.body.textContent).toContain('Moving to: C2025A6Lemmon - C 2025 A6 Lemmon');
+    await act(async () => {
+      Array.from(document.querySelectorAll('button')).find(b => b.textContent === 'Move Observation')!.click();
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    expect(api.moveObservation).toHaveBeenCalledWith('TYC1495-1515-1', '2025-10-20', 'C2025A6Lemmon');
   });
 });

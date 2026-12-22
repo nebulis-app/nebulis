@@ -15,11 +15,11 @@ const TEST_DATA_DIR = vi.hoisted(() => {
   return dir;
 });
 
-const readers = vi.hoisted(() => ({ urls: [] as string[], silences: [] as (number | undefined)[], frame: null as Buffer | null, error: null as string | null }));
+const readers = vi.hoisted(() => ({ urls: [] as string[], silences: [] as (number | undefined)[], clocks: [] as (boolean | undefined)[], frame: null as Buffer | null, error: null as string | null }));
 vi.mock('../../server/lib/liveStack/rtspFrames.js', () => ({
   RtspFrameReader: class {
     error: string | null = null;
-    constructor(readonly url: string, silenceMs?: number) { readers.urls.push(url); readers.silences.push(silenceMs); }
+    constructor(readonly url: string, silenceMs?: number, arrivalClock?: boolean) { readers.urls.push(url); readers.silences.push(silenceMs); readers.clocks.push(arrivalClock); }
     latest() { this.error = readers.error; return readers.frame; }
   },
 }));
@@ -57,6 +57,8 @@ describe('DWARF live video', () => {
       'rtsp://192.0.2.21:554/ch0/stream0',
       'rtsp://192.0.2.21:554/ch1/stream0',
     ]);
+    // Its clock runs slow at night: frames are timed by their arrival.
+    expect(readers.clocks.every(c => c === true)).toBe(true);
     // A DWARF shooting 30 to 120 s frames sends one picture per exposure: the reader must not drop the stream after 10 s.
     expect(readers.silences.at(-1)).toBeGreaterThanOrEqual(150_000);
   });

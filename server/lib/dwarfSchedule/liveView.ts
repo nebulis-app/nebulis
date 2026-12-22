@@ -27,7 +27,7 @@ export interface DwarfLiveFrame {
 export function latestDwarfFrame(telescopeId: string, camera: DwarfCamera): DwarfLiveFrame {
   const url = dwarfRtspUrl(dwarfHost(telescopeId), camera);
   let reader = readers.get(url);
-  if (!reader) { reader = new RtspFrameReader(url, DWARF_SILENCE_MS); readers.set(url, reader); }
+  if (!reader) { reader = new RtspFrameReader(url, DWARF_SILENCE_MS, true); readers.set(url, reader); }
   const jpeg = reader.latest();
   return { jpeg, error: jpeg ? null : reader.error };
 }

@@ -191,11 +191,19 @@ describe("DWARF's own lights", () => {
     await w.setLight('battery', true);
     await w.setLight('battery', false);
     expect(sent).toEqual([[5, 13500], [5, 13501], [5, 13503], [5, 13504]]);
-    expect(w.status.lights).toEqual({ ring: false, battery: false });
+    // The state is the DWARF's to report, in its notices.
+    expect(w.status.lights).toEqual({ ring: null, battery: null });
     code = -13801;
     await w.setLight('ring', true);
-    expect(w.status.lights.ring).toBe(false);
+    await new Promise(resolve => setTimeout(resolve, 0));
     expect(w.status.lastError).toMatchObject({ command: 'light', code: -13801 });
+  });
+
+  it('does not wait for an answer the DWARF never gives', async () => {
+    const w = new StatusWatcher('192.0.2.43');
+    Object.assign(w as unknown as Record<string, unknown>, { client: { request: () => new Promise(() => {}), close: () => {} } });
+    await w.setLight('ring', false);
+    expect(w.status.lastError).toBeNull();
   });
 });
 

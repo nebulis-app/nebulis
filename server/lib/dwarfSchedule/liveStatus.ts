@@ -387,13 +387,20 @@ export class StatusWatcher {
     this.send('autofocus', client, 15004, Buffer.from(new ProtoWriter().int(1, 0).finish()));
   }
 
-  /** Switches one of the DWARF's own lights. */
+  /**
+   * Switches one of the DWARF's own lights. It switches without answering the order (V1.5.5.1), so the order is not waited for: the
+   * light's notice (15221, 15222) gives the new state.
+   */
   async setLight(light: DwarfLight, on: boolean): Promise<void> {
     const client = await this.connection();
     this.status.lastError = null;
-    const code = new ProtoReader(await client.request(5, LIGHT_ORDERS[light][on ? 'on' : 'off'], Buffer.alloc(0), 8_000)).int32(1);
-    if (code < 0) this.status.lastError = { command: 'light', code, at: Date.now() };
-    else this.status.lights[light] = on;
+    client.request(5, LIGHT_ORDERS[light][on ? 'on' : 'off'], Buffer.alloc(0), 8_000).then(
+      reply => {
+        const code = new ProtoReader(reply).int32(1);
+        if (code < 0) this.status.lastError = { command: 'light', code, at: Date.now() };
+      },
+      err => { if (err instanceof DwarfConnectionError && err.code !== 'timeout') this.dropped(); },
+    );
   }
 
   /** Stops what runs: the capture (11006) when shooting, the autofocus (15005) while it focuses, else the GOTO or tracking (11015). */

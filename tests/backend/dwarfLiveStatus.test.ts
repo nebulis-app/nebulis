@@ -3,7 +3,7 @@
  * 8082) and the notifications become, as the DWARFLAB app writes them over its live view. No telescope: messages are built here,
  * with the shapes measured on a DWARF 3 (V1.5.5.1) on 2026-12-21.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { ProtoWriter } from '../../server/lib/dwarfSchedule/protobuf';
 import { StatusWatcher, applyDeviceState, applySettings, type DwarfLiveStatus } from '../../server/lib/dwarfSchedule/liveStatus';
 
@@ -123,6 +123,49 @@ describe('DWARF live controls', () => {
     expect(m31.decDeg).toBeGreaterThan(41);
     expect(m31.decDeg).toBeLessThan(41.5);
     expect(() => resolveObject('Not a real object 12345')).toThrow(DwarfControlError);
+  });
+});
+
+describe('DWARF after a capture', () => {
+  const ids = { exp: 1n, gain: 2n, filter: 3n, count: 4n };
+  const watcherWith = (shootCode: number) => {
+    const sent: number[] = [];
+    const w = new StatusWatcher('192.0.2.40');
+    const request = vi.fn(async (_module: number, cmd: number) => { sent.push(cmd); return msg(m => m.int(1, cmd === 11005 ? shootCode : 0)); });
+    Object.assign(w as unknown as Record<string, unknown>, { client: { request, close: () => {} }, params: ids, readSettings: async () => {} });
+    return { w, sent };
+  };
+  const state = (w: StatusWatcher, value: number) => w.handleNotify(15208, msg(m => m.int(1, value)));
+  const shot = { exposure: 150, gain: 60, filter: 0, count: 5 };
+
+  it('goes back to the live view once, when a capture it started ends', async () => {
+    vi.useFakeTimers();
+    try {
+      const { w, sent } = watcherWith(0);
+      await w.shoot(shot);
+      state(w, 1);
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(sent).not.toContain(11010);
+      state(w, 3);
+      state(w, 3);
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(sent.filter(c => c === 11010)).toHaveLength(1);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('leaves a capture started in the app alone, also after one of its own was refused', async () => {
+    vi.useFakeTimers();
+    try {
+      const { w, sent } = watcherWith(-11501);
+      state(w, 1);
+      state(w, 3);
+      await w.shoot(shot);
+      await vi.advanceTimersByTimeAsync(100);
+      state(w, 1);
+      state(w, 3);
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(sent).not.toContain(11010);
+    } finally { vi.useRealTimers(); }
   });
 });
 

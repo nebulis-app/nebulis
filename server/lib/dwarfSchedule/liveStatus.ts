@@ -89,6 +89,8 @@ const SETTINGS_EVERY_MS = 4_000;
 const DEVICE_STATE_EVERY_MS = 30_000;
 /** Between a dropped connection and the next try. */
 const RETRY_MS = 10_000;
+/** Between the end of a capture Nebulis started and the order to go back to the live view. */
+const GO_LIVE_AFTER_MS = 1_500;
 const FILTERS = ['VIS', 'Astro', 'HO'];
 /** The camera settings' resolutionType: 0 on the telephoto while the app showed 4K. */
 const RESOLUTIONS = ['4K', '1080P'];
@@ -116,6 +118,8 @@ export class StatusWatcher {
   private frames: { total: number; done: number; stacked: number } | null = null;
   private params: ParamIds | null = null;
   private focusRun: Promise<void> | null = null;
+  /** A capture Nebulis started, until it ends: the DWARF is then sent back to its live view. One started in the app is left to it. */
+  private ownCapture = false;
 
   constructor(private readonly host: string) {}
 
@@ -303,8 +307,13 @@ export class StatusWatcher {
     }
     await put(16703, Buffer.from(new ProtoWriter().int(1, ids.count).int(2, settings.count).finish()));
     void this.readSettings();
+    this.ownCapture = true;
     this.send('shoot', client, 11005, Buffer.from(new ProtoWriter().int(1, settings.filter ?? 0).finish()), code => {
-      if (code !== -11503 && code !== -11530) return false;
+      if (code !== -11503 && code !== -11530) {
+        // -11513 and -11514 only say there was no GOTO: it shoots all the same.
+        if (code !== -11513 && code !== -11514) this.ownCapture = false;
+        return false;
+      }
       client.request(3, 11050, Buffer.alloc(0), 30_000).catch(() => { /* the DWARF does not always answer it, and goes on */ });
       return true;
     });
@@ -393,7 +402,11 @@ export class StatusWatcher {
       // Astro autofocus, slow (15278) and fast (15280): { 1: state }.
       case 15278:
       case 15280: this.phase('focusing', r.uint(1), null); break;
-      case 15208: this.phase('shooting', r.uint(1), null); if (r.uint(1) !== 1 && r.uint(1) !== 2) this.frames = null; break;
+      case 15208:
+        this.phase('shooting', r.uint(1), null);
+        if (r.uint(1) !== 1 && r.uint(1) !== 2) this.frames = null;
+        if (r.uint(1) === 3) this.captureEnded();
+        break;
       case 15209: {
         const total = r.uint(1);
         // A shot frame carries 3 (taken); a stacked one 4 (stacked so far). Each notice carries one of the two.
@@ -419,6 +432,18 @@ export class StatusWatcher {
       default: return;
     }
     this.status.activity = this.currentActivity();
+  }
+
+  /**
+   * After a deep-sky capture the DWARF stays on its result: the wide-angle video stands still and the app asks to edit or close
+   * it. Going live (11010) ends that, and keeps the mount tracking. Checked on a DWARF 3 (V1.5.5.1) on 2026-12-23.
+   */
+  private captureEnded(): void {
+    if (!this.ownCapture) return;
+    this.ownCapture = false;
+    setTimeout(() => {
+      this.client?.request(3, 11010, Buffer.alloc(0), 30_000).catch(() => { /* the capture is saved: only the video would wait */ });
+    }, GO_LIVE_AFTER_MS);
   }
 
   private phase(kind: DwarfActivityKind, state: number, target: string | null): void {

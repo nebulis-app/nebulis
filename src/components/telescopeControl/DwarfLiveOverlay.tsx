@@ -1,13 +1,13 @@
 /**
  * What the DWARFLAB app writes over its live view, on the same corners of Nebulis's live view: top right the resolution and the
  * shooting mode; bottom left (top left on a phone, where the bottom row has no room) the exposure, gain and filter of the camera on show; bottom centre what the DWARF is doing
- * (calibrating, going to a target, tracking, shooting n of m); bottom right the mount mode, temperature, battery, free space and
+ * (calibrating, going to a target, tracking); top centre, in red, the frames taken and stacked while it shoots; bottom right the mount mode, temperature, battery, free space and
  * the time. Read only; nothing shows until the DWARF answers. The status comes from useDwarfLiveStatus.
  * Server side: server/lib/dwarfSchedule/liveStatus.ts (GET /planned-sessions/dwarf-live-status).
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Aperture, BatteryCharging, BatteryMedium, HardDrive, Loader2, SunDim, Thermometer } from 'lucide-react';
+import { Aperture, BatteryCharging, BatteryMedium, Copy, HardDrive, Layers, Loader2, SunDim, Thermometer } from 'lucide-react';
 import type { DwarfCamera, DwarfLiveStatus, DwarfModeName } from '../../lib/api/plannedSessions';
 
 /** The API's mode names as the keys of their texts. */
@@ -79,8 +79,29 @@ export function DwarfLiveOverlay({ status, camera, miniOn = true }: Props) {
         )}
         {settings.filter && <Chip>{settings.filter}</Chip>}
       </div>
-      {activityText && (
-        <div className="absolute inset-x-0 bottom-9 flex justify-center sm:bottom-2">
+      {activityText && activity?.kind === 'shooting' && (
+        // On a phone it goes one row down: the top row has no room for it.
+        <div className="absolute inset-x-0 top-10 flex justify-center sm:top-2">
+          <Chip className="!rounded-full !bg-red-600/90 !px-3 !py-1 !text-white">
+            {activity.frames && activity.state === 'running' ? (
+              <>
+                <span role="status" className="sr-only">{activityText}</span>
+                <Layers className="h-3.5 w-3.5" aria-hidden />
+                <span aria-hidden className="tabular-nums">{activity.frames.done}/{activity.frames.total}</span>
+                <Copy className="ml-1.5 h-3.5 w-3.5" aria-hidden />
+                <span aria-hidden className="tabular-nums">{activity.frames.stacked}</span>
+              </>
+            ) : (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+                <span role="status">{activityText}</span>
+              </>
+            )}
+          </Chip>
+        </div>
+      )}
+      {activityText && activity?.kind !== 'shooting' && (
+        <div className="absolute inset-x-0 bottom-9 flex justify-center lg:bottom-2">
           <Chip className="!bg-black/65 !px-2.5 !py-1">
             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
             <span role="status">{activityText}</span>

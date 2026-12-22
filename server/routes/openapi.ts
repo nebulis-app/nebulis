@@ -4397,7 +4397,7 @@ export const spec = {
       DwarfLiveStatus: {
         type: 'object',
         description: 'What the DWARFLAB app writes over its live view. Read only.',
-        required: ['connected', 'error', 'mode', 'cameras', 'activity', 'mount', 'temperatureC', 'batteryPercent', 'charging', 'storage', 'focusPosition', 'options', 'lastError'],
+        required: ['connected', 'error', 'mode', 'cameras', 'activity', 'mount', 'temperatureC', 'batteryPercent', 'charging', 'storage', 'focusPosition', 'lights', 'options', 'lastError'],
         properties: {
           connected: { type: 'boolean' },
           error: nullable({ type: 'string', enum: ['unreachable', 'occupied'] }),
@@ -4442,6 +4442,15 @@ export const spec = {
             properties: { freeGb: { type: 'integer' }, totalGb: { type: 'integer' } },
           }),
           focusPosition: { type: 'integer', nullable: true, description: 'The telephoto focus motor position, in the DWARF steps' },
+          lights: {
+            type: 'object',
+            description: 'The DWARF\'s own lights, on or off; null until it reports them',
+            required: ['ring', 'battery'],
+            properties: {
+              ring: nullable({ type: 'boolean', description: 'The status ring' }),
+              battery: nullable({ type: 'boolean', description: 'The battery level\'s four dots' }),
+            },
+          },
           options: nullable({
             type: 'object',
             description: 'What the telephoto offers, kept to the model\'s table: astro exposures (1 s and longer) by the DWARF index, gains, built-in filters, and the most frames',
@@ -4458,7 +4467,7 @@ export const spec = {
             description: 'The last order the DWARF refused, with its code',
             required: ['command', 'code', 'at'],
             properties: {
-              command: { type: 'string', enum: ['calibrate', 'goto', 'shoot', 'stop', 'focus', 'autofocus', 'mode', 'settings'] },
+              command: { type: 'string', enum: ['calibrate', 'goto', 'shoot', 'stop', 'focus', 'autofocus', 'mode', 'settings', 'light'] },
               code: { type: 'integer' },
               at: { type: 'integer', description: 'Epoch ms' },
             },
@@ -5831,11 +5840,11 @@ export const spec = {
     },
     '/planned-sessions/dwarf-control/{action}': {
       post: {
-        summary: 'Calibrate, go to an object, shoot, stop, focus or set the mode of a DWARF',
+        summary: 'Calibrate, go to an object, shoot, stop, focus, set the mode or switch the lights of a DWARF',
         tags: ['Planner'],
         description: 'Admin only. The basic orders under the live view, as in the DWARFLAB app. calibrate: 11000 with the active site. goto: the one-click GOTO (11013) to a catalog object, which calibrates first when needed and then tracks. shoot: writes the telephoto filter, exposure, gain and frame count, then starts shooting (11005), going on without a dark when there is none. stop: the capture (11006) when shooting, the autofocus (15005) while it focuses, else the GOTO or tracking (11015). focus: one step of the telephoto focus motor (15001), up or down. focus-infinity: steps the focus to the infinity position the DWARF keeps (15011). autofocus: the astro autofocus (15004), which needs stars. settings: writes one telephoto setting at once, as the app does: auto (the exposure to the camera, 16700 mode 0; the gain has no auto mode), exposure (16700), gain (16701) or filter (16703). mode: the shooting mode (16402), deep sky (2) or solar system (3); going to deep sky also makes the telephoto the main camera again (10050, 12036). Returns once the order is sent; GET /planned-sessions/dwarf-live-status shows the progress and the refusal code as lastError.',
         parameters: [
-          { name: 'action', in: 'path', required: true, schema: { type: 'string', enum: ['calibrate', 'goto', 'shoot', 'stop', 'focus', 'focus-infinity', 'autofocus', 'mode', 'settings'] } },
+          { name: 'action', in: 'path', required: true, schema: { type: 'string', enum: ['calibrate', 'goto', 'shoot', 'stop', 'focus', 'focus-infinity', 'autofocus', 'mode', 'settings', 'light'] } },
           { name: 'telescopeId', in: 'query', required: true, schema: { type: 'string' } },
         ],
         requestBody: {
@@ -5847,6 +5856,7 @@ export const spec = {
               gain: { type: 'integer', description: 'Manual gain' },
               filter: { type: 'integer', enum: [0, 1, 2] },
             } },
+            { type: 'object', description: 'light: the status ring (13500, 13501) or the battery level (13503, 13504)', required: ['light', 'on'], properties: { light: { type: 'string', enum: ['ring', 'battery'] }, on: { type: 'boolean' } } },
             { type: 'object', description: 'mode', required: ['mode'], properties: { mode: { type: 'string', enum: ['deep-sky', 'solar-system'] } } },
             { type: 'object', description: 'focus', required: ['direction'], properties: { direction: { type: 'string', enum: ['up', 'down'] } } },
             { type: 'object', description: 'goto to the Moon or a planet (11014): the mode goes to its solar-system child first', required: ['solar'], properties: { solar: { type: 'string', enum: ['mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'moon'] } } },

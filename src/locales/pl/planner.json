@@ -842,6 +842,13 @@
       "uranus": "Uran",
       "neptune": "Neptun"
     },
+    "lights": {
+      "title": "Światła DWARF",
+      "ringOn": "Włącz pierścień stanu",
+      "ringOff": "Wyłącz pierścień stanu",
+      "batteryOn": "Włącz wskaźnik baterii",
+      "batteryOff": "Wyłącz wskaźnik baterii"
+    },
     "mini": {
       "hide": "Ukryj miniaturę drugiej kamery",
       "show": "Pokaż drugą kamerę w miniaturze",
@@ -870,6 +877,7 @@
       "altaz": "Alt-Az"
     },
     "control": {
+      "light": "Światła",
       "settings": "Ustawienia",
       "autoHint": "Kamera ustawia ekspozycję; wzmocnienie i filtr się nie zmieniają",
       "mode": "Tryb",

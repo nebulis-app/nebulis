@@ -13,6 +13,7 @@ import { dwarfControl, fetchDwarfLiveFrame, type DwarfCamera, type DwarfCommand,
 import { segment, segmentGroup } from '../filters/selection';
 import { Tip } from '../ui/Tip';
 import { DwarfFocusControls } from './DwarfFocusControls';
+import { DwarfLightButtons } from './DwarfLightButtons';
 import { Select } from '../ui/Select';
 import { DwarfLiveControls } from './DwarfLiveControls';
 import { DwarfLiveOverlay } from './DwarfLiveOverlay';
@@ -57,8 +58,8 @@ export function DwarfLivePanel({ isDark, telescopeId }: Props) {
   const [camera, setCamera] = useState<DwarfCamera>('tele');
   // The focus button opens a line of focus controls under the picture (telephoto only).
   const [focusOpen, setFocusOpen] = useState(false);
-  // Unlike the app, the small picture stays during a capture: the wide angle is useful to watch then. It can be hidden here.
-  const [miniOn, setMiniState] = useState(() => uiSettingsStore.getItem(MINI_KEY) !== 'off');
+  // The person's choice; during a capture it does not show, whatever they chose (see `shooting`).
+  const [miniWanted, setMiniState] = useState(() => uiSettingsStore.getItem(MINI_KEY) !== 'off');
   const setMiniOn = (on: boolean) => { setMiniState(on); setUiSetting(MINI_KEY, on ? 'on' : 'off'); };
   const [focusSent, setFocusSent] = useState<DwarfCommand[]>([]);
   // Soft by default: at night the frame as shot is nearly black, while the app shows its stack stretched.
@@ -77,6 +78,9 @@ export function DwarfLivePanel({ isDark, telescopeId }: Props) {
   const [visible, setVisible] = useState(() => typeof document === 'undefined' || document.visibilityState === 'visible');
 
   const status = useDwarfLiveStatus(telescopeId, visible);
+  // While it shoots, the DWARF sends no wide-angle video: the small picture would stand still, so it goes, as in the app.
+  const shooting = status?.activity?.kind === 'shooting';
+  const miniOn = miniWanted && !shooting;
   // The mode shown is the DWARF's; a change sent from here shows at once, until the DWARF reports it.
   const [switchingMode, setSwitchingMode] = useState(false);
   const shownMode = MODE_KEYS[status?.mode ?? 'deep-sky'];
@@ -126,7 +130,7 @@ export function DwarfLivePanel({ isDark, telescopeId }: Props) {
   const [mini, setMini] = useState<{ key: string; url: string | null }>({ key: '', url: null });
   const miniUrl = miniOn && mini.key === miniKey ? mini.url : null;
   useEffect(() => {
-    if (!visible) return;
+    if (!visible || shooting) return;
     const abort = new AbortController();
     let timer: ReturnType<typeof setTimeout> | null = null;
     const ask = async () => {
@@ -142,7 +146,7 @@ export function DwarfLivePanel({ isDark, telescopeId }: Props) {
     };
     void ask();
     return () => { abort.abort(); if (timer) clearTimeout(timer); };
-  }, [telescopeId, other, miniKey, visible, miniOn]);
+  }, [telescopeId, other, miniKey, visible, miniOn, shooting]);
   useEffect(() => () => { if (mini.url) URL.revokeObjectURL(mini.url); }, [mini.url]);
 
   // A picture's object URL is let go once another replaces it or the panel closes.
@@ -162,7 +166,7 @@ export function DwarfLivePanel({ isDark, telescopeId }: Props) {
           {t('dwarfLive.wide')}
         </button>
         <Tip text={t(miniOn ? 'dwarfLive.mini.hide' : 'dwarfLive.mini.show')} describe={false} className="inline-flex">
-          <button type="button" aria-pressed={miniOn} aria-label={t(miniOn ? 'dwarfLive.mini.hide' : 'dwarfLive.mini.show')} onClick={() => setMiniOn(!miniOn)}
+          <button type="button" aria-pressed={miniOn} aria-label={t(miniOn ? 'dwarfLive.mini.hide' : 'dwarfLive.mini.show')} disabled={shooting} onClick={() => setMiniOn(!miniWanted)}
             className={`${segment(isDark, miniOn)} !h-8 !w-8 !px-0 ring-1 ring-inset ${isDark ? 'ring-slate-700' : 'ring-slate-300'}`}>
             <PictureInPicture2 aria-hidden="true" className="h-4 w-4 rotate-180" />
           </button>
@@ -200,6 +204,8 @@ export function DwarfLivePanel({ isDark, telescopeId }: Props) {
           <DwarfFocusControls isDark={isDark} telescopeId={telescopeId} status={status}
             onSent={command => setFocusSent(previous => (previous.includes(command) ? previous : [...previous, command]))} />
         )}
+        <DwarfLightButtons isDark={isDark} telescopeId={telescopeId} status={status}
+          onSent={command => setFocusSent(previous => (previous.includes(command) ? previous : [...previous, command]))} />
         {/* The DWARF's shooting mode, as in the app. Deep sky and solar system can be set; the rest are listed, not selectable. */}
         <label className="ml-auto inline-flex items-center">
           <span className="sr-only">{t('dwarfLive.modes.label')}</span>

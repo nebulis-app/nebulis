@@ -808,6 +808,13 @@
       "uranus": "Uranus",
       "neptune": "Neptune"
     },
+    "lights": {
+      "title": "The DWARF's lights",
+      "ringOn": "Turn the status ring on",
+      "ringOff": "Turn the status ring off",
+      "batteryOn": "Turn the battery level light on",
+      "batteryOff": "Turn the battery level light off"
+    },
     "mini": {
       "hide": "Hide the other camera's small picture",
       "show": "Show the other camera small",
@@ -836,6 +843,7 @@
       "altaz": "Alt-Az"
     },
     "control": {
+      "light": "Lights",
       "settings": "Settings",
       "autoHint": "The camera sets the exposure; gain and filter stay as they are",
       "mode": "Mode",

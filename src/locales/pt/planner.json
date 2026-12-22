@@ -825,6 +825,13 @@
       "uranus": "Urano",
       "neptune": "Neptuno"
     },
+    "lights": {
+      "title": "Luzes do DWARF",
+      "ringOn": "Ligar o anel de estado",
+      "ringOff": "Desligar o anel de estado",
+      "batteryOn": "Ligar o indicador da bateria",
+      "batteryOff": "Desligar o indicador da bateria"
+    },
     "mini": {
       "hide": "Ocultar a miniatura da outra câmara",
       "show": "Mostrar a outra câmara em miniatura",
@@ -853,6 +860,7 @@
       "altaz": "Alt-Az"
     },
     "control": {
+      "light": "Luzes",
       "settings": "Definições",
       "autoHint": "A câmara ajusta a exposição; o ganho e o filtro não mudam",
       "mode": "Modo",

@@ -240,10 +240,12 @@ export interface DwarfLiveStatus {
   charging: boolean | null;
   storage: { freeGb: number; totalGb: number } | null;
   focusPosition: number | null;
+  lights: Record<DwarfLight, boolean | null>;
   options: { exposures: { value: number; name: string }[]; gains: number[]; filters: { index: number; label: string }[]; maxCount: number } | null;
   lastError: { command: DwarfCommand; code: number; at: number } | null;
 }
-export type DwarfCommand = 'calibrate' | 'goto' | 'shoot' | 'stop' | 'focus' | 'autofocus' | 'mode' | 'settings';
+export type DwarfLight = 'ring' | 'battery';
+export type DwarfCommand = 'calibrate' | 'goto' | 'shoot' | 'stop' | 'focus' | 'autofocus' | 'mode' | 'settings' | 'light';
 export type DwarfMode = 'deep-sky' | 'solar-system';
 export type DwarfModeName = 'general' | 'deep-sky' | 'solar-system' | 'milky-way' | 'star-trails' | 'auto-capture' | 'panorama';
 export const DWARF_SOLAR_TARGETS = ['moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'] as const;
@@ -265,6 +267,8 @@ export const dwarfControl = {
     fetchJSON<{ sent: boolean }>(`/planned-sessions/dwarf-control/settings?telescopeId=${encodeURIComponent(telescopeId)}`, { method: 'POST', body: JSON.stringify(change) }),
   mode: (telescopeId: string, mode: DwarfMode) =>
     fetchJSON<{ sent: boolean }>(`/planned-sessions/dwarf-control/mode?telescopeId=${encodeURIComponent(telescopeId)}`, { method: 'POST', body: JSON.stringify({ mode }) }),
+  light: (telescopeId: string, light: DwarfLight, on: boolean) =>
+    fetchJSON<{ sent: boolean }>(`/planned-sessions/dwarf-control/light?telescopeId=${encodeURIComponent(telescopeId)}`, { method: 'POST', body: JSON.stringify({ light, on }) }),
   stop: (telescopeId: string) => fetchJSON<{ sent: boolean }>(`/planned-sessions/dwarf-control/stop?telescopeId=${encodeURIComponent(telescopeId)}`, { method: 'POST' }),
 };
 

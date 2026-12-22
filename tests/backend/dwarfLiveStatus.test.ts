@@ -169,6 +169,36 @@ describe('DWARF after a capture', () => {
   });
 });
 
+describe("DWARF's own lights", () => {
+  it('reads the ring and the battery level light from the device state and their notices', () => {
+    const w = new StatusWatcher('192.0.2.41');
+    expect(w.status.lights).toEqual({ ring: null, battery: null });
+    applyDeviceState(w.status, msg(m => m.int(1, 2).bytes(6, msg(d => d.bytes(1, msg(l => l.int(1, 1))).message(2, Buffer.alloc(0))))));
+    expect(w.status.lights).toEqual({ ring: true, battery: false });
+    w.handleNotify(15221, msg(m => m.int(1, 0)));
+    w.handleNotify(15222, msg(m => m.int(1, 1)));
+    expect(w.status.lights).toEqual({ ring: false, battery: true });
+  });
+
+  it('sends the order of each light to module 5, and never the ones that power off or restart', async () => {
+    const w = new StatusWatcher('192.0.2.42');
+    const sent: [number, number][] = [];
+    let code = 0;
+    const request = async (module: number, cmd: number) => { sent.push([module, cmd]); return msg(m => m.int(1, code)); };
+    Object.assign(w as unknown as Record<string, unknown>, { client: { request, close: () => {} } });
+    await w.setLight('ring', true);
+    await w.setLight('ring', false);
+    await w.setLight('battery', true);
+    await w.setLight('battery', false);
+    expect(sent).toEqual([[5, 13500], [5, 13501], [5, 13503], [5, 13504]]);
+    expect(w.status.lights).toEqual({ ring: false, battery: false });
+    code = -13801;
+    await w.setLight('ring', true);
+    expect(w.status.lights.ring).toBe(false);
+    expect(w.status.lastError).toMatchObject({ command: 'light', code: -13801 });
+  });
+});
+
 describe('DWARF focus in the live status', () => {
   it('reads the focus position from the device state and its notice, and shows the autofocus', async () => {
     const { StatusWatcher, applyDeviceState } = await import('../../server/lib/dwarfSchedule/liveStatus');

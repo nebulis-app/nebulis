@@ -808,6 +808,13 @@
       "uranus": "Uranus",
       "neptune": "Neptune"
     },
+    "lights": {
+      "title": "Voyants du DWARF",
+      "ringOn": "Allumer l'anneau d'état",
+      "ringOff": "Éteindre l'anneau d'état",
+      "batteryOn": "Allumer l'indicateur de batterie",
+      "batteryOff": "Éteindre l'indicateur de batterie"
+    },
     "mini": {
       "hide": "Masquer la miniature de l'autre caméra",
       "show": "Afficher l'autre caméra en miniature",
@@ -836,6 +843,7 @@
       "altaz": "Alt-Az"
     },
     "control": {
+      "light": "Voyants",
       "settings": "Réglages",
       "autoHint": "La caméra règle l'exposition ; le gain et le filtre ne changent pas",
       "mode": "Mode",

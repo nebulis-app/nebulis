@@ -808,6 +808,13 @@
       "uranus": "Uranus",
       "neptune": "Neptunus"
     },
+    "lights": {
+      "title": "Lampjes van de DWARF",
+      "ringOn": "Statusring aanzetten",
+      "ringOff": "Statusring uitzetten",
+      "batteryOn": "Batterijlampjes aanzetten",
+      "batteryOff": "Batterijlampjes uitzetten"
+    },
     "mini": {
       "hide": "Klein beeld van de andere camera verbergen",
       "show": "Andere camera klein tonen",
@@ -836,6 +843,7 @@
       "altaz": "Alt-Az"
     },
     "control": {
+      "light": "Lampjes",
       "settings": "Instellingen",
       "autoHint": "De camera stelt de belichting in; versterking en filter blijven",
       "mode": "Modus",

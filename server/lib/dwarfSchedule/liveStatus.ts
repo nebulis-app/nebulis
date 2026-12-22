@@ -55,6 +55,8 @@ export interface DwarfLiveStatus {
   storage: { freeGb: number; totalGb: number } | null;
   /** The telephoto's focus motor position (16405, then notice 15257), in the DWARF's steps. */
   focusPosition: number | null;
+  /** The DWARF's own lights, on or off: the status ring and the battery level's four dots. Null until it reports them. */
+  lights: Record<DwarfLight, boolean | null>;
   /**
    * What the telephoto's controls offer: astro exposures (1 s and longer, as the DWARF names them), gains, the built-in filters and
    * the most frames. Bound by the model's table (models.ts): a DWARF 3 lists gains under 40 too, and the DWARFLAB app does not.
@@ -69,7 +71,10 @@ export interface DwarfLiveStatus {
   lastError: { command: DwarfCommand; code: number; at: number } | null;
 }
 
-export type DwarfCommand = 'calibrate' | 'goto' | 'shoot' | 'stop' | 'focus' | 'autofocus' | 'mode' | 'settings';
+export type DwarfLight = 'ring' | 'battery';
+/** The orders for each light (module 5). 13502 and 13505 between them power off and restart the DWARF: never sent. */
+const LIGHT_ORDERS: Record<DwarfLight, { on: number; off: number }> = { ring: { on: 13500, off: 13501 }, battery: { on: 13503, off: 13504 } };
+export type DwarfCommand = 'calibrate' | 'goto' | 'shoot' | 'stop' | 'focus' | 'autofocus' | 'mode' | 'settings' | 'light';
 /** The DWARF's shooting modes. Nebulis sets deep sky and solar system; the others it only reports. */
 export type DwarfModeName = 'general' | 'deep-sky' | 'solar-system' | 'milky-way' | 'star-trails' | 'auto-capture' | 'panorama';
 export type DwarfMode = 'deep-sky' | 'solar-system';
@@ -101,7 +106,7 @@ const ONE_CLICK_PHASES: Record<number, DwarfActivityKind> = { 1: 'focusing', 2: 
 const emptyCamera = (): DwarfCameraSettings => ({ exposure: null, exposureAuto: false, gain: null, gainAuto: false, filter: null, resolution: null });
 const emptyStatus = (): DwarfLiveStatus => ({
   connected: false, error: null, mode: null, cameras: { tele: emptyCamera(), wide: emptyCamera() }, activity: null,
-  mount: null, temperatureC: null, batteryPercent: null, charging: null, storage: null, focusPosition: null, options: null, lastError: null,
+  mount: null, temperatureC: null, batteryPercent: null, charging: null, storage: null, focusPosition: null, lights: { ring: null, battery: null }, options: null, lastError: null,
 });
 
 /** One DWARF's status, kept up to date while the page asks. */
@@ -382,6 +387,15 @@ export class StatusWatcher {
     this.send('autofocus', client, 15004, Buffer.from(new ProtoWriter().int(1, 0).finish()));
   }
 
+  /** Switches one of the DWARF's own lights. */
+  async setLight(light: DwarfLight, on: boolean): Promise<void> {
+    const client = await this.connection();
+    this.status.lastError = null;
+    const code = new ProtoReader(await client.request(5, LIGHT_ORDERS[light][on ? 'on' : 'off'], Buffer.alloc(0), 8_000)).int32(1);
+    if (code < 0) this.status.lastError = { command: 'light', code, at: Date.now() };
+    else this.status.lights[light] = on;
+  }
+
   /** Stops what runs: the capture (11006) when shooting, the autofocus (15005) while it focuses, else the GOTO or tracking (11015). */
   async stop(): Promise<void> {
     const client = await this.connection();
@@ -398,6 +412,8 @@ export class StatusWatcher {
       case 15202: this.status.charging = r.uint(1) === 1; break;
       case 15203: this.status.storage = { freeGb: r.uint(1), totalGb: r.uint(2) }; break;
       case 15243: this.status.temperatureC = r.int32(2); break;
+      case 15221: this.status.lights.ring = r.uint(1) === 1; return;
+      case 15222: this.status.lights.battery = r.uint(1) === 1; return;
       case 15257: this.status.focusPosition = r.int32(1); return;
       // Astro autofocus, slow (15278) and fast (15280): { 1: state }.
       case 15278:
@@ -474,6 +490,9 @@ export function applyDeviceState(status: DwarfLiveStatus, data: Buffer): void {
   if (!r.fields.has(6)) return;
   const d = new ProtoReader(r.bytes(6));
   const sub = (field: number) => (d.fields.has(field) ? new ProtoReader(d.bytes(field)) : null);
+  const ring = sub(1), dots = sub(2);
+  if (ring) status.lights.ring = ring.uint(1) === 1;
+  if (dots) status.lights.battery = dots.uint(1) === 1;
   const storage = sub(4);
   if (storage) status.storage = { freeGb: storage.uint(1), totalGb: storage.uint(2) };
   const temperature = sub(7);

@@ -808,6 +808,13 @@
       "uranus": "Uranus",
       "neptune": "Neptun"
     },
+    "lights": {
+      "title": "Lichter des DWARF",
+      "ringOn": "Statusring einschalten",
+      "ringOff": "Statusring ausschalten",
+      "batteryOn": "Akkuanzeige einschalten",
+      "batteryOff": "Akkuanzeige ausschalten"
+    },
     "mini": {
       "hide": "Kleines Bild der anderen Kamera ausblenden",
       "show": "Andere Kamera klein einblenden",
@@ -836,6 +843,7 @@
       "altaz": "Alt-Az"
     },
     "control": {
+      "light": "Lichter",
       "settings": "Einstellungen",
       "autoHint": "Die Kamera stellt die Belichtung ein; Verstärkung und Filter bleiben",
       "mode": "Modus",

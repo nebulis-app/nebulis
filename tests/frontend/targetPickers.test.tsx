@@ -68,6 +68,8 @@ describe('the pickers', () => {
   const button = (text: string) =>
     Array.from(document.querySelectorAll('button')).find(b => b.textContent?.includes(text)) as HTMLButtonElement;
 
+  const rememberBox = () => document.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+
   async function openAndSearch(modal: ReactElement, query: string) {
     vi.useFakeTimers();
     const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
@@ -100,11 +102,31 @@ describe('the pickers', () => {
 
     act(() => button('C 2025 A6 Lemmon').click());
     expect(document.body.textContent).toContain('Merges into your existing object (2 sessions)');
+    // A comet moves on, so the old name is not remembered unless the user asks.
+    expect(rememberBox().checked).toBe(false);
     await act(async () => {
       Array.from(document.querySelectorAll('button')).find(b => b.textContent === 'Reclassify')!.click();
       await vi.advanceTimersByTimeAsync(10);
     });
-    expect(api.reclassifyObject).toHaveBeenCalledWith('TYC1495-1515-1', 'C2025A6Lemmon', true);
+    expect(api.reclassifyObject).toHaveBeenCalledWith('TYC1495-1515-1', 'C2025A6Lemmon', false);
+  });
+
+  it('Reclassify remembers the name for a fixed target', async () => {
+    await openAndSearch(<ReclassifyModal objectId={STAR.id} displayName={STAR.name} onClose={() => {}} />, 'M31');
+    act(() => button('Andromeda Galaxy').click());
+    expect(rememberBox().checked).toBe(true);
+  });
+
+  it('Reclassify keeps the user\'s own choice about remembering a comet', async () => {
+    await openAndSearch(<ReclassifyModal objectId={STAR.id} displayName={STAR.name} onClose={() => {}} />, 'C 2025 A6 Lemmon');
+    act(() => button('C 2025 A6 Lemmon').click());
+    act(() => rememberBox().click());
+    expect(rememberBox().checked).toBe(true);
+    await act(async () => {
+      Array.from(document.querySelectorAll('button')).find(b => b.textContent === 'Reclassify')!.click();
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    expect(api.reclassifyObject).toHaveBeenLastCalledWith('TYC1495-1515-1', 'C2025A6Lemmon', true);
   });
 
   it('Move observation sends a night to a comet that only the library knows', async () => {

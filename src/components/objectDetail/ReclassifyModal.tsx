@@ -8,7 +8,7 @@ import { Modal } from '../ui/Modal';
 import { useTheme } from '../../hooks/useTheme';
 import { searchDsoCatalog } from '../../lib/api/planner';
 import { getLibraryObjects, reclassifyObject } from '../../lib/api/library';
-import { searchTargets, type SearchTarget } from '../../lib/targetSearch';
+import { isMovingTarget, searchTargets, type SearchTarget } from '../../lib/targetSearch';
 
 /** Every other name this object goes by, split so each kind gets its own pill
  *  style: catalog designations (M/NGC/IC/Caldwell/Sharpless) and common names. */
@@ -85,7 +85,10 @@ export function ReclassifyModal({
   const [debounced, setDebounced] = useState('');
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [picked, setPicked] = useState<SearchTarget | null>(null);
-  const [remember, setRemember] = useState(true);
+  // Null until the user sets it. On by default, except for a comet or asteroid: a comet passing M31 is often shot under
+  // the name M31, and remembering that would send every later M31 night to the comet.
+  const [rememberChoice, setRememberChoice] = useState<boolean | null>(null);
+  const remember = rememberChoice ?? !(picked && isMovingTarget(picked));
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -228,7 +231,7 @@ export function ReclassifyModal({
 
         <Checkbox
           checked={remember}
-          onChange={setRemember}
+          onChange={setRememberChoice}
           hint={<span className={mutedText}>{t('reclassifyModal.rememberHint', { designation: objectId })}</span>}
         >
           <span className={`block text-sm ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>

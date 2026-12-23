@@ -1,7 +1,7 @@
 # Changelog
 ## Unreleased
 ### Fixed
-- **Reclassify or move to a comet:** the search in **Reclassify object** and **Move Observation** now also finds objects already in your library, such as comets, which are not in the catalog. Web only. (thanks [@tomansi](https://github.com/tomansi))
+- **Reclassify or move to a comet:** the search in **Reclassify object** and **Move Observation** now also finds objects already in your library, such as comets, which are not in the catalog. **Remember this designation** starts off when the target is a comet or asteroid, so later nights of the object it was passing stay where they belong. Web only. (thanks [@tomansi](https://github.com/tomansi))
 
 ## 2.4.0 (347) - December 16th, 2026
 ### New

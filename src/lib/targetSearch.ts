@@ -7,13 +7,23 @@
 import type { AstroObject } from '../types';
 import type { DsoEntry } from './api/planner';
 import { matchesSearch, searchKey } from './dsoSearch';
+import { DWARF_STARTRAILS_OBJECT_TYPE } from './dwarfStartrails';
+import { DWARF_VIDEOS_OBJECT_TYPE } from './dwarfVideos';
 import { rankTargets } from './plannerSearch';
 
 export type SearchTarget = Pick<DsoEntry, 'id' | 'ngcName' | 'name' | 'type' | 'constellation' | 'commonNames' | 'aliases'>;
 
-/** Collections of captures (star trails, videos...), not targets in the sky. The server writes their types. */
-const COLLECTION_TYPES = new Set(['Star Trails', 'Timelapse', 'Milky Way', 'Meteors']);
+/**
+ * Collections of captures (star trails, videos...), not targets in the sky. The server writes their types;
+ * tests/backend/collectionTypes.test.ts fails if it writes one that is missing here.
+ */
+export const COLLECTION_TYPES: ReadonlySet<string> = new Set([
+  DWARF_STARTRAILS_OBJECT_TYPE, DWARF_VIDEOS_OBJECT_TYPE, 'Milky Way', 'Meteors',
+]);
 const MAX_LIBRARY_RESULTS = 8;
+
+/** A comet or asteroid: it moves, so the name of a fixed object it was shot under belongs to it for that night only. */
+export const isMovingTarget = (t: Pick<SearchTarget, 'type'>) => t.type === 'Comet' || t.type === 'Asteroid';
 
 function fromLibrary(o: AstroObject): SearchTarget {
   return {

@@ -34,6 +34,7 @@ import { TIFF_THUMBNAIL_PIPELINE_VERSION } from '../tiffThumbnail.js';
 import {
   stmts,
   getFolderName,
+  applyCatalogMetaToLibraryObject,
   resolveCatalogMeta,
   resolveContainedObjectDir,
   LIBRARY_API_BASE,
@@ -46,6 +47,7 @@ import {
   deleteLibraryFileRow,
   getLibraryFileRow,
   moveLibraryFileRow,
+  assignLinkedFileRows,
   writeObjectManifest,
   dominantTelescopeForSession,
   dominantTelescopeByDate,
@@ -2232,7 +2234,8 @@ export function refreshObjectFileCount(objectId: string): void {
 
 /**
  * Move a single observation (session) from one object to another.
- * Moves all files for that date on disk and updates all DB records.
+ * Moves all files for that date on disk and updates all DB records. Files in a linked folder stay where the user keeps
+ * them: only the object they belong to changes, and it is pinned so a rescan keeps it.
  *
  * `only`, when given, narrows the move to those files of the night (paths
  * relative to the source object folder). If the night keeps other files on the
@@ -2272,11 +2275,14 @@ export function moveObservation(
   const filesToMove = only ? nightFiles.filter(e => only.has(e.relPath)) : nightFiles;
   // Part of the night stays: the session, its note and its processed images stay with it.
   const partial = filesToMove.length < nightFiles.length;
+  // The importer's `only` names copied files, so it never takes linked ones along.
+  const linkedToMove = only ? [] : getLibraryFilesForObject(fromObjectId)
+    .filter(row => row.sourceId !== null && sessionDateForRow(row) === date)
+    .map(row => row.relPath);
+  const linkedOnly = linkedToMove.length > 0 && filesToMove.length === 0;
 
-  // Ensure target directory exists
-  if (!fs.existsSync(toDir)) {
-    fs.mkdirSync(toDir, { recursive: true });
-  }
+  // Ensure target directory exists. A night that is only linked puts nothing in it.
+  if (!linkedOnly) fs.mkdirSync(toDir, { recursive: true });
 
   // Moving a nested session into a flat target (or vice versa) would leave the
   // target holding both shapes at once, which no read path can explain. Adopt
@@ -2315,7 +2321,7 @@ export function moveObservation(
   // If the destination already has an identical file (e.g. from a previous partial
   // move or auto-import re-downloading from the telescope), remove the source copy.
   // A same-named file with different bytes is kept under a numeric suffix instead.
-  let moved = 0;
+  let moved = linkedToMove.length;
   const movedDirs = new Set<string>();
   for (const entry of filesToMove) {
     const destRel = destRelFor(entry);
@@ -2395,6 +2401,7 @@ export function moveObservation(
   const updateDb = db.transaction(() => {
     // Ensure target object exists in DB
     const targetExists = stmts.getObject.get(toObjectId);
+    assignLinkedFileRows(linkedToMove, toObjectId);
     if (!targetExists) {
       const cat = resolveCatalogMeta(toObjectId);
       stmts.upsertObject.run(toObjectId, toFolderName, 0, new Date().toISOString(), 0, null,
@@ -2408,7 +2415,8 @@ export function moveObservation(
 
     // Tombstone the source session so it cannot resurface from disk (e.g. if
     // auto-import re-downloads the files from the telescope into the source folder).
-    if (!only) stmts.addSessionTombstone.run(fromObjectId, date, new Date().toISOString());
+    // A linked night needs none: its files are pinned to the target, and the source must show a new one of that date.
+    if (!only && !linkedOnly) stmts.addSessionTombstone.run(fromObjectId, date, new Date().toISOString());
 
     // The target date is live again the moment these files land on it. Without this, moving a night
     // A -> B -> A leaves A's tombstone in place: the files move back, the route reports `moved`, and
@@ -2450,7 +2458,9 @@ export function moveObservation(
       : [];
     stmts.updateObjectFileCount.run(fromRemaining.length, fromObjectId);
 
-    const toFiles = listObjectFiles(toDir, getObjectLayout(toObjectId)).filter(e => isRealFile(e.fileName));
+    const toFiles = fs.existsSync(toDir)
+      ? listObjectFiles(toDir, getObjectLayout(toObjectId)).filter(e => isRealFile(e.fileName))
+      : [];
     stmts.updateObjectFileCount.run(toFiles.length, toObjectId);
 
     // Rebuild sessions for source from remaining disk files (excluding the
@@ -2461,6 +2471,11 @@ export function moveObservation(
     for (const entry of fromRemaining) {
       const night = fromIdentity.session(entry.relPath);
       if (night && (partial || night !== date)) fromSessionSet.add(night);
+    }
+    // The source's other nights can be linked, with nothing in its own folder.
+    for (const row of getLibraryFilesForObject(fromObjectId)) {
+      const night = row.sourceId === null ? null : sessionDateForRow(row);
+      if (night) fromSessionSet.add(night);
     }
     retainSessions(fromObjectId, fromSessionSet);
 
@@ -2482,14 +2497,14 @@ export function moveObservation(
       .filter(d => !toSessionSet.has(d));
     retainSessions(toObjectId, new Set([...toSessionSet, ...manualDates]));
 
-    // Update target catalog metadata (might have been unknown before)
-    const cat = resolveCatalogMeta(toObjectId);
-    db.prepare(
-      `UPDATE libraryObjects SET catalogId=?, objectName=?, objectType=?, constellation=?,
-       description=?, magnitude=?, ra=?, dec=?, distanceLy=?, lastImport=?, deleted=0, deletedAt=NULL
-       WHERE objectId=?`
-    ).run(cat.catalogId, cat.objectName, cat.objectType, cat.constellation,
-      cat.description, cat.magnitude, cat.ra, cat.dec, cat.distanceLy, new Date().toISOString(), toObjectId);
+    // Update target catalog metadata (might have been unknown before),
+    // and keep the name of one the catalog does not know, such as a comet.
+    applyCatalogMetaToLibraryObject(toObjectId, targetExists?.objectName);
+    db.prepare('UPDATE libraryObjects SET lastImport=?, deleted=0, deletedAt=NULL WHERE objectId=?')
+      .run(new Date().toISOString(), toObjectId);
+    // A picture that left with the night must not stay on the source's card.
+    const clearCover = db.prepare('UPDATE libraryObjects SET galleryImage=NULL, galleryImageUserSet=0 WHERE objectId=? AND galleryImage=?');
+    for (const relPath of linkedToMove) clearCover.run(fromObjectId, relPath);
   });
   updateDb();
 

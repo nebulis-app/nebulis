@@ -3,8 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Trans, useTranslation } from 'react-i18next';
 import { ArrowRightLeft, Search, Loader2, AlertTriangle, Check } from 'lucide-react';
-import { moveObservation } from '../lib/api/library';
-import { searchDsoCatalog, type DsoEntry } from '../lib/api/planner';
+import { getLibraryObjects, moveObservation } from '../lib/api/library';
+import { searchDsoCatalog } from '../lib/api/planner';
+import { searchTargets, type SearchTarget } from '../lib/targetSearch';
 import { useTheme } from '../hooks/useTheme';
 import { Modal } from './ui/Modal';
 
@@ -25,7 +26,7 @@ export function MoveObservationModal({ isOpen, onClose, objectId, date, displayN
 
   const [moveSearch, setMoveSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [selectedTarget, setSelectedTarget] = useState<DsoEntry | null>(null);
+  const [selectedTarget, setSelectedTarget] = useState<SearchTarget | null>(null);
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const accentText = 'text-accent-500';
@@ -58,7 +59,14 @@ export function MoveObservationModal({ isOpen, onClose, objectId, date, displayN
     enabled: debouncedSearch.length >= 2,
     staleTime: 30_000,
   });
-  const moveSearchResults = searchQuery.data?.results ?? [];
+  // The catalog has no comets or custom targets, so the library is searched too.
+  const { data: libraryObjects } = useQuery({
+    queryKey: ['library-objects'],
+    queryFn: getLibraryObjects,
+    enabled: isOpen,
+    staleTime: 5 * 60 * 1000,
+  });
+  const moveSearchResults = searchTargets(debouncedSearch, objectId, searchQuery.data?.results ?? [], libraryObjects ?? []);
   const isSearching = searchQuery.isFetching;
 
   const moveMutation = useMutation({
@@ -175,6 +183,11 @@ export function MoveObservationModal({ isOpen, onClose, objectId, date, displayN
                   {matchedAlias && (
                     <div className={`truncate text-xs italic ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
                       {t('observationDetail.moveObservationModal.akaAlias', { alias: matchedAlias })}
+                    </div>
+                  )}
+                  {libraryObjects?.some(o => o.id === entry.id) && (
+                    <div className={`text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+                      {t('observationDetail.moveObservationModal.inLibrary')}
                     </div>
                   )}
                 </div>

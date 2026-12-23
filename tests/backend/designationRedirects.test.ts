@@ -107,6 +107,29 @@ describe('reclassifyObject', () => {
     expect(getDesignationRedirect('NGC6992')).toBeNull();
   });
 
+  it('merges a star-named object into a comet the catalog does not know, keeping the comet\'s name', () => {
+    seedObject('TYC1495-1515-1', 'TYC 1495-1515-1');
+    seedObject('C2025A6Lemmon', 'C 2025 A6 Lemmon');
+
+    const result = reclassifyObject('TYC1495-1515-1', 'C2025A6Lemmon', { remember: true });
+
+    expect(result).toMatchObject({ mode: 'merge', objectId: 'C2025A6Lemmon' });
+    expect(db.prepare('SELECT objectId, objectName, objectType, fileCount FROM libraryObjects').all()).toEqual([
+      { objectId: 'C2025A6Lemmon', objectName: 'C 2025 A6 Lemmon', objectType: 'Comet', fileCount: 6 },
+    ]);
+    expect(getDesignationRedirect('TYC 1495-1515-1')).toBe('C2025A6Lemmon');
+  });
+
+  it('keeps the comet\'s name when it came from a linked folder, whose stored folder is only the id', () => {
+    seedObject('TYC1495-1515-1', 'TYC1495-1515-1');
+    seedObject('C2025A6Lemmon', 'C2025A6Lemmon');
+    db.prepare('UPDATE libraryObjects SET objectName = ? WHERE objectId = ?').run('C 2025 A6 Lemmon', 'C2025A6Lemmon');
+
+    reclassifyObject('TYC1495-1515-1', 'C2025A6Lemmon', { remember: false });
+
+    expect(db.prepare('SELECT objectName FROM libraryObjects').all()).toEqual([{ objectName: 'C 2025 A6 Lemmon' }]);
+  });
+
   it('throws when the object does not exist', () => {
     expect(() => reclassifyObject('NOPE', 'IC5070', { remember: false })).toThrow();
   });

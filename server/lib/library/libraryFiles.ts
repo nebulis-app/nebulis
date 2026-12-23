@@ -563,6 +563,17 @@ export function setSessionDateOverride(relPath: string, date: string | null): vo
   setOverrideStmt.run(date, relPath);
 }
 
+const assignLinkedStmt = db.prepare(
+  'UPDATE libraryFiles SET objectId = ?, objectIdOverride = ? WHERE relPath = ? AND sourceId IS NOT NULL',
+);
+
+/** Give linked files to another object and pin them there, so a rescan does not send them back. Only the index changes:
+ *  the files stay where the user keeps them. */
+export function assignLinkedFileRows(relPaths: readonly string[], objectId: string): void {
+  for (const relPath of relPaths) assignLinkedStmt.run(objectId, objectId, relPath);
+  bumpFrameAnalysisCache();
+}
+
 /**
  * Per-object lookup used by the read paths.
  *

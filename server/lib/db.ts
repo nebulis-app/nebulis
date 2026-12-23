@@ -1374,6 +1374,11 @@ addBookColumns(db);
   if (!fileCols.some(c => c.name === 'missingSince')) {
     db.prepare('ALTER TABLE libraryFiles ADD COLUMN missingSince TEXT').run();
   }
+  // The object the user moved a linked file to. A rescan reads the object from the folder's name, which a move leaves
+  // as it is, so without this it would send the file back.
+  if (!fileCols.some(c => c.name === 'objectIdOverride')) {
+    db.prepare('ALTER TABLE libraryFiles ADD COLUMN objectIdOverride TEXT').run();
+  }
   // What a read used to re-derive from the file name on every request (type, extension, capture stamp, thumbnail
   // flag), stored once so a 40,000-file library does not parse 40,000 names per page. parserVersion NULL means
   // "not derived yet": a new row, a renamed file, or a parser change (libraryIndex.ts PARSER_VERSION). Readers

@@ -192,6 +192,8 @@ export function rekeyLibraryObject(
       db.prepare(`UPDATE OR IGNORE ${table} SET objectId = ? WHERE objectId = ?`).run(toId, fromId);
       db.prepare(`DELETE FROM ${table} WHERE objectId = ?`).run(fromId);
     }
+    // Linked files the user moved to this object stay with it under its new id.
+    db.prepare('UPDATE libraryFiles SET objectIdOverride = ? WHERE objectIdOverride = ?').run(toId, fromId);
     rekeyBooks(fromId, toId);
 
     if (destExists) {

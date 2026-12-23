@@ -635,6 +635,7 @@
       "searchLabel": "Pesquisar o objeto de destino",
       "searchPlaceholder": "ex.: M42, NGC 7000, Nebulosa de Órion",
       "akaAlias": "também {{alias}}",
+      "inLibrary": "Na sua biblioteca",
       "movingTo": "Movendo para: {{target}}",
       "moveFailed": "Falha ao mover"
     },

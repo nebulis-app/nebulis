@@ -1289,15 +1289,17 @@ export function resolveCatalogMeta(objectId: string, folderName?: string | null)
  * stores the Wikipedia extract in the same column, and an object whose catalog
  * entry carries no description must not have that blanked.
  *
+ * `name` is what to call an object the catalog does not know; without it the object's stored folder is used.
+ *
  * Returns false when the id is not in the library (a pure catalog object).
  */
-export function applyCatalogMetaToLibraryObject(objectId: string): boolean {
+export function applyCatalogMetaToLibraryObject(objectId: string, name?: string | null): boolean {
   const exists = db
     .prepare<[string], { objectId: string }>('SELECT objectId FROM libraryObjects WHERE objectId = ?')
     .get(objectId);
   if (!exists) return false;
 
-  const meta = resolveCatalogMeta(objectId);
+  const meta = resolveCatalogMeta(objectId, name);
   db.prepare(
     `UPDATE libraryObjects SET catalogId=?, objectName=?, objectType=?, constellation=?,
      description=COALESCE(?, description), magnitude=?, ra=?, dec=?, distanceLy=?
@@ -1360,13 +1362,17 @@ export function reclassifyObject(
     .prepare<[string], { folderName: string }>('SELECT folderName FROM libraryObjects WHERE objectId = ?')
     .get(objectId);
   const sourceLayout = getObjectLayout(objectId);
+  // A linked object's stored folder is only its id, so a comet or custom target would lose its name in a merge.
+  const targetName = db
+    .prepare<[string], { objectName: string | null }>('SELECT objectName FROM libraryObjects WHERE objectId = ?')
+    .get(newId)?.objectName;
 
   db.pragma('foreign_keys = OFF');
   let mode: 'rename' | 'merge' | 'noop';
   try {
     mode = db.transaction(() => {
       const result = rekeyLibraryObject(objectId, newId);
-      applyCatalogMetaToLibraryObject(newId);
+      applyCatalogMetaToLibraryObject(newId, targetName);
       if (opts.remember || hasLinkedFiles) setDesignationRedirect(objectId, newId, opts.userId ?? undefined);
       return result;
     })();

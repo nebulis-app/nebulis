@@ -1076,6 +1076,8 @@ interface StoredLinkedRow {
   relPath: string; fileName: string; objectId: string; sourcePath: string | null;
   bytes: number; mtimeMs: number | null; missingSince: string | null;
   captureDate: string | null; captureTime: string | null; sessionDateOverride: string | null;
+  /** The object the user moved this file to; see moveObservation. */
+  objectIdOverride: string | null;
 }
 
 /**
@@ -1132,14 +1134,16 @@ export async function rescanSource(
   if (walked.files.length === 0 && storedCount > 0) return goOffline();
 
   const attribution = attributeFiles(walked.files.map(f => f.relPath), { overrides: parseStoredOverrides(source.overrides) });
-  applyDesignationRedirects(attribution);
   const byRelPath = new Map(walked.files.map(f => [f.relPath, f]));
 
   const stored = db.prepare<[string], StoredLinkedRow>(
-    'SELECT relPath, fileName, objectId, sourcePath, bytes, mtimeMs, missingSince, captureDate, captureTime, sessionDateOverride FROM libraryFiles WHERE sourceId = ?',
+    'SELECT relPath, fileName, objectId, sourcePath, bytes, mtimeMs, missingSince, captureDate, captureTime, sessionDateOverride, objectIdOverride FROM libraryFiles WHERE sourceId = ?',
   ).all(id);
   const storedByPath = new Map<string, StoredLinkedRow>();
   for (const r of stored) if (r.sourcePath) storedByPath.set(r.sourcePath, r);
+  // A night the user moved stays where they put it. Before the redirects, so it also follows a later reclassify.
+  for (const file of attribution.files) file.objectId = storedByPath.get(file.relPath)?.objectIdOverride ?? file.objectId;
+  applyDesignationRedirects(attribution);
 
   const toRecord: RecordLinkedFileInput[] = [];
   const stillPresent = new Set<string>();

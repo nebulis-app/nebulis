@@ -177,7 +177,7 @@ export function ObjectReviewCard({
               {linking ? (
                 <span className={`${inputCls} w-[9.5rem] inline-block opacity-80`}>{sessionDate(s.finalDate)}</span>
               ) : (
-                <DateField
+                <DateField aria-label={`${t('lightboxFrame.infoDate')} ${i + 1}`}
                   value={s.finalDate}
                   disabled={s.drop}
                   onChange={next => updateSession(i, { finalDate: next })}
@@ -220,7 +220,7 @@ export function ObjectReviewCard({
           {!linking && edit.unsortedCount > 0 && (
             <div className={`flex items-center gap-3 pt-2 mt-1 border-t ${isDark ? 'border-slate-800' : 'border-slate-100'}`}>
               <ConfidenceDot confidence="none" t={t} />
-              <DateField
+              <DateField aria-label={t('objectReviewCard.unsortedFiles', { count: edit.unsortedCount })}
                 value={edit.unsortedAssign}
                 onChange={next => update({ unsortedAssign: next })}
                 wrapperClassName="w-[9.5rem]"
@@ -296,7 +296,7 @@ export function CatalogPicker({
     <div className={`px-4 py-3 border-b ${isDark ? 'border-slate-800 bg-slate-800/40' : 'border-slate-200 bg-slate-50'}`}>
       <div className="relative">
         <Search className={`absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 ${mutedText}`} />
-        <input
+        <input aria-label={t('objectReviewCard.searchPlaceholder')}
           autoFocus
           value={query}
           onChange={e => onType(e.target.value)}

@@ -117,6 +117,35 @@ test.describe('First-run setup wizard', () => {
     expect(telescopePosted).toBe(false);
   });
 
+  test('Find device fills in the address, and the model when none is picked yet', async ({ page }) => {
+    await page.route('**/api/telescopes/scan', r => r.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify(ok({ devices: [{ host: 'seestar.local', kind: 'seestar-s50', label: 'ZWO SeeStar', protocol: 'smb', name: null }], subnets: ['172.18.0.0/16'] })),
+    }));
+    await page.goto('/library');
+    await reachTelescopeStep(page);
+    await page.getByRole('button', { name: 'Find device' }).click();
+    await page.getByRole('button', { name: /ZWO SeeStar/ }).click();
+    await expect(page.getByLabel('Hostname or IP address')).toHaveValue('seestar.local');
+    await expect(page.getByLabel('Telescope type')).toHaveValue('seestar-s50');
+    await expect(page.getByRole('button', { name: 'Continue' })).toBeEnabled();
+  });
+
+  test('Find device keeps the SeeStar model already picked, and the hint says where a SeeStar usually is', async ({ page }) => {
+    await page.route('**/api/telescopes/scan', r => r.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify(ok({ devices: [{ host: '192.168.1.40', kind: 'seestar-s50', label: 'ZWO SeeStar', protocol: 'smb', name: null }], subnets: ['192.168.1.0/24'] })),
+    }));
+    await page.goto('/library');
+    await reachTelescopeStep(page);
+    await page.getByLabel('Telescope type').selectOption('seestar-s30');
+    await expect(page.getByText('usually at seestar.local')).toBeVisible();
+    await page.getByRole('button', { name: 'Find device' }).click();
+    await page.getByRole('button', { name: /ZWO SeeStar/ }).click();
+    await expect(page.getByLabel('Hostname or IP address')).toHaveValue('192.168.1.40');
+    await expect(page.getByLabel('Telescope type')).toHaveValue('seestar-s30');
+  });
+
   test('Set up later says so when the save fails, and leaves the wizard open', async ({ page }) => {
     await page.route('**/api/settings', async r => {
       if (r.request().method() === 'PUT') {
@@ -172,6 +201,7 @@ test.describe('First-run setup wizard', () => {
 
     await expect(wizard(page)).toHaveCount(0);
     expect(sent.telescope).toMatchObject({ hostname: '192.168.1.50', autoImportEnabled: true, autoImportInterval: 60 });
+    expect(sent.telescope).toMatchObject({ importJpg: true, importFits: true, importSubFrames: false });
     expect(sent.settings).toMatchObject({
       onboardingCompleted: true,
       autoImportInterval: 60,
@@ -180,6 +210,29 @@ test.describe('First-run setup wizard', () => {
       importSubFrames: false,
       prefetchCatalogAssets: true,
     });
+  });
+
+  test('what to import is saved on the telescope, where the importer reads it', async ({ page }) => {
+    let telescope: Record<string, unknown> | null = null;
+    await page.route('**/api/telescopes', async r => {
+      if (r.request().method() !== 'POST') return r.fallback();
+      telescope = JSON.parse(r.request().postData() || '{}');
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(ok({ id: 't1' })) });
+    });
+
+    await page.goto('/library');
+    await reachTelescopeStep(page);
+    await fillTelescope(page);
+    await page.getByRole('button', { name: 'Continue' }).click();
+    // Every choice the other way from its default, so a dropped one cannot pass.
+    await page.getByLabel('Stacked images').uncheck();
+    await page.getByLabel('Stacked FITS').uncheck();
+    await page.getByLabel('Sub-frames (FITS)').check();
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await page.getByRole('button', { name: 'Finish setup' }).click();
+
+    await expect(wizard(page)).toHaveCount(0);
+    expect(telescope).toMatchObject({ importJpg: false, importFits: false, importSubFrames: true });
   });
 
   test('a failed save shows a plain sentence, keeps the details behind a link, and offers Try again', async ({ page }) => {

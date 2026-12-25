@@ -28,6 +28,7 @@
     "usbCable": "Cabo USB",
     "hostnameLabel": "Nome do host ou endereço IP",
     "hostnamePlaceholder": "192.168.1.100",
+    "seestarAddressHint": "Um SeeStar geralmente está em seestar.local. Se não funcionar, use o endereço IP mostrado no app SeeStar.",
     "testConnection": "Testar conexão",
     "smbShareNameLabel": "Nome do compartilhamento SMB",
     "smbShareNamePlaceholder": "ex.: Astronomia",

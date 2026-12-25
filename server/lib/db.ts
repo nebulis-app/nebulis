@@ -754,6 +754,12 @@ db.exec(`
   );
   CREATE INDEX IF NOT EXISTS idx_connectedDevices_user ON connectedDevices(userId);
 
+  -- Sign-ins that were signed out before their token ran out. A row is only needed until then.
+  CREATE TABLE IF NOT EXISTS endedSessions (
+    id        TEXT PRIMARY KEY,           -- the token's sid, or its SHA-256 for one issued before tokens had one
+    expiresAt INTEGER NOT NULL
+  );
+
   -- ─── Personal API keys ──────────────────────────────────────
   -- One row per key a user created for an external tool (PixInsight, scripts).
   -- Only the SHA-256 of the key is stored; the key itself is shown once. A key
@@ -1021,10 +1027,32 @@ db.exec(`
     recipe    TEXT NOT NULL,
     updatedAt TEXT NOT NULL
   );
+  -- FITS pictures processed where they are, among a night's own files, so they need no row in sessionProcessedImages
+  -- (lib/imageEdit/sources.ts). relPath is where the file was when it was opened.
+  CREATE TABLE IF NOT EXISTS imageEditSources (
+    id       TEXT PRIMARY KEY,
+    objectId TEXT NOT NULL,
+    relPath  TEXT NOT NULL UNIQUE
+  );
+  -- Named copies of a recipe the owner kept while processing one picture (lib/imageEdit/snapshots.ts).
+  CREATE TABLE IF NOT EXISTS imageEditSnapshots (
+    id        TEXT PRIMARY KEY,
+    imageId   TEXT NOT NULL,
+    objectId  TEXT NOT NULL,
+    name      TEXT NOT NULL,
+    recipe    TEXT NOT NULL,
+    createdAt TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_imageEditSnapshots_image ON imageEditSnapshots(imageId);
   -- Where an outside processing program is, when Settings was told (lib/imageEdit/tools.ts). About this computer, not the library.
   CREATE TABLE IF NOT EXISTS processingTools (
     tool TEXT PRIMARY KEY,
     path TEXT NOT NULL
+  );
+  -- Switches for processing that are about this computer (lib/imageEdit/gaia.ts: whether to look up star colors online).
+  CREATE TABLE IF NOT EXISTS imageEditSettings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
   );
   -- The problems already written to the logbook, so an entry the user deleted is not written again.
   CREATE TABLE IF NOT EXISTS asiairLogbookPosted (
@@ -1204,11 +1232,12 @@ db.exec(`
     key    TEXT PRIMARY KEY,
     value  TEXT NOT NULL
   );
-  -- iPhones that asked to get alerts as push notifications (see server/lib/alerts/delivery.ts, sendToDevice). The Apple
-  -- device token and the relay credential are stored encrypted (secretBox): either one lets someone push to the phone.
+  -- Phones (iPhone or Android) that asked to get alerts as push notifications (see server/lib/alerts/delivery.ts, sendToDevice).
+  -- The device token and relay credential are stored encrypted (secretBox): either one lets someone push to the phone.
   CREATE TABLE IF NOT EXISTS alertDevices (
     id          TEXT PRIMARY KEY,
     name        TEXT NOT NULL,
+    platform    TEXT NOT NULL DEFAULT 'ios',
     apnsEnv     TEXT NOT NULL,
     token       TEXT NOT NULL,
     credential  TEXT NOT NULL,
@@ -2148,6 +2177,15 @@ for (const table of ['alertChannels', 'alertDevices']) {
   }
 }
 
+// ─── Phone platform ─────────────────────────────────────────────────────────
+// alertDevices.platform: 'ios' (APNs, the existing rows) or 'android' (FCM). Existing phones keep reading as iPhones.
+{
+  const cols = db.prepare<[], { name: string }>('PRAGMA table_info(alertDevices)').all();
+  if (!cols.some(c => c.name === 'platform')) {
+    db.prepare("ALTER TABLE alertDevices ADD COLUMN platform TEXT NOT NULL DEFAULT 'ios'").run();
+  }
+}
+
 // ─── Custom optics for the Framing & Mosaic FOV preview ─────────────────────
 // telescopeProfiles.activeOpticalConfigId: which row in telescopeOpticalConfigs
 // (see CREATE TABLE above) is "currently mounted" on this telescope, for kinds
@@ -2745,6 +2783,17 @@ db.prepare('CREATE INDEX IF NOT EXISTS idx_imageFavorites_user ON imageFavorites
   }
 }
 
+// ─── frameMetrics: measure very uneven frames again ─────────────────────────
+// The blocked-view check needs `roughness`, which results stored before it lack. It only ever matters on a frame whose
+// sky varies by a fifth (BLOCKED_GRADIENT in ranking.ts), a handful in a library, so only those are measured again
+// instead of every frame. A result measured since has the field, so this finds nothing on the next start.
+db.prepare(`
+  UPDATE frameMetrics SET version = 0
+  WHERE version = 10 AND json_valid(metricsJson)
+    AND json_extract(metricsJson, '$.gradient') >= 0.2
+    AND json_type(metricsJson, '$.roughness') IS NULL
+`).run();
+
 // ─── plannedSessions: capture settings and DWARF schedule export ────────────
 // What a telescope needs to shoot the block on its own (server/lib/
 // dwarfSchedule/): which profile, sub exposure and gain.
@@ -2836,6 +2885,8 @@ export const RESET_LIBRARY_TABLES = [
   'processingRuns',
   'stackRuns',
   'imageEdits',
+  'imageEditSources',
+  'imageEditSnapshots',
   'projectNights',
   'projects',
   'projectArchives',

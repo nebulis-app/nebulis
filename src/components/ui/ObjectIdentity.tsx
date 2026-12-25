@@ -11,6 +11,7 @@
  * slot; it does not re-author it.
  */
 import type { ReactNode } from 'react';
+import { isSameName } from '../../lib/sameName';
 
 type Size = 'sm' | 'md' | 'lg';
 
@@ -21,7 +22,7 @@ const NAME_SIZE: Record<Size, string> = {
 };
 
 interface Props {
-  /** Catalog number, e.g. "M31". Omitted when it is the same string as `name`. */
+  /** Catalog number, e.g. "M31". Left out when `name` already says it. */
   designation?: string | null;
   name: string;
   /** One line of context: other names, type, or a date. */
@@ -45,7 +46,7 @@ export function ObjectIdentity({
   designation, name, meta, onImage = false, size = 'md', as: Tag = 'div',
   hideDesignationFromAT = false, className = '', nameClassName = '', metaClassName = '', designationClassName = '', title,
 }: Props) {
-  const showDesignation = !!designation && designation.toLowerCase() !== name.toLowerCase();
+  const showDesignation = !!designation && !isSameName(designation, name);
   return (
     <div className={className}>
       {showDesignation && (

@@ -70,7 +70,6 @@ async function walkToEnd(page: Page, maxSteps = 15) {
 
 test.describe('Guided tour: full walkthrough', () => {
   test.beforeEach(async ({ page }) => {
-    await page.addInitScript(() => localStorage.removeItem('nebulis-tour-seen-v1'));
     await mockAllRoutes(page);
     // The tour visits /explore, whose endpoints the shared mocks do not cover. Empty answers are enough to render its banner.
     await page.route('**/api/wishlist', r => r.fulfill(json(ok([]))));

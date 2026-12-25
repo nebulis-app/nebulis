@@ -613,7 +613,7 @@ type NightTotals = { date: string; frames: number; exposureSec: number };
 /** Raise when the way a kind of totals is added up changes, so every stored row of it is added up again. */
 // 2: a DWARF's "Duo-Band" filter is read as "HO" (dwarfFilters.ts), so totals saved before add up again.
 // 3: a `ms` exposure in a file name is thousandths of a second, not seconds.
-const TOTALS_VERSION = { nights: 3, filters: 3 } as const;
+const TOTALS_VERSION = { nights: 3, filters: 4 } as const;
 type TotalsKind = keyof typeof TOTALS_VERSION;
 
 const totalsStmts = {

@@ -109,7 +109,7 @@ export function AttachCalibrationModal({
             <>
               <div className="relative">
                 <Search className={`absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 ${isDark ? 'text-slate-500' : 'text-slate-400'}`} />
-                <input
+                <input aria-label={t('calibrations.attachModal.searchPlaceholder')}
                   autoFocus
                   value={search}
                   onChange={e => setSearch(e.target.value)}
@@ -162,10 +162,10 @@ export function AttachCalibrationModal({
               </div>
 
               <div>
-                <label className={`block text-[0.8125rem] font-medium mb-1.5 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                <label htmlFor="attach-calibration-modal-applies-to" className={`block text-[0.8125rem] font-medium mb-1.5 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
                   {t('calibrations.attachModal.appliesTo')}
                 </label>
-                <Select
+                <Select id="attach-calibration-modal-applies-to"
                   value={date}
                   onChange={e => setDate(e.target.value)}
                   disabled={sessionsLoading}

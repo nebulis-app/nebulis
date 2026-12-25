@@ -1,7 +1,7 @@
 import { fetchJSON, authHeaders, BASE } from './client';
 import type { SessionFile } from '../../types';
 
-export type FrameFlag = 'clouds' | 'faint' | 'trails' | 'soft' | 'streak' | 'spots' | 'noStars' | 'noisy';
+export type FrameFlag = 'clouds' | 'faint' | 'trails' | 'soft' | 'streak' | 'spots' | 'noStars' | 'noisy' | 'blocked';
 export type FrameGrade = 'good' | 'fair' | 'bad';
 
 export interface FrameMetrics {
@@ -14,6 +14,8 @@ export interface FrameMetrics {
   background: number;
   noise: number;
   gradient: number;
+  /** How much of the sky's variation is not smooth. Absent on old results. */
+  roughness?: number | null;
   peakSNR: number | null;
   /** Star flux (median of the stars ranked 20th–120th by flux): follows transparency. Absent on old results. */
   signal?: number | null;
@@ -49,7 +51,8 @@ export type FrameReason =
   | { flag: 'streak'; angle: number }
   | { flag: 'noisy'; percentAbove: number }
   | { flag: 'faint'; percent: number; targetPercent: number | null; brighterSky: boolean }
-  | { flag: 'spots'; count: number; otherNights: boolean };
+  | { flag: 'spots'; count: number; otherNights: boolean }
+  | { flag: 'blocked'; percent: number; sure: boolean };
 
 export interface FrameVerdict {
   score: number;
@@ -90,7 +93,9 @@ export interface FrameAnalysisRow {
   verdict: FrameVerdict | null;
   /** The user's own keep / reject call, or null to follow the grade. */
   review: 'keep' | 'reject' | null;
-  /** Whether the frame belongs in a stack: the review if there is one, else not graded bad. */
+  /** The telescope would not stack this frame; out of a stack unless the user keeps it. Absent on older servers. */
+  telescopeRejected?: boolean;
+  /** Whether the frame belongs in a stack: the review if there is one, else neither refused by the telescope nor graded bad. */
   kept: boolean;
   /** Camera angle on a rotator, when the frame says. Absent on older servers. */
   cameraAngleDeg?: number | null;
@@ -130,6 +135,8 @@ export const getFrameAnalysis = (
 export interface NightQueueFrame {
   path: string;
   review: 'keep' | 'reject' | null;
+  /** Absent on older servers. */
+  telescopeRejected?: boolean;
   verdict: Pick<FrameVerdict, 'grade' | 'flags'> | null;
 }
 

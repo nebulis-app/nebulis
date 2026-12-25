@@ -40,6 +40,7 @@
     "NO_TOKEN": "Authentication required",
     "NO_UPDATE": "No update is available to apply.",
     "QR_FAILED": "Could not generate the QR code. Please try again.",
+    "RATE_LIMITED": "Too many requests at once. Wait a few minutes and try again.",
     "REGISTRATION_CLOSED": "Registration is closed. Ask an admin to create your account.",
     "RENEST_RUNNING": "A reorganize is already running.",
     "RESET_FAILED": "The reset did not finish. Check the system log for the reason, then run it again.",

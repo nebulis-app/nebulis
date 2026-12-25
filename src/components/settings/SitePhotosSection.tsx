@@ -171,7 +171,7 @@ function PhotoTile({
           </button>
         </Tip>
       </div>
-      <input
+      <input aria-label={t('siteEditorModal.photosCaptionPlaceholder')}
         type="text"
         value={caption}
         maxLength={300}

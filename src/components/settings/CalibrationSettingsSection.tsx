@@ -23,6 +23,7 @@ export function CalibrationValidityRow({
         <div className="flex items-center gap-2">
           <input
             type="number"
+            aria-label={t('librarySection.calibration.expiryDays.label')}
             min={1}
             max={1800}
             step={1}

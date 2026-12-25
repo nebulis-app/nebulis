@@ -5,11 +5,11 @@
 import { test, expect, type Page, type Locator } from '@playwright/test';
 import { mockAllRoutes, mockWishlist, json, ok } from './fixtures/mocks';
 
-const THEMES = ['dark', 'light', 'space', 'night'] as const;
+const THEMES = ['dark', 'dark-classic', 'light', 'space', 'night'] as const;
 
 async function open(page: Page, theme: string, path: string) {
   await mockAllRoutes(page);
-  await page.addInitScript(t => localStorage.setItem('nebulis-theme', t), theme);
+  await page.addInitScript(t => localStorage.setItem('nebulis-theme', t), theme === 'dark' ? 'dark-neutral' : theme);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(path);
 }
@@ -48,7 +48,7 @@ const contrast = (p: { ink: number[]; fill: number[]; under: number[] }) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
-const TAB_INK: Record<string, number[]> = { dark: [251, 191, 36], light: [146, 64, 14], space: [167, 139, 250], night: [204, 51, 51] };
+const TAB_INK: Record<string, number[]> = { dark: [251, 191, 36], 'dark-classic': [251, 191, 36], light: [125, 74, 0], space: [167, 139, 250], night: [238, 66, 66] };
 
 for (const theme of THEMES) {
   test(`${theme}: the active underline tab uses the amber text color, text and rule alike`, async ({ page }) => {
@@ -75,7 +75,7 @@ test('choices inside a View popover are neutral, because View arranges and does 
   await page.getByRole('button', { name: 'View', exact: true }).click();
   const grid = page.getByRole('button', { name: 'Grid', exact: true });
   await expect(grid).toHaveAttribute('aria-pressed', 'true');
-  await expect.poll(async () => (await paint(grid)).fill).toEqual([232, 237, 244, 255]);
+  await expect.poll(async () => (await paint(grid)).fill).toEqual([242, 242, 244, 255]);
 });
 
 test('a wishlist has one View button for layout and order, and its choices are neutral', async ({ page }) => {

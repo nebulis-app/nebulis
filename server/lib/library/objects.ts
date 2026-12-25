@@ -38,6 +38,7 @@ import {
   moveLibraryFileRow,
   writeObjectManifest,
   getLibraryFilesForObject,
+  sessionDateForRow,
 } from './libraryFiles.js';
 import { existingSpelling } from './importObjectId.js';
 import { listObjectFiles, getObjectLayout } from './libraryLayout.js';
@@ -51,6 +52,7 @@ import { getVideosObjectId, patchVideosObjectMeta } from './dwarfVideos.js';
 import { WIDE_CAPTURES, getWideCaptureObjectId, patchWideCaptureObjectMeta } from './seestarWideCapture.js';
 import { isMilkyWayName, MILKY_WAY_DESCRIPTION, MILKY_WAY_WIKI_URL } from '../milkyWayCuration.js';
 import { looksLikeComet, isMovingObject } from './movingObject.js';
+import { tidyUnknownName } from './tidyName.js';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -232,6 +234,8 @@ export interface ImportHistoryRow {
   sessionsTouched: string | null;
   /** 'telescope' | 'subframe' | 'folder', or NULL on rows written before it was recorded. */
   source: string | null;
+  /** JSON {count, files}, or NULL when no file failed. */
+  failures: string | null;
 }
 
 // ─── Constants ──────────────────────────────────────────────────────────────
@@ -374,6 +378,10 @@ db.prepare('CREATE INDEX IF NOT EXISTS idx_importHistory_finished ON importHisto
     // NULL on rows written before this existed. Without it a sub-frame sync
     // and a folder import both read as "no telescope" in Sync History.
     db.prepare('ALTER TABLE importHistory ADD COLUMN source TEXT').run();
+  }
+  if (!ihCols.some(c => c.name === 'failures')) {
+    // JSON {count, files}: files the run could not copy. NULL when none failed.
+    db.prepare('ALTER TABLE importHistory ADD COLUMN failures TEXT').run();
   }
 }
 
@@ -1125,8 +1133,8 @@ export const stmts = {
 
   // Import history
   insertHistory: db.prepare(
-    `INSERT INTO importHistory (startedAt, finishedAt, objectsTotal, filesTotal, newFiles, bytesTotal, bytesNew, error, files, telescopeId, telescopeName, transportKind, skipped, manual, cancelled, objectsTouched, sessionsTouched, source)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO importHistory (startedAt, finishedAt, objectsTotal, filesTotal, newFiles, bytesTotal, bytesNew, error, files, telescopeId, telescopeName, transportKind, skipped, manual, cancelled, objectsTouched, sessionsTouched, source, failures)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ),
   // A run is worth surfacing when it actually did something (newFiles > 0),
   // failed (error is always actionable regardless of file count), or the
@@ -1225,14 +1233,15 @@ let folderNameStmt: ReturnType<typeof db.prepare<[string], { folderName: string 
 
 /**
  * The name shown for an object the catalog does not know: the folder name as the telescope or the person wrote it
- * ("My Custom Target", "VdB 31"), never the id it is stored under ("MyCustomTarget"). The Mac and iPhone standalone
- * library names it the same way; `spikes/direct-mode/catalog/catalog.golden.json` pins both.
+ * ("My Custom Target", "VdB 31"), never the id it is stored under ("MyCustomTarget"), with a comet's designation and a
+ * mosaic's ending tidied (`tidyUnknownName`). The Mac, iPhone and Android standalone libraries name it the same way;
+ * `spikes/direct-mode/catalog/import-ids.golden.json` pins them.
  */
 export function unknownObjectName(objectId: string, folderName?: string | null): string {
   const given = folderName?.trim();
-  if (given) return given;
+  if (given) return tidyUnknownName(given);
   folderNameStmt ??= db.prepare<[string], { folderName: string | null }>('SELECT folderName FROM libraryObjects WHERE objectId = ?');
-  return folderNameStmt.get(objectId)?.folderName?.trim() || objectId;
+  return tidyUnknownName(folderNameStmt.get(objectId)?.folderName?.trim() || objectId);
 }
 
 /**
@@ -1456,10 +1465,11 @@ const notSynthetic = syntheticIds.map(() => '?').join(', ');
 }
 
 // Refresh object names for rows whose stored objectName is still just the bare
-// catalog id. Two ways a row ends up like that: an import done before this
-// codebase resolved common names at all, or an import done before a given
-// catalog entry gained one (IC1795 was a bare "IC1795" until it became the
-// "Fish Head Nebula"). upsertObject's COALESCE never revisits objectName once
+// catalog id or the folder name. Three ways a row ends up like that: an import
+// done before this codebase resolved common names at all, one done before a
+// given catalog entry gained one (IC1795 was a bare "IC1795" until it became
+// the "Fish Head Nebula"), or one done before comet and mosaic folder names
+// were tidied (tidyName.ts). upsertObject's COALESCE never revisits objectName once
 // set, so those rows stay stale. getCatalogEntry already merges the better
 // name at read time on the object-detail page, but the library grid, the type
 // filter chips and the observation lists read this denormalized column.
@@ -1472,6 +1482,7 @@ const notSynthetic = syntheticIds.map(() => '?').join(', ');
        WHERE deleted = 0 AND objectId NOT IN (${notSynthetic})
          AND (objectName = objectId
               OR objectName = catalogId
+              OR objectName = folderName
               OR REPLACE(objectName, ' ', '') = catalogId)`,
     )
     .all(...syntheticIds);
@@ -1855,6 +1866,15 @@ export function retainSessions(objectId: string, dates: ReadonlySet<string>): vo
     }
     for (const date of dates) stmts.addSession.run(objectId, date);
   })();
+}
+
+/** Whether a night holds something besides files: a note or a processed picture. Such a night keeps its session row
+ *  when its last file goes, or nothing on screen would lead to them. */
+export function nightHasUserContent(objectId: string, date: string): boolean {
+  return db.prepare<[string, string, string, string], { one: number }>(
+    `SELECT 1 AS one FROM notes WHERE objectId = ? AND date = ?
+     UNION ALL SELECT 1 FROM sessionProcessedImages WHERE objectId = ? AND date = ? LIMIT 1`,
+  ).get(objectId, date, objectId, date) !== undefined;
 }
 
 export function getFolderName(objectId: string): string {
@@ -2495,8 +2515,8 @@ export function deleteLocalFile(relativePath: string): void {
     syncProcessingStatus(objectId);
   }
   const objDir = path.join(LIBRARY_DIR, firstSegment);
-  // Drop the row before rebuilding sessions below, so the resolver doesn't
-  // still report a night for the file we just unlinked.
+  // The file's night, read while its row still says which one. A processed image belongs to no file night.
+  const deletedNight = isProcessedPath ? null : resolverFor(objectId).session(relSegments.slice(1).join('/'));
   deleteLibraryFileRow(normalized.split(path.sep).join('/'));
   // The deleted picture's versions serve an owner that no longer exists; drop them with
   // it, the same way forgetFrameAnalysis clears a deleted frame's measurements.
@@ -2506,8 +2526,7 @@ export function deleteLocalFile(relativePath: string): void {
     // Layout-aware: a nested object's files live one level down in
     // per-session folders, so a top-level readdir would see directory names
     // (not files), derive no session from any of them via identity.session,
-    // and the clearSessions/addSession rebuild below would then wipe every
-    // session row for the object after deleting a single file.
+    // and the night of the deleted file would look empty when it is not.
     const layout = getObjectLayout(objectId);
     const remaining = fs.existsSync(objDir)
       ? listObjectFiles(objDir, layout).filter(e => isRealFile(e.fileName))
@@ -2519,7 +2538,15 @@ export function deleteLocalFile(relativePath: string): void {
       if (night) sessionSet.add(night);
     }
     stmts.updateObjectFileCount.run(remaining.length, objectId);
-    // Rebuild sessions list
+    // Only the deleted file's night can have become empty. Every other night stays, files or not: a night
+    // logged by hand has none.
+    const nightIsEmpty = deletedNight !== null
+      && !sessionSet.has(deletedNight)
+      && !getLibraryFilesForObject(objectId).some(row => sessionDateForRow(row) === deletedNight)
+      && !nightHasUserContent(objectId, deletedNight);
+    for (const row of stmts.getSessions.all(objectId)) {
+      if (!nightIsEmpty || row.date !== deletedNight) sessionSet.add(row.date);
+    }
     retainSessions(objectId, sessionSet);
     writeObjectManifest(objectId, firstSegment);
   } catch (err) {

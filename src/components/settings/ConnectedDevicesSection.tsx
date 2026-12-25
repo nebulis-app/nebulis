@@ -213,7 +213,7 @@ export function ConnectedDevicesSection({ isDark }: { isDark: boolean }) {
 
                   <div className="flex-1 min-w-0">
                     {isEditing ? (
-                      <input
+                      <input aria-label={t('connectedDevices.renameDevice')}
                         autoFocus
                         value={editingName}
                         onChange={e => setEditingName(e.target.value)}

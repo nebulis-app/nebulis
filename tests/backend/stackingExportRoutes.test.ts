@@ -443,3 +443,41 @@ describe('the plan reads headers without blocking, and only once', () => {
     }
   });
 });
+
+// The Mac app's Open in PixInsight: a project has its lights already, so it asks for their calibration only.
+describe('an export for named lights', () => {
+  const H1 = 'Light_NGC6888_180.0s_Bin1_H_gain200_20260905-221000_-10.0C_0001.fit';
+  const REJECTED = 'Light_NGC6888_180.0s_Bin1_H_gain200_20260905-223000_-10.0C_0003.fit';
+  const body = { dates: [N1, N2], includeNotKept: true, layout: 'wbpp', lightFiles: [H1, REJECTED, 'not-in-the-library.fit'] };
+
+  it('plans only those lights, says where each goes, and matches the same calibration', async () => {
+    const whole = (await (await post('/objects/NGC6888/stacking-export/plan', { dates: [N1], includeNotKept: true })).json()).data;
+    const plan = (await (await post('/objects/NGC6888/stacking-export/plan', body)).json()).data;
+    expect(whole).not.toHaveProperty('lightFiles');
+    expect(plan.totals).toMatchObject({ lights: 2, excluded: 0 });
+    expect(plan.groups).toHaveLength(1);
+    expect(plan.groups[0]).toMatchObject({ frames: 2, dark: whole.groups[0].dark, flat: whole.groups[0].flat, bias: whole.groups[0].bias });
+    expect(plan.lightFiles).toEqual([H1, REJECTED].map(name => ({ name, night: N1, filter: 'H', path: `Lights/NIGHT_${N1}/FILTER_H/${name}` })));
+  });
+
+  it('drops the rig folders when the named lights come from one rig', async () => {
+    const name = 'Light_M16_600.0s_Bin1_SII_gain0_20260910-230000_-10.0C_0001.fit';
+    const plan = (await (await post('/objects/M16/stacking-export/plan', { dates: [N3], includeNotKept: true, lightFiles: [name] })).json()).data;
+    expect(plan).not.toHaveProperty('rigs');
+    expect(plan.lightFiles).toEqual([{ name, night: N3, filter: 'SII', path: `Lights/NIGHT_${N3}/FILTER_SII/${name}` }]);
+  });
+
+  it('leaves the lights out of the ZIP when asked', async () => {
+    const started = (await (await post('/objects/NGC6888/stacking-export', { ...body, omitLights: true })).json()).data;
+    let token = '';
+    await vi.waitFor(async () => {
+      const status = (await (await fetch(`${baseUrl}/download/status/${started.jobId}`)).json()).data;
+      expect(status.status).toBe('done');
+      token = status.token;
+    }, { timeout: 5000 });
+    const names = zipNames(Buffer.from(await (await fetch(`${baseUrl}/download/tmp/${token}`)).arrayBuffer()));
+    expect(names.some(n => n.includes('/Lights/'))).toBe(false);
+    expect(names.filter(n => n.includes('/Darks/'))).toHaveLength(2);
+    expect(names.filter(n => n.includes('/Flats/'))).toHaveLength(2);
+  });
+});

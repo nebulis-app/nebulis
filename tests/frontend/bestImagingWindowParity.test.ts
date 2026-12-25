@@ -30,9 +30,9 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function comparableMonths(months: { label: string; maxAlt: number; aboveMinAlt: boolean }[]) {
+function comparableMonths(months: { label: string; maxAlt: number; aboveMinAlt: boolean; usableHours: number; best: boolean }[]) {
   // Drop the client-only `date` field; compare only what both sides expose.
-  return months.map(({ label, maxAlt, aboveMinAlt }) => ({ label, maxAlt, aboveMinAlt }));
+  return months.map(({ label, maxAlt, aboveMinAlt, usableHours, best }) => ({ label, maxAlt, aboveMinAlt, usableHours, best }));
 }
 
 describe('computeBestImagingWindow client port matches server implementation', () => {

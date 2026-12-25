@@ -754,6 +754,23 @@ function reportAvailability(result: LibraryAvailability): void {
   }
 }
 
+/** The share answered too late. */
+const SLOW_STEPS: ReadonlySet<LibraryUnavailableStep> = new Set(['folder-timeout', 'marker-timeout']);
+/** Causes a share on Wi-Fi, or a sleeping NAS, recovers from by itself. Any other cause is certain the first time. */
+const PASSING_STEPS: ReadonlySet<LibraryUnavailableStep> = new Set([
+  ...SLOW_STEPS, 'host-unreachable', 'not-mounted', 'folder-error', 'marker-unreadable',
+]);
+const OUTAGE_MIN_CHECKS = 3;
+const OUTAGE_MIN_MS = 60_000;
+
+/** Whether the current outage is worth telling the user about. A passing cause has to fail several checks in a row
+ *  over a full minute; the count alone is not enough, because one page load makes dozens of checks. This only decides
+ *  what is shown: imports and other writes still stop at the first failed check. */
+function isOutageConfirmed(step: LibraryUnavailableStep): boolean {
+  if (!PASSING_STEPS.has(step)) return true;
+  return reported !== null && reported.refused >= OUTAGE_MIN_CHECKS && Date.now() - reported.since >= OUTAGE_MIN_MS;
+}
+
 /** For tests: forget what has been reported. */
 export function resetLibraryAvailabilityReport(): void {
   reported = null;
@@ -925,7 +942,15 @@ export interface LibraryLocationInfo {
   /** Set when the library's drive came back at a different path and Nebulis reconnected to it on its own. */
   recovered: LibraryRecovery | null;
   /** Why the library is unavailable, when it is. Absent while it is available. */
-  unavailable?: { step: LibraryUnavailableStep; detail: string; connectError?: string };
+  unavailable?: {
+    step: LibraryUnavailableStep;
+    detail: string;
+    connectError?: string;
+    /** False while this may still be a short dropout: show the user nothing yet. See {@link isOutageConfirmed}. */
+    confirmed: boolean;
+    /** The share is there but answered too late, so it is not gone and must not be offered for a reset. */
+    slow: boolean;
+  };
 }
 
 export async function getLibraryLocationInfo(): Promise<LibraryLocationInfo> {
@@ -949,7 +974,15 @@ export async function getLibraryLocationInfo(): Promise<LibraryLocationInfo> {
     pinned: isLibraryPinned(),
     recovered: lastRecovery,
     ...(!availability.available && availability.step
-      ? { unavailable: { step: availability.step, detail: availability.detail ?? '', ...(availability.connectError ? { connectError: availability.connectError } : {}) } }
+      ? {
+          unavailable: {
+            step: availability.step,
+            detail: availability.detail ?? '',
+            ...(availability.connectError ? { connectError: availability.connectError } : {}),
+            confirmed: isOutageConfirmed(availability.step),
+            slow: SLOW_STEPS.has(availability.step),
+          },
+        }
       : {}),
   };
 }

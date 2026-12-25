@@ -5,6 +5,8 @@ export interface ConnectionKeyStatus {
   present: boolean;
   fingerprint: string | null;
   savedAt: string | null;
+  /** This browser runs on the server's own computer, so the server can look in its Downloads folder. Only on the status read. */
+  sameComputer?: boolean;
 }
 
 /** Mirrors ScopeState in server/lib/seestar/scopeControl.ts. */
@@ -302,6 +304,9 @@ export async function downloadScopeLogCsv(id: string, session: Pick<ScopeLogSess
 }
 
 export const getConnectionKey = () => fetchJSON<ConnectionKeyStatus>(keyBase);
+/** The Seestar app file in the Downloads folder of this computer, when the server runs on it too. */
+export const getDownloadedApp = () => fetchJSON<{ name: string | null }>(`${keyBase}/downloaded`);
+export const importDownloadedApp = () => fetchJSON<ConnectionKeyStatus>(`${keyBase}/downloaded`, { method: 'POST' });
 export const removeConnectionKey = () => fetchJSON<ConnectionKeyStatus>(keyBase, { method: 'DELETE' });
 
 /** Sends the official Seestar app file (.apk or .xapk). The server reads the key out of it and keeps only the key. */

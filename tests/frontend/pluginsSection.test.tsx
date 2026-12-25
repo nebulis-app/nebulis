@@ -19,6 +19,7 @@ const api = vi.hoisted(() => ({
   installPlugin: vi.fn(),
   pluginHealth: vi.fn(),
   approvePlugin: vi.fn(),
+  checkPlugin: vi.fn(),
 }));
 vi.mock('../../src/lib/api/plugins', async (orig) => ({ ...(await orig<object>()), ...api }));
 
@@ -80,9 +81,9 @@ async function click(el: Element) {
   await act(async () => { (el as HTMLElement).click(); });
   await act(async () => { await new Promise(r => setTimeout(r, 0)); });
 }
-async function type(el: HTMLInputElement, value: string) {
+async function type(el: HTMLInputElement | HTMLTextAreaElement, value: string) {
   await act(async () => {
-    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+    const setter = Object.getOwnPropertyDescriptor(el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype, 'value')!.set!;
     setter.call(el, value);
     el.dispatchEvent(new Event('input', { bubbles: true }));
   });
@@ -106,7 +107,7 @@ describe('Settings → Plugins', () => {
     await type(host.querySelector('input')!, 'http://192.168.1.20:8787/manifest.json');
     await click(host.querySelector('[role="switch"]')!);
     await click(button(enSettings.plugins.read));
-    expect(api.previewPlugin).toHaveBeenCalledWith('http://192.168.1.20:8787/manifest.json', true);
+    expect(api.previewPlugin).toHaveBeenCalledWith({ manifestUrl: 'http://192.168.1.20:8787/manifest.json' }, true);
 
     const consent = host.querySelector('[data-testid="plugin-consent"]')!;
     expect(consent.textContent).toContain('Night watch');
@@ -118,8 +119,59 @@ describe('Settings → Plugins', () => {
     expect([...boxes].map(b => b.checked)).toEqual([true, true]);
     await click(boxes[1]);
     await click(button(enSettings.plugins.install));
-    expect(api.installPlugin).toHaveBeenCalledWith('http://192.168.1.20:8787/manifest.json', true, ['library:read']);
+    expect(api.installPlugin).toHaveBeenCalledWith({ manifestUrl: 'http://192.168.1.20:8787/manifest.json' }, true, ['library:read']);
     expect(host.querySelector<HTMLInputElement>('[data-testid="plugin-key"] input')?.value).toBe('nebp-secret');
+  });
+
+  it('installs a pasted manifest, and offers the local network only when there is an address to call', async () => {
+    api.listPlugins.mockResolvedValue([]);
+    const keyOnly = { ...manifest, baseUrl: undefined };
+    api.previewPlugin.mockResolvedValue({ manifest: keyOnly, installed: false });
+    api.installPlugin.mockResolvedValue({ plugin: plugin(), apiKey: 'nebp-secret' });
+    await render();
+    await click(button(enSettings.plugins.add));
+    await click(button(enSettings.plugins.sourcePaste));
+    expect(host.querySelector('[role="switch"]')).toBeNull();
+    const text = JSON.stringify(keyOnly);
+    await type(host.querySelector('textarea')!, text);
+    await click(button(enSettings.plugins.read));
+    expect(api.previewPlugin).toHaveBeenCalledWith({ manifestJson: text }, false);
+    const consent = host.querySelector('[data-testid="plugin-consent"]')!;
+    expect(consent.textContent).toContain(enSettings.plugins.keyOnly);
+    expect(consent.querySelector('[role="switch"]')).toBeNull();
+    await click(button(enSettings.plugins.install));
+    expect(api.installPlugin).toHaveBeenCalledWith({ manifestJson: text }, false, ['library:read', 'location:read']);
+  });
+
+  it('asks about the local network after reading a pasted manifest that has an address', async () => {
+    api.listPlugins.mockResolvedValue([]);
+    api.previewPlugin.mockResolvedValue({ manifest, installed: false });
+    api.installPlugin.mockResolvedValue({ plugin: plugin(), apiKey: 'nebp-secret' });
+    await render();
+    await click(button(enSettings.plugins.add));
+    await click(button(enSettings.plugins.sourcePaste));
+    await type(host.querySelector('textarea')!, '{}');
+    await click(button(enSettings.plugins.read));
+    await click(host.querySelector('[data-testid="plugin-consent"] [role="switch"]')!);
+    await click(button(enSettings.plugins.install));
+    expect(api.installPlugin).toHaveBeenCalledWith({ manifestJson: '{}' }, true, ['library:read', 'location:read']);
+  });
+
+  it('takes a newer pasted manifest, and never checks the health of a plugin with no address', async () => {
+    const pastedPlugin = plugin({ manifestUrl: null, manifest: { ...manifest, baseUrl: null } });
+    api.listPlugins.mockResolvedValue([pastedPlugin]);
+    api.checkPlugin.mockResolvedValue(pastedPlugin);
+    await render();
+    const row = host.querySelector('[data-testid="plugin-row"]')!;
+    expect(api.pluginHealth).not.toHaveBeenCalled();
+    expect(row.textContent).toContain(enSettings.plugins.keyOnly);
+    expect(row.querySelector('[role="switch"]')).toBeNull();
+    expect(row.textContent).not.toContain(enSettings.plugins.check);
+    await click(button(enSettings.plugins.pasteUpdate));
+    await type(row.querySelector('textarea')!, '{"version":"2"}');
+    await click(button(enSettings.plugins.pasteApply));
+    expect(api.checkPlugin).toHaveBeenCalledWith(pastedPlugin.id, '{"version":"2"}');
+    expect(row.querySelector('textarea')).toBeNull();
   });
 
   it('shows the error the server gives for a manifest it will not read', async () => {

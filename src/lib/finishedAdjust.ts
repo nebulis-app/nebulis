@@ -16,7 +16,7 @@ const step = (v: number) => Math.round(v * 50) / 50;
 const within = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 const at = (sorted: Float32Array | number[], share: number) => sorted.length ? sorted[Math.floor(share * (sorted.length - 1))] : 0;
 
-export function finishedAdjust(rgba: Uint8ClampedArray, color: boolean): Recipe['adjust'] {
+export function finishedAdjust(rgba: Uint8ClampedArray, color: boolean): Pick<Recipe['adjust'], 'brightness' | 'contrast' | 'saturation'> {
   const count = rgba.length / 4;
   const luma = new Float32Array(count), chroma = new Float32Array(count);
   for (let i = 0; i < count; i++) {

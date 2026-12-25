@@ -107,7 +107,8 @@
       "visible": "Widoczne: {{count}}",
       "empty": "Dziś w nocy brak widocznych celów.",
       "open": "Otwórz planer",
-      "progress": "{{hours}} h z {{goal}} h"
+      "progress": "{{hours}} h z {{goal}} h",
+      "lateEmpty": "Tej nocy nic nie będzie już widoczne przez kolejną godzinę."
     },
     "weather": {
       "title": "Pogoda na noc",
@@ -310,6 +311,34 @@
       "lastService": "{{kind}}, {{when}}",
       "noService": "Brak wpisów o konserwacji",
       "unavailable": "Nie udało się wczytać tego sprzętu"
+    },
+    "upUntil": "widoczny do {{time}}"
+  },
+  "setup": {
+    "title": "Skonfiguruj Nebulis",
+    "progress": "Gotowe: {{done}} z {{total}}",
+    "hide": "Ukryj",
+    "done": "Gotowe",
+    "location": {
+      "title": "Dodaj swoją lokalizację",
+      "body": "Do prognozy, Księżyca i tego, co widać dziś w nocy.",
+      "detect": "Użyj mojej lokalizacji",
+      "manual": "Wpisz ręcznie",
+      "add": "Dodaj lokalizację"
+    },
+    "source": {
+      "title": "Podłącz teleskop lub folder",
+      "body": "Nebulis kopiuje Twoje zdjęcia, a oryginały zostawia na miejscu.",
+      "telescope": "Podłącz teleskop",
+      "folder": "Użyj folderu"
+    },
+    "tour": {
+      "lead": "Pierwszy raz tutaj?",
+      "link": "Uruchom przewodnik, zajmie kilka minut"
     }
+  },
+  "noLocation": {
+    "title": "Tu pojawi się dzisiejsze niebo",
+    "body": "Prognoza, Księżyc i cele na dziś zależą od miejsca, z którego obserwujesz."
   }
 }

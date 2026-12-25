@@ -5,6 +5,7 @@ import { useTheme } from '../../hooks/useTheme';
 import { useStoryPictures } from '../../hooks/useStoryPictures';
 import { buttonClass } from '../ui/buttonClass';
 import { AlbumMenu } from './AlbumMenu';
+import { CoverImage } from './CoverImage';
 import type { Book } from '../../lib/api/books';
 import { getLibraryFileThumbnailUrl } from '../../lib/api/library';
 import { pickStoryPicture } from '../../lib/objectStory';
@@ -26,9 +27,10 @@ export function BookCard({ book, isAdmin, onDelete }: { book: Book; isAdmin: boo
         <span className="absolute right-2 top-2 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-black/70 text-accent-300 ring-1 ring-inset ring-accent-300/50" aria-hidden="true">
           <BookImage className="h-4 w-4" />
         </span>
-        {cover
-          ? <img src={cover.kind === 'stack' ? getLibraryFileThumbnailUrl(cover.path, 600, 600) : cover.url} alt="" loading="lazy" className="h-full w-full object-cover" />
-          : <BookImage className="h-8 w-8 text-slate-500" aria-hidden="true" />}
+        <CoverImage
+          src={cover && (cover.kind === 'stack' ? getLibraryFileThumbnailUrl(cover.path, 600, 600) : cover.url)}
+          fallback={<BookImage className="h-8 w-8 text-slate-500" aria-hidden="true" />}
+        />
       </span>
       <span className="block space-y-1 px-4 pt-3">
         <span className={`block truncate font-display text-lg font-semibold ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>{book.title}</span>

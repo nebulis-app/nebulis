@@ -4,6 +4,7 @@ import { Activity } from 'lucide-react';
 import { SessionPanel } from '../ui/Panel';
 import { Tip } from '../ui/Tip';
 import { MICRO_LABEL } from './styles';
+import { differentObjects, healthIsOfRun } from '../../lib/controlOwner';
 import { getSeestarHealth, type HealthFrame, type HealthReason, type SessionHealth } from '../../lib/api/seestarControl';
 
 interface Props {
@@ -14,18 +15,11 @@ interface Props {
   fast?: boolean;
   /** No run is going: the panel is the record of the session that ended, titled with its target, and goes once the telescope points at another object. */
   ended?: boolean;
+  /** The run going now, so the last target's frames are not charted as its own. Null for a plan, which names no start. */
+  run?: { target: string | null; startedAt: string | null } | null;
   /** The catalog object the mount points at now, if known. */
   pointingAt?: string | null;
 }
-
-const CATALOG_ID = /^(M|NGC|IC|SH2|C|ABELL|B|LDN|VDB)\d+$/;
-const compact = (value: string) => value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-/** Two designations that are both catalog ids and differ. A folder named in words cannot be compared, so it counts as the same. */
-const differentObjects = (a: string | null, b: string | null) => {
-  if (!a || !b) return false;
-  const [x, y] = [compact(a), compact(b)];
-  return CATALOG_ID.test(x) && CATALOG_ID.test(y) && x !== y;
-};
 
 const POLL_MS = 20_000;
 const FAST_POLL_MS = 5_000;
@@ -66,7 +60,7 @@ function Trend({ frames, pick, baseline, label, unit }: {
     <figure className="space-y-1">
       <figcaption className="flex items-baseline justify-between text-xs">
         <span className={`opacity-70 ${MICRO_LABEL}`}>{label}</span>
-        <span className="font-mono tabular-nums">{unit(last)}</span>
+        <span className="font-display tabular-nums">{unit(last)}</span>
       </figcaption>
       <svg viewBox={`0 0 ${W} ${H}`} className="h-9 w-full [@media(max-height:760px)]:h-6" role="img" aria-label={`${label}: ${unit(last)}`} preserveAspectRatio="none">
         {baseline !== null && (
@@ -84,6 +78,8 @@ function Trend({ frames, pick, baseline, label, unit }: {
   );
 }
 
+const clock = (iso: string): string => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+
 function reasonText(reason: HealthReason, t: (key: string, opts?: Record<string, unknown>) => string): string {
   switch (reason.code) {
     case 'focus': return t('telescopeControl.health.reasons.focus', { percent: reason.percentSofter });
@@ -97,7 +93,7 @@ function reasonText(reason: HealthReason, t: (key: string, opts?: Record<string,
  * How tonight's frames are holding up: star size and star count across the night, graded against the night's own typical frame, and a
  * plain verdict (focus drift, cloud, stretched stars). Shown only while the telescope's share has frames to measure.
  */
-export function SessionHealthPanel({ isDark, id, fast = false, ended = false, pointingAt = null }: Props) {
+export function SessionHealthPanel({ isDark, id, fast = false, ended = false, run = null, pointingAt = null }: Props) {
   const { t } = useTranslation('settings');
   const health = useQuery({
     queryKey: ['seestar-health', id],
@@ -106,7 +102,7 @@ export function SessionHealthPanel({ isDark, id, fast = false, ended = false, po
     retry: false,
   });
   const data = health.data;
-  if (!data || (data.frames.length === 0 && data.pending === 0)) {
+  if (!data || (data.frames.length === 0 && data.pending === 0) || (!ended && !healthIsOfRun(data, run))) {
     // A run that has just started has nothing measured yet. Say so, so the place for the charts is not an empty gap. A finished run with nothing says nothing.
     if (ended) return null;
     return (
@@ -118,36 +114,52 @@ export function SessionHealthPanel({ isDark, id, fast = false, ended = false, po
   // The frames are the last target's. Once the telescope is on another object they say nothing about what it is looking at.
   if (ended && differentObjects(data.target, pointingAt)) return null;
 
-  const { assessment, frames } = data;
-  const status = assessment.status;
+  const { frames } = data;
+  // While it goes, how it is going now. Once it is over, how the whole run went: its last frames are not what to judge it by.
+  const whole = ended ? data.run ?? null : null;
+  const { status, baseline } = whole ?? data.assessment;
+  const reasons: Array<{ code: string; text: string }> = whole
+    ? whole.reasons.map(r => ({ code: r.code, text: t(`telescopeControl.health.run.${r.code}`, { percent: r.percentOfRun }) }))
+    // Stars lost to the dawn are not lost to cloud.
+    : data.assessment.reasons.map(r => ({
+        code: r.code, text: data.run?.dawnAt && (r.code === 'clouds' || r.code === 'noStars') ? t('telescopeControl.health.reasons.dawn') : reasonText(r, t),
+      }));
+  const dawnAt = whole?.dawnAt ?? null;
+  if (dawnAt) reasons.push({ code: 'dawn', text: t('telescopeControl.health.run.dawn', { time: clock(dawnAt) }) });
   // What the chip stands for and how to read the charts, for whoever asks.
   const about = [
-    status === 'good' && assessment.reasons.length === 0 ? t('telescopeControl.health.steady') : null,
+    status === 'good' && reasons.length === 0 ? t('telescopeControl.health.steady') : null,
     t('telescopeControl.health.legend'),
     data.pending > 0 ? t('telescopeControl.health.pending', { count: data.pending }) : null,
   ].filter(Boolean).join(' ');
+  const lastFrame = frames[frames.length - 1];
   const chip = (
-    <Tip text={about} focusable className="inline-flex">
+    <span className="inline-flex items-center gap-2">
+    {/* A finished session says when, so it is not read as what the telescope is on now. */}
+    {ended && lastFrame && <span className="text-xs tabular-nums opacity-70">{clock(lastFrame.at)}</span>}
+    {/* A run that was all after dawn has no grade, and is not being measured either. */}
+    {!(whole && status === 'unknown' && dawnAt) && <Tip text={about} focusable className="inline-flex">
       <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${STATUS_TONE[status]}`}>{t(`telescopeControl.health.status.${status}`)}</span>
-    </Tip>
+    </Tip>}
+    </span>
   );
   const pixels = (v: number) => t('telescopeControl.health.px', { value: v.toFixed(1) });
 
   return (
     <SessionPanel title={ended && data.target ? t('telescopeControl.health.ended', { name: data.target }) : t('telescopeControl.health.title')} icon={Activity} aside={chip} className="!p-3 [&>div:first-child]:!mb-1.5">
       <div className="space-y-1.5">
-        {assessment.reasons.length > 0 ? (
+        {reasons.length > 0 ? (
           <ul className="space-y-1.5">
-            {assessment.reasons.map(r => (
-              <li key={r.code} className="text-sm">{reasonText(r, t)}</li>
+            {reasons.map(r => (
+              <li key={r.code} className="text-sm">{r.text}</li>
             ))}
           </ul>
         ) : status === 'good' ? null : (
           <p className="text-sm opacity-70">{t('telescopeControl.health.measuring', { count: frames.length })}</p>
         )}
         <div className={`grid gap-x-5 gap-y-2 sm:grid-cols-2 ${isDark ? 'text-slate-200' : 'text-slate-700'}`}>
-          <Trend frames={frames} pick={f => f.fwhm} baseline={assessment.baseline?.fwhm ?? null} label={t('telescopeControl.health.starSize')} unit={pixels} />
-          <Trend frames={frames} pick={f => f.starCount} baseline={assessment.baseline?.stars ?? null} label={t('telescopeControl.health.stars')} unit={v => String(Math.round(v))} />
+          <Trend frames={frames} pick={f => f.fwhm} baseline={baseline?.fwhm ?? null} label={t('telescopeControl.health.starSize')} unit={pixels} />
+          <Trend frames={frames} pick={f => f.starCount} baseline={baseline?.stars ?? null} label={t('telescopeControl.health.stars')} unit={v => String(Math.round(v))} />
         </div>
       </div>
     </SessionPanel>

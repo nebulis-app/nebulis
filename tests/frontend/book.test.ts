@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
+import { withoutShortStacks,
   imagedOfCatalog, newBookHref, parseBookStart,
   DEFAULT_PRINT_SHOP, blankPagesToAdd, parsePrintShop, printShopToParams, printedDpi, sheetOf, estimateSpineMm, wrapSheetOf,
   appendIds, bookIndex, catalogPrefix, firstNights, nightYears, objectsOfYear, orderBookObjects, paginate, paragraphs, startPages, bookStartFromAlbum,
@@ -397,5 +397,12 @@ describe('the cover for binding', () => {
   it('lays back, spine and front on one sheet, with the bleed and the marks around them', () => {
     expect(wrapSheetOf(a4, { ...DEFAULT_PRINT_SHOP, part: 'wrap' }, 8)).toMatchObject({ width: 428, height: 297, edge: 0 });
     expect(wrapSheetOf(a4, { ...DEFAULT_PRINT_SHOP, part: 'wrap', bleedMm: 3, marks: true }, 8)).toMatchObject({ width: 454, height: 323, edge: 13 });
+  });
+});
+
+describe('withoutShortStacks', () => {
+  it('leaves out a test exposure far shorter than the longest stack, and keeps pictures of unknown length', () => {
+    const pictures = [{ id: 'long', stackedSec: 7200 }, { id: 'test', stackedSec: 30 }, { id: 'processed' }, { id: 'unknown', stackedSec: 0 }];
+    expect(withoutShortStacks(pictures).map(p => p.id)).toEqual(['long', 'processed', 'unknown']);
   });
 });

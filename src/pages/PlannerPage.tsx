@@ -35,6 +35,8 @@ import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../hooks/useTheme';
 import { getPlannerTargets, getPlannerComets, getForecastForSite, getBlockVerdicts, type EphemerisRow, type ForecastHour, type PlannerTarget } from '../lib/api/planner';
 import { useActiveSite } from '../hooks/useActiveSite';
+import { QueryFailure } from '../components/ui/QueryFailure';
+import { failedQueries, heldFailure } from '../lib/failedQuery';
 import { windowPrefsOf } from '../lib/imagingWindow';
 import { listPlannedSessions, createPlannedSession, updatePlannedSession, deletePlannedSession, type PlannedSession, type PlannedSessionCreate } from '../lib/api/plannedSessions';
 import { getCatalogObjectInfo } from '../lib/api/catalog';
@@ -65,11 +67,13 @@ import { LightPollutionPill } from '../components/forecast/LightPollutionPill';
 import { FramingModal } from '../components/catalogs/FramingModal';
 import { FRAMING_MOSAIC_ENABLED } from '../lib/framingMosaic';
 import { useResolvedFov } from '../hooks/useResolvedFov';
+import { telescopeIdOfFovProfile } from '../lib/telescopeFov';
+import { shootsNarrowband } from '../lib/shootsNarrowband';
 import { flipInBlock, flipSettingsFor, type BlockFlip } from '../lib/meridianFlip';
 import { listTelescopes } from '../lib/api/telescopes';
 import { bodyPositionFor, placeMovingBody, cometMatches } from '../lib/cometPosition';
 import { CometsPanel } from '../components/planner/CometsPanel';
-import { classifyFit, fitDisplayStrings, objectExtentArcmin, TELESCOPE_PROFILE_PREFIX } from '../lib/telescopeFov';
+import { classifyFit, fitDisplayStrings, objectExtentArcmin } from '../lib/telescopeFov';
 import { FitBadge } from '../components/FitBadge';
 import { filterRecommendations } from '../lib/filterRecommendations';
 import { FilterRecommendationPanel } from '../components/ui/FilterRecommendationPanel';
@@ -126,6 +130,7 @@ import { formatHm } from '../lib/timeFormat';
 import SunCalc from 'suncalc';
 import { BodyScrollLock } from '../components/ui/BodyScrollLock';
 import { choiceSelected } from '../components/filters/selection';
+import { CatalogPicture } from '../components/ui/CatalogPicture';
 
 const TIMELINE_BUFFER_MS = 30 * 60_000; // 30-min padding beyond sunset/sunrise
 // Monotonic source of optimistic-row ids. `-Date.now()` collided when two
@@ -144,8 +149,8 @@ export function PlannerPage() {
   const { isAdmin } = useAuth();
   // The hero and the schedule canvas are night-side in every theme, so they
   // take the bright accent value rather than the light-mode-darkened token.
-  // The brand amber on a dark panel, the burnt amber (accent-500 in the light theme) on a pale one, so the banner matches the page's buttons.
-  const accent = isNight ? '#f87171' : isSpace ? '#a78bfa' : isDark ? '#fbbf24' : '#b45309';
+  // The brand amber on a dark panel, the dark amber (accent-500 in the light theme) on a pale one.
+  const accent = isNight ? '#ee4242' : isSpace ? '#a78bfa' : isDark ? '#fbbf24' : '#9a5b00';
   const queryClient = useQueryClient();
   const wishlist = useWishlist();
   const location = useLocation();
@@ -168,6 +173,8 @@ export function PlannerPage() {
     siteId: effectiveSiteId,
     ready: sitesReady,
     loading: sitesLoading,
+    failed: sitesFailed,
+    queries: siteQueries,
   } = useActiveSite({ staleTime: 0, refetchInterval: 60_000 });
 
   // The viewed site's imaging window: what "dark" means on this page (src/lib/imagingWindow.ts).
@@ -311,6 +318,8 @@ export function PlannerPage() {
         : Promise.resolve([]),
   });
   const sessions = useMemo(() => sessionsQuery.data ?? [], [sessionsQuery.data]);
+  // Not knowing the plan is not an empty plan: nothing may be shown or added as if the night were free.
+  const sessionsFailed = failedQueries([heldFailure(sessionsQuery)]).length > 0;
 
   // How many blocks the night before holds, so "Copy last night" can say what it will copy and stay out of the way when
   // there is nothing to copy. Shifted from this night's server window by the same day the copy itself uses.
@@ -382,7 +391,7 @@ export function PlannerPage() {
   );
   const stripSessionsQuery = useQuery({
     queryKey: ['planned-sessions', 'strip', stripFromIso, stripToIso],
-    queryFn: () => listPlannedSessions({ from: stripFromIso, to: stripToIso }),
+    queryFn: () => listPlannedSessions({ from: stripFromIso, to: stripToIso, outcomes: false }),
     staleTime: 30_000,
   });
 
@@ -430,6 +439,8 @@ export function PlannerPage() {
   }, [stripStart, stripNightCount, observerLat, observerLon, forecastHourly, observerTimezone, settingsToday, stripSessionsQuery.data, t, windowPrefs]);
 
   // ── Mutations ──────────────────────────────────────────────────────────
+  // A change is drawn before the server answers. When the server refuses it, it is taken back and the page says so.
+  const [planChangeFailed, setPlanChangeFailed] = useState(false);
   const createMut = useMutation({
     mutationFn: (vars: PlannedSessionCreate) => createPlannedSession(placeBody(vars)),
     // Optimistically add the block so it appears on the timeline immediately,
@@ -439,6 +450,7 @@ export function PlannerPage() {
     // stuck on "Saving" and never appear. The real row replaces the temp one as
     // soon as the server responds.
     onMutate: async (rawVars: PlannedSessionCreate) => {
+      setPlanChangeFailed(false);
       const vars = placeBody(rawVars);
       await queryClient.cancelQueries({ queryKey: ['planned-sessions'] });
       const tempId = makeTempId();
@@ -470,6 +482,7 @@ export function PlannerPage() {
     },
     onError: (_err, _vars, context) => {
       context?.previous?.forEach(([key, data]) => queryClient.setQueryData(key, data));
+      setPlanChangeFailed(true);
     },
     onSuccess: (created, _vars, context) => {
       // Swap the temp row for the server row (with the real id) right away, so
@@ -485,6 +498,7 @@ export function PlannerPage() {
     mutationFn: (vars: { id: number; patch: { startTime?: string; endTime?: string; framingSetup?: string; filterBand?: FilterBand | null; filter?: string | null; ra?: number; dec?: number } }) =>
       updatePlannedSession(vars.id, vars.patch),
     onMutate: async (vars) => {
+      setPlanChangeFailed(false);
       await queryClient.cancelQueries({ queryKey: ['planned-sessions'] });
       const previous = queryClient.getQueriesData<PlannedSession[]>({ queryKey: ['planned-sessions'] });
       queryClient.setQueriesData<PlannedSession[]>({ queryKey: ['planned-sessions'] }, old =>
@@ -494,12 +508,14 @@ export function PlannerPage() {
     },
     onError: (_err, _vars, context) => {
       context?.previous?.forEach(([key, data]) => queryClient.setQueryData(key, data));
+      setPlanChangeFailed(true);
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['planned-sessions'] }),
   });
   const deleteMut = useMutation({
     mutationFn: deletePlannedSession,
     onMutate: async (id) => {
+      setPlanChangeFailed(false);
       await queryClient.cancelQueries({ queryKey: ['planned-sessions'] });
       const previous = queryClient.getQueriesData<PlannedSession[]>({ queryKey: ['planned-sessions'] });
       queryClient.setQueriesData<PlannedSession[]>({ queryKey: ['planned-sessions'] }, old =>
@@ -509,6 +525,7 @@ export function PlannerPage() {
     },
     onError: (_err, _vars, context) => {
       context?.previous?.forEach(([key, data]) => queryClient.setQueryData(key, data));
+      setPlanChangeFailed(true);
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['planned-sessions'] }),
   });
@@ -805,6 +822,9 @@ export function PlannerPage() {
   const [visibilityById, setVisibilityById] = useState<Map<number, BlockVisibilityResult>>(new Map());
   const [moonById, setMoonById] = useState<Map<number, MoonProximityResult>>(new Map());
 
+  const plannerFov = useResolvedFov();
+  const plannerTelescopeId = telescopeIdOfFovProfile(plannerFov.profileId);
+
   useEffect(() => {
     if (observerLat == null || observerLon == null || sessions.length === 0) {
       setVisibilityById(new Map());
@@ -815,12 +835,13 @@ export function PlannerPage() {
     let canceled = false;
     const timer = setTimeout(() => {
       getBlockVerdicts(
-        sessions.map(s => ({ id: String(s.id), ra: s.ra, dec: s.dec, start: new Date(s.startTime), end: new Date(s.endTime), band: s.filterBand ?? null })),
+        sessions.map(s => ({ id: String(s.id), ra: s.ra, dec: s.dec, start: new Date(s.startTime), end: new Date(s.endTime), band: s.filterBand ?? null, objectId: s.objectId, telescopeId: s.telescopeId ?? plannerTelescopeId })),
         observerLat,
         observerLon,
         illum,
         visibleSkyMap,
         observerTimezone,
+        shootsNarrowband() || undefined,
       )
         .then(results => {
           if (canceled) return;
@@ -843,7 +864,7 @@ export function PlannerPage() {
       canceled = true;
       clearTimeout(timer);
     };
-  }, [sessions, observerLat, observerLon, visibleSkyMap, planner?.moonIllumination, observerTimezone]);
+  }, [sessions, observerLat, observerLon, visibleSkyMap, planner?.moonIllumination, observerTimezone, plannerTelescopeId]);
 
   // Catalog thumbnail per scheduled block. The angular size comes from the
   // night's target list when it is there; blocks for objects outside tonight's
@@ -860,20 +881,18 @@ export function PlannerPage() {
 
   // The meridian flip of each block, for the telescope the planner follows (the one its framing uses). Only a custom
   // rig on an equatorial mount flips; see src/lib/meridianFlip.ts.
-  const plannerFov = useResolvedFov();
   const { data: plannerTelescopes } = useQuery({ queryKey: ['telescopes'], queryFn: listTelescopes, staleTime: 60_000 });
   const flipById = useMemo(() => {
     const map = new Map<number, BlockFlip>();
-    if (observerLon == null || !plannerFov.profileId.startsWith(TELESCOPE_PROFILE_PREFIX)) return map;
-    const telescopeId = plannerFov.profileId.slice(TELESCOPE_PROFILE_PREFIX.length).split(':')[0];
-    const flips = flipSettingsFor(plannerTelescopes?.find(p => p.id === telescopeId));
+    if (observerLon == null || plannerTelescopeId === null) return map;
+    const flips = flipSettingsFor(plannerTelescopes?.find(p => p.id === plannerTelescopeId));
     if (!flips) return map;
     for (const s of sessions) {
       const flip = flipInBlock(s.ra, observerLon, new Date(s.startTime), new Date(s.endTime), flips.pauseMinutes);
       if (flip) map.set(s.id, flip);
     }
     return map;
-  }, [sessions, observerLon, plannerFov.profileId, plannerTelescopes]);
+  }, [sessions, observerLon, plannerTelescopeId, plannerTelescopes]);
 
   const scheduledIds = useMemo(() => new Set(sessions.map(s => s.objectId)), [sessions]);
 
@@ -1440,18 +1459,21 @@ export function PlannerPage() {
   }, []);
 
   // ── Render ─────────────────────────────────────────────────────────────
+  // Before the loading line: the targets are never asked for without a location.
+  if (sitesFailed) {
+    return <div className="py-16"><QueryFailure queries={siteQueries} /></div>;
+  }
+
   if (sitesLoading || plannerQuery.isLoading) {
     return <div className={`p-6 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>{t('plannerPage.loading')}</div>;
   }
 
   // A failed query used to render the loaded page with empty targets, moon 0
   // and no window: an empty plan that looks like a real answer. Say so instead.
-  if (plannerQuery.isError) {
-    return (
-      <div role="alert" className="m-6 rounded-xl border border-red-500/30 bg-red-500/15 px-4 py-3 text-sm text-red-400">
-        {t('plannerPage.loadFailed')}
-      </div>
-    );
+  // A failed refresh keeps the night already on screen.
+  const targetQueries = [heldFailure(plannerQuery)];
+  if (failedQueries(targetQueries).length > 0) {
+    return <div className="py-16"><QueryFailure queries={targetQueries} /></div>;
   }
 
   if (planner && !planner.locationSet) {
@@ -1495,6 +1517,7 @@ export function PlannerPage() {
   const planWindowEndMs =
     nightEnd != null ? nightEnd.getTime() : timelineEndIso != null ? Date.parse(timelineEndIso) : null;
   const canAutoPlan =
+    !sessionsFailed &&
     observerLat != null &&
     observerLon != null &&
     planWindowStartMs != null &&
@@ -1517,6 +1540,7 @@ export function PlannerPage() {
   };
 
   const hasWindow = timelineStart != null && timelineEnd != null;
+  const canSchedule = hasWindow && !sessionsFailed;
 
   const targetsPane = (
     <LibraryPanel
@@ -1530,7 +1554,7 @@ export function PlannerPage() {
       visibleSkyMap={visibleSkyMap}
       observerTimezone={observerTimezone}
       scheduledIds={scheduledIds}
-      onQuickAdd={hasWindow ? handleQuickAdd : undefined}
+      onQuickAdd={canSchedule ? handleQuickAdd : undefined}
       onShowDetails={handleShowTargetDetails}
       onOpenExplore={() => navigate(`/explore/all?visibility=tonight&sort=tonight&night=${selectedDateKey}`)}
       cometsPanel={({ query, formId, clear }) => (
@@ -1543,7 +1567,7 @@ export function PlannerPage() {
           formId={formId}
           onAdded={clear}
           scheduledIds={scheduledIds}
-          onQuickAdd={hasWindow ? handleQuickAdd : undefined}
+          onQuickAdd={canSchedule ? handleQuickAdd : undefined}
           onShowDetails={handleShowTargetDetails}
         />
       )}
@@ -1620,7 +1644,11 @@ export function PlannerPage() {
     </>
   );
 
-  const schedulePane = hasWindow ? (
+  const schedulePane = sessionsFailed ? (
+    <div className="h-full overflow-y-auto">
+      <QueryFailure queries={[heldFailure(sessionsQuery)]} />
+    </div>
+  ) : hasWindow ? (
     <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-2xl bg-slate-950 ring-1 ring-inset ring-white/10 hero-panel">
       <div className="min-h-0 flex-1">
         <ScheduleTimeline
@@ -1700,7 +1728,6 @@ export function PlannerPage() {
         moonSet={moonSet}
         filterAdvice={filterAdvice}
         timeZone={observerTimezone}
-        accent={accent}
         canAutoPlan={canAutoPlan}
         onAutoPlan={openAutoPlan}
         onOpenWeather={canOpenWeather ? () => openWeather() : undefined}
@@ -1753,6 +1780,12 @@ export function PlannerPage() {
       {addAllWishlistError !== null && (
         <div role="alert" className="shrink-0 rounded-xl border border-red-500/30 bg-red-500/15 px-3 py-2 text-xs text-red-400">
           {addAllWishlistError || t('plannerPage.addAllWishlistFailed')}
+        </div>
+      )}
+
+      {planChangeFailed && (
+        <div role="alert" className="shrink-0 rounded-xl border border-red-500/30 bg-red-500/15 px-3 py-2 text-xs text-red-400">
+          {t('plannerPage.planChangeFailed')}
         </div>
       )}
 
@@ -1870,6 +1903,9 @@ export function PlannerPage() {
       {wishlistOpen && (
         <WishlistPanel
           items={wishlist.items}
+          itemsPending={wishlist.isLoading}
+          listQuery={wishlist.query}
+          planQuery={heldFailure(sessionsQuery)}
           targets={planner?.targets ?? []}
           scheduledIds={scheduledIds}
           observerLat={observerLat}
@@ -1883,7 +1919,7 @@ export function PlannerPage() {
           onSetPriority={wishlist.setPriority}
           onSetNotes={wishlist.setNotes}
           onRemove={wishlist.remove}
-          onQuickAdd={hasWindow ? handleQuickAdd : undefined}
+          onQuickAdd={canSchedule ? handleQuickAdd : undefined}
           onAddAllVisibleToPlan={handleAddAllWishlistToPlan}
           addingAll={addingAllWishlist}
           onExpand={() => navigate('/explore?tab=wishlist')}
@@ -1943,7 +1979,7 @@ export function PlannerPage() {
           onSaveFraming={detailsSessionId != null
             ? (json: string) => updateMutate({ id: detailsSessionId, patch: { framingSetup: json } })
             : undefined}
-          onQuickAdd={detailsSession.sessionId == null && hasWindow && detailsTarget
+          onQuickAdd={detailsSession.sessionId == null && canSchedule && detailsTarget
             ? () => handleQuickAdd(detailsTarget)
             : undefined}
           isScheduled={detailsSession.sessionId == null && scheduledIds.has(detailsSession.objectId)}
@@ -1952,6 +1988,7 @@ export function PlannerPage() {
           libraryObjectId={detailsTarget?.libraryObjectId}
           moonIllumination={planner?.moonIllumination}
           filterBand={detailsSession.filterBand}
+          judgedBand={detailsSession.sessionId != null ? moonById.get(detailsSession.sessionId)?.band : undefined}
           onSetFilterBand={detailsSession.sessionId != null
             ? (band: FilterBand | null) => {
                 // A filter picked earlier no longer fits a band set by hand.
@@ -2088,6 +2125,8 @@ interface SessionDetailsModalProps {
   moonIllumination?: number;
   /** The scheduled block's filter type; undefined for an unscheduled target. */
   filterBand?: FilterBand | null;
+  /** The filter type the block was judged by: the one set, else the object's usual one. */
+  judgedBand?: FilterBand;
   /** Sets the block's filter type (null = not set). Absent for an
    *  unscheduled target, which has no block to set it on. */
   onSetFilterBand?: (band: FilterBand | null) => void;
@@ -2124,6 +2163,7 @@ function SessionDetailsModal({
   libraryObjectId,
   moonIllumination,
   filterBand,
+  judgedBand,
   onSetFilterBand,
   blockStart,
   blockEnd,
@@ -2326,7 +2366,7 @@ function SessionDetailsModal({
                 isDark ? 'border-slate-800 bg-slate-950 hover:border-slate-600' : 'border-slate-200 bg-slate-100 hover:border-slate-400'
               }`}
             >
-              <img
+              <CatalogPicture
                 src={referenceUrl}
                 alt={t('plannerPage.referenceImageAlt', { name: objectName })}
                 loading="lazy"
@@ -2431,9 +2471,9 @@ function SessionDetailsModal({
                   answer instead of requiring a mental read of the sky tracker
                   at every scrub position. */}
               {moonCheck && (() => {
-                // The card takes the color of the block's own filter type, or
-                // of broadband when none is set (the stricter of the two).
-                const shown = moonCheck[filterBand ?? 'broadband'];
+                // The card takes the color of the block's own filter type, or of the one the block was judged
+                // by when none is set. A target not on the schedule takes broadband, the stricter of the two.
+                const shown = moonCheck[filterBand ?? judgedBand ?? 'broadband'];
                 const line = (band: FilterBand) => {
                   const c = moonCheck[band];
                   return (

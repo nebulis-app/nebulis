@@ -1,4 +1,4 @@
-/* eslint-disable local/no-off-scale-radius -- 4px inner swatch inside a chip */
+ 
 /**
  * Sticky control bar for a catalog board.
  *

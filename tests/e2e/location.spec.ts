@@ -85,7 +85,7 @@ test.describe('App-wide location', () => {
     // Long enough to overflow the menu and the nav pill if neither capped.
     const long = {
       ...SITES[0],
-      name: 'Nashville - West Observatory on the Hill',
+      name: 'Prairie View - West Observatory on the Hill',
     };
     await page.route('**/api/sites', r => r.fulfill(json(ok([long, SITES[1]]))));
     await page.route('**/api/sites/active', r => r.fulfill(json(ok(long))));

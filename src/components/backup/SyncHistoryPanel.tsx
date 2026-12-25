@@ -21,6 +21,7 @@ import {
   type ImportHistoryEntry, type ImportSkip, type TouchedSession,
 } from '../../lib/api/library';
 import { SkippedNotice } from '../SkippedNotice';
+import { FailedFilesList } from '../FailedFilesList';
 import { SkippedFilesModal } from './SkippedFilesModal';
 import { DeletedSessionsModal } from './DeletedSessionsModal';
 import { Modal } from '../ui/Modal';
@@ -208,6 +209,7 @@ function RunRow({
   const facts: string[] = [];
   if (entry.newFiles > 0) facts.push(t('syncHistoryPanel.newFiles', { count: entry.newFiles }));
   if (entry.bytesNew > 0) facts.push(formatBytes(entry.bytesNew));
+  if (entry.filesErrored) facts.push(t('failedFiles.count', { count: entry.filesErrored }));
   if (skippedTotal > 0) facts.push(t('syncHistoryPanel.leftOut', { count: skippedTotal }));
   if (quiet && facts.length === 0 && !entry.error) facts.push(t('syncHistoryPanel.noNewFiles'));
 
@@ -442,6 +444,15 @@ function SyncDetailBody({
               )}
             </div>
           </div>
+        </div>
+      )}
+
+      {entry.failedFiles && entry.failedFiles.length > 0 && (
+        <div className="space-y-1.5">
+          <p className={`text-xs font-semibold ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+            {t('failedFiles.count', { count: entry.filesErrored ?? entry.failedFiles.length })}
+          </p>
+          <FailedFilesList files={entry.failedFiles} total={entry.filesErrored ?? entry.failedFiles.length} isDark={isDark} />
         </div>
       )}
 

@@ -122,7 +122,7 @@ function runRecovery(): void {
       console.log('  The password you supplied is now active.\n');
     } else {
       console.log(`\n    New password:  ${newPassword}\n`);
-      console.log('  Log in with that, then change it under Settings.\n');
+      console.log('  Log in with that. An administrator can set a new one under Settings > Account > Users.\n');
     }
   } finally {
     db.close();

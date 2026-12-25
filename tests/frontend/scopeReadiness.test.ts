@@ -20,7 +20,7 @@ function telemetry(patch: Partial<ScopeTelemetry> = {}): ScopeTelemetry {
     polar: { state: 'complete', totalDeg: 0.3, azimuthDeg: 0.2, altitudeDeg: 0.2, durationMs: 1000 },
     activity: { working: [], viewMode: null, viewState: null },
     clock: { iso: '2026-10-31T18:00:00Z', timeZone: 'America/Chicago', driftSeconds: 2 },
-    location: { latitude: 35.9, longitude: -86.8 },
+    location: { latitude: 36.1, longitude: -97.9 },
     settings: [],
     events: [],
     ...patch,
@@ -30,7 +30,7 @@ function telemetry(patch: Partial<ScopeTelemetry> = {}): ScopeTelemetry {
 const status = { reachable: true, mount: { connected: true } } as unknown as SeestarStatus;
 const levelOf = (checks: ReturnType<typeof evaluateReadiness>['checks'], id: CheckId) => checks.find(c => c.id === id)?.level;
 const run = (t: ScopeTelemetry | null, extra: Partial<Parameters<typeof evaluateReadiness>[0]> = {}) =>
-  evaluateReadiness({ telemetry: t, status, keyPresent: true, site: { latitude: 35.9, longitude: -86.8 }, ...extra });
+  evaluateReadiness({ telemetry: t, status, keyPresent: true, site: { latitude: 36.1, longitude: -97.9 }, ...extra });
 
 describe('scope readiness', () => {
   it('is ready when everything is in order', () => {
@@ -121,7 +121,7 @@ describe('scope readiness', () => {
 
 describe('scope readiness helpers', () => {
   it('measures the distance between the scope\'s position and the site', () => {
-    expect(separationDegrees({ latitude: 35.9, longitude: -86.8 }, { latitude: 35.9, longitude: -86.8 })).toBe(0);
+    expect(separationDegrees({ latitude: 36.1, longitude: -97.9 }, { latitude: 36.1, longitude: -97.9 })).toBe(0);
     expect(separationDegrees({ latitude: 0, longitude: 0 }, { latitude: 1, longitude: 0 })).toBeCloseTo(1, 3);
   });
 

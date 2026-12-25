@@ -20,6 +20,7 @@
  *     targets (emission nebulas…) tolerate a much closer Moon than galaxies,
  *     so on a bright night the plan naturally turns to them
  *   - fills the night back-to-back from the chosen start time
+ *   - leaves out small parts of other galaxies and marks down objects of unknown size
  *   - with favorGoals, leans toward objects with integration time left toward
  *     their per-filter goals, picks the filter for each such block, and
  *     leaves out objects whose goals are all reached
@@ -30,6 +31,8 @@
  * in the sky, instead of just sorting by "best overall tonight" and hoping.
  */
 import { altAz, crossesMeridian } from './astroCalc.js';
+import { CATALOG_STANDING, standingOf } from './catalogStanding.js';
+import { recordFor } from './dsoCatalogData.js';
 import {
   GOAL_WEIGHT_FACTOR, IMAGED_LEAN, MERIDIAN_CROSSING_PENALTY, MOON_CAUTION_PENALTY, WELL_KNOWN_BONUS,
   resolvePlannerPreferences, type PlannerPreferences, type PlannerPreferencesInput,
@@ -61,7 +64,7 @@ export interface PlanCandidate {
   goals?: GoalProgress[];
   /** How the object sits in the field of the telescope that will shoot it (the client's `classifyFit`, in
    *  src/lib/telescopeFov.ts). Absent or null when the client sent no field or the object's size is unknown: no
-   *  effect on the score. */
+   *  effect on the score, except that an unknown size is itself scored as 'tiny' (isUnsizedObscure). */
   frameFit?: FrameFit | null;
 }
 
@@ -82,6 +85,22 @@ function frameFitScore(fit: FrameFit, prefs: PlannerPreferences): number {
   if (prefs.framing === 'strict') return 2 * FRAME_FIT_SCORE[fit];
   if (prefs.framing === 'mosaics' && fit === 'mosaic') return 0;
   return FRAME_FIT_SCORE[fit];
+}
+
+/** From this size (arcminutes) a part of another galaxy is a target of its own, such as NGC346 in the Small Magellanic
+ *  Cloud. The planner score stops marking an object down as small at the same size (`smallObjectFactor`). */
+export const GALAXY_PART_MIN_ARCMIN = 5;
+
+/** A knot, cluster or star cloud inside another galaxy that is small, or whose size nobody knows. */
+function isSmallPartOfGalaxy(t: PlanCandidate): boolean {
+  if (standingOf(t.id) !== CATALOG_STANDING.galaxyPart) return false;
+  return (t.majorAxisArcmin || recordFor(t.id)?.sizeArcmin || 0) < GALAXY_PART_MIN_ARCMIN;
+}
+
+/** No size from the app or the catalog, on an object nobody vouches for: scored like one that is lost in the frame. */
+function isUnsizedObscure(t: PlanCandidate): boolean {
+  if (t.majorAxisArcmin != null && t.majorAxisArcmin > 0) return false;
+  return standingOf(t.id) !== CATALOG_STANDING.wellKnown && recordFor(t.id)?.sizeArcmin == null;
 }
 
 /** Moon illumination (%) from which narrowband targets start to gain, and the most they gain at full Moon. */
@@ -304,8 +323,9 @@ export function generateNightPlanDetailed(p: AutoPlanParams): NightPlanResult {
       completed.push(t);
       return false;
     }
-    // A quasar is a faint dot, and the score below does not look at brightness: only plan one the user asked for.
-    if (t.type === 'Quasar' && !(p.favorGoals && openGoals(t, prefs).length > 0)) return false;
+    // A quasar is a faint dot and a small part of another galaxy a speck, and the score below does not look at brightness:
+    // only plan one the user asked for.
+    if ((t.type === 'Quasar' || isSmallPartOfGalaxy(t)) && !(p.favorGoals && openGoals(t, prefs).length > 0)) return false;
     if (
       !objectEverVisible(t.ra, t.dec, p.observerLat, p.observerLon, p.windowStart, p.windowEnd, p.visibleSkyMap)
     ) {
@@ -395,7 +415,8 @@ export function generateNightPlanDetailed(p: AutoPlanParams): NightPlanResult {
       //     toward recognizable targets over obscure catalog entries
       //   + seeing fit: small targets gain in steady air (forecast only)
       //   + goal bonus: time left toward integration goals (favorGoals only)
-      //   + frame fit: how the object fills the telescope's field (only when the client sent it)
+      //   + frame fit: how the object fills the telescope's field (only when the client sent it); an unknown size
+      //     counts as 'tiny'
       //   + bright-Moon narrowband bonus (only for a telescope that can shoot narrowband)
       //   + jitter for "Shuffle", minus AVOID_PENALTY for what the last take already showed
       //   ± the user's preferences (Settings → Planner, web only): new or imaged lean, meridian crossing
@@ -404,7 +425,8 @@ export function generateNightPlanDetailed(p: AutoPlanParams): NightPlanResult {
       const moonPenalty = moon.verdict === 'caution' ? MOON_CAUTION_PENALTY[prefs.moonTolerance] : 0;
       const popularBonus = t.commonNames.length > 0 ? WELL_KNOWN_BONUS[prefs.wellKnown] : 0;
       const bonus = goalBonus(goals, prefs);
-      const fitScore = t.frameFit ? frameFitScore(t.frameFit, prefs) : 0;
+      const fit = t.frameFit ?? (isUnsizedObscure(t) ? 'tiny' : null);
+      const fitScore = fit ? frameFitScore(fit, prefs) : 0;
       const moonBandBonus = p.preferNarrowbandOnBrightMoon && band === 'narrowband' ? brightMoonNarrowbandBonus(p.moonIllumination) : 0;
       const imagedLean = prefs.imaged === 'new' ? (t.isAlreadyImaged ? 0 : IMAGED_LEAN)
         : prefs.imaged === 'more' ? (t.isAlreadyImaged ? IMAGED_LEAN : 0) : 0;

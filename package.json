@@ -2,7 +2,7 @@
   "name": "nebulis-web",
   "private": true,
   "version": "2.4.0",
-  "buildNumber": 347,
+  "buildNumber": 349,
   "type": "module",
   "packageManager": "pnpm@10.30.3",
   "scripts": {
@@ -136,6 +136,7 @@
     "overrides": {
       "esbuild": "0.28.1",
       "path-to-regexp": "^8.4.0",
+      "parse5": "^8.1.1",
       "qs": "^6.16.1",
       "js-yaml": "^5.4.1",
       "shell-quote": ">=1.9.0",

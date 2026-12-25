@@ -1,4 +1,4 @@
-/* eslint-disable local/no-off-scale-radius -- chart span labels are a few pixels tall */
+ 
 /**
  * One wide chart for a logged session: battery, temperature, Wi-Fi, free space, frames stacked and altitude together, each scaled to its
  * own range so the shapes can be compared, with the real figures in a tooltip. A strip above the plot names what the telescope was doing
@@ -230,7 +230,7 @@ export function SessionChart({ isDark, session, samples, targets, events, tempUn
               style={hoverX > 60 ? { right: `${100 - hoverX + 1.5}%` } : { left: `${hoverX + 1.5}%` }}
               aria-hidden="true"
             >
-              <p className="font-mono font-semibold">{formatClock(new Date(hoverAt as number))}</p>
+              <p className="font-display tabular-nums font-semibold">{formatClock(new Date(hoverAt as number))}</p>
               {hoverRun && <p className={muted}>{hoverRun.label}</p>}
               {hasHeater && hoverAt !== null && (
                 <p className={muted}>{`${t('telescopeControl.scope.heater.label')}: ${heaterAt(hoverAt) === null ? '-' : t(`telescopeControl.ops.${heaterAt(hoverAt) ? 'on' : 'off'}`)}`}</p>
@@ -239,7 +239,7 @@ export function SessionChart({ isDark, session, samples, targets, events, tempUn
                 {visible.map(s => (
                   <div key={s.id} className="flex items-center justify-between gap-4">
                     <dt className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: s.color }} />{s.label}</dt>
-                    <dd className="font-mono">{fmt(s, s.values[hover as number])}</dd>
+                    <dd className="font-display tabular-nums">{fmt(s, s.values[hover as number])}</dd>
                   </div>
                 ))}
               </dl>
@@ -250,7 +250,7 @@ export function SessionChart({ isDark, session, samples, targets, events, tempUn
 
       <div className={`relative h-4 text-[0.6875rem] ${muted}`} aria-hidden="true">
         {tickTimes.map((time, i) => (
-          <span key={time} className="absolute font-mono" style={i === 0 ? { left: 0 } : i === TICKS - 1 ? { right: 0 } : { left: `${(i / (TICKS - 1)) * 100}%`, transform: 'translateX(-50%)' }}>
+          <span key={time} className="absolute font-display tabular-nums" style={i === 0 ? { left: 0 } : i === TICKS - 1 ? { right: 0 } : { left: `${(i / (TICKS - 1)) * 100}%`, transform: 'translateX(-50%)' }}>
             {formatClock(new Date(time))}
           </span>
         ))}

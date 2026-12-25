@@ -234,10 +234,10 @@ export function ChangeLocationModal({
                 )}
               </div>
 
-              <label className={`block text-xs font-medium mt-3 mb-1.5 ${sub}`}>
+              <label htmlFor="change-location-modal-folder-name" className={`block text-xs font-medium mt-3 mb-1.5 ${sub}`}>
                 {t('changeLocationModal.folderName')}
               </label>
-              <input
+              <input id="change-location-modal-folder-name"
                 value={newFolderName}
                 onChange={e => setNewFolderName(e.target.value)}
                 placeholder={t('changeLocationModal.folderNamePlaceholder')}
@@ -396,8 +396,8 @@ function NetworkShareForm({
       <div className="px-5 py-4 overflow-y-auto space-y-3.5">
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className={`block text-xs font-medium mb-1.5 ${sub}`}>{t('changeLocationModal.network.serverAddress')}</label>
-            <input
+            <label htmlFor="change-location-modal-server-address" className={`block text-xs font-medium mb-1.5 ${sub}`}>{t('changeLocationModal.network.serverAddress')}</label>
+            <input id="change-location-modal-server-address"
               value={cfg.host}
               onChange={e => updateServer(e.target.value)}
               placeholder={t('changeLocationModal.network.serverAddressPlaceholder')}
@@ -405,8 +405,8 @@ function NetworkShareForm({
             />
           </div>
           <div>
-            <label className={`block text-xs font-medium mb-1.5 ${sub}`}>{t('changeLocationModal.network.shareName')}</label>
-            <input
+            <label htmlFor="change-location-modal-share-name" className={`block text-xs font-medium mb-1.5 ${sub}`}>{t('changeLocationModal.network.shareName')}</label>
+            <input id="change-location-modal-share-name"
               value={cfg.share}
               onChange={e => update('share', e.target.value)}
               placeholder={t('changeLocationModal.network.shareNamePlaceholder')}
@@ -416,8 +416,8 @@ function NetworkShareForm({
         </div>
 
         <div>
-          <label className={`block text-xs font-medium mb-1.5 ${sub}`}>{t('changeLocationModal.network.folderOnShare')}</label>
-          <input
+          <label htmlFor="change-location-modal-folder-on-share" className={`block text-xs font-medium mb-1.5 ${sub}`}>{t('changeLocationModal.network.folderOnShare')}</label>
+          <input id="change-location-modal-folder-on-share"
             value={cfg.subpath}
             onChange={e => update('subpath', e.target.value)}
             placeholder="Nebulis"
@@ -428,8 +428,8 @@ function NetworkShareForm({
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className={`block text-xs font-medium mb-1.5 ${sub}`}>{t('changeLocationModal.network.username')}</label>
-            <input
+            <label htmlFor="change-location-modal-username" className={`block text-xs font-medium mb-1.5 ${sub}`}>{t('changeLocationModal.network.username')}</label>
+            <input id="change-location-modal-username"
               value={cfg.username}
               onChange={e => update('username', e.target.value)}
               placeholder={t('changeLocationModal.network.usernamePlaceholder')}
@@ -437,8 +437,8 @@ function NetworkShareForm({
             />
           </div>
           <div>
-            <label className={`block text-xs font-medium mb-1.5 ${sub}`}>{t('changeLocationModal.network.password')}</label>
-            <input
+            <label htmlFor="change-location-modal-password" className={`block text-xs font-medium mb-1.5 ${sub}`}>{t('changeLocationModal.network.password')}</label>
+            <input id="change-location-modal-password"
               type="password"
               value={cfg.password}
               onChange={e => update('password', e.target.value)}
@@ -449,8 +449,8 @@ function NetworkShareForm({
 
         {showDomain ? (
           <div>
-            <label className={`block text-xs font-medium mb-1.5 ${sub}`}>{t('changeLocationModal.network.domainOptional')}</label>
-            <input
+            <label htmlFor="change-location-modal-domain-optional" className={`block text-xs font-medium mb-1.5 ${sub}`}>{t('changeLocationModal.network.domainOptional')}</label>
+            <input id="change-location-modal-domain-optional"
               value={cfg.domain}
               onChange={e => update('domain', e.target.value)}
               placeholder={t('changeLocationModal.network.domainPlaceholder')}

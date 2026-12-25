@@ -7,7 +7,7 @@ import { visiblePart } from '../../lib/zoom';
 import { BlobImage } from './BlobImage';
 import { CropOverlay } from './CropOverlay';
 import { clamp, type Spot } from './region';
-import { untouched, type Before, type Holding } from './compare';
+import { toolWork, untouched, type Before, type Holding } from './compare';
 import { usePreview } from './usePreview';
 import { useSettled } from './useSettled';
 import { useSharpTile } from './useSharpTile';
@@ -25,6 +25,8 @@ interface Props {
   edit: ImageEdit;
   recipe: Recipe;
   preview: ReturnType<typeof usePreview>;
+  /** Whether the processed picture may start GraXpert or StarNet. */
+  startTools: boolean;
   view: View;
   zoomer: Zoomer;
   original: Before;
@@ -35,7 +37,7 @@ interface Props {
   /** The spot the loupe looks at. */
   onFocus: (focus: Spot) => void;
   /** Set while the crop is being drawn: the whole picture shows with the box over it. */
-  crop: { box: CropBox; onChange: (box: CropBox) => void } | null;
+  crop: { box: CropBox | null; onChange: (box: CropBox | null) => void } | null;
 }
 
 /** One version of the picture: all of it, and over that the sharp part when zoomed. */
@@ -51,7 +53,7 @@ function Layer({ blob, tile, alt, clip, hidden }: { blob: Blob | null; tile: { b
   );
 }
 
-export function Canvas({ edit, recipe, preview, view, zoomer, original, without, holding, onFocus, crop }: Props) {
+export function Canvas({ edit, recipe, preview, startTools, view, zoomer, original, without, holding, onFocus, crop }: Props) {
   const { t } = useTranslation('projects');
   const [split, setSplit] = useState(50);
   const fingers = useRef(new Map<number, { x: number; y: number }>());
@@ -79,15 +81,19 @@ export function Canvas({ edit, recipe, preview, view, zoomer, original, without,
 
   // Both drawn ahead of time, so holding a button shows its picture at once.
   const plainRecipe = crop ? untouched(edit, shownCrop) : original.recipe;
-  const plain = usePreview(edit.imageId, plainRecipe, 1400);
-  const lacking = usePreview(edit.imageId, without?.recipe ?? recipe, 1400, undefined, !!without);
-  const sharp = useSharpTile(edit.imageId, recipe, region, size);
-  const sharpPlain = useSharpTile(edit.imageId, plainRecipe, region, size);
-  const sharpLacking = useSharpTile(edit.imageId, without?.recipe ?? recipe, without ? region : undefined, size);
+  const lackingRecipe = without?.recipe ?? recipe;
+  // A comparison never starts a tool of its own; it may only wait with the processed picture for the same result.
+  const lackingStarts = startTools && toolWork(lackingRecipe) === toolWork(recipe);
+  const plain = usePreview(edit.imageId, plainRecipe, 1400, { startTools: false });
+  const lacking = usePreview(edit.imageId, lackingRecipe, 1400, { enabled: !!without, startTools: lackingStarts });
+  const sharp = useSharpTile(edit.imageId, recipe, region, size, startTools);
+  const sharpPlain = useSharpTile(edit.imageId, plainRecipe, region, size, false);
+  const sharpLacking = useSharpTile(edit.imageId, lackingRecipe, without ? region : undefined, size, lackingStarts);
   const shownAlone = holding === 'step' ? without : holding === 'original' ? original : null;
 
   const main = crop ? plain : preview;
   const waiting = preview.waiting || main.waiting;
+  const waitingFor = preview.waitingFor ?? main.waitingFor;
   const fetching = main.fetching || (comparing && plain.fetching) || (holding === 'original' && plain.fetching) || (holding === 'step' && lacking.fetching);
   const error = main.error ?? preview.error;
 
@@ -203,7 +209,7 @@ export function Canvas({ edit, recipe, preview, view, zoomer, original, without,
       {(fetching || waiting) && (
         <p role="status" className="absolute right-3 top-3 flex items-center gap-2 rounded-full bg-black/80 px-3 py-1.5 text-xs text-on-dark">
           <Loader2 className="h-4 w-4 animate-spin text-accent-500" aria-hidden="true" />
-          {waiting ? t('edit.waitingGraxpert') : t('edit.working')}
+          {waitingFor ? t('edit.waitingTool', { tool: waitingFor }) : t('edit.working')}
         </p>
       )}
     </div>

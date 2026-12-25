@@ -59,9 +59,9 @@ describe('altAz client port matches server implementation', () => {
 });
 
 describe('peakAltitude', () => {
-  // IC 410 from Franklin, Tennessee: it passes within three degrees of the zenith, where the path is flat for minutes, so the
+  // IC 410 from Prairie View, Oklahoma: it passes within three degrees of the zenith, where the path is flat for minutes, so the
   // highest minute depends on where a sampling grid starts. It transits at about 07:09 UTC on this date.
-  const ra = 5.378, dec = 33.37, lat = 35.9, lon = -86.9;
+  const ra = 5.378, dec = 33.37, lat = 36.1, lon = -97.9;
 
   it('names the same minute whatever window it is given, as long as the window holds the peak', () => {
     const windows: [string, string][] = [

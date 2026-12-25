@@ -63,7 +63,7 @@ export function ReadinessBoard({ isDark, verdict, checks, onSetup, compact = fal
                 <LevelIcon level={check.level} className="h-4 w-4" />
                 {/* The name wraps rather than being cut: "Connection to th…" said nothing. */}
                 <Tip text={o(`readiness.checks.${check.id}.${check.hint === 'unreachable' ? 'hintUnreachable' : 'hint'}`)} focusable className="min-w-0 flex-1 text-sm font-medium leading-snug">{o(`readiness.checks.${check.id}.title`)}</Tip>
-                {check.value && <span className="shrink-0 font-mono text-xs opacity-80">{check.value}</span>}
+                {check.value && <span className="shrink-0 font-display tabular-nums text-xs opacity-80">{check.value}</span>}
                 {SETUP_FIXES.includes(check.id) && (
                   <button type="button" className={`${buttonClasses(isDark)} shrink-0 !px-2 !py-1 !text-xs`} onClick={onSetup}>
                     {o('readiness.openSetup')}
@@ -80,7 +80,7 @@ export function ReadinessBoard({ isDark, verdict, checks, onSetup, compact = fal
               <li key={check.id} className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs ${isDark ? 'border-slate-800 bg-slate-950/40' : 'border-slate-200 bg-slate-50'}`}>
                 <LevelIcon level={check.level} className="h-3.5 w-3.5" />
                 <span>{o(`readiness.checks.${check.id}.title`)}</span>
-                {check.value && <span className="font-mono opacity-70">{check.value}</span>}
+                {check.value && <span className="font-display tabular-nums opacity-70">{check.value}</span>}
               </li>
             ))}
           </ul>

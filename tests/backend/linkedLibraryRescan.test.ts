@@ -329,6 +329,8 @@ describe('deleteSource', () => {
     db.prepare(`INSERT INTO notes (id, objectId, date, createdAt, updatedAt) VALUES ('n1', 'M31', '2026-01-01', '', '')`).run();
     expect(deleteSource(sourceId).objectsRetired).toEqual([]);
     expect(db.prepare('SELECT deleted FROM libraryObjects WHERE objectId = ?').get('M31')).toMatchObject({ deleted: 0 });
+    // The night the note is about stays too, or nothing on screen would lead to the note.
+    expect(db.prepare('SELECT date FROM librarySessions WHERE objectId = ?').all('M31')).toEqual([{ date: '2026-01-01' }]);
   });
 });
 

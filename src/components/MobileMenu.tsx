@@ -29,7 +29,7 @@ export function MobileAppsSection({ onConnect, onEnterCode }: { onConnect: () =>
   const accentIcon = `w-4 h-4 shrink-0 ${isNight ? 'text-red-500' : isDark ? 'text-accent-400' : 'text-accent-600'}`;
   const storeBtn = `w-8 h-8 shrink-0 flex items-center justify-center rounded-lg transition ${
     isNight
-      ? 'text-red-700 hover:bg-red-950/30 hover:text-red-400'
+      ? 'text-red-600 hover:bg-red-950/30 hover:text-red-400'
       : isDark
         ? 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
         : 'text-slate-500 hover:bg-slate-50 hover:text-slate-700'

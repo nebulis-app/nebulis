@@ -29,7 +29,7 @@ import type { PlannerTarget } from '../../lib/api/planner';
 import { Select } from '../ui/Select';
 
 /** A command's label, so the page can say what is happening while it waits (the page-wide Stop must stay unlabeled). */
-export type RunLabel = 'slew';
+export type RunLabel = 'slew' | 'openArm' | 'closeArm';
 export type RunCommand = (fn: () => Promise<SeestarStatus>, label?: RunLabel) => void;
 
 interface PanelProps {
@@ -144,7 +144,7 @@ export function MountPanel({ isDark, id, status, disabled, run, telemetry = null
               type="button"
               disabled={!usable || locked}
               className={`${buttonClasses(isDark)} !px-2.5 !py-1 !text-xs`}
-              onClick={() => run(() => (armClosed ? unparkSeestar(id) : parkSeestar(id)))}
+              onClick={() => run(() => (armClosed ? unparkSeestar(id) : parkSeestar(id)), armClosed ? 'openArm' : 'closeArm')}
             >
               <ParkingSquare className="h-3.5 w-3.5" aria-hidden="true" />
               {armClosed ? t('telescopeControl.mount.openArm') : t('telescopeControl.mount.closeArm')}
@@ -155,7 +155,7 @@ export function MountPanel({ isDark, id, status, disabled, run, telemetry = null
       {/* Where it points: altitude and azimuth first, which say whether it is clear of the trees; then the sky position. A folded arm
           points at nothing, so its position is meaningless and is left out until it opens. */}
       {!armClosed && (
-        <p className="mt-1.5 min-w-0 truncate pl-[1.625rem] font-mono text-xs" aria-label={`${t('telescopeControl.mount.ra')} ${raText}, ${t('telescopeControl.mount.dec')} ${decText}`}>
+        <p className="mt-1.5 min-w-0 truncate pl-[1.625rem] font-display tabular-nums text-xs" aria-label={`${t('telescopeControl.mount.ra')} ${raText}, ${t('telescopeControl.mount.dec')} ${decText}`}>
           {pointing?.altDeg != null && (
             <>
               <span className={`font-sans text-[0.6875rem] ${muted}`}>{t('telescopeControl.mount.altShort')}</span>{' '}
@@ -342,7 +342,7 @@ export function GotoForm({ isDark, usable, run, id, onTargetChange, initialTarge
           </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate font-semibold">{t('telescopeControl.goto.typedCoordinates')}</span>
-            <span className="block truncate font-mono text-xs opacity-70">{formatRaHms(typedPair.ra)} · {formatDecDms(typedPair.dec)}</span>
+            <span className="block truncate font-display tabular-nums text-xs opacity-70">{formatRaHms(typedPair.ra)} · {formatDecDms(typedPair.dec)}</span>
           </span>
         </button>
       )}
@@ -412,12 +412,12 @@ export function GotoForm({ isDark, usable, run, id, onTargetChange, initialTarge
         <label className="text-xs">
           <span className={`mb-1 block opacity-70 ${MICRO_LABEL}`}>{t('telescopeControl.mount.ra')}</span>
           <input value={ra} onChange={e => { setRa(e.target.value); setPickedName(null); setPickedSolar(null); setPickedInfo(null); }} placeholder={RA_EXAMPLE} className={`${inputClasses(isDark)} w-full font-mono`} />
-          {raRead && raRead !== ra.trim() && <span className="mt-1 block font-mono opacity-70" data-testid="goto-ra-read">= {raRead}</span>}
+          {raRead && raRead !== ra.trim() && <span className="mt-1 block font-display tabular-nums opacity-70" data-testid="goto-ra-read">= {raRead}</span>}
         </label>
         <label className="text-xs">
           <span className={`mb-1 block opacity-70 ${MICRO_LABEL}`}>{t('telescopeControl.mount.dec')}</span>
           <input value={dec} onChange={e => { setDec(e.target.value); setPickedName(null); setPickedSolar(null); setPickedInfo(null); }} placeholder={DEC_EXAMPLE} className={`${inputClasses(isDark)} w-full font-mono`} />
-          {decRead && decRead !== dec.trim() && <span className="mt-1 block font-mono opacity-70" data-testid="goto-dec-read">= {decRead}</span>}
+          {decRead && decRead !== dec.trim() && <span className="mt-1 block font-display tabular-nums opacity-70" data-testid="goto-dec-read">= {decRead}</span>}
         </label>
       </div>}
       {showCoords && touched && !valid && (

@@ -73,7 +73,7 @@ export function CometsPanel({ data, loading, isDark, observerTimezone, query, fo
           <button
             type="submit"
             disabled={add.isPending}
-            className="inline-flex min-h-9 max-w-full items-center gap-1 rounded-lg bg-accent-500 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-accent-600 disabled:opacity-50"
+            className="inline-flex min-h-9 max-w-full items-center gap-1 rounded-lg bg-action px-3 py-1.5 text-xs font-semibold text-action-ink transition hover:bg-action-hover disabled:opacity-50"
           >
             {add.isPending
               ? <Loader2 className="h-3 w-3 shrink-0 animate-spin" aria-hidden="true" />

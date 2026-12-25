@@ -4,17 +4,19 @@ on:
   push:
     tags:
       - 'v*.*.*'
-  # Manual rebuild without cutting a release. Use this to republish the image
-  # from the current tree (e.g. after a sync that only changed source/docs).
+  # Rebuild the image of a version that is already tagged, from the code of that tag. It never builds
+  # other code under an existing version number.
   workflow_dispatch:
     inputs:
       version:
-        description: 'Image tag to publish, e.g. 2.0.1 (":beta" moves too; ":latest" only without a pre-release suffix).'
+        description: 'A published version, e.g. 2.0.1. Only that image tag is rebuilt; ":latest" and ":beta" stay where they are.'
         required: true
         type: string
 
 env:
   IMAGE: ghcr.io/nebulis-app/nebulis
+  # The code to build: the tag that was pushed, or the tag of the version typed in by hand.
+  SOURCE_REF: ${{ github.event.inputs.version && format('refs/tags/v{0}', github.event.inputs.version) || github.ref }}
 
 jobs:
   # The publish gate. A tag runs ci-tests.yml in parallel, but nothing linked a red
@@ -27,6 +29,8 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SOURCE_REF }}
 
       - uses: pnpm/action-setup@v4
         with:
@@ -61,6 +65,8 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SOURCE_REF }}
 
       - uses: docker/setup-buildx-action@v3
 
@@ -103,6 +109,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SOURCE_REF }}
 
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@v3
@@ -114,6 +122,10 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
+      - name: Find the commit being built
+        id: source
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
       - name: Build and push by digest
         id: build
         uses: docker/build-push-action@v6
@@ -124,7 +136,7 @@ jobs:
           # For the image's OCI labels (version and commit).
           build-args: |
             VERSION=${{ github.event.inputs.version || github.ref_name }}
-            REVISION=${{ github.sha }}
+            REVISION=${{ steps.source.outputs.sha }}
           outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
           cache-from: type=gha,scope=${{ matrix.arch }}
           cache-to: type=gha,mode=max,scope=${{ matrix.arch }}
@@ -187,13 +199,16 @@ jobs:
         working-directory: ${{ runner.temp }}/digests
         env:
           VERSION: ${{ steps.version.outputs.version }}
+          REBUILD: ${{ github.event.inputs.version }}
         run: |
           # Both architectures must be present, or a user on the missing one would get a broken pull.
           test "$(ls | wc -l)" -eq 2 || { echo "expected 2 digests (amd64, arm64), found: $(ls)"; exit 1; }
           tags="-t ${IMAGE}:${VERSION}"
           # :latest never moves for a pre-release such as 2.2.0-beta. :beta follows the newest build,
           # beta or stable, so someone on it is never left behind :latest.
-          case "$VERSION" in
+          # A rebuild by hand may be of an old version, so it moves neither.
+          case "${REBUILD:+rebuild-}$VERSION" in
+            rebuild-*) ;;
             *-beta) tags="$tags -t ${IMAGE}:beta" ;;
             *-*) ;;
             *) tags="$tags -t ${IMAGE}:latest -t ${IMAGE}:beta" ;;
@@ -228,7 +243,36 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          node scripts/beta-release-notes.mjs > "${RUNNER_TEMP}/notes.md"
+          node scripts/github-release-notes.mjs --beta > "${RUNNER_TEMP}/notes.md"
           # Moving a tag leaves its old release behind as a draft. Remove it first (never the tag).
           gh release delete "$TAG" --yes || true
           gh release create "$TAG" --verify-tag --prerelease --latest=false --title "$TAG" --notes-file "${RUNNER_TEMP}/notes.md"
+
+  # The GitHub release page of a stable version. A stable tag never moves, so a rerun only refreshes the text.
+  release:
+    name: publish release page
+    if: github.repository == 'nebulis-app/nebulis' && github.ref_type == 'tag' && !contains(github.ref_name, '-')
+    needs: merge
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Create or refresh the release for this tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          node scripts/github-release-notes.mjs > "${RUNNER_TEMP}/notes.md"
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release edit "$TAG" --notes-file "${RUNNER_TEMP}/notes.md"
+          else
+            gh release create "$TAG" --verify-tag --latest --title "Nebulis ${TAG#v}" --notes-file "${RUNNER_TEMP}/notes.md"
+          fi

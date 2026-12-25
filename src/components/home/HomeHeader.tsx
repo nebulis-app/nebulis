@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, Crosshair, MapPin } from 'lucide-react';
+import { ArrowRight, Crosshair } from 'lucide-react';
 import type { ObservingSite } from '../../lib/api/sites';
 import type { HomeData } from './useHomeData';
 import { formatDate } from '../../lib/formatLocale';
@@ -13,6 +13,7 @@ import { useMediaQuery } from '../../hooks/useMediaQuery';
 
 interface Props {
   data: HomeData;
+  /** Null without a location, when there is nothing to plan for. */
   site: ObservingSite | null;
   /** The board's own buttons, so they share the page header. */
   boardControls: ReactNode;
@@ -33,19 +34,13 @@ export function HomeHeader({ data, site, boardControls, editing, sizeControl }: 
     : formatDate(new Date(), { weekday: 'long', month: 'long', day: 'numeric' });
 
   const actions = site ? (
-    <>
-      <Link to="/planner" className={buttonClass('primary', 'md', isDark)}>
-        <Crosshair className="h-4 w-4" /> {t('hero.plan')} <ArrowRight className="h-4 w-4" />
-      </Link>
-    </>
-  ) : (
-    <Link to="/settings?tab=sky&section=sites" className={buttonClass('primary', 'md', isDark)}>
-      <MapPin className="h-4 w-4" /> {t('hero.noSite')}
+    <Link to="/planner" className={buttonClass('primary', 'md', isDark)}>
+      <Crosshair className="h-4 w-4" /> {t('hero.plan')} <ArrowRight className="h-4 w-4" />
     </Link>
-  );
+  ) : null;
 
   const emptyHint = !site
-    ? t('hero.noSiteBody')
+    ? dateLabel
     : data.forecastLoading
       ? t('hero.loading')
       : data.forecastError

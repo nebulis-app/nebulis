@@ -9,7 +9,7 @@ import type { ObservingSite } from '../../src/lib/api/sites';
 
 vi.mock('../../src/contexts/AuthContext', () => ({ useAuth: () => ({ isAdmin: false }) }));
 
-const site = { id: 's1', name: 'Backyard', latitude: 35.92, longitude: -86.87, bortleClass: 8 } as ObservingSite;
+const site = { id: 's1', name: 'Backyard', latitude: 36.1, longitude: -97.9, bortleClass: 8 } as ObservingSite;
 
 /** `city` is what the lookup already answered; `undefined` means it has not answered yet. */
 function render(city: string | null | undefined, tall = true, current: ObservingSite = site): string {
@@ -24,11 +24,11 @@ function render(city: string | null | undefined, tall = true, current: Observing
 
 describe('light pollution widget location', () => {
   it('names the city and state of the selected site', () => {
-    expect(render('Franklin, TN')).toContain('Franklin, TN');
+    expect(render('Prairie View, OK')).toContain('Prairie View, OK');
   });
 
   it('names it in the one-row size too', () => {
-    expect(render('Franklin, TN', false)).toContain('Franklin, TN');
+    expect(render('Prairie View, OK', false)).toContain('Prairie View, OK');
   });
 
   it('uses the site name when no city can be found', () => {

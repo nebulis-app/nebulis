@@ -15,6 +15,7 @@ import { useMemo } from 'react';
 import { skipToken, useQuery } from '@tanstack/react-query';
 import { listPlannedSessions } from '../../lib/api/plannedSessions';
 import { formatHm } from '../../lib/timeFormat';
+import { heldFailure } from '../../lib/failedQuery';
 
 export function useExploreSchedule(
   nightStart?: string | null,
@@ -47,5 +48,5 @@ export function useExploreSchedule(
     return labels;
   }, [sessions, observerTimezone]);
 
-  return { scheduledTimes };
+  return { scheduledTimes, query: heldFailure(sessionsQuery) };
 }

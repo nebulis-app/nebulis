@@ -4,6 +4,7 @@
     "failedToSaveSkyMap": "Failed to save sky map",
     "copyPrevNightFailed": "Could not copy last night. Some blocks may not have been added.",
     "addAllWishlistFailed": "Could not add every wishlist target. Some blocks may be missing.",
+    "planChangeFailed": "Your change to the plan was not saved. Try again.",
     "loading": "Loading planner...",
     "tonight": "Tonight",
     "noObservableWindow": "No observable night window is available for this location and date.",
@@ -52,8 +53,7 @@
       "unset": "Not set",
       "broadband": "Broadband",
       "narrowband": "Narrowband"
-    },
-    "loadFailed": "Could not load tonight's targets."
+    }
   },
   "nightHero": {
     "collapse": "Collapse header",
@@ -121,6 +121,7 @@
     "resizeBottom": "Resize bottom",
     "narrowbandOk": "narrowband OK",
     "moonNbOk": "Moon · NB OK",
+    "bandAssumed": "No filter chosen. Judged as narrowband, the usual choice for this object.",
     "band": {
       "broadband": "Broadband (L, RGB, color without filter)",
       "narrowband": "Narrowband (Ha, OIII, SII, dual-band)"

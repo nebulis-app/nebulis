@@ -103,7 +103,8 @@
       "visible": "{{count}} visibili",
       "empty": "Nessun oggetto visibile stanotte.",
       "open": "Apri pianificatore",
-      "progress": "{{hours}}h di {{goal}}h"
+      "progress": "{{hours}}h di {{goal}}h",
+      "lateEmpty": "Stanotte non resta nulla visibile per un'altra ora."
     },
     "weather": {
       "title": "Meteo di stanotte",
@@ -303,6 +304,34 @@
       "lastService": "{{kind}}, {{when}}",
       "noService": "Nessuna manutenzione registrata",
       "unavailable": "Impossibile caricare questa attrezzatura"
+    },
+    "upUntil": "visibile fino alle {{time}}"
+  },
+  "setup": {
+    "title": "Configura Nebulis",
+    "progress": "{{done}} di {{total}} completati",
+    "hide": "Nascondi",
+    "done": "Completato",
+    "location": {
+      "title": "Aggiungi la tua posizione",
+      "body": "Per le previsioni, la Luna e ciò che si vede stanotte.",
+      "detect": "Usa la mia posizione",
+      "manual": "Inseriscila a mano",
+      "add": "Aggiungi la tua posizione"
+    },
+    "source": {
+      "title": "Collega un telescopio o una cartella",
+      "body": "Nebulis copia le tue immagini e lascia gli originali dove sono.",
+      "telescope": "Collega telescopio",
+      "folder": "Usa una cartella"
+    },
+    "tour": {
+      "lead": "Prima volta qui?",
+      "link": "Fai il tour, dura pochi minuti"
     }
+  },
+  "noLocation": {
+    "title": "Qui comparirà il cielo di stanotte",
+    "body": "Le previsioni, la Luna e gli obiettivi di stanotte dipendono da dove osservi."
   }
 }

@@ -1,6 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useQuery, useMutation } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Search, CalendarDays, ImagePlus, StickyNote, Loader2, X, Upload, CheckCircle2, Telescope as TelescopeIcon } from 'lucide-react';
 import { searchDsoCatalog, type DsoEntry } from '../../lib/api/planner';
 import { createManualObservation } from '../../lib/api/library';
@@ -129,10 +129,15 @@ export function NewObservationForm({
     if (file && file.type.startsWith('image/')) setImageFile(file);
   }, []);
 
+  const queryClient = useQueryClient();
   const submitMutation = useMutation({
     mutationFn: (params: { objectName: string; date: string; notes?: string; image: File | null; telescopeId?: string }) =>
       createManualObservation(params),
-    onSuccess,
+    onSuccess: (result) => {
+      // The server may have added to this night's note: a copy read earlier must not be shown, or saved over it.
+      queryClient.removeQueries({ queryKey: ['note', result.objectId, result.date] });
+      onSuccess(result);
+    },
   });
 
   const handleSubmit = () => {

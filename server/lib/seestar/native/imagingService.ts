@@ -13,6 +13,8 @@ import { requireComplete, ensureArmOpen, ensureTracking, isStacking } from './ch
 import * as scope from './commands.js';
 import { nearestObject, DEFAULT_FIELD_DEG } from '../nowImaging.js';
 import { isGenericTargetName } from '../genericTarget.js';
+import { isAfterDawn } from '../skyConditions.js';
+import { getActiveSite } from '../../observingSites.js';
 import { FRESH_WATCH, startSolarViewMonitor, startStackMonitor, startWatch, type WatchState } from './watchdog.js';
 import { nativeStopInFlight } from './inflight.js';
 import { forgetPreview } from './previewFlag.js';
@@ -253,11 +255,16 @@ function armStackChecks(id: string, link: ScopeLink, generation: number, watchBa
   const live = (): boolean => isCurrent(id, generation);
   const arm = (): void => {
     stopWatching(id);
-    const stopWatch = startWatch({ link, baseline: watchBaseline, isCurrent: live, onState: watch => update(id, { watch }) });
+    const stopWatch = startWatch({ link, baseline: watchBaseline, isCurrent: live, isDawn: () => isAfterDawn(getActiveSite(), new Date()), onState: watch => update(id, { watch }) });
     const stopMonitor = startStackMonitor({
       link,
       isCurrent: live,
-      onReading: reading => update(id, { stack: { stacked: reading.stacked, dropped: reading.dropped } }),
+      // A reading that has no counts (the stack is just being stopped, or a check that was under way when it was) must not wipe the last
+      // ones: they are the run's totals once it is over.
+      onReading: reading => {
+        if (!live() || (reading.stacked === null && reading.dropped === null)) return;
+        update(id, { stack: { stacked: reading.stacked, dropped: reading.dropped } });
+      },
       onEnded: at => {
         retireWatching(id);
         update(id, { running: false, phase: 'ended', message: null, endedAt: at });

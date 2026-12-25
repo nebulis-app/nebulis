@@ -16,6 +16,7 @@ import { siteTimeZone } from '../siteTimeZone.js';
 import { isSeestarKind } from '../types/telescopeKind.js';
 import { getScopeLink } from '../seestar/scopeLink.js';
 import { getTelemetry } from '../seestar/telemetry.js';
+import { isAfterDawn } from '../seestar/skyConditions.js';
 import { log } from '../logger.js';
 
 export const BATTERY_ALERT_PERCENT = 20;
@@ -107,7 +108,7 @@ export async function runRunAlertChecks(now: number = Date.now()): Promise<numbe
       dropping.set(profile.id, d.announced);
       if (d.send && stack && stack.stackedFrames !== null && stack.droppedFrames !== null) {
         const total = stack.stackedFrames + stack.droppedFrames;
-        emitAlert({ type: 'frames.dropping', occurredAt: at, data: { telescopeName: profile.name, target: stack.target, dropped: stack.droppedFrames, total, percent: Math.round((stack.droppedFrames / total) * 100) } });
+        emitAlert({ type: 'frames.dropping', occurredAt: at, data: { telescopeName: profile.name, target: stack.target, dropped: stack.droppedFrames, total, percent: Math.round((stack.droppedFrames / total) * 100), dawn: isAfterDawn(getActiveSite(), new Date(now)) } });
         sent++;
       }
     }

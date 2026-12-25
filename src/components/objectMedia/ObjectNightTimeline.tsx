@@ -78,7 +78,7 @@ export function ObjectNightTimeline({ objectId, nights, isAdmin, fallbackIntegra
               <li key={g.key} className="relative">
                 <span
                   className="absolute -left-[1.1875rem] top-1.5 h-2 w-2 rounded-full ring-2 ring-slate-900"
-                  style={{ backgroundColor: nightSafeColor(g.telescope?.color ?? (isDark ? '#6f87a8' : '#94a3b8'), isNight) }}
+                  style={{ backgroundColor: nightSafeColor(g.telescope?.color ?? (isDark ? '#8b8d96' : '#a6a7af'), isNight) }}
                   aria-hidden="true"
                 />
                 <Link

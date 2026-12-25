@@ -37,6 +37,15 @@ const EMPTY_FORM: FormState = {
   location: '',
 };
 
+const sameForm = (a: FormState, b: FormState) =>
+  a.bortleClass === b.bortleClass &&
+  a.seeingRating === b.seeingRating &&
+  a.transparencyRating === b.transparencyRating &&
+  a.equipment === b.equipment &&
+  a.notes === b.notes &&
+  a.rating === b.rating &&
+  a.location === b.location;
+
 export function SessionNotesModal({ objectId, date, onClose }: SessionNotesModalProps) {
   const { isDark } = useTheme();
   const { t } = useTranslation('observations');
@@ -62,10 +71,14 @@ export function SessionNotesModal({ objectId, date, onClose }: SessionNotesModal
     : EMPTY_FORM;
 
   const [form, setForm] = useState<FormState>(initialForm);
-  const [formKey, setFormKey] = useState(existingNote?.id ?? '');
-  if ((existingNote?.id ?? '') !== formKey) {
-    setFormKey(existingNote?.id ?? '');
-    setForm(initialForm);
+  // The stored note the form was filled from. A different note refills it. The same note changed elsewhere (another
+  // device added to it) refills it only when nothing was typed, so Save cannot put the old text back over the new.
+  const [seed, setSeed] = useState({ id: existingNote?.id ?? '', updatedAt: existingNote?.updatedAt ?? '', form: initialForm });
+  const storedId = existingNote?.id ?? '';
+  const storedUpdatedAt = existingNote?.updatedAt ?? '';
+  if (storedId !== seed.id || storedUpdatedAt !== seed.updatedAt) {
+    setSeed({ id: storedId, updatedAt: storedUpdatedAt, form: initialForm });
+    if (storedId !== seed.id || sameForm(form, seed.form)) setForm(initialForm);
   }
 
   const saveMutation = useMutation({
@@ -87,14 +100,7 @@ export function SessionNotesModal({ objectId, date, onClose }: SessionNotesModal
     },
   });
 
-  const isDirty =
-    form.bortleClass !== initialForm.bortleClass ||
-    form.seeingRating !== initialForm.seeingRating ||
-    form.transparencyRating !== initialForm.transparencyRating ||
-    form.equipment !== initialForm.equipment ||
-    form.notes !== initialForm.notes ||
-    form.rating !== initialForm.rating ||
-    form.location !== initialForm.location;
+  const isDirty = !sameForm(form, initialForm);
   const canSave = isDirty && !saveMutation.isPending && !isViewer;
 
   const [confirmingClose, setConfirmingClose] = useState(false);
@@ -127,7 +133,9 @@ export function SessionNotesModal({ objectId, date, onClose }: SessionNotesModal
               <h2 className={`font-display font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>
                 {t('observationDetail.sessionNotesModal.title')}
               </h2>
-              {existingNote && (
+              {isDirty ? (
+                <span className={`text-xs px-2 py-0.5 rounded-full ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-600'}`}>{t('observationDetail.sessionNotesModal.notSaved')}</span>
+              ) : existingNote && (
                 <span className="text-xs px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-500">{t('observationDetail.sessionNotesModal.saved')}</span>
               )}
               {isViewer && (
@@ -204,10 +212,10 @@ export function SessionNotesModal({ objectId, date, onClose }: SessionNotesModal
                 </div>
               </div>
               <div>
-                <label className={`block text-xs font-medium mb-1.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                <label htmlFor="session-notes-modal-bortle-class" className={`block text-xs font-medium mb-1.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                   {t('observationDetail.sessionNotesModal.bortleClass')}
                 </label>
-                <Select
+                <Select id="session-notes-modal-bortle-class"
                   value={form.bortleClass ?? ''}
                   onChange={e => setForm(f => ({ ...f, bortleClass: e.target.value ? parseInt(e.target.value) : null }))}
                   disabled={isViewer}
@@ -224,10 +232,10 @@ export function SessionNotesModal({ objectId, date, onClose }: SessionNotesModal
             {/* Location + Equipment */}
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className={`block text-xs font-medium mb-1.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                <label htmlFor="session-notes-modal-location" className={`block text-xs font-medium mb-1.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                   <MapPin className="w-3 h-3 inline mr-1" />{t('observationDetail.sessionNotesModal.location')}
                 </label>
-                <input
+                <input id="session-notes-modal-location"
                   type="text"
                   placeholder={t('observationDetail.sessionNotesModal.locationPlaceholder')}
                   value={form.location}
@@ -237,10 +245,10 @@ export function SessionNotesModal({ objectId, date, onClose }: SessionNotesModal
                 />
               </div>
               <div>
-                <label className={`block text-xs font-medium mb-1.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                <label htmlFor="session-notes-modal-equipment" className={`block text-xs font-medium mb-1.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                   {t('observationDetail.sessionNotesModal.equipment')}
                 </label>
-                <input
+                <input id="session-notes-modal-equipment"
                   type="text"
                   placeholder={t('observationDetail.sessionNotesModal.equipmentPlaceholder')}
                   value={form.equipment}
@@ -253,10 +261,10 @@ export function SessionNotesModal({ objectId, date, onClose }: SessionNotesModal
 
             {/* Notes */}
             <div>
-              <label className={`block text-xs font-medium mb-1.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+              <label htmlFor="session-notes-modal-notes" className={`block text-xs font-medium mb-1.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                 {t('observationDetail.sessionNotesModal.notes')}
               </label>
-              <textarea
+              <textarea id="session-notes-modal-notes"
                 placeholder={t('observationDetail.sessionNotesModal.notesPlaceholder')}
                 value={form.notes}
                 onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
@@ -266,6 +274,12 @@ export function SessionNotesModal({ objectId, date, onClose }: SessionNotesModal
               />
             </div>
           </div>
+
+          {((saveMutation.isError && isDirty) || deleteMutation.isError) && (
+            <div role="alert" className="mx-4 mb-3 rounded-xl border border-red-500/30 bg-red-500/15 px-3 py-2 text-xs text-red-400">
+              {t(deleteMutation.isError ? 'observationDetail.sessionNotesModal.deleteFailed' : 'observationDetail.sessionNotesModal.saveFailed')}
+            </div>
+          )}
 
           {/* Footer */}
           {!isViewer && (
@@ -280,7 +294,7 @@ export function SessionNotesModal({ objectId, date, onClose }: SessionNotesModal
                 </button>
               ) : <span />}
               <button
-                onClick={() => saveMutation.mutate()}
+                onClick={() => { deleteMutation.reset(); saveMutation.mutate(); }}
                 disabled={!canSave}
                 className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition ${
                   canSave
@@ -317,6 +331,7 @@ export function SessionNotesModal({ objectId, date, onClose }: SessionNotesModal
           onCancel={() => setConfirmDelete(false)}
           onConfirm={() => {
             setConfirmDelete(false);
+            saveMutation.reset();
             deleteMutation.mutate();
           }}
         />

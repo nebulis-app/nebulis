@@ -5,5 +5,9 @@
   ],
   "includeNotKept" : true,
   "layout" : "siril",
+  "lightFiles" : [
+    "Light_M 42_10.0s_IRCUT_20241015-205200.fit"
+  ],
+  "omitLights" : true,
   "precalibrated" : false
 }

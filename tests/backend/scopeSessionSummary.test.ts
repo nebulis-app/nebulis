@@ -17,7 +17,7 @@ function snapshot(target: string, n: number): SessionHealth {
   const frames = Array.from({ length: n }, (_, i) => ({
     name: `f${i}.fit`, at: new Date(Date.UTC(2026, 10, 14, 4, 0, i)).toISOString(), starCount: 500 + i, fwhm: 1.8, elongation: 1.1, grade: 'good' as const, flags: [],
   }));
-  return { target, frames, pending: 0, assessment: { status: 'good', reasons: [], baseline: null, recent: null }, error: null };
+  return { target, frames, pending: 0, assessment: { status: 'good', reasons: [], baseline: null, recent: null }, run: { status: 'good', reasons: [], baseline: null, dawnAt: null }, error: null };
 }
 
 function rig(over: Partial<RecorderDeps> = {}) {

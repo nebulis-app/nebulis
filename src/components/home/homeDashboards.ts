@@ -9,7 +9,7 @@ import { removeUiSetting, setUiSetting } from '../../lib/uiSettings';
 import { isSeestarKind } from '../../lib/telescopePresets';
 import type { TelescopeKind } from '../../lib/api/telescopes';
 import {
-  BUILT_IN_DASHBOARD_LAYOUTS, HOME_LAYOUT_KEY, cloneHomeLayout, hasStoredHomeLayout, loadHomeLayout, sanitizeHomeLayout, saveHomeLayout,
+  BUILT_IN_DASHBOARD_LAYOUTS, HOME_LAYOUT_KEY, cloneHomeLayout, hasStoredHomeLayout, loadHomeLayout, sameLayout, sanitizeHomeLayout, saveHomeLayout,
   type BuiltInDashboardId, type PlacedHomeWidget,
 } from './homeWidgets';
 
@@ -46,10 +46,6 @@ export function availableBuiltInDashboards(controlScope: boolean | undefined): B
 
 export const isBuiltInDashboard = (id: string | null): id is BuiltInDashboardId =>
   id !== null && (BUILT_IN_DASHBOARD_IDS as string[]).includes(id);
-
-export function sameLayout(a: PlacedHomeWidget[], b: PlacedHomeWidget[]): boolean {
-  return a.length === b.length && a.every((w, i) => w.type === b[i].type && w.size.w === b[i].size.w && w.size.h === b[i].size.h);
-}
 
 /** The layout a dashboard opens with, or null when the id names nothing. */
 export function dashboardLayout(state: DashboardState, id: string | null): PlacedHomeWidget[] | null {

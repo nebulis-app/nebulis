@@ -35,7 +35,7 @@ export function LogbookReport() {
   const filters = [kind ? t(`logbook.kind.${kind}`) : null, search ? `« ${params.get('q')} »` : null].filter(Boolean).join(' · ');
 
   return (
-    <PrintDocument loading={query.isLoading} title={t('logbook.pageTitle')} subtitle={filters || t('logbook.pageSubtitle')}>
+    <PrintDocument loading={query.isLoading} waiting={observations.isLoading} needs={[query]} title={t('logbook.pageTitle')} subtitle={filters || t('logbook.pageSubtitle')}>
       {nights.length === 0 && <p className="text-slate-500">{t('logbook.noMatch')}</p>}
       {nights.map(({ night, entries }) => {
         const objects = imaged.get(night) ?? [];

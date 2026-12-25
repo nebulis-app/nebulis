@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { skipToken, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { HomeWidgetType, PlacedHomeWidget } from './homeWidgets';
-import type { ObservingSite } from '../../lib/api/sites';
+import { targetsStillUp, type HomeWidgetType, type PlacedHomeWidget } from './homeWidgets';
+import { hasLocation, type ObservingSite } from '../../lib/api/sites';
 import { getForecastForSite, getPlannerTargets, type ForecastData, type ForecastHour, type PlannerResponse, type PlannerTarget } from '../../lib/api/planner';
 import { getAllLibraryImages, getLibraryObjects, type LibraryImage } from '../../lib/api/library';
 import { getCatalogProgress, type CatalogProgress } from '../../lib/api/catalogs';
@@ -15,7 +15,6 @@ import { useIntegrationProgress } from '../../hooks/useIntegrationProgress';
 import { useTonightsBlocks } from '../../hooks/useTonightsBlocks';
 import type { AstroObject } from '../../types';
 import { addDaysToDateKey, hoursInWindow, localDateKey } from '../../lib/forecastNights';
-import { smoothHours } from '../../lib/forecastScore';
 import { plannerDateKeyForInstant } from '../../lib/nightWindow';
 import { CATALOG_LIST } from '../../lib/catalogMeta';
 import type { DarkWindow } from '../../lib/forecastScore';
@@ -62,6 +61,8 @@ export interface HomeData {
   isAdmin: boolean;
   siteId: string | null;
   forecast: ForecastData | undefined;
+  /** Next clear night has a card of its own on this board, so the Sky forecast leaves it out. */
+  nextNightOnBoard: boolean;
   forecastLoading: boolean;
   forecastError: Error | null;
   refetchForecast: () => void;
@@ -71,6 +72,7 @@ export interface HomeData {
   darkWindow: DarkWindow | null;
   planner: PlannerResponse | undefined;
   plannerLoading: boolean;
+  /** Tonight's targets; once it is dark, only those still worth setting up for. */
   targets: PlannerTarget[];
   wishlist: ReturnType<typeof useWishlist>;
   progressFor: ReturnType<typeof useIntegrationProgress>;
@@ -95,6 +97,8 @@ export interface HomeData {
   systemStorage: SystemStorage | undefined;
   backups: DatabaseBackupsResponse | undefined;
   backupsLoading: boolean;
+  /** The observing location could not be read, so no widget may say that none is set. */
+  siteFailed: boolean;
   /** The request failed and there is nothing from before to show in its place. */
   failed: Record<HomeRequest, boolean>;
   /** The last try failed, even if older data is still held. For a widget that reports whether things are all right. */
@@ -106,11 +110,12 @@ export interface HomeData {
  * Everything the Home board reads. Query keys match the pages that own the same data (Planner, Forecast,
  * Gallery, Catalogs, Storage), so switching between Home and a page reuses one cache instead of refetching.
  */
-export function useHomeData(site: ObservingSite | null, isAdmin: boolean, layout: PlacedHomeWidget[]): HomeData {
+export function useHomeData(site: ObservingSite | null, isAdmin: boolean, layout: PlacedHomeWidget[], siteFailed = false): HomeData {
   const queryClient = useQueryClient();
   const uses = (request: HomeRequest) => layout.some(w => (USED_BY[request] as HomeWidgetType[]).includes(w.type));
   const now = useNowMinute();
-  const siteId = site?.id ?? null;
+  // A new install has a site without coordinates; every sky request for it fails.
+  const siteId = hasLocation(site) ? site.id : null;
   const tz = site?.timezone;
 
   const forecastQuery = useQuery({
@@ -227,7 +232,7 @@ export function useHomeData(site: ObservingSite | null, isAdmin: boolean, layout
       startOffsetMin: 0,
       endOffsetMin: 0,
     };
-    return smoothHours(hoursInWindow(forecastQuery.data.hourly, win));
+    return hoursInWindow(forecastQuery.data.hourly, win);
   }, [forecastQuery.data, darkWindow]);
 
   const tableHours = useMemo(() => {
@@ -235,12 +240,13 @@ export function useHomeData(site: ObservingSite | null, isAdmin: boolean, layout
     if (!data) return [];
     const start = darkWindow?.start ?? Date.parse(data.tonight.sunset);
     const end = darkWindow?.end ?? Date.parse(data.tonight.sunrise);
-    return smoothHours(data.hourly.filter(h => {
+    return data.hourly.filter(h => {
       const ms = Date.parse(h.time);
       return ms >= start - 3_600_000 && ms <= end + 3_600_000;
-    }));
+    });
   }, [forecastQuery.data, darkWindow]);
 
+  const targets = useMemo(() => targetsStillUp(plannerQuery.data?.targets ?? [], now, darkWindow), [plannerQuery.data, now, darkWindow]);
   const objects = useMemo(() => objectsQuery.data ?? [], [objectsQuery.data]);
   const images = useMemo(() => imagesQuery.data ?? [], [imagesQuery.data]);
 
@@ -283,13 +289,15 @@ export function useHomeData(site: ObservingSite | null, isAdmin: boolean, layout
   }) as Record<HomeRequest, boolean>;
 
   return {
-    failed: flags(q => q.isError && q.data === undefined),
-    erroring: flags(q => q.isError),
+    siteFailed,
+    failed: { ...flags(q => q.isError && q.data === undefined), blocks: tonightBlocks.failed },
+    erroring: { ...flags(q => q.isError), blocks: tonightBlocks.failed },
     retryFailed: () => { void queryClient.refetchQueries({ type: 'active', predicate: q => q.state.status === 'error' }); },
     now,
     isAdmin,
     siteId,
     forecast: forecastQuery.data,
+    nextNightOnBoard: layout.some(w => w.type === 'bestWindow'),
     forecastLoading: forecastQuery.isLoading,
     forecastError: forecastQuery.error instanceof Error ? forecastQuery.error : null,
     refetchForecast: () => { void forecastQuery.refetch(); },
@@ -298,7 +306,7 @@ export function useHomeData(site: ObservingSite | null, isAdmin: boolean, layout
     darkWindow,
     planner: plannerQuery.data,
     plannerLoading: plannerQuery.isLoading,
-    targets: plannerQuery.data?.targets ?? [],
+    targets,
     wishlist,
     progressFor,
     blocks: tonightBlocks.blocks,

@@ -54,6 +54,28 @@ test.describe('Home', () => {
     await expect(card.getByRole('link').first()).toHaveAttribute('href', /^\/object\//);
   });
 
+  test('the Sky forecast names the next clear night, unless that has a card of its own', async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 1000 });
+    await mockHome(page);
+    await page.route(/\/api\/forecast/, async r => {
+      const body = structuredClone(MOCK.forecast);
+      for (const hour of body.hourly) hour.cloudCover = 100;
+      body.nightRatings = [{ ...body.nightRatings[0], date: laDateKey(3), score: 80 }];
+      await r.fulfill(json(ok(body)));
+    });
+    await page.goto('/');
+    const card = page.locator('[data-home-widget="forecast"]');
+    await expect(card.getByText('Next clear night', { exact: true })).toBeVisible();
+    await expect(page.locator('[data-home-widget="bestWindow"]')).toHaveCount(0);
+
+    await page.addInitScript(layout => localStorage.setItem('nebulis-home-layout-v2', layout), JSON.stringify([
+      { type: 'forecast', size: { w: 9, h: 2 } }, { type: 'bestWindow', size: { w: 3, h: 2 } },
+    ]));
+    await page.reload();
+    await expect(page.locator('[data-home-widget="bestWindow"]')).toContainText('Next clear night');
+    await expect(card).not.toContainText('Next clear night');
+  });
+
   test('the Moon card and the next clear night have their lines', async ({ page }) => {
     await mockHome(page);
     const full = { ...events.events[0], id: 'full', kind: 'moonPhase', title: 'Full Moon', details: { phase: 2 }, peak: isoAt(24 * 12) };

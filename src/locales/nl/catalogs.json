@@ -329,6 +329,7 @@
     "title": "Mijn {{label}}-catalogus",
     "backToBoard": "{{label}}-overzicht",
     "imaged": "Gefotografeerd",
+    "imagedVisible": "Gefotografeerd, hier zichtbaar",
     "complete": "Voltooid",
     "filterAria": "Afbeeldingen tonen",
     "filter": {
@@ -652,23 +653,18 @@
       "subtitle": "Ondertitel",
       "coverNeedsObject": "Voeg een object toe om een omslag te kiezen. Standaard wordt het eerste gebruikt.",
       "coverPicture": "Omslagafbeelding",
-      "introduction": "Inleiding",
-      "introductionHint": "Optioneel. Gewone tekst: een lege regel begint een nieuwe alinea.",
       "order": "Volgorde",
-      "index": "Register achteraan",
-      "parts": "Elk hoofdstuk toont",
       "picturesPerObject": "Foto’s per object",
-      "pictureLayout": "Beeldindeling",
-      "chapterLayout": "Hoofdstukindeling"
+      "pictureLayout": "Beeldindeling"
     },
     "order": {
       "manual": "Zoals in de lijst",
       "catalog": "Catalogusnummer",
       "date": "Eerste nacht",
-      "constellation": "Sterrenbeeld"
+      "constellation": "Sterrenbeeld",
+      "distance": "Dichtstbijzijnde eerst"
     },
     "indexBy": {
-      "none": "Geen register",
       "constellation": "Per sterrenbeeld",
       "catalog": "Per catalogus"
     },
@@ -695,6 +691,7 @@
     "remove": "{{name}} uit het boek verwijderen",
     "contents": "Inhoud",
     "introduction": "Inleiding",
+    "log": "Waarnemingslogboek",
     "index": "Register",
     "indexOther": "Overige",
     "measuring": "Pagina's tellen…",
@@ -732,14 +729,14 @@
     "picturesPer": {
       "one": "Alleen de hoofdfoto",
       "upTo": "Maximaal {{n}}",
-      "all": "Alle",
-      "hint": "De hoofdfoto wordt groot afgedrukt en de andere eronder, met hun datum.",
-      "hintAlbum": "De foto’s komen uit het album, in de volgorde daarvan. De hoofdfoto wordt groot afgedrukt en de andere eronder, met hun datum."
+      "all": "Alle"
     },
     "steps": {
       "objects": "Kies wat erin komt",
       "name": "Geef het een naam",
-      "print": "Kies hoe het wordt afgedrukt"
+      "look": "Kies het uiterlijk",
+      "pages": "Pagina’s voor en achter",
+      "paper": "Papier"
     },
     "preview": {
       "label": "Voorbeeld van de omslag",
@@ -747,7 +744,6 @@
       "useAsCover": "{{name}} op de omslag zetten",
       "noCover": "Geen afbeelding op de omslag. Druk op de ster bij een object om zijn afbeelding daar te zetten."
     },
-    "addIntroduction": "Inleiding toevoegen",
     "moveEarlier": "{{name}} naar voren",
     "moveLater": "{{name}} naar achteren",
     "pages": {
@@ -761,19 +757,12 @@
       "enlarge": "Pagina's vergroten",
       "review": "Pagina's bekijken",
       "close": "Sluiten",
-      "title": "Titelpagina"
+      "title": "Titelpagina",
+      "nth": "{{name}}, pagina {{n}}"
     },
     "pictureLayout": {
       "stacked": "Na elkaar",
-      "mosaic": "Naast elkaar",
-      "stackedHint": "De hoofdafbeelding over de volle breedte, de andere twee per rij.",
-      "mosaicHint": "Afbeeldingen naast elkaar in rijen die de paginabreedte vullen, niets bijgesneden."
-    },
-    "chapterLayout": {
-      "picture": "Afbeelding eerst",
-      "detailed": "Uitgebreid",
-      "pictureHint": "Elk hoofdstuk begint met zijn afbeelding, zo groot als de pagina toelaat, staand of liggend, daarna volgen de gegevens.",
-      "detailedHint": "De naam, een kleinere afbeelding en de gegevens samen op de pagina."
+      "mosaic": "Naast elkaar"
     },
     "ends": {
       "about": "Over dit boek",
@@ -796,6 +785,169 @@
       "one": "Eén pagina",
       "facing": "Tegenover elkaar",
       "page": "Pagina {{page}}"
-    }
+    },
+    "opening": {
+      "year": "Het licht op deze foto vertrok rond het jaar {{year}}.",
+      "years": "Het licht op deze foto was ongeveer {{years}} jaar onderweg.",
+      "millions": "Het licht op deze foto was ongeveer {{millions}} miljoen jaar onderweg."
+    },
+    "nightsHow": "Elke balk is één nacht. Een hogere balk betekent meer tijd aan dat object.",
+    "nightsMoon": "De band erboven toont de maan, van nieuw tot vol.",
+    "nightsTotal": "In totaal {{time}}.",
+    "onPage": "pagina {{page}}",
+    "filters": "Filters",
+    "groups": {
+      "galaxies": "Sterrenstelsels",
+      "nebulae": "Nevels",
+      "clusters": "Sterrenhopen",
+      "solar": "Het zonnestelsel",
+      "other": "Andere objecten",
+      "winter": "Winter",
+      "spring": "Lente",
+      "summer": "Zomer",
+      "fall": "Herfst"
+    },
+    "pageNames": {
+      "dedication": "Opdracht",
+      "nights": "De nachten",
+      "equipment": "Apparatuur",
+      "author": "Over de fotograaf",
+      "closing": "Slotzin"
+    },
+    "compare": {
+      "frame": "Eén opname",
+      "frameOf": "Eén opname van {{exposure}}",
+      "finished": "De voltooide foto",
+      "finishedOf": "De voltooide foto, {{time}}"
+    },
+    "check": {
+      "heading": "Drukcontrole",
+      "ok": "Er hoeft niets te worden aangepast voor het drukken.",
+      "title": "Het boek heeft nog geen eigen titel.",
+      "noPicture": "Geen foto om af te drukken: {{list}}.",
+      "longText": "De tekst loopt door op een tweede pagina: {{list}}.",
+      "bleed": "Foto’s lopen door tot de paginarand. Een drukkerij heeft daarvoor een afloop nodig: stel die hier in.",
+      "fewPages_one": "Het boek heeft {{count}} pagina. De meeste drukkers binden een harde kaft vanaf {{least}} pagina’s.",
+      "fewPages_other": "Het boek heeft {{count}} pagina’s. De meeste drukkers binden een harde kaft vanaf {{least}} pagina’s.",
+      "oddPages_one": "Het boek heeft {{count}} pagina, een oneven aantal. Drukkers willen een even aantal: zet het even aantal pagina’s aan.",
+      "oddPages_other": "Het boek heeft {{count}} pagina’s, een oneven aantal. Drukkers willen een even aantal: zet het even aantal pagina’s aan."
+    },
+    "design": {
+      "reset": "Zoals het boek",
+      "resetOf": "{{name}}: zoals het boek",
+      "resetPage": "Dit object weer zoals het boek",
+      "style": "Stijl",
+      "styleHint": "Een stijl bepaalt de keuzes hieronder en de paginakleur. Je teksten, foto’s en uitsneden blijven.",
+      "scope": "Wat je aanpast",
+      "wholeBook": "Hele boek",
+      "thisPage": "Deze pagina: {{page}}",
+      "changePage": "Deze pagina aanpassen",
+      "objectOnly": "Wijzigingen hier gelden alleen voor dit object.",
+      "nothingToSet": "Deze pagina wordt gevuld uit je bibliotheek. Zet haar uit of verplaats haar onder Hele boek.",
+      "everyObject": "Elk object",
+      "differs": "Anders ingesteld op hun eigen pagina: {{list}}.",
+      "author": "Naam op de omslag",
+      "name": "Naam in het boek",
+      "openingText": "Openingszin",
+      "storyText": "Tekst",
+      "storyHint": "Leeg drukt de tekst uit de catalogus af. Een lege regel begint een nieuwe alinea.",
+      "dedicationText": "Tekst van de opdracht",
+      "introductionText": "Tekst van de inleiding",
+      "authorText": "Een paar woorden over jou",
+      "closingText": "Tekst van de slotzin",
+      "emptyPage": "Wordt niet afgedrukt zolang het leeg is.",
+      "contentsAs": "Inhoud als",
+      "indexBy": "Register gesorteerd",
+      "before": "Vóór de objecten",
+      "after": "Na de objecten",
+      "sections": "Delen",
+      "sectionsHint": "Elk deel begint met een eigen pagina.",
+      "sectionTitle": "Titel van het deel: {{name}}",
+      "margins": "Zijmarges",
+      "tint": "Geef de pagina’s van elk object de kleur van de hemel op de foto",
+      "coverTitle": "Titel op de omslag",
+      "crop": "Uitsnede"
+    },
+    "styles": {
+      "photo": "Fotoboek",
+      "photoHint": "Eén foto per pagina, met een korte tekst ernaast.",
+      "record": "Waarneemboek",
+      "recordHint": "Foto’s met hun gegevens en elke nacht.",
+      "album": "Eenvoudig album",
+      "albumHint": "Meerdere foto’s per pagina en weinig tekst."
+    },
+    "layouts": {
+      "page": "Hele pagina",
+      "pageHint": "De foto vult de pagina. De randen kunnen wegvallen.",
+      "whole": "Hele foto",
+      "wholeHint": "De foto zo groot als de pagina toelaat, niets bijgesneden.",
+      "spread": "Twee pagina’s",
+      "spreadHint": "Eén foto over twee pagina’s naast elkaar. Het best voor brede foto’s.",
+      "grid": "Fotoraster",
+      "gridHint": "Tot vier foto’s per pagina, niets bijgesneden.",
+      "details": "Foto met gegevens",
+      "detailsHint": "De naam, een kleinere foto en de gegevens bij elkaar.",
+      "words": "Alleen tekst",
+      "wordsHint": "Geen foto van het object."
+    },
+    "look": {
+      "layout": "Indeling",
+      "shows": "Toon ook",
+      "captions": "Bijschriften",
+      "compare": "Eén opname naast de voltooide foto",
+      "opening": "Openingszin",
+      "story": "Tekst",
+      "notes": "Nachtnotities",
+      "moon": "Maan",
+      "weather": "Weer",
+      "nights": "Nachten",
+      "facts": "Gegevens"
+    },
+    "nights": {
+      "none": "Geen",
+      "summary": "Eén regel",
+      "list": "Volledige lijst",
+      "chart": "Grafiek"
+    },
+    "frame": {
+      "zoom": "Zoom",
+      "x": "Horizontaal",
+      "y": "Verticaal",
+      "turn": "Draaien",
+      "reset": "Uitsnede wissen"
+    },
+    "pictures": {
+      "heading": "Foto’s",
+      "caption": "Bijschrift: {{name}}",
+      "crop": "{{name}} bijsnijden",
+      "add": "Nog een foto toevoegen",
+      "addOne": "{{name}} toevoegen"
+    },
+    "contentsAs": {
+      "list": "Een lijst",
+      "pictures": "Foto’s met afstanden"
+    },
+    "sections": {
+      "none": "Geen delen",
+      "type": "Per soort object",
+      "season": "Per seizoen",
+      "constellation": "Per sterrenbeeld"
+    },
+    "margins": {
+      "normal": "Normaal",
+      "wide": "Breed, voor een gebonden boek"
+    },
+    "coverTitles": {
+      "below": "Onder de foto",
+      "top": "Erop, bovenaan",
+      "center": "Erop, in het midden",
+      "bottom": "Erop, onderaan"
+    },
+    "nightsLine_one": "Eén nacht, in totaal {{time}} ({{span}}).",
+    "nightsLine_other": "{{n}} nachten, in totaal {{time}} ({{span}}).",
+    "nightsLineNoTime_one": "Eén nacht ({{span}}).",
+    "nightsLineNoTime_other": "{{n}} nachten ({{span}}).",
+    "nightsTitle_one": "Eén nacht",
+    "nightsTitle_other": "{{n}} nachten"
   }
 }

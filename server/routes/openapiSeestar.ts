@@ -167,7 +167,7 @@ export const seestarControlPaths: Record<string, Record<string, Json>> = Object.
     get: op(CONTROL, 'What the telescope is imaging', 'The target the telescope is writing frames for (read from its share), or the catalog object nearest where the mount points, with the shots so far tonight.', { ok: 'The target and tonight\'s totals' }),
   }),
   control('/health', {
-    get: op(CONTROL, 'Tonight\'s frame health', 'Admin only: asking keeps the measuring going (16 MB reads from the share). The night\'s measured frames and the trend: star count, star size, roundness and a verdict.', { admin: true, ok: 'Frames, pending count and assessment' }),
+    get: op(CONTROL, 'Tonight\'s frame health', 'Admin only: asking keeps the measuring going (16 MB reads from the share). The night\'s measured frames and the trend: star count, star size, roundness, a verdict on how it is going now (`assessment`) and one on the whole run (`run`), which leaves out frames taken after dawn.', { admin: true, ok: 'Frames, pending count, assessment and run' }),
   }),
   control('/conditions', {
     get: op(CONTROL, 'Sky conditions now', 'The sky now at the observing site (cloud, dew risk, wind, seeing) and the Moon\'s distance from where the telescope points.', { ok: 'Conditions' }),
@@ -474,6 +474,21 @@ export const seestarControlPaths: Record<string, Record<string, Json>> = Object.
       tags: ['Seestar scope'],
       description: 'Admin only.',
       responses: { 200: ok('Status'), 403: { description: 'FORBIDDEN. Admin only.' } },
+    },
+  }],
+
+  ['/seestar/connection-key/downloaded', {
+    get: {
+      summary: 'The downloaded Seestar app file',
+      tags: ['Seestar scope'],
+      description: 'Admin only. The name of the newest Seestar app file in the Downloads folder of the server\'s computer, or null. Always null for a browser on another computer.',
+      responses: { 200: ok('`{ name }`'), 403: { description: 'FORBIDDEN. Admin only.' } },
+    },
+    post: {
+      summary: 'Import the key from the downloaded app file',
+      tags: ['Seestar scope'],
+      description: 'Admin only. Reads the key out of that file and leaves the file where it is.',
+      responses: { 200: ok('Status'), 403: { description: 'FORBIDDEN. Admin only.' }, 404: { description: 'NOT_FOUND. No such file, or a browser on another computer.' }, 422: { description: 'The file holds no key' } },
     },
   }],
 

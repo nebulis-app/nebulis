@@ -1,4 +1,4 @@
-/* eslint-disable local/no-off-scale-radius -- 8px legend swatch */
+ 
 /**
  * The sky on the night of a session, for the hero: the object's altitude over
  * that night with the stretch you were imaging shaded, and the two things that
@@ -23,6 +23,8 @@ interface Props {
   decDegrees: number;
   lat: number;
   lon: number;
+  /** The site's zone, for the times on the chart. */
+  timeZone?: string;
   /** When the first frame was taken. Picks the night. */
   start: Date;
   /** The stretches the synced subframes show the telescope was actually
@@ -39,7 +41,7 @@ interface Props {
 }
 
 export function SessionNightPanel({
-  raHours, decDegrees, lat, lon, start, end, captureSpans, timeRange, cloudCover, moonIllumination, minAlt = 20,
+  raHours, decDegrees, lat, lon, timeZone, start, end, captureSpans, timeRange, cloudCover, moonIllumination, minAlt = 20,
 }: Props) {
   const sun = useSunWording();
   const { t } = useTranslation('observations');
@@ -63,6 +65,7 @@ export function SessionNightPanel({
         dec={decDegrees}
         lat={lat}
         lon={lon}
+        timeZone={timeZone}
         minAlt={minAlt}
         moonIllumination={moonIllumination ?? undefined}
         at={start}

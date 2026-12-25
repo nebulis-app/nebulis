@@ -139,8 +139,8 @@ export function EnsembleOutlook({ siteId, isDark, accent }: Props) {
                           style={{
                             height: `${Math.max(p * 100, 2)}%`,
                             // A cool neutral for every night and the page accent only on the one in focus, so the chart points at one
-                            // answer. Mustard turned to olive when it was simply faded, and read as dirt against the navy.
-                            backgroundColor: shown?.date === n.date ? accent : isDark ? '#7b93b3' : '#94a3b8',
+                            // answer. Mustard turned to olive when it was simply faded, and read as dirt against the dark panel.
+                            backgroundColor: shown?.date === n.date ? accent : isDark ? '#a3a5ad' : '#a6a7af',
                             opacity: shown?.date === n.date ? 1 : faded ? 0.28 : 0.5,
                           }}
                         />

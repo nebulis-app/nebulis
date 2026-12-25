@@ -14,17 +14,18 @@
  *   - `bindProfileToDrive` runs when a person picks a drive for a telescope: it marks the drive (writing the
  *     telescope's ID on it) so every later plug-in is recognized.
  *
- * A drive Nebulis cannot read an ID from (never marked, or read-only) is trusted at its saved path, unless its folders
- * are another family's (`foreignDriveFamily`): that one is never imported from or marked, whatever ID it carries.
+ * A drive Nebulis cannot read an ID from (never marked, or read-only) is trusted at its saved path as long as it has the
+ * telescope's folders (`inspectDriveFor`). One with another family's folders, or none at all (a blank memory card given
+ * the telescope's old drive letter), is never imported from or marked, whatever ID it carries.
  * Opting out of identity tracking on a telescope (`trackDeviceIdentity`) opts out of all of this.
  */
 import fs from 'fs';
 import path from 'path';
 import {
-  detectDrives, foreignDriveFamily, readDeviceIdNear, type DetectedDrive, type DriveFamily,
+  detectDrives, foreignDriveFamily, inspectDriveFor, readDeviceIdNear, type DetectedDrive, type DriveFamily,
 } from './driveEnumeration.js';
 import { identityRootOf, readIdentity, writeIdentity, writeIdentityIfMissing } from './deviceIdentity.js';
-import { setDriveBindings, driveBlocksForProfile, type DriveBlock, type DriveMismatch } from './driveBindingState.js';
+import { setDriveBindings, driveBlocksForProfile, isClaimable, type DriveBlock, type DriveMismatch } from './driveBindingState.js';
 import {
   getTransportsForProfile, selectActiveTransport, invalidateActiveTransportCache, type TelescopeTransport,
 } from './telescopeTransports.js';
@@ -47,12 +48,12 @@ function sameDirectory(a: string, b: string): boolean {
   return norm(a) === norm(b);
 }
 
-/** The plugged-in drive carrying this ID whose folders could be this kind of telescope's. */
+/** The plugged-in drive carrying this ID, as long as its folders do not rule this kind of telescope out. */
 async function findMarkedDrive(
   drives: DetectedDrive[], profile: TelescopeProfile, deviceId: string,
 ): Promise<DetectedDrive | undefined> {
   for (const d of drives) {
-    if (d.alreadyKnownDeviceId === deviceId && !(await foreignDriveFamily(drivePathOf(d), profile.kind))) return d;
+    if (d.alreadyKnownDeviceId === deviceId && (await inspectDriveFor(drivePathOf(d), profile.kind)).hasOwnFolders !== false) return d;
   }
   return undefined;
 }
@@ -66,33 +67,36 @@ async function scan(): Promise<void> {
   const remapped = new Map<string, string>();
   const blocked = new Map<string, DriveBlock>();
   if (withLocal.length > 0) {
-    const drives = await detectDrives();
+    // Listed only when a telescope's drive is not where it was saved: one sleeping network volume can hold the list up for seconds.
+    let listing: Promise<DetectedDrive[]> | null = null;
     for (const { profile, transports } of withLocal) {
       for (const t of transports) {
         const here = t.localPath ? await readDeviceIdNear(t.localPath) : null;
-        const looksLike = await foreignDriveFamily(t.localPath, profile.kind);
+        const { hasOwnFolders, looksLike } = await inspectDriveFor(t.localPath, profile.kind);
+        const empty = hasOwnFolders === false && !looksLike;
         const mine = profile.deviceId;
         const block = (ownerName: string | null) => blocked.set(t.id, {
-          transportId: t.id, profileId: profile.id, path: t.localPath, foundDeviceId: here, ownerName, looksLike,
+          transportId: t.id, profileId: profile.id, path: t.localPath, foundDeviceId: here, ownerName, looksLike, empty,
         });
 
         if (!mine) {
           // Not paired yet. Only a drive that plainly belongs to another telescope is a problem.
           const owner = here ? getProfileByDeviceId(here) : null;
-          if (looksLike) block(null);
+          if (hasOwnFolders === false) block(null);
           else if (owner && owner.id !== profile.id) block(owner.name);
           continue;
         }
-        if (here === mine && !looksLike) continue; // The right drive is where it was saved.
+        if (here === mine && hasOwnFolders !== false) continue; // The right drive is where it was saved.
 
-        const own = await findMarkedDrive(drives, profile, mine);
+        listing ??= detectDrives();
+        const own = await findMarkedDrive(await listing, profile, mine);
         if (own) {
           const now = drivePathOf(own);
           if (!sameDirectory(now, t.localPath)) remapped.set(t.id, now);
           continue;
         }
         // The telescope's own drive is not plugged in. Whatever is at the saved path is somebody else's.
-        if (looksLike) block(null);
+        if (hasOwnFolders === false) block(null);
         else if (here) block(getProfileByDeviceId(here)?.name ?? null);
       }
     }
@@ -122,10 +126,10 @@ let currentRemapped = new Map<string, string>();
 let currentBlocked = new Set<string>();
 let currentPresent = '';
 
-/** Re-read which drive is where. Safe to call often; concurrent calls share one scan. */
-export async function refreshDriveBindings(opts: { force?: boolean } = {}): Promise<void> {
+/** Re-read which drive is where. Safe to call often; concurrent calls share one scan. `maxAgeMs` accepts an older one. */
+export async function refreshDriveBindings(opts: { force?: boolean; maxAgeMs?: number } = {}): Promise<void> {
   if (inFlight) return inFlight;
-  if (!opts.force && Date.now() - lastScanAt < MIN_SCAN_GAP_MS) return;
+  if (!opts.force && Date.now() - lastScanAt < (opts.maxAgeMs ?? MIN_SCAN_GAP_MS)) return;
   inFlight = scan()
     .catch(err => {
       console.warn('[driveBindings] drive scan failed:', err instanceof Error ? err.message : err);
@@ -137,7 +141,10 @@ export async function refreshDriveBindings(opts: { force?: boolean } = {}): Prom
   return inFlight;
 }
 
-function blockMessage(profile: TelescopeProfile, b: Pick<DriveBlock, 'path' | 'ownerName' | 'looksLike'>): string {
+function blockMessage(profile: TelescopeProfile, b: Pick<DriveBlock, 'path' | 'ownerName' | 'looksLike' | 'empty'>): string {
+  if (b.empty) {
+    return `The drive at ${b.path} has no telescope folders on it, so Nebulis left it alone. Plug in ${profile.name}'s own drive and try again.`;
+  }
   if (b.looksLike) {
     return `The USB drive at ${b.path} looks like a ${b.looksLike} drive, not ${profile.name}'s. Plug in ${profile.name}'s own drive, or unplug the other one.`;
   }
@@ -171,19 +178,19 @@ export async function prepareActiveTransport(
   }
   if (!transport) {
     const block = driveBlocksForProfile(profile.id)[0];
-    if (block) return refused(blockMessage(profile, block), block.transportId, block.path, !block.ownerName && !block.looksLike);
+    if (block) return refused(blockMessage(profile, block), block.transportId, block.path, isClaimable(block));
   }
   return { transport, error: null };
 }
 
-/** True when nothing at `localPath` says it is a different telescope's drive. A drive with no readable ID passes. */
+/** True when nothing at `localPath` says it is not this telescope's drive. One with its folders but no readable ID passes. */
 export async function checkDriveMatchesProfile(
   profile: TelescopeProfile,
   localPath: string,
 ): Promise<{ ok: true } | { ok: false; message: string; ownerName: string | null; claimable: boolean }> {
-  const looksLike = await foreignDriveFamily(localPath, profile.kind);
-  if (looksLike) {
-    return { ok: false, ownerName: null, claimable: false, message: blockMessage(profile, { path: localPath, ownerName: null, looksLike }) };
+  const { hasOwnFolders, looksLike } = await inspectDriveFor(localPath, profile.kind);
+  if (hasOwnFolders === false) {
+    return { ok: false, ownerName: null, claimable: false, message: blockMessage(profile, { path: localPath, ownerName: null, looksLike, empty: !looksLike }) };
   }
   const here = localPath ? await readDeviceIdNear(localPath) : null;
   if (!here) return { ok: true };
@@ -194,7 +201,7 @@ export async function checkDriveMatchesProfile(
     return { ok: true };
   }
   const ownerName = owner?.name ?? null;
-  return { ok: false, ownerName, claimable: !ownerName, message: blockMessage(profile, { path: localPath, ownerName, looksLike: null }) };
+  return { ok: false, ownerName, claimable: !ownerName, message: blockMessage(profile, { path: localPath, ownerName, looksLike: null, empty: false }) };
 }
 
 // ─── Storage reached over the network ───────────────────────────────────────
@@ -230,7 +237,7 @@ export type BindResult =
   /** The drive carries this telescope's ID. `wrote` is true when this call put it there. */
   | { status: 'paired'; deviceId: string; wrote: boolean }
   /** The drive could not be marked, so it stays recognized by its path alone, as before. */
-  | { status: 'unmarked'; reason: 'read-only' | 'tracking-off' | 'missing' }
+  | { status: 'unmarked'; reason: 'read-only' | 'tracking-off' | 'missing' | 'no-telescope-folders' }
   /** The drive belongs to someone else, or this telescope is already paired with another drive. */
   | { status: 'conflict'; reason: 'other-telescope' | 'different-drive' | 'telescope-paired-elsewhere'; ownerName: string | null; otherPath: string | null }
   /** The drive's folders are another family's. Nothing is written to it. */
@@ -259,8 +266,10 @@ export async function bindProfileToDrive(
   if (!profile.trackDeviceIdentity) return { status: 'unmarked', reason: 'tracking-off' };
   if (!localPath || !fs.existsSync(localPath)) return { status: 'unmarked', reason: 'missing' };
 
-  const looksLike = await foreignDriveFamily(localPath, profile.kind);
+  const { hasOwnFolders, looksLike } = await inspectDriveFor(localPath, profile.kind);
   if (looksLike) return { status: 'conflict', reason: 'wrong-kind', looksLike, ownerName: null, otherPath: null };
+  // A blank drive is not marked even when picked: the first import after the telescope has written its folders does it.
+  if (hasOwnFolders === false) return { status: 'unmarked', reason: 'no-telescope-folders' };
 
   const probe = localProbe(profile.id, localPath);
   const existing = await readIdentity(probe);

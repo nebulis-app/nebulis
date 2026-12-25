@@ -37,8 +37,8 @@ describe('readFitsCoordsOutcome', () => {
   });
 
   it('is settled with coordinates when the header has them', () => {
-    const file = writeFits('with-site.fits', [card('SIMPLE', 'T'), card('OBS-LAT', '35.9'), card('OBS-LONG', '-86.8')]);
-    expect(readFitsCoordsOutcome(file)).toEqual({ coords: { lat: 35.9, lon: -86.8 }, settled: true });
+    const file = writeFits('with-site.fits', [card('SIMPLE', 'T'), card('OBS-LAT', '36.1'), card('OBS-LONG', '-97.9')]);
+    expect(readFitsCoordsOutcome(file)).toEqual({ coords: { lat: 36.1, lon: -97.9 }, settled: true });
   });
 
   it('is settled with no coordinates when the header genuinely has none', () => {

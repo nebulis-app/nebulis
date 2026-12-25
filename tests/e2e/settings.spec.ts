@@ -175,12 +175,12 @@ test.describe('Settings Page', () => {
   });
 
   // ─── General layout ─────────────────────────────────────────────────────────
-  // Settings that stay in this browser come first; the ones saved for the whole server share the last section.
-  test('General is three sections: this browser first, the server last', async ({ page }) => {
+  // Your own settings come first; the ones saved for the whole server share the last section.
+  test('General is three sections: your own first, the server last', async ({ page }) => {
     await expect(page.locator('section[data-setting-label] h3')).toHaveText(['Appearance', 'Navigation bar', 'Units and time zone']);
 
     const appearance = page.locator('section[data-setting-label="Appearance"]');
-    await expect(appearance).toContainText('Saved in this browser');
+    await expect(appearance).toContainText('Saved with your account');
     await expect(appearance.locator('div[data-setting-label]')).toHaveText([/Display language/, /Interface size/, /Nebula backdrop/]);
     await expect(page.getByText('Compact page banners')).toHaveCount(0);
 

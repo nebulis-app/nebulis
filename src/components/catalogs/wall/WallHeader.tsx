@@ -79,7 +79,7 @@ export function WallHeader({
       back={{ to: boardHref, label: t('wall.backToBoard', { label }) }}
       showStats={!pending && total > 0}
       stats={[
-        { value: `${formatNumber(imaged)} / ${formatNumber(total)}`, label: t('wall.imaged') },
+        { value: `${formatNumber(imaged)} / ${formatNumber(total)}`, label: t(observableOnly ? 'wall.imagedVisible' : 'wall.imaged') },
         { value: `${pct}%`, label: t('wall.complete') },
       ]}
       actions={editing ? (

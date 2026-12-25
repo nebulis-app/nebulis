@@ -17,8 +17,14 @@ describe('editRequestFor', () => {
 
   it('saves a variant\'s original under the object that owns it, not the page', () => {
     const items: GalleryItem[] = [{ kind: 'file', file: file({ path: 'NGC 6960_mosaic/Stacked.jpg' }) }];
-    const r = editRequestFor(items, 'NGC6960', '/f/stacked', 'Stacked.jpg', 'telescope', undefined, 'NGC6960_mosaic');
+    const r = editRequestFor(items, 'NGC6960', '/f/stacked', 'Stacked.jpg', 'telescope', undefined, { objectId: 'NGC6960_mosaic', date: '2026-09-12' });
     expect(r.objectId).toBe('NGC6960_mosaic');
+  });
+
+  it('files an edit of a picture taken after midnight under its night, not the calendar date in its name', () => {
+    const items: GalleryItem[] = [{ kind: 'file', file: file({ date: '2026-11-17' }) }];
+    const r = editRequestFor(items, 'M31', '/f/stacked', 'Stacked.jpg', 'telescope', undefined, { objectId: 'M31', date: '2026-11-16' });
+    expect(r.date).toBe('2026-11-16');
   });
 
   it('offers no replacing of an original that has no night', () => {

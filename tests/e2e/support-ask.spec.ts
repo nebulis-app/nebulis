@@ -4,14 +4,14 @@ import { mockAllRoutes } from './fixtures/mocks';
 const SEEN_KEY = 'nebulis_support_ask_seen';
 
 /** The server's record of the ask, as a stateful stand-in: GET reads it, PUT sets it once. */
-async function mockServerRecord(page: Page, initial: string | null) {
+async function mockServerRecord(page: Page, initial: string | null, settledIn = true) {
   const record = { seenAt: initial, puts: 0 };
   await page.route('**/api/preferences/support-ask', async route => {
     if (route.request().method() === 'PUT') {
       record.puts++;
       record.seenAt ??= '2026-11-02T23:31:00.000Z';
     }
-    await route.fulfill({ json: { ok: true, data: { seenAt: record.seenAt } } });
+    await route.fulfill({ json: { ok: true, data: { seenAt: record.seenAt, due: settledIn && record.seenAt === null } } });
   });
   return record;
 }
@@ -33,6 +33,19 @@ test.describe('"Enjoying Nebulis?" support ask', () => {
     await expect(coffee).toHaveAttribute('href', 'https://buymeacoffee.com/brent873');
     await expect(coffee).toHaveAttribute('target', '_blank');
     await expect(coffee).toHaveAttribute('rel', /noopener/);
+  });
+
+  test('waits until the server says it is time, and is in the profile menu before that', async ({ page }) => {
+    await mockServerRecord(page, null, false);
+    await page.goto('/library');
+    await page.waitForTimeout(2500);
+    const dialog = page.getByRole('dialog', { name: /enjoying nebulis\?/i });
+    await expect(dialog).toHaveCount(0);
+
+    await page.getByRole('button', { name: /profile & settings/i }).click();
+    await page.getByRole('button', { name: 'Support Nebulis' }).click();
+    await expect(dialog.getByRole('link', { name: /buy me a coffee/i })).toBeVisible();
+    await expect(dialog.getByText(/only see this message once/i)).toHaveCount(0);
   });
 
   test('closing it once means it is gone for good, however it was closed', async ({ page }) => {

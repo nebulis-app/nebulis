@@ -36,7 +36,7 @@ export function MyCatalogWall() {
   const { t } = useTranslation('catalogs');
   const { catalog = 'messier' } = useParams<{ catalog: string }>();
   const { isDark, isNight, isSpace } = useTheme();
-  const accent = isNight ? '#f87171' : isSpace ? '#a78bfa' : '#fbbf24';
+  const accent = isNight ? '#ee4242' : isSpace ? '#a78bfa' : '#fbbf24';
   const meta = getCatalogMeta(catalog);
 
   const [kind, setKind] = useState<WallKindFilter>('all');

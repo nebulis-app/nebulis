@@ -117,12 +117,12 @@ export function MoveObservationModal({ isOpen, onClose, objectId, date, displayN
         </p>
 
         <div className="space-y-1.5">
-          <label className={`text-xs font-medium ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+          <label htmlFor="move-observation-modal-search" className={`text-xs font-medium ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
             {t('observationDetail.moveObservationModal.searchLabel')}
           </label>
           <div className="relative">
             <Search className={`absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 ${isDark ? 'text-slate-600' : 'text-slate-400'}`} />
-            <input
+            <input id="move-observation-modal-search"
               type="text"
               value={moveSearch}
               onChange={e => onSearchType(e.target.value)}
@@ -227,7 +227,7 @@ export function MoveObservationModal({ isOpen, onClose, objectId, date, displayN
             className={`px-4 py-2 rounded-xl text-sm font-medium transition disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2 ${
               isDark
                 ? 'bg-accent-500/15 text-accent-400 hover:bg-accent-500/25 border border-accent-500/30'
-                : 'bg-accent-600 text-white hover:bg-accent-700'
+                : 'bg-action text-action-ink hover:bg-action-hover'
             }`}
           >
             {isMoving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}

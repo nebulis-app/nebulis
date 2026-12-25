@@ -750,6 +750,17 @@ export interface StackingPlan {
     errors: number;
     warnings: number;
   };
+  /** Only for a request that named its lights: where each one found goes in the export. */
+  lightFiles?: PlanLightFile[];
+}
+
+/** One light and its place under the export's root folder. */
+export interface PlanLightFile {
+  name: string;
+  night: string;
+  /** The filter as the plan names it, for the copy's FILTER card. */
+  filter: string | null;
+  path: string;
 }
 
 /** The plan plus everything the export needs and the client must not see
@@ -817,7 +828,7 @@ function planTotals(groups: PlanGroup[], lights: LightInfo[], includeNotKept: bo
 export async function buildStackingPlan(
   objectId: string,
   nights: string[],
-  opts: { includeNotKept?: boolean; precalibrated?: boolean; candidates?: CandidateWithFiles[] } = {},
+  opts: { includeNotKept?: boolean; precalibrated?: boolean; candidates?: CandidateWithFiles[]; lightFiles?: readonly string[] } = {},
 ): Promise<StackingPlanWithFiles> {
   const includeNotKept = !!opts.includeNotKept;
   const allPrecalibrated = !!opts.precalibrated;
@@ -839,7 +850,9 @@ export async function buildStackingPlan(
   for (const row of getLibraryFilesForObject(objectId)) if (row.telescopeId) fileTelescopes.set(row.relPath, row.telescopeId);
 
   // Every night's lights first: which rig sets there are is only known once all of them are read.
-  const lights: LightInfo[] = [];
+  let lights: LightInfo[] = [];
+  const wantedNames = opts.lightFiles ? new Set(opts.lightFiles) : null;
+  const wanted = (f: LightInfo) => !wantedNames || wantedNames.has(f.fileName);
   const lightsByNight = new Map<string, LightInfo[]>();
   for (const night of sortedNights) {
     const { lights: nightFrames, unmeasured } = await nightLights(objectId, night, normalize, fileTelescopes);
@@ -879,7 +892,10 @@ export async function buildStackingPlan(
       const list = byKey.get(k);
       if (list) list.push(f); else byKey.set(k, [f]);
     }
-    for (const [k, frames] of byKey) {
+    for (const [k, allFrames] of byKey) {
+      // A request that names its lights is still matched on the whole night, so it gets the same calibration.
+      const frames = allFrames.filter(wanted);
+      if (frames.length === 0) continue;
       const first = frames[0];
       const input: LightGroupInput = {
         night,
@@ -928,13 +944,17 @@ export async function buildStackingPlan(
     }
   }
 
+  lights = lights.filter(wanted);
+
   let rigs: PlanRig[] | undefined;
   if (multiRig) {
     const firstNight = new Map<string, string>();
     lights.forEach(f => { if (f.rigSet && !firstNight.has(f.rigSet)) firstNight.set(f.rigSet, f.night); });
     const labels = rigLabels([...sets.values()]);
     const folders = new Set<string>();
+    const setsWithLights = new Set(lights.map(f => f.rigSet));
     rigs = [...sets.values()]
+      .filter(s => setsWithLights.has(s.id))
       .map(({ id, train }) => {
         const setLights = lights.filter(f => f.rigSet === id);
         let folder = rigFolder(labels.get(id) ?? null);
@@ -961,7 +981,7 @@ export async function buildStackingPlan(
     || a.night.localeCompare(b.night) || (a.filter ?? '').localeCompare(b.filter ?? '') || (a.exposureSec ?? 0) - (b.exposureSec ?? 0));
 
   const totals = planTotals(groups, lights, includeNotKept);
-  if (rigs) {
+  if (rigs && rigs.length > 1) {
     // Each set carries its own copy of a dark or bias two rigs share, so the ZIP holds the sum of the sets.
     totals.calibrationFrames = rigs.reduce((s, r) => s + r.totals.calibrationFrames, 0);
     totals.bytes = rigs.reduce((s, r) => s + r.totals.bytes, 0);
@@ -973,7 +993,7 @@ export async function buildStackingPlan(
     precalibrated: allPrecalibrated,
     groups,
     unmeasuredByNight: Object.fromEntries(Object.entries(unmeasuredByNight).filter(([, n]) => n > 0)),
-    ...(rigs ? { rigs } : {}),
+    ...(rigs && rigs.length > 1 ? { rigs } : {}),
     totals,
   };
   return { plan, lights, candidates };
@@ -1118,6 +1138,16 @@ export function buildExportEntries(
   add(`${root}/manifest.json`, { content: `${JSON.stringify(plan, null, 2)}\n` });
   add(`${root}/README.txt`, { content: rigsReadme(plan, layout) });
   return entries;
+}
+
+/** Where each of the plan's lights goes, under the export's root folder. */
+export function planLightFiles(data: StackingPlanWithFiles, layout: StackingLayout): PlanLightFile[] {
+  const byPath = new Map(data.lights.map(f => [f.abs, f]));
+  const root = 'root';
+  return buildExportEntries(data, layout, root).flatMap(e => {
+    const light = e.fits?.frameType === 'light' && e.abs ? byPath.get(e.abs) : undefined;
+    return light ? [{ name: light.fileName, night: light.night, filter: light.filter, path: e.name.slice(root.length + 1) }] : [];
+  });
 }
 
 /** One self-contained set under `base`: its lights, their calibration, not-kept.txt, manifest.json and README.txt. */

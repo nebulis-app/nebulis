@@ -228,10 +228,10 @@ export function UploadProcessedModal({ isOpen, onClose, objectId, date, initialF
           />
 
           <div className="space-y-1">
-            <label className={`text-xs font-medium ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+            <label htmlFor="upload-processed-modal-title" className={`text-xs font-medium ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
               {t('observationDetail.uploadProcessedModal.titleLabel')} <span className={isDark ? 'text-slate-600' : 'text-slate-400'}>{t('newObservationForm.optional')}</span>
             </label>
-            <input
+            <input id="upload-processed-modal-title"
               type="text"
               value={uploadTitle}
               onChange={e => setUploadTitle(e.target.value)}
@@ -245,10 +245,10 @@ export function UploadProcessedModal({ isOpen, onClose, objectId, date, initialF
           </div>
 
           <div className="space-y-1">
-            <label className={`text-xs font-medium ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+            <label htmlFor="upload-processed-modal-notes" className={`text-xs font-medium ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
               {t('observationDetail.uploadProcessedModal.notesLabel')} <span className={isDark ? 'text-slate-600' : 'text-slate-400'}>{t('newObservationForm.optional')}</span>
             </label>
-            <textarea
+            <textarea id="upload-processed-modal-notes"
               value={uploadNotes}
               onChange={e => setUploadNotes(e.target.value)}
               placeholder={t('observationDetail.uploadProcessedModal.notesPlaceholder')}
@@ -302,7 +302,7 @@ export function UploadProcessedModal({ isOpen, onClose, objectId, date, initialF
                     );
                   })}
                 </div>
-                <input
+                <input aria-label={t('observationDetail.uploadProcessedModal.softwarePlaceholder')}
                   type="text"
                   value={software}
                   onChange={e => setSoftware(e.target.value)}

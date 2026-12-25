@@ -1,9 +1,4 @@
 {
-  "server/dist/index.js": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "server/lib/library/archiveFolders.ts": {
     "local/no-sync-fs": {
       "count": 15
@@ -349,7 +344,7 @@
   },
   "src/components/tour/TourProvider.tsx": {
     "react-hooks/set-state-in-effect": {
-      "count": 2
+      "count": 1
     },
     "react-refresh/only-export-components": {
       "count": 1

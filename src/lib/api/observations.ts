@@ -60,6 +60,8 @@ export interface ObservationDetail extends ObservationSummary {
   /** A saved site within 50 m of the file coordinates, which the session
    *  resolves to while untagged. */
   matchedSite?: { id: string; name: string; distanceM: number } | null;
+  /** IANA zone of the place it was shot from, whose wall clock the capture stamps are in. Absent from an older server. */
+  timeZone?: string;
   /** What the telescope recorded about this night, parsed from its own sidecar
    *  (a Dwarf's shotsInfo.json). Null when no sidecar was imported. */
   capture: import('../../types').SessionCaptureSummary | null;

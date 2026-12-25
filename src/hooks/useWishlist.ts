@@ -8,6 +8,7 @@ import {
   updateWishlistItem,
   type WishlistPriority,
 } from '../lib/api/wishlist';
+import { failedQueries, heldFailure } from '../lib/failedQuery';
 
 /** Minimal shape any object-ish source (a catalog entry, a planner target, an
  *  imported wishlist file) needs to supply to be added to the wishlist.
@@ -100,6 +101,9 @@ export function useWishlist() {
     items,
     idSet,
     isLoading: query.isLoading,
+    /** The list could not be read, so `items` is `[]` without meaning "nothing on your wishlist". */
+    failed: failedQueries([heldFailure(query)]).length > 0,
+    query: heldFailure(query),
     add,
     toggle,
     setPriority,

@@ -11,6 +11,7 @@ import { getCatalogThumbnailUrl } from '../../lib/catalogImage';
 import { buttonClasses } from './styles';
 import { RunPlanModal } from '../planner/RunPlanModal';
 import { useTonightsBlocks } from '../../hooks/useTonightsBlocks';
+import { QueryFailure } from '../ui/QueryFailure';
 import { planProgress } from '../../lib/planProgress';
 import { formatHm } from '../../lib/timeFormat';
 import type { PlannedSession } from '../../lib/api/plannedSessions';
@@ -133,6 +134,10 @@ export function TonightsPlan({ isDark, isAdmin, telescopeId, keyPresent }: Props
     );
   }
 
+  if (tonight.failed) {
+    return <div className="p-4"><QueryFailure queries={tonight.queries} /></div>;
+  }
+
   return (
     <div className="space-y-3 p-4 text-sm">
       <p className="font-display text-[0.875rem] font-semibold">{t('telescopeControl.mission.plan.noneTitle')}</p>
@@ -185,7 +190,7 @@ function PlanRow({ target, isDark }: { target: TelescopePlanTargetView; isDark: 
       )}
       <div className="min-w-0 flex-1 space-y-0.5">
         <p className="flex items-center justify-between gap-2 text-sm">
-          <span className="min-w-0 truncate font-semibold">{target.name}</span>
+          <span className="min-w-0 truncate font-display font-semibold">{target.name}</span>
           <span className={`flex shrink-0 items-center gap-1 text-xs font-medium ${now ? 'text-accent-500' : 'opacity-70'}`}>
             <Icon className="h-3.5 w-3.5" aria-hidden="true" />{p(`status.${target.status}`)}
           </span>

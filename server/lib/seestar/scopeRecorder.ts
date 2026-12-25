@@ -398,14 +398,14 @@ const middle = (values: number[]): number | null => {
   return sorted.length % 2 ? sorted[m] : (sorted[m - 1] + sorted[m]) / 2;
 };
 
-/** The parts of a health snapshot a session keeps: the verdict, the medians and the per-frame series. Pure. */
+/** The parts of a health snapshot a session keeps: the verdict on the whole run (not on how its last frames looked), the medians and the per-frame series. Pure. */
 export function healthOf(snapshot: SessionHealth): { summary: SessionHealthSummary; frames: SessionHealthPoint[] } {
   const finite = (v: number | null): v is number => v !== null && Number.isFinite(v);
   const frames = snapshot.frames.map(f => ({ at: f.at, fwhm: f.fwhm, starCount: f.starCount, elongation: f.elongation }));
   return {
     summary: {
-      status: snapshot.assessment.status,
-      reasons: snapshot.assessment.reasons,
+      status: snapshot.run.status,
+      reasons: snapshot.run.reasons.map(r => ({ ...r })),
       frameCount: frames.length,
       medianFwhm: middle(frames.map(f => f.fwhm).filter(finite)),
       medianStars: middle(frames.map(f => f.starCount)),

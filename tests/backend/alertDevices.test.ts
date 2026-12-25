@@ -30,6 +30,8 @@ import { lastClearNightCheck } from '../../server/lib/alerts/clearNight';
 
 const TOKEN = 'ab'.repeat(32);
 const OTHER = 'cd'.repeat(32);
+const ANDROID_TOKEN = 'AbCd:Ef_123-'.repeat(6);
+const ANDROID_OTHER = 'ZyXw:Vu_987-'.repeat(6);
 const CREDENTIAL = 'v1.credential-one';
 
 let app: http.Server;
@@ -92,6 +94,8 @@ async function call(method: string, path: string, body?: unknown) {
 const json = (r: { text: string }) => JSON.parse(r.text).data;
 const register = (over: Record<string, unknown> = {}) =>
   call('POST', '/devices', { token: TOKEN, env: 'production', credential: CREDENTIAL, name: "Brent's iPhone", ...over });
+const registerAndroid = (over: Record<string, unknown> = {}) =>
+  call('POST', '/devices', { token: ANDROID_TOKEN, platform: 'android', env: 'production', credential: CREDENTIAL, name: 'Pixel 9', ...over });
 
 const clearNight: AlertEvent = {
   type: 'night.clear', occurredAt: new Date().toISOString(),
@@ -149,6 +153,123 @@ describe('registering a phone', () => {
     const info = json(await call('GET', '/push-info'));
     expect(info.relayUrl).toBe(relayBase);
     expect(info.defaultEvents).toEqual(['night.clear', 'import.finished', 'import.failed']);
+    expect(info.platforms).toEqual(['ios', 'android']);
+  });
+});
+
+describe('registering an Android phone', () => {
+  it('defaults an omitted platform to ios and stores an Android phone as platform android', async () => {
+    const ios = json(await register());
+    expect(ios.platform).toBe('ios');
+
+    const first = await registerAndroid();
+    expect(first.status).toBe(201);
+    const d = json(first);
+    expect(d).toMatchObject({
+      id: deviceIdFor(ANDROID_TOKEN), name: 'Pixel 9', platform: 'android', apnsEnv: 'production', enabled: true,
+      events: ['night.clear', 'import.finished', 'import.failed'],
+    });
+
+    // Registering again refreshes the same row and keeps the platform and admin choices.
+    await call('PUT', `/devices/${d.id}`, { events: ['night.clear'], enabled: false });
+    const again = await registerAndroid({ token: ANDROID_TOKEN, credential: 'v1.credential-two', name: 'Pixel renamed' });
+    expect(again.status).toBe(200);
+    expect(json(again)).toMatchObject({ id: d.id, name: 'Pixel renamed', platform: 'android', enabled: false, events: ['night.clear'] });
+    expect(listAlertDevices()).toHaveLength(2);
+  });
+
+  it('validates the token against the chosen platform and rejects a bad platform', async () => {
+    expect((await register({ token: ANDROID_TOKEN })).status).toBe(422);
+    expect((await registerAndroid({ token: 'short' })).status).toBe(422);
+    expect((await registerAndroid({ token: `${'A'.repeat(63)}!` })).status).toBe(422);
+    expect((await registerAndroid({ token: 'A'.repeat(501) })).status).toBe(422);
+    expect((await registerAndroid({ platform: 'windows' })).status).toBe(422);
+    expect((await registerAndroid({ platform: null })).status).toBe(422);
+    expect((await registerAndroid({ credential: '' })).status).toBe(422);
+    expect(listAlertDevices()).toHaveLength(0);
+
+    // A hex token is valid for both formats; Android keeps its case.
+    expect((await registerAndroid({ token: 'a'.repeat(64) })).status).toBe(201);
+    expect((await registerAndroid({ token: ANDROID_TOKEN })).status).toBe(201);
+  });
+
+  it('stores the Android token case and credential encrypted', async () => {
+    const id = json(await registerAndroid()).id;
+    const row = db.prepare('SELECT platform, token, credential FROM alertDevices WHERE id = ?').get(id) as { platform: string; token: string; credential: string };
+    expect(row.platform).toBe('android');
+    expect(row.token).not.toContain(ANDROID_TOKEN);
+    expect(row.token).not.toContain(ANDROID_TOKEN.toLowerCase());
+    expect(row.credential).not.toContain(CREDENTIAL);
+    const stored = getAlertDevice(id)!;
+    expect(stored).toMatchObject({ platform: 'android', token: ANDROID_TOKEN, credential: CREDENTIAL });
+  });
+
+  it('never gives the Android token or credential back in any response', async () => {
+    const created = await registerAndroid();
+    const id = json(created).id;
+    const responses = [
+      created,
+      await call('GET', '/'),
+      await call('GET', `/devices/${id}`),
+      await call('PUT', `/devices/${id}`, { name: 'Renamed' }),
+      await call('POST', `/devices/${id}/test`),
+    ];
+    for (const r of responses) {
+      expect(r.text).not.toContain(ANDROID_TOKEN);
+      expect(r.text).not.toContain(CREDENTIAL);
+    }
+  });
+
+  it('sends the relay the Android platform, token in its original case and credential', async () => {
+    const id = json(await registerAndroid()).id;
+    await dispatchAlert(clearNight);
+    expect(relayCalls).toHaveLength(1);
+    expect(relayCalls[0]!.body).toMatchObject({
+      platform: 'android', token: ANDROID_TOKEN, env: 'production', credential: CREDENTIAL,
+      threadId: 'night.clear', collapseId: 'night.clear', link: 'nebulis://sky', ttlSeconds: 4 * 3600,
+    });
+    expect(String(relayCalls[0]!.body.title)).toContain('Backyard');
+
+    relayCalls = [];
+    const tested = json(await call('POST', `/devices/${id}/test`));
+    expect(tested).toMatchObject({ ok: true, removed: false });
+    expect(relayCalls[0]!.body).toMatchObject({ platform: 'android', token: ANDROID_TOKEN, threadId: 'test' });
+    expect(getAlertDevice(id)).toMatchObject({ lastStatus: 'ok', lastError: null });
+  });
+
+  it('removes an Android phone the relay says is gone, and reports a busy relay', async () => {
+    const id = json(await registerAndroid()).id;
+    relayCalls = [];
+    relayReplies = [410];
+    await dispatchAlert(clearNight);
+    expect(getAlertDevice(id)).toBeNull();
+
+    await registerAndroid();
+    relayCalls = [];
+    relayReplies = [410];
+    expect(json(await call('POST', `/devices/${id}/test`)).removed).toBe(true);
+    expect(getAlertDevice(id)).toBeNull();
+
+    await registerAndroid();
+    relayCalls = [];
+    relayReplies = [503, 200];
+    await dispatchAlert(clearNight);
+    expect(relayCalls).toHaveLength(2);
+    expect(getAlertDevice(id)!.lastStatus).toBe('ok');
+
+    relayCalls = [];
+    relayReplies = [503, 503];
+    await dispatchAlert(clearNight);
+    expect(relayCalls).toHaveLength(2);
+    expect(getAlertDevice(id)).toMatchObject({ lastStatus: 'error', lastError: 'Apple is not accepting pushes right now.' });
+  });
+
+  it('can use a second Android token independently', async () => {
+    await registerAndroid();
+    await registerAndroid({ token: ANDROID_OTHER, name: 'Second Android' });
+    expect(listAlertDevices().map(d => d.platform)).toEqual(['android', 'android']);
+    await dispatchAlert(clearNight);
+    expect(relayCalls.map(c => c.body.token).sort()).toEqual([ANDROID_OTHER, ANDROID_TOKEN].sort());
   });
 });
 
@@ -183,7 +304,7 @@ describe('managing a phone', () => {
 });
 
 describe('sending tonight to the phones from the settings page', () => {
-  const LAT = 35.9, LON = -86.9;
+  const LAT = 36.1, LON = -97.9;
 
   /** Hourly forecast around now, so tonight exists whenever the test runs. */
   const seedForecast = () => {
@@ -200,7 +321,7 @@ describe('sending tonight to the phones from the settings page', () => {
   };
 
   beforeEach(() => {
-    const site = createSite({ name: 'Franklin, TN', latitude: LAT, longitude: LON, timezone: 'America/Chicago' });
+    const site = createSite({ name: 'Prairie View, OK', latitude: LAT, longitude: LON, timezone: 'America/Chicago' });
     setActiveSite(site.id);
     seedForecast();
   });
@@ -214,7 +335,7 @@ describe('sending tonight to the phones from the settings page', () => {
     expect(relayCalls).toHaveLength(2);
     const mine = relayCalls.find(c => c.body.token === TOKEN)!.body;
     const theirs = relayCalls.find(c => c.body.token === OTHER)!.body;
-    expect(String(mine.title)).toBe('Clear tonight: Franklin, TN');
+    expect(String(mine.title)).toBe('Clear tonight: Prairie View, OK');
     expect(mine.subtitle).toBeTruthy();
     expect(String(mine.body)).toContain('Dew');
     expect(String(mine.body)).toContain('Nothing planned. Tap to plan.');
@@ -253,7 +374,7 @@ describe('sending tonight to the phones from the settings page', () => {
     expect(res).toMatchObject({ sent: 1, failed: [], phones: 1, sample: false });
     expect(relayCalls).toHaveLength(1);
     expect(relayCalls[0]!.body).toMatchObject({ token: TOKEN, threadId: 'night.dew', link: 'nebulis://sky' });
-    expect(String(relayCalls[0]!.body.title)).toBe('Dew warning: Franklin, TN');
+    expect(String(relayCalls[0]!.body.title)).toBe('Dew warning: Prairie View, OK');
     expect(String(relayCalls[0]!.body.subtitle)).toMatch(/^Dew (likely|possible) from \d\d:\d\d$/);
   });
 

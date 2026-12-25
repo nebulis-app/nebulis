@@ -303,8 +303,8 @@
         "bad": "Opnamen die de analyse slecht vond (wolken, sterke sporen, focus kwijt), beslist of niet.",
         "flagged": "Elke opname met een bevinding: slecht beoordeeld, of met een markering zoals uitgerekte sterren of sensorvlekken. Ook beslist.",
         "kept": "Opnamen die je hebt bewaard. Ze gaan mee in de stack, ook als ze gemarkeerd zijn.",
-        "notRejected": "Alle opnamen die je niet hebt afgewezen: de bewaarde en die nog zonder beslissing.",
-        "rejected": "Opnamen die je hebt afgewezen. Ze blijven op de schijf maar gaan niet mee in de stack.",
+        "notRejected": "Alle opnamen die niet zijn afgekeurd: de bewaarde en die nog zonder beslissing.",
+        "rejected": "Opnamen die je hebt afgewezen en opnamen die de telescoop zelf niet wilde stacken. Ze blijven op de schijf maar gaan niet mee in de stack.",
         "all": "Alle opnamen van de nacht."
       },
       "empty": {
@@ -640,6 +640,9 @@
       "deleteNote": "Notitie verwijderen",
       "saveNotes": "Notities opslaan",
       "discardUnsaved": "Niet-opgeslagen notities verwerpen?",
+      "notSaved": "Niet opgeslagen",
+      "saveFailed": "Je notitie is niet opgeslagen. Probeer het opnieuw.",
+      "deleteFailed": "De notitie is niet verwijderd. Probeer het opnieuw.",
       "deleteConfirmTitle": "Sessienotities verwijderen?",
       "deleteConfirmMessage": "Hierdoor worden alle notities voor deze sessie definitief verwijderd. Dit kan niet ongedaan worden gemaakt."
     },
@@ -706,6 +709,7 @@
         "bad": "Slecht"
       },
       "flags": {
+        "blocked": "Zicht geblokkeerd",
         "clouds": "Wolken",
         "trails": "Uitgerekte sterren",
         "soft": "Zachte sterren",
@@ -717,6 +721,8 @@
       },
       "selectFrame": "{{name}} selecteren",
       "reasons": {
+        "blocked": "De helderheid van de lucht verspringt {{percent}}% binnen de opname, wat de andere opnamen van dit object niet laten zien. Waarschijnlijk stond er een dak, een boom of een muur in beeld.",
+        "blockedMaybe": "De helderheid van de lucht verspringt {{percent}}% binnen de opname. Misschien staat er een dak, een boom of een muur in beeld, of vult een heldere nevel het beeld. Er zijn te weinig opnamen om te vergelijken, dus bekijk deze zelf.",
         "noStars": "Slechts {{stars}} sterren gevonden, tegenover ongeveer {{typical}} in een typische opname van deze nacht. De lucht was bewolkt of de optiek was beslagen.",
         "clouds": "{{stars}} sterren tegenover ongeveer {{typical}} in een typische opname ({{percent}}% minder).",
         "cloudsDimmer": "De sterren leveren {{percent}}% minder licht dan in de beste opnamen van de nacht: dunne bewolking, nevel of dauw.",
@@ -782,7 +788,8 @@
       "exportCsvTitle": "De metingen van deze nacht downloaden als CSV, met een kolom \"accepted\" voor PixInsight- of Siril-scripts",
       "review": {
         "keep": "Behouden",
-        "reject": "Afgekeurd"
+        "reject": "Afgekeurd",
+        "telescope": "Afgekeurd door de telescoop"
       },
       "moreFlags": "+{{count}}",
       "longestGap": "Langste pauze {{duration}} om {{time}}",
@@ -839,9 +846,7 @@
     "moreAtDate": "{{count}} meer · {{date}}",
     "noPreview": "Geen voorbeeld",
     "fileCount_one": "{{count}} bestand",
-    "fileCount_other": "{{count}} bestanden",
-    "loadError": "Je waarnemingen konden niet worden geladen",
-    "loadErrorHint": "Controleer of de Nebulis-server draait en ververs de pagina om het opnieuw te proberen."
+    "fileCount_other": "{{count}} bestanden"
   },
   "monthGrid": {
     "fileCount_one": "{{count}} bestand",
@@ -990,11 +995,11 @@
     "rejectionHint": "Laat satellieten, vliegtuigen en hotpixels weg die maar in een paar frames voorkomen.",
     "space": "Heeft tijdens het werk ongeveer {{size}} vrije ruimte nodig.",
     "tooFull": "Te weinig vrije ruimte: nodig is {{size}}, vrij is {{free}}.",
-    "progress": "{{object}} stacken: {{stage}}, {{done}} van {{total}}",
-    "progressStage": "{{object}} stacken: {{stage}}",
-    "progressPercent": "{{object}} stacken: {{stage}}, {{percent}}%",
+    "progress": "{{nights}} stacken: {{stage}}, {{done}} van {{total}}",
+    "progressStage": "{{nights}} stacken: {{stage}}",
+    "progressPercent": "{{nights}} stacken: {{stage}}, {{percent}}%",
     "progressBar": "Bezig met stacken van {{object}}",
-    "waiting": "Wacht tot een andere stack klaar is.",
+    "waiting": "{{nights}}: wacht tot een andere stack klaar is.",
     "stage": {
       "preparing": "voorbereiden",
       "masters": "kalibratie voorbereiden",
@@ -1003,23 +1008,28 @@
       "stacking": "samenvoegen",
       "saving": "opslaan"
     },
-    "finished": "Stack klaar: {{used}} van {{total}} frames gebruikt, {{time}} belichting",
-    "failed": "Deze stack is niet gemaakt. {{reason}}",
-    "interrupted": "De server stopte voordat deze stack klaar was.",
+    "failed": "Stacken van {{nights}} mislukt: {{reason}}",
+    "interrupted": "de server stopte voordat de stack klaar was.",
+    "noneUsable": "geen enkel frame was bruikbaar.",
+    "someUsable": "slechts {{usable}} van {{total}} frames waren bruikbaar.",
+    "nights_one": "{{count}} nacht",
+    "nights_other": "{{count}} nachten",
+    "unreadable_one": "{{count}} frame kon niet worden gelezen.",
+    "unreadable_other": "{{count}} frames konden niet worden gelezen.",
     "again": "Opnieuw stacken",
     "dismiss": "Sluiten",
     "badge": "Gestackt door Nebulis",
     "error": {
-      "invalidFits": "Een frame is beschadigd of is geen FITS-bestand.",
+      "invalidFits": "een frame is beschadigd of is geen FITS-bestand.",
       "unsupported": "Nebulis kan het formaat van deze frames niet stacken.",
-      "tooFewFrames": "Minder dan 5 frames waren bruikbaar.",
-      "frameGone": "Een frame is tijdens het werk verwijderd.",
-      "frameChanged": "Een frame is tijdens het werk gewijzigd.",
-      "noSpace": "De schijf had geen vrije ruimte meer.",
-      "libraryUnreachable": "De schijf met de bibliotheek is niet verbonden.",
-      "objectGone": "Het object is uit de bibliotheek verwijderd.",
-      "writeFailed": "De voltooide stack kon niet worden opgeslagen.",
-      "internal": "Er ging iets mis op de server. Het systeemlogboek bevat de details."
+      "tooFewFrames": "minder dan 5 frames waren bruikbaar.",
+      "frameGone": "een frame is tijdens het werk verwijderd.",
+      "frameChanged": "een frame is tijdens het werk gewijzigd.",
+      "noSpace": "de schijf had geen vrije ruimte meer.",
+      "libraryUnreachable": "de schijf met de bibliotheek is niet verbonden.",
+      "objectGone": "het object is uit de bibliotheek verwijderd.",
+      "writeFailed": "de voltooide stack kon niet worden opgeslagen.",
+      "internal": "er ging iets mis op de server. Het systeemlogboek bevat de details."
     },
     "leftOut": {
       "unreadable": "Het bestand kon niet worden gelezen",
@@ -1365,15 +1375,14 @@
       "magnitude": "Magnitude",
       "size": "Schijnbare grootte",
       "distance": "Afstand",
-      "ra": "Rechte klimming",
-      "dec": "Declinatie",
       "alsoKnownAs": "Andere namen",
       "nights": "Nachten",
       "integration": "Integratie",
       "frames": "Opnamen",
       "span": "Van de eerste tot de laatste nacht",
       "rig": "Telescopen",
-      "filters": "Per filter"
+      "filters": "Per filter",
+      "position": "Positie"
     },
     "lightYears": "{{value}} lichtjaar",
     "noFilter": "Geen filter",
@@ -1391,7 +1400,17 @@
     "clouds": "{{percent}} % bewolking",
     "humidity": "{{percent}} % luchtvochtigheid",
     "stackPicture": "Telescoopstack, {{when}}",
-    "wikipediaCredit": "Tekst: Wikipedia, CC BY-SA 4.0"
+    "wikipediaCredit": "Tekst: Wikipedia, CC BY-SA 4.0",
+    "filterNames": {
+      "irCut": "IR-blokkering",
+      "lightPollution": "Lichtvervuilingsfilter"
+    },
+    "chart": {
+      "label": "De nachten in de tijd",
+      "full": "vol",
+      "nights_one": "{{n}} nacht",
+      "nights_other": "{{n}} nachten"
+    }
   },
   "rigTrends": {
     "pageTitle": "{{name}} over de nachten",

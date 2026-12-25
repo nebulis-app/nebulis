@@ -75,6 +75,12 @@ test.describe('Observations Share', () => {
   });
 
   test('Map view hides Share until there are locations to show', async ({ page }) => {
+    // An empty list, said by the server. A request that fails shows the load error, not this.
+    await page.route('**/api/observations/locations', r => r.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(ok([])),
+    }));
     await page.getByRole('button', { name: 'Map' }).click();
     await expect(page.getByText('No location data yet')).toBeVisible();
     await expect(page.getByRole('button', { name: /^share$/i })).toHaveCount(0);

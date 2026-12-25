@@ -329,6 +329,7 @@
     "title": "Mein {{label}}-Katalog",
     "backToBoard": "{{label}}-Übersicht",
     "imaged": "Aufgenommen",
+    "imagedVisible": "Aufgenommen, von hier sichtbar",
     "complete": "Vollständig",
     "filterAria": "Bilder anzeigen",
     "filter": {
@@ -652,23 +653,18 @@
       "subtitle": "Untertitel",
       "coverNeedsObject": "Füge ein Objekt hinzu, um ein Titelbild zu wählen. Standardmäßig wird das erste verwendet.",
       "coverPicture": "Umschlagbild",
-      "introduction": "Einleitung",
-      "introductionHint": "Optional. Einfacher Text: Eine Leerzeile beginnt einen neuen Absatz.",
       "order": "Reihenfolge",
-      "index": "Register am Ende",
-      "parts": "Jedes Kapitel zeigt",
       "picturesPerObject": "Bilder pro Objekt",
-      "pictureLayout": "Bildanordnung",
-      "chapterLayout": "Kapitellayout"
+      "pictureLayout": "Bildanordnung"
     },
     "order": {
       "manual": "Wie in der Liste",
       "catalog": "Katalognummer",
       "date": "Erste Nacht",
-      "constellation": "Sternbild"
+      "constellation": "Sternbild",
+      "distance": "Nächste zuerst"
     },
     "indexBy": {
-      "none": "Kein Register",
       "constellation": "Nach Sternbild",
       "catalog": "Nach Katalog"
     },
@@ -695,6 +691,7 @@
     "remove": "{{name}} aus dem Buch entfernen",
     "contents": "Inhalt",
     "introduction": "Einleitung",
+    "log": "Beobachtungsprotokoll",
     "index": "Register",
     "indexOther": "Sonstige",
     "measuring": "Seiten werden gezählt…",
@@ -732,14 +729,14 @@
     "picturesPer": {
       "one": "Nur das Hauptbild",
       "upTo": "Bis zu {{n}}",
-      "all": "Alle",
-      "hint": "Das Hauptbild wird groß gedruckt, die anderen darunter mit ihrem Datum.",
-      "hintAlbum": "Die Bilder kommen aus dem Album, in dessen Reihenfolge. Das Hauptbild wird groß gedruckt, die anderen darunter mit ihrem Datum."
+      "all": "Alle"
     },
     "steps": {
       "objects": "Wähle, was hineinkommt",
       "name": "Gib ihm einen Namen",
-      "print": "Wähle, wie es gedruckt wird"
+      "look": "Aussehen wählen",
+      "pages": "Seiten am Anfang und Ende",
+      "paper": "Papier"
     },
     "preview": {
       "label": "Vorschau des Titelbilds",
@@ -747,7 +744,6 @@
       "useAsCover": "{{name}} als Titelbild verwenden",
       "noCover": "Kein Bild auf dem Titel. Tippe auf den Stern bei einem Objekt, um sein Bild dorthin zu setzen."
     },
-    "addIntroduction": "Einleitung hinzufügen",
     "moveEarlier": "{{name}} nach vorn schieben",
     "moveLater": "{{name}} nach hinten schieben",
     "pages": {
@@ -761,19 +757,12 @@
       "enlarge": "Seiten vergrößern",
       "review": "Seiten ansehen",
       "close": "Schließen",
-      "title": "Titelseite"
+      "title": "Titelseite",
+      "nth": "{{name}}, Seite {{n}}"
     },
     "pictureLayout": {
       "stacked": "Nacheinander",
-      "mosaic": "Nebeneinander",
-      "stackedHint": "Das Hauptbild in voller Breite, die anderen zu zweit in einer Reihe.",
-      "mosaicHint": "Bilder nebeneinander in Reihen, die die Seitenbreite füllen, nichts beschnitten."
-    },
-    "chapterLayout": {
-      "picture": "Bild zuerst",
-      "detailed": "Ausführlich",
-      "pictureHint": "Jedes Kapitel beginnt mit seinem Bild, so groß wie die Seite es erlaubt, hoch oder quer, danach folgen die Angaben.",
-      "detailedHint": "Name, ein kleineres Bild und die Angaben zusammen auf der Seite."
+      "mosaic": "Nebeneinander"
     },
     "ends": {
       "about": "Über dieses Buch",
@@ -796,6 +785,169 @@
       "one": "Eine Seite",
       "facing": "Doppelseiten",
       "page": "Seite {{page}}"
-    }
+    },
+    "opening": {
+      "year": "Das Licht in diesem Bild machte sich um das Jahr {{year}} auf den Weg.",
+      "years": "Das Licht in diesem Bild war etwa {{years}} Jahre unterwegs.",
+      "millions": "Das Licht in diesem Bild war etwa {{millions}} Millionen Jahre unterwegs."
+    },
+    "nightsHow": "Jeder Balken ist eine Nacht. Ein höherer Balken steht für mehr Zeit an diesem Objekt.",
+    "nightsMoon": "Das Band darüber zeigt den Mond, von Neumond bis Vollmond.",
+    "nightsTotal": "Insgesamt {{time}}.",
+    "onPage": "Seite {{page}}",
+    "filters": "Filter",
+    "groups": {
+      "galaxies": "Galaxien",
+      "nebulae": "Nebel",
+      "clusters": "Sternhaufen",
+      "solar": "Das Sonnensystem",
+      "other": "Weitere Objekte",
+      "winter": "Winter",
+      "spring": "Frühling",
+      "summer": "Sommer",
+      "fall": "Herbst"
+    },
+    "pageNames": {
+      "dedication": "Widmung",
+      "nights": "Die Nächte",
+      "equipment": "Ausrüstung",
+      "author": "Über die Person hinter der Kamera",
+      "closing": "Schlusssatz"
+    },
+    "compare": {
+      "frame": "Eine Einzelaufnahme",
+      "frameOf": "Eine Einzelaufnahme, {{exposure}}",
+      "finished": "Das fertige Bild",
+      "finishedOf": "Das fertige Bild, {{time}}"
+    },
+    "check": {
+      "heading": "Druckprüfung",
+      "ok": "Vor dem Druck ist nichts zu ändern.",
+      "title": "Das Buch hat noch keinen eigenen Titel.",
+      "noPicture": "Kein Bild zum Drucken: {{list}}.",
+      "longText": "Der Text läuft auf eine zweite Seite: {{list}}.",
+      "bleed": "Bilder reichen bis zum Seitenrand. Eine Druckerei braucht dafür einen Beschnitt: Stelle ihn hier ein.",
+      "fewPages_one": "Das Buch hat {{count}} Seite. Die meisten Druckereien binden ein Hardcover ab {{least}} Seiten.",
+      "fewPages_other": "Das Buch hat {{count}} Seiten. Die meisten Druckereien binden ein Hardcover ab {{least}} Seiten.",
+      "oddPages_one": "Das Buch hat {{count}} Seite, eine ungerade Zahl. Druckereien brauchen eine gerade: Schalte die gerade Seitenzahl ein.",
+      "oddPages_other": "Das Buch hat {{count}} Seiten, eine ungerade Zahl. Druckereien brauchen eine gerade: Schalte die gerade Seitenzahl ein."
+    },
+    "design": {
+      "reset": "Wie im Buch",
+      "resetOf": "{{name}}: wie im Buch",
+      "resetPage": "Dieses Objekt wieder wie im Buch",
+      "style": "Stil",
+      "styleHint": "Ein Stil setzt die Auswahl unten und die Seitenfarbe. Texte, Bilder und Ausschnitte bleiben.",
+      "scope": "Was du änderst",
+      "wholeBook": "Ganzes Buch",
+      "thisPage": "Diese Seite: {{page}}",
+      "changePage": "Diese Seite ändern",
+      "objectOnly": "Änderungen hier gelten nur für dieses Objekt.",
+      "nothingToSet": "Diese Seite wird aus deiner Bibliothek gefüllt. Ausblenden oder verschieben kannst du sie unter Ganzes Buch.",
+      "everyObject": "Jedes Objekt",
+      "differs": "Auf der eigenen Seite anders eingestellt: {{list}}.",
+      "author": "Name auf dem Umschlag",
+      "name": "Name im Buch",
+      "openingText": "Erster Satz",
+      "storyText": "Text",
+      "storyHint": "Leer druckt den Text aus dem Katalog. Eine Leerzeile beginnt einen neuen Absatz.",
+      "dedicationText": "Text der Widmung",
+      "introductionText": "Text der Einleitung",
+      "authorText": "Ein paar Worte über dich",
+      "closingText": "Text des Schlusssatzes",
+      "emptyPage": "Wird nicht gedruckt, solange es leer ist.",
+      "contentsAs": "Inhalt als",
+      "indexBy": "Register sortiert",
+      "before": "Vor den Objekten",
+      "after": "Nach den Objekten",
+      "sections": "Abschnitte",
+      "sectionsHint": "Jeder Abschnitt beginnt mit einer eigenen Seite.",
+      "sectionTitle": "Abschnittstitel: {{name}}",
+      "margins": "Seitenränder",
+      "tint": "Seiten jedes Objekts in der Himmelsfarbe seines Bildes",
+      "coverTitle": "Titel auf dem Umschlag",
+      "crop": "Ausschnitt"
+    },
+    "styles": {
+      "photo": "Bildband",
+      "photoHint": "Ein Bild pro Seite, gegenüber ein kurzer Text.",
+      "record": "Beobachtungsbuch",
+      "recordHint": "Bilder mit ihren Daten und jeder einzelnen Nacht.",
+      "album": "Einfaches Album",
+      "albumHint": "Mehrere Bilder pro Seite und wenig Text."
+    },
+    "layouts": {
+      "page": "Ganze Seite",
+      "pageHint": "Das Bild füllt die Seite. Ränder können beschnitten werden.",
+      "whole": "Ganzes Bild",
+      "wholeHint": "Das Bild so groß wie möglich, nichts beschnitten.",
+      "spread": "Doppelseite",
+      "spreadHint": "Ein Bild über zwei gegenüberliegende Seiten. Am besten für breite Bilder.",
+      "grid": "Bildraster",
+      "gridHint": "Bis zu vier Bilder pro Seite, nichts beschnitten.",
+      "details": "Bild mit Angaben",
+      "detailsHint": "Name, kleineres Bild und Angaben zusammen.",
+      "words": "Nur Text",
+      "wordsHint": "Kein Bild des Objekts."
+    },
+    "look": {
+      "layout": "Layout",
+      "shows": "Außerdem zeigen",
+      "captions": "Bildunterschriften",
+      "compare": "Einzelaufnahme neben dem fertigen Bild",
+      "opening": "Erster Satz",
+      "story": "Text",
+      "notes": "Nachtnotizen",
+      "moon": "Mond",
+      "weather": "Wetter",
+      "nights": "Nächte",
+      "facts": "Angaben"
+    },
+    "nights": {
+      "none": "Keine",
+      "summary": "Eine Zeile",
+      "list": "Ganze Liste",
+      "chart": "Diagramm"
+    },
+    "frame": {
+      "zoom": "Zoom",
+      "x": "Links nach rechts",
+      "y": "Oben nach unten",
+      "turn": "Drehen",
+      "reset": "Ausschnitt aufheben"
+    },
+    "pictures": {
+      "heading": "Bilder",
+      "caption": "Bildunterschrift: {{name}}",
+      "crop": "{{name}} zuschneiden",
+      "add": "Weiteres Bild hinzufügen",
+      "addOne": "{{name}} hinzufügen"
+    },
+    "contentsAs": {
+      "list": "Liste",
+      "pictures": "Bilder mit Entfernungen"
+    },
+    "sections": {
+      "none": "Keine Abschnitte",
+      "type": "Nach Objektart",
+      "season": "Nach Jahreszeit",
+      "constellation": "Nach Sternbild"
+    },
+    "margins": {
+      "normal": "Normal",
+      "wide": "Breit, für ein gebundenes Buch"
+    },
+    "coverTitles": {
+      "below": "Unter dem Bild",
+      "top": "Darauf, oben",
+      "center": "Darauf, in der Mitte",
+      "bottom": "Darauf, unten"
+    },
+    "nightsLine_one": "Eine Nacht, insgesamt {{time}} ({{span}}).",
+    "nightsLine_other": "{{n}} Nächte, insgesamt {{time}} ({{span}}).",
+    "nightsLineNoTime_one": "Eine Nacht ({{span}}).",
+    "nightsLineNoTime_other": "{{n}} Nächte ({{span}}).",
+    "nightsTitle_one": "Eine Nacht",
+    "nightsTitle_other": "{{n}} Nächte"
   }
 }

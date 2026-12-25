@@ -535,8 +535,8 @@ export function FramingModal({ catalogId, objectName, isDark, onClose, savedFram
           {/* Controls */}
           <div className="space-y-4">
             <div>
-              <label className={`text-xs font-medium block mb-1.5 ${panelText}`}>{t('framingModal.telescope')}</label>
-              <Select value={profileId} onChange={e => setProfileId(e.target.value)} isDark={isDark}>
+              <label htmlFor="framing-modal-telescope" className={`text-xs font-medium block mb-1.5 ${panelText}`}>{t('framingModal.telescope')}</label>
+              <Select id="framing-modal-telescope" value={profileId} onChange={e => setProfileId(e.target.value)} isDark={isDark}>
                 {activeTelescopes.length > 0 && (
                   <optgroup label={t('framingModal.yourTelescopes')}>
                     {activeTelescopes.flatMap(tel => {
@@ -582,11 +582,11 @@ export function FramingModal({ catalogId, objectName, isDark, onClose, savedFram
                 <label className="col-span-2 text-[0.6875rem] font-semibold text-slate-500">{t('framingModal.opticsMm')}</label>
                 <div>
                   <span className={`text-[0.6875rem] ${panelText}`}>{t('framingModal.focal')}</span>
-                  <input type="number" min={1} value={setup.custom.focalMm} onChange={e => updateCustom({ focalMm: Number(e.target.value) })} className={inputCls} />
+                  <input aria-label={t('framingModal.focal')} type="number" min={1} value={setup.custom.focalMm} onChange={e => updateCustom({ focalMm: Number(e.target.value) })} className={inputCls} />
                 </div>
                 <div>
                   <span className={`text-[0.6875rem] ${panelText}`}>{t('framingModal.pixelSize')}</span>
-                  <input
+                  <input aria-label={t('framingModal.pixelSize')}
                     type="number"
                     min={0}
                     step={0.01}
@@ -598,11 +598,11 @@ export function FramingModal({ catalogId, objectName, isDark, onClose, savedFram
                 </div>
                 <div>
                   <span className={`text-[0.6875rem] ${panelText}`}>{t('framingModal.sensorW')}</span>
-                  <input type="number" min={0.1} step={0.1} value={setup.custom.sensorWMm} onChange={e => updateCustom({ sensorWMm: Number(e.target.value) })} className={inputCls} />
+                  <input aria-label={t('framingModal.sensorW')} type="number" min={0.1} step={0.1} value={setup.custom.sensorWMm} onChange={e => updateCustom({ sensorWMm: Number(e.target.value) })} className={inputCls} />
                 </div>
                 <div>
                   <span className={`text-[0.6875rem] ${panelText}`}>{t('framingModal.sensorH')}</span>
-                  <input type="number" min={0.1} step={0.1} value={setup.custom.sensorHMm} onChange={e => updateCustom({ sensorHMm: Number(e.target.value) })} className={inputCls} />
+                  <input aria-label={t('framingModal.sensorH')} type="number" min={0.1} step={0.1} value={setup.custom.sensorHMm} onChange={e => updateCustom({ sensorHMm: Number(e.target.value) })} className={inputCls} />
                 </div>
 
                 {/* Named-preset actions: save the current fields under a name
@@ -610,7 +610,7 @@ export function FramingModal({ catalogId, objectName, isDark, onClose, savedFram
                 <div className="col-span-2">
                   {namingRig ? (
                     <div className="flex items-center gap-1.5">
-                      <input
+                      <input aria-label={t('framingModal.rigNamePlaceholder')}
                         autoFocus
                         type="text"
                         value={rigNameDraft}
@@ -705,7 +705,7 @@ export function FramingModal({ catalogId, objectName, isDark, onClose, savedFram
               {stepper(rows, setRows, 1, 8, t('framingModal.rows'))}
               <div className="flex items-center justify-between gap-2">
                 <span className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{t('framingModal.overlap')}</span>
-                <Select value={overlap} onChange={e => setOverlap(Number(e.target.value))} isDark={isDark} size="sm" className="w-auto">
+                <Select aria-label={t('framingModal.overlap')} value={overlap} onChange={e => setOverlap(Number(e.target.value))} isDark={isDark} size="sm" className="w-auto">
                   {OVERLAP_OPTIONS.map(o => <option key={o} value={o}>{Math.round(o * 100)}%</option>)}
                 </Select>
               </div>

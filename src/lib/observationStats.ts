@@ -22,7 +22,8 @@ export interface ObservationTotals {
   lastDate: string | null;
 }
 
-export function summarize(observations: ObservationSummary[]): ObservationTotals {
+/** `baseId` folds a mosaic folder into its object (lib/variantFamily.ts), so the count agrees with the Library. */
+export function summarize(observations: ObservationSummary[], baseId: (id: string) => string = id => id): ObservationTotals {
   const nights = new Set<string>();
   const objects = new Set<string>();
   let files = 0;
@@ -31,7 +32,7 @@ export function summarize(observations: ObservationSummary[]): ObservationTotals
 
   for (const o of observations) {
     nights.add(o.date);
-    objects.add(o.objectId);
+    objects.add(baseId(o.objectId));
     files += o.fileCount ?? 0;
     // `YYYY-MM-DD` compares lexicographically in date order, so no parsing.
     if (firstDate === null || o.date < firstDate) firstDate = o.date;

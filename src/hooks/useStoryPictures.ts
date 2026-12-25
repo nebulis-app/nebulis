@@ -19,5 +19,5 @@ export function useStoryPictures(objectId: string | null | undefined) {
   // Until the first answer, good or bad. Not `isLoading`: a failed list is fetched again when a chapter of the same
   // object mounts, and a page that hid its chapters for that would mount them again, without end.
   const isLoading = !!objectId && !(processed.isFetched && stacks.isFetched);
-  return { pictures, isLoading };
+  return { pictures, isLoading, queries: [processed, stacks] };
 }

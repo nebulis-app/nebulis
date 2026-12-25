@@ -3,12 +3,13 @@ import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-q
 import { useTranslation } from 'react-i18next';
 import { registerUser } from '../lib/api/auth';
 import { setAuthToken } from '../lib/api/client';
-import { createTelescope, testTelescopeConnection, type ConnectionType } from '../lib/api/telescopes';
+import { createTelescope, scanForDevices, testTelescopeConnection, type ConnectionType, type FoundDevice } from '../lib/api/telescopes';
 import { updateSettings } from '../lib/api/settings';
 import { createSite, updateSite } from '../lib/api/sites';
 import {
   TELESCOPE_PRESETS,
   DEFAULT_COLOR_BY_KIND,
+  kindForFound,
   isDwarfKind as isDwarfTelescopeKind,
   type TelescopeKind,
 } from '../lib/telescopePresets';
@@ -73,6 +74,8 @@ export function OnboardingModal({ onComplete }: { onComplete: () => void }) {
   const [smbPassword, setSmbPassword] = useState('');
   const [testStatus, setTestStatus] = useState<TestStatus>('idle');
   const [testMessage, setTestMessage] = useState('');
+
+  const deviceScan = useMutation({ mutationFn: scanForDevices });
 
   const preset = kind ? TELESCOPE_PRESETS[kind] : null;
 
@@ -144,6 +147,10 @@ export function OnboardingModal({ onComplete }: { onComplete: () => void }) {
           autoImportInterval: autoImportOn ? autoImportInterval : 60,
           connectionType: transportMode,
           localPath: isLocalKind ? localPath.trim() : '',
+          // The importer reads these from the telescope, not from the settings saved below.
+          importJpg,
+          importFits,
+          importSubFrames,
         });
       }
       return updateSettings({
@@ -252,6 +259,13 @@ export function OnboardingModal({ onComplete }: { onComplete: () => void }) {
     setTestStatus('idle');
   }
 
+  function handlePickFound(device: FoundDevice) {
+    const found = kindForFound(kind, device.kind);
+    if (found !== kind) handleKindChange(found);
+    setHostname(device.host);
+    setTestStatus('idle');
+  }
+
   const finishError = finishMutation.isError
     ? (finishMutation.error instanceof Error ? finishMutation.error : new Error(t('onboarding.saveSettingsFailed')))
     : null;
@@ -318,6 +332,8 @@ export function OnboardingModal({ onComplete }: { onComplete: () => void }) {
         onSmbUsernameChange={v => { setSmbUsername(v); setTestStatus('idle'); }}
         onSmbPasswordChange={v => { setSmbPassword(v); setTestStatus('idle'); }}
         onTestConnection={handleTestConnection}
+        deviceScan={deviceScan}
+        onPickFound={handlePickFound}
         autoImportInterval={autoImportInterval}
         importJpg={importJpg}
         importFits={importFits}

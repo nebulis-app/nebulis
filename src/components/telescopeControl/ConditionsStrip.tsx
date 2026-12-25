@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { getSeestarConditions, type SkyConditions } from '../../lib/api/seestarControl';
 import { VitalTile } from './VitalTile';
+import { formatHm } from '../../lib/timeFormat';
 
 interface Props {
   isDark: boolean;
@@ -22,7 +23,7 @@ function windText(kmh: number, unit: string): string {
   return unit === 'kmh' ? `${Math.round(kmh)} km/h` : `${Math.round(kmh / 1.609344)} mph`;
 }
 
-/** The sky now at the observing site, in one row: cloud, dew, wind, seeing and the Moon. The detail behind each is in its tooltip. */
+/** The sky now at the observing site, in one row: cloud, dew, wind, seeing, the Moon and when the dark ends. The detail behind each is in its tooltip. */
 export function ConditionsStrip({ isDark, id, load = getSeestarConditions }: Props) {
   const { t } = useTranslation('settings');
   const conditions = useQuery({
@@ -43,6 +44,8 @@ export function ConditionsStrip({ isDark, id, load = getSeestarConditions }: Pro
     ? t('telescopeControl.conditions.moonSeparation', { sep: Math.round(moon.separationDeg), verdict: t(`telescopeControl.conditions.verdict.${moon.verdict}`) })
     : undefined;
   const hasSeeing = c.seeing !== null;
+  // Judged when the conditions were last read, every five minutes, so a page left open changes over by itself.
+  const darkOver = c.darkEnd != null && Date.parse(c.darkEnd) <= conditions.dataUpdatedAt;
 
   return (
     <section
@@ -79,6 +82,14 @@ export function ConditionsStrip({ isDark, id, load = getSeestarConditions }: Pro
         tone={moon.verdict ? VERDICT_TONE[moon.verdict] : undefined}
         className={hasSeeing ? 'col-span-2' : 'col-span-3'}
       />
+      {c.darkEnd && (
+        <VitalTile
+          isDark={isDark}
+          label={t(darkOver ? 'telescopeControl.conditions.darkEnded' : 'telescopeControl.conditions.darkUntil')}
+          value={formatHm(new Date(c.darkEnd), c.timezone ?? undefined)}
+          tip={t(darkOver ? 'telescopeControl.conditions.darkEndedTip' : 'telescopeControl.conditions.darkUntilTip')}
+        />
+      )}
     </section>
   );
 }

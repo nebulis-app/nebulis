@@ -214,8 +214,8 @@ export function SiteEditorModal({
           {/* Left: where the site is. Right: how it is used. They stack on a narrow screen. */}
           <div className="space-y-4">
           <div>
-            <label className={labelClass}>{t('siteEditorModal.nameLabel')}</label>
-            <input
+            <label htmlFor="site-editor-modal-name" className={labelClass}>{t('siteEditorModal.nameLabel')}</label>
+            <input id="site-editor-modal-name"
               type="text"
               className={inputClass}
               placeholder={t('siteEditorModal.namePlaceholder')}
@@ -240,8 +240,8 @@ export function SiteEditorModal({
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className={labelClass}>{t('siteEditorModal.latitudeLabel')}</label>
-              <input
+              <label htmlFor="site-editor-modal-latitude" className={labelClass}>{t('siteEditorModal.latitudeLabel')}</label>
+              <input id="site-editor-modal-latitude"
                 type="number"
                 step="0.0001"
                 min="-90"
@@ -253,8 +253,8 @@ export function SiteEditorModal({
               />
             </div>
             <div>
-              <label className={labelClass}>{t('siteEditorModal.longitudeLabel')}</label>
-              <input
+              <label htmlFor="site-editor-modal-longitude" className={labelClass}>{t('siteEditorModal.longitudeLabel')}</label>
+              <input id="site-editor-modal-longitude"
                 type="number"
                 step="0.0001"
                 min="-180"
@@ -320,10 +320,10 @@ export function SiteEditorModal({
           <div className="space-y-4">
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className={labelClass}>{t('siteEditorModal.minAltitudeLabel')}</label>
+              <label htmlFor="site-editor-modal-min-altitude" className={labelClass}>{t('siteEditorModal.minAltitudeLabel')}</label>
               <span className={`text-sm font-medium ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>{minAlt}°</span>
             </div>
-            <input
+            <input id="site-editor-modal-min-altitude"
               type="range"
               min={0}
               max={60}
@@ -490,10 +490,10 @@ export function SiteLocationSearch({
 
   return (
     <div className="relative" ref={wrapRef}>
-      <label className={labelClass}>{t('siteEditorModal.searchForPlace')}</label>
+      <label htmlFor="site-editor-modal-search-for-place" className={labelClass}>{t('siteEditorModal.searchForPlace')}</label>
       <div className="relative">
         <Search className={`absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 ${isDark ? 'text-slate-500' : 'text-slate-400'}`} />
-        <input
+        <input id="site-editor-modal-search-for-place"
           type="text"
           autoComplete="off"
           placeholder={t('siteEditorModal.searchPlaceholder')}

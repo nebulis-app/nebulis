@@ -135,7 +135,7 @@ export function ReassignTelescopeModal({
                     {t('reassignTelescopeModal.noOtherTelescope')}
                   </div>
                 ) : (
-                  <Select
+                  <Select aria-label={t('reassignTelescopeModal.moveTo')}
                     value={targetId}
                     onChange={e => setTargetId(e.target.value)}
                     isDark={isDark} className="flex-1 min-w-0"

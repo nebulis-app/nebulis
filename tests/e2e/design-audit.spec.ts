@@ -5,7 +5,7 @@
  * that come from CSS rather than a class.
  */
 import { test, expect, type Page } from '@playwright/test';
-import { mockAllRoutes } from './fixtures/mocks';
+import { mockAllRoutes, mockViewerAuth } from './fixtures/mocks';
 
 const PAGES = ['/', '/observations', '/catalogs', '/storage', '/explore'];
 // 8, 12, 16 and 24px, plus "full" (Tailwind's rounded-full is a huge number) and 50% shapes.
@@ -32,7 +32,7 @@ async function offScaleRadii(page: Page): Promise<{ bad: string[]; checked: numb
 for (const theme of ['dark', 'light']) {
   test.describe(`Design audit (${theme})`, () => {
     test.beforeEach(async ({ page }) => {
-      await page.addInitScript((t) => localStorage.setItem('nebulis-theme', t), theme);
+      await page.addInitScript((t) => localStorage.setItem('nebulis-theme', t), theme === 'dark' ? 'dark-neutral' : theme);
       await mockAllRoutes(page);
     });
 
@@ -73,13 +73,15 @@ for (const theme of ['dark', 'light']) {
 
 test('Storage uses the shared page header (20px title)', async ({ page }) => {
   await mockAllRoutes(page);
+  // A viewer's page: an admin is taken to Settings.
+  await mockViewerAuth(page);
   await page.goto('/storage');
   const size = await page.locator('h1').first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
   expect(size).toBe(20);
 });
 
 test('Primary buttons carry the action ink, never white on amber (Dark)', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('nebulis-theme', 'dark'));
+  await page.addInitScript(() => localStorage.setItem('nebulis-theme', 'dark-neutral'));
   await mockAllRoutes(page);
   await page.goto('/catalogs');
   await page.waitForTimeout(600);

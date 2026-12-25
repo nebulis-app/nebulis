@@ -6,6 +6,8 @@ import { Loader2, Plus } from 'lucide-react';
 import { useTheme } from '../hooks/useTheme';
 import { useAuth } from '../contexts/AuthContext';
 import { PageTitleRow } from '../components/ui/PageTitleRow';
+import { QueryFailure } from '../components/ui/QueryFailure';
+import { heldFailure } from '../lib/failedQuery';
 import { pageTabClass } from '../components/ui/pageTabClass';
 import { Button } from '../components/ui/Button';
 import { StackModal } from '../components/stacking/StackModal';
@@ -94,7 +96,7 @@ export function ProjectsPage() {
       <PageTitleRow
         title={t('title')}
         isDark={isDark}
-        showStats={projects.isSuccess && list.length > 0}
+        showStats={list.length > 0}
         stats={[{ value: formatNumber(list.length), label: t('count', { count: list.length }) }]}
         actions={isAdmin && (
           <Button onClick={() => setDialog({ kind: 'new' })}>
@@ -123,10 +125,10 @@ export function ProjectsPage() {
         })}
       </div>
 
-      {active.isError && <p role="alert" className="text-sm text-red-500">{t('loadFailed')}</p>}
+      <QueryFailure queries={[heldFailure(active)]} />
       {active.isLoading && <Loader2 className="h-5 w-5 animate-spin text-slate-400" />}
 
-      {!loose && projects.isSuccess && (
+      {!loose && projects.data && (
         <>
           {list.length === 0 && <p className={`text-sm ${quiet}`}>{t('empty')}</p>}
           {(view === 'finished' ? finished : open).length > 0 && (

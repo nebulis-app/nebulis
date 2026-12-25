@@ -40,6 +40,7 @@
     "NO_TOKEN": "Autenticazione richiesta",
     "NO_UPDATE": "Nessun aggiornamento disponibile da applicare.",
     "QR_FAILED": "Impossibile generare il codice QR. Riprova.",
+    "RATE_LIMITED": "Troppe richieste contemporaneamente. Attendi qualche minuto e riprova.",
     "REGISTRATION_CLOSED": "Le registrazioni sono chiuse. Chiedi a un amministratore di creare il tuo account.",
     "RENEST_RUNNING": "Una riorganizzazione è già in corso.",
     "RESET_FAILED": "Il ripristino non è terminato. Controlla il log di sistema per il motivo, poi eseguilo di nuovo.",

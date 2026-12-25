@@ -21,4 +21,11 @@ describe('crop box', () => {
     expect(moved.x2 - moved.x1).toBeCloseTo(0.6);
     expect(moved.y2 - moved.y1).toBeCloseTo(0.4);
   });
+
+  it('starts a new box from inside one that covers the whole picture', () => {
+    const whole = { x1: 0, y1: 0, x2: 1, y2: 1 };
+    expect(cropHandleAt(50, 50, whole, 100, 100, 5)).toBe('new');
+    expect(cropHandleAt(0, 0, whole, 100, 100, 5)).toBe('nw');
+    expect(cropHandleAt(100, 50, whole, 100, 100, 5)).toBe('e');
+  });
 });

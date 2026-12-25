@@ -10,6 +10,7 @@ import { localParts, zonedDateTimeToUtc } from '../../timezone.js';
 import type { ScopeLink } from '../scopeLink.js';
 import type { PlanRunBlock } from '../controlTypes.js';
 import { readAppState, sendPlan, stopPlan, type PlanMosaic, type PlanOptions, type PlanTarget } from './commands.js';
+import { telescopeTargetName } from '../../telescopeTargetName.js';
 
 export interface FirmwarePlan {
   name: string;
@@ -58,7 +59,7 @@ export function buildFirmwarePlan(blocks: PlanRunBlock[], timeZone: string, name
     const startMinute = firstMinute + Math.round((block.startMs - blocks[0].startMs) / 60_000);
     const target: PlanTarget = {
       targetId: block.targetId ?? targetIdFor(block.sessionId),
-      name: block.objectName,
+      name: telescopeTargetName(block.objectName),
       raHours: block.raHours,
       decDegrees: block.decDeg,
       // The caller can force the filter on for the whole plan; otherwise each block's own answer from `wantsLightPollutionFilter` (planBlocks.ts) decides,

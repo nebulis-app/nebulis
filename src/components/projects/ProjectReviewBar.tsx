@@ -45,6 +45,8 @@ export function ProjectReviewBar({ objectId, dates, subFrames, queues, failed, s
   });
 
   if (queues.size === 0 && failed === 0) return null;
+  // One night is reviewed in its own card, which has the same count and buttons: the bar only earns its place across nights.
+  if (dates.length < 2 && unchecked.length === 0 && failed === 0) return null;
   const list = [...queues.values()];
   const ungraded = list.length > 0 && list.every(q => !q.graded);
   const first = dates.find(d => (queues.get(d)?.toDecide ?? 0) > 0);

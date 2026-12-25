@@ -43,9 +43,11 @@ import { addProcessedImage, getAllProcessedImagesForObject } from '../../server/
 import { createProcessingRun } from '../../server/lib/library/processingRuns';
 import { prepare, readLinearImage, render, isStretched } from '../../server/lib/imageEdit/pipeline';
 import { checkToolPath } from '../../server/lib/imageEdit/tools';
-import type { Recipe } from '../../server/lib/imageEdit/schemas';
+import { RecipeSchema, type Recipe } from '../../server/lib/imageEdit/schemas';
 import { deleteProcessedImage } from '../../server/lib/library/processed';
 import { autoRecipe, previewJpeg } from '../../server/lib/imageEdit/service';
+import { getById } from '../../server/lib/dsoCatalog.js';
+import { expectedRatios } from '../../server/lib/imageEdit/colorCatalog.js';
 
 beforeAll(async () => {
   const app = express();
@@ -156,7 +158,7 @@ describe('background and color', () => {
     width: 320, height: 240,
     planes: Array.from({ length: planes }, (_, p) => Float32Array.from({ length: 320 * 240 }, (_, i) => value(i % 320, Math.floor(i / 320), p))),
   });
-  const only = (change: Partial<Recipe>): Recipe => ({ ...autoRecipe(true, true, false), background: null, color: null, ...change });
+  const only = (change: Partial<Recipe>): Recipe => ({ ...autoRecipe(true, true, false), background: null, color: null, sharpen: null, adjust: { ...autoRecipe(true, true, false).adjust, localContrast: 0 }, ...change });
   const patch = (plane: Float32Array, x: number, y: number) => plane[y * 320 + x];
 
   it('takes a light-pollution slope and vignetting away, and leaves a galaxy in the middle', () => {
@@ -168,14 +170,81 @@ describe('background and color', () => {
     expect(patch(out.planes[0], 160, 120) - corners[0]).toBeGreaterThan(0.18);
   });
 
-  it('evens the sky color and makes an average star neutral', () => {
+  it('evens the sky color and gives an average star the color of one', () => {
     const star = (x: number, y: number) => (x % 20 < 3 && y % 20 < 3 ? 1 : 0);
     const image = linear((x, y, p) => [0.02, 0.03, 0.05][p] + ((x + y) % 7) / 10_000 + star(x, y) * [0.2, 0.3, 0.4][p]);
     const out = prepare(image, only({ color: { neutralSky: true, starBalance: true } }));
     const sky = out.planes.map(p => patch(p, 10, 10)), light = out.planes.map((p, c) => patch(p, 0, 0) - sky[c]);
     expect(Math.max(...sky) - Math.min(...sky)).toBeLessThan(0.001);
-    expect(light[0]).toBeCloseTo(light[1], 2);
-    expect(light[2]).toBeCloseTo(light[1], 2);
+    expect(light[0] / light[1]).toBeCloseTo(expectedRatios(0.98)[0], 2);
+    expect(light[2] / light[1]).toBeCloseTo(expectedRatios(0.98)[2], 2);
+  });
+
+  /** Round stars on a 40 px grid, each color's light spread as wide as it says, with the light a star of this BP-RP gives. */
+  const field = (wide: number[], bpRp: number) => {
+    const e = expectedRatios(bpRp);
+    return linear((x, y, p) => 0.03 + ((x * 7 + y * 13) % 11) / 20_000
+      + (0.8 * e[p] / wide[p] ** 2) * Math.exp(-(((x % 40) - 20) ** 2 + ((y % 40) - 20) ** 2) / (2 * wide[p] ** 2)));
+  };
+  /** The gains the color step used, read from how it scaled the brightest star pixel over the sky. */
+  const gains = (image: ReturnType<typeof linear>) => {
+    const out = prepare(image, only({ color: { neutralSky: true, starBalance: true, greenCast: false, greenFull: false, catalog: null } }));
+    return out.planes.map((p, c) => (patch(p, 60, 60) - patch(p, 40, 40)) / (patch(image.planes[c], 60, 60) - patch(image.planes[c], 40, 40)));
+  };
+
+  it('leaves a field of ordinary stars as orange as it is, so a Sun-like star is white', () => {
+    const [r, , b] = gains(field([1.5, 1.5, 1.5], 0.98));
+    expect(r).toBeCloseTo(1, 1); expect(Math.abs(r - 1)).toBeLessThan(0.01);
+    expect(Math.abs(b - 1)).toBeLessThan(0.01);
+  });
+
+  it('counts the light of a color that is spread wider than green', () => {
+    // As bright in all, but blue is out of focus: weighing only the middle of a star would call for more blue, and turn a galaxy pink.
+    const [r, , b] = gains(field([1.6, 1.5, 1.9], 0.98));
+    expect(Math.abs(r - 1)).toBeLessThan(0.02);
+    expect(Math.abs(b - 1)).toBeLessThan(0.03);
+  });
+
+  /** Hydrogen over most of the picture, bare sky along the left, and white stars. */
+  const hydrogen = (red: number, blue = 0) => linear((x, y, p) => [0.03, 0.04, 0.035][p] + ((x * 7 + y * 13 + p * 5) % 11) / 20_000
+    + (x > 60 ? [red, 0, blue][p] : 0) + 0.3 * Math.exp(-(((x % 40) - 20) ** 2 + ((y % 40) - 20) ** 2) / 4.5));
+  const area = (image: ReturnType<typeof linear>, x0: number) => image.planes.map(p => {
+    let sum = 0;
+    for (let y = 72; y < 88; y++) for (let x = x0; x < x0 + 8; x++) sum += patch(p, x, y);
+    return sum / 128;
+  });
+
+  it('takes the bare sky for neutral when hydrogen fills most of a picture', () => {
+    const out = prepare(hydrogen(0.004), only({ color: { neutralSky: true, starBalance: true, greenCast: false, greenFull: false, catalog: null } }));
+    const sky = area(out, 36), gas = area(out, 196);
+    expect(Math.abs(sky[0] - sky[1])).toBeLessThan(0.0003);
+    expect(gas[0] - gas[1]).toBeGreaterThan(0.003);
+  });
+
+  it('leaves the sky alone when it is short of blue as well', () => {
+    const color = { neutralSky: true, starBalance: false, greenCast: false, greenFull: false, catalog: null };
+    const out = prepare(hydrogen(0.004, 0.004), only({ color }));
+    const sky = area(out, 36);
+    expect(sky[1] - sky[0]).toBeGreaterThan(0.003);
+  });
+
+  it('removes all green without cutting the grain of a neutral sky', () => {
+    let seed = 1;
+    const grain = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 - 0.5; };
+    const image = linear(() => 0.03 + 0.002 * (grain() + grain() + grain()));
+    const color = { neutralSky: false, starBalance: false, greenCast: true, greenFull: true, catalog: null };
+    const before = image.planes[1].reduce((s, v) => s + v, 0), after = prepare(image, only({ color, denoise: null })).planes[1].reduce((s, v) => s + v, 0);
+    expect((before - after) / image.planes[1].length).toBeLessThan(0.0002);
+  });
+
+  it('removes all green from a hydrogen nebula in Natural, not from one with oxygen', () => {
+    expect(autoRecipe(true, true, false, null, 'brightNebula', 'HII').color?.greenFull).toBe(true);
+    for (const type of ['PN', 'SNR', 'RfN', 'G', null]) expect(autoRecipe(true, true, false, null, 'brightNebula', type).color?.greenFull).toBe(false);
+  });
+
+  it('keeps starlight pale in Natural once its colors are calibrated', () => {
+    const strength = (profile: 'galaxy' | 'cluster' | 'brightNebula', color = true) => autoRecipe(true, color, false, null, profile).adjust.saturation;
+    expect([strength('galaxy'), strength('cluster'), strength('brightNebula'), strength('galaxy', false)]).toEqual([0.75, 0.75, 1, 1]);
   });
 
   it('balances on the stars and is not pulled by a large red nebula', () => {
@@ -186,14 +255,15 @@ describe('background and color', () => {
     const out = prepare(image, only({ color: { neutralSky: true, starBalance: true } }));
     // A star far from the nebula: its light over its own surroundings.
     const light = out.planes.map(p => patch(p, 12, 12) - patch(p, 4, 4));
-    expect(light[0] / light[1]).toBeCloseTo(1, 1);
-    expect(light[2] / light[1]).toBeCloseTo(1, 1);
+    expect(light[0] / light[1]).toBeCloseTo(expectedRatios(0.98)[0], 1);
+    expect(light[2] / light[1]).toBeCloseTo(expectedRatios(0.98)[2], 1);
   });
 
   it('keeps a star its color through the linked stretch instead of washing it to white', () => {
     const hot = (x: number, y: number) => x >= 150 && x < 170 && y >= 110 && y < 130;
     const image = linear((x, y, p) => 0.02 + ((x * 7 + y * 13) % 11) / 20_000 + (hot(x, y) ? [0.004, 0.008, 0.012][p] : 0));
-    const recipe = only({});
+    // The patch is bluer than any star, so Fix star colors, which would hold it back, is off.
+    const auto = only({}), recipe = { ...auto, stretch: auto.stretch && { ...auto.stretch, coreProtect: 0 }, adjust: { ...auto.adjust, starColor: 0, gasColor: 0 } };
     const rgb = render(image, recipe, null).rgb, i = (120 * 320 + 160) * 3;
     const plain = render(image, { ...recipe, stretch: recipe.stretch && { ...recipe.stretch, linked: false } }, null).rgb;
     // Over the sky the patch is blue to red as 3 to 1. Both sit on the same gray sky, so neither shows 3, but the kept color
@@ -203,7 +273,7 @@ describe('background and color', () => {
   });
 
   it('leaves a clipped star core white, since its color there is the camera running out of room', () => {
-    const core = (x: number, y: number) => x >= 150 && x < 170 && y >= 110 && y < 130;
+    const core = (x: number, y: number) => x >= 157 && x < 163 && y >= 117 && y < 123;
     const image = linear((x, y, p) => (core(x, y) ? [0.9, 1, 0.95][p] : 0.02 + ((x * 7 + y * 13) % 11) / 20_000));
     const rgb = render(image, only({}), null).rgb, i = (120 * 320 + 160) * 3;
     expect(Math.min(rgb[i], rgb[i + 1], rgb[i + 2]) / 65535).toBeGreaterThan(0.95);
@@ -222,7 +292,7 @@ describe('denoise', () => {
     const list = Array.from(values), mean = list.reduce((s, v) => s + v, 0) / list.length;
     return Math.sqrt(list.reduce((s, v) => s + (v - mean) ** 2, 0) / list.length);
   };
-  const only = (denoise: Recipe['denoise']): Recipe => ({ ...autoRecipe(true, true, false), background: null, color: null, denoise });
+  const only = (denoise: Recipe['denoise']): Recipe => ({ ...autoRecipe(true, true, false), background: null, color: null, sharpen: null, denoise });
   const corner = (rgb: Uint16Array) => Array.from({ length: 60 * 60 }, (_, i) => rgb[(Math.floor(i / 60) * size + (i % 60)) * 3] / 65535);
 
   it('takes the grain out of the sky and keeps the star', () => {
@@ -237,6 +307,31 @@ describe('denoise', () => {
     const smooth = corner(render(prepare(noisy(), after), after, null).rgb);
     expect(spread(smooth)).toBeLessThan(spread(grainy) / 3);
     expect(smooth.sort((a, b) => a - b)[1800]).toBeCloseTo(0.12, 1);
+  });
+
+  it('leaves no dark specks in the sky or round a star, and keeps the star\'s glow and a dark spot on an object', () => {
+    const at = (x: number, y: number) => y * size + x, noise = 0.0029;
+    const image = noisy();
+    const specks = [at(20, 20), at(21, 20), at(80, 87), at(73, 80)], spot = at(130, 130);
+    for (const plane of image.planes) {
+      for (let i = 0; i < plane.length; i++) {
+        const x = i % size, y = Math.floor(i / size);
+        // The slight slope every real sky has, a large star with a wide glow, a small one, and a bright object with a small dark spot.
+        plane[i] = Math.min(1, plane[i] + 0.004 * (x / size - 0.5) + 0.8 * Math.exp(-((x - 40) ** 2 + (y - 110) ** 2) / 18) + 0.06 * Math.exp(-Math.hypot(x - 40, y - 110) / 6)
+          + 0.3 * Math.exp(-((x - 80) ** 2 + (y - 80) ** 2) / 3) + (Math.hypot(x - 130, y - 130) < 22 ? 0.1 : 0));
+      }
+      for (const i of specks) plane[i] -= 8 * noise;
+      for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1]]) plane[spot + y * size + x] -= 0.05;
+    }
+    for (const sky of [0, 0.95]) {
+      const out = prepare(image, only({ method: 'native', strength: 0.6, sky })).planes[1];
+      for (const i of specks) expect(0.05 - out[i]).toBeLessThan(2.5 * noise);
+      // The glow falls away steadily: filled with one level it would be a disk.
+      const ring = (r: number) => (out[at(40 + r, 110)] + out[at(40 - r, 110)] + out[at(40, 110 + r)] + out[at(40, 110 - r)]) / 4;
+      expect(ring(6) - ring(9)).toBeGreaterThan(0.005);
+      expect(ring(9) - ring(13)).toBeGreaterThan(0.003);
+      expect(0.15 - out[spot]).toBeGreaterThan(0.03);
+    }
   });
 
   it('mixes in the picture a tool cleaned by the strength', () => {
@@ -287,12 +382,44 @@ describe('processing tools', () => {
     process.env.EDIT_PATIENCE_MS = '50';
     try {
       const body = { recipe: autoRecipe(true, true, true), size: 200 };
-      expect((await post(`/${id}/preview`, body)).status).toBe(202);
+      const first = await post(`/${id}/preview`, body);
+      expect(first.status).toBe(202);
+      expect((await first.json()).data).toEqual({ working: true, tool: 'GraXpert' });
       await vi.waitFor(async () => expect((await post(`/${id}/preview`, body)).status).toBe(200), { timeout: 8000, interval: 250 });
     } finally {
       delete process.env.EDIT_PATIENCE_MS;
       fs.rmSync(slow);
     }
+  }, 15_000);
+
+  it('only opens a picture without starting GraXpert, and stops it when the page is left', async () => {
+    const id = seed();
+    const slow = path.join(path.dirname(process.env.GRAXPERT_PATH!), 'slow');
+    const recipe = autoRecipe(true, true, true);
+    const opened = await post(`/${id}/preview`, { recipe, size: 200, startTools: false });
+    expect(opened.status).toBe(200);
+    expect(opened.headers.get('x-nebulis-not-run')).toBe('GraXpert');
+    expect(fs.existsSync(runs())).toBe(false);
+
+    fs.writeFileSync(slow, '');
+    process.env.EDIT_PATIENCE_MS = '300';
+    try {
+      expect((await post(`/${id}/preview`, { recipe, size: 200 })).status).toBe(202);
+      // Another look at the same picture waits with it.
+      expect((await post(`/${id}/preview`, { recipe, size: 200, startTools: false })).status).toBe(202);
+      expect((await post(`/${id}/stop-tools`, {})).status).toBe(200);
+      const after = await post(`/${id}/preview`, { recipe, size: 200, startTools: false });
+      expect(after.headers.get('x-nebulis-not-run')).toBe('GraXpert');
+      expect(fs.readFileSync(runs(), 'utf8').trim().split('\n')).toHaveLength(1);
+    } finally {
+      delete process.env.EDIT_PATIENCE_MS;
+      fs.rmSync(slow);
+    }
+    // Asked for again, it runs to the end, and from then on opening shows its result.
+    expect((await post(`/${id}/preview`, { recipe, size: 200 })).status).toBe(200);
+    const again = await post(`/${id}/preview`, { recipe, size: 200, startTools: false });
+    expect(again.status).toBe(200);
+    expect(again.headers.get('x-nebulis-not-run')).toBeNull();
   }, 15_000);
 
   it('says so when GraXpert fails, and drops its files with the picture', async () => {
@@ -347,11 +474,16 @@ describe('image edit routes', () => {
   it('opens a picture with Auto, then remembers the saved recipe', async () => {
     const id = seed();
     const first = (await (await fetch(`${baseUrl}/${id}`)).json()).data;
-    expect(first).toMatchObject({ objectId: 'M42', width: 120, height: 80, color: true, linear: true, graxpert: true, autoRecipe: autoRecipe(true, true, true) });
-    // It opens without denoising, which can take minutes.
-    expect(first.recipe).toEqual({ ...autoRecipe(true, true, true), denoise: null });
+    // M42 is a bright nebula, and Auto stretches it as one.
+    expect(first).toMatchObject({ objectId: 'M42', width: 120, height: 80, color: true, linear: true, graxpert: true, profile: 'brightNebula', autoRecipe: autoRecipe(true, true, true, null, 'brightNebula', getById('M42')?.typeCode ?? null) });
+    // It opens with the stretch only: background, color, sharpen and denoise are slow, and Auto turns them on, as it does local contrast.
+    expect(first.autoRecipe.sharpen).toEqual({ objects: 0.5, stars: 0.5 });
+    // A picture that is already stretched is not deconvolved.
+    expect(autoRecipe(false, true, false).sharpen).toBeNull();
+    const auto = autoRecipe(true, true, true, null, 'brightNebula', getById('M42')?.typeCode ?? null);
+    expect(first.recipe).toEqual({ ...auto, background: null, color: null, sharpen: null, denoise: null, stretch: { ...auto.stretch, linked: false, coreProtect: 0, coreDetail: 0 }, adjust: { ...auto.adjust, localContrast: 0, starColor: 0, gasColor: 0 } });
 
-    const recipe = { ...autoRecipe(true, true, false), adjust: { brightness: 0.2, contrast: 0, saturation: 1.4 } };
+    const recipe = { ...autoRecipe(true, true, false), adjust: { brightness: 0.2, contrast: 0, saturation: 1.4, localContrast: 0, veil: 0, skyCut: 0, skyDark: 0, starColor: 0, gasColor: 0 } };
     expect((await post(`/${id}`, { recipe }, 'PUT')).status).toBe(200);
     expect((await (await fetch(`${baseUrl}/${id}`)).json()).data.recipe).toEqual(recipe);
   });
@@ -389,8 +521,28 @@ describe('image edit routes', () => {
     const id = seed();
     const res = await post(`/${id}/stages`, { recipe: autoRecipe(true, true, false) });
     const thumbs = (await res.json()).data as Record<string, string>;
-    expect(Object.keys(thumbs)).toEqual(['crop', 'background', 'color', 'denoise', 'stretch', 'adjust']);
+    expect(Object.keys(thumbs)).toEqual(['crop', 'background', 'color', 'sharpen', 'denoise', 'stretch', 'adjust']);
     expect(Object.values(thumbs).every(url => url.startsWith('data:image/jpeg;base64,'))).toBe(true);
+  });
+
+  it('keeps a sharpen setting through the schema and renders a preview with it', async () => {
+    const id = seed();
+    const base = { ...autoRecipe(true, true, false), background: null, color: null, denoise: null };
+    expect(RecipeSchema.parse({ ...base, sharpen: { objects: 0.4, stars: 0 } }).sharpen).toEqual({ objects: 0.4, stars: 0 });
+    expect(RecipeSchema.parse({ ...base, sharpen: undefined }).sharpen).toBeNull();
+    expect(await previewJpeg(id, { ...base, sharpen: { objects: 0.4, stars: 0.8 } }, 120)).toBeTruthy();
+  });
+
+  it('draws a different preview when only the star reduction changes', async () => {
+    const id = seed();
+    const base = { ...autoRecipe(true, true, false), background: null, color: null, denoise: null };
+    const draw = async (recipe: Recipe) => {
+      const drawn = await previewJpeg(id, recipe, 120);
+      if (!drawn || !('jpeg' in drawn)) throw new Error('not drawn');
+      return drawn.jpeg;
+    };
+    const plain = await draw(base);
+    expect(plain.equals(await draw({ ...base, stars: { reduce: 1, method: 'native', putBack: null } }))).toBe(false);
   });
 
   it('keeps its worker while there is work, however many requests came before', async () => {

@@ -6,13 +6,17 @@ import SunCalc from 'suncalc';
 import { RefreshCw } from 'lucide-react';
 import type { ObservingSite } from '../../lib/api/sites';
 import type { HomeData } from './useHomeData';
-import { averageSeeing, clampBestWindow, nextClearNight, type WidgetSize } from './homeWidgets';
+import { LoadError } from './LoadError';
+import { averageSeeing, nextClearNight, type WidgetSize } from './homeWidgets';
 import { localDateKey } from '../../lib/forecastNights';
 import { formatDate } from '../../lib/formatLocale';
 import { SEEING_KEYS, scoreLabel } from '../../lib/forecastScore';
-import { scoreNight } from '../../lib/plannerNight';
+import { hoursInWindow, scoreNight } from '../../lib/plannerNight';
+import { nightWindowFor } from '../../lib/nightWindow';
+import { windowPrefsOf } from '../../lib/imagingWindow';
 import { formatHm } from '../../lib/timeFormat';
 import { ScoreDial } from '../ui/ScoreDial';
+import { Tip } from '../ui/Tip';
 import { buttonClass } from '../ui/buttonClass';
 import { useTheme } from '../../hooks/useTheme';
 
@@ -28,7 +32,7 @@ function useNight(data: HomeData, site: ObservingSite | null) {
     () => (data.forecast ? scoreNight(data.hours, data.forecast.tonight.moonIllumination, tz, data.darkWindow, t) : null),
     [data.forecast, data.hours, data.darkWindow, tz, t],
   );
-  return { t, tz, night, best: clampBestWindow(night?.bestWindow ?? null, data.darkWindow) };
+  return { t, tz, night, best: night?.bestWindow ?? null };
 }
 
 /** Why there is nothing to show: no site, still loading, or the request failed. */
@@ -62,6 +66,11 @@ export function SkyForecast({ data, site }: Props) {
   const { t, tz, night, best } = useNight(data, site);
   if (!night || !site) return <NoForecast data={data} site={site} />;
   const planned = plannedSummary(data.blocks);
+  const next = data.nextNightOnBoard ? null : nextNight(data, site, night, best, t);
+  // Tonight's own hours are in the facts already, so only a later night is worth a mention here.
+  const later = next && next.kind !== 'tonight' ? next : null;
+  const laterDetail = later && (later.window ? `${formatHm(later.window.start, tz)}–${formatHm(later.window.end, tz)}` : later.kind === 'none' ? later.bestDate : null);
+  const laterScore = later?.kind === 'later' && later.score != null ? `${later.score} ${scoreLabel(later.score, t)}` : null;
   const seeing = averageSeeing(data.hours);
   const facts = [
     { label: t('hero.best'), value: best ? `${formatHm(best.start, tz)}–${formatHm(best.end, tz)}` : t('widgets.forecast.noWindow') },
@@ -70,15 +79,25 @@ export function SkyForecast({ data, site }: Props) {
     { label: t('widgets.weather.dew'), value: night.dewRisk ? t('widgets.weather.high') : t('widgets.weather.low') },
   ];
   return (
-    <Link to="/forecast" className="flex h-full flex-wrap content-center items-center gap-x-6 gap-y-3">
+    <div className="@container flex h-full flex-col">
+    <Link to="/forecast" className="flex min-h-0 flex-1 flex-wrap content-center items-center gap-x-6 gap-y-3">
       <span className="flex min-w-[15rem] flex-1 items-center gap-4">
         <ScoreDial score={night.score} size={64} showLabel={false} />
         <span className="min-w-0">
           <span className="block font-display text-xl font-semibold text-slate-100">{scoreLabel(night.score, t)}</span>
           <span className="mt-1 line-clamp-3 text-sm leading-snug text-slate-400">{night.advice ?? t('hero.summaryNoAdvice')}</span>
-          <span className="mt-1 block text-[0.6875rem] text-slate-500">
-            {planned.count ? t('hero.planned', { count: planned.count, hours: planned.hours.toFixed(1) }) : t('hero.nothingPlanned')}
-          </span>
+          {later && (
+            // The wide card has room for a column of its own (below); a narrow one says it in a line.
+            <span className="mt-1 block text-xs text-slate-300 @[42rem]:hidden">
+              {later.kind === 'later' ? `${t('widgets.bestWindow.title')}: ${later.headline}` : later.headline}
+              {laterDetail && <> · <span className="whitespace-nowrap">{laterDetail}</span></>}
+            </span>
+          )}
+          {!data.failed.blocks && (
+            <span className="mt-1 block text-[0.6875rem] text-slate-500">
+              {planned.count ? t('hero.planned', { count: planned.count, hours: planned.hours.toFixed(1) }) : t('hero.nothingPlanned')}
+            </span>
+          )}
         </span>
       </span>
       <span className="grid shrink-0 grid-cols-2 gap-x-6 gap-y-2">
@@ -89,7 +108,18 @@ export function SkyForecast({ data, site }: Props) {
           </span>
         ))}
       </span>
+      {later && (
+        <span className="hidden max-w-[15rem] shrink-0 self-center border-l border-slate-700 pl-6 @[42rem]:block">
+          <span className="block text-[0.625rem] uppercase tracking-wide text-slate-400">{t('widgets.bestWindow.title')}</span>
+          <span className={`block font-display font-semibold text-slate-100 ${later.kind === 'none' ? 'text-sm leading-snug' : 'text-lg'}`}>{later.headline}</span>
+          {laterDetail && <span className="block text-sm tabular-nums text-slate-300">{laterDetail}</span>}
+          {laterScore && <span className="block text-[0.6875rem] text-slate-500">{laterScore}</span>}
+        </span>
+      )}
     </Link>
+    {/* Outside the link: the card has its own Try again. */}
+    {data.failed.blocks && <div className="shrink-0"><LoadError onRetry={data.retryFailed} /></div>}
+    </div>
   );
 }
 
@@ -98,33 +128,45 @@ function laterWindow(data: HomeData, site: ObservingSite, date: string, t: Param
   const forecast = data.forecast;
   if (!forecast) return null;
   const { lat, lon } = forecast.location;
-  // Solar noon at the site, so SunCalc answers for that date's own evening and the next morning.
-  const noon = Date.parse(`${date}T12:00:00Z`) - lon * 240_000;
-  const start = SunCalc.getTimes(new Date(noon), lat, lon).night.getTime();
-  const end = SunCalc.getTimes(new Date(noon + 86_400_000), lat, lon).nightEnd.getTime();
-  if (!(end > start)) return null;
-  const hours = forecast.hourly.filter(h => {
-    const ms = Date.parse(h.time);
-    return ms > start - 3_600_000 && ms <= end;
-  });
-  const moon = SunCalc.getMoonIllumination(new Date(start)).fraction * 100;
-  return clampBestWindow(scoreNight(hours, moon, site.timezone, { start, end }, t)?.bestWindow ?? null, { start, end });
+  // The window, hours and Moon the Planner's strip rates that night by.
+  const [year, month, day] = date.split('-').map(Number);
+  const win = nightWindowFor(new Date(year, month - 1, day, 12), lat, lon, windowPrefsOf(site));
+  if (!win) return null;
+  const start = win.start.getTime(), end = win.end.getTime();
+  const hours = hoursInWindow(forecast.hourly, win.start, win.end);
+  const moon = Math.round(SunCalc.getMoonIllumination(new Date((start + end) / 2)).fraction * 100);
+  return scoreNight(hours, moon, site.timezone, { start, end }, t)?.bestWindow ?? null;
+}
+
+type Night = NonNullable<ReturnType<typeof useNight>['night']>;
+
+/** The next night worth setting up for, as both the card of that name and the Sky forecast say it. */
+function nextNight(data: HomeData, site: ObservingSite, night: Night, best: Night['bestWindow'], t: Parameters<typeof scoreNight>[4] & ReturnType<typeof useNight>['t']) {
+  if (!data.forecast) return null;
+  const tonightKey = localDateKey(Date.parse(data.forecast.tonight.sunset), site.timezone);
+  const next = nextClearNight(night.score, tonightKey, data.forecast.nightRatings);
+  const rating = next.kind === 'later' ? next.night : next.kind === 'none' ? next.best : null;
+  const dayName = (date: string) => formatDate(new Date(`${date}T12:00:00Z`), { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC' });
+  return {
+    kind: next.kind,
+    score: next.kind === 'tonight' ? night.score : rating?.score,
+    window: next.kind === 'tonight' ? best : next.kind === 'later' ? laterWindow(data, site, next.night.date, t) : null,
+    headline: next.kind === 'tonight' ? t('widgets.bestWindow.tonight') : next.kind === 'later' ? dayName(next.night.date) : t('widgets.bestWindow.none', { count: next.count }),
+    /** With no clear night in reach, the least bad one. */
+    bestDate: next.kind === 'none' && rating ? t('widgets.bestWindow.best', { date: dayName(rating.date) }) : null,
+    cloud: Math.round(rating ? rating.avgCloudCover : night.cloudCover),
+  };
 }
 
 /** When to set up next: tonight's hours, else the first later night worth it. */
 export function NextClearNightWidget({ data, site, size }: Props & { size: WidgetSize }) {
   const { t, tz, night, best } = useNight(data, site);
-  if (!night || !site || !data.forecast) return <NoForecast data={data} site={site} />;
-  const tonightKey = localDateKey(Date.parse(data.forecast.tonight.sunset), tz);
-  const next = nextClearNight(night.score, tonightKey, data.forecast.nightRatings);
-  const rating = next.kind === 'later' ? next.night : next.kind === 'none' ? next.best : null;
-  const dayName = (date: string) => formatDate(new Date(`${date}T12:00:00Z`), { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC' });
-  const score = next.kind === 'tonight' ? night.score : rating?.score;
-  const window = next.kind === 'tonight' ? best : next.kind === 'later' ? laterWindow(data, site, next.night.date, t) : null;
-  const headline = next.kind === 'tonight' ? t('widgets.bestWindow.tonight') : next.kind === 'later' ? dayName(next.night.date) : t('widgets.bestWindow.none', { count: next.count });
+  const next = night && site ? nextNight(data, site, night, best, t) : null;
+  if (!next) return <NoForecast data={data} site={site} />;
+  const { headline, window, score, bestDate } = next;
   if (size.h === 1) {
     const second = window ? `${formatHm(window.start, tz)}–${formatHm(window.end, tz)}`
-      : next.kind === 'none' && rating ? t('widgets.bestWindow.best', { date: dayName(rating.date) })
+      : bestDate ? bestDate
       : score != null ? `${score} ${scoreLabel(score, t)}` : '';
     return (
       <Link to="/forecast" title={headline} className="flex h-full flex-col justify-center">
@@ -136,11 +178,11 @@ export function NextClearNightWidget({ data, site, size }: Props & { size: Widge
   return (
     <Link to="/forecast" className="flex h-full flex-col justify-center gap-1">
       <span className={`block font-display font-semibold text-slate-100 ${next.kind === 'none' ? 'text-sm leading-snug' : 'text-lg'}`}>{headline}</span>
-      {next.kind === 'none' && rating && <span className="block text-xs text-slate-400">{t('widgets.bestWindow.best', { date: dayName(rating.date) })}</span>}
+      {bestDate && <span className="block text-xs text-slate-400">{bestDate}</span>}
       {window && <span className="block text-sm tabular-nums text-slate-300">{formatHm(window.start, tz)}–{formatHm(window.end, tz)}</span>}
       {score != null && (
         <span className="block text-[0.6875rem] text-slate-500">
-          {score} {scoreLabel(score, t)} · {t('widgets.bestWindow.cloud', { percent: Math.round(rating ? rating.avgCloudCover : night.cloudCover) })}
+          {score} {scoreLabel(score, t)} · {t('widgets.bestWindow.cloud', { percent: next.cloud })}
         </span>
       )}
     </Link>
@@ -175,7 +217,17 @@ export function NightTimeline({ data, site }: Props) {
     <div className="@container flex h-full items-center px-1 @lg:px-3">
       <div className="relative w-full @lg:h-10">
         <div className="relative h-2 rounded-full bg-slate-800">
-          {best && <div className="absolute inset-y-0 rounded-full bg-accent-400/80" style={{ left: `${bestLeft}%`, width: `${bestWidth}%` }} />}
+          {best && (
+            // Taller than the bar it holds, so a pointer or a finger can hit it.
+            <Tip
+              text={`${t('tonightHero.bestWindow', { ns: 'forecast' })}: ${formatHm(best.start, tz)}–${formatHm(best.end, tz)}`}
+              focusable
+              className="absolute -inset-y-2 rounded-full"
+              style={{ left: `${bestLeft}%`, width: `${bestWidth}%` }}
+            >
+              <span className="absolute inset-x-0 inset-y-2 rounded-full bg-accent-400/80" />
+            </Tip>
+          )}
         </div>
         {marks.map((m, i) => (
           <span key={`${m.label}-${i}`} aria-hidden="true" className={`absolute top-0 block h-1.5 w-1.5 -translate-x-1/2 rounded-full ring-2 ring-slate-900 ${m.tone}`} style={{ left: `${pct(m.at)}%` }} />

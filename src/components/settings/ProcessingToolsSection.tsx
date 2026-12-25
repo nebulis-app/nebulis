@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { CheckCircle2, ExternalLink, Loader2, RotateCw } from 'lucide-react';
-import { checkProcessingTools, getProcessingTools, saveToolPath, type ProcessingTools } from '../../lib/api/imageEdits';
+import { checkProcessingTools, getProcessingTools, saveToolPath, setStarColorLookup, type ProcessingTools } from '../../lib/api/imageEdits';
+import { Checkbox } from '../ui/Checkbox';
 import { Button } from '../ui/Button';
 import { getInputClass, Sec } from './SettingsUI';
 
@@ -19,6 +20,7 @@ export function ProcessingToolsSection({ isDark }: { isDark: boolean }) {
   const tools = useQuery({ queryKey: KEY, queryFn: getProcessingTools, staleTime: 60_000 });
   const store = (next: ProcessingTools) => queryClient.setQueryData(KEY, next);
   const check = useMutation({ mutationFn: checkProcessingTools, onSuccess: store });
+  const lookup = useMutation({ mutationFn: setStarColorLookup, onSuccess: store });
   const quiet = isDark ? 'text-slate-400' : 'text-slate-500';
 
   return (
@@ -41,6 +43,10 @@ export function ProcessingToolsSection({ isDark }: { isDark: boolean }) {
           <li className="space-y-1 p-4">
             <ToolName name="ASTAP" found={tools.data.solverReady} status={tools.data.solverReady ? t('processingTools.ready') : t('processingTools.notFound')} quiet={quiet} />
             <p className={`text-xs ${quiet}`}>{t('processingTools.astapUses')}</p>
+          </li>
+          <li className="space-y-1 p-4">
+            <Checkbox checked={tools.data.starColorLookup} disabled={lookup.isPending} onChange={enabled => lookup.mutate(enabled)}>{t('processingTools.starColors')}</Checkbox>
+            <p className={`text-xs ${quiet}`}>{t('processingTools.starColorsUses')}</p>
           </li>
         </ul>
       )}

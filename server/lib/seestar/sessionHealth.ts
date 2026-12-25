@@ -7,6 +7,8 @@
  * telescope's share one at a time and only while a page is looking, a few per pass, newest first, so a long night builds up its history in
  * a few minutes instead of reading every frame at once. Results are kept in memory for the night; nothing is written anywhere.
  */
+import { getActiveSite } from '../observingSites.js';
+import { dawnOf } from './skyConditions.js';
 import { smbGetFile } from '../smb.js';
 import type { TelescopeProfile } from '../telescopes.js';
 import { measureFrame, median, type FrameMetrics } from '../frameAnalysis/measure.js';
@@ -31,6 +33,13 @@ const FEWER_STARS = 0.6;
 const POOR_FEWER_STARS = 0.4;
 const STRETCHED = 1.4;
 const NO_STARS = 5;
+/** A finished run: the share of it with a problem that is worth a word, and the share that makes it a poor one. */
+const RUN_WATCH_SHARE = 0.15;
+const RUN_POOR_SHARE = 0.5;
+/** One or two bad frames are chance, however short the run. */
+const RUN_MIN_BAD_FRAMES = 3;
+/** The longest time one measured frame stands for, so a pause in the run does not count as the frame beside it. */
+const MAX_FRAME_SPAN_MS = 5 * 60_000;
 
 export interface HealthFrame {
   name: string;
@@ -59,28 +68,86 @@ export interface HealthAssessment {
   recent: { fwhm: number | null; stars: number } | null;
 }
 
+/** What went wrong in part of a run, and how much of the run it was. */
+export interface RunReason {
+  code: 'focus' | 'clouds' | 'trails';
+  percentOfRun: number;
+}
+
+/** How a whole run went, for once it is over. `HealthAssessment` is about how it is going now. */
+export interface RunAssessment {
+  /** `unknown` when too few frames were taken in the dark. */
+  status: HealthAssessment['status'];
+  reasons: RunReason[];
+  baseline: HealthAssessment['baseline'];
+  /** When dawn came (ISO), if the run went on into it and the stars faded. Frames after it are not part of the grade. */
+  dawnAt: string | null;
+}
+
 export interface SessionHealth {
   target: string | null;
   frames: HealthFrame[];
   /** Frames chosen for the chart that have not been measured yet. */
   pending: number;
   assessment: HealthAssessment;
+  run: RunAssessment;
   error: string | null;
 }
 
 const numbers = (values: Array<number | null>): number[] => values.filter((v): v is number => v !== null && Number.isFinite(v));
+
+const summarizeFrames = (set: Array<Pick<HealthFrame, 'starCount' | 'fwhm'>>) => ({
+  fwhm: median(numbers(set.map(f => f.fwhm))),
+  stars: median(set.map(f => f.starCount)) ?? 0,
+});
+
+/**
+ * Grades a whole run, oldest frame first, by how much of it had a problem. Frames after `dawnMs` are left out: the sky brightening is
+ * neither cloud nor a fault, and a night shot until the last star is not a poor one. Pure.
+ */
+export function assessRun(frames: Array<Pick<HealthFrame, 'at' | 'starCount' | 'fwhm' | 'elongation'>>, dawnMs: number | null): RunAssessment {
+  const times = frames.map(f => Date.parse(f.at));
+  const dark = dawnMs === null ? frames : frames.filter((_, i) => times[i] <= dawnMs);
+  const late = frames.slice(dark.length);
+  const first = summarizeFrames(frames.slice(0, BASELINE_FRAMES));
+  const faded = late.length > 0 && summarizeFrames(late.slice(-RECENT_FRAMES)).stars <= first.stars * FEWER_STARS;
+  const dawnAt = faded && dawnMs !== null ? new Date(dawnMs).toISOString() : null;
+  if (dark.length < MIN_FRAMES) return { status: 'unknown', reasons: [], baseline: null, dawnAt };
+
+  const baseline = summarizeFrames(dark.slice(0, BASELINE_FRAMES));
+  // The latest frames are measured closer together than the rest, so each counts for the time around it, not as one of so many.
+  const span = (i: number): number => {
+    const around = (times[Math.min(i + 1, dark.length - 1)] - times[Math.max(i - 1, 0)]) / 2;
+    return Math.min(Math.max(around, 1), MAX_FRAME_SPAN_MS);
+  };
+  const share: Record<RunReason['code'], number> = { clouds: 0, focus: 0, trails: 0 };
+  const count: Record<RunReason['code'], number> = { clouds: 0, focus: 0, trails: 0 };
+  let total = 0;
+  let bad = 0;
+  dark.forEach((f, i) => {
+    const weight = span(i);
+    // As in the trend: stars that are missing are cloud, and only stars that are there can be soft or stretched.
+    const problem: RunReason['code'] | null = f.starCount < NO_STARS || f.starCount <= baseline.stars * FEWER_STARS ? 'clouds'
+      : baseline.fwhm !== null && f.fwhm !== null && f.fwhm >= baseline.fwhm * FOCUS_SOFTER ? 'focus'
+        : f.elongation !== null && f.elongation >= STRETCHED ? 'trails' : null;
+    total += weight;
+    if (problem !== null) { share[problem] += weight; count[problem]++; bad += weight; }
+  });
+  const reasons = (Object.keys(share) as Array<RunReason['code']>)
+    .filter(code => count[code] >= RUN_MIN_BAD_FRAMES && share[code] / total >= RUN_WATCH_SHARE)
+    .sort((a, b) => share[b] - share[a])
+    .map(code => ({ code, percentOfRun: Math.round((share[code] / total) * 100) }));
+  const status = reasons.length === 0 ? 'good' : bad / total >= RUN_POOR_SHARE ? 'poor' : 'watch';
+  return { status, reasons, baseline, dawnAt };
+}
 
 /** Reads the trend of a night's measured frames, oldest first. Pure. */
 export function assessHealth(frames: Array<Pick<HealthFrame, 'starCount' | 'fwhm' | 'elongation'>>): HealthAssessment {
   if (frames.length < MIN_FRAMES) return { status: 'unknown', reasons: [], baseline: null, recent: null };
   const start = frames.slice(0, BASELINE_FRAMES);
   const end = frames.slice(-RECENT_FRAMES);
-  const summary = (set: typeof frames) => ({
-    fwhm: median(numbers(set.map(f => f.fwhm))),
-    stars: median(set.map(f => f.starCount)) ?? 0,
-  });
-  const baseline = summary(start);
-  const recent = summary(end);
+  const baseline = summarizeFrames(start);
+  const recent = summarizeFrames(end);
   const reasons: HealthReason[] = [];
 
   const fewer = baseline.stars > 0 ? 1 - recent.stars / baseline.stars : 0;
@@ -159,7 +226,8 @@ export class HealthTracker {
       grade: ranked.verdicts[i]?.grade ?? 'good',
       flags: ranked.verdicts[i]?.flags ?? [],
     }));
-    return { target: this.target, frames, pending: this.pending, assessment: assessHealth(frames), error: this.error };
+    const dawn = kept.length > 0 ? dawnOf(getActiveSite(), new Date(kept[0].mtimeMs)) : null;
+    return { target: this.target, frames, pending: this.pending, assessment: assessHealth(frames), run: assessRun(frames, dawn?.getTime() ?? null), error: this.error };
   }
 
   private stop(): void {

@@ -26,6 +26,8 @@ import { formatHm } from '../../lib/timeFormat';
 import { setUiSetting } from '../../lib/uiSettings';
 import { formatDuration } from '../../lib/captureMetrics';
 import { Select } from '../ui/Select';
+import { QueryFailure } from '../ui/QueryFailure';
+import { failedQueries } from '../../lib/failedQuery';
 import { ExploreCard } from './ExploreCard';
 import { withNight } from './useExploreNight';
 import type { useExploreActions } from './useExploreActions';
@@ -190,6 +192,8 @@ export function BestTonightRail({ siteId, sitesReady, fov, night, dateLabel, upL
 
       {query.isLoading ? (
         <p className={`text-sm ${subtle}`}>{isAny ? t('explore.best.loading') : t('explore.rig.loading')}</p>
+      ) : failedQueries([query]).length > 0 ? (
+        <QueryFailure queries={[query]} compact />
       ) : rows.length === 0 ? (
         isAny ? (
           <p className={`inline-flex items-center gap-2 text-sm ${subtle}`}><Telescope className="h-4 w-4" />{t('explore.best.empty')}</p>

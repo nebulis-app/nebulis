@@ -1,7 +1,7 @@
-/* eslint-disable local/no-off-scale-radius -- miniature theme previews, drawn at 1/10 scale */
+ 
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useTheme, type Theme, THEME_OPTIONS } from '../../hooks/useTheme';
+import { isDarkFamily, useTheme, type Theme, THEME_OPTIONS } from '../../hooks/useTheme';
 import { useLanguage } from '../../hooks/useLanguage';
 import { useUiScale, UI_SCALE_MIN, UI_SCALE_MAX, UI_SCALE_STEP } from '../../hooks/useUiScale';
 import { useAuth } from '../../contexts/AuthContext';
@@ -31,8 +31,9 @@ const NAV_ITEM_ICONS: Record<NavItemId, React.ReactNode> = {
 function ThemePreview({ id }: { id: Theme }) {
   const { isNight } = useTheme();
   const palette: Record<Theme, { bg: string; surface: string; line: string; accent: string; text: string }> = {
-    light: { bg: '#f4f6fa', surface: '#ffffff', line: '#e2e8f0', accent: '#f59e0b', text: '#0f172a' },
-    dark:  { bg: '#0a0e17', surface: '#0f1524', line: '#1a2235', accent: '#fbbf24', text: '#e2e8f0' },
+    light: { bg: '#f3f3f5', surface: '#ffffff', line: '#dcdce1', accent: '#f5b31b', text: '#1c1c1e' },
+    dark:  { bg: '#0e0f11', surface: '#191a1d', line: '#27282d', accent: '#fbbf24', text: '#dadbdf' },
+    'dark-classic': { bg: '#0a0e17', surface: '#141c2f', line: '#212b43', accent: '#fbbf24', text: '#d0dae8' },
     space: { bg: '#06050f', surface: '#0d0b1f', line: '#1e1a40', accent: '#a78bfa', text: '#c8c3e0' },
     night: { bg: '#000000', surface: '#0a0000', line: '#2a0808', accent: '#cc3333', text: '#cc3333' },
   };
@@ -43,6 +44,7 @@ function ThemePreview({ id }: { id: Theme }) {
   const nightPalette: Record<Theme, { bg: string; surface: string; line: string; accent: string; text: string }> = {
     light: { bg: '#3a0f0f', surface: '#4d1414', line: '#661a1a', accent: '#a02828', text: '#b82e2e' },
     dark:  { bg: '#1a0505', surface: '#2a0808', line: '#3a0f0f', accent: '#882222', text: '#a02828' },
+    'dark-classic': { bg: '#130303', surface: '#220606', line: '#320b0b', accent: '#771e1e', text: '#962525' },
     space: { bg: '#0d0202', surface: '#1a0505', line: '#2a0808', accent: '#661a1a', text: '#882222' },
     night: palette.night,
   };
@@ -102,7 +104,7 @@ export function GeneralSection({
         description={tSettings('appearance.description')}
         isDark={isDark}
       >
-        <div className={`p-4 grid grid-cols-2 md:grid-cols-4 gap-3 border-b ${
+        <div className={`p-4 grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3 border-b ${
           isDark ? 'border-slate-800/70' : 'border-slate-100'
         }`}>
           {THEME_OPTIONS.map(opt => (
@@ -176,7 +178,7 @@ export function GeneralSection({
           <Toggle
             checked={nebulaBackdrop}
             onChange={setNebulaBackdrop}
-            disabled={theme !== 'dark'}
+            disabled={!isDarkFamily(theme)}
             label={tSettings('appearance.nebulaBackdrop.label')}
           />
         </Row>

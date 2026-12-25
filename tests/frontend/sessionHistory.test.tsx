@@ -9,7 +9,7 @@ import i18n, { loadLanguage } from '../../src/i18n';
 import { ThemeProvider } from '../../src/hooks/useTheme';
 import { HistoryTab } from '../../src/components/telescopeControl/HistoryTab';
 import { LastSessionLine } from '../../src/components/telescopeControl/LastSessionLine';
-import { hasItsFrames, wantsSubFrames, integrationSeconds, isUntargeted, lastFinishedSession, mergeRuns, mosaicPanelOf, nightGroups, nightSessions, nightSummary } from '../../src/lib/sessionHistory';
+import { hasItsFrames, wantsSubFrames, integrationSeconds, isUntargeted, lastFinishedSession, mergeRuns, mosaicPanelOf, nightGroups, nightSessions, nightSummary, sessionVerdict } from '../../src/lib/sessionHistory';
 import type { ScopeLogOverview, ScopeLogSession } from '../../src/lib/api/seestarScope';
 import { deleteScopeLogSession } from '../../src/lib/api/seestarScope';
 
@@ -31,6 +31,42 @@ function session(patch: Partial<ScopeLogSession>): ScopeLogSession {
     objectId: 'M81', inLibrary: false, pictureUrl: null, ...patch,
   };
 }
+
+describe('how a session is judged', () => {
+  const sharp = { status: 'good' as const, reasons: [], frameCount: 24, medianFwhm: 1.8, medianStars: 300, medianElongation: 1.1 };
+
+  it('calls a night that kept 8% of its time poor, however sharp its frames were', () => {
+    // 2 h 31 m of imaging, 11 m 50 s kept: the telescope's storage was full.
+    expect(sessionVerdict(session({ health: sharp, durationS: 9060, exposureS: 10, framesStacked: 71, minFreeMb: 189 })))
+      .toEqual({ status: 'poor', cause: 'kept', percent: 8 });
+  });
+
+  it('keeps the star verdict for a night that kept most of its time', () => {
+    expect(sessionVerdict(session({ health: sharp }))).toEqual({ status: 'good', cause: 'stars', percent: 83 });
+  });
+
+  it('asks for a look between a quarter and a half, and says so with no star measurement either', () => {
+    expect(sessionVerdict(session({ framesStacked: 40 }))).toEqual({ status: 'watch', cause: 'kept', percent: 33 });
+  });
+
+  it('never calls a session good when the storage ran out', () => {
+    expect(sessionVerdict(session({ health: sharp, minFreeMb: 189 }))).toMatchObject({ status: 'watch', cause: 'storage' });
+  });
+
+  it('lets poor stars outrank a middling share', () => {
+    expect(sessionVerdict(session({ health: { ...sharp, status: 'poor' }, framesStacked: 40 }))).toMatchObject({ status: 'poor', cause: 'stars' });
+  });
+
+  it('does not judge the share of a short session, or of one whose frames the telescope did not count', () => {
+    expect(sessionVerdict(session({ durationS: 600, framesStacked: 1 }))).toBeNull();
+    expect(sessionVerdict(session({ framesStacked: null, libraryFrames: 3 }))).toBeNull();
+    const [run] = mergeRuns([
+      session({ health: sharp, framesStacked: 5 }),
+      session({ health: sharp, framesStacked: null, startedAt: '2026-11-14T04:05:00Z', endedAt: '2026-11-14T05:00:00Z' }),
+    ]);
+    expect(sessionVerdict(run!)).toMatchObject({ status: 'good', cause: 'stars', percent: null });
+  });
+});
 
 describe('which sessions the card lists', () => {
   it('lists every finished session of the last finished night, newest first, across objects', () => {

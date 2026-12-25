@@ -1,44 +1,40 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
-import { StoryChapter } from '../print/StoryChapter';
-import { BookColophon, BookTitlePage } from '../print/BookEnds';
-import type { Book } from '../../lib/api/books';
-import { PX_PER_MM, bookIndex, chapterInBook, paragraphs, type BookFacts } from '../../lib/book';
-import type { Paper } from '../../lib/objectStory';
-import type { AstroObject } from '../../types';
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { smallPicture, type BookContent, type BookDraft } from '../../hooks/useBookContent';
+import type { StoryPicture } from '../../lib/objectStory';
+import { PX_PER_MM, bookScale } from '../../lib/book';
+import type { BookPiece } from '../../lib/bookPlan';
+import { BookCover } from '../print/book/BookCover';
+import { BookPageContent } from '../print/book/BookPages';
+import { sideMm } from '../print/book/pageNames';
 import { PREVIEW_LOOK } from './previewFrame';
 
-interface Props {
-  /** 'title', 'contents', 'intro', 'index', 'colophon', or the id of an object in the book. */
-  part: string;
-  paper: Paper;
-  book: Pick<Book, 'title' | 'subtitle' | 'tone' | 'introduction' | 'index' | 'parts' | 'objectImageIds' | 'picturesPerObject' | 'objectPictureIds' | 'pictureLayout' | 'chapterLayout'>;
-  /** The chapters in the order they print. */
-  chapters: Pick<AstroObject, 'id' | 'name' | 'catalogId' | 'constellation'>[];
-  /** What the page is called, for a screen reader. */
-  label: string;
-  /** For the title page and the closing page: the whole book's figures, and the names of its telescopes. */
-  facts: BookFacts;
-  telescopes: string[];
-}
-
-/** A contents or index line: the name and the catalog number. The page number is only known to the print view. */
-function Line({ name, detail }: { name: string; detail: string | null }) {
-  return (
-    <li className="break-inside-avoid">
-      {name}
-      {detail && <span className="text-[var(--paper-quiet)]"> {detail}</span>}
-    </li>
-  );
+/** The same book with pictures the size of the preview: the print renderings are 4096 pixels and take seconds to make. */
+function drawnSmall(content: BookContent): BookContent {
+  const small = (p: StoryPicture): StoryPicture => ({ ...p, url: smallPicture(p, 1200) });
+  return {
+    ...content,
+    coverPicture: content.coverPicture && small(content.coverPicture),
+    pictures: new Map([...content.pictures].map(([id, p]) => [id, { main: p.main && small(p.main), extras: p.extras.map(small) }])),
+    singleFrames: new Map([...content.singleFrames].map(([id, f]) => [id, { ...f, url: f.url.replace(/([?&]size=)print\b/, '$1preview') }])),
+  };
 }
 
 /**
- * One inside page of the book as the print view draws it (pages/print/BookPrint.tsx): the same colors, margins and type,
- * laid out at the paper's real size and scaled down to the column. A chapter shows its first page only; how many pages
- * a part takes, and so the page numbers, are only known once the print view has laid the book out.
+ * One page of the book as the print view draws it (pages/print/BookPrint.tsx): the same content, colors, margins and
+ * type, laid out at the paper's real size and scaled down to the column. A part that runs over shows its first page
+ * only; how many pages it takes, and so the page numbers, are only known once the print view has laid the book out.
  */
-export function BookPagePreview({ part, paper, book, chapters, label, facts, telescopes }: Props) {
-  const { t } = useTranslation('catalogs');
+export function BookPagePreview({ piece, book, content: full, title, label }: {
+  /** Null for the cover. */
+  piece: BookPiece | null;
+  book: BookDraft;
+  content: BookContent;
+  title: string;
+  /** What the page is called, for a screen reader. */
+  label: string;
+}) {
+  const content = useMemo(() => drawnSmall(full), [full]);
+  const { paper, design } = content;
   const frame = useRef<HTMLDivElement>(null);
   const pageWidth = paper.widthMm * PX_PER_MM;
   const pageHeight = paper.heightMm * PX_PER_MM;
@@ -54,57 +50,9 @@ export function BookPagePreview({ part, paper, book, chapters, label, facts, tel
     ro.observe(el);
     return () => ro.disconnect();
   }, [pageWidth]);
-
-  const heading = (text: string) => <h2 className="mb-4 text-[18pt] font-bold">{text}</h2>;
-  let content: ReactNode = null;
-  if (part === 'title') {
-    content = <BookTitlePage title={book.title} subtitle={book.subtitle} facts={facts} />;
-  } else if (part === 'colophon') {
-    content = <BookColophon facts={facts} telescopes={telescopes} printedOn={today} />;
-  } else if (part === 'contents') {
-    content = (
-      <>
-        {heading(t('books.contents'))}
-        <ol className="space-y-1.5">
-          {paragraphs(book.introduction).length > 0 && <Line name={t('books.introduction')} detail={null} />}
-          {chapters.map(c => <Line key={c.id} name={c.name} detail={c.catalogId !== c.name ? c.catalogId : null} />)}
-          {book.index !== 'none' && <Line name={t('books.index')} detail={null} />}
-        </ol>
-      </>
-    );
-  } else if (part === 'intro') {
-    content = (
-      <>
-        {heading(t('books.introduction'))}
-        {paragraphs(book.introduction).map((p, i) => <p key={i} className="mb-3 whitespace-pre-line">{p}</p>)}
-      </>
-    );
-  } else if (part === 'index') {
-    const groups = bookIndex(chapters.map(c => ({ id: c.id, name: c.name, catalogId: c.catalogId, constellation: c.constellation || null, page: 0 })), book.index);
-    content = (
-      <>
-        {heading(t('books.index'))}
-        {groups.map(g => (
-          <div key={g.key || '-'} className="mb-3">
-            <h3 className="mb-1 text-[9pt] font-semibold uppercase tracking-wide text-[var(--paper-quiet)]">{g.key || t('books.indexOther')}</h3>
-            <ol className="space-y-0.5 text-[9.5pt]">
-              {g.entries.map(e => <Line key={e.id} name={e.name} detail={e.catalogId !== e.name ? e.catalogId : null} />)}
-            </ol>
-          </div>
-        ))}
-      </>
-    );
-  } else {
-    content = (
-      <StoryChapter
-        objectId={part}
-        parts={book.parts}
-        picture={book.objectImageIds?.[part] ?? null}
-        more={{ perObject: book.picturesPerObject ?? 1, chosen: book.objectPictureIds?.[part], layout: book.pictureLayout }}
-        inBook={chapterInBook(paper, book.chapterLayout ?? 'detailed')}
-      />
-    );
-  }
+  if (!design) return null;
+  const tint = content.tint(piece && 'objectId' in piece ? piece.objectId : undefined);
+  const plate = !piece || piece.sheet === 'plate';
 
   return (
     <div
@@ -112,16 +60,22 @@ export function BookPagePreview({ part, paper, book, chapters, label, facts, tel
       role="img"
       aria-label={label}
       data-tone={book.tone}
-      style={{ aspectRatio: `${paper.widthMm} / ${paper.heightMm}` } as CSSProperties}
+      style={{ aspectRatio: `${paper.widthMm} / ${paper.heightMm}`, ...(tint ? { '--paper-bg': tint } : {}) } as CSSProperties}
       className={PREVIEW_LOOK}
     >
       {/* aria-hidden: the label above says what the page is; its small print is not for a screen reader to read through. */}
       <div
         aria-hidden="true"
-        className="absolute left-0 top-0 box-border overflow-hidden px-[14mm] pt-[14mm] text-[10.5pt] leading-snug"
-        style={{ width: pageWidth, height: pageHeight, transform: `scale(${scale})`, transformOrigin: 'top left', '--paper-h': `${paper.heightMm}mm` } as CSSProperties}
+        data-book-style={design.style}
+        className={`absolute left-0 top-0 box-border overflow-hidden text-[10.5pt] leading-snug ${plate ? 'flex flex-col' : 'px-[var(--book-side)] pt-[14mm]'}`}
+        style={{
+          width: pageWidth, height: pageHeight, transform: `scale(${scale})`, transformOrigin: 'top left',
+          '--paper-h': `${paper.heightMm}mm`, '--bleed': '0mm', '--book-side': `${sideMm(paper, design.margins)}mm`, '--book-scale': bookScale(paper.widthMm),
+        } as CSSProperties}
       >
-        {content}
+        {piece
+          ? <BookPageContent piece={piece} book={{ ...book, title }} content={content} design={design} pageOf={null} printedOn={today} />
+          : <BookCover title={title} subtitle={book.subtitle} design={design} picture={content.coverPicture} objectName={content.coverObject?.name ?? ''} />}
       </div>
     </div>
   );

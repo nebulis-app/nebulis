@@ -4,6 +4,9 @@
  *  - the mount no longer points at the target (somebody slewed it from the Seestar app, say): reported with how far;
  *  - the scope's stack stops accepting frames (it was bumped, or clouds, or the stack ended): its dropped-frame count climbs while the
  *    stacked count stands still, or the stack is no longer working.
+ * A focus run, a slew, a plate solve or darks in the middle of a run holds the stack up by design, so the stack is not judged during one,
+ * nor for a short time after.
+ *
  * It only reports, except for tracking. It never moves the mount and never touches the stack, because restarting a view can throw away
  * a stack that took hours.
  *
@@ -34,6 +37,8 @@ export interface WatchState {
   moved: boolean;
   /** The stack is not taking frames: at least `DROPPING_MIN_FRAMES` were dropped since it last grew, and none were added. */
   dropping: boolean;
+  /** Dawn has come, which is why frames are dropped: nothing hit the telescope. */
+  dawn: boolean;
   /** The scope's stack is no longer working. */
   stackEnded: boolean;
   /** Tracking had stopped and was turned back on. Stays set for the rest of the run. */
@@ -43,7 +48,7 @@ export interface WatchState {
 }
 
 export const FRESH_WATCH: WatchState = {
-  checkedAt: null, offsetArcmin: null, moved: false, dropping: false, stackEnded: false, trackingRestored: false, droppedFrames: null, stackedFrames: null,
+  checkedAt: null, offsetArcmin: null, moved: false, dropping: false, dawn: false, stackEnded: false, trackingRestored: false, droppedFrames: null, stackedFrames: null,
 };
 
 export interface Reading {
@@ -63,6 +68,35 @@ export function evaluate(reading: Reading, sinceGrowth: Pick<Reading, 'dropped' 
   const stackedMore = reading.stacked !== null && sinceGrowth?.stacked != null && reading.stacked > sinceGrowth.stacked;
   return { moved, dropping: droppedSince >= DROPPING_MIN_FRAMES && !stackedMore, stackEnded: reading.stackWorking === false };
 }
+
+/** How long a stack may take to come back after a step that held it up before its absence is a problem. Tests shorten it. */
+export const stackHoldTiming = { graceMs: 90_000 };
+
+/** The steps during which the telescope takes no frames for its stack, by the scope's names. The same list as the page's `scopeStageOf`. */
+const HOLDING_STEPS = ['AutoFocus', 'FocuserMove', 'AutoGoto', 'AutoGotoStep', 'ScopeGoto', 'PlateSolve', 'DarkLibrary'];
+
+/**
+ * Whether the telescope is on a step that holds its stack up: a focus run, a slew, a plate solve or darks, which the Seestar app or the
+ * telescope itself can start in the middle of a run. The stack then stops or drops frames by design, which is neither a stall nor the end.
+ */
+export function heldUpBy(appState: unknown): boolean {
+  const app = appState as (Record<string, unknown> & { View?: Record<string, unknown> }) | null | undefined;
+  const working = (step: unknown): boolean => (step as { state?: unknown } | null | undefined)?.state === 'working';
+  return HOLDING_STEPS.some(name => working(app?.[name]) || working(app?.View?.[name]));
+}
+
+/** Says, check by check, whether the stack is held up now and whether it is still within its time to come back. */
+function stackHold(): (appState: unknown) => { held: boolean; settling: boolean } {
+  let heldAt: number | null = null;
+  return appState => {
+    const held = heldUpBy(appState);
+    if (held) heldAt = Date.now();
+    return { held, settling: heldAt !== null && Date.now() - heldAt < stackHoldTiming.graceMs };
+  };
+}
+
+/** Between frames the scope reports the stack as `frame_complete`; a stack that is still going says `working` or that. */
+const stackGoing = (state: unknown): boolean => state === 'working' || state === 'frame_complete';
 
 const num = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null);
 
@@ -85,14 +119,17 @@ export interface WatchOptions {
   onState: (patch: WatchState) => void;
   /** False once the run has ended, so a check in flight does not report over a newer run. */
   isCurrent: () => boolean;
+  /** Whether dawn has come at the site. */
+  isDawn?: () => boolean;
 }
 
 /** Starts checking and returns the function that stops it. The first check is one interval from now: the run has just started. */
-export function startWatch({ link, baseline, onState, isCurrent }: WatchOptions): () => void {
+export function startWatch({ link, baseline, onState, isCurrent, isDawn }: WatchOptions): () => void {
   let state: WatchState = { ...FRESH_WATCH };
   // The counts when the stack last grew. Dropped frames are counted from here, so the warning holds until the stack grows again and
   // does not blink off at the next check while nothing has improved.
   let sinceGrowth: Pick<Reading, 'dropped' | 'stacked'> | null = null;
+  const hold = stackHold();
   let busy = false;
 
   const check = async (): Promise<void> => {
@@ -101,6 +138,9 @@ export function startWatch({ link, baseline, onState, isCurrent }: WatchOptions)
     try {
       const app = (await scope.readAppState(link)).result;
       const stack = stackJob(app);
+      const { held, settling } = hold(app);
+      // Frames lost to the step are not a stall: they are counted again from the first check after it.
+      if (held) sinceGrowth = null;
       // Restored before anything else is read: every minute without tracking moves the target further out of the frame.
       let trackingRestored = state.trackingRestored;
       if ((await readScopeState(link)).tracking === false) {
@@ -111,14 +151,15 @@ export function startWatch({ link, baseline, onState, isCurrent }: WatchOptions)
       const offsetArcmin = baseline === null || position.raHours === null || position.decDegrees === null
         ? null
         : angularSeparationDeg(position.raHours * 15, position.decDegrees, baseline.raDeg, baseline.decDeg) * 60;
-      const reading: Reading = { offsetArcmin, dropped: stack?.dropped ?? null, stacked: stack?.stacked ?? null, stackWorking: stack ? stack.state === 'working' : null };
-      const verdict = evaluate(reading, sinceGrowth);
+      const reading: Reading = { offsetArcmin, dropped: stack?.dropped ?? null, stacked: stack?.stacked ?? null, stackWorking: stack ? stackGoing(stack.state) : null };
+      const found = evaluate(reading, sinceGrowth);
+      const verdict = { ...found, stackEnded: found.stackEnded && !settling };
       const grew = reading.stacked !== null && sinceGrowth?.stacked != null && reading.stacked > sinceGrowth.stacked;
-      if (sinceGrowth === null || grew || sinceGrowth.dropped == null || sinceGrowth.stacked == null) {
+      if (!held && (sinceGrowth === null || grew || sinceGrowth.dropped == null || sinceGrowth.stacked == null)) {
         sinceGrowth = { dropped: reading.dropped, stacked: reading.stacked };
       }
       state = {
-        checkedAt: new Date().toISOString(), offsetArcmin, ...verdict, trackingRestored, droppedFrames: reading.dropped, stackedFrames: reading.stacked,
+        checkedAt: new Date().toISOString(), offsetArcmin, ...verdict, dawn: isDawn?.() ?? false, trackingRestored, droppedFrames: reading.dropped, stackedFrames: reading.stacked,
       };
       if (isCurrent()) onState(state);
     } catch (err) {
@@ -199,6 +240,7 @@ export function startStackMonitor({ link, isCurrent, onEnded, onReading }: Stack
   let quiet = 0;
   let previousStacked: number | null = null;
   let firstGone: string | null = null;
+  const hold = stackHold();
   let busy = false;
   let timer: ReturnType<typeof setInterval> | null = null;
   const stop = (): void => { if (timer) clearInterval(timer); timer = null; };
@@ -209,11 +251,12 @@ export function startStackMonitor({ link, isCurrent, onEnded, onReading }: Stack
     try {
       const app = (await scope.readAppState(link)).result as { Stack?: { state?: unknown } } | undefined;
       const job = stackJob(app);
-      const working = job?.state === 'working' || app?.Stack?.state === 'working';
+      const working = stackGoing(job?.state) || stackGoing(app?.Stack?.state);
       const stacked = job?.stacked ?? null;
       const dropped = job?.dropped ?? null;
       onReading?.({ dropped, stacked, working });
-      quiet = quietChecks(quiet, { working, stacked }, previousStacked);
+      // While a focus run or a slew holds the stack up, and for a while after, its absence is not the end of the run.
+      quiet = hold(app).settling ? 0 : quietChecks(quiet, { working, stacked }, previousStacked);
       if (stacked !== null) previousStacked = stacked;
       firstGone = quiet === 0 ? null : firstGone ?? new Date().toISOString();
       if (quiet >= stackMonitorTiming.endedAfterChecks && isCurrent()) {

@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Check, AlertTriangle, Loader2, Plug } from 'lucide-react';
 import {
-  getLibraryLocation, startLibraryMigration, resetLibraryLocation,
+  getLibraryLocation, isLibraryMissing, startLibraryMigration, resetLibraryLocation,
   type MigrationStatus,
 } from '../../lib/api/storage';
 import { Sec } from './SettingsUI';
@@ -74,7 +74,7 @@ export function LibraryLocationSection({ isDark }: { isDark: boolean }) {
                   ? t('libraryLocation.setByLibraryDir')
                   : location?.isDefault ? t('libraryLocation.defaultLocation') : location?.locationType === 'network' ? t('libraryLocation.networkShare') : t('libraryLocation.customDrive')}
               </span>
-              {location && !location.available && (
+              {location && isLibraryMissing(location) && (
                 <span className="text-xs px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-500 inline-flex items-center gap-1">
                   <Plug className="w-3 h-3" /> {location.locationType === 'network' ? t('libraryLocation.shareNotConnected') : t('libraryLocation.driveNotConnected')}
                 </span>
@@ -111,7 +111,7 @@ export function LibraryLocationSection({ isDark }: { isDark: boolean }) {
                   {t('libraryLocation.moveBackToDefault')}
                 </button>
               )}
-              {location && !location.isDefault && !location.available && (
+              {location && !location.isDefault && isLibraryMissing(location) && !location.unavailable?.slow && (
                 <button
                   type="button"
                   onClick={() => setForgetModalOpen(true)}
@@ -136,7 +136,7 @@ export function LibraryLocationSection({ isDark }: { isDark: boolean }) {
           </div>
         )}
 
-        {location && !location.available && !migrating && (
+        {location && isLibraryMissing(location) && !migrating && (
           <div className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-500/10 border border-amber-500/20">
             <Plug className="w-4 h-4 text-amber-500 mt-0.5 shrink-0" />
             <p className={`text-xs leading-relaxed ${body}`}>

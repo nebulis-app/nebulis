@@ -56,6 +56,35 @@ describe('reading the identity file', () => {
   });
 });
 
+describe('writing the identity file when one may already be there', () => {
+  const card = () => fs.mkdtempSync(path.join(H.dir, `card-${++n}-`));
+  const at = (localPath: string): TelescopeTransport => ({
+    id: 't', profileId: 'p', kind: 'local', priority: 50, hostname: '', shareName: '', username: '', password: '',
+    localPath, lastSeenAt: null, createdAt: new Date().toISOString(),
+  });
+
+  // Root reads any file, so there is nothing to deny it.
+  it.skipIf(process.getuid?.() === 0 || process.platform === 'win32')('never replaces an ID it could not read', async () => {
+    const dir = card();
+    const file = path.join(dir, '.nebulis.dat');
+    fs.writeFileSync(file, JSON.stringify({ deviceId: 'its-own' }));
+    fs.chmodSync(file, 0o200); // Can be written, cannot be read.
+
+    const result = await writeIdentityIfMissing(at(dir), { model: 'x', deviceId: 'another' });
+
+    fs.chmodSync(file, 0o600);
+    expect(result).toMatchObject({ wrote: false, readonly: true });
+    expect(fs.readFileSync(file, 'utf8')).toContain('its-own');
+  });
+
+  it('repairs a file cut short by unplugging', async () => {
+    const dir = card();
+    fs.writeFileSync(path.join(dir, '.nebulis.dat'), '{"deviceId": "its-o');
+    expect(await writeIdentityIfMissing(at(dir), { model: 'x', deviceId: 'its-own' })).toMatchObject({ wrote: true });
+    expect(await readIdentity(at(dir))).toMatchObject({ deviceId: 'its-own' });
+  });
+});
+
 describe('where an ASIAIR stick keeps its identity file', () => {
   /** A stick: a volume root with the device's `ASIAir/` folder inside it. */
   function stick() {

@@ -5,12 +5,30 @@ export type ButtonSize = 'md' | 'sm';
 
 const BASE =
   'inline-flex shrink-0 items-center justify-center gap-2 rounded-xl whitespace-nowrap transition-colors duration-150 ' +
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/60 disabled:cursor-not-allowed disabled:opacity-50';
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/60 disabled:cursor-not-allowed';
 
 const SIZES: Record<ButtonSize, string> = {
   md: 'h-10 px-4 text-sm',
   sm: 'h-8 px-3 text-xs',
 };
+
+/**
+ * A button that is off changes color and is never faded: fading takes the label down with the fill until it cannot
+ * be read. Do not add a `disabled:opacity-*` on top.
+ */
+function off(variant: ButtonVariant, isDark: boolean): string {
+  // Important, because Space recolors `.text-slate-*` and `.text-accent-*` with rules a plain variant loses to.
+  const label = 'disabled:text-action-off!';
+  if (variant === 'primary') {
+    return isDark
+      ? `disabled:bg-slate-800 ${label} disabled:ring-1 disabled:ring-inset disabled:ring-slate-600`
+      : `disabled:bg-slate-100 ${label} disabled:ring-1 disabled:ring-inset disabled:ring-slate-300`;
+  }
+  if (variant === 'ghost') return `disabled:bg-transparent ${label}`;
+  const edge = `disabled:bg-transparent disabled:ring-1 disabled:ring-inset ${isDark ? 'disabled:ring-slate-700' : 'disabled:ring-slate-200'}`;
+  if (variant === 'danger') return `${edge} ${isDark ? 'disabled:text-red-400/75' : 'disabled:text-red-700/75'}`;
+  return `${edge} ${label}`;
+}
 
 export function buttonClass(variant: ButtonVariant, size: ButtonSize, isDark: boolean, className = ''): string {
   // The weight is set per variant, not in BASE: two font-weight utilities on one element resolve by stylesheet
@@ -30,5 +48,5 @@ export function buttonClass(variant: ButtonVariant, size: ButtonSize, isDark: bo
       ? 'bg-red-500/10 text-red-400 font-semibold ring-1 ring-inset ring-red-500/30 hover:bg-red-500/20'
       : 'bg-red-50 text-red-700 font-semibold ring-1 ring-inset ring-red-200 hover:bg-red-100',
   };
-  return `${BASE} ${SIZES[size]} ${tone[variant]} ${className}`.trim();
+  return `${BASE} ${SIZES[size]} ${tone[variant]} ${off(variant, isDark)} ${className}`.trim();
 }

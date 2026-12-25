@@ -67,10 +67,10 @@ describe('shared frame-analysis fixtures', () => {
     });
   }
 
-  it('covers a clean, a trailed, a streaked, a sparse and a mosaic-pointed Bayer frame, a shadow, both ways to place a target and a pointing written as text', () => {
+  it('covers a clean, a trailed, a streaked, a sparse and a mosaic-pointed Bayer frame, a shadow, a roof in the view, a lens that darkens toward its corners, both ways to place a target and a pointing written as text', () => {
     expect(Object.keys(expected.files).sort()).toEqual(
-      ['bayer-pointed.fits', 'clean.fits', 'shadow.fits', 'sparse.fits', 'streak.fits', 'target-pointed-objctra.fits', 'target-pointed-of-date.fits', 'target-pointed-text.fits',
-        'target-pointed.fits', 'target-solved.fits', 'trailed.fits'],
+      ['bayer-pointed.fits', 'clean.fits', 'roof.fits', 'shadow.fits', 'sparse.fits', 'streak.fits', 'target-pointed-objctra.fits', 'target-pointed-of-date.fits', 'target-pointed-text.fits',
+        'target-pointed.fits', 'target-solved.fits', 'trailed.fits', 'vignette.fits'],
     );
   });
 
@@ -101,7 +101,7 @@ describe('shared verdict sets', () => {
 
   it('cover every flag the ranking can raise', () => {
     const seen = new Set(recorded.sets.flatMap(s => s.verdicts.flatMap(v => v.flags)));
-    expect([...seen].sort()).toEqual(['clouds', 'faint', 'noStars', 'noisy', 'soft', 'spots', 'streak', 'trails']);
+    expect([...seen].sort()).toEqual(['blocked', 'clouds', 'faint', 'noStars', 'noisy', 'soft', 'spots', 'streak', 'trails']);
   });
 
   for (const set of recorded.sets) {

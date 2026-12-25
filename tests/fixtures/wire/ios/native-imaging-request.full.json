@@ -1,0 +1,19 @@
+{
+  "autofocus" : true,
+  "dewHeater" : true,
+  "exposureS" : 20,
+  "focusGuard" : true,
+  "lightPollutionFilter" : true,
+  "mosaic" : {
+    "angle" : 30,
+    "scale" : 1.5,
+    "starMapAngle" : 15
+  },
+  "solarFilterConfirmed" : true,
+  "solarSystem" : "mars",
+  "target" : {
+    "dec" : 41.27,
+    "name" : "M31",
+    "ra" : 0.712
+  }
+}

@@ -1,4 +1,4 @@
-import { Cloud, Spline, Aperture, Plane, MoonStar, AudioWaveform, EyeOff, Droplets } from 'lucide-react';
+import { Cloud, Spline, Aperture, Plane, MoonStar, AudioWaveform, Fence, EyeOff, Droplets } from 'lucide-react';
 import { formatNumber } from '../formatLocale';
 import type { FrameFlag, FrameGrade, FrameReason } from '../api/frameAnalysis';
 
@@ -14,7 +14,7 @@ import type { FrameFlag, FrameGrade, FrameReason } from '../api/frameAnalysis';
  */
 export type TFunc = (key: string, opts?: Record<string, unknown>) => string;
 
-export const FLAG_ORDER: FrameFlag[] = ['clouds', 'faint', 'trails', 'soft', 'streak', 'spots', 'noStars', 'noisy'];
+export const FLAG_ORDER: FrameFlag[] = ['clouds', 'faint', 'trails', 'soft', 'streak', 'spots', 'noStars', 'noisy', 'blocked'];
 
 export const FLAG_ICONS: Record<FrameFlag, typeof Cloud> = {
   clouds: Cloud,
@@ -25,6 +25,7 @@ export const FLAG_ICONS: Record<FrameFlag, typeof Cloud> = {
   streak: Plane,
   noStars: MoonStar,
   noisy: AudioWaveform,
+  blocked: Fence,
 };
 
 /** Where the flag, grade and reason words live. */
@@ -71,6 +72,8 @@ export function reasonText(t: TFunc, r: FrameReason): string {
       return t(`${base}.soft`, { fwhm: n1(r.fwhm), typical: n1(r.typical) });
     case 'streak':
       return t(`${base}.streak`, { angle: n0(r.angle) });
+    case 'blocked':
+      return t(`${base}.${r.sure ? 'blocked' : 'blockedMaybe'}`, { percent: n0(r.percent) });
     case 'noisy':
       return t(`${base}.noisy`, { percent: n0(r.percentAbove) });
     case 'faint': {

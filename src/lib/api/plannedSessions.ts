@@ -78,8 +78,11 @@ interface PlannedSessionPatch {
   gain?: number | null;
 }
 
-export const listPlannedSessions = (range?: { from: string; to: string }) => {
-  const qs = range ? `?from=${encodeURIComponent(range.from)}&to=${encodeURIComponent(range.to)}` : '';
+/** `outcomes: false` leaves plan vs actual out: the server works it out from the library, which is slow for a long range. */
+export const listPlannedSessions = (range?: { from: string; to: string; outcomes?: false }) => {
+  const qs = range
+    ? `?from=${encodeURIComponent(range.from)}&to=${encodeURIComponent(range.to)}${range.outcomes === false ? '&outcomes=0' : ''}`
+    : '';
   return fetchJSON<PlannedSession[]>(`/planned-sessions${qs}`);
 };
 

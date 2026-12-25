@@ -93,7 +93,15 @@ export interface LibraryLocation {
   isDefault: boolean;
   available: boolean;
   /** Why the library is unavailable, in English, for support. Absent while it is available. */
-  unavailable?: { step: string; detail: string; connectError?: string };
+  unavailable?: {
+    step: string;
+    detail: string;
+    connectError?: string;
+    /** False while it may still be a short dropout, which the user is not told about. */
+    confirmed: boolean;
+    /** The drive is there but answers too late, so a reset is never offered. */
+    slow: boolean;
+  };
   libraryId: string;
   locationType: 'local' | 'network';
   /** The built-in location ({DATA_DIR}/library) — lets the UI offer a
@@ -110,6 +118,10 @@ export interface LibraryLocation {
   /** Set when the library's drive came back at a different path and the server reconnected to it on its own. */
   recovered: { from: string; to: string; at: string } | null;
 }
+
+/** The library is really missing, not just slow or away for a few seconds. */
+export const isLibraryMissing = (location: LibraryLocation): boolean =>
+  !location.available && location.unavailable?.confirmed !== false;
 
 type MigrationPhase =
   | 'idle' | 'validating' | 'copying' | 'verifying' | 'finalizing' | 'complete' | 'error';

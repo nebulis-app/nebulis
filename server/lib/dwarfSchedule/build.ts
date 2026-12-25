@@ -13,6 +13,7 @@
 import crypto from 'crypto';
 import { altAz } from '../astroCalc.js';
 import type { PlannedSession } from '../plannedSessions.js';
+import { telescopeTargetName } from '../telescopeTargetName.js';
 import {
   type DwarfModel, type DwarfExposure, type DwarfFilter, exposureFor, gainIsValid, filterFor,
 } from './models.js';
@@ -213,7 +214,7 @@ export function buildSchedule(input: BuildInput): BuildResult {
 
     const count = framesThatFit(startSec, endSec, exposure.sec);
     const params = JSON.stringify({
-      name: block.objectName,
+      name: telescopeTargetName(block.objectName),
       wellknownName: block.objectId || block.objectName,
       ra: block.ra,
       dec: block.dec,

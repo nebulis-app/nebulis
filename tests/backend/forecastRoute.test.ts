@@ -29,7 +29,8 @@ vi.mock('../../server/lib/forecastCache', async (importOriginal) => {
       // caches these.
       return {
         location: { lat, lon },
-        hourly: [{ time: '2026-01-15T20:00:00.000Z', cloudCover: 10 }],
+        hourly: [0, 90, 0].map((cloudCover, i) => ({ time: `2026-01-15T2${i}:00:00.000Z`, cloudCover })),
+        tonight: {},
         sources: { weather: 'open-meteo', seeing: null },
         call: buildForecastCalls.n,
       };
@@ -96,7 +97,7 @@ describe('GET /forecast — empty upstream result is not cached', () => {
     buildForecastCalls.empty = false;
     const second = await (await fetch(`${baseUrl}/forecast?lat=40&lon=-105`)).json();
     expect(buildForecastCalls.n).toBe(2);
-    expect(second.data.hourly.length).toBe(1);
+    expect(second.data.hourly.length).toBe(3);
   });
 
   it('honors ?refresh=1 immediately when the cached entry is empty', async () => {
@@ -108,6 +109,20 @@ describe('GET /forecast — empty upstream result is not cached', () => {
     buildForecastCalls.empty = false;
     const res = await (await fetch(`${baseUrl}/forecast?lat=40&lon=-105&refresh=1`)).json();
     expect(buildForecastCalls.n).toBe(2);
-    expect(res.data.hourly.length).toBe(1);
+    expect(res.data.hourly.length).toBe(3);
+  });
+});
+
+describe('GET /forecast?smooth=1', () => {
+  const clouds = async (query: string) => {
+    const body = await (await fetch(`${baseUrl}/forecast?lat=40&lon=-105${query}`)).json() as { data: { hourly: { cloudCover: number }[] } };
+    return body.data.hourly.map(h => h.cloudCover);
+  };
+
+  it('smooths the cloud for a caller that asks, and leaves the cached hours and every other caller alone', async () => {
+    expect(await clouds('&smooth=1')).toEqual([45, 30, 45]); // built
+    expect(await clouds('&smooth=1')).toEqual([45, 30, 45]); // from the cache, not smoothed twice
+    expect(await clouds('')).toEqual([0, 90, 0]);
+    expect(buildForecastCalls.n).toBe(1);
   });
 });

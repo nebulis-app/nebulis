@@ -41,6 +41,9 @@ describe('hourScore', () => {
     // moon term is 20 points of weight; the 10 for dry air stays, so a full moon takes a perfect 100 to 90
     expect(hourScore(hour(), 100, true)).toBe(90);
     expect(hourScore(hour(), 100, false)).toBe(100);
+    // Below the horizon it lights nothing, however full.
+    expect(hourScore({ ...hour(), moonUp: false }, 100, true)).toBe(100);
+    expect(hourScore({ ...hour(), moonUp: true }, 100, true)).toBe(90);
   });
 
   it('lowers seeing for a fast jet stream and for unstable air', () => {

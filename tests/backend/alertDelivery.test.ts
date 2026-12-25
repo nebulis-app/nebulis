@@ -139,12 +139,12 @@ describe('alert messages', () => {
 });
 
 describe('the dew warning', () => {
-  const dewData = { siteName: 'Franklin, TN', night: '2026-10-20', timeZone: 'America/Chicago', level: 'likely', from: '2026-10-21T07:00:00.000Z', lowTempC: 5, leadMinutes: 60 } as const;
+  const dewData = { siteName: 'Prairie View, OK', night: '2026-10-20', timeZone: 'America/Chicago', level: 'likely', from: '2026-10-21T07:00:00.000Z', lowTempC: 5, leadMinutes: 60 } as const;
   const dew = (over: object = {}) => ({ type: 'night.dew', occurredAt: '', data: { ...dewData, ...over } }) as const;
 
   it("leads with when the dew starts, then the night's low in the reader's unit", () => {
     const m = formatAlert(dew(), 'en', { temperatureUnit: 'fahrenheit' });
-    expect(m.title).toBe('Dew warning: Franklin, TN');
+    expect(m.title).toBe('Dew warning: Prairie View, OK');
     expect(m.body).toBe('Dew likely from 02:00\nLow 41°F. Start your dew heater.');
     expect(m.lead).toBe('Dew likely from 02:00');
     expect(formatAlert(dew(), 'en', { temperatureUnit: 'celsius' }).body).toContain('Low 5°C. Start your dew heater.');
@@ -159,7 +159,7 @@ describe('the dew warning', () => {
   it('is written in every language, with nothing left unfilled', () => {
     for (const lang of ['fr', 'de', 'es', 'nl', 'it', 'pl', 'pt'] as const) {
       const m = formatAlert(dew(), lang);
-      expect(m.title).toContain('Franklin, TN');
+      expect(m.title).toContain('Prairie View, OK');
       for (const text of [m.title, m.body]) expect(text).not.toMatch(/\{\w+\}/);
       expect(m.body.split('\n')).toHaveLength(2);
     }
@@ -168,7 +168,7 @@ describe('the dew warning', () => {
   it('goes to a phone with the warning as the subtitle and a tap that opens the Sky tab', () => {
     const device = { id: 'd1', token: 'a'.repeat(64), apnsEnv: 'production', credential: 'c'.repeat(40), name: 'iPhone' } as never;
     const body = JSON.parse(buildDeviceRequest(device, dew(), formatAlert(dew(), 'en')).body);
-    expect(body).toMatchObject({ title: 'Dew warning: Franklin, TN', subtitle: 'Dew likely from 02:00', link: 'nebulis://sky', threadId: 'night.dew', ttlSeconds: 3 * 3600 });
+    expect(body).toMatchObject({ title: 'Dew warning: Prairie View, OK', subtitle: 'Dew likely from 02:00', link: 'nebulis://sky', threadId: 'night.dew', ttlSeconds: 3 * 3600 });
     expect(body.body).toBe('Low 5°C. Start your dew heater.');
   });
 });
@@ -251,6 +251,16 @@ describe('the lines a person can add', () => {
 
 describe('phone requests', () => {
   const device = { id: 'd1', token: 'a'.repeat(64), apnsEnv: 'production', credential: 'c'.repeat(40), name: 'iPhone' } as never;
+
+  it('tells the relay which platform the phone runs', () => {
+    const androidToken = 'AbCd:Ef_123-'.repeat(6);
+    const android = { id: 'd2', token: androidToken, platform: 'android', apnsEnv: 'production', credential: 'c'.repeat(40), name: 'Pixel' } as never;
+    expect(JSON.parse(buildDeviceRequest(android, importEvent, formatAlert(importEvent, 'en')).body)).toMatchObject({
+      platform: 'android', token: androidToken, env: 'production', credential: 'c'.repeat(40), title: '42 new files from Elendil',
+    });
+    const ios = { id: 'd1', token: 'a'.repeat(64), platform: 'ios', apnsEnv: 'production', credential: 'c'.repeat(40), name: 'iPhone' } as never;
+    expect(JSON.parse(buildDeviceRequest(ios, importEvent, formatAlert(importEvent, 'en')).body).platform).toBe('ios');
+  });
 
   it('puts the answer in the subtitle and the rest in the body for a clear night', () => {
     const event = { type: 'night.clear', occurredAt: '', data: clearData } as const;

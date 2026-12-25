@@ -31,7 +31,8 @@
     "albums": "Albums",
     "libraryViews": "Library views",
     "nights": "Nights",
-    "observationViews": "Observation views"
+    "observationViews": "Observation views",
+    "more": "More"
   },
   "confirmModal": {
     "cancel": "Cancel",
@@ -103,7 +104,10 @@
     "themeHeading": "Theme",
     "signOut": "Sign out",
     "openNavMenu": "Open navigation menu",
-    "closeNavMenu": "Close navigation menu"
+    "closeNavMenu": "Close navigation menu",
+    "supportNebulis": "Support Nebulis",
+    "takeTour": "Take the tour",
+    "whatsNew": "What's new"
   },
   "moonPhase": {
     "newMoon": "New Moon",
@@ -126,10 +130,11 @@
     "excellent": "Excellent"
   },
   "scoreRecommendation": {
+    "partOfNight": "Worth imaging from {{start}} to {{end}}. The rest of the night is poorer.",
     "overcast": "Stay inside - overcast or very poor conditions.",
     "marginal": "Maybe bright planets through cloud gaps.",
     "partlyCloudy": "Partly cloudy - try bright targets like the Moon or planets.",
-    "brightMoon": "Bright Moon - great for planets, Moon detail, and star clusters. Avoid faint nebulas.",
+    "brightMoon": "Bright Moon. Good for planets, star clusters and nebulas through a narrowband filter. Avoid galaxies and other faint targets.",
     "darkSkies": "Dark skies - ideal for deep sky: galaxies, nebulas, and faint targets.",
     "excellent": "Excellent conditions for any target - deep sky objects, planets, and wide-field.",
     "good": "Good for most targets - galaxies and brighter nebulas will show well.",
@@ -166,6 +171,7 @@
     "alreadyAddedAs": "Already added as {{name}}",
     "refreshDrives": "Refresh detected drives",
     "customPathPlaceholder": "Or paste a custom path...",
+    "pathLabel": "Folder path",
     "detected_one": "Detected {{count}} {{noun}} volume. Pick one or paste a custom path.",
     "detected_other": "Detected {{count}} {{noun}} volumes. Pick one or paste a custom path.",
     "plugIn": "Plug the {{noun}} into this computer via USB and tap refresh.",
@@ -388,7 +394,7 @@
     "close": "Close",
     "freeNote": "Nebulis will always be free to use. The only exceptions are mobile apps distributed through app stores.",
     "salutation": "Clear skies!",
-    "onlyOnce": "You'll only see this message once. You can always find it again under Settings → About."
+    "onlyOnce": "You'll only see this message once. Support Nebulis in your profile menu opens it again."
   },
   "errorBoundary": {
     "title": "Nebulis hit an unexpected error",
@@ -405,10 +411,36 @@
     "collapse": "Collapse banner",
     "expand": "Expand banner"
   },
+  "loadFailure": {
+    "title": "This could not be loaded"
+  },
   "print": {
     "back": "Back",
     "hint": "Choose \"Save as PDF\" in the print dialog for a PDF.",
     "print": "Print / PDF",
     "footer": "Nebulis · printed {{date}}"
+  },
+  "goTo": {
+    "title": "Search",
+    "open": "Search ({{shortcut}})",
+    "placeholder": "Search objects, nights, pages and settings",
+    "close": "Close search",
+    "results": "Search results",
+    "searching": "Searching…",
+    "nothing": "Nothing matches “{{query}}”.",
+    "sections": {
+      "object": "Your objects",
+      "night": "Nights",
+      "page": "Pages",
+      "action": "Actions",
+      "setting": "Settings",
+      "catalog": "Sky catalog"
+    },
+    "actions": {
+      "syncAll": "Sync all telescopes",
+      "addObservation": "Add an observation",
+      "theme": "Theme: {{name}}",
+      "helpHere": "Help for this page"
+    }
   }
 }

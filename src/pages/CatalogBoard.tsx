@@ -90,7 +90,7 @@ export function CatalogBoard() {
   // The tiles sit on dark sky pictures, and only a fixed set of accent-*
   // utilities is re-mapped for night and space, so they take the bright accent
   // value directly.
-  const accent = isNight ? '#f87171' : isSpace ? '#a78bfa' : '#fbbf24';
+  const accent = isNight ? '#ee4242' : isSpace ? '#a78bfa' : '#fbbf24';
 
   // The FOV currently in effect (Settings → Telescopes, or the Framing
   // modal's saved pick) — used to badge every tile with "does this fit my

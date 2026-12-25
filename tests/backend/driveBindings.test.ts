@@ -28,6 +28,8 @@ import path from 'path';
 import db from '../../server/lib/db';
 import { detectDrives, type DetectedDrive } from '../../server/lib/driveEnumeration';
 import { createProfile, getProfileById, setProfileDeviceId, type TelescopeProfile } from '../../server/lib/telescopes';
+import { isProfileOnline } from '../../server/lib/library/transportOnline';
+import { claimImportLock, getImportStatus, runImport } from '../../server/lib/library/import';
 import { addTransport, selectActiveTransport, invalidateActiveTransportCache } from '../../server/lib/telescopeTransports';
 import {
   refreshDriveBindings, prepareActiveTransport, bindProfileToDrive, checkDriveMatchesProfile, checkDriveForNewProfile,
@@ -493,10 +495,121 @@ describe('a drive of another kind of telescope', () => {
     expect(idOn(dwarf)).toBe('id-s50');
   });
 
-  it('leaves a drive with no telescope folders, or a telescope of no fixed layout, as it was', async () => {
-    const empty = fs.mkdtempSync(path.join(H.dir, 'empty-'));
-    expect(await checkDriveMatchesProfile(telescope('S50', empty, 'id-s50'), empty)).toEqual({ ok: true });
+  it('says nothing about a telescope of no fixed layout', async () => {
     const custom = createProfile({ name: 'Rig', kind: 'other', hostname: '' });
     expect(await checkDriveMatchesProfile(custom, makeDwarfDrive())).toEqual({ ok: true });
+  });
+});
+
+// A formatted SD card given the drive letter a telescope was saved with, or the empty folder an unmounted drive leaves on Linux.
+describe('a drive with no telescope folders at the saved path', () => {
+  const folder = (...dirs: string[]): string => {
+    const dir = fs.mkdtempSync(path.join(H.dir, `card-${++n}-`));
+    for (const d of dirs) fs.mkdirSync(path.join(dir, d));
+    return dir;
+  };
+  const markFile = (dir: string) => path.join(dir, '.nebulis.dat');
+  const marked = (dir: string) => fs.existsSync(markFile(dir));
+  const importNow = async (p: TelescopeProfile) => {
+    expect(claimImportLock()).toBe(true);
+    await runImport(undefined, undefined, { telescopeId: p.id, manual: true });
+    return getImportStatus();
+  };
+
+  it.each([
+    ['a blank card, Seestar', 'seestar-s50', []],
+    ['a camera card, Seestar', 'seestar-s50', ['DCIM']],
+    ['a camera card, DWARF', 'dwarf-3', ['DCIM']],
+    ['a blank card, ASIAIR', 'asiair', []],
+  ] as const)('is not marked or imported from: %s', async (_label, kind, dirs) => {
+    const card = folder(...dirs);
+    const scope = telescope('Scope', card, undefined, kind);
+
+    expect(await isProfileOnline(scope)).toBe(false);
+    const status = await importNow(scope);
+
+    expect(status.error).toContain('no telescope folders');
+    expect(status.driveMismatch ?? null).toBeNull();
+    expect(marked(card)).toBe(false);
+    expect(getProfileById(scope.id)?.deviceId).toBeNull();
+  });
+
+  it('is left alone even when an earlier version put this telescope\'s ID on it', async () => {
+    const card = folder();
+    fs.writeFileSync(markFile(card), JSON.stringify({ deviceId: 'id-s50' }));
+    const s50 = telescope('S50', card, 'id-s50');
+    expect((await prepareActiveTransport(s50)).transport).toBeNull();
+    expect(await isProfileOnline(s50)).toBe(false);
+  });
+
+  it('does not get in the way of Wi-Fi', async () => {
+    const s50 = telescope('S50', folder(), 'id-s50');
+    addTransport(s50.id, { kind: 'smb', hostname: '192.168.1.50' });
+    expect(await prepareActiveTransport(s50)).toMatchObject({ error: null, transport: { kind: 'smb' } });
+  });
+
+  it('is refused when the USB connection is pinned', async () => {
+    const card = folder();
+    const s50 = telescope('S50', card, 'id-s50');
+    db.prepare('UPDATE telescopeProfiles SET pinnedTransportId = (SELECT id FROM telescopeTransports WHERE profileId = ?) WHERE id = ?').run(s50.id, s50.id);
+    invalidateActiveTransportCache();
+    const result = await prepareActiveTransport(getProfileById(s50.id)!);
+    expect(result.transport).toBeNull();
+    expect(result.error).toContain('no telescope folders');
+  });
+
+  it('is not marked when picked, and is marked by the first import once the telescope has written its folders', async () => {
+    const card = folder();
+    const s50 = telescope('S50', card);
+    expect(await bindProfileToDrive(s50, card, { replace: true })).toEqual({ status: 'unmarked', reason: 'no-telescope-folders' });
+    expect(marked(card)).toBe(false);
+
+    fs.mkdirSync(path.join(card, 'MyWorks'));
+    expect((await importNow(s50)).error).toBeNull();
+    expect(marked(card)).toBe(true);
+  });
+
+  it('keeps a telescope of no fixed layout importing, but marks its drive only when it is picked', async () => {
+    const drive = folder();
+    const rig = telescope('Rig', drive, undefined, 'other');
+    expect(await isProfileOnline(rig)).toBe(true);
+    expect((await importNow(rig)).error).toBeNull();
+    expect(marked(drive)).toBe(false);
+    expect(await bindProfileToDrive(rig, drive)).toMatchObject({ status: 'paired', wrote: true });
+  });
+
+  it.skipIf(process.getuid?.() === 0 || process.platform === 'win32')('is not what a drive that cannot be read is taken for', async () => {
+    const locked = makeDrive();
+    const s50 = telescope('S50', locked, 'id-s50');
+    fs.chmodSync(locked, 0o000);
+    const check = await checkDriveMatchesProfile(s50, locked);
+    fs.chmodSync(locked, 0o700);
+    expect(check).toEqual({ ok: true });
+  });
+});
+
+describe('what auto-import takes for a plugged-in telescope', () => {
+  it('follows the drive to where it is mounted now', async () => {
+    const drive = makeDrive('id-s50');
+    const s50 = telescope('S50', path.join(H.dir, 'old-letter'), 'id-s50');
+    expect(await isProfileOnline(s50)).toBe(false);
+    resetDriveBindingScan();
+    mount(detected(drive, 'id-s50'));
+    expect(await isProfileOnline(s50)).toBe(true);
+  });
+
+  it('skips another telescope\'s drive, but runs for one only a person can settle', async () => {
+    const s30Drive = makeDrive('id-s30');
+    telescope('S30', s30Drive, 'id-s30', 'seestar-s30');
+    expect(await isProfileOnline(telescope('S50', s30Drive, 'id-s50'))).toBe(false);
+    resetDriveBindingScan();
+    expect(await isProfileOnline(telescope('S50 b', makeDrive('id-nobody'), 'id-s50b'))).toBe(true);
+  });
+
+  it('does not list every volume while the drive is where it was saved', async () => {
+    const s50 = telescope('S50', makeDrive('id-s50'), 'id-s50');
+    vi.mocked(detectDrives).mockClear();
+    expect((await prepareActiveTransport(s50)).error).toBeNull();
+    expect(detectDrives).not.toHaveBeenCalled();
   });
 });

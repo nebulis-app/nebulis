@@ -78,10 +78,10 @@ export function AsiairControl({ id, name, leading }: { id: string; name: string;
     <div className="-mt-3 space-y-3">
       <div className="relative z-30 lg:sticky lg:top-[calc(var(--control-nav-height)+0.25rem)]">
         <section aria-label={name} className="hero-soft hero-flat">
-          <div className="relative flex flex-wrap items-center gap-x-3 gap-y-2 py-2 lg:flex-nowrap">
+          <div className="relative flex flex-wrap items-center gap-x-3 gap-y-2 py-2">
             <h1 className="sr-only">{name}</h1>
             {leading}
-            <div className="relative ml-auto flex min-w-0 flex-wrap items-center justify-end gap-x-2 gap-y-2 lg:flex-nowrap">
+            <div className="relative ml-auto flex min-w-0 flex-wrap items-center justify-end gap-x-2 gap-y-2">
               <span role="status" className={`inline-flex min-w-0 max-w-full items-center gap-2 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset xl:px-3 ${PILL_TONE[activity ?? 'idle']}`}>
                 <span className={`h-2 w-2 shrink-0 rounded-full ${DOT_TONE[activity ?? 'idle']}`} aria-hidden="true" />
                 <span className="truncate">{activityText}</span>

@@ -5,7 +5,7 @@ import type { LeftOutReason, StackSettings, StackStage } from './engine.js';
 import type { CalibrationWarning } from './masters.js';
 import type { StackSpec } from './stackPlan.js';
 import type { Star } from './stars.js';
-import type { Rect, StackErrorCode } from './types.js';
+import type { FrameCounts, Rect, StackErrorCode } from './types.js';
 
 /** `interrupted`: the server stopped while it was waiting or running. */
 export type StackState = 'queued' | 'running' | 'done' | 'failed' | 'canceled' | 'interrupted';
@@ -43,7 +43,7 @@ export interface StackRun {
   done: number;
   total: number;
   /** `detail` is a file name, a system code or a count, never a path; the client words the code. */
-  error: { code: StackErrorCode; detail: string | null } | null;
+  error: { code: StackErrorCode; detail: string | null; frames?: FrameCounts } | null;
   report: StackReport | null;
   processedId: string | null;
   createdAt: string;

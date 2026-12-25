@@ -329,6 +329,7 @@
     "title": "My {{label}} Catalog",
     "backToBoard": "{{label}} board",
     "imaged": "Imaged",
+    "imagedVisible": "Imaged, visible from here",
     "complete": "Complete",
     "filterAria": "Show images",
     "filter": {
@@ -652,23 +653,18 @@
       "subtitle": "Subtitle",
       "coverNeedsObject": "Add an object to choose a cover. The first one is used by default.",
       "coverPicture": "Cover picture",
-      "introduction": "Introduction",
-      "introductionHint": "Optional. Plain text: a blank line starts a new paragraph.",
       "order": "Order",
-      "index": "Closing index",
-      "parts": "Each chapter shows",
       "picturesPerObject": "Pictures per object",
-      "pictureLayout": "Picture layout",
-      "chapterLayout": "Chapter layout"
+      "pictureLayout": "Picture layout"
     },
     "order": {
       "manual": "As listed",
       "catalog": "Catalog number",
       "date": "First night",
-      "constellation": "Constellation"
+      "constellation": "Constellation",
+      "distance": "Nearest first"
     },
     "indexBy": {
-      "none": "No index",
       "constellation": "By constellation",
       "catalog": "By catalog"
     },
@@ -695,6 +691,7 @@
     "remove": "Remove {{name}} from the book",
     "contents": "Contents",
     "introduction": "Introduction",
+    "log": "Observing log",
     "index": "Index",
     "indexOther": "Other",
     "measuring": "Counting the pages…",
@@ -732,14 +729,14 @@
     "picturesPer": {
       "one": "Main picture only",
       "upTo": "Up to {{n}}",
-      "all": "All",
-      "hint": "The main picture prints large and the others under it, with their dates.",
-      "hintAlbum": "Pictures come from the album, in its order. The main picture prints large and the others under it, with their dates."
+      "all": "All"
     },
     "steps": {
       "objects": "Choose what's in it",
       "name": "Name it",
-      "print": "Choose how it prints"
+      "look": "Choose its look",
+      "pages": "Opening and closing pages",
+      "paper": "Paper"
     },
     "preview": {
       "label": "Cover preview",
@@ -747,7 +744,6 @@
       "useAsCover": "Use {{name}} on the cover",
       "noCover": "No picture on the cover. Press the star on an object to put its picture there."
     },
-    "addIntroduction": "Add an introduction",
     "moveEarlier": "Move {{name}} earlier",
     "moveLater": "Move {{name}} later",
     "pages": {
@@ -761,19 +757,12 @@
       "enlarge": "Enlarge the pages",
       "review": "Review the pages",
       "close": "Close",
-      "title": "Title page"
+      "title": "Title page",
+      "nth": "{{name}}, page {{n}}"
     },
     "pictureLayout": {
       "stacked": "One after another",
-      "mosaic": "Side by side",
-      "stackedHint": "The main picture full width, the others two to a row.",
-      "mosaicHint": "Pictures next to each other in rows that fill the page width, nothing cropped."
-    },
-    "chapterLayout": {
-      "picture": "Picture first",
-      "detailed": "Detailed",
-      "pictureHint": "Each chapter opens with its picture as large as the page allows, tall or wide, and the details follow.",
-      "detailedHint": "The name, a smaller picture and the details together on the page."
+      "mosaic": "Side by side"
     },
     "ends": {
       "about": "About this book",
@@ -796,6 +785,169 @@
       "one": "One page",
       "facing": "Facing pages",
       "page": "Page {{page}}"
-    }
+    },
+    "opening": {
+      "year": "The light in this picture set out around the year {{year}}.",
+      "years": "The light in this picture traveled about {{years}} years to get here.",
+      "millions": "The light in this picture traveled about {{millions}} million years to get here."
+    },
+    "nightsHow": "Each bar is one night. A taller bar is more time on that object.",
+    "nightsMoon": "The band above shows the Moon, from new to full.",
+    "nightsTotal": "{{time}} in all.",
+    "onPage": "page {{page}}",
+    "filters": "Filters",
+    "groups": {
+      "galaxies": "Galaxies",
+      "nebulae": "Nebulae",
+      "clusters": "Star clusters",
+      "solar": "The solar system",
+      "other": "Other objects",
+      "winter": "Winter",
+      "spring": "Spring",
+      "summer": "Summer",
+      "fall": "Fall"
+    },
+    "pageNames": {
+      "dedication": "Dedication",
+      "nights": "The nights",
+      "equipment": "Equipment",
+      "author": "About the photographer",
+      "closing": "Closing line"
+    },
+    "compare": {
+      "frame": "One frame",
+      "frameOf": "One frame of {{exposure}}",
+      "finished": "The finished picture",
+      "finishedOf": "The finished picture, {{time}}"
+    },
+    "check": {
+      "heading": "Print check",
+      "ok": "Nothing to fix before printing.",
+      "title": "The book has no title of its own yet.",
+      "noPicture": "No picture to print: {{list}}.",
+      "longText": "The text runs onto a second page: {{list}}.",
+      "bleed": "Pictures run to the edge of the page. A print shop needs a bleed for that: set one here.",
+      "fewPages_one": "The book has {{count}} page. Most printers bind a hard cover from {{least}} pages.",
+      "fewPages_other": "The book has {{count}} pages. Most printers bind a hard cover from {{least}} pages.",
+      "oddPages_one": "The book has {{count}} page, an odd number. Printers want an even one: turn on Even page count.",
+      "oddPages_other": "The book has {{count}} pages, an odd number. Printers want an even one: turn on Even page count."
+    },
+    "design": {
+      "reset": "Use book default",
+      "resetOf": "{{name}}: use book default",
+      "resetPage": "Put this object back to the book default",
+      "style": "Style",
+      "styleHint": "A style sets the choices below and the page color. Your words, pictures and crops stay.",
+      "scope": "What you are changing",
+      "wholeBook": "Whole book",
+      "thisPage": "This page: {{page}}",
+      "changePage": "Change this page",
+      "objectOnly": "Changes here apply to this object only.",
+      "nothingToSet": "This page is filled in from your library. Turn it off or move it under Whole book.",
+      "everyObject": "Every object",
+      "differs": "Set differently on their own page: {{list}}.",
+      "author": "Name on the cover",
+      "name": "Name in the book",
+      "openingText": "Opening line",
+      "storyText": "Story",
+      "storyHint": "Empty prints the catalog's text. A blank line starts a new paragraph.",
+      "dedicationText": "Words of the dedication",
+      "introductionText": "Words of the introduction",
+      "authorText": "A few words about you",
+      "closingText": "Words of the closing line",
+      "emptyPage": "Not printed while it is empty.",
+      "contentsAs": "Contents as",
+      "indexBy": "Index sorted",
+      "before": "Before the objects",
+      "after": "After the objects",
+      "sections": "Sections",
+      "sectionsHint": "Each section opens with a page of its own.",
+      "sectionTitle": "Section title: {{name}}",
+      "margins": "Side margins",
+      "tint": "Color each object's pages from its picture's sky",
+      "coverTitle": "Title on the cover",
+      "crop": "Crop"
+    },
+    "styles": {
+      "photo": "Photo book",
+      "photoHint": "One picture to a page, with a few words facing it.",
+      "record": "Observing record",
+      "recordHint": "Pictures with their facts and every night listed.",
+      "album": "Simple album",
+      "albumHint": "Several pictures to a page and little text."
+    },
+    "layouts": {
+      "page": "Full page",
+      "pageHint": "The picture fills the page. Its edges may be cropped.",
+      "whole": "Whole frame",
+      "wholeHint": "The picture as large as the page allows, nothing cropped.",
+      "spread": "Two pages",
+      "spreadHint": "One picture across two facing pages. Best for wide pictures.",
+      "grid": "Picture grid",
+      "gridHint": "Up to four pictures to a page, nothing cropped.",
+      "details": "Picture with details",
+      "detailsHint": "The name, a smaller picture and the details together.",
+      "words": "Words only",
+      "wordsHint": "No picture of the object."
+    },
+    "look": {
+      "layout": "Layout",
+      "shows": "Also show",
+      "captions": "Captions",
+      "compare": "One frame beside the finished picture",
+      "opening": "Opening line",
+      "story": "Story",
+      "notes": "Night notes",
+      "moon": "Moon",
+      "weather": "Weather",
+      "nights": "Nights",
+      "facts": "Facts"
+    },
+    "nights": {
+      "none": "None",
+      "summary": "One line",
+      "list": "Full list",
+      "chart": "Chart"
+    },
+    "frame": {
+      "zoom": "Zoom",
+      "x": "Left to right",
+      "y": "Up and down",
+      "turn": "Turn",
+      "reset": "Undo crop"
+    },
+    "pictures": {
+      "heading": "Pictures",
+      "caption": "Caption: {{name}}",
+      "crop": "Crop {{name}}",
+      "add": "Add another picture",
+      "addOne": "Add {{name}}"
+    },
+    "contentsAs": {
+      "list": "A list",
+      "pictures": "Pictures with distances"
+    },
+    "sections": {
+      "none": "No sections",
+      "type": "By kind of object",
+      "season": "By season",
+      "constellation": "By constellation"
+    },
+    "margins": {
+      "normal": "Normal",
+      "wide": "Wide, for a bound book"
+    },
+    "coverTitles": {
+      "below": "Below the picture",
+      "top": "On it, at the top",
+      "center": "On it, in the middle",
+      "bottom": "On it, at the bottom"
+    },
+    "nightsLine_one": "One night, {{time}} in all ({{span}}).",
+    "nightsLine_other": "{{n}} nights, {{time}} in all ({{span}}).",
+    "nightsLineNoTime_one": "One night ({{span}}).",
+    "nightsLineNoTime_other": "{{n}} nights ({{span}}).",
+    "nightsTitle_one": "One night",
+    "nightsTitle_other": "{{n}} nights"
   }
 }

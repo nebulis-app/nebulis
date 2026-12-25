@@ -19,6 +19,7 @@ import { ShareAlbumManifestSchema } from '../../server/lib/share/manifest';
 
 let server: http.Server;
 let baseUrl = '';
+let role: 'admin' | 'viewer' = 'admin';
 
 beforeAll(async () => {
   const app = express();
@@ -27,7 +28,7 @@ beforeAll(async () => {
   app.use((req, _res, next) => {
     req.id = 'share-test';
     req.userId = 'u1';
-    req.userRole = 'admin';
+    req.userRole = role;
     next();
   });
   app.use('/albums', albumsRouter);
@@ -113,6 +114,18 @@ describe('share routes', () => {
       expect(missing).toEqual({ [gone.id]: true, [served.id]: false, [expired.id]: false });
     } finally {
       await removeShare('b'.repeat(43));
+    }
+  });
+
+  it('does not tell a viewer the address of any shared album', async () => {
+    const album = createAlbum({ title: 'Private' });
+    createShareLink({ albumId: album.id, token: encrypt('d'.repeat(43)), expiresAt: Date.now() + 86_400_000, countViews: false, fullSize: false, lang: 'en' });
+    expect((await send('GET', '/shares')).json.data).toHaveLength(1);
+    role = 'viewer';
+    try {
+      expect(await send('GET', '/shares')).toMatchObject({ status: 200, json: { data: [] } });
+    } finally {
+      role = 'admin';
     }
   });
 

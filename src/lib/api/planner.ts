@@ -22,6 +22,8 @@ export interface ForecastHour {
   precipProb: number;
   jetStream: number | null;
   cape: number | null;
+  /** The Moon is above the horizon as the hour starts. Absent from an older server or an old stored hour: counts as up. */
+  moonUp?: boolean;
 }
 
 export interface NightRating {
@@ -72,9 +74,15 @@ export interface ImagingWindowInfo {
   endOffsetMin: number;
 }
 
-/** Forecast for an explicit observing site rather than raw coordinates. */
+const forecastPath = (siteId: string) => `/forecast?siteId=${encodeURIComponent(siteId)}`;
+
+/** Forecast for an explicit observing site rather than raw coordinates. The cloud cover comes smoothed, and the night
+ *  scores are worked out from those hours, so Home, Forecast and Planner show one answer for one night. */
 export const getForecastForSite = (siteId: string, refresh = false) =>
-  fetchJSON<ForecastData>(`/forecast?siteId=${encodeURIComponent(siteId)}${refresh ? '&refresh=1' : ''}`);
+  fetchJSON<ForecastData>(`${forecastPath(siteId)}&smooth=1${refresh ? '&refresh=1' : ''}`);
+
+/** The hours as the weather model gave them, which the Control page judges the sky by, as the server does there. */
+export const getRawForecastForSite = (siteId: string) => fetchJSON<ForecastData>(forecastPath(siteId));
 
 /** One night of the ensemble outlook (server/lib/ensembleOutlook.ts). */
 export interface OutlookNight {
@@ -388,8 +396,10 @@ export interface VerdictRequestItem {
   dec: number;
   start: Date;
   end: Date;
-  /** The block's filter type; omitted or null = broadband. */
+  /** The filter type set on the block; when null the server uses the object's usual one, if the telescope has it. */
   band?: 'broadband' | 'narrowband' | null;
+  objectId?: string;
+  telescopeId?: string | null;
 }
 
 interface WireBlockVerdict {
@@ -427,16 +437,19 @@ export async function getBlockVerdicts(
   moonIllumination: number,
   visibleSkyMap: VisibleSkyMap | null,
   timeZone?: string,
+  /** True when the person said they shoot narrowband; otherwise the server asks the telescope and Gear. */
+  narrowbandCapable?: boolean,
 ): Promise<BlockVerdict[]> {
   const wire = await fetchJSON<WireBlockVerdict[]>('/planner/verdict', {
     method: 'POST',
     body: JSON.stringify({
-      items: items.map(i => ({ id: i.id, ra: i.ra, dec: i.dec, start: i.start.toISOString(), end: i.end.toISOString(), band: i.band ?? null })),
+      items: items.map(i => ({ id: i.id, ra: i.ra, dec: i.dec, start: i.start.toISOString(), end: i.end.toISOString(), band: i.band ?? null, objectId: i.objectId ?? null, telescopeId: i.telescopeId ?? null })),
       observerLat,
       observerLon,
       moonIllumination,
       visibleSkyMap,
       timeZone,
+      narrowbandCapable,
     }),
   });
   return wire.map(v => ({

@@ -4,8 +4,8 @@
  * This is the single seam every location-dependent read of an observation goes
  * through: the detail page's map, the world map, and the historical weather
  * lookup. It exists because those three used to answer the question separately
- * and drifted apart, which is how a session whose files plainly recorded Destin
- * came to be displayed, mapped, and weather-reported as Franklin.
+ * and drifted apart, which is how a session whose files plainly recorded one
+ * town came to be displayed, mapped, and weather-reported as another.
  *
  * ── Precedence ──────────────────────────────────────────────────────────────
  *

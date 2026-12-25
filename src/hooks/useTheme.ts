@@ -1,9 +1,15 @@
 import { createContext, useContext, useState, useEffect, useCallback, useMemo, createElement, type ReactNode } from 'react';
 import { setUiSetting, UI_SETTINGS_HYDRATED_EVENT } from '../lib/uiSettings';
 
-export type Theme = 'light' | 'dark' | 'space' | 'night';
+export type Theme = 'light' | 'dark' | 'dark-classic' | 'space' | 'night';
 
-const VALID_THEMES: Theme[] = ['light', 'dark', 'space', 'night'];
+const VALID_THEMES: Theme[] = ['light', 'dark', 'dark-classic', 'space', 'night'];
+
+/** Dark (classic) is Dark in its navy colors of before December 2026: <html> carries both classes, so every `.dark` rule
+ *  holds and `.dark-classic` in index.css only sets the colors. */
+export function isDarkFamily(theme: Theme): boolean {
+  return theme === 'dark' || theme === 'dark-classic';
+}
 
 export interface ThemeOption {
   id: Theme;
@@ -17,6 +23,7 @@ export interface ThemeOption {
 export const THEME_OPTIONS: ThemeOption[] = [
   { id: 'light', labelKey: 'appearance.light.label', descriptionKey: 'appearance.light.description' },
   { id: 'dark', labelKey: 'appearance.dark.label', descriptionKey: 'appearance.dark.description' },
+  { id: 'dark-classic', labelKey: 'appearance.darkClassic.label', descriptionKey: 'appearance.darkClassic.description' },
   { id: 'space', labelKey: 'appearance.space.label', descriptionKey: 'appearance.space.description' },
   { id: 'night', labelKey: 'appearance.night.label', descriptionKey: 'appearance.night.description' },
 ];
@@ -25,10 +32,29 @@ function isTheme(s: string): s is Theme {
   return (VALID_THEMES as string[]).includes(s);
 }
 
+const THEME_KEY = 'nebulis-theme';
+
+/** Dark is saved under a value of its own. Up to 2.3.3 a saved 'dark' meant the navy colors, and it was saved for
+ *  everyone, chosen or not, in the browser and on the server. It still means navy, now Dark (classic), so an update
+ *  never changes anyone's colors. Never save 'dark' for the gray theme. */
+const SAVED_DARK = 'dark-neutral';
+
+/** The theme a saved value stands for, or null when it is not one we know. */
+export function themeFromSaved(saved: string | null): Theme | null {
+  if (saved === SAVED_DARK) return 'dark';
+  if (saved === 'dark') return 'dark-classic';
+  return saved !== null && isTheme(saved) ? saved : null;
+}
+
+/** The value to save for a theme. */
+export function themeToSaved(theme: Theme): string {
+  return theme === 'dark' ? SAVED_DARK : theme;
+}
+
 function getInitialTheme(): Theme {
   if (typeof window !== 'undefined') {
-    const stored = localStorage.getItem('nebulis-theme');
-    if (stored && isTheme(stored)) return stored;
+    const saved = themeFromSaved(localStorage.getItem(THEME_KEY));
+    if (saved) return saved;
   }
   return 'dark';
 }
@@ -48,10 +74,10 @@ interface ThemeContextValue {
   isNight: boolean;
   isSpace: boolean;
   /** User preference for the faint nebula/starfield backdrop. Persists across
-   *  theme changes but only takes visual effect under the Dark theme. */
+   *  theme changes but only takes visual effect under the two Dark themes. */
   nebulaBackdrop: boolean;
   setNebulaBackdrop: (on: boolean) => void;
-  /** `nebulaBackdrop` AND the Dark theme is active — i.e. the backdrop is
+  /** `nebulaBackdrop` AND a Dark theme is active — i.e. the backdrop is
    *  actually being drawn right now. Drives the app shell dropping its opaque
    *  fill so the fixed backdrop shows through. */
   showNebulaBackdrop: boolean;
@@ -78,14 +104,16 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const root = document.documentElement;
     VALID_THEMES.forEach(t => root.classList.remove(t));
     root.classList.add(theme);
+    if (isDarkFamily(theme)) root.classList.add('dark');
     root.classList.toggle('dark-base', theme !== 'light');
-    setUiSetting('nebulis-theme', theme);
+    setUiSetting(THEME_KEY, themeToSaved(theme));
 
     const themeColors: Record<Theme, string> = {
-      dark:  '#0a0e17',
+      dark:  '#0e0f11',
+      'dark-classic': '#0a0e17',
       night: '#000000',
       space: '#06050f',
-      light: '#f4f6fa',
+      light: '#f3f3f5',
     };
     let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     if (!meta) {
@@ -96,10 +124,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     meta.content = themeColors[theme];
   }, [theme]);
 
-  // Only drawn under the Dark theme: Space has its own full starfield and Night
+  // Only drawn under the Dark themes: Space has its own full starfield and Night
   // needs a pure-black ground for dark adaptation. The preference itself is
   // kept regardless, so switching away and back restores it.
-  const showNebulaBackdrop = nebulaBackdrop && theme === 'dark';
+  const showNebulaBackdrop = nebulaBackdrop && isDarkFamily(theme);
 
   useEffect(() => {
     document.documentElement.classList.toggle('nebula-backdrop', showNebulaBackdrop);

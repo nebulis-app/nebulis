@@ -5,7 +5,8 @@ import { OnboardingStep2, type TestStatus } from './OnboardingStep2';
 import { OnboardingStep3 } from './OnboardingStep3';
 import { OnboardingStep4 } from './OnboardingStep4';
 import type { TelescopeKind } from '../../lib/telescopePresets';
-import type { ConnectionType } from '../../lib/api/telescopes';
+import type { ConnectionType, FoundDevice } from '../../lib/api/telescopes';
+import type { DeviceScan } from '../settings/FindDevice';
 import { STEP, type StepNumber } from './stepReducer';
 
 interface OnboardingStepsProps {
@@ -56,6 +57,8 @@ interface OnboardingStepsProps {
   onSmbUsernameChange: (value: string) => void;
   onSmbPasswordChange: (value: string) => void;
   onTestConnection: () => void;
+  deviceScan: DeviceScan;
+  onPickFound: (device: FoundDevice) => void;
 
   // Storage and import
   autoImportInterval: number;
@@ -143,6 +146,8 @@ export function OnboardingSteps(p: OnboardingStepsProps) {
           onSmbUsernameChange={p.onSmbUsernameChange}
           onSmbPasswordChange={p.onSmbPasswordChange}
           onTestConnection={p.onTestConnection}
+          deviceScan={p.deviceScan}
+          onPickFound={p.onPickFound}
         />
       );
     case STEP.import:

@@ -270,9 +270,9 @@ export function AltitudeChart({ peakWithin, ra, dec, lat, lon, minAlt, moonIllum
   // `bare` is the chart drawn straight onto a banner. The banner is dark in the dark themes, so it draws in white; on the pale light-theme
   // banner it needs ink instead.
   const bareOnLight = bare && !isDark && !isNight;
-  const bareInk = (alpha: number) => (bareOnLight ? `rgba(15,23,42,${alpha * 1.6})` : `rgba(255,255,255,${alpha})`);
+  const bareInk = (alpha: number) => (bareOnLight ? `rgba(15,23,42,${alpha * 1.6})` : isNight ? `rgba(204,52,52,${alpha})` : `rgba(255,255,255,${alpha})`);
   const gridColor = bare ? bareInk(0.06) : isNight ? 'rgba(153,42,42,0.10)' : isDark ? 'rgba(148,163,184,0.10)' : 'rgba(100,116,139,0.14)';
-  const axisLabelColor = bare ? bareInk(bareOnLight ? 0.5 : 0.34) : isNight ? '#661a1a' : isDark ? '#64748b' : '#94a3b8';
+  const axisLabelColor = isNight ? '#cc3434' : bare ? bareInk(bareOnLight ? 0.5 : 0.34) : isDark ? '#64748b' : '#94a3b8';
   const curveColor = bare ? 'var(--color-accent-400)' : isNight ? '#cc3333' : isDark ? '#e2e8f0' : '#475569';
   const dotFill = isNight ? '#cc3333' : isDark ? '#ffffff' : '#0f172a';
   const dotStroke = bare ? 'rgba(15,23,42,0.9)' : isNight ? '#000000' : isDark ? '#0f172a' : '#ffffff';

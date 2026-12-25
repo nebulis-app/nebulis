@@ -11,7 +11,7 @@
 import SunCalc from 'suncalc';
 import { altAz } from './altaz';
 import { observerNoonAnchor } from './nightWindow';
-import { calculateVisibilityScore, type DarkWindow, type TFunc } from './forecastScore';
+import { calculateVisibilityScore, formatTime, type DarkWindow, type TFunc } from './forecastScore';
 import { checkMoonProximity, type MoonVerdict } from './moonProximity';
 import type { ForecastHour } from './api/planner';
 import type { PlannedSession } from './api/plannedSessions';
@@ -381,7 +381,8 @@ export interface NightConditions {
   score: number;
   /** Longest unbroken run of hours scoring at least `usableScore`. */
   bestWindow: { start: Date; end: Date; hours: number; avg: number } | null;
-  /** The middle-of-the-night recommendation, which reads truer than an edge hour. */
+  /** What to do tonight, in a sentence: the hours worth using when only part of the night is, else the advice for an
+   *  hour typical of the night. */
   advice: string | null;
   /** Mean cloud cover across the dark window, 0-100. */
   cloudCover: number;
@@ -390,6 +391,8 @@ export interface NightConditions {
 }
 
 const USABLE_SCORE = 55;
+/** A best window at least this share of the dark hours is the whole night, near enough. */
+const WHOLE_NIGHT_SHARE = 0.75;
 
 /**
  * Roll a night's forecast hours into the numbers the hero shows. Mirrors the
@@ -422,11 +425,20 @@ export function scoreNight(
   const dewRisk = rated.some(s => s.vis.dewWarning);
 
   // Longest run of usable hours. A run beats one brilliant hour, because
-  // setting up for a single hour is rarely worth it.
+  // setting up for a single hour is rarely worth it. Pages pass different spans
+  // of hours, so the run is looked for in the night's own: the dark window,
+  // from the hour it opens in.
+  const inNight = darkWindow
+    ? scored.filter(s => {
+        const ms = new Date(s.hour.time).getTime();
+        return ms > darkWindow.start - 3_600_000 && ms <= darkWindow.end;
+      })
+    : scored;
+  const night = inNight.length > 0 ? inNight : scored;
   let best: { from: number; to: number } | null = null;
   let runStart: number | null = null;
-  for (let i = 0; i <= scored.length; i++) {
-    const usable = i < scored.length && scored[i].vis.score >= USABLE_SCORE;
+  for (let i = 0; i <= night.length; i++) {
+    const usable = i < night.length && night[i].vis.score >= USABLE_SCORE;
     if (usable && runStart == null) runStart = i;
     if (!usable && runStart != null) {
       const run = { from: runStart, to: i - 1 };
@@ -436,20 +448,36 @@ export function scoreNight(
   }
   const bestWindow = best && best.to !== best.from
     ? (() => {
-        const slice = scored.slice(best.from, best.to + 1);
+        const slice = night.slice(best.from, best.to + 1);
+        // The hour the window opens in starts before it does.
+        const start = Math.max(new Date(slice[0].hour.time).getTime(), darkWindow?.start ?? -Infinity);
+        const end = new Date(slice[slice.length - 1].hour.time).getTime();
+        if (start >= end) return null;
         return {
-          start: new Date(slice[0].hour.time),
-          end: new Date(slice[slice.length - 1].hour.time),
-          hours: slice.length - 1,
+          start: new Date(start),
+          end: new Date(end),
+          hours: Math.round((end - start) / 3_600_000),
           avg: Math.round(slice.reduce((a, s) => a + s.vis.score, 0) / slice.length),
         };
       })()
     : null;
 
+  // One hour from the middle of the night used to speak for all of it, so a clear evening before cloud at midnight read
+  // "Stay inside" beside its own best window. The typical hour is the one whose score is nearest the night's.
+  const typical = rated.reduce((a, s) => (Math.abs(s.vis.score - score) < Math.abs(a.vis.score - score) ? s : a));
+  const partOfNight = best !== null && bestWindow !== null && best.to - best.from + 1 < rated.length * WHOLE_NIGHT_SHARE;
+  const advice = partOfNight
+    ? t('scoreRecommendation.partOfNight', {
+      ns: 'common',
+      start: formatTime(bestWindow.start.toISOString(), timeZone),
+      end: formatTime(bestWindow.end.toISOString(), timeZone),
+    })
+    : typical.vis.recommendation;
+
   return {
     score,
     bestWindow,
-    advice: rated[Math.floor(rated.length / 2)]?.vis.recommendation ?? null,
+    advice,
     cloudCover,
     dewRisk,
   };

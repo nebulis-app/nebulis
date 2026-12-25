@@ -28,6 +28,7 @@
     "usbCable": "USB-Kabel",
     "hostnameLabel": "Hostname oder IP-Adresse",
     "hostnamePlaceholder": "192.168.1.100",
+    "seestarAddressHint": "Ein SeeStar ist meist unter seestar.local erreichbar. Wenn das nicht klappt, verwenden Sie die IP-Adresse aus der SeeStar-App.",
     "testConnection": "Verbindung testen",
     "smbShareNameLabel": "SMB-Freigabename",
     "smbShareNamePlaceholder": "z. B. Astronomy",

@@ -51,18 +51,20 @@ describe('the Planner catalog', () => {
     expect(SHARPLESS_CATALOG.length).toBe(313);
     const inPlanner = new Set(planner.map((e) => canon(e.id)));
     const problems: string[] = [];
-    for (const sh of SHARPLESS_CATALOG) {
+    for (const [index, sh] of SHARPLESS_CATALOG.entries()) {
       const id = sh.id.toUpperCase();
       const n = id.replace(/^SH2-/, '');
       if (!inPlanner.has(canon(id))) problems.push(`${id}: not in the Planner catalog`);
-      for (const q of [id, `Sh2-${n}`, `Sharpless ${n}`, `Sh 2-${n}`, `sh2 ${n}`]) {
+      // Every object gets one spelling, in turn. About ten get all five, which is what proves each spelling works.
+      const spellings = [id, `Sh2-${n}`, `Sharpless ${n}`, `Sh 2-${n}`, `sh2 ${n}`];
+      for (const q of index % 30 === 0 ? spellings : [spellings[index % spellings.length]]) {
         if (!search(q, 5).some((e) => canon(e.id) === canon(id))) problems.push(`${id}: "${q}" finds nothing`);
       }
     }
     expect(problems.slice(0, 10)).toEqual([]);
-    // 313 objects x 5 spellings, each a full scan of the catalog: about 19 s on a laptop, over 60 s on a shared CI
-    // runner with coverage on, so the limit leaves room for that rather than flaking.
-  }, 240_000);
+    // About 360 full scans of the catalog: a few seconds on a laptop, much slower on a shared CI runner with
+    // coverage on, so the limit leaves room for that rather than flaking.
+  }, 120_000);
 
   it('gives every entry what scheduling needs: finite coordinates, a type and a name', () => {
     const bad = planner.filter((e) => !Number.isFinite(e.ra) || !Number.isFinite(e.dec) || !e.type || !e.typeCode || !e.name).map((e) => e.id);

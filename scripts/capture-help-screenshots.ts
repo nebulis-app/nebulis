@@ -9,14 +9,26 @@
  * Read-only by design: it opens pages, menus and dialogs and never presses a Save, Discard,
  * Download or Delete button. Selecting frames only ticks local checkboxes.
  *
- * Options: --base http://localhost:5173   --object M16   --width 1400 --height 831
+ * Nothing about the owner may show. A second, empty server stands in for everything worked out from a place (sites, forecast,
+ * planner, sky events, Explore), so times and curves belong to a made-up site. It is required:
+ *
+ *   DATA_DIR=$(mktemp -d) PORT=3399 npx tsx server/index.ts
+ *
+ * Every other answer has names, email addresses, coordinates, time zones and home folders replaced before the page sees it,
+ * and the browser runs in the made-up site's time zone. Look at every picture before --write all the same.
+ *
+ * Options: --demo http://localhost:3399   --base http://localhost:5173   --object M16   --width 1400 --height 831
  * Every shot is independent. A failure is reported at the end and the rest still run.
  */
-import { chromium, type Browser, type BrowserContext, type Page, type Locator } from '@playwright/test';
+import { chromium, type Browser, type BrowserContext, type Page, type Locator, type Route } from '@playwright/test';
 import sharp from 'sharp';
+import QRCode from 'qrcode';
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
+import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { addSampleShots } from './help-sample-shots';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const WORK = path.join(ROOT, '.help-shots');
@@ -31,9 +43,13 @@ const opt = (n: string, d: string) => {
   return i >= 0 && args[i + 1] ? args[i + 1] : d;
 };
 const BASE = opt('base', 'http://localhost:5173');
+const DEMO = opt('demo', 'http://localhost:3399');
 const OBJECT = opt('object', 'M16');
+/** For pictures with a Tonight panel: something that is up in the evening in the season of the capture. */
+const EVENING = opt('evening-object', 'M31');
 const WIDTH = Number(opt('width', '1400'));
 const HEIGHT = Number(opt('height', '831'));
+const TRIES = Number(opt('tries', '3'));
 const ONLY = opt('only', '').split(',').filter(Boolean);
 
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
@@ -102,14 +118,15 @@ async function redact(page: Page) {
   // Built here, not in the page, so the browser-side function stays free of helpers.
   const rules: { src: string; flags: string; to: string }[] = [];
   for (const [real, fake] of PLACES.names) {
-    // Short names (like "Test") could be ordinary words, so those only match a whole text node.
-    rules.push(real.length >= 5 ? { src: `\\b${escape(real)}\\b`, flags: 'gi', to: fake } : { src: `^\\s*${escape(real)}\\s*$`, flags: 'i', to: fake });
+    // Short names (like "Home") are ordinary words too. cleanText already took them out of the answers.
+    if (real.length >= 5) rules.push({ src: `\\b${escape(real)}\\b`, flags: 'gi', to: fake });
   }
   for (const z of PLACES.zones) rules.push({ src: escape(z), flags: 'g', to: FAKE_ZONE });
   // Each real site's own coordinates, in any rounding, before the catch-all for coordinates read from image data.
   // Swapped for a placeholder first, so the catch-all below cannot overwrite them; the real fakes go in at the end.
   PLACES.coords.forEach(([src], i) => rules.push({ src, flags: 'g', to: `§SITE${i}§` }));
-  const watch = [...PLACES.names.map(([r]) => r), ...PLACES.zones].filter(r => r.length >= 5);
+  const watch = [...PLACES.names.filter(([r, fake]) => r !== fake && !FAKE_SITES.includes(r) && r !== 'Backyard').map(([r]) => r), ...PLACES.zones].filter(r => r.length >= 5);
+  if (OWNER) rules.push({ src: OWNER.source, flags: 'gi', to: 'Sam' });
   const fakes = PLACES.coords.map(c => c[1]);
   const leaks = await page.evaluate(({ rules, coords, watch, fakes }) => {
     const compiled = rules.map(r => ({ re: new RegExp(r.src, r.flags), to: r.to }));
@@ -122,6 +139,7 @@ async function redact(page: Page) {
       for (const c of compiled) next = next.replace(c.re, c.to);
       next = next
         .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, 'you@example.com')
+        .replace(/\/Users\/\S+\/network-library-mount/g, '/Volumes/Astro')
         .replace(/\/Users\/[^/\s]+/g, '/Users/you')
         .replace(/[a-z0-9]{10,}\.nebulis\.link/gi, 'ab12cdefgh34.nebulis.link')
         .replace(/\b192\.168\.\d+\.\d+\b/g, '192.168.1.20')
@@ -133,14 +151,14 @@ async function redact(page: Page) {
     }
     for (const el of Array.from(document.querySelectorAll('input'))) {
       if (/@/.test(el.value)) el.value = 'you@example.com';
-      for (const c of compiled) if (c.re.test(el.value)) el.value = el.value.replace(c.re, c.to);
+      for (const c of compiled) el.value = el.value.replace(c.re, c.to);
     }
     const text = document.body.innerText.toLowerCase();
     return watch.filter(w => text.includes(w.toLowerCase()));
   }, { rules, coords: FAKE_COORDS, watch, fakes });
-  if (leaks.length) console.log(`  LEAK still on screen: ${leaks.join(', ')}`);
-  // Never save an error screen as documentation.
-  const shown = await page.evaluate(() => document.body.innerText);
+  // Never save an error screen as documentation, nor one that still names a place or the owner.
+  const shown = await page.evaluate(() => document.body.innerText + ' ' + Array.from(document.querySelectorAll('input,textarea')).map(e => (e as HTMLInputElement).value).join(' '));
+  if (leaks.length || (OWNER && new RegExp(OWNER.source, 'i').test(shown))) throw new Error('a real name or place is still on screen');
   const bad = ['Too many requests', 'Something went wrong', 'Failed to fetch', 'Could not load', "Couldn't load"].find(m => shown.includes(m));
   if (bad) throw new Error(`the page shows an error ("${bad}")`);
 }
@@ -155,7 +173,9 @@ async function loadPlaces(ctx: BrowserContext) {
     const h: Record<string, string> = token && token !== 'cookie' ? { Authorization: 'Bearer ' + token } : {};
     const sites = (await (await fetch('/api/sites', { headers: h })).json()).data as { id: string; name: string; timezone: string; latitude: number; longitude: number }[];
     const active = (await (await fetch('/api/sites/active', { headers: h })).json()).data as { id: string } | null;
-    return { sites, active };
+    const me = (await (await fetch('/api/auth/me', { headers: h })).json()).data as { username?: string; displayName?: string } | null;
+    const users = ((await (await fetch('/api/auth/users', { headers: h })).json()).data ?? []) as { username?: string; displayName?: string }[];
+    return { sites, active, people: [me, ...users].flatMap(u => [u?.username ?? '', u?.displayName ?? '']) };
   });
   await page.close();
   let spare = 0;
@@ -165,6 +185,9 @@ async function loadPlaces(ctx: BrowserContext) {
   const whole = (v: number) => `${v < 0 ? '-' : ''}${Math.trunc(Math.abs(v))}\\.\\d+`;
   const coords: [string, string][] = data.sites.map((s, i) => [`${whole(s.latitude)}°?,?\\s*${whole(s.longitude)}°?`, FAKE_SITE_COORDS[i % FAKE_SITE_COORDS.length]]);
   PLACES = { names: names.filter(([real]) => real.trim()), zones: [...new Set(data.sites.map(s => s.timezone).filter(Boolean))], coords };
+  const words = [...new Set([...data.people, os.userInfo().username].flatMap(n => [n, ...n.split(/[\s@._-]+/)]).filter(w => w.length >= 3 && !/^(admin|user|viewer|test|demo|claude)$/i.test(w)))];
+  // Longest first, and with anything run on after it, so "sams-macbook" goes with "sam".
+  OWNER = new RegExp(`\\b(${words.sort((a, b) => b.length - a.length).map(escapeRegExp).join('|')})\\w*`, 'gi');
   console.log(`Hiding ${PLACES.names.length} sites: the active one shows as "Backyard".`);
 }
 // Map tiles show real streets and place names, so every map gets a plain background.
@@ -181,11 +204,11 @@ const view = async (page: Page) => { await redact(page); return page.screenshot(
 const box = async (l: Locator) => { await redact(l.page()); return l.screenshot({ type: 'png' }); };
 
 /** The newest night of OBJECT, as an /observations/... URL. */
-async function latestNight(page: Page): Promise<string> {
-  await go(page, `/object/${OBJECT}`);
+async function latestNight(page: Page, object = OBJECT): Promise<string> {
+  await go(page, `/object/${object}`);
   await page.getByRole('tab', { name: /^Nights/ }).click().catch(() => {});
   await wait(600);
-  const href = await page.locator(`a[href*="/observations/${OBJECT}/"]`).first().getAttribute('href');
+  const href = await page.locator(`a[href*="/observations/${object}/"]`).first().getAttribute('href');
   if (!href) throw new Error(`no night found for ${OBJECT}`);
   return href;
 }
@@ -200,6 +223,112 @@ async function openSettings(page: Page, tab: string, section?: string) {
  * screens would be empty. For the shots that need them, only the responses below are replaced
  * (in this browser tab; nothing is written to the server). Everything else on the page is real.
  * The numbers are made up and plausible. They are not from real frames. */
+/** Words that name the owner: the account names, their parts and the computer's user name. Filled at the start of a run. */
+let OWNER: RegExp | null = null;
+const FAKE_LAT = 40;
+const FAKE_LON = -105.5;
+/** Working names in the library that would look odd in the documentation. Whole values only. */
+const TIDY: Record<string, string> = {
+  Test: 'Winter favorites', Test123: 'First light', 'Test Share': 'Refractor', Dwarf_FTP: 'DWARF 3', 'Android Review Seestar': 'Old Seestar',
+};
+function cleanText(v: string, key: string): string {
+  if (TIDY[v] && !/url|path|^id$|Id$/i.test(key)) return TIDY[v];
+  let out = v;
+  for (const [real, fake] of PLACES.names) {
+    if (real.length >= 5) out = out.replace(new RegExp(`\\b${escapeRegExp(real)}\\b`, 'gi'), fake);
+    else if (/site|location|place/i.test(key) && out.trim().toLowerCase() === real.trim().toLowerCase()) out = fake;
+  }
+  for (const z of PLACES.zones) out = out.replaceAll(z, FAKE_ZONE);
+  out = out.replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, 'you@example.com');
+  // An address the page has to call keeps its text: changing it would break the picture, and it is not shown.
+  if (OWNER && !/url|path|^id$|Id$|href|src/i.test(key)) out = out.replace(OWNER, 'Sam');
+  return out;
+}
+/** A server answer with everything that names the owner or a real place replaced. */
+function clean(v: unknown, key = ''): unknown {
+  if (typeof v === 'string') return cleanText(v, key);
+  if (typeof v === 'number') {
+    if (/^(lat|latitude|sitelat|locationlat)$/i.test(key)) return FAKE_LAT;
+    if (/^(lon|lng|longitude|sitelong?|locationlong?)$/i.test(key)) return FAKE_LON;
+    return v;
+  }
+  if (Array.isArray(v)) return v.map(x => clean(x, key));
+  // The weather of a past night, with its date, says roughly where it was.
+  if (key === 'weather' && v && typeof v === 'object' && 'cloudCover' in v) return { ...v, temperature: 9, cloudCover: 4, humidity: 52, windSpeed: 6, dewPoint: 0, visibility: 24_000, precipProb: 0 };
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, clean(x, k)]));
+  return v;
+}
+const FROM_PLACE = /^\/api\/(v1\/)?(sites|forecast|planner|sky-events|explore|planned-sessions|alerts)(\/|$)/;
+let DEMO_TOKEN = '';
+let DEMO_SCOPE = '';
+/** The answer to an API call: from the demo server when it depends on a place, else from the real one, cleaned. */
+async function safeFetch(r: Route) {
+  const u = new URL(r.request().url());
+  const fromDemo = FROM_PLACE.test(u.pathname) || u.searchParams.has('lat');
+  if (fromDemo && u.searchParams.has('telescopeId')) u.searchParams.set('telescopeId', DEMO_SCOPE);
+  const resp = fromDemo
+    ? await r.fetch({ url: DEMO + u.pathname + u.search, headers: { 'content-type': 'application/json', authorization: `Bearer ${DEMO_TOKEN}` } })
+    : await r.fetch();
+  const type = resp.headers()['content-type'] ?? '';
+  if (!type.includes('json')) return { resp, json: null };
+  const json = await resp.json();
+  return { resp, json: fromDemo ? json : clean(json) };
+}
+async function cleanEveryAnswer(ctx: BrowserContext) {
+  // A closing page sends its unsaved settings with a `keepalive` request, which leaves after the routes below are gone.
+  // It would reach the real server, so in these pages nothing hears the page close and no such request is made.
+  await ctx.addInitScript(() => {
+    window.addEventListener('pagehide', e => e.stopImmediatePropagation(), true);
+    const send = window.fetch.bind(window);
+    window.fetch = (input, init) => (init?.keepalive ? Promise.resolve(new Response('{"ok":true,"data":{}}', { headers: { 'content-type': 'application/json' } })) : send(input, init));
+    navigator.sendBeacon = () => true;
+  });
+  await ctx.route(/^https?:\/\/[^/]+\/api\//, async r => {
+    if (!['fetch', 'xhr'].includes(r.request().resourceType())) return r.request().method() === 'GET' ? r.fallback() : r.abort();
+    const where = new URL(r.request().url()).pathname;
+    // The library shown is a real one. Nothing here may change it, so a write is answered and goes no further.
+    // Drawing a processed picture is a POST that saves nothing.
+    if (r.request().method() !== 'GET' && !FROM_PLACE.test(where) && !/\/(preview|render|histogram|stages)$/.test(where)) {
+      console.log(`  not sent: ${r.request().method()} ${where}`);
+      return r.fulfill(envelope({}));
+    }
+    const sam = { id: 'demo', username: 'sam', displayName: 'Sam', email: 'you@example.com', role: 'admin', createdAt: '2026-06-01T12:00:00Z' };
+    if (/\/auth\/me$/.test(where)) return r.fulfill(envelope(sam));
+    if (/\/auth\/users$/.test(where)) return r.fulfill(envelope([sam, { ...sam, id: 'demo2', username: 'alex', displayName: 'Alex', email: 'alex@example.com', role: 'viewer' }]));
+    try {
+      const { resp, json } = await safeFetch(r);
+      await (json === null ? r.fulfill({ response: resp }) : r.fulfill({ response: resp, json }));
+    } catch {
+      // The page closed, or the call failed. Never let the uncleaned answer through instead.
+      await r.abort().catch(() => {});
+    }
+  });
+}
+/** Gives the empty demo server an account and made-up sites. Refuses a server that already has users. */
+async function prepareDemo() {
+  const file = path.join(WORK, 'demo-token');
+  const api = async (method: string, url: string, body?: unknown) => {
+    const res = await fetch(DEMO + '/api' + url, { method, headers: { 'content-type': 'application/json', ...(DEMO_TOKEN ? { authorization: `Bearer ${DEMO_TOKEN}` } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    const j = await res.json() as { ok: boolean; data: never; error?: { message: string } };
+    if (!j.ok) throw new Error(`demo server ${method} ${url}: ${j.error?.message}`);
+    return j.data as unknown;
+  };
+  const status = await api('GET', '/auth/status') as { hasUsers: boolean };
+  if (status.hasUsers) {
+    if (!fs.existsSync(file)) throw new Error('The demo server already has users. Start it with a new, empty DATA_DIR.');
+    DEMO_TOKEN = fs.readFileSync(file, 'utf8');
+    DEMO_SCOPE = (await api('GET', '/telescopes') as { id: string }[])[0].id;
+    return;
+  }
+  DEMO_TOKEN = (await api('POST', '/auth/register', { username: 'sam', displayName: 'Sam', password: randomBytes(18).toString('base64url') + 'aA1!' }) as { token: string }).token;
+  fs.writeFileSync(file, DEMO_TOKEN, { mode: 0o600 });
+  DEMO_SCOPE = (await api('POST', '/telescopes', { name: 'Seestar', kind: 'seestar-s50', hostname: '192.0.2.10', shareName: 'EMMC Images', autoImportEnabled: false }) as { id: string }).id;
+  const first = (await api('GET', '/sites') as { id: string }[])[0];
+  const site = (name: string, latitude: number, longitude: number, bortleClass: number) => ({ name, latitude, longitude, timezone: FAKE_ZONE, bortleClass });
+  await api('PUT', `/sites/${first.id}`, site('Backyard', FAKE_LAT, FAKE_LON, 5));
+  await api('POST', '/sites', site('Dark-sky site', 38.4, -106.3, 2));
+  await api('POST', '/sites', site('Lake house', 41.2, -104.5, 4));
+}
 const envelope = (data: unknown) => ({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, data }) });
 
 type Verdict = { score: number; grade: 'good' | 'fair' | 'bad'; flags: string[]; reasons: unknown[] };
@@ -238,8 +367,7 @@ async function mockFrames(page: Page, objectId: string, date: string, opts: { ma
     };
   };
   await page.route(/\/api\/library\/observations\/[^/?]+\/[^/?]+/, async r => {
-    const resp = await r.fetch();
-    const j = await resp.json();
+    const j = (await safeFetch(r)).json as { data?: any }; // eslint-disable-line @typescript-eslint/no-explicit-any
     const d = j.data ?? {};
     const real = (d.files ?? []) as { type?: string; downloadUrl?: string; timestamp?: string }[];
     thumb = real.find(f => f.type === 'image')?.downloadUrl ?? null;
@@ -255,31 +383,32 @@ async function mockFrames(page: Page, objectId: string, date: string, opts: { ma
     width: 1080, height: 1920, starCount: 240 - (i % 5) * 6, fwhm: 3.1, elongation: 1.1, orientation: 0, background: 900, noise: 12,
     gradient: 1, peakSNR: 30, streak: null, saturatedFraction: 0, ra: null, dec: null,
   });
-  await page.route(/\/frame-analysis(\?.*)?$/, async r => {
+  await page.route(/\/frame-analysis(\/nights)?(\?.*)?$/, async r => {
     if (r.request().method() !== 'GET') return r.fulfill(envelope({}));
     const frames = Array.from({ length: COUNT }, (_, i) => {
       const f = fileFor(i);
       const v = verdictFor(i);
       return { path: f.path, name: f.name, timestamp: f.stamp, thumbUrl: thumb, downloadUrl: f.downloadUrl, file: f, metrics: metrics(i), verdict: v, review: null, kept: v.grade !== 'bad' };
     });
-    return r.fulfill(envelope({
-      objectId, date, frames, reference: { stars: 240, fwhm: 3.1, elongation: 1.1, noise: 12, background: 900, weak: false },
+    const answer = (d: string) => ({
+      objectId, date: d, frames, reference: { stars: 240, fwhm: 3.1, elongation: 1.1, noise: 12, background: 900, weak: false },
       measured: COUNT, total: COUNT, pending: 0, failures: {},
-    }));
+    });
+    // Several nights in one call: the review button and bar read these. Only the captured night has frames to decide.
+    const dates = new URL(r.request().url()).searchParams.get('dates')?.split(',');
+    return r.fulfill(envelope(dates ? { nights: dates.map(d => (d === date ? answer(d) : { ...answer(d), frames: [] })) } : answer(date)));
   });
   await page.route(/\/frame-analysis\/(measure|review)/, r => r.fulfill(envelope({ queued: 0, pending: 0, total: COUNT })));
   if (opts.nightsFacet) {
     await page.route(`**/api/library/objects/${objectId}/media?*`, async r => {
-      const resp = await r.fetch();
-      const j = await resp.json();
+      const j = (await safeFetch(r)).json as { data?: any }; // eslint-disable-line @typescript-eslint/no-explicit-any
       const d = j.data ?? {};
       d.facets = { ...(d.facets ?? {}), nights: ['2026-10-06', '2026-09-27', '2026-06-03', '2026-06-02'].map(x => ({ date: x, count: COUNT })) };
       await r.fulfill(envelope(d));
     });
   }
   await page.route(`**/api/library/objects/${objectId}/sessions`, async r => {
-    const resp = await r.fetch();
-    const j = await resp.json();
+    const j = (await safeFetch(r)).json as { data?: any }; // eslint-disable-line @typescript-eslint/no-explicit-any
     const all = Array.isArray(j.data) ? j.data : [];
     const sessions = (opts.maxSessions ? all.slice(0, opts.maxSessions) : all).map((x: object) => ({ ...x, subFrameCount: COUNT }));
     await r.fulfill(envelope(sessions));
@@ -289,7 +418,7 @@ async function mockFrames(page: Page, objectId: string, date: string, opts: { ma
 /** An Integration card with two filters, one of them with a goal. */
 async function mockIntegration(page: Page, objectId: string, date: string) {
   const night = (d: string, frames: number, sec: number) => ({ date: d, frames, exposureSec: sec });
-  await page.route(`**/api/library/objects/${objectId}/integration/filters`, r => r.fulfill(envelope({
+  await page.route(`**/api/library/objects/${objectId}/integration/filters*`, r => r.fulfill(envelope({
     objectId, totalFrames: 1013, totalExposureSec: 30390, unreadableFrames: 0,
     filters: [
       { filter: 'LP', frames: 744, exposureSec: 22320, goalSec: 36000, nights: [night(date, 205, 6150), night('2026-09-27', 111, 3330), night('2026-06-03', 279, 5580)] },
@@ -329,10 +458,10 @@ async function mockPlanner(page: Page, kind: PlanKind) {
   const store: StoredBlock[] = [];
   let nextId = 1;
   await page.route('**/api/forecast**', async r => {
-    const resp = await r.fetch();
-    const j = await resp.json();
+    const { resp, json } = await safeFetch(r);
+    const j = json as { data?: { nightRatings?: typeof ratings } };
     if (Array.isArray(j.data?.nightRatings)) ratings = j.data.nightRatings;
-    await r.fulfill({ response: resp });
+    await r.fulfill({ response: resp, json: j });
   });
   await page.route('**/api/planned-sessions**', async r => {
     const method = r.request().method();
@@ -401,9 +530,10 @@ async function mockPlanner(page: Page, kind: PlanKind) {
   };
 }
 
-type Shot = { name: string; run: (page: Page) => Promise<void> };
+/** `scale` 2 is for dialogs and other small crops, which would look soft at 1. */
+type Shot = { name: string; run: (page: Page) => Promise<void>; scale: number };
 const shots: Shot[] = [];
-const shot = (name: string, run: Shot['run']) => shots.push({ name, run });
+const shot = (name: string, run: Shot['run'], scale = 1) => { shots.push({ name, run, scale }); };
 
 /* ── Getting started ──────────────────────────────────────────────────────── */
 shot('getting-started/settings-telescopes', async p => { await openSettings(p, 'hardware'); await save('getting-started/settings-telescopes.webp', await view(p)); });
@@ -432,14 +562,15 @@ shot('tour/library/filter-menu', async p => {
 });
 shot('tour/library/mosaic', async p => {
   await go(p, '/library');
-  await p.getByRole('button', { name: /^Layout|Mosaic/i }).first().click().catch(() => {});
-  await p.getByRole('menuitem', { name: /Mosaic/i }).or(p.getByRole('button', { name: /^Mosaic$/ })).first().click().catch(() => {});
+  await p.getByRole('button', { name: 'View', exact: true }).click();
+  await p.getByRole('button', { name: 'Mosaic', exact: true }).click();
+  await p.keyboard.press('Escape');
   await wait(1200);
   await wait(2500);
   await save('tour/library/mosaic.webp', await view(p));
 });
 shot('tour/library/object-action-bar', async p => {
-  await go(p, `/object/${OBJECT}`);
+  await go(p, `/object/${EVENING}`);
   await p.getByRole('button', { name: 'More actions' }).click();
   await wait(400);
   await save('tour/library/object-action-bar.webp', await view(p));
@@ -455,20 +586,20 @@ shot('tour/library/session-notes', async p => {
 shot('tour/library/storage-breakdown', async p => { await openSettings(p, 'storage'); await save('tour/library/storage-breakdown.webp', await view(p)); });
 
 /* ── Object Details ───────────────────────────────────────────────────────── */
-shot('tour/objects/overview', async p => { await go(p, `/object/${OBJECT}`); await save('tour/objects/overview.webp', await view(p)); });
+shot('tour/objects/overview', async p => { await go(p, `/object/${EVENING}`); await save('tour/objects/overview.webp', await view(p)); });
 shot('tour/objects/tonight', async p => {
-  await go(p, `/object/${OBJECT}`);
+  await go(p, `/object/${EVENING}`);
   const panel = p.getByRole('heading', { name: /tonight/i }).first().locator('xpath=ancestor::section[1] | ancestor::div[contains(@class,"rounded")][1]');
   await save('tour/objects/tonight.webp', await box(panel.first()));
 });
 shot('tour/objects/combined', async p => {
-  await go(p, `/object/${OBJECT}`);
+  await go(p, `/object/${EVENING}`);
   await p.mouse.wheel(0, 500);
   await wait(800);
   await save('tour/objects/combined.webp', await view(p));
 });
 shot('tour/objects/nights', async p => {
-  await go(p, `/object/${OBJECT}`);
+  await go(p, `/object/${EVENING}`);
   await p.getByRole('tab', { name: /^Nights/ }).click();
   await wait(900);
   await p.mouse.wheel(0, 450);
@@ -487,6 +618,7 @@ shot('tour/gallery/viewer', async p => {
 shot('tour/gallery/manage', async p => {
   await go(p, '/library/gallery');
   const search = p.getByPlaceholder(/search/i).first();
+  await p.getByRole('button', { name: /clear filters/i }).first().click();
   await search.fill(OBJECT);
   await wait(1200);
   await save('tour/gallery/manage.webp', await view(p));
@@ -563,7 +695,7 @@ shot('tour/explore/category', async p => {
   await go(p, '/explore');
   await p.getByRole('link', { name: 'Galaxies' }).first().click();
   await p.waitForLoadState('networkidle').catch(() => {});
-  await wait(1500);
+  await wait(8000);
   await save('tour/explore/category.webp', await view(p));
 });
 shot('tour/explore/card', async p => {
@@ -599,7 +731,6 @@ shot('tour/catalogs/in-frame', async p => {
 shot('tour/catalogs/my-catalog', async p => { await go(p, '/catalogs/messier/mine'); await wait(2000); await save('tour/catalogs/my-catalog.webp', await view(p)); });
 
 /* ── Settings ─────────────────────────────────────────────────────────────── */
-shot('tour/settings/overview', async p => { await openSettings(p, 'general'); await save('tour/settings/overview.webp', await view(p)); });
 shot('tour/settings/search', async p => {
   await openSettings(p, 'general');
   await p.keyboard.press('/');
@@ -622,16 +753,9 @@ async function integrationShot(p: Page, dest: string) {
   const row = p.getByRole('button', { name: /^Integration/ }).first();
   await row.scrollIntoViewIfNeeded();
   if ((await row.getAttribute('aria-expanded')) !== 'true') await row.click();
-  await wait(800);
-  await p.evaluate(() => window.scrollBy(0, 260));
-  await wait(500);
-  const top = await row.boundingBox();
-  const about = await p.getByRole('button', { name: /^About / }).first().boundingBox();
-  if (!top || !about) throw new Error('Integration or About row not found');
-  await redact(p);
-  const y = Math.max(0, top.y - 24);
-  const shotBuf = await p.screenshot({ type: 'png', clip: { x: 32, y, width: Math.min(1336, WIDTH - 64), height: Math.max(120, about.y - y - 8) } });
-  await save(dest, shotBuf);
+  await scrollTo(p, row, 200);
+  await p.mouse.move(2, 2);
+  await save(dest, await view(p));
 }
 shot('tour/objects/integration', async p => { await integrationShot(p, 'tour/objects/integration.webp'); });
 shot('integration/card', async p => { await integrationShot(p, 'integration/card.webp'); });
@@ -652,15 +776,15 @@ async function framesPage(p: Page) {
 }
 shot('frames/list', async p => {
   await framesPage(p);
-  await scrollTo(p, p.getByRole('button', { name: /Analyze Frames/i }).first(), 90);
+  await scrollTo(p, p.getByRole('button', { name: /Review( \d+)? (sub-?)?frames|Analyze Frames/i }).first(), 90);
   await p.mouse.move(2, 2);
   await wait(600);
   await save('frames/list.webp', await view(p));
 });
 shot('frames/preview', async p => {
   await framesPage(p);
-  const row = p.getByRole('checkbox', { name: /^Select / }).nth(9).locator('xpath=ancestor::*[self::tr or self::li][1]');
-  await scrollTo(p, p.getByRole('button', { name: /Analyze Frames/i }).first(), 90);
+  const row = p.getByRole('checkbox', { name: /^Select / }).nth(1).locator('xpath=ancestor::*[self::tr or self::li][1]');
+  await scrollTo(p, p.getByRole('button', { name: /Review( \d+)? (sub-?)?frames|Analyze Frames/i }).first(), 90);
   await row.hover({ force: true, timeout: 5000 }).catch(() => {});
   await wait(1500);
   await save('frames/preview.webp', await view(p));
@@ -668,19 +792,19 @@ shot('frames/preview', async p => {
 shot('frames/select', async p => {
   await framesPage(p);
   const boxes = p.getByRole('checkbox', { name: /^Select / });
-  await scrollTo(p, p.getByRole('button', { name: /Analyze Frames/i }).first(), 90);
-  for (const i of [9, 10, 15]) await boxes.nth(i).check();
-  await wait(500);
+  await scrollTo(p, p.getByRole('button', { name: /Review( \d+)? (sub-?)?frames|Analyze Frames/i }).first(), 90);
+  for (const i of [0, 1, 3]) await boxes.nth(i).check();
+  await p.mouse.move(2, 2);
+  await wait(800);
   await save('frames/select.webp', await view(p));
 });
 shot('frames/analyze', async p => {
   const night = await latestNight(p);
   await mockFrames(p, OBJECT, night.split('/').pop()!, { maxSessions: 4, nightsFacet: true });
   await go(p, `/object/${OBJECT}`);
-  await p.getByRole('tab', { name: /^Subframes/ }).click();
-  await wait(800);
-  await p.getByRole('button', { name: /Review subframes|Analyze Frames/i }).first().click();
-  await wait(3000);
+  await p.getByRole('button', { name: /Review( \d+)? (sub-?)?frames|Analyze Frames/i }).first().click();
+  await wait(7000);
+  await p.mouse.move(2, 2);
   await save('frames/analyze.webp', await view(p));
 });
 shot('frames/export-stacking', async p => {
@@ -708,7 +832,7 @@ shot('integration/rig', async p => {
   await save('integration/rig.webp', await view(p));
 });
 shot('integration/group-by-rig', async p => {
-  await go(p, `/object/${OBJECT}`);
+  await go(p, `/object/${EVENING}`);
   await p.getByRole('tab', { name: /^Nights/ }).click();
   await wait(800);
   await save('integration/group-by-rig.webp', await view(p));
@@ -731,8 +855,9 @@ shot('annotate/download', async p => {
   const d = p.getByRole('dialog').first();
   await d.getByRole('button', { name: 'Name the objects in this image' }).click();
   await wait(3500);
-  await d.getByRole('link', { name: /download/i }).first().click();
-  await wait(700);
+  await d.getByRole('button', { name: 'More actions' }).click();
+  await p.getByRole('menuitem', { name: 'Download' }).click();
+  await wait(900);
   await save('annotate/download.webp', await view(p));
 });
 
@@ -790,23 +915,28 @@ shot('process/darkroom', async p => {
   await save('process/darkroom.webp', await view(p));
 });
 shot('process/processing-tools', async p => { await openSettings(p, 'library', 'processing'); await save('process/processing-tools.webp', await view(p)); });
-async function stackableObject(p: Page): Promise<string> {
-  await go(p, '/library');
-  const id = await p.evaluate(async () => {
-    const list = (await (await fetch('/api/library/objects')).json()).data as { id: string; hasSubFrames: boolean }[];
-    return list.find(o => o.hasSubFrames)?.id ?? null;
-  });
-  if (!id) throw new Error('no object with sub-frames');
-  return id;
+/** Opens OBJECT with sample sub-frames, so the shot does not depend on what the library holds. */
+async function openStackable(p: Page) {
+  const date = (await latestNight(p, EVENING)).split('/').pop()!;
+  await mockFrames(p, EVENING, date, { maxSessions: 3 });
+  await p.route(/\/api\/library\/objects\/[^/]+\/stacks\/plan/, r => r.fulfill(envelope({
+    unmeasured: 0, bytesFree: 412_000_000_000,
+    stacks: [{
+      id: 's1', filter: 'IRCUT', rigLabel: null, panel: null, gain: 80, binning: 1, exposures: [{ seconds: 30, frames: 66 }],
+      nights: (r.request().postDataJSON() as { dates: string[] }).dates, totalFrames: 66, shotFrames: 72, exposureSec: 1980,
+      calibration: { dark: 'matched', flat: 'matched', bias: 'matched' }, bytesNeeded: 3_100_000_000,
+    }],
+  })));
+  await go(p, `/object/${EVENING}`);
 }
 shot('stacking/menu', async p => {
-  await go(p, `/object/${encodeURIComponent(await stackableObject(p))}`);
+  await openStackable(p);
   await p.getByRole('button', { name: /More actions/i }).first().click();
   await wait(500);
   await save('stacking/menu.webp', await view(p));
 });
 shot('stacking/modal', async p => {
-  await go(p, `/object/${encodeURIComponent(await stackableObject(p))}`);
+  await openStackable(p);
   await p.getByRole('button', { name: /More actions/i }).first().click();
   await wait(500);
   await p.getByRole('menuitem', { name: /^Stack/i }).first().click();
@@ -821,12 +951,77 @@ shot('sharing/album-share', async p => {
   await save('sharing/album-share.webp', await view(p));
 });
 shot('sharing/object-share', async p => {
-  await go(p, `/object/${OBJECT}`);
+  await go(p, `/object/${EVENING}`);
   await p.getByRole('button', { name: /^Share$/ }).first().click();
   await wait(500);
   await save('sharing/object-share.webp', await view(p));
 });
 shot('albums/overview', async p => { await go(p, '/library/albums'); await save('albums/overview.webp', await view(p)); });
+
+shot('sky-map/sky', async p => { await go(p, '/sky'); await wait(5000); await save('sky-map/sky.webp', await view(p)); });
+shot('sky-map/universe', async p => {
+  await go(p, '/sky');
+  await p.getByRole('button', { name: 'Universe' }).or(p.getByRole('tab', { name: 'Universe' })).or(p.getByRole('radio', { name: 'Universe' })).first().click();
+  await wait(6000);
+  await save('sky-map/universe.webp', await view(p));
+});
+shot('sky-map/phone', async p => {
+  await p.setViewportSize({ width: 390, height: 1073 });
+  await go(p, '/sky');
+  await wait(5000);
+  await save('sky-map/phone.webp', await view(p));
+});
+shot('shared/backup-status', async p => { await go(p, '/backup'); await save('shared/backup-status.webp', await view(p)); });
+
+/* ── Phones and TVs ───────────────────────────────────────────────────────── */
+/** A sharp (2x) page with a made-up user. The pairing calls are answered here, so no real code is created or shown. */
+async function mobileShot(page: Page, run: (p: Page) => Promise<void>) {
+  const browser = page.context().browser();
+  if (!browser) throw new Error('no browser');
+  const ctx = await browser.newContext({ storageState: AUTH, viewport: { width: 1100, height: 900 }, deviceScaleFactor: 2, colorScheme: 'dark', timezoneId: FAKE_ZONE });
+  try {
+    await cleanEveryAnswer(ctx);
+    const p = await ctx.newPage();
+    await p.route('**/api/auth/me', r => r.fulfill(envelope({ id: 'demo', username: 'sam', displayName: 'Sam', email: 'you@example.com', role: 'admin' })));
+    const url = 'http://192.168.1.20:8080';
+    const qrDataUrl = await QRCode.toDataURL(url, { margin: 0, width: 448 });
+    await p.route('**/api/pair/**', r => r.fulfill(envelope({ status: 'pending' })));
+    await p.route('**/api/pair/qr', r => r.fulfill(envelope({ qrDataUrl, url, deviceCode: 'demo', expiresAt: Date.now() + 600_000, pollIntervalSec: 60 })));
+    await go(p, '/help?section=mobile-devices');
+    await p.getByRole('button', { name: /profile|account/i }).first().click();
+    await p.getByRole('button', { name: /Scan QR code/ }).waitFor();
+    await run(p);
+  } finally {
+    await ctx.close();
+  }
+}
+shot('mobile/menu', p => mobileShot(p, async q => {
+  await wait(400);
+  await redact(q);
+  await q.mouse.move(5, 895);
+  await wait(400);
+  const last = await q.getByRole('button', { name: /Enter code/ }).boundingBox();
+  if (!last) throw new Error('menu not open');
+  const x = last.x - 40;
+  await save('mobile/menu.webp', await q.screenshot({ clip: { x, y: 0, width: 1100 - x, height: last.y + last.height + 14 } }));
+}));
+shot('mobile/qr', p => mobileShot(p, async q => {
+  await q.getByRole('button', { name: /Scan QR code/ }).click();
+  await wait(900);
+  await redact(q);
+  await save('mobile/qr.webp', await q.getByRole('dialog').screenshot());
+}));
+shot('mobile/enter-code', p => mobileShot(p, async q => {
+  await q.getByRole('button', { name: /Enter code/ }).click();
+  await wait(600);
+  await redact(q);
+  await save('mobile/enter-code.webp', await q.getByRole('dialog').screenshot());
+}));
+
+addSampleShots({
+  shot, go, save, view, box, redact, mockFrames, mockStackingExport, latestNight,
+  patch: async (page, pattern, change) => { await page.route(pattern, async r => r.fulfill(envelope(change(((await safeFetch(r)).json as { data: unknown }).data)))); },
+});
 
 async function main() {
   const browser = await chromium.launch({ headless: !flag('login') });
@@ -839,38 +1034,46 @@ async function main() {
     console.error('No saved session. Run: npm run help:shots -- --login');
     process.exit(1);
   }
-  const ctx: BrowserContext = await browser.newContext({
-    storageState: AUTH,
-    viewport: { width: WIDTH, height: HEIGHT },
-    deviceScaleFactor: 1,
-    colorScheme: 'dark',
-  });
-  await ctx.addInitScript(() => {
-    const css = document.createElement('style');
-    css.textContent = '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}::-webkit-scrollbar{display:none}';
-    document.addEventListener('DOMContentLoaded', () => document.head.appendChild(css));
-  });
-  await blankMapTiles(ctx);
+  const openContext = async (deviceScaleFactor: number): Promise<BrowserContext> => {
+    const made = await browser.newContext({ storageState: AUTH, viewport: { width: WIDTH, height: HEIGHT }, deviceScaleFactor, colorScheme: 'dark', timezoneId: FAKE_ZONE });
+    await made.addInitScript(() => {
+      const css = document.createElement('style');
+      css.textContent = '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}::-webkit-scrollbar{display:none}';
+      document.addEventListener('DOMContentLoaded', () => document.head.appendChild(css));
+    });
+    await blankMapTiles(made);
+    return made;
+  };
+  const ctx = await openContext(1);
+  await prepareDemo();
   await loadPlaces(ctx);
+  await cleanEveryAnswer(ctx);
+  const sharpCtx = await openContext(2);
+  await cleanEveryAnswer(sharpCtx);
   const wanted = shots.filter(s => ONLY.length === 0 || ONLY.some(o => s.name.startsWith(o)));
   const failed: { name: string; why: string }[] = [];
   for (const s of wanted) {
     console.log(s.name);
     // A shot that hits a rate limit or a slow load gets two more tries after a pause.
     let why = '';
-    for (let attempt = 1; attempt <= 3; attempt++) {
-      const page = await ctx.newPage();
+    for (let attempt = 1; attempt <= TRIES; attempt++) {
+      const page = await (s.scale === 2 ? sharpCtx : ctx).newPage();
+      page.setDefaultTimeout(12_000);
       try {
         await s.run(page);
         why = '';
         break;
       } catch (e) {
         why = (e as Error).message.split('\n')[0];
-        console.log(`  retry ${attempt}/3: ${why}`);
+        // What was on the page when it failed, for whoever fixes the shot. Kept in the ignored work folder.
+        await page.screenshot({ path: path.join(WORK, 'failed', `${s.name.replaceAll('/', '-')}.png`) }).catch(() => {});
+        console.log(`  retry ${attempt}/${TRIES}: ${why}`);
       } finally {
+        // Leaving first ends the page's timers while its requests can still be stopped.
+        await page.goto('about:blank').catch(() => {});
         await page.close();
       }
-      if (attempt < 3) await wait(20_000);
+      if (attempt < TRIES) await wait(/429|rate limit/i.test(why) ? 20_000 : 2_000);
     }
     if (why) {
       console.log(`  FAIL ${why}`);

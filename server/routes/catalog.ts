@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { requireAdmin } from '../middleware/auth.js';
-import { strictRateLimiter } from '../middleware/rateLimit.js';
+import { strictRateLimiter, takeRenderTurn } from '../middleware/rateLimit.js';
 import fs from 'fs';
 import path from 'path';
 import sharp from '../lib/sharp-optional.js';
@@ -371,6 +371,7 @@ router.get('/:id/image', async (req: Request, res: Response) => {
 
   // ── Cold cache: live fetch DSS2 master ──
   if (!master) {
+    if (!(await takeRenderTurn(req, res))) return;
     try {
       const dsoEntry = getDsoById(id);
       let raDegs: number | undefined = dsoEntry?.ra != null ? dsoEntry.ra * 15 : undefined;
@@ -490,6 +491,7 @@ router.get('/:id/image', async (req: Request, res: Response) => {
   // dimension; clients should render with .scaledToFit / object-contain.
   // withoutEnlargement: true keeps small masters at native size rather
   // than upscaling and softening them.
+  if (!(await takeRenderTurn(req, res))) return;
   try {
     await runResize(id, width, height, master.path, resizedPath, fit);
 

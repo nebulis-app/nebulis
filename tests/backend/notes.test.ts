@@ -7,6 +7,7 @@ import {
   createNote,
   updateNote,
   deleteNote,
+  moveNote,
 } from '../../server/lib/notes';
 import db from '../../server/lib/db';
 import { getActiveSite, updateSite } from '../../server/lib/observingSites';
@@ -17,6 +18,13 @@ describe('notes', () => {
     // The Moon phase is read at 22:00 at the site. Pin the site to UTC so the
     // expected figures hold whatever zone the test machine is in (npm run test:tz).
     updateSite(getActiveSite().id, { timezone: 'UTC' });
+  });
+
+  it('keeps a moved note whose words only appear inside a line of the target note', () => {
+    createNote({ objectId: 'M42', date: '2024-10-15', notes: 'windy' });
+    createNote({ objectId: 'M31', date: '2024-10-15', notes: 'Clear and windy' });
+    moveNote('M42', '2024-10-15', 'M31');
+    expect(getNote('M31', '2024-10-15')?.notes).toBe('Clear and windy\n\nwindy');
   });
 
   it('creates a note', () => {

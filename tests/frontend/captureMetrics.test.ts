@@ -131,5 +131,15 @@ describe('buildCaptureMetrics', () => {
     expect(m.integration.value).toBe('2h 51m');
     expect(m.frames.value).toBe('343');
   });
+
+  // Andromeda, Sep 19 2026: 181 frames of 60s beside a DSO_Stacked file of the two nights before, at 30s.
+  it("takes the exposure and filter from the night's own stack before a combined one", () => {
+    const combined = stacked({ name: 'DSO_Stacked_1466_M 31_30.0s_20260919_075756.jpg', frameCount: 1466, exposure: '30.0s' });
+    const own = stacked({ name: 'Stacked_181_M 31_60.0s_IRCUT_20260920-012000.jpg', frameCount: 181, exposure: '60.0s', filter: 'IRCUT' });
+    const m = byKey(build({ files: [combined, own], night: { integrationSec: 10_860, framesStacked: 181 } }));
+    expect(m.exposure.value).toBe('60s');
+    expect(m.filter).toBeDefined();
+    expect(byKey(build({ files: [combined] })).exposure.value).toBe('30s');
+  });
 });
 

@@ -97,6 +97,7 @@ export function writeImportHistory(status: ImportStatus, acc: ImportHistoryAccum
       acc.objectsTouched.size > 0 ? JSON.stringify(Array.from(acc.objectsTouched.values())) : null,
       acc.sessionsTouched.size > 0 ? JSON.stringify(Array.from(acc.sessionsTouched.values())) : null,
       acc.source,
+      status.filesErrored ? JSON.stringify({ count: status.filesErrored, files: status.failedFiles ?? [] }) : null,
     );
   } catch (err) {
     console.warn('[import] insertHistory failed:', err instanceof Error ? err.message : err);

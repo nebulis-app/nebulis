@@ -13,6 +13,7 @@
  * can never rate the same night differently.
  */
 import SunCalc from 'suncalc';
+import { withMoonUp } from './moonTimes.js';
 import db from './db.js';
 import { addDaysToDateKey, timeZoneOrLocal, zonedDateTimeToUtc } from './timezone.js';
 import { observingNightDateKey } from './telescopeFiles.js';
@@ -123,7 +124,7 @@ export function scoreObservingNight(
   const w = nightWindow(night, lat, lon, tz, prefs);
   if (w) {
     const start = w.coreStart.getTime(), end = w.coreEnd.getTime();
-    const inNight = hours.filter((h) => {
+    const inNight = withMoonUp(hours, lat, lon).filter((h) => {
       const t = new Date(h.time).getTime();
       return t >= start && t <= end;
     });
@@ -131,7 +132,7 @@ export function scoreObservingNight(
   }
 
   const anchor = zonedDateTimeToUtc(night, { hour: 22 }, tz).getTime();
-  const inBand = hours.filter((h) => {
+  const inBand = withMoonUp(hours, lat, lon).filter((h) => {
     const diff = (new Date(h.time).getTime() - anchor) / 3600000;
     return diff >= -2 && diff <= 8;
   });
@@ -266,7 +267,7 @@ export function recordNightConditions(input: RecordInput): NightConditions | nul
     if (fresh.length === 0) return null;
 
     const existing = getNightConditions(input.siteKey, night, 'forecast');
-    const hours = mergeHours(existing?.hours ?? [], fresh);
+    const hours = withMoonUp(mergeHours(existing?.hours ?? [], fresh), input.lat, input.lon);
     const summary = summarizeNight(hours, w, tz);
     if (!summary) return null;
 
@@ -296,7 +297,7 @@ export function recordArchiveNight(input: {
   const w = nightWindow(input.night, input.lat, input.lon, tz);
   if (!w) return null;
   const lo = w.sunset.getTime() - PAD_MS, hi = w.sunrise.getTime() + PAD_MS;
-  const hours = input.hours.filter((h) => {
+  const hours = withMoonUp(input.hours, input.lat, input.lon).filter((h) => {
     const t = new Date(h.time).getTime();
     return Number.isFinite(t) && t >= lo && t <= hi;
   });

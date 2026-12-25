@@ -1,3 +1,6 @@
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { DSO_RECORDS, recordFor, normalizeCatalogNumber } from '../../server/lib/dsoCatalogData';
 import { resolveCanonicalId } from '../../server/lib/catalogAliases';
@@ -15,11 +18,35 @@ const MESSIER_NGC: Record<number, string> = {1:'NGC1952',2:'NGC7089',3:'NGC5272'
 // record each Caldwell number names; C9, C41 and C99 have no NGC/IC number.
 const CALDWELL: Record<number, string> = {1:'NGC188',2:'NGC40',3:'NGC4236',4:'NGC7023',5:'IC342',6:'NGC6543',7:'NGC2403',8:'NGC559',9:'SH2-155',10:'NGC663',11:'NGC7635',12:'NGC6946',13:'NGC457',14:'NGC869',15:'NGC6826',16:'NGC7243',17:'NGC147',18:'NGC185',19:'IC5146',20:'NGC7000',21:'NGC4449',22:'NGC7662',23:'NGC891',24:'NGC1275',25:'NGC2419',26:'NGC4244',27:'NGC6888',28:'NGC752',29:'NGC5005',30:'NGC7331',31:'IC405',32:'NGC4631',33:'NGC6992',34:'NGC6960',35:'NGC4889',36:'NGC4559',37:'NGC6885',38:'NGC4565',39:'NGC2392',40:'NGC3626',41:'C41',42:'NGC7006',43:'NGC7814',44:'NGC7479',45:'NGC5248',46:'NGC2261',47:'NGC6934',48:'NGC2775',49:'NGC2237',50:'NGC2244',51:'IC1613',52:'NGC4697',53:'NGC3115',54:'NGC2506',55:'NGC7009',56:'NGC246',57:'NGC6822',58:'NGC2360',59:'NGC3242',60:'NGC4038',61:'NGC4039',62:'NGC247',63:'NGC7293',64:'NGC2362',65:'NGC253',66:'NGC5694',67:'NGC1097',68:'NGC6729',69:'NGC6302',70:'NGC300',71:'NGC2477',72:'NGC55',73:'NGC1851',74:'NGC3132',75:'NGC6124',76:'NGC6231',77:'NGC5128',78:'NGC6541',79:'NGC3201',80:'NGC5139',81:'NGC6352',82:'NGC6193',83:'NGC4945',84:'NGC5286',85:'IC2391',86:'NGC6397',87:'NGC1261',88:'NGC5823',89:'NGC6087',90:'NGC2867',91:'NGC3532',92:'NGC3372',93:'NGC6752',94:'NGC4755',95:'NGC6025',96:'NGC2516',97:'NGC3766',98:'NGC4609',99:'C99',100:'IC2944',101:'NGC6744',102:'IC2602',103:'NGC2070',104:'NGC362',105:'NGC4833',106:'NGC104',107:'NGC6101',108:'NGC4372',109:'NGC3195'};
 
+const LIGHT_YEARS = /(\d[\d,]*(?:\.\d+)?)(?:\s*(?:to|–|-|and)\s*(\d[\d,]*(?:\.\d+)?))?[\s-]*(thousand|million|billion)?[\s-]*light[\s-]years?([^.;]{0,30})/gi;
+const DISTANCE_BEFORE = /(distance of|lies|lying|located|situated|at)\s*(about|around|roughly|some|approximately|nearly|an estimated|just|only|over)?\s*$/i;
+const DISTANCE_AFTER = /^\s*(away|from (earth|us|the sun)|distant)/i;
+
+/** How many times too large or small a description's distance is next to the stored one (1 = agrees), or null when it gives none. */
+function distanceMismatch(text: string, distanceLy: number): number | null {
+  const scale: Record<string, number> = { thousand: 1e3, million: 1e6, billion: 1e9 };
+  const found = [...text.matchAll(LIGHT_YEARS)].filter(m =>
+    DISTANCE_AFTER.test(m[4]) || DISTANCE_BEFORE.test(text.slice(Math.max(0, m.index - 45), m.index)));
+  if (found.length === 0) return null;
+  // The closest one counts: a text may also give the distance of a neighbor.
+  return Math.min(...found.map(m => {
+    const unit = scale[m[3]?.toLowerCase()] ?? 1;
+    const low = Number(m[1].replaceAll(',', '')) * unit;
+    const high = m[2] ? Number(m[2].replaceAll(',', '')) * unit : low;
+    return Math.max(1, low / distanceLy, distanceLy / high);
+  }));
+}
+
 describe('dso-catalog.json structure', () => {
   it('gives every record a unique id, listed first among its designations', () => {
     const ids = DSO_RECORDS.map(r => r.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(DSO_RECORDS.filter(r => r.designations[0] !== r.id).map(r => r.id)).toEqual([]);
+  });
+
+  it('files every part of another galaxy under a galaxy record', () => {
+    const bad = DSO_RECORDS.filter(r => r.partOf != null && !recordFor(r.partOf)?.type.endsWith('Galaxy'));
+    expect(bad.map(r => `${r.id} -> ${r.partOf}`)).toEqual([]);
   });
 
   it('puts each designation on exactly one record, in normalized spelling', () => {
@@ -130,6 +157,35 @@ describe('what the app shows', () => {
     expect(entry?.type).toBe('Galaxy');
     // NGC 5 sits at 00h07m49s: a real position, not merely a non-empty string.
     expect(Number(entry?.ra)).toBeCloseTo(0.1302, 3);
+  });
+
+  it('gives the same distance in the description as in distanceLy, within 10%', () => {
+    // Two published figures nobody has settled yet. Correct an object, then take it off this list; never add one for a new edit.
+    const unsettled = [
+      'ABELL7', 'ABELL12', 'ABELL13', 'ABELL30', 'ABELL33', 'ABELL36', 'ABELL39', 'ABELL48', 'ABELL63', 'ABELL70',
+      'IC2118', 'NGC1300', 'NGC4656', 'NGC5866', 'NGC6604', 'NGC6960', 'NGC6992',
+    ];
+    const compared = DSO_RECORDS.flatMap(r => {
+      const off = r.distanceLy ? distanceMismatch(r.description ?? '', r.distanceLy) : null;
+      return off === null ? [] : [{ id: r.id, off }];
+    });
+    expect(compared.length).toBeGreaterThan(500);
+    expect(compared.filter(c => c.off > 1.1).map(c => c.id).sort()).toEqual([...unsettled].sort());
+  });
+
+  // Only where the app repos sit beside this one, as they do in the workspace.
+  const root = path.resolve(import.meta.dirname, '../..');
+  const hasApps = ['nebulis-apple', 'nebulis-android'].every(app => fs.existsSync(path.join(root, '..', app)));
+  it.skipIf(!hasApps)('matches the distances bundled in the phone and TV apps (npm run catalog:distances)', () => {
+    const script = [path.join(root, 'node_modules/tsx/dist/cli.mjs'), 'scripts/build-client-distances.ts', '--check'];
+    expect(() => execFileSync(process.execPath, script, { cwd: root, stdio: 'pipe' })).not.toThrow();
+  }, 30_000);
+
+  it('reads the distance of an object in a description, not its size', () => {
+    expect(distanceMismatch('A nebula roughly 5,700 light-years from Earth.', 7000)).toBeCloseTo(1.228, 3);
+    expect(distanceMismatch('A cluster 3.668 billion light-years away.', 7926)).toBeGreaterThan(1000);
+    expect(distanceMismatch('It is 13,500-17,500 light years away.', 15000)).toBe(1);
+    expect(distanceMismatch('A galaxy spanning 60,000 light-years.', 2_730_000)).toBeNull();
   });
 
   it('shows the verified names', () => {

@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
-import { BUILT_IN_DASHBOARD_LAYOUTS, HOME_DEFAULT_LAYOUT, HOME_LAYOUT_KEY, type PlacedHomeWidget } from '../../src/components/home/homeWidgets';
+import { BUILT_IN_DASHBOARD_LAYOUTS, HOME_DEFAULT_LAYOUT, HOME_LAYOUT_KEY, loadHomeLayout, sameLayout, type PlacedHomeWidget } from '../../src/components/home/homeWidgets';
 import {
   HOME_DASHBOARDS_KEY, HOME_DASHBOARDS_MAX, addDashboard, availableBuiltInDashboards, hasControlScope, loadHomeBoard, saveHomeBoard, dashboardLayout, deleteDashboard, isModified, loadDashboardState,
-  nameTaken, needsNameOnDone, overwriteDashboard, unusedName, parseDashboards, renameDashboard, sameLayout, serializeDashboards, type DashboardState,
+  nameTaken, needsNameOnDone, overwriteDashboard, unusedName, parseDashboards, renameDashboard, serializeDashboards, type DashboardState,
 } from '../../src/components/home/homeDashboards';
 import en from '../../src/locales/en/home.json';
 
@@ -17,6 +17,17 @@ describe('Home dashboards', () => {
     expect(Object.keys(BUILT_IN_DASHBOARD_LAYOUTS)).toEqual(['tonight', 'photo', 'imaging']);
     expect(HOME_DEFAULT_LAYOUT).toBe(BUILT_IN_DASHBOARD_LAYOUTS.tonight);
     for (const id of Object.keys(BUILT_IN_DASHBOARD_LAYOUTS)) expect(typeof (en.board.dashboards as Record<string, string>)[id], id).toBe('string');
+  });
+
+  it('moves an untouched first Tonight board to the one without a second next clear night, and leaves an arranged one alone', () => {
+    const w = (type: PlacedHomeWidget['type'], width: number, h: number): PlacedHomeWidget => ({ type, size: { w: width, h } });
+    const shipped = [w('forecast', 6, 2), w('bestWindow', 3, 2), ...BUILT_IN_DASHBOARD_LAYOUTS.tonight.slice(1)];
+    localStorage.setItem(HOME_LAYOUT_KEY, JSON.stringify(shipped));
+    expect(loadHomeLayout()).toEqual(HOME_DEFAULT_LAYOUT);
+
+    const arranged = [...shipped.slice(0, -1)];
+    localStorage.setItem(HOME_LAYOUT_KEY, JSON.stringify(arranged));
+    expect(loadHomeLayout()).toEqual(arranged);
   });
 
   it('offers Telescope only with a configured Seestar, and hides nothing until the telescopes are known', () => {

@@ -29,6 +29,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { choiceSelected, toolbarIdle } from '../filters/selection';
 import { SortMenu } from '../filters/SortMenu';
 import { WishlistViewMenu } from './WishlistViewMenu';
+import { CatalogPicture } from '../ui/CatalogPicture';
 
 const FILTER_MIN_ITEMS = 12;
 
@@ -79,6 +80,8 @@ export interface WishlistListProps {
   /** Schedule every wishlist item that's visible tonight and not already
    *  scheduled, in one pass. */
   onAddAllVisibleToPlan: (items: WishlistItem[]) => void;
+  /** Tonight's plan could not be read, so nothing is offered that would be placed as if the night were free. */
+  planUnknown?: boolean;
   addingAll: boolean;
   /** Extra controls at the right end of the toolbar, after "Add to plan"
    *  (the Explore tab puts its Import / Export menu here). */
@@ -140,6 +143,7 @@ export function WishlistList({
   onRemove,
   onQuickAdd,
   onAddAllVisibleToPlan,
+  planUnknown = false,
   addingAll,
   toolbarEnd,
 }: WishlistListProps) {
@@ -305,7 +309,7 @@ export function WishlistList({
               {t('wishlistPanel.removeSelected', { count: selected.size })}
             </button>
           )}
-          {hasItems && (
+          {hasItems && !planUnknown && (
           <Tip
             text={!targetsPending && schedulableTonight.length === 0 ? t('wishlistPanel.nothingToAddTonight') : undefined}
             describe={false}
@@ -412,7 +416,7 @@ export function WishlistList({
                         className="!m-0 !min-h-0 shrink-0"
                       />
                       <div className="relative shrink-0">
-                        <img
+                        <CatalogPicture
                           src={getCatalogThumbnailUrl(item.objectId, item.majorAxisArcmin)}
                           alt=""
                           loading="lazy"

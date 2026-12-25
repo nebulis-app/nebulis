@@ -330,7 +330,7 @@ export function FitsViewer({
 
           <div className="flex items-center gap-2">
             <Contrast className="w-4 h-4 text-slate-500" />
-            <input
+            <input aria-label={t('fitsViewer.stretch')}
               type="range" min="0" max="1" step="0.01" value={internalStretch}
               onChange={e => setInternalStretch(parseFloat(e.target.value))}
               className="w-32 accent-accent-500"

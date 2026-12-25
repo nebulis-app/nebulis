@@ -54,6 +54,14 @@ export interface ImportSkip {
   samples?: string[];
 }
 
+export interface FailedFile {
+  /** Path as it appears in the source. */
+  name: string;
+  reason: string;
+  /** Set for the common causes; the UI words these itself. */
+  code?: 'permission' | 'missing' | 'diskFull' | 'readError';
+}
+
 export interface ImportStatus {
   running: boolean;
   /** Unique id for the active run. Pass to cancelImport(runId) to cancel
@@ -80,6 +88,12 @@ export interface ImportStatus {
   /** Files that were already present locally, so nothing was transferred.
    *  Rendered as "already synced" — not the same thing as `skipped`. */
   skippedFiles: number;
+  /** Files the run tried to copy and could not. `filesDone` includes them. */
+  filesErrored?: number;
+  /** The first of those, by name. */
+  failedFiles?: FailedFile[];
+  /** Files a folder import added to the library. */
+  filesImported?: number;
   /** Files the run found but will not import, grouped by why. Empty when
    *  nothing was left behind. */
   skipped: ImportSkip[];
@@ -451,6 +465,9 @@ export interface ImportHistoryEntry {
   sessionsTouched: TouchedSession[] | null;
   /** Which import path wrote the row. Null on rows written before it was recorded. */
   source?: 'telescope' | 'subframe' | 'folder' | null;
+  /** Files the run could not copy, and the first of them by name. */
+  filesErrored?: number;
+  failedFiles?: FailedFile[] | null;
 }
 export const getImportHistory = (limit = 10, offset = 0) =>
   fetchJSON<{ entries: ImportHistoryEntry[]; total: number }>(`/library/import/history?limit=${limit}&offset=${offset}`);

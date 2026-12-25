@@ -60,7 +60,7 @@ export function FocusPanel({ isDark, id, status, disabled, imaging = false, run,
       ) : undefined}
     >
       <div className="space-y-2.5">
-        <p className="font-mono text-lg">
+        <p className="font-display tabular-nums text-lg">
           {focuser.position === null ? '-' : focuser.position}
           {max !== null && <span className="text-sm opacity-60"> / {max}</span>}
         </p>
@@ -128,7 +128,7 @@ export function CameraPanel({ isDark, id, status, disabled, run, className, clos
           {camera.temperatureC !== null && (
             <div>
               <Label isDark={isDark}>{t('telescopeControl.camera.temperature')}</Label>
-              <dd className="font-mono">{formatTemp(camera.temperatureC, tempUnit, 1)}</dd>
+              <dd className="font-display tabular-nums">{formatTemp(camera.temperatureC, tempUnit, 1)}</dd>
             </div>
           )}
           {stateKey !== null && (
@@ -140,7 +140,7 @@ export function CameraPanel({ isDark, id, status, disabled, run, className, clos
           {camera.fanSpeed !== null && (
             <div>
               <Label isDark={isDark}>{t('telescopeControl.camera.fan')}</Label>
-              <dd className="font-mono">{camera.fanSpeed}</dd>
+              <dd className="font-display tabular-nums">{camera.fanSpeed}</dd>
             </div>
           )}
           {limits.dewHeaterSupported && camera.dewHeaterOn !== null && (

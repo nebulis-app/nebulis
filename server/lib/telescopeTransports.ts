@@ -308,7 +308,7 @@ export function selectActiveTransport(
     console.error(
       `[transports] Skipping ${broken.length} transport(s) for profile ${profileId} with unreadable credentials: ` +
       broken.map(t => `${t.id} (${t.kind})`).join(', ') +
-      '. Re-enter credentials in Settings > Hardware.',
+      '. Re-enter credentials in Settings > Telescopes.',
     );
   }
   const usable = orderForSelection.filter(t => !t.decryptFailed);

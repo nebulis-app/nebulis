@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   BUILT_IN_DASHBOARD_LAYOUTS, HOME_DEFAULT_LAYOUT, HOME_MAX_WIDGETS, HOME_WIDGETS, HOME_WIDGET_LIST,
-  averageSeeing, clampBestWindow, imageForObject, moonInWindow, fitIntoGap, nextClearNight, packLayout, sanitizeHomeLayout, snapSize, widgetSpan,
+  averageSeeing, imageForObject, moonInWindow, fitIntoGap, nextClearNight, packLayout, sanitizeHomeLayout, snapSize, targetsStillUp, upUntil, widgetSpan,
   type HomeWidgetType,
 } from '../../src/components/home/homeWidgets';
 import en from '../../src/locales/en/home.json';
@@ -13,7 +13,9 @@ function get(obj: unknown, path: string): unknown {
 describe('Home widget layout', () => {
   it('ships distinct widgets, with the forecast first', () => {
     expect(new Set(HOME_DEFAULT_LAYOUT.map(w => w.type)).size).toBe(HOME_DEFAULT_LAYOUT.length);
-    expect(HOME_DEFAULT_LAYOUT.slice(0, 3).map(w => [w.type, w.size.w])).toEqual([['forecast', 6], ['bestWindow', 3], ['moon', 3]]);
+    expect(HOME_DEFAULT_LAYOUT.slice(0, 2).map(w => [w.type, w.size.w])).toEqual([['forecast', 9], ['moon', 3]]);
+    // The forecast names the next clear night, so its own card is not there to say it twice.
+    expect(HOME_DEFAULT_LAYOUT.some(w => w.type === 'bestWindow')).toBe(false);
     expect(HOME_MAX_WIDGETS).toBe(HOME_WIDGET_LIST.length);
     expect(HOME_DEFAULT_LAYOUT.every(w => w.size.w > 0 && w.size.h > 0)).toBe(true);
   });
@@ -111,15 +113,6 @@ describe('Home widget layout', () => {
     expect(fitIntoGap(gappy, 'lastNight', { w: 4, h: 2 }, { x: 10, y: 9 }, 'lg')).toBeNull();
   });
 
-  it('clips a best window that opens before the dark window does', () => {
-    const best = { start: new Date('2026-12-06T19:00:00Z'), end: new Date('2026-12-07T00:00:00Z'), hours: 5, avg: 77 };
-    const clipped = clampBestWindow(best, { start: new Date('2026-12-06T19:45:00Z').getTime(), end: new Date('2026-12-07T02:15:00Z').getTime() });
-    expect(clipped?.start.toISOString()).toBe('2026-12-06T19:45:00.000Z');
-    expect(clipped?.end.toISOString()).toBe('2026-12-07T00:00:00.000Z');
-    expect(clipped?.hours).toBe(5);
-    expect(clampBestWindow(best, { start: new Date('2026-12-07T01:00:00Z').getTime(), end: new Date('2026-12-07T02:00:00Z').getTime() })).toBeNull();
-  });
-
   it('picks the newest picture of an object and its variants, a processed one first', () => {
     const image = (objectId: string, date: string, isProcessed = false) => ({ objectId, date, isProcessed });
     const images = [image('IC1805', '2026-11-12'), image('IC1805_mosaic', '2026-11-23'), image('IC1805', '2026-11-23', true), image('M42', '2026-12-01')];
@@ -154,5 +147,38 @@ describe('Home widget layout', () => {
     expect(averageSeeing([{ seeing: 2 }, { seeing: 3 }, { seeing: null }])).toBe(3);
     expect(averageSeeing([{ seeing: 8 }])).toBe(5);
     expect(averageSeeing([])).toBeNull();
+  });
+});
+
+describe('targets after dark', () => {
+  const at = (h: number) => Date.UTC(2026, 11, 23, h);
+  const iso = (h: number) => new Date(at(h)).toISOString();
+  const dark = { start: at(0), end: at(11) };
+  const early = { id: 'early', maxAltTime: iso(1), setsAt: iso(5) };
+  const late = { id: 'late', maxAltTime: iso(9), setsAt: iso(11) };
+  const unknown = { id: 'unknown', maxAltTime: iso(3), setsAt: null };
+  const all = [early, late, unknown];
+
+  it('keeps every target until it is dark, and once the night is over', () => {
+    expect(targetsStillUp(all, at(-3), dark)).toBe(all);
+    expect(targetsStillUp(all, at(11), dark)).toBe(all);
+    expect(targetsStillUp(all, at(7), null)).toBe(all);
+  });
+
+  it('drops a target that has set or has less than an hour left', () => {
+    expect(targetsStillUp(all, at(3), dark)).toHaveLength(3);
+    expect(targetsStillUp(all, at(4) + 60_000, dark).map(t => t.id)).toEqual(['late', 'unknown']);
+    expect(targetsStillUp(all, at(7), dark).map(t => t.id)).toEqual(['late', 'unknown']);
+  });
+
+  it('in the last hour keeps what lasts until dawn', () => {
+    expect(targetsStillUp(all, at(10) + 40 * 60_000, dark).map(t => t.id)).toEqual(['late', 'unknown']);
+  });
+
+  it('gives an end time only to a target whose peak is over', () => {
+    expect(upUntil(early, at(3))?.getTime()).toBe(at(5));
+    expect(upUntil(late, at(3))).toBeNull();
+    expect(upUntil(early, at(6))).toBeNull();
+    expect(upUntil(unknown, at(6))).toBeNull();
   });
 });

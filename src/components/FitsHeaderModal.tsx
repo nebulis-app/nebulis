@@ -94,7 +94,7 @@ export function FitsHeaderModal({ filePath, fileName, onClose }: FitsHeaderModal
         <div className={`px-4 py-3 border-b shrink-0 ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
           <div className="relative">
             <Search className={`absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 ${isDark ? 'text-slate-600' : 'text-slate-400'}`} />
-            <input
+            <input aria-label={t('observationDetail.fitsHeaderModal.searchPlaceholder')}
               type="text"
               placeholder={t('observationDetail.fitsHeaderModal.searchPlaceholder')}
               value={search}

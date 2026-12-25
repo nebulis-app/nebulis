@@ -9,6 +9,8 @@ import { SitesMap } from './SitesMap';
 import { SiteEditorModal } from './SiteEditorModal';
 import { VisibleSkyEditor } from '../ui/VisibleSkyEditor';
 import { ConfirmModal } from '../ConfirmModal';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { FrameMoreMenu } from '../frameReview/FrameMoreMenu';
 import type { VisibleSkyMap } from '../../lib/visibilityCheck';
 
 /**
@@ -148,6 +150,8 @@ function SiteRow({
 }) {
   const { t } = useTranslation('settings');
   const hasSkyMap = site.visibleSkyMap.length > 0;
+  // Below Tailwind's `sm`, four icons leave the name no room: they become one menu with words.
+  const isPhone = useMediaQuery('(max-width: 639.98px)');
 
   return (
     <div
@@ -165,8 +169,8 @@ function SiteRow({
       </div>
 
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <span className={`text-sm font-medium truncate ${isDark ? 'text-slate-100' : 'text-slate-800'}`}>
+        <div className={`flex items-center ${isPhone ? 'flex-wrap gap-x-2 gap-y-1' : 'gap-2'}`}>
+          <span className={`text-sm font-medium ${isPhone ? 'min-w-0 break-words' : 'truncate'} ${isDark ? 'text-slate-100' : 'text-slate-800'}`}>
             {site.name}
           </span>
           {site.isDefault && (
@@ -192,68 +196,86 @@ function SiteRow({
 
       {/* Always visible: hiding these until hover made "set as default" and
           the sky map undiscoverable, and unreachable on touchscreens. */}
-      <div className="flex items-center gap-1 shrink-0">
-        <Tip text={t('siteManager.setVisibleSky')} describe={false} className="inline-flex">
-          <button
-            type="button"
-            onClick={e => { e.stopPropagation(); onSetSky(); }}
-            aria-label={t('siteManager.setVisibleSky')}
-            className={`p-2 rounded-lg transition ${isDark ? 'text-slate-400 hover:text-teal-400 hover:bg-slate-800' : 'text-slate-500 hover:text-teal-600 hover:bg-slate-100'}`}
+      {isPhone ? (
+        // The menu is portaled, but React still bubbles its clicks here: without this they would open the editor.
+        <div className="shrink-0 self-start" onClick={e => e.stopPropagation()}>
+          <FrameMoreMenu
+            filled
+            overDialog
+            tip={false}
+            label={t('siteManager.actionsFor', { name: site.name })}
+            items={[
+              { id: 'sky', label: t('siteManager.setVisibleSky'), icon: Compass, onSelect: onSetSky },
+              { id: 'default', label: site.isDefault ? t('siteManager.default') : t('siteManager.setAsDefault'), icon: Star, disabled: isPending || site.isDefault, onSelect: onSetDefault },
+              { id: 'edit', label: t('siteManager.edit'), icon: Pencil, onSelect: onEdit },
+              { id: 'delete', label: t('siteManager.delete'), icon: Trash2, danger: true, title: canDelete ? undefined : t('siteManager.cannotDeleteLast'), disabled: isPending || !canDelete, onSelect: onDelete },
+            ]}
+          />
+        </div>
+      ) : (
+        <div className="flex items-center gap-1 shrink-0">
+          <Tip text={t('siteManager.setVisibleSky')} describe={false} className="inline-flex">
+            <button
+              type="button"
+              onClick={e => { e.stopPropagation(); onSetSky(); }}
+              aria-label={t('siteManager.setVisibleSky')}
+              className={`p-2 rounded-lg transition ${isDark ? 'text-slate-400 hover:text-teal-400 hover:bg-slate-800' : 'text-slate-500 hover:text-teal-600 hover:bg-slate-100'}`}
+            >
+              <Compass className="w-4 h-4" />
+            </button>
+          </Tip>
+          {/* Every row gets the star so the icon columns line up: filled and
+              inert on the default site, an outline button that sets it on the
+              others. */}
+          <Tip
+            text={site.isDefault ? t('siteManager.default') : t('siteManager.setAsDefault')}
+            describe={false}
+            className="inline-flex"
           >
-            <Compass className="w-4 h-4" />
-          </button>
-        </Tip>
-        {/* Every row gets the star so the icon columns line up: filled and
-            inert on the default site, an outline button that sets it on the
-            others. */}
-        <Tip
-          text={site.isDefault ? t('siteManager.default') : t('siteManager.setAsDefault')}
-          describe={false}
-          className="inline-flex"
-        >
-          <button
-            type="button"
-            onClick={e => { e.stopPropagation(); if (!site.isDefault) onSetDefault(); }}
-            disabled={isPending || site.isDefault}
-            aria-pressed={site.isDefault}
-            aria-label={site.isDefault ? t('siteManager.default') : t('siteManager.setAsDefault')}
-            className={`p-2 rounded-lg transition ${
-              site.isDefault
-                ? 'cursor-default text-accent-400'
-                : `disabled:opacity-40 ${isDark ? 'text-slate-400 hover:text-accent-400 hover:bg-slate-800' : 'text-slate-500 hover:text-accent-600 hover:bg-slate-100'}`
-            }`}
+            <button
+              type="button"
+              onClick={e => { e.stopPropagation(); if (!site.isDefault) onSetDefault(); }}
+              disabled={isPending || site.isDefault}
+              aria-pressed={site.isDefault}
+              aria-label={site.isDefault ? t('siteManager.default') : t('siteManager.setAsDefault')}
+              className={`p-2 rounded-lg transition ${
+                site.isDefault
+                  ? 'cursor-default text-accent-400'
+                  : `disabled:opacity-40 ${isDark ? 'text-slate-400 hover:text-accent-400 hover:bg-slate-800' : 'text-slate-500 hover:text-accent-600 hover:bg-slate-100'}`
+              }`}
+            >
+              <Star className={`w-4 h-4 ${site.isDefault ? 'fill-current' : ''}`} />
+            </button>
+          </Tip>
+          <Tip text={t('siteManager.edit')} describe={false} className="inline-flex">
+            <button
+              type="button"
+              onClick={e => { e.stopPropagation(); onEdit(); }}
+              aria-label={t('siteManager.edit')}
+              className={`p-2 rounded-lg transition ${isDark ? 'text-slate-400 hover:text-white hover:bg-slate-800' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'}`}
+            >
+              <Pencil className="w-4 h-4" />
+            </button>
+          </Tip>
+          <Tip
+            text={canDelete ? t('siteManager.delete') : t('siteManager.cannotDeleteLast')}
+            describe={false}
+            className="inline-flex"
           >
-            <Star className={`w-4 h-4 ${site.isDefault ? 'fill-current' : ''}`} />
-          </button>
-        </Tip>
-        <Tip text={t('siteManager.edit')} describe={false} className="inline-flex">
-          <button
-            type="button"
-            onClick={e => { e.stopPropagation(); onEdit(); }}
-            aria-label={t('siteManager.edit')}
-            className={`p-2 rounded-lg transition ${isDark ? 'text-slate-400 hover:text-white hover:bg-slate-800' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'}`}
-          >
-            <Pencil className="w-4 h-4" />
-          </button>
-        </Tip>
-        <Tip
-          text={canDelete ? t('siteManager.delete') : t('siteManager.cannotDeleteLast')}
-          describe={false}
-          className="inline-flex"
-        >
-          <button
-            type="button"
-            onClick={e => { e.stopPropagation(); onDelete(); }}
-            disabled={isPending || !canDelete}
-            aria-label={canDelete ? t('siteManager.delete') : t('siteManager.cannotDeleteLast')}
-            className={`p-2 rounded-lg transition disabled:opacity-40 ${
-              isDark ? 'text-slate-400 hover:text-red-400 hover:bg-slate-800' : 'text-slate-500 hover:text-red-600 hover:bg-slate-100'
-            }`}
-          >
-            <Trash2 className="w-4 h-4" />
-          </button>
-        </Tip>
-      </div>
+            <button
+              type="button"
+              onClick={e => { e.stopPropagation(); onDelete(); }}
+              disabled={isPending || !canDelete}
+              aria-label={canDelete ? t('siteManager.delete') : t('siteManager.cannotDeleteLast')}
+              className={`p-2 rounded-lg transition disabled:opacity-40 ${
+                isDark ? 'text-slate-400 hover:text-red-400 hover:bg-slate-800' : 'text-slate-500 hover:text-red-600 hover:bg-slate-100'
+              }`}
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          </Tip>
+        </div>
+      )}
     </div>
   );
 }

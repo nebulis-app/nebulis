@@ -20,7 +20,7 @@ import { formatDate, formatNumber } from '../../lib/formatLocale';
 import { dateFromKey } from '../../lib/nightWindow';
 import { SESSION_GRID, SESSION_GRID_NARROW, formatTemp } from './ops/helpers';
 import { useTempUnit } from '../../hooks/useTempUnit';
-import { hasItsFrames, integrationSeconds, ranOutOfSpace, wantsSubFrames, type MosaicRun } from '../../lib/sessionHistory';
+import { hasItsFrames, integrationSeconds, ranOutOfSpace, sessionVerdict, wantsSubFrames, type MosaicRun, type SessionVerdict } from '../../lib/sessionHistory';
 
 /** A session, or a run made of several (see `mergeRuns`), which is a mosaic when its parts were its panels. */
 type ShownSession = ScopeLogSession & { parts?: ScopeLogSession[]; mosaic?: MosaicRun | null };
@@ -38,6 +38,12 @@ const QUALITY_TONE: Record<NonNullable<ScopeLogSession['health']>['status'], str
 /** What a session is called: its target, or for one with no target how it began. */
 function sessionName(h: (key: string) => string, session: Pick<ScopeLogSession, 'target' | 'reason'>): string {
   return (session.target?.trim() ?? '') !== '' ? (session.target as string) : h(session.reason === 'manual' ? 'page.handRecording' : 'page.noTarget');
+}
+
+/** The verdict in a few words: how the stars looked, or what cost the session its frames. */
+function verdictLabel(h: (key: string, options?: Record<string, unknown>) => string, verdict: SessionVerdict): string {
+  if (verdict.cause === 'kept') return h('verdict.kept', { percent: formatNumber(verdict.percent ?? 0) });
+  return verdict.cause === 'storage' ? h('verdict.storage') : h(`verdict.${verdict.status}`);
 }
 
 /** The dot beside a measured frame quality. */
@@ -62,6 +68,7 @@ export function SessionRow({ isDark, session, compact = false, syncing, onOpen, 
   const muted = isDark ? 'text-slate-400' : 'text-slate-500';
   const name = sessionName(h, session);
   const starSize = session.health?.medianFwhm != null ? `${formatNumber(session.health.medianFwhm, { maximumFractionDigits: 1 })} px` : null;
+  const verdict = sessionVerdict(session);
   const parts = session.parts?.length ?? 0;
   const mosaic = session.mosaic ?? null;
   const range = `${timeOf(session.startedAt)}${session.endedAt ? `–${timeOf(session.endedAt)}` : ''}`;
@@ -78,16 +85,16 @@ export function SessionRow({ isDark, session, compact = false, syncing, onOpen, 
   // The columns a wide screen adds, or the small breakpoint adds: never in a narrow pane, whatever the window.
   const sm = compact ? '' : 'sm:block';
   const xl = compact ? '' : 'xl:block';
-  const figure = `hidden text-right text-sm tabular-nums ${muted}`;
+  const figure = `hidden text-right font-display text-sm tabular-nums ${muted}`;
   return (
     <div className={`relative ${compact ? SESSION_GRID_NARROW : SESSION_GRID} px-3 py-1.5 transition ${isDark ? 'hover:bg-slate-800/60' : 'hover:bg-slate-100'}`}>
       <Thumb isDark={isDark} session={session} />
       <div className="min-w-0">
         {/* The name is the button, and its box is stretched over the whole row, so the row opens the details; the status sits above it. */}
         <span className="flex min-w-0 items-center gap-1.5">
-          <button type="button" onClick={onOpen} className="block min-w-0 truncate text-left font-medium after:absolute after:inset-0">{name}</button>
+          <button type="button" onClick={onOpen} className="block min-w-0 truncate text-left font-display font-medium after:absolute after:inset-0">{name}</button>
           {mosaic && (
-            <span className={`pointer-events-none inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-px text-[0.625rem] font-medium ${isDark ? 'bg-accent-500/15 text-accent-400' : 'bg-accent-500/10 text-accent-600'}`}>
+            <span className={`pointer-events-none inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-px text-[0.6875rem] font-medium ${isDark ? 'bg-accent-500/15 text-accent-400' : 'bg-accent-500/10 text-accent-600'}`}>
               <Layers className="h-3 w-3" aria-hidden="true" />
               {h('page.mosaic')}
             </span>
@@ -97,7 +104,7 @@ export function SessionRow({ isDark, session, compact = false, syncing, onOpen, 
           <span className={compact ? '' : 'xl:hidden'}>{range} · </span>
           {h(`page.reason.${session.reason}`)}
           {filter && (
-            <span className={`ml-1.5 inline-flex items-center rounded-full border px-1.5 py-px text-[0.625rem] font-medium ${isDark ? 'border-slate-600 text-slate-300' : 'border-slate-300 text-slate-600'}`}>
+            <span className={`ml-1.5 inline-flex items-center rounded-full border px-1.5 py-px text-[0.6875rem] font-medium ${isDark ? 'border-slate-600 text-slate-300' : 'border-slate-300 text-slate-600'}`}>
               {filter}
             </span>
           )}
@@ -125,11 +132,11 @@ export function SessionRow({ isDark, session, compact = false, syncing, onOpen, 
       <span className={`hidden text-right text-sm tabular-nums ${sm}`}>{integration !== null ? formatDuration(integration) : ''}</span>
       <span className={`${figure} ${sm}`} title={framesTip}>{frames ?? ''}</span>
       <span className={`hidden items-center justify-end gap-1.5 text-xs ${compact ? '' : 'xl:flex'}`}>
-        {session.health && (
+        {verdict && (
           <>
-            <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${QUALITY_DOT[session.health.status]}`} aria-hidden="true" />
+            <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${QUALITY_DOT[verdict.status]}`} aria-hidden="true" />
             {starSize !== null && <span className={`tabular-nums ${muted}`}>{starSize}</span>}
-            <span className={`truncate font-medium ${QUALITY_TONE[session.health.status]}`}>{h(`verdict.${session.health.status}`)}</span>
+            <span className={`truncate font-medium ${QUALITY_TONE[verdict.status]}`}>{verdictLabel(h, verdict)}</span>
           </>
         )}
       </span>
@@ -172,7 +179,7 @@ function Figure({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
       <dt className="text-xs opacity-70">{label}</dt>
-      <dd className="font-mono text-sm">{value}</dd>
+      <dd className="font-display tabular-nums text-sm">{value}</dd>
     </div>
   );
 }
@@ -293,8 +300,9 @@ export function SessionDetailModal({ isDark, id, session, syncsSubFrames, onClos
     add(h('figures.starSize'), health.medianFwhm !== null ? `${number(health.medianFwhm, 1)} px` : null);
     add(h('figures.stars'), number(health.medianStars));
     add(h('figures.roundness'), health.medianElongation !== null ? number(health.medianElongation, 2) : null);
-    add(h('figures.verdict'), h(`verdict.${health.status}`));
   }
+  const verdict = sessionVerdict(session);
+  add(h('figures.verdict'), verdict && verdictLabel(h, verdict));
   add(h('figures.battery'), session.startBattery === null || session.endBattery === null ? null
     : session.pluggedIn ? h('pluggedIn', { percent: number(session.endBattery) })
     : `${number(session.startBattery)}% → ${number(session.endBattery)}%`);
@@ -358,7 +366,7 @@ export function SessionDetailModal({ isDark, id, session, syncsSubFrames, onClos
                 {session.parts?.map(part => (
                   <li key={part.id} className="flex flex-wrap items-baseline justify-between gap-x-3">
                     <span className="flex min-w-0 items-baseline gap-2">
-                      <span className="shrink-0 font-mono text-xs">{timeOf(part.startedAt)}{part.endedAt ? `–${timeOf(part.endedAt)}` : ''}</span>
+                      <span className="shrink-0 font-display tabular-nums text-xs">{timeOf(part.startedAt)}{part.endedAt ? `–${timeOf(part.endedAt)}` : ''}</span>
                       {session.mosaic && part.target && <span className="truncate text-xs opacity-70">{part.target}</span>}
                     </span>
                     <span className="text-xs opacity-70">

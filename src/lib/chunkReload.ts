@@ -15,20 +15,41 @@
  *  - This module reloads the page once when a route import fails, which fetches
  *    the current `index.html` and the matching chunk hashes.
  *
- * The reload is rate-limited so a genuinely broken deploy lands on the error
- * boundary instead of reloading forever.
+ * A page file also fails to load when the server or the network is gone, and a
+ * reload then would swap the app for the browser's own error page. So the server
+ * is asked first. The reload is rate-limited so a genuinely broken deploy lands
+ * on the error boundary instead of reloading forever.
  */
-import { lazy } from 'react';
+import { lazy, type LazyExoticComponent } from 'react';
 
 const RELOAD_STAMP_KEY = 'nebulis-stale-chunk-reload';
 const RELOAD_COOLDOWN_MS = 60_000;
 
-/**
- * Reload once to pick up a newer build. Does nothing when a reload has already
- * happened inside the cooldown window, so a missing chunk that survives the
- * reload is reported rather than retried in a loop.
- */
-export function reloadOnceForStaleChunk(): void {
+const SERVER_CHECK_TIMEOUT_MS = 5_000;
+
+/** A lazily loaded page file that could not be fetched or run. */
+export class PageFileError extends Error {
+  constructor(cause: unknown) {
+    super(cause instanceof Error ? cause.message : String(cause), { cause });
+    this.name = 'PageFileError';
+  }
+}
+
+/** Whether the server can hand out the app right now. A proxy's 502 counts as no. */
+export async function serverAnswers(): Promise<boolean> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), SERVER_CHECK_TIMEOUT_MS);
+  try {
+    const response = await fetch('/', { method: 'HEAD', cache: 'no-store', signal: controller.signal });
+    return response.ok;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function reloadIfServerAnswers(): Promise<void> {
   let lastReload = 0;
   try {
     lastReload = Number(sessionStorage.getItem(RELOAD_STAMP_KEY)) || 0;
@@ -38,6 +59,7 @@ export function reloadOnceForStaleChunk(): void {
     return;
   }
   if (Date.now() - lastReload < RELOAD_COOLDOWN_MS) return;
+  if (!(await serverAnswers())) return;
   try {
     sessionStorage.setItem(RELOAD_STAMP_KEY, String(Date.now()));
   } catch {
@@ -46,20 +68,44 @@ export function reloadOnceForStaleChunk(): void {
   window.location.reload();
 }
 
+let pendingReload: Promise<void> | null = null;
+
 /**
- * `lazy`, with a failed route import treated as a possible stale build. The
- * error is rethrown after the reload attempt, so a real failure still reaches
- * the error boundary.
- *
- * The factory and return types are derived from React's own `lazy` rather than
- * restated, so they stay correct across React versions and do not need the
- * `any` that React's signature itself carries.
+ * Reload once to pick up a newer build. Does nothing while the server does not
+ * answer, or when a reload has already happened inside the cooldown window, so a
+ * missing chunk that survives the reload is reported rather than retried in a
+ * loop.
  */
-export function lazyRoute(factory: Parameters<typeof lazy>[0]): ReturnType<typeof lazy> {
+export function reloadOnceForStaleChunk(): Promise<void> {
+  // One failed import is reported twice (preload event and lazyRoute).
+  pendingReload ??= reloadIfServerAnswers().finally(() => { pendingReload = null; });
+  return pendingReload;
+}
+
+/**
+ * Vite dispatches this when a module preload or a wrapped dynamic import fails.
+ * The event must not be cancelled: Vite would then resolve the import with
+ * `undefined`, and the page would crash on reading it instead of failing.
+ */
+export function installPreloadErrorHandler(): void {
+  window.addEventListener('vite:preloadError', () => { void reloadOnceForStaleChunk(); });
+}
+
+/** What React's `lazy` accepts, derived so this file does not restate the `any` in React's own signature. */
+type LazyLoadable = Awaited<ReturnType<Parameters<typeof lazy>[0]>>['default'];
+
+/**
+ * `lazy`, with a failed import treated as a possible stale build. The failure is
+ * rethrown as a PageFileError, so the error boundaries know that only a browser
+ * reload can recover: React keeps a failed lazy load for good.
+ *
+ * Generic over the component, so a lazily loaded dialog stays type checked.
+ */
+export function lazyRoute<T extends LazyLoadable>(factory: () => Promise<{ default: T }>): LazyExoticComponent<T> {
   return lazy(() =>
     factory().catch((error: unknown) => {
-      reloadOnceForStaleChunk();
-      throw error;
+      void reloadOnceForStaleChunk();
+      throw new PageFileError(error);
     }),
   );
 }

@@ -441,8 +441,8 @@ function TransportForm({
     <div className={`px-3 py-3 space-y-3 ${isDark ? 'bg-slate-900' : 'bg-white'}`}>
       {!kindLocked && (
         <div>
-          <label className={labelClass}>{t('transportEditor.typeLabel')}</label>
-          <Select
+          <label htmlFor="transport-editor-modal-type" className={labelClass}>{t('transportEditor.typeLabel')}</label>
+          <Select id="transport-editor-modal-type"
             value={form.kind}
             onChange={e => {
               // The options are built from availableKinds, so a value outside
@@ -474,8 +474,8 @@ function TransportForm({
           />
         ) : (
           <div>
-            <label className={labelClass}>{t('transportEditor.localPathLabel')}</label>
-            <input
+            <label htmlFor="transport-editor-modal-local-path" className={labelClass}>{t('transportEditor.localPathLabel')}</label>
+            <input id="transport-editor-modal-local-path"
               type="text"
               value={form.localPath}
               onChange={e => setForm({ ...form, localPath: e.target.value })}
@@ -487,8 +487,8 @@ function TransportForm({
       ) : (
         <>
           <div>
-            <label className={labelClass}>{t('transportEditor.hostLabel')}</label>
-            <input
+            <label htmlFor="transport-editor-modal-host" className={labelClass}>{t('transportEditor.hostLabel')}</label>
+            <input id="transport-editor-modal-host"
               type="text"
               value={form.hostname}
               onChange={e => setForm({ ...form, hostname: e.target.value })}
@@ -502,8 +502,8 @@ function TransportForm({
           </div>
           {form.kind === 'smb' && (
             <div>
-              <label className={labelClass}>{t('transportEditor.shareNameLabel')}</label>
-              <input
+              <label htmlFor="transport-editor-modal-share-name" className={labelClass}>{t('transportEditor.shareNameLabel')}</label>
+              <input id="transport-editor-modal-share-name"
                 type="text"
                 value={form.shareName}
                 onChange={e => setForm({ ...form, shareName: e.target.value })}
@@ -518,8 +518,8 @@ function TransportForm({
           )}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div>
-              <label className={labelClass}>{t('transportEditor.usernameLabel')}</label>
-              <input
+              <label htmlFor="transport-editor-modal-username" className={labelClass}>{t('transportEditor.usernameLabel')}</label>
+              <input id="transport-editor-modal-username"
                 type="text"
                 value={form.username}
                 onChange={e => setForm({ ...form, username: e.target.value })}
@@ -527,8 +527,8 @@ function TransportForm({
               />
             </div>
             <div>
-              <label className={labelClass}>{t('transportEditor.passwordLabel')}</label>
-              <input
+              <label htmlFor="transport-editor-modal-password" className={labelClass}>{t('transportEditor.passwordLabel')}</label>
+              <input id="transport-editor-modal-password"
                 type="password"
                 value={form.password}
                 onChange={e => setForm({ ...form, password: e.target.value })}

@@ -123,6 +123,11 @@ describe('DWARF 3 capabilities', () => {
 // ─── Building and validating ────────────────────────────────────────────────
 
 describe('buildSchedule', () => {
+  it('sends a name the telescope can use for a folder', () => {
+    const r = build([block({ objectId: 'C2025R3PANSTARRS', objectName: 'C/2025 R3 (PANSTARRS)' })]);
+    expect(JSON.parse(r.tasks[0].params).name).toBe('C-2025 R3 (PANSTARRS)');
+  });
+
   it('builds a task with the DWARF field layout', () => {
     const r = build([block()]);
     expect(r.errors).toEqual([]);

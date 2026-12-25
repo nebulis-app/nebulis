@@ -123,7 +123,7 @@ export function ApiKeySection({ isDark }: { isDark: boolean }) {
               </div>
               <p className={`text-xs ${isDark ? 'text-emerald-400/90' : 'text-emerald-700'}`}>{t('apiKeys.copyOnce')}</p>
               <div className="flex items-center gap-2">
-                <input readOnly value={fresh.apiKey} onFocus={e => e.currentTarget.select()} className={`${inputClass} font-mono text-xs`} />
+                <input aria-label={t('apiKeys.createdTitle', { name: fresh.name })} readOnly value={fresh.apiKey} onFocus={e => e.currentTarget.select()} className={`${inputClass} font-mono text-xs`} />
                 <button
                   type="button"
                   onClick={copyKey}

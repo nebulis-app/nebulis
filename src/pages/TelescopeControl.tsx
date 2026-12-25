@@ -51,7 +51,7 @@ import { statusCardClasses } from '../components/telescopeControl/styles';
 import { NATIVE_IMAGING_KEY } from '../components/telescopeControl/ops/helpers';
 import { NowImagingCard } from '../components/telescopeControl/NowImagingCard';
 import { SessionInsights, type InsightPart } from '../components/telescopeControl/SessionInsights';
-import { GotoForm, MountPanel, type GoToTarget, type RunCommand } from '../components/telescopeControl/MountPanel';
+import { GotoForm, MountPanel, type GoToTarget, type RunCommand, type RunLabel } from '../components/telescopeControl/MountPanel';
 import { LiveStackPanel } from '../components/telescopeControl/LiveStackPanel';
 import { CameraSwitch } from '../components/telescopeControl/CameraSwitch';
 import { PictureSourceToggle, type PictureSource } from '../components/telescopeControl/PictureSourceToggle';
@@ -68,7 +68,7 @@ import { useStorageForecast } from '../hooks/useStorageForecast';
 import { startConcerns, type StartConcern } from '../lib/startChecks';
 import { BEST_NOW_MIN_ALT } from '../lib/bestNow';
 import { targetWindow } from '../lib/sessionForecast';
-import { getForecastForSite, getPlannerCurve } from '../lib/api/planner';
+import { getRawForecastForSite, getPlannerCurve } from '../lib/api/planner';
 import { STREAM_SAFETY_POLL_MS, useControlStream, useStreamLive } from '../hooks/useControlStream';
 import { storedNativeSettings } from '../components/telescopeControl/nativeImagingOptions';
 import type { StorageForecast } from '../lib/api/seestarScope';
@@ -100,6 +100,8 @@ import { SkyViewModal, type SkyScope } from '../components/telescopeControl/SkyV
 const STATUS_POLL_MS = 3000;
 /** How long the slew banner stays up after the last sign of a slew, as a short slew can fall between two polls. */
 const SLEW_HOLD_MS = 6000;
+/** How long after its button a slew is still taken for the arm opening or closing. */
+const ARM_MOVE_MS = 60_000;
 /** Starting a run with less storage than this many minutes of imaging asks first. */
 const STORAGE_ASK_MINUTES = 60;
 /** The telescope stops saving below this much free space (server/lib/seestar/storageForecast.ts), so a start is not offered. */
@@ -293,14 +295,20 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
   );
 
   const command = useMutation({
-    mutationFn: (request: { fn: () => Promise<SeestarStatus>; label?: 'slew' | 'sync' }) => request.fn(),
+    mutationFn: (request: { fn: () => Promise<SeestarStatus>; label?: RunLabel }) => request.fn(),
     onSuccess: next => queryClient.setQueryData(statusKey, next),
     onError: () => { void queryClient.invalidateQueries({ queryKey: statusKey }); },
   });
   // Stop must never wait behind, or be disabled by, another command.
   const stop = useMutation({
     mutationFn: () => abortSeestar(id),
-    onSuccess: next => queryClient.setQueryData(statusKey, next),
+    onSuccess: next => {
+      queryClient.setQueryData(statusKey, next);
+      // Each of these is asked on its own clock, up to 15 s apart: read them all now, so no card goes on imaging beside one that says Stopped.
+      for (const key of [['seestar-target', id], NATIVE_IMAGING_KEY(id), ['telescope-plan', id], ['seestar-centring', id], ['seestar-telemetry', id]]) {
+        void queryClient.invalidateQueries({ queryKey: key });
+      }
+    },
   });
   const run: RunCommand = (fn, label) => command.mutate({ fn, label });
 
@@ -313,6 +321,10 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
   // A go to or sync is one long request (a go to can take minutes), so it needs the ribbon even though the status has no `slewing`.
   const pendingLabel = command.isPending ? command.variables?.label : undefined;
   const slewing = live?.mount.slewing === true || nativeSlewing || centeringQuery.data?.running === true || pendingLabel === 'slew';
+  // The arm opening or closing is a slew to the mount, but it is not going to any target. The label outlives the request, as the slew does.
+  const armMove = command.variables?.label === 'openArm' || command.variables?.label === 'closeArm' ? command.variables.label : null;
+  const armMoving = armMove !== null && !nativeSlewing && centeringQuery.data?.running !== true
+    && (command.isPending || (live !== undefined && Date.parse(live.checkedAt) - command.submittedAt < ARM_MOVE_MS)) ? armMove : null;
   const slewLabel = (pendingLabel === 'slew' ? goTo?.name ?? t('telescopeControl.slewing.theTarget') : null)
     ?? (nativeSlewing ? nativeRun?.target : null)
     ?? targetQuery.data?.targetName
@@ -339,9 +351,9 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
   // asking costs nothing new; a missing one just leaves its check out.
   const startName = goTo && !goTo.solarBody ? goTo.name : null;
   const startCurve = useQuery({ queryKey: ['control-curve', startName], queryFn: () => getPlannerCurve(startName ?? ''), enabled: opsEnabled && startName !== null, staleTime: 10 * 60_000, retry: false });
-  const startForecast = useQuery({ queryKey: ['control-sky-forecast', site?.id ?? null], queryFn: () => getForecastForSite(site?.id ?? ''), enabled: opsEnabled && Boolean(site?.id), staleTime: 10 * 60_000, retry: false });
+  const startForecast = useQuery({ queryKey: ['control-sky-forecast', site?.id ?? null], queryFn: () => getRawForecastForSite(site?.id ?? ''), enabled: opsEnabled && Boolean(site?.id), staleTime: 10 * 60_000, retry: false });
   const startConditions = useQuery({ queryKey: ['seestar-conditions', id], queryFn: () => getSeestarConditions(id), enabled: opsEnabled, staleTime: 60_000, retry: false });
-  const panelStage: PanelStage | null = scopeStage ?? (nativeRun?.running === true && nativeRun.phase === 'arm' ? 'arm' : null);
+  const panelStage: PanelStage | null = (armMoving === 'openArm' && scopeStage === 'slewing' ? 'arm' : scopeStage) ?? (nativeRun?.running === true && nativeRun.phase === 'arm' ? 'arm' : null);
 
   if (loadingProfiles) return <div aria-busy="true" className="min-h-[40vh]" />;
   if (!profile) return <p>{t('telescopeControl.notFound')}</p>;
@@ -437,7 +449,7 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
 
   // Opening the arm from a note that says the telescope is parked, with the same rule as the Mount card's button.
   const canOpenArm = isAdmin && live?.mount.connected === true && !busy && !imaging;
-  const openArm = () => run(() => unparkSeestar(id));
+  const openArm = () => run(() => unparkSeestar(id), 'openArm');
   // What the charts and the next-target list are about: the run's own target while one runs, otherwise what is picked or where it points.
   const aboutObject = nativeRun?.running ? nativeRun.target ?? targetQuery.data?.objectId ?? null : goTo?.name ?? targetQuery.data?.objectId ?? null;
   const telemetryRow = opsEnabled && (
@@ -446,7 +458,7 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
   // Beside the picture, the rail carries the same gauges from `sm` up, so they stay in view; the status card then keeps only the sky.
   const railStatus = reachable ? status ?? null : null;
   const railVitals = Boolean(!compact && opsEnabled && railStatus);
-  // The picture is the telescope's own stack while it runs, so it is named after that target, not a field picked for the next run.
+  // Where the telescope is or is going: the run's target, not a field picked for the next run. A picture from before is named by the panel, from its own time.
   const pictureCaption = nativeRun?.running === true
     ? nativeRun.target ?? targetQuery.data?.targetName ?? targetQuery.data?.objectId ?? null
     : goTo?.name ?? targetQuery.data?.targetName ?? targetQuery.data?.objectId ?? null;
@@ -488,7 +500,6 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
                     onOpenArm={openArm}
                     openArmDisabled={!canOpenArm}
                     fovLongDeg={(FOV_PROFILES.find(p => p.id === fovProfileIdForKind(profile.kind)) ?? FOV_PROFILES[0]).widthDeg}
-                    run={run}
                     // A run of the telescope's own imaging can be replaced (the page asks first); centering and a plan cannot.
                     busy={scopeBusy && nativeRun?.running !== true}
                     onBeforeStart={beforeStart}
@@ -498,7 +509,7 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
                 )}
               />
               {/* While a run goes, how the frames are holding up sits under the run that makes them. Once it stops it moves to the middle, where there is room. */}
-              {!compact && live && isAdmin && framesGoing && !solarView && <SessionHealthPanel isDark={isDark} id={id} fast />}
+              {!compact && live && isAdmin && framesGoing && !solarView && <SessionHealthPanel isDark={isDark} id={id} fast run={nativeRun?.running ? nativeRun : null} />}
               {opsEnabled && readinessOpen && live && <ReadinessBoard compact domId={`scope-readiness${paneKey}`} isDark={isDark} verdict={readiness.verdict} checks={readiness.checks} onSetup={() => goTab('setup')} />}
               {/* The Best now tab is this same list, so it is not said twice. */}
               {/* Once the telescope stops imaging, what it finished tonight. It may give way when the column is short (useFitColumn). */}
@@ -517,11 +528,11 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
           <section aria-label={t('telescopeControl.stage.title')} className={`rounded-2xl border p-3 ${isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white'}`}>
             <StageRail horizontal isDark={isDark} id={id} status={railStatus} disabled={!isAdmin || busy} imaging={imaging} run={run} sources={railStatus ? <><PictureSourceToggle isDark={isDark} source={pictureSource} onChange={setPictureSource} />{imaging && <CameraSwitch isDark={isDark} id={id} isAdmin={isAdmin} />}</> : undefined} footer={null}>
               <div className={`mx-auto ${COMPACT_PICTURE_WIDTH}`}>
-                <LiveStackPanel isDark={isDark} id={id} canControl={isAdmin} centering={centeringQuery.data ?? null} caption={pictureCaption} runStartedAt={pictureRunStartedAt} stage={panelStage} telemetry={telemetry} destination={goTo ? { ra: goTo.ra, dec: goTo.dec } : null} parked={live?.mount.atPark === true} onOpenArm={isAdmin ? openArm : undefined} openArmDisabled={!canOpenArm} source={pictureSource} />
+                <LiveStackPanel isDark={isDark} id={id} canControl={isAdmin} centering={centeringQuery.data ?? null} caption={pictureCaption} target={targetQuery.data} imaging={imaging} runStartedAt={pictureRunStartedAt} stage={panelStage} telemetry={telemetry} destination={goTo ? { ra: goTo.ra, dec: goTo.dec } : null} parked={live?.mount.atPark === true} onOpenArm={isAdmin ? openArm : undefined} openArmDisabled={!canOpenArm} source={pictureSource} />
               </div>
             </StageRail>
           </section>
-          {live && isAdmin && !solarView && <div data-fit="1"><SessionHealthPanel isDark={isDark} id={id} fast={framesGoing} ended={!framesGoing} pointingAt={targetQuery.data?.objectId ?? null} /></div>}
+          {live && isAdmin && !solarView && <div data-fit="1"><SessionHealthPanel isDark={isDark} id={id} fast={framesGoing} ended={!framesGoing} run={nativeRun?.running ? nativeRun : null} pointingAt={targetQuery.data?.objectId ?? null} /></div>}
         </div>
         <div ref={middleColumn} className="relative min-w-0 space-y-2 min-[1200px]:flex min-[1200px]:h-full min-[1200px]:max-h-full min-[1200px]:flex-col min-[1200px]:overflow-y-auto">
           {missionCards}
@@ -559,7 +570,7 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
             footer={railVitals ? <TelemetryStrip layout="rail" isDark={isDark} telemetry={telemetry} history={history} verdict={readiness.verdict} issues={issues} onOpenReadiness={toggleReadiness} readinessOpen={readinessOpen} onFreeUpSpace={isAdmin ? () => setCleanupOpen(true) : undefined} storage={storageForecast} /> : null}
           >
             <div className={`mx-auto ${PICTURE_WIDTH}`}>
-              <LiveStackPanel isDark={isDark} id={id} canControl={isAdmin} centering={centeringQuery.data ?? null} caption={pictureCaption} runStartedAt={pictureRunStartedAt} stage={panelStage} telemetry={telemetry} destination={goTo ? { ra: goTo.ra, dec: goTo.dec } : null} parked={live?.mount.atPark === true} onOpenArm={isAdmin ? openArm : undefined} openArmDisabled={!canOpenArm} source={pictureSource} />
+              <LiveStackPanel isDark={isDark} id={id} canControl={isAdmin} centering={centeringQuery.data ?? null} caption={pictureCaption} target={targetQuery.data} imaging={imaging} runStartedAt={pictureRunStartedAt} stage={panelStage} telemetry={telemetry} destination={goTo ? { ra: goTo.ra, dec: goTo.dec } : null} parked={live?.mount.atPark === true} onOpenArm={isAdmin ? openArm : undefined} openArmDisabled={!canOpenArm} source={pictureSource} />
             </div>
           </StageRail>
         </section>
@@ -700,7 +711,7 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
             </span>
             <div className="min-w-0">
               <p className="text-sm font-semibold">{t('telescopeControl.slewing.title')}</p>
-              <p className="truncate text-xs opacity-75">{t('telescopeControl.slewing.to', { target: slewLabel })}</p>
+              {armMoving !== 'closeArm' && <p className="truncate text-xs opacity-75">{armMoving === 'openArm' ? t('telescopeControl.liveStack.banner.arm') : t('telescopeControl.slewing.to', { target: slewLabel })}</p>}
             </div>
           </div>
         </div>

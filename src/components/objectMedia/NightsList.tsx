@@ -13,6 +13,7 @@ import { entriesFor } from '../../lib/logbook';
 import { getStackingPlan, type MediaGroup, type MediaItem, type StackingPlanGroup } from '../../lib/api/library';
 import { NightCalibration } from './NightCalibration';
 import { NightQuality } from './SubframeNights';
+import { isFinishedPicture } from './tileSizing';
 import type { NightsLayout } from './MediaToolbar';
 
 /** Thumbnail, night, pictures, frames, integration, quality, calibration and the way in. Below `md` the figures fold
@@ -93,7 +94,7 @@ const sum = (groups: MediaGroup[], pick: (g: MediaGroup) => number): number => g
 function totalsOf(groups: MediaGroup[], items: MediaItem[]) {
   const subCount = sum(groups, g => g.subCount);
   const pictures = sum(groups, g => g.count) - subCount;
-  const processed = items.filter(i => i.kind === 'processed').length;
+  const processed = items.filter(isFinishedPicture).length;
   const frames = sum(groups, g => g.frames);
   const integrationSec = sum(groups, g => g.integrationSec ?? 0);
   const fromStacks = subCount === 0 && groups.some(g => g.integrationSource === 'stacks');

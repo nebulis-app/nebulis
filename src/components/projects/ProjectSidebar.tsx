@@ -1,19 +1,15 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, CalendarDays, Frame, Info } from 'lucide-react';
+import { ArrowRight, Frame, Info } from 'lucide-react';
 import { useTheme } from '../../hooks/useTheme';
 import { usePlannerTelescope } from '../../hooks/usePlannerTelescope';
 import { useIntegrationProgressByLibraryId } from '../../hooks/useIntegrationProgress';
 import { nightsNeeded } from '../../lib/nightsNeeded';
-import { computeBestImagingWindow } from '../../lib/bestImagingWindow';
-import { windowPrefsOf } from '../../lib/imagingWindow';
 import { formatDistanceLy } from '../../lib/observationDisplay';
 import { formatDuration } from '../../lib/captureMetrics';
 import { FRAMING_MOSAIC_ENABLED } from '../../lib/framingMosaic';
-import type { ObservingSite } from '../../lib/api/sites';
 import type { ProjectDetail } from '../../lib/api/projects';
-import { BestImagingChart } from '../ui/BestImagingChart';
-import { SessionPanel } from '../ui/Panel';
+import { Fact, SessionPanel } from '../ui/Panel';
 import { FilterRecommendationPanel } from '../ui/FilterRecommendationPanel';
 import type { FilterRecommendation } from '../../lib/filterRecommendations';
 import { Button } from '../ui/Button';
@@ -27,6 +23,10 @@ export interface NextStepActions {
   isAdmin: boolean;
   /** Included nights whose sub-frames are on the server. */
   nightsWithFrames: number;
+  /** Frames with a finding nobody has decided yet, over the included nights. */
+  toDecide: number;
+  /** Everything is stacked and a stack waits to be processed. */
+  processNext: boolean;
   canPlan: boolean;
   planning: boolean;
   onStack: () => void;
@@ -46,7 +46,12 @@ export function NextStepCard({ project, actions, note }: { project: ProjectDetai
     if (project.status === 'finished') return { text: t('detail.next.finished'), action: isAdmin ? { label: t('detail.reopen'), run: actions.onReopen } : undefined };
     if (project.nights.length === 0) return { text: t('detail.next.noNights') };
     if (actions.nightsWithFrames === 0) return { text: t('detail.next.needFrames'), action: isAdmin ? { label: t('detail.getSubs'), run: actions.onGetFrames } : undefined };
-    if (project.unstackedNights > 0) return { text: t('unstacked', { count: project.unstackedNights }), action: isAdmin ? { label: t('stack'), run: actions.onStack } : undefined };
+    // Review is on the night (or the bar over several), and Stack is the button at the top of the page: each action is
+    // in one place, so this only says what is waiting.
+    if (actions.toDecide > 0) return { text: t('detail.next.decide') };
+    if (project.unstackedNights > 0) return { text: t('unstacked', { count: project.unstackedNights }) };
+    // Process is the amber button at the top of the page.
+    if (actions.processNext) return { text: t('detail.next.process') };
     if (goal && goal.leftSec > 0) {
       return {
         text: t('detail.next.collecting', { time: formatDuration(goal.leftSec) }),
@@ -96,31 +101,6 @@ export function NightsAtThisPace({ objectId }: { objectId: string }) {
   );
 }
 
-/** How high the object gets in darkness, month by month, from this site. */
-export function SeasonCard({ raHours, decDegrees, site }: { raHours: number; decDegrees: number; site: ObservingSite }) {
-  const { t } = useTranslation('projects');
-  const { isDark, isNight, isSpace } = useTheme();
-  const minAlt = site.minAlt ?? 20;
-  const season = useMemo(
-    () => computeBestImagingWindow(raHours, decDegrees, site.latitude!, site.longitude!, minAlt, site.timezone || undefined, windowPrefsOf(site)),
-    [raHours, decDegrees, site, minAlt],
-  );
-  return (
-    <SessionPanel title={t('detail.throughYear')} icon={CalendarDays}>
-      <BestImagingChart
-        compact
-        months={season.months}
-        windowStart={season.windowStart}
-        windowEnd={season.windowEnd}
-        minAlt={minAlt}
-        isDark={isDark}
-        isNight={isNight}
-        isSpace={isSpace}
-      />
-    </SessionPanel>
-  );
-}
-
 /** The few catalog facts that matter while planning a picture, and the framing preview. */
 export function AboutCard({ catalogId, objectName, magnitude, distanceLy, size }: {
   catalogId: string;
@@ -143,17 +123,12 @@ export function AboutCard({ catalogId, objectName, magnitude, distanceLy, size }
   return (
     <SessionPanel title={t('detail.about')} icon={Info}>
       {facts.length > 0 && (
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-          {facts.map(f => (
-            <div key={f.label} className="contents">
-              <dt className={isDark ? 'text-slate-400' : 'text-slate-500'}>{f.label}</dt>
-              <dd className="text-right tabular-nums">{f.value}</dd>
-            </div>
-          ))}
+        <dl className="grid grid-cols-3 gap-x-3">
+          {facts.map(f => <Fact key={f.label} label={f.label} value={f.value} />)}
         </dl>
       )}
       {FRAMING_MOSAIC_ENABLED && (
-        <Button variant="secondary" size="sm" className="mt-3 self-start" onClick={() => setFraming(true)}>
+        <Button variant="secondary" size="sm" className="mt-4 self-start" onClick={() => setFraming(true)}>
           <Frame className="h-4 w-4" />
           {tLibrary('objectDetail.framingMosaic')}
         </Button>

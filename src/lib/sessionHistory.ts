@@ -1,5 +1,5 @@
 /** Which logged sessions the control page's History tab and its Operate pointer list. Pure, so it is tested on its own. */
-import type { ScopeLogSession } from './api/seestarScope';
+import type { ScopeLogSession, ScopeSessionHealth } from './api/seestarScope';
 
 /**
  * The finished sessions of the night of the last finished session, newest first, whatever object each was. A session counts when it
@@ -21,6 +21,15 @@ const isListed = (s: Listable): boolean => s.endedAt !== null && (s.target?.trim
 /** The most recent finished session with a target, or null. What Operate points at. */
 export function lastFinishedSession<T extends Listable>(sessions: T[]): T | null {
   return sessions.filter(isListed).sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0] ?? null;
+}
+
+/**
+ * Whether a run that has stopped is still being written to the log, which closes it about a minute later. Until then the newest finished
+ * session is the one before it, and calling that the last session would be wrong. A recording switched on by hand can stay open for days
+ * and says nothing about the last run.
+ */
+export function isSavingLastRun(sessions: Array<Pick<ScopeLogSession, 'endedAt' | 'reason'>>): boolean {
+  return sessions.some(s => s.endedAt === null && s.reason !== 'manual');
 }
 
 /**
@@ -85,6 +94,39 @@ export function integrationSeconds(session: Pick<ScopeLogSession, 'framesStacked
   const frames = session.framesStacked ?? session.libraryFrames ?? null;
   const exposure = session.exposureS ?? session.libraryExposureS ?? null;
   return frames !== null && exposure !== null ? frames * exposure : null;
+}
+
+/** Under this long, slewing and focusing take most of a session, so how much of it was kept says nothing. */
+const KEPT_MIN_DURATION_S = 15 * 60;
+/** Percent of the imaging time that became kept light. An ordinary night keeps more than half: the rest is reading out, dithering and the odd dropped frame. */
+const KEPT_WATCH = 50;
+const KEPT_POOR = 25;
+
+export interface SessionVerdict {
+  status: ScopeSessionHealth['status'];
+  /** What decided it: how the stars looked, how little of the time was kept, or the telescope's storage running out. */
+  cause: 'stars' | 'kept' | 'storage';
+  /** Percent of the time that became kept light; null when the telescope did not count every part, or the session was short. */
+  percent: number | null;
+}
+
+/** Only the telescope's own count will do: the library may hold a few of the frames, which is not how few there were. */
+function keptPercent(session: ScopeLogSession & { parts?: ScopeLogSession[] }): number | null {
+  const parts = session.parts ?? [session];
+  if (session.durationS < KEPT_MIN_DURATION_S || parts.some(p => p.framesStacked === null || p.exposureS === null)) return null;
+  const light = parts.reduce((total, p) => total + (p.framesStacked ?? 0) * (p.exposureS ?? 0), 0);
+  return Math.min(100, Math.round((light / session.durationS) * 100));
+}
+
+/** How a finished session went: the worst of its stars, how much of its time was kept, and whether the storage ran out. Null when nothing is known. */
+export function sessionVerdict(session: ScopeLogSession & { parts?: ScopeLogSession[] }): SessionVerdict | null {
+  const percent = keptPercent(session);
+  const rank = { unknown: 0, good: 1, watch: 2, poor: 3 };
+  const found: SessionVerdict[] = [];
+  if (percent !== null && percent < KEPT_WATCH) found.push({ status: percent < KEPT_POOR ? 'poor' : 'watch', cause: 'kept', percent });
+  if (ranOutOfSpace(session)) found.push({ status: 'watch', cause: 'storage', percent });
+  if (session.health) found.push({ status: session.health.status, cause: 'stars', percent });
+  return found.sort((a, b) => rank[b.status] - rank[a.status])[0] ?? null;
 }
 
 /** Sessions of one target this close together are one run: a refocus stops the work and starts it again, and recovery takes up to half an hour. */

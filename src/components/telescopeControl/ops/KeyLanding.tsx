@@ -2,20 +2,41 @@
  * What the Operate tab shows while no Seestar connection key has been imported. The Seestar refuses unsigned commands, so
  * there is no way past this page except importing the key: two numbered steps, download the app file, then upload it here.
  */
-import { useRef, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Trans, useTranslation } from 'react-i18next';
 import { ChevronRight, ExternalLink, Info, Loader2, Upload } from 'lucide-react';
 import { buttonClass } from '../../ui/buttonClass';
 import { Tip } from '../../ui/Tip';
+import { getDownloadedApp } from '../../../lib/api/seestarScope';
 import { ApkMirrorHint } from './ApkMirrorHint';
-import { ZWO_APP_PAGE, useKeyMutations } from './helpers';
+import { DownloadArt, UploadArt } from './KeyStepArt';
+import { ZWO_APP_PAGE, useConnectionKey, useKeyMutations } from './helpers';
 
 const FILE_TYPES = '.apk,.xapk';
+/** How often to look whether the download has arrived. */
+const LOOK_AGAIN_MS = 3000;
 
 export function KeyLanding({ isDark }: { isDark: boolean }) {
   const { t } = useTranslation('settings');
   const input = useRef<HTMLInputElement>(null);
-  const { upload } = useKeyMutations();
+  const { upload, useDownloaded } = useKeyMutations();
+  // On the server's own computer the file can be found for the user. Looked for only once they have gone to download it: the
+  // first look may make macOS ask whether Nebulis may see the Downloads folder.
+  const sameComputer = useConnectionKey().data?.sameComputer === true;
+  const [looking, setLooking] = useState(false);
+  const downloaded = useQuery({
+    queryKey: ['seestar-app-downloaded'],
+    queryFn: getDownloadedApp,
+    enabled: sameComputer && looking,
+    refetchInterval: LOOK_AGAIN_MS,
+    // ZWO's page is the tab in front while the file downloads.
+    refetchIntervalInBackground: true,
+  });
+  const found = downloaded.data?.name ?? null;
+  const [over, setOver] = useState(false);
+  const busy = upload.isPending || useDownloaded.isPending;
+  const error = upload.error ?? useDownloaded.error;
   const muted = isDark ? 'text-slate-400' : 'text-slate-500';
   const k = 'telescopeControl.scope.key.landing';
 
@@ -40,29 +61,48 @@ export function KeyLanding({ isDark }: { isDark: boolean }) {
           why={{ label: t(`${k}.whyLabel`), text: t(`${k}.whyText`) }}
           body={t(`${k}.downloadBody`)}
           hint={<Trans t={t} i18nKey={`${k}.downloadHint`} components={{ b: <strong className={isDark ? 'font-semibold text-slate-100' : 'font-semibold text-slate-900'} /> }} />}
+          art={<DownloadArt isDark={isDark} />}
           extra={<ApkMirrorHint className={`text-sm ${muted}`} />}
         >
           {/* Quiet: it only opens ZWO's page. The one filled button on this screen is the upload, the step that finishes the job. */}
-          <a href={ZWO_APP_PAGE} target="_blank" rel="noopener noreferrer" className={buttonClass('quiet', 'md', isDark, 'w-full')}>
+          <a href={ZWO_APP_PAGE} target="_blank" rel="noopener noreferrer" className={buttonClass('quiet', 'md', isDark, 'w-full')} onClick={() => setLooking(true)}>
             <ExternalLink className="h-4 w-4" aria-hidden="true" />
             {t(`${k}.downloadButton`)}
           </a>
         </Step>
-        <Step isDark={isDark} n={2} title={t(`${k}.uploadTitle`)} body={t(`${k}.uploadBody`)} arrow>
+        <Step
+          isDark={isDark}
+          n={2}
+          title={t(`${k}.uploadTitle`)}
+          body={found ? t(`${k}.found`, { name: found }) : t(`${k}.uploadBody`)}
+          hint={!found && sameComputer && looking ? t(`${k}.looking`) : undefined}
+          art={<UploadArt isDark={isDark} />}
+          arrow
+          over={over}
+          onOver={setOver}
+          onDropFile={busy ? undefined : file => upload.mutate(file)}
+        >
           <input ref={input} type="file" accept={FILE_TYPES} className="hidden" onChange={picked} aria-label={t('telescopeControl.scope.key.choose')} />
-          <button type="button" className={buttonClass('primary', 'md', isDark, 'w-full')} disabled={upload.isPending} onClick={() => input.current?.click()}>
-            {upload.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Upload className="h-4 w-4" aria-hidden="true" />}
-            {upload.isPending ? t('telescopeControl.scope.key.reading') : t('telescopeControl.scope.key.choose')}
-          </button>
+          {found && !busy ? (
+            <div className="space-y-2">
+              <button type="button" className={buttonClass('primary', 'md', isDark, 'w-full')} onClick={() => useDownloaded.mutate()}>{t(`${k}.useFound`)}</button>
+              <button type="button" className={buttonClass('quiet', 'md', isDark, 'w-full')} onClick={() => input.current?.click()}>{t('telescopeControl.scope.key.replace')}</button>
+            </div>
+          ) : (
+            <button type="button" className={buttonClass('primary', 'md', isDark, 'w-full')} disabled={busy} onClick={() => input.current?.click()}>
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Upload className="h-4 w-4" aria-hidden="true" />}
+              {busy ? t('telescopeControl.scope.key.reading') : t('telescopeControl.scope.key.choose')}
+            </button>
+          )}
         </Step>
       </ol>
 
-      {upload.error && <p role="alert" className={`text-center text-sm ${isDark ? 'text-red-400' : 'text-red-600'}`}>{upload.error.message}</p>}
+      {error && <p role="alert" className={`text-center text-sm ${isDark ? 'text-red-400' : 'text-red-600'}`}>{error.message}</p>}
     </section>
   );
 }
 
-function Step({ isDark, n, title, body, hint, extra, why, arrow = false, children }: {
+function Step({ isDark, n, title, body, hint, extra, why, art, arrow = false, over = false, onOver, onDropFile, children }: {
   isDark: boolean;
   n: number;
   title: string;
@@ -71,13 +111,23 @@ function Step({ isDark, n, title, body, hint, extra, why, arrow = false, childre
   /** A further paragraph of its own under the hint. */
   extra?: ReactNode;
   why?: { label: string; text: string };
+  art: ReactNode;
+  /** A file is being dragged over the card; `onDropFile` makes the card take one. */
+  over?: boolean;
+  onOver?: (over: boolean) => void;
+  onDropFile?: (file: File) => void;
   /** Draws the chevron in the gap before this card on wide screens, so the two cards read as a sequence. */
   arrow?: boolean;
   children: ReactNode;
 }) {
   const { t } = useTranslation('settings');
   return (
-    <li className={`relative flex flex-col gap-4 rounded-2xl border p-5 sm:p-6 ${isDark ? 'border-slate-800 bg-slate-900/60' : 'border-slate-200 bg-white'}`}>
+    <li
+      className={`relative flex flex-col gap-4 rounded-2xl border p-5 sm:p-6 ${over ? 'border-accent-500' : isDark ? 'border-slate-800' : 'border-slate-200'} ${isDark ? 'bg-slate-900/60' : 'bg-white'}`}
+      onDragOver={onDropFile && (e => { e.preventDefault(); onOver?.(true); })}
+      onDragLeave={onDropFile && (e => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) onOver?.(false); })}
+      onDrop={onDropFile && (e => { e.preventDefault(); onOver?.(false); const file = e.dataTransfer.files[0]; if (file) onDropFile(file); })}
+    >
       {arrow && (
         <ChevronRight aria-hidden="true" className={`absolute -left-[1.85rem] top-1/2 hidden h-5 w-5 -translate-y-1/2 md:block ${isDark ? 'text-slate-600' : 'text-slate-400'}`} />
       )}
@@ -99,6 +149,7 @@ function Step({ isDark, n, title, body, hint, extra, why, arrow = false, childre
           </Tip>
         )}
       </div>
+      {art}
       <div className="flex-1 space-y-2">
         <p className={`text-sm ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>{body}</p>
         {hint && <p className={`text-sm ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>{hint}</p>}

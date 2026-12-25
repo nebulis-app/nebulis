@@ -7,6 +7,8 @@ import { useTheme } from '../hooks/useTheme';
 import { useAuth } from '../contexts/AuthContext';
 import { PageHeader } from '../components/ui/PageHeader';
 import { Button } from '../components/ui/Button';
+import { QueryFailure } from '../components/ui/QueryFailure';
+import { failedQueries } from '../lib/failedQuery';
 import { getInputClass } from '../components/ui/formClasses';
 import { DateField } from '../components/ui/DateField';
 import { formatDate } from '../lib/formatLocale';
@@ -116,6 +118,8 @@ export function Logbook() {
 
       {query.isLoading ? (
         <Loader2 className={`h-5 w-5 animate-spin ${muted}`} />
+      ) : failedQueries([query]).length > 0 ? (
+        <QueryFailure queries={[query]} />
       ) : nights.length === 0 ? (
         <p className={`text-sm ${muted}`}>{t(search || kind !== 'all' ? 'logbook.noMatch' : 'logbook.emptyAll')}</p>
       ) : (

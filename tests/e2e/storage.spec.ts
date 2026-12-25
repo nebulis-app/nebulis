@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { mockAllRoutes } from './fixtures/mocks';
+import { mockAllRoutes, mockViewerAuth } from './fixtures/mocks';
 
 test.describe('Storage Dashboard', () => {
   test.beforeEach(async ({ page }) => {
@@ -7,7 +7,10 @@ test.describe('Storage Dashboard', () => {
     await page.goto('/storage');
   });
 
-  test('shows page heading', async ({ page }) => {
+  test('is a page of its own for a viewer, whose Settings have no Storage tab', async ({ page }) => {
+    await mockViewerAuth(page);
+    await page.goto('/storage');
+    await expect(page).toHaveURL('/storage');
     await expect(page.getByRole('heading', { name: /storage/i })).toBeVisible();
   });
 

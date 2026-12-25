@@ -73,10 +73,10 @@ export function CompareView() {
       {/* Session selectors */}
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className={`block text-xs font-medium mb-1.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+          <div aria-hidden className={`block text-xs font-medium mb-1.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
             <Calendar className="w-3 h-3 inline mr-1" /> {t('compareView.leftImage')}
-          </label>
-          <Select value={effectiveLeft} onChange={e => setLeftSession(e.target.value)} isDark={isDark}>
+          </div>
+          <Select aria-label={t('compareView.leftImage')} value={effectiveLeft} onChange={e => setLeftSession(e.target.value)} isDark={isDark}>
             <option value="">{t('compareView.selectSession')}</option>
             {sessionOptions.map(s => (
               <option key={`l-${s.value}`} value={s.value}>
@@ -86,10 +86,10 @@ export function CompareView() {
           </Select>
         </div>
         <div>
-          <label className={`block text-xs font-medium mb-1.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+          <div aria-hidden className={`block text-xs font-medium mb-1.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
             <Calendar className="w-3 h-3 inline mr-1" /> {t('compareView.rightImage')}
-          </label>
-          <Select value={effectiveRight} onChange={e => setRightSession(e.target.value)} isDark={isDark}>
+          </div>
+          <Select aria-label={t('compareView.rightImage')} value={effectiveRight} onChange={e => setRightSession(e.target.value)} isDark={isDark}>
             <option value="">{t('compareView.selectSession')}</option>
             {sessionOptions.map(s => (
               <option key={`r-${s.value}`} value={s.value}>
@@ -131,7 +131,7 @@ export function CompareView() {
               </div>
             </div>
             {/* Slider input overlay */}
-            <input
+            <input aria-label={t('compareView.slider')}
               type="range"
               min="5"
               max="95"

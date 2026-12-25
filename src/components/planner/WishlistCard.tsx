@@ -25,6 +25,7 @@ import { useActiveWindowPrefs } from '../../hooks/useActiveWindowPrefs';
 import { WISHLIST_PRIORITIES, type WishlistItem, type WishlistPriority } from '../../lib/api/wishlist';
 import { searchDsoCatalog, type PlannerTarget } from '../../lib/api/planner';
 import { usePopupKeys } from '../../hooks/usePopupKeys';
+import { CatalogPicture } from '../ui/CatalogPicture';
 
 const PRIORITY_DOT: Record<WishlistPriority, string> = {
   high: 'bg-red-500',
@@ -169,7 +170,7 @@ export const WishlistCard = memo(function WishlistCard({
       } transition`}
     >
       <div className="relative aspect-[16/10] shrink-0 overflow-hidden bg-slate-950">
-        <img
+        <CatalogPicture
           src={getCatalogThumbnailUrl(item.objectId, item.majorAxisArcmin)}
           alt=""
           loading="lazy"

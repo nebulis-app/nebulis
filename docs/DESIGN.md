@@ -4,7 +4,7 @@ How the Nebulis web app looks, written down so every new screen and component ma
 anything a person can see, check it against this file first. [Section 10](#10-checklist-before-you-open-a-pull-request)
 is the short version.
 
-The values here come from the running app and from `src/index.css`, which holds the tokens and the four themes. If a
+The values here come from the running app and from `src/index.css`, which holds the tokens and the themes. If a
 component needs a value that is not here, read the app, then add it here.
 
 **These rules apply to every page.** A control's look is decided by what it does, never by which page it is on. Do not
@@ -16,7 +16,7 @@ breaks a rule, the rule wins: don't copy the exception.
 
 ## 1. Identity in one paragraph
 
-Nebulis looks like the console next to a telescope at 2 a.m. It is a **dark navy-graphite** interface with
+Nebulis looks like the console next to a telescope at 2 a.m. It is a **neutral graphite** interface with
 **one warm amber accent**, dense small type, hairline-bordered rounded cards, and real astrophotography doing all the
 colorful work. Headings and numbers are set in **Space Grotesk**; everything else is **Inter**. Chrome stays quiet so the
 picture of the object is the loudest thing on screen.
@@ -25,7 +25,7 @@ picture of the object is the loudest thing on screen.
 
 ## 2. Color
 
-All color is a token. Components use `slate-*` and `accent-*` classes, never raw hexes, so the four themes can remap them.
+All color is a token. Components use `slate-*` and `accent-*` classes, never raw hexes, so the themes can remap them.
 
 ### 2.1 Dark theme (the default, and the one screenshots show)
 
@@ -33,18 +33,23 @@ The base ladder is in `@theme`; the `.dark` class then lifts the middle steps. *
 
 | Token | Base (`@theme`) | **In the app (Dark)** | Role |
 |---|---|---|---|
-| `slate-950` | `#0a0e17` | **`#0a0e17`** | Page canvas, hero banner fill, nav (at 80% with blur) |
-| `slate-900` | `#0f1524` | **`#141c2f`** | Cards, panels, tables, object tiles |
-| `slate-800` | `#1a2235` | **`#212b43`** | Inputs, chips, active nav pill, hover fills, card borders |
-| `slate-700` | `#263049` | **`#2e3b58`** | Stronger borders, input borders, dividers |
-| `slate-600` | `#374766` | **`#435577`** | Disabled, faint dividers |
-| `slate-500` | `#546b8a` | **`#6f87a8`** | Muted text, small labels (about 5:1 on a card) |
-| `slate-400` | `#7b93b3` | `#7b93b3` | Secondary text, icons, units |
-| `slate-300` | `#a8bdd4` | `#a8bdd4` | Body text on cards, button labels |
-| `slate-200` | `#d0dae8` | `#d0dae8` | Default text color (set on `body`) |
-| `slate-100` | `#e8edf4` | `#e8edf4` | Headings and the one line to read in a panel |
+| `slate-950` | `#0e0f11` | **`#0e0f11`** | Page canvas, hero banner fill, nav (at 80% with blur) |
+| `slate-900` | `#1c1c1e` | **`#191a1d`** | Cards, panels, tables, object tiles |
+| `slate-800` | `#2c2c2f` | **`#27282d`** | Inputs, chips, active nav pill, hover fills, card borders |
+| `slate-700` | `#3d3e43` | **`#3a3b42`** | Stronger borders, input borders, dividers |
+| `slate-600` | `#505158` | **`#565861`** | Disabled, faint dividers |
+| `slate-500` | `#74757e` | **`#8b8d96`** | Muted text, small labels (about 5:1 on a card) |
+| `slate-400` | `#a3a5ad` | `#a3a5ad` | Secondary text, icons, units |
+| `slate-300` | `#c3c5cb` | `#c3c5cb` | Body text on cards, button labels |
+| `slate-200` | `#dadbdf` | `#dadbdf` | Default text color (set on `body`) |
+| `slate-100` | `#f2f2f4` | `#f2f2f4` | Headings and the one line to read in a panel |
 
-Card border measured: `1px solid #212b43`. Nav bottom border measured: `#212b43`.
+Card border and nav bottom border: `#27282d`.
+
+**Surfaces and text carry almost no hue.** The scale was navy until December 2026; next to a photograph it made the whole
+page read blue and purple. A new gray has its red, green and blue within about 10 of each other. Blue, violet and teal
+appear only as data (a score band, an object type, a telescope) or in a picture of the sky. Space is the exception: it
+keeps the blue-tinted slates, set in its own block.
 
 ### 2.2 The accent (amber)
 
@@ -54,7 +59,7 @@ Card border measured: `1px solid #212b43`. Nav bottom border measured: `#212b43`
 | `accent-400` | `#fbbf24` | **Primary button fill** (through the `action` token), active nav text, active tab text, small icons, chip text |
 | `accent-500` | `#f59e0b` | Focus outline, brand mark highlight, selection ring, wordmark "ulis" |
 | `accent-600` | `#d97706` | Hover darken |
-| `accent-700` | `#b45309` | Amber used as text on light surfaces |
+| `accent-700` | `#b45309` | Not used on dark surfaces. On Light, `accent-500` `#9a5b00` and `accent-700` `#7d4a00` are the ambers for text |
 
 The primary fill has its own tokens, `--color-action`, `--color-action-hover` and `--color-action-ink` (classes `bg-action`,
 `hover:bg-action-hover`, `text-action-ink`), because each theme needs a different fill and ink. Use them, or the shared
@@ -87,16 +92,17 @@ meaning anything. Never use a second brand color.
 - **Object-type dots** (library cards, catalog chips): galaxies violet, nebulae sky-blue/cyan, clusters amber, other slate.
 - **Warning and in-progress statuses** use the semantic `amber-*` steps (warnings, in-progress pills, the Fair score band, cluster dots). These are status colors, not the brand accent: `index.css` remaps them for Light and Night. Never use `amber-*` for buttons, selected states, links or focus; those take `accent-*` and `action`.
 
-### 2.4 The other three themes
+### 2.4 The other themes
 
 Themes are token remaps of the same classes. Never write `isNight ? x : y` in a component.
 
 | Theme | Canvas | Surfaces | Accent | Notes |
 |---|---|---|---|---|
-| **Light** | `slate-50` remapped to `#e4e9f1`, cards (`white`) `#f7f9fc` | slate 50-500 remapped, with 400 and 500 darker so muted text passes AA; 600-900 unchanged | accent-500 becomes `#b45309`; primary buttons are `#b45309` with white text | Hero banners stay `slate-950`: "the window rule" |
-| **Dark** | `#0a0e17` | table above | amber | Optional "Nebula backdrop": Carina frame and violet/teal/pink glows in the side gutters, 22% opacity, never behind content |
+| **Light** | `slate-50` remapped to `#f3f3f5`, cards (`white`) `#ffffff` | slate 50-500 remapped, with 400 and 500 darker so muted text passes AA; 600-900 are the base column | Amber text is accent-500 `#9a5b00`; primary buttons are bright amber `#f5b31b` with dark ink `#1c1c1e`, as in Dark | Hero banners that carry a photograph stay `slate-950`: "the window rule" |
+| **Dark** | `#0e0f11` | table above | amber | Optional "Nebula backdrop": Carina frame and violet/teal/pink glows in the side gutters, 22% opacity, never behind content |
+| **Dark (classic)** | `#0a0e17` | Dark's navy surfaces of before December 2026: `#141c2f`, `#212b43`, `#2e3b58` | amber | A color variant of Dark, not a design of its own: `<html>` carries `dark dark-classic`, so a `.dark` rule covers both. Design and check in Dark; never add a rule for this one beyond its tokens |
 | **Space** | near-black violet `rgba(6,5,15,.96)` | violet-tinted slates | **violet** `#8b5cf6` / `#a78bfa` | Twinkling starfield |
-| **Night** | `#000000` | `#0a0000`, `#1a0505` | **red only**, `#cc3333` down to `#4d1414` | Red-light mode, images dimmed. Preserves dark adaptation |
+| **Night** | `#000000` | `#0a0000`, `#1a0505` | **red only**. Text `#f04444` to `#cc3434`; fills, borders and tints `#882222` and darker | Red-light mode, images dimmed. Preserves dark adaptation. Text people read or press is 4.5:1 or more, labels, notes and large figures 3:1 or more (`night-mode-contrast.spec.ts`). The text steps come from `--night-text`, `--night-muted` and `--night-label`, so never brighten a fill to make its text readable |
 
 
 ### 2.5 Selected and active states (the one rule set)
@@ -131,9 +137,9 @@ Rules for all of them:
 
 | State | Dark | Light | Space | Night |
 |---|---|---|---|---|
-| Neutral selected (3) | `slate-100` on `slate-900` ink | Inverted: dark `slate-800` fill, white text | As Dark | Raised red `#3a0f0f`, `#dd3333` text (`chip-selected`) |
-| Amber text (1, 2, 4) | `accent-400` | `#92400e` for tabs, tab counts and filter tints. Both Light ambers are too faint on a tint (`#b45309` measures 3.4 to 3.9:1; `#92400e` 4.8:1 or more) | `accent-400` violet | `accent-400` red |
-| Amber tint (4) | tint above | same tint, `#92400e` text. Not a solid fill | violet tint | red tint |
+| Neutral selected (3) | `slate-100` on `slate-900` ink | Inverted: dark `slate-800` fill, white text | As Dark | Raised red `#2a0808`, `#f04444` text (`chip-selected`) |
+| Amber text (1, 2, 4) | `accent-400` | `#7d4a00` (`accent-700`) for tabs, tab counts and filter tints; `#9a5b00` is too faint on a tint | `accent-400` violet | `accent-400` red |
+| Amber tint (4) | tint above | same tint, `#7d4a00` text. Not a solid fill | violet tint | red tint |
 
 **Code.** These looks live in `components/filters/selection.ts` (`TAB_ACTIVE`, `TAB_COUNT_ACTIVE`, `choiceSelected`,
 `FILTER_ON`, `segmentGroup`, `segment`, `toolbarIdle`) and the shared `Pill` (`kind="filter"` or `"choice"`). Use them;
@@ -229,8 +235,8 @@ Start from the shared component when there is one. Most of what follows is alrea
 | A collapsible page banner | `components/ui/CollapsibleHero.tsx` |
 
 ### Primary button
-`<Button>`: `accent-400` fill (`#fbbf24`) with `slate-950` text (`#0a0e17`) in Dark, through the `action` tokens. **40px tall, 12px radius**, 16px side padding, 14px / 600, icon plus label with an 8px gap. `size="sm"` is 32px tall with 12px text, for toolbars and cards. Example: Plan my night, Add observation.
-Hover darkens (`action-hover`). Disabled is 50% opacity.
+`<Button>`: `accent-400` fill (`#fbbf24`) with near-black text (`#141414`) in Dark, `#f5b31b` with `#1c1c1e` on Light, through the `action` tokens (`bg-action text-action-ink`), never an accent class or an inline color. **40px tall, 12px radius**, 16px side padding, 14px / 600, icon plus label with an 8px gap. `size="sm"` is 32px tall with 12px text, for toolbars and cards. Example: Plan my night, Add observation.
+Hover darkens (`action-hover`). When it is off, see **Buttons that are off** below.
 
 **One filled primary per view.** A screen carries one filled `accent-400` button, the page's main action (Add observation on an object page). Any other amber action on the same screen, such as a tab's own next step ("Review Nov 20 · 14 frames" on the Subframes tab), is the quiet amber button below, never a second fill. Two filled buttons in two shades of amber read as two competing primaries, and the Amber Reserve Rule is about exactly that. When a tab's task really is the main thing on the page (an empty state with a single call to action), that button may be the filled one; the page's banner button is then quiet.
 
@@ -245,6 +251,24 @@ Fill `slate-800` at about 70%, text `slate-200`, 12px radius, 40px tall, `10px 1
 
 ### Ghost / icon button
 No fill, muted text, hover fills `slate-800`. 36-40px hit area, always an `aria-label`.
+
+### Buttons that are off
+Change the colors, never the opacity. Fading takes the label down with the fill until it cannot be read: red text at 50%
+on a dark card is about 2:1.
+
+| Button | When it is off |
+|---|---|
+| Primary | Gray fill (`slate-800`, `slate-100` on Light), muted label, 1px inset ring |
+| Secondary, quiet amber | No fill, muted label, faint 1px inset ring |
+| Ghost with a label | No fill, muted label |
+| Danger | No fill, its own red at 75%, faint 1px inset ring |
+| Icon only | 65% opacity |
+
+- The muted label is `text-action-off` (`--color-action-off`), which every theme sets for itself.
+- The label keeps at least 3:1 against what is behind it, in every theme.
+- Nothing is faded twice: no `disabled:opacity-*` on a `Button`, and no fade on a row or panel around buttons that are already off.
+- `Button` and `buttonClass` do this by themselves. Older buttons with their own `disabled:opacity-*` move over when they are touched.
+- The Mac app follows the same table.
 
 ### Tooltips
 Tooltips explain or help you find a control. They do not repeat what a control already says. Use `components/ui/Tip.tsx`; do not put a native `title` on a button or link.
@@ -294,7 +318,7 @@ The two are a matching pair, 8px apart, both secondary buttons: 40px tall, 12px 
 - **When there is a View button:** a list that also has display settings (layout, grouping, tile size) puts them and the sort order together in one **View** popover (`SlidersHorizontal` icon, the word "View"), and has no separate Sort button. A list whose only such setting is the order uses the Sort button. The choices inside View are neutral selected (section 2.5, row 3), because View arranges the list and does not narrow it. The order of buttons is search, Filters, then Sort or View.
 
 ### Tabs (underline)
-Display font 14px / 500. Inactive `slate-400`; active text and its 2px underline are the amber text color of section 2.5 (`accent-400`; `#92400e` on Light), over a 1px `slate-800` rule. A count badge sits beside it as a small pill (section 2.5). Compact tab rows inside a panel may drop to 13px; nothing else changes.
+Display font 14px / 500. Inactive `slate-400`; active text and its 2px underline are the amber text color of section 2.5 (`accent-400`; `#7d4a00` on Light), over a 1px `slate-800` rule. A count badge sits beside it as a small pill (section 2.5). Compact tab rows inside a panel may drop to 13px; nothing else changes.
 
 ### Navigation
 Pills in the nav: 36px tall, `8px 12px`, **12px radius**, 14px / 500 Inter with a 16px icon. Inactive muted text, hover `slate-800`. **Active: `slate-800` fill, amber text.** Right cluster, 8px apart with no dividers: the telescope status pill and the location pill, which share one quiet style (`navPillClass`: 36px tall, 12px radius, 14px / 500 `slate-300`, 16px icon, no outline or fill at rest, `slate-800` fill on hover and while the menu is open; the location picker inside a page keeps an outline and fill), then the Settings ghost button and a round 36px avatar with a 1px ring. The telescope icon alone carries state: emerald when all are online, amber when only some are, muted when none are.
@@ -309,7 +333,7 @@ Pills in the nav: 36px tall, `8px 12px`, **12px radius**, 14px / 500 Inter with 
 A circular arc in the score band's own color with a soft bloom, the number in Space Grotesk at about 30% of the dial size, the band name below in 8px uppercase tracked type. Arc sweeps once over 900ms, `cubic-bezier(0.22, 1, 0.36, 1)`.
 
 ### Planner timeline
-Dark-navy gradient panel, hourly rows with 11px time labels, a vertical color stripe per hour (emerald visible, blue good, orange/red partial, amber transition), a coral "NOW" line with a pill, dashed outline for the drop zone, and pill chips for suggested targets (full-round, 1px border, name plus "peaks hh:mm" plus a plus icon).
+Night-sky gradient panel (a picture of the sky, so it may be blue), hourly rows with 11px time labels, a vertical color stripe per hour (emerald visible, blue good, orange/red partial, amber transition), a coral "NOW" line with a pill, dashed outline for the drop zone, and pill chips for suggested targets (full-round, 1px border, name plus "peaks hh:mm" plus a plus icon).
 
 ### Target cards (Explore, Wishlist and any card that offers something to image)
 240px wide in a carousel, or a grid cell. `slate-900` solid fill, 1px `slate-800` border, 16px radius. Stat labels are micro-labels (section 3: uppercase, tracked, `slate-500`) and their values are Space Grotesk, tabular. Photograph with photo labels (see Overlay chrome) overlaid ("Up tonight" with a green dot, scope and check icons) and the name in white 16px / 600 over a gradient; below, a type line with a small status tag ("Fits", "Mosaic", "Tiny" as 11px `slate-800` pills, "Fits" in green), three small stats (Max alt / Best / Mag in micro-label over value), then a ghost "Wishlist" button and an amber "Plan tonight" button. Category tiles are large photo cards with Space Grotesk 24px / 700 white titles.

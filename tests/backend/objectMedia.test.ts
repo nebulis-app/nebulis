@@ -288,6 +288,38 @@ describe('buildObjectMedia', () => {
       expect(r.groups.find(g => g.key === '2026-10-03|15.0s')).toMatchObject({ subCount: 2, integrationSec: 30 });
     });
 
+    it('shares the telescope\'s record of a night over its settings when only some sub-frames were copied', () => {
+      const sub = (exposure: string) => item({ kind: 'sub', objectId: 'IC342', exposure, frameCount: 1, date: '2026-02-26' });
+      const files = [sub('60s'), sub('60s'), sub('120s'), item({ kind: 'telescope', objectId: 'IC342', exposure: null, date: '2026-02-26' })];
+      const record = new Map([['IC342|2026-02-26', { frames: 84, integrationSec: 6240, runs: [{ exposureSec: 60, frames: 64 }, { exposureSec: 120, frames: 20 }] }]]);
+      const groups = buildObjectMedia(files, q({ group: 'observation' }), record).groups;
+      expect(groups.find(g => g.key === '2026-02-26|60s')).toMatchObject({ frames: 64, integrationSec: 3840, exposure: '60s', subCount: 2 });
+      expect(groups.find(g => g.key === '2026-02-26|120s')).toMatchObject({ frames: 20, integrationSec: 2400, exposure: '120s' });
+      expect(groups.find(g => g.key === '2026-02-26|')).toMatchObject({ frames: 0, integrationSec: null });
+    });
+
+    it('keeps the time of a run whose setting no file here carries', () => {
+      const files = [
+        item({ kind: 'sub', exposure: '60s', frameCount: 1, date: '2026-02-26' }),
+        item({ kind: 'telescope', exposure: null, date: '2026-02-26' }),
+      ];
+      const record = new Map([['M31|2026-02-26', { frames: 30, integrationSec: 1200, runs: [{ exposureSec: 60, frames: 10 }, { exposureSec: 30, frames: 20 }] }]]);
+      const groups = buildObjectMedia(files, q({ group: 'observation' }), record).groups;
+      expect(groups.find(g => g.key === '2026-02-26|60s')).toMatchObject({ frames: 10, integrationSec: 600 });
+      expect(groups.find(g => g.key === '2026-02-26|')).toMatchObject({ frames: 20, integrationSec: 600 });
+    });
+
+    it('adds up to the same night as the list by night', () => {
+      const files = [
+        ...Array.from({ length: 10 }, () => item({ kind: 'sub', exposure: '10.0s', frameCount: 1, date: '2026-02-26' })),
+        ...Array.from({ length: 10 }, () => item({ kind: 'sub', exposure: '30.0s', frameCount: 1, date: '2026-02-26' })),
+        item({ kind: 'telescope', exposure: '10.0s', frameCount: 20, date: '2026-02-26' }),
+      ];
+      const total = (group: 'night' | 'observation') => buildObjectMedia(files, q({ group })).groups.reduce((n, g) => n + (g.integrationSec ?? 0), 0);
+      expect(total('night')).toBe(400);
+      expect(total('observation')).toBe(400);
+    });
+
     it('still reports one night per date', () => {
       expect(buildObjectMedia(twoSettings(), q()).nightCount).toBe(2);
     });

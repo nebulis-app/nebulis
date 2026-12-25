@@ -22,7 +22,8 @@ export interface Plugin {
   id: string;
   name: string;
   version: string;
-  manifestUrl: string;
+  /** Null when the admin pasted the manifest. */
+  manifestUrl: string | null;
   manifest: PluginManifest;
   /** The scopes approved; never more than the manifest asks for. */
   scopes: PluginScope[];
@@ -80,7 +81,7 @@ function toPlugin(row: Row): Plugin {
     id: row.id,
     name: row.name,
     version: row.version,
-    manifestUrl: row.manifestUrl,
+    manifestUrl: row.manifestUrl || null,
     manifest: JSON.parse(row.manifest) as PluginManifest,
     scopes: parseScopes(row.scopes),
     allowLocalNetwork: row.allowLocalNetwork === 1,
@@ -129,14 +130,15 @@ export function scopesAfterUpdate(current: Plugin, next: PluginManifest): Plugin
 export class PluginExistsError extends Error {}
 
 /** Installs a plugin and returns its key, shown once. */
-export function installPlugin(input: { manifest: PluginManifest; manifestUrl: string; scopes: PluginScope[]; allowLocalNetwork: boolean }): { plugin: Plugin; apiKey: string } {
+export function installPlugin(input: { manifest: PluginManifest; manifestUrl: string | null; scopes: PluginScope[]; allowLocalNetwork: boolean }): { plugin: Plugin; apiKey: string } {
   const install = db.transaction(() => {
     if (stmts.one.get(input.manifest.id)) throw new PluginExistsError(`${input.manifest.name} is already installed.`);
     stmts.insert.run({
       id: input.manifest.id,
       name: input.manifest.name,
       version: input.manifest.version,
-      manifestUrl: input.manifestUrl,
+      // The column is NOT NULL, so an empty string stands for a pasted manifest.
+      manifestUrl: input.manifestUrl ?? '',
       manifest: JSON.stringify(input.manifest),
       scopes: JSON.stringify(input.scopes),
       allowLocalNetwork: input.allowLocalNetwork ? 1 : 0,
@@ -171,13 +173,14 @@ export function removePlugin(id: string): boolean {
 }
 
 /**
- * What a newer manifest changes. One that asks for a scope not approved yet, or moves to another host, waits for the
- * admin; anything else (version, name, description, fewer scopes) applies at once.
+ * What a newer manifest changes. One that asks for a scope not approved yet, or gives Nebulis a host to call that it did
+ * not have, waits for the admin; anything else (version, name, fewer scopes, no host any more) applies at once.
  */
 export function needsApproval(current: Plugin, next: PluginManifest): boolean {
   const known = new Set(current.manifest.scopes.map(s => s.scope));
   if (next.scopes.some(s => !known.has(s.scope))) return true;
-  return hostOf(next.baseUrl) !== hostOf(current.manifest.baseUrl);
+  const host = hostOf(next.baseUrl);
+  return host !== null && host !== hostOf(current.manifest.baseUrl);
 }
 
 /** Applies a newer manifest, keeping only scopes that were approved and are still asked for. */

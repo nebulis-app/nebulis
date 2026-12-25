@@ -1,4 +1,4 @@
-/* eslint-disable local/no-off-scale-radius -- tiny edit handles on the mosaic wall */
+ 
 /**
  * Edit-mode controls drawn over one imaged tile: a size picker, an image
  * chooser button, a reset, and a corner handle that resizes by dragging.

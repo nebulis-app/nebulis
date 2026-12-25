@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
   calculateVisibilityScore,
-  smoothHours,
   scoreHex,
   scoreRingColor,
   scoreTextColor,
@@ -56,6 +55,9 @@ describe('calculateVisibilityScore', () => {
   it('applies the full moon penalty only inside the dark window', () => {
     const inside = calculateVisibilityScore(hour(), 100, 'UTC', DARK, t);
     const outside = calculateVisibilityScore(hour({ time: '2026-10-08T15:00:00Z' }), 100, 'UTC', DARK, t);
+    const down = calculateVisibilityScore(hour({ moonUp: false }), 100, 'UTC', DARK, t);
+    expect(down.breakdown.moon).toBe(100);
+    expect(down.recommendation).not.toContain('brightMoon');
     expect(inside.breakdown.moon).toBe(0);
     expect(inside.score).toBe(90);
     expect(outside.breakdown.moon).toBe(100);
@@ -99,8 +101,8 @@ describe('calculateVisibilityScore', () => {
 
   it('uses the night-theme red ladder when isNightTheme is set', () => {
     const r = calculateVisibilityScore(hour(), 0, 'UTC', DARK, t, true);
-    expect(r.hex).toBe('#cc3333');
-    expect(r.color).toBe('text-[#cc3333]');
+    expect(r.hex).toBe('#ff5050');
+    expect(r.color).toBe('text-[#ff5050]');
   });
 });
 
@@ -116,13 +118,13 @@ describe('score band helpers', () => {
 
   it('falls back to the lowest band for negative scores', () => {
     expect(scoreHex(-5)).toBe('#ef4444');
-    expect(scoreRingColor(-5, true)).toBe('stroke-[#4d1414]');
+    expect(scoreRingColor(-5, true)).toBe('stroke-[#b83030]');
   });
 
   it('returns ring and text classes consistent with the band', () => {
     expect(scoreRingColor(72)).toBe('stroke-emerald-500');
     expect(scoreTextColor(60)).toBe('text-blue-400');
-    expect(scoreTextColor(60, true)).toBe('text-[#a02828]');
+    expect(scoreTextColor(60, true)).toBe('text-[#e63b3b]');
   });
 
   it('scoreLabel passes the band key through the translator with common ns', () => {
@@ -137,20 +139,6 @@ describe('score band helpers', () => {
     expect(scoreBgColor(90, false)).toBe('bg-emerald-50 border-emerald-200');
     expect(scoreBgColor(10, true)).toBe('bg-red-500/5 border-red-500/20');
     expect(scoreBgColor(10, false, true)).toBe('bg-[#661a1a]/5 border-[#661a1a]/20');
-  });
-});
-
-describe('smoothHours', () => {
-  it('averages each hour with its neighbors and rounds', () => {
-    const out = smoothHours([hour({ cloudCover: 0 }), hour({ cloudCover: 100 }), hour({ cloudCover: 50 })]);
-    expect(out.map(h => h.cloudCover)).toEqual([50, 50, 75]);
-  });
-
-  it('leaves a single hour unchanged and does not mutate the input', () => {
-    const input = [hour({ cloudCover: 33 })];
-    expect(smoothHours(input)[0].cloudCover).toBe(33);
-    expect(smoothHours([]).length).toBe(0);
-    expect(input[0].cloudCover).toBe(33);
   });
 });
 

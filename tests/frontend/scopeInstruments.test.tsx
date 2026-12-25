@@ -42,7 +42,7 @@ const TELEMETRY: ScopeTelemetry = {
   network: { signalDbm: -43, frequencyMhz: 5805, band: '5' },
   storage: { volumes: [{ name: 'emmc', state: 'mounted', totalMb: 106330, freeMb: 72236, usedPercent: 39 }], current: 'emmc', usbConnected: false },
   mount: { armClosed: true, eqMode: true, tracking: false, moveType: 'none' },
-  pointing: { raHours: 21.477, decDeg: -90, altDeg: -35.9, azDeg: 0 },
+  pointing: { raHours: 21.477, decDeg: -90, altDeg: -36.1, azDeg: 0 },
   tilt: { x: 0.0104, y: -0.9897, z: 0.003, angleDeg: 89.82 },
   cameras: {
     main: { chipWidth: 2160, chipHeight: 3840, pixelSizeUm: 2.9, focalLengthMm: 260, fNumber: 5, debayer: 'GR', hotPixelCount: 16792, gain: 200 },
@@ -54,7 +54,7 @@ const TELEMETRY: ScopeTelemetry = {
   polar: { state: 'complete', totalDeg: 1.046, azimuthDeg: -0.733, altitudeDeg: -0.746, durationMs: 85178 },
   activity: { working: [], viewMode: 'none', viewState: 'cancel' },
   clock: { iso: '2026-10-31T18:35:39.000Z', timeZone: 'America/Chicago', driftSeconds: 5 },
-  location: { latitude: 35.9, longitude: -86.8 },
+  location: { latitude: 36.1, longitude: -97.9 },
   settings: [
     { key: 'alpaca_enable', value: true }, { key: 'auto_af', value: true }, { key: 'heater_enable', value: true },
     { key: 'stack.save_discrete_frame', value: false }, { key: 'beep_volume', value: 'close' },
@@ -67,7 +67,7 @@ const TELEMETRY: ScopeTelemetry = {
 };
 
 const HISTORY: TelemetrySample[] = [100, 100, 99, 99, 98].map((battery, i) => ({ at: i * 60_000, battery, cpuTemp: 38 + i * 0.4, signal: -45 + i, freeGb: 70 }));
-const SITE = { name: 'Home', latitude: 35.9, longitude: -86.8 };
+const SITE = { name: 'Home', latitude: 36.1, longitude: -97.9 };
 const status = { reachable: true, mount: { connected: true } } as never;
 
 function html(node: ReactElement, temperatureUnit: 'celsius' | 'fahrenheit' = 'celsius'): string {
@@ -154,7 +154,7 @@ describe('control center panels', () => {
 
   it('draws pointing, optics, hardware, vitals and events', () => {
     const pointing = html(<PointingPanel isDark telemetry={TELEMETRY} />);
-    for (const text of ['Azimuth', 'Altitude', '-35.9°', '21h']) expect(pointing).toContain(text);
+    for (const text of ['Azimuth', 'Altitude', '-36.1°', '21h']) expect(pointing).toContain(text);
     expectNoRawKeys(pointing);
 
     const optics = html(<OpticsPanel isDark id="t1" canEdit telemetry={TELEMETRY} />);
@@ -262,6 +262,9 @@ describe('control center panels', () => {
     expect(landing).toContain('aria-label="Why is a key needed?"');
     // One filled primary per view: the upload. Opening ZWO's page is the quiet amber button.
     expect(landing.match(/bg-action /g)).toHaveLength(1);
+    // Each step is drawn, and why a key is needed is said without opening anything.
+    expect(landing.match(/<svg viewBox="0 0 320 130"/g)).toHaveLength(2);
+    expect(landing).toContain('only takes commands signed with a key');
   });
 
   it('offers a second download source under the ZWO one, and says it is third-party', () => {

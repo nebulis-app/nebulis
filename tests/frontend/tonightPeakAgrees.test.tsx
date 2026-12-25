@@ -41,9 +41,9 @@ describe('TonightPanel: the sentence and the chart name the same peak', () => {
   // `now` is in the site's daytime: while it is night the chart shows a live reading, not the peak.
   const afternoon = '2026-11-22T20:00:00Z'; // 14:00 in Chicago
   const cases: [string, number, number, ObservingSite, string][] = [
-    ['a target that passes almost overhead (IC 410, Franklin)', 5.378, 33.37, site(35.9, -86.9, 'America/Chicago'), afternoon],
-    ['the same target from another zone', 5.378, 33.37, site(35.9, -86.9, 'UTC'), afternoon],
-    ['an ordinary altitude (M31)', 0.712, 41.27, site(35.9, -86.9, 'America/Chicago'), afternoon],
+    ['a target that passes almost overhead (IC 410, Prairie View)', 5.378, 33.37, site(36.1, -97.9, 'America/Chicago'), afternoon],
+    ['the same target from another zone', 5.378, 33.37, site(36.1, -97.9, 'UTC'), afternoon],
+    ['an ordinary altitude (M31)', 0.712, 41.27, site(36.1, -97.9, 'America/Chicago'), afternoon],
     ['a target low in the south (M42 from 45°N)', 5.588, -5.39, site(45, -93, 'America/Chicago'), afternoon],
     ['an overhead pass at another longitude (M13 from Spain)', 16.695, 36.46, site(36.5, 2.0, 'Europe/Madrid'), '2026-11-22T12:00:00Z'],
   ];

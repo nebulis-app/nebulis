@@ -22,10 +22,11 @@ import { formatHm, SNAP_MINUTES, TIMELINE_GUTTER_PX } from './scheduleGeometry';
 import { useTheme } from '../../hooks/useTheme';
 import type { PlannedSession } from '../../lib/api/plannedSessions';
 import type { VisibilityVerdict } from '../../lib/visibilityCheck';
-import type { MoonVerdict } from '../../lib/moonProximity';
+import type { FilterBand, MoonVerdict } from '../../lib/moonProximity';
 import type { BlockDragData } from './dragData';
 import type { BlockFlip } from '../../lib/meridianFlip';
 import { PlanOutcomeActions, PlanOutcomeChip, PlanOutcomeIcon } from './PlanOutcomeBadge';
+import { CatalogPicture } from '../ui/CatalogPicture';
 
 const MIN_IMAGING_ALT = 20;
 
@@ -63,6 +64,8 @@ interface ScheduledImagingBlockProps {
   /** The same closest approach judged for narrowband, when the block is not
    *  narrowband already: lets it say a narrowband filter would be fine. */
   narrowbandVerdict?: MoonVerdict;
+  /** The filter type the Moon check used. Narrowband on a block with none set is the object's usual one, and is said so. */
+  judgedBand?: FilterBand;
   /** The meridian flip inside this block, when the planner's rig flips and the target crosses during it. */
   flip?: BlockFlip | null;
   hasOverlap: boolean;
@@ -96,6 +99,7 @@ export const ScheduledImagingBlock = memo(function ScheduledImagingBlock({
   moonVerdict,
   moonReason,
   narrowbandVerdict,
+  judgedBand,
   flip = null,
   hasOverlap,
   laneIndex,
@@ -163,7 +167,8 @@ export const ScheduledImagingBlock = memo(function ScheduledImagingBlock({
 
   const band = session.filterBand ?? null;
   // The Moon is too close for broadband, but a narrowband filter would cope.
-  const narrowbandWouldDo = moonVerdict !== 'ok' && band !== 'narrowband' && narrowbandVerdict === 'ok';
+  const assumedNarrowband = band === null && !session.filter && judgedBand === 'narrowband';
+  const narrowbandWouldDo = moonVerdict !== 'ok' && band !== 'narrowband' && !assumedNarrowband && narrowbandVerdict === 'ok';
 
   // One line of warning text, worst first. Below the compact threshold there is
   // no room for it and the tooltip carries the detail instead.
@@ -228,7 +233,7 @@ export const ScheduledImagingBlock = memo(function ScheduledImagingBlock({
         title={[verdictReason, moonReason].filter(Boolean).join(' · ') || undefined}
       >
         {thumbnailUrl && !tiny && (
-          <img
+          <CatalogPicture
             src={thumbnailUrl}
             alt=""
             loading="lazy"
@@ -266,6 +271,11 @@ export const ScheduledImagingBlock = memo(function ScheduledImagingBlock({
                   <span title={band ? t(`scheduledImagingBlock.band.${band}`) : undefined}>
                     {session.filter || t(`scheduledImagingBlock.bandShort.${band!}`)}
                   </span>
+                </Chip>
+              )}
+              {assumedNarrowband && (
+                <Chip tone="ok">
+                  <span title={t('scheduledImagingBlock.bandAssumed')}>{t('scheduledImagingBlock.bandShort.narrowband')}</span>
                 </Chip>
               )}
               {moonVerdict !== 'ok' && (

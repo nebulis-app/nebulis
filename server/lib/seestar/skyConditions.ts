@@ -9,6 +9,10 @@ import { checkMoonProximity, moonThresholdForIllumination, type MoonVerdict } fr
 import { getSettingsData } from '../telescopes.js';
 import { getActiveSite } from '../observingSites.js';
 import type { ForecastHour } from '../forecastCache.js';
+import { getNightWindow } from '../astroCalc.js';
+import { windowPrefsOf } from '../imagingWindow.js';
+import { resolvePlannerDarkWindow } from '../plannerNight.js';
+import { observingNightAnchor } from '../telescopeFiles.js';
 
 export type DewRisk = 'none' | 'possible' | 'likely';
 
@@ -38,6 +42,37 @@ export interface SkyConditions {
   };
   /** How the person asked to see temperature and wind. */
   units: { temperature: string; wind: string };
+  /** When tonight's imaging dark ends, by the same rule as the Planner's list. Null on a night with no dark. */
+  darkEnd: string | null;
+  /** The site's zone, to print `darkEnd` in. */
+  timezone: string | null;
+}
+
+/** The end of tonight's imaging window: the same night and rule as the Planner, so the two never disagree. */
+function darkEndFor(site: ReturnType<typeof getActiveSite>, when: Date): string | null {
+  if (site.latitude == null || site.longitude == null) return null;
+  const night = getNightWindow(observingNightAnchor(when, site.timezone), site.latitude, site.longitude, windowPrefsOf(site));
+  return resolvePlannerDarkWindow(night)?.end.toISOString() ?? null;
+}
+
+/**
+ * When the sky starts to brighten at the end of the night `when` belongs to: the Sun 12 degrees down. Stars fade from about here, while at
+ * the end of astronomical dark (18 degrees) nothing shows in the frames yet. Not the site's imaging window, which is a choice and may end
+ * hours before dawn. Null with no position, or in a summer night that never gets that dark.
+ */
+export function dawnOf(site: { latitude?: number | null; longitude?: number | null; timezone?: string | null }, when: Date): Date | null {
+  if (site.latitude == null || site.longitude == null) return null;
+  return getNightWindow(observingNightAnchor(when, site.timezone), site.latitude, site.longitude).nauticalDawn;
+}
+
+const DAWN_LASTS_MS = 3 * 3_600_000;
+
+/** Whether `when` is in the hours after that dawn, when a stack loses its stars to the light and not to a fault. */
+export function isAfterDawn(site: Parameters<typeof dawnOf>[0], when: Date): boolean {
+  // Asked for a few hours back, so a winter dawn close to the 7 AM change of observing night is not taken for the next night's.
+  const dawn = dawnOf(site, new Date(when.getTime() - DAWN_LASTS_MS));
+  const since = dawn === null ? -1 : when.getTime() - dawn.getTime();
+  return since >= 0 && since < DAWN_LASTS_MS;
 }
 
 /** Within about 1.5 degrees of the dew point is "likely" and within about 3 "possible", as in the dew warning. */
@@ -101,6 +136,8 @@ export async function getSkyConditions({ pointing, now = Date.now() }: SkyReques
     seeing: hour.seeing,
     moon: { illumination, altitudeDeg, up, separationDeg, verdict },
     units: { temperature: String(settings.temperatureUnit ?? 'fahrenheit'), wind: String(settings.windSpeedUnit ?? 'mph') },
+    darkEnd: darkEndFor(site, when),
+    timezone: site.timezone ?? null,
   };
 }
 

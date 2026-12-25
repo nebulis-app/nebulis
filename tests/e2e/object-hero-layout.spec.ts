@@ -3,7 +3,8 @@ import { MOCK, mockAdminAuth, mockAllRoutes, json, ok } from './fixtures/mocks';
 
 /**
  * The object banner's layout: from `lg` the picture, the text column and the Tonight card are one height, and the buttons never wrap to a
- * second row. Download goes into the ⋯ menu first, then Plan, when the row has no room for them.
+ * second row. Download goes into the ⋯ menu first, then Plan, when the row has no room for them. With a next step on the row, Add
+ * observation follows them.
  */
 async function openObject(page: Page, width: number, picture?: [number, number]) {
   await mockAdminAuth(page);

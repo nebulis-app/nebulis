@@ -14,6 +14,8 @@ import { useTranslation } from 'react-i18next';
 interface Props {
   isDark: boolean;
   isFetching: boolean;
+  /** What could not be loaded. The library, unless said otherwise. */
+  title?: string;
   /** The server's message, shown only inside the Details disclosure. */
   message: string;
   onRetry: () => void;
@@ -22,7 +24,7 @@ interface Props {
   className?: string;
 }
 
-export function LoadFailure({ isDark, isFetching, message, onRetry, showLog = false, className = '' }: Props) {
+export function LoadFailure({ isDark, isFetching, title, message, onRetry, showLog = false, className = '' }: Props) {
   const { t } = useTranslation('library');
   return (
     <div
@@ -33,7 +35,7 @@ export function LoadFailure({ isDark, isFetching, message, onRetry, showLog = fa
     >
       <AlertCircle className="w-10 h-10 mx-auto text-accent-500" />
       <h2 className={`mt-4 text-lg font-semibold ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>
-        {t('gallery.loadFailureTitle')}
+        {title ?? t('gallery.loadFailureTitle')}
       </h2>
       <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed">{t('gallery.loadFailureBody')}</p>
       <div className="mt-6 flex flex-wrap items-center justify-center gap-2">

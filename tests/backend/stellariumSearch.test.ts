@@ -40,7 +40,7 @@ describe('skySources', () => {
 });
 
 describe('skySources: the Moon and planets', () => {
-  const at = { time: new Date('2026-12-10T08:53:00Z'), site: { latitude: 35.925, longitude: -86.869 } };
+  const at = { time: new Date('2026-12-10T08:53:00Z'), site: { latitude: 36.1, longitude: -97.9 } };
 
   it('lists a planet first, at its position for that time and site', () => {
     const [first] = skySources('jupiter max_results:10', 10, at);

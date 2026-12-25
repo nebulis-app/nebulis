@@ -39,6 +39,7 @@ import { getCurrentVersion } from '../lib/appUpdate/platform.js';
 import { logEvent } from '../lib/systemLog.js';
 import { healAllSessions } from '../lib/library/observations.js';
 import { SettingsApiKeyCreateBodySchema, SettingsResetDatabaseBodySchema } from '../lib/settingsSchemas.js';
+import { SiteBodySchema } from '../lib/observingSiteSchemas.js';
 import { isValidTimeZone, scheduleTimeZoneInfo, serverTimeZone } from '../lib/scheduleTimeZone.js';
 
 const router = Router();
@@ -53,8 +54,9 @@ const SLIDESHOW_STYLES = ['kenBurns', 'zoomOut', 'mix'] as const;
 
 const SettingsUpdateBodySchema = z.object({
   apiKey: z.string().optional(),
-  latitude: z.number().nullable().optional(),
-  longitude: z.number().nullable().optional(),
+  // The same limits as a site's. Without them an impossible value was stored as "no location" on the default site.
+  latitude: SiteBodySchema.shape.latitude,
+  longitude: SiteBodySchema.shape.longitude,
   locationName: z.string().optional(),
   timezone: z.string().optional(),
   minAlt: z.number().optional(),
@@ -362,6 +364,13 @@ router.put('/', requireAdmin, async (req: Request, res: Response) => {
     // instead of listing all ~40 fields every time.
     if (settingsValueEqual(submitted[key], currentRecord[key])) continue;
     filtered[key] = submitted[key];
+  }
+
+  // Only a changed zone is checked: the web client sends every setting on each save, so a bad one stored by an
+  // earlier version must not block the rest.
+  if (typeof filtered.timezone === 'string' && filtered.timezone !== '' && !isValidTimeZone(filtered.timezone)) {
+    res.apiError(422, 'VALIDATION_ERROR', 'Unknown time zone: use an IANA name such as Europe/Paris');
+    return;
   }
 
   // Reverse geolocation: if latitude/longitude are being set without an explicit

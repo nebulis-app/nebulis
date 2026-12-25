@@ -52,7 +52,7 @@ function RunWatch({ isDark, watch }: { isDark: boolean; watch: NativeRunWatch })
   const m = (key: string, values?: Record<string, unknown>) => t(`telescopeControl.mission.native.watch.${key}`, values);
   const warnings = [
     watch.moved && watch.offsetArcmin !== null ? m('moved', { offset: offsetText(watch.offsetArcmin) }) : null,
-    watch.dropping ? m('dropping') : null,
+    watch.dropping ? m(watch.dawn ? 'droppingDawn' : 'dropping') : null,
     watch.stackEnded ? m('stackEnded') : null,
   ].filter((w): w is string => w !== null);
   // The checks run all the time; the card says something only when one finds a problem. "Nothing wrong so far" on every run was filler.
@@ -213,28 +213,30 @@ export function NativeImaging({ isDark, id, goTo, targetName, isAdmin, otherBusy
           {running && current?.exposureS != null && (
             <p className="flex items-baseline justify-between gap-2 text-xs">
               <Tip text={m('exposureLocked')} focusable className="inline-flex cursor-help items-center gap-1 opacity-80">{t('telescopeControl.capture.exposure')}<Info className="h-3 w-3 opacity-60" aria-hidden="true" /></Tip>
-              <b className="font-mono text-sm">{t('telescopeControl.capture.seconds', { count: current.exposureS })}</b>
+              <b className="font-display tabular-nums text-sm">{t('telescopeControl.capture.seconds', { count: current.exposureS })}</b>
             </p>
           )}
-          {running && current?.stack && (current.stack.stacked !== null || current.stack.dropped !== null) && (
+          {/* Kept once the run is over: together with the integration below, it is what the run made. */}
+          {current?.stack && (current.stack.stacked !== null || current.stack.dropped !== null) && (
             <p className="flex items-baseline justify-between gap-2 text-xs">
               <span className="opacity-70">{m('stack.label')}</span>
-              <b className="font-mono text-sm">{m('stack.value', { stacked: current.stack.stacked ?? '-', dropped: current.stack.dropped ?? '-' })}</b>
+              <b className="font-display tabular-nums text-sm">{m('stack.value', { stacked: current.stack.stacked ?? '-', dropped: current.stack.dropped ?? '-' })}</b>
             </p>
           )}
           {integrationS !== null && integrationS > 0 && (
             <p className="flex items-baseline justify-between gap-2 text-xs">
               <span className="opacity-70">{t('telescopeControl.target.integration')}</span>
-              <b className="font-mono text-sm">{formatDuration(integrationS)}</b>
+              <b className="font-display tabular-nums text-sm">{formatDuration(integrationS)}</b>
             </p>
           )}
           {shareSession && (
             <p className="flex items-baseline justify-between gap-2 text-xs">
               <span className="opacity-70">{t('telescopeControl.target.lastFrame')}</span>
-              <b className="font-mono text-sm">{new Date(shareSession.lastFrameAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</b>
+              <b className="font-display tabular-nums text-sm">{new Date(shareSession.lastFrameAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</b>
             </p>
           )}
-          {current?.watch && <RunWatch isDark={isDark} watch={current.watch} />}
+          {/* The last check outlives the run. After a stop by hand there is nothing left to act on; when the telescope ended the run itself, it helps say why. */}
+          {current?.watch && current.phase !== 'stopped' && <RunWatch isDark={isDark} watch={current.watch} />}
           {!current?.planet && <FocusGuardStatus isDark={isDark} id={id} isAdmin={isAdmin} stacking={running && current?.phase === 'stacking'} />}
           <DewHeaterStatus isDark={isDark} id={id} isAdmin={isAdmin} running={running} />
           {running && current?.planet && (
@@ -306,7 +308,7 @@ export function NativeImaging({ isDark, id, goTo, targetName, isAdmin, otherBusy
             <div className="space-y-1">
               <div className="flex items-baseline justify-between gap-2 text-xs">
                 <label htmlFor={mosaicId} className="opacity-70">{m('mosaic.label')}</label>
-                <b className="font-mono text-sm">{mosaicScale > MOSAIC_SCALE_MIN ? formatMosaicScale(mosaicScale) : m('mosaic.off')}</b>
+                <b className="font-display tabular-nums text-sm">{mosaicScale > MOSAIC_SCALE_MIN ? formatMosaicScale(mosaicScale) : m('mosaic.off')}</b>
               </div>
               <input
                 id={mosaicId}

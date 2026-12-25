@@ -1,11 +1,11 @@
 # Contributing to Nebulis
 
-Thanks for helping. This covers both public repos: [nebulis](https://github.com/nebulis-app/nebulis) (server and web app) and [nebulis-mac-client](https://github.com/nebulis-app/nebulis-mac-client) (Mac app).
+Thanks for helping. This covers [nebulis](https://github.com/nebulis-app/nebulis), the server and web app.
 
 ## Before you write code
 
 - **Bugs:** open an [issue](https://github.com/nebulis-app/nebulis/issues).
-- **Ideas and design questions:** start a [Discussion](https://github.com/nebulis-app/nebulis/discussions) or ask on Discord. Please do this before writing a large feature.
+- **Ideas and design questions:** open an [issue](https://github.com/nebulis-app/nebulis/issues) or ask on Discord. Please do this before writing a large feature.
 - **Security problems:** follow [SECURITY.md](SECURITY.md). Don't open a public issue.
 
 ## Setup
@@ -19,15 +19,13 @@ pnpm run dev
 
 ## How your change gets in
 
-Both public repos are generated from a private source tree, so a pull request is not merged in the usual way.
+This repo is generated from a private source tree, so a pull request is not merged in the usual way.
 
 1. A maintainer ports your change into the private tree by hand. It may be adjusted on the way.
 2. The next sync publishes it to `main`.
 3. The pull request is then marked Merged. That merge commit changes no files, because the code arrived with the sync. You are credited in the changelog.
 
 If your PR shows Merged and you can't find the change in `main`, say so in a comment on the PR.
-
-In the Mac repo, commits made there directly are replaced on the next sync. Changes reach it only through the private source.
 
 ## Working on the beta
 

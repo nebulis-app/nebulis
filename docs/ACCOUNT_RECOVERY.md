@@ -17,6 +17,7 @@ database while you reset it.
 - **Windows**: right-click the Nebulis icon in the system tray and choose
   "Stop Service" (or open Services, find "Nebulis", and stop it).
 - **macOS**: click the Nebulis icon in the menu bar and choose "Stop Service".
+- **Docker**: leave the container running. The commands below run inside it.
 
 On Windows, open Command Prompt with **Run as administrator** (right-click it in
 the Start menu). The database in `C:\ProgramData\Nebulis` is owned by the service,
@@ -40,10 +41,13 @@ If you are not sure of the exact username, list the accounts first.
 /Applications/Nebulis.app/Contents/Helpers/nebulis --list-users
 ```
 
-**Docker**:
+**Docker** (in the folder that holds your `compose.yaml`):
 ```
-docker compose -f docker/docker-compose.yml exec nebulis node server/index.js --list-users
+docker compose exec nebulis node server/index.js --list-users
 ```
+
+If you run Nebulis from a copy of the repository, its compose file is in the
+`docker` folder. Run the Docker commands on this page from there.
 
 It prints each account's username and role, for example:
 ```
@@ -67,7 +71,7 @@ Replace `<username>` with the account name from the list.
 
 **Docker**:
 ```
-docker compose -f docker/docker-compose.yml exec nebulis node server/index.js --reset-password <username>
+docker compose exec nebulis node server/index.js --reset-password <username>
 ```
 
 The tool prints a new randomly generated password:
@@ -76,11 +80,12 @@ The tool prints a new randomly generated password:
 
     New password:  6lPRf6CQdCFW
 
-  Log in with that, then change it under Settings.
+  Log in with that. An administrator can set a new one under Settings > Account > Users.
 ```
 
-Sign in with that password, then set a password you will remember under
-Settings -> Account.
+Sign in with that password. If you are an administrator, you can then set one you
+will remember under **Settings -> Account -> Users -> Edit**. If you are not, ask
+an administrator to do that, or set your own with the next command.
 
 ### Setting a specific password instead
 

@@ -7,8 +7,9 @@
  */
 import { z } from 'zod';
 import type { Book } from './books.js';
+import { BookDesignSchema } from './bookDesign.js';
 
-export const BOOK_ORDERS = ['manual', 'catalog', 'date', 'constellation'] as const;
+export const BOOK_ORDERS = ['manual', 'catalog', 'date', 'constellation', 'distance'] as const;
 export const BOOK_INDEXES = ['none', 'constellation', 'catalog'] as const;
 export const BOOK_PAPERS = ['a4', 'a5', 'letter', 'square'] as const;
 export const BOOK_TONES = ['light', 'dark'] as const;
@@ -42,6 +43,7 @@ const fields = {
   pictureLayout: z.enum(BOOK_PICTURE_LAYOUTS).nullable().optional(),
   chapterLayout: z.enum(BOOK_CHAPTER_LAYOUTS).nullable().optional(),
   objectPictureIds: z.record(z.string().min(1), z.array(z.string().min(1)).max(500)).nullable().optional(),
+  design: BookDesignSchema.nullable().optional(),
 };
 
 export const BookPostBodySchema = z.object({
@@ -86,6 +88,7 @@ export const BookResponseSchema = z.object({
   pictureLayout: z.enum(BOOK_PICTURE_LAYOUTS).describe('stacked: the main picture large, the rest in rows of two. mosaic: all of them packed into rows that fill the page width. Only matters when a chapter prints more than one picture'),
   chapterLayout: z.enum(BOOK_CHAPTER_LAYOUTS).describe('picture: each chapter opens with its picture as large as the page allows, the details after it. detailed: a smaller picture under the name, with the details on the same page'),
   objectPictureIds: z.record(z.string(), z.array(z.string())).describe("Object id to the pictures its chapter may print, in order; no entry for all of the object's pictures"),
+  design: BookDesignSchema.nullable().describe('How the book looks, page by page. When set it decides what `parts`, `picturesPerObject`, `pictureLayout` and `chapterLayout` say otherwise; null for a book saved before designs, which prints from those'),
   createdAt: z.string(),
   updatedAt: z.string(),
 });

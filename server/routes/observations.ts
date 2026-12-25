@@ -8,6 +8,7 @@ import {
   getLocalObservationDetail,
   getObservationLocations,
 } from '../lib/localLibrary.js';
+import { nightInVariants } from '../lib/library/variants.js';
 
 const router = Router();
 
@@ -43,7 +44,7 @@ router.get('/:objectId/:date', (req: Request, res: Response) => {
     const date = String(req.params.date);
     // Express has already decoded the params; decoding again throws on a literal "%".
     const detail = getLocalObservationDetail(objectId, date);
-    res.apiSuccess(detail);
+    res.apiSuccess({ ...detail, night: detail.night && { ...detail.night, variants: nightInVariants(objectId, date) } });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Failed to get observation detail';
     res.apiError(500, 'FETCH_FAILED', message);

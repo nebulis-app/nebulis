@@ -26,7 +26,6 @@ const DOME = {
 async function openSkyMap(page: Page) {
   await mockAllRoutes(page);
   await page.route('**/api/catalog/skydome**', r => r.fulfill(json(ok(DOME))));
-  await page.addInitScript(() => localStorage.setItem('nebulis-tour-seen-v1', '1'));
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/sky');
   await expect(page.locator('[data-stellarium-map]')).toBeVisible();
@@ -40,7 +39,6 @@ test('a link with an object opens the map on it, then drops the parameter', asyn
   // their spaces, as the popup's "NGC 2403" and the sky's "NGC2403" do.
   await mockAllRoutes(page);
   await page.route('**/api/catalog/skydome**', r => r.fulfill(json(ok(DOME))));
-  await page.addInitScript(() => localStorage.setItem('nebulis-tour-seen-v1', '1'));
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/sky?object=NGC%202403');
   const panel = page.locator('[data-sky-panel]');

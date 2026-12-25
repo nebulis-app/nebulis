@@ -2,9 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { skyViewMoment } from '../../src/lib/skyViewTime';
 import { twilightMarksFor } from '../../src/lib/plannerNight';
 
-/** Franklin, Tennessee: the site the control page's sky view is opened for in these tests. */
-const LAT = 35.93;
-const LON = -86.87;
+/** Prairie View, Oklahoma: the site the control page's sky view is opened for in these tests. */
+const LAT = 36.1;
+const LON = -97.9;
 
 describe('the moment the sky view opens at', () => {
   it('opens at now in the small hours, when the night that began yesterday is still running', () => {

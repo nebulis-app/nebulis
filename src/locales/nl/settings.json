@@ -59,7 +59,8 @@
     "sectionAdvanced": "Geavanceerd",
     "sso": "Single sign-on",
     "planner": "Planner",
-    "plugins": "Uitbreidingen"
+    "plugins": "Uitbreidingen",
+    "allSettings": "Alle instellingen"
   },
   "page": {
     "viewOnlyBanner": "Alleen-lezen-modus. Neem contact op met een beheerder om wijzigingen aan te brengen.",
@@ -83,14 +84,18 @@
   },
   "appearance": {
     "title": "Uiterlijk",
-    "description": "Het uiterlijk van Nebulis. De nachtmodus helpt je ogen aan het donker gewend te houden bij de telescoop. Wordt in deze browser opgeslagen en geldt meteen.",
+    "description": "Het uiterlijk van Nebulis. De nachtmodus helpt je ogen aan het donker gewend te houden bij de telescoop. Wordt bij je account opgeslagen en geldt meteen.",
     "light": {
       "label": "Licht",
       "description": "Helder, voor overdag"
     },
     "dark": {
       "label": "Donker",
-      "description": "Gedempt marineblauw, voor gebruik binnenshuis"
+      "description": "Donkergrijs, voor gebruik binnenshuis"
+    },
+    "darkClassic": {
+      "label": "Donker (klassiek)",
+      "description": "Het oorspronkelijke marineblauw"
     },
     "space": {
       "label": "Heelal",
@@ -102,7 +107,7 @@
     },
     "nebulaBackdrop": {
       "label": "Nevelachtergrond",
-      "description": "Toont een subtiel deepsky-beeld en sterrenveld achter de app, zichtbaar tussen de panelen. Werkt met het thema Donker. Het thema Heelal heeft al een eigen achtergrond."
+      "description": "Toont een subtiel deepsky-beeld en sterrenveld achter de app, zichtbaar tussen de panelen. Werkt met beide donkere thema's. Het thema Heelal heeft al een eigen achtergrond."
     },
     "uiScale": {
       "label": "Interfacegrootte",
@@ -112,7 +117,7 @@
   },
   "navigation": {
     "title": "Navigatiebalk",
-    "description": "Welke onderdelen in het bovenste menu verschijnen en in welke volgorde. Versleep de handgreep van een rij om de volgorde te wijzigen. Wordt in deze browser opgeslagen.",
+    "description": "Welke onderdelen in het bovenste menu verschijnen en in welke volgorde. Tabbladen die niet passen, komen onder Meer. Versleep de handgreep van een rij om de volgorde te wijzigen. Wordt bij je account opgeslagen.",
     "reorder": "Verplaats {{item}}. Sleep of gebruik de pijltjestoetsen omhoog en omlaag."
   },
   "units": {
@@ -150,6 +155,8 @@
     "confirmClear": "Wissen bevestigen",
     "clearLog": "Logboek wissen",
     "searchPlaceholder": "Zoek berichten, gebruikers, gebeurtenissen…",
+    "categoryFilter": "Categorie",
+    "levelFilter": "Niveau",
     "allCategories": "Alle categorieën",
     "allLevels": "Alle niveaus",
     "noResultsFiltered": "Er zijn geen logboekvermeldingen die overeenkomen met deze filters.",
@@ -598,6 +605,7 @@
     }
   },
   "siteManager": {
+    "actionsFor": "Meer acties voor {{name}}",
     "genericSaveError": "De waarneemlocatie kon niet worden opgeslagen. Probeer het opnieuw en controleer het systeemlogboek als het blijft mislukken.",
     "deleteSiteTitle": "Waarneemlocatie verwijderen",
     "deleteSiteConfirm": "\"{{name}}\" verwijderen? Gekoppelde sessies worden voortaan onder je standaardlocatie weergegeven. Bestanden op de schijf blijven ongewijzigd.",
@@ -800,6 +808,17 @@
     }
   },
   "connectionSection": {
+    "menu": {
+      "actionsFor": "Meer acties voor {{name}}",
+      "control": "Bedienen",
+      "trends": "Verloop",
+      "calibration": "Kalibratie",
+      "edit": "Bewerken",
+      "sync": "Synchroniseren",
+      "reassign": "Opnieuw toewijzen",
+      "archive": "Archiveren",
+      "restore": "Herstellen"
+    },
     "title": "Telescopen",
     "description": "Elke telescoop importeert onafhankelijk. Klik op een kaart om de verbinding, kleur of instelling voor automatisch importeren te bewerken.",
     "confirmTitle": "Bevestigen",
@@ -1193,6 +1212,7 @@
     "moveExplanationWithCount_other": "Wijs alle sessies van <1>{{name}}</1> ({{count}} sessies) toe aan een andere telescoop. Lokale bestanden blijven op hun plaats. Alleen de telescooptoewijzing verandert, zodat deze sessies voortaan van de nieuwe telescoop worden gesynchroniseerd.",
     "moveExplanationNoCount": "Wijs alle sessies van <1>{{name}}</1> toe aan een andere telescoop. Lokale bestanden blijven op hun plaats. Alleen de telescooptoewijzing verandert, zodat deze sessies voortaan van de nieuwe telescoop worden gesynchroniseerd.",
     "noOtherTelescope": "Geen andere actieve telescoop",
+    "moveTo": "Telescoop waarnaar de sessies gaan",
     "done": "Klaar",
     "cancel": "Annuleren",
     "moving": "Verplaatsen…",
@@ -1234,7 +1254,7 @@
   "linkDevicePage": {
     "signInFirst": "Meld je aan bij je Nebulis-account en kom daarna hier terug om je tv te koppelen.",
     "linkedTitle": "{{name}} gekoppeld",
-    "linkedBody": "Kijk op je tv. Nebulis hoort binnen enkele seconden aangemeld te zijn. Je kunt dit apparaat op elk moment ontkoppelen via <1>Instellingen → Apparaten</1>.",
+    "linkedBody": "Kijk op je tv. Nebulis hoort binnen enkele seconden aangemeld te zijn. Je kunt dit apparaat op elk moment ontkoppelen via <1>Instellingen → Account → Apparaten</1>.",
     "backToLibrary": "Terug naar bibliotheek",
     "title": "Apple TV koppelen",
     "subtitle": "Voer de code in die op je tv staat.",
@@ -1946,6 +1966,7 @@
       "edit": "Meldingen kiezen",
       "editLabel": "Meldingen kiezen voor {{name}}",
       "editTitle": "Meldingen voor {{name}}",
+      "android": "Android",
       "kind": "iPhone"
     },
     "detail": {
@@ -1993,10 +2014,9 @@
   "telescopeControl": {
     "intro": {
       "title": "Over Bediening",
-      "beta": "BÈTA",
       "close": "Sluiten",
       "gotIt": "Begrepen",
-      "verified": "Getest op een Seestar S50 Pro. Het zou moeten werken met elk Seestar-model met firmware 7.18 of nieuwer.",
+      "works": "Werkt met elk Seestar-model met firmware 7.18 of nieuwer.",
       "canTitle": "Wat je kunt doen",
       "canImage": "Kies een object. De telescoop gaat ernaartoe, centreert het en begint te stacken.",
       "canPlan": "Stuur het plan voor vannacht vanuit de Planner naar de telescoop.",
@@ -2181,6 +2201,7 @@
       "state": {
         "live": "Live",
         "stale": "Geen nieuw beeld sinds {{time}}",
+        "last": "Laatste beeld {{time}}",
         "unknown": "Oud beeld, tijd onbekend",
         "unknownHint": "De telescoop had dit beeld al in het geheugen en geeft niet aan wanneer het is gemaakt."
       },
@@ -2221,11 +2242,11 @@
     "target": {
       "figures": {
         "dropped": "Verworpen",
-        "droppedValue": "{{dropped}} van {{total}} ({{percent}}%)",
+        "droppedValue": "{{percent}}%",
         "droppedHint": "Beelden die de telescoop heeft verworpen, bijvoorbeeld door uitgerekte sterren of wolken.",
         "battery": "Accu",
         "batteryCharging": "Laadt",
-        "batteryLasts": "Houdt de sessie vol",
+        "batteryPercent": "{{percent}}%",
         "batteryShort": "Leeg om {{time}}",
         "batteryShortHint": "De accu is ongeveer {{minutes}} min voor het einde van de sessie leeg (het doel zakt weg of het wordt licht).",
         "goal": "Doel",
@@ -2258,7 +2279,7 @@
       "focusing": "Scherpstellen",
       "darks": "Neemt darks op",
       "parked": "Geparkeerd",
-      "capturing": "Neemt op: {{target}}",
+      "capturing": "Neemt op",
       "exposing": "Belicht",
       "tracking": "Volgt",
       "idle": "Rust",
@@ -2285,11 +2306,22 @@
         "focus": "De sterren zijn {{percent}}% groter dan bij het begin van de nacht terwijl hun aantal gelijk blijft. De scherpstelling is mogelijk verschoven, overweeg opnieuw scherp te stellen.",
         "clouds": "{{percent}}% minder sterren dan bij het begin van de nacht. Wolken of nevel zijn waarschijnlijk.",
         "trails": "De sterren zijn uitgerekt (verhouding {{value}}). Controleer wind, tracking of de waterpas van de montering.",
-        "noStars": "De laatste opnamen tonen bijna geen sterren."
+        "noStars": "De laatste opnamen tonen bijna geen sterren.",
+        "dawn": "De sterren vervagen omdat het licht wordt."
+      },
+      "run": {
+        "clouds": "Wolken of nevel verborgen sterren gedurende {{percent}}% van de sessie.",
+        "focus": "De sterren waren groter dan aan het begin gedurende {{percent}}% van de sessie. De scherpstelling is mogelijk verschoven.",
+        "trails": "De sterren waren uitgerekt gedurende {{percent}}% van de sessie. Dat kan komen door wind, tracking of de waterpas van de montering.",
+        "dawn": "De sterren vervaagden door de ochtendschemering, vanaf {{time}}. Latere opnamen tellen niet mee in de beoordeling."
       }
     },
     "conditions": {
       "seeingNote": "Een grove schatting van het weermodel van 7Timer. Zie het als richtlijn, niet als meting.",
+      "darkUntil": "Donker tot",
+      "darkUntilTip": "Wanneer het donker vannacht eindigt, volgens het opnamevenster van je locatie. De lijst 'Nu het best' kijkt tot dit tijdstip.",
+      "darkEnded": "Einde donker",
+      "darkEndedTip": "Wanneer het donker afgelopen nacht eindigde, volgens het opnamevenster van je locatie.",
       "title": "Hemel nu",
       "clouds": "Bewolking",
       "cloudsTip": "Voorspelling voor dit uur. De grafiek hieronder neemt het gemiddelde van de resterende uren vannacht.",
@@ -2489,6 +2521,8 @@
         "verdict": "Beeldkwaliteit"
       },
       "verdict": {
+        "kept": "{{percent}}% behouden",
+        "storage": "Opslag vol",
         "unknown": "Te weinig om te beoordelen",
         "good": "Ziet er goed uit",
         "watch": "Het bekijken waard",
@@ -2507,7 +2541,7 @@
         "title": "Seestar-verbindingssleutel",
         "landing": {
           "title": "Verbind met je Seestar",
-          "lead": "Nebulis heeft een sleutel uit de Seestar-app van ZWO nodig voordat het je telescoop kan bedienen. Twee stappen, en je doet het maar één keer.",
+          "lead": "Je Seestar accepteert alleen opdrachten die zijn ondertekend met een sleutel uit de app van ZWO, dus Nebulis moet die daar uitlezen. Twee stappen, en je doet het maar één keer.",
           "downloadTitle": "Downloaden",
           "stepLabel": "Stap {{n}}",
           "downloadBody": "Haal het Seestar-appbestand op bij ZWO.",
@@ -2516,7 +2550,10 @@
           "whyText": "Je Seestar accepteert sommige opdrachten, zoals de arm bewegen of pooluitlijning, alleen als ze met een sleutel zijn ondertekend. ZWO bouwt die sleutel in zijn Seestar-app in, dus Nebulis leest hem uit het app-bestand. Alleen de sleutel wordt bewaard, verder niets uit de app.",
           "downloadButton": "ZWO-downloadpagina openen",
           "uploadTitle": "Uploaden",
-          "uploadBody": "Kies het bestand dat je hebt bewaard. Nebulis bewaart alleen de sleutel."
+          "uploadBody": "Kies het bestand dat je hebt bewaard of sleep het hierheen. Nebulis bewaart alleen de sleutel.",
+          "found": "{{name}} gevonden in je map Downloads.",
+          "useFound": "Dit bestand gebruiken",
+          "looking": "Nebulis houdt je map Downloads in de gaten. Het bestand verschijnt hier zodra het er is."
         },
         "explain": "Voor de verbinding met de Seestar is een sleutel nodig die ZWO in zijn Seestar-app bouwt. Download de app hieronder en importeer hem. Na het importeren kun je het gedownloade bestand verwijderen.",
         "steps": {
@@ -3173,9 +3210,6 @@
       "title": "Opnamemissie",
       "mode": {
         "label": "Modus",
-        "target": "Eén object",
-        "plan": "Plan van vannacht",
-        "best": "Nu het best",
         "sky": "Hemel",
         "short": {
           "target": "Object",
@@ -3316,6 +3350,7 @@
         "watch": {
           "moved": "De montering wijst {{offset}} van het doel.",
           "dropping": "De stack verwerpt beelden en voegt er geen toe. De telescoop is misschien aangestoten, of er trekken wolken voorbij.",
+          "droppingDawn": "Het wordt licht, dus de stack verwerpt beelden en voegt er geen toe. Je kunt de opname stoppen.",
           "stackEnded": "De stack van de telescoop draait niet meer.",
           "trackingRestored": "De volging was gestopt en is weer aangezet."
         },
@@ -3424,17 +3459,18 @@
       },
       "altitudeLabel": "Hoogte nu {{now}} graden, hoogste punt vanavond {{peak}} graden",
       "phase": {
-        "rising": "Stijgt nog. Hoogste punt {{peak}}° rond {{peakTime}}.",
-        "setting": "Voorbij het hoogste punt, gaat onder om {{setTime}}.",
-        "upAtDawn": "Voorbij het hoogste punt, nog op als het donker om {{darkEnd}} eindigt.",
-        "climbingAtDawn": "Stijgt nog als het donker om {{darkEnd}} eindigt.",
-        "peaking": "Op het hoogste punt, {{peak}}° rond {{peakTime}}."
+        "rising": "Stijgt · hoogste punt {{peak}}° om {{peakTime}}",
+        "setting": "Hoogste punt voorbij · gaat onder {{setTime}}",
+        "upAtDawn": "Hoogste punt voorbij · op tot de ochtend",
+        "climbingAtDawn": "Stijgt nog bij zonsopkomst",
+        "peaking": "Op het hoogste punt · {{peak}}°"
       },
-      "imageHint": "Gaat erheen, centreert, focust en begint te stapelen",
-      "goHint": "Gaat er met de montering heen",
       "image": "Opnemen",
       "imageTarget": "Maak opname van {{name}}",
-      "goTo": "Ga naar",
+      "slewingIn": "Draait over {{count}} s",
+      "slewingTo": "Draait naar {{name}} over {{count}} s",
+      "undo": "Ongedaan maken",
+      "undoTarget": "Ongedaan maken, {{name}} niet opnemen",
       "notReady": "Verbind de telescoop en open de arm om dit te gebruiken.",
       "parked": "De arm is gesloten. Open hem om te fotograferen.",
       "busy": "De telescoop is al aan het opnemen. Stop eerst die opname om iets anders vast te leggen.",
@@ -3469,7 +3505,7 @@
         "restOfNight": "Rest van de nacht",
         "notTonight": "Niet vannacht",
         "inTime": "over {{time}}",
-        "nightEnds": "Einde nacht",
+        "nightEnds": "Zonsopkomst",
         "limitHint": "Onder {{alt}}° is de lucht dik en zit de horizon vaak in de weg.",
         "now": "nu {{alt}}°"
       },
@@ -3819,6 +3855,14 @@
     "copy": "Kopiëren",
     "urlLabel": "Adres van het manifest van de uitbreiding",
     "urlPlaceholder": "https://voorbeeld.dev/nebulis-plugin.json",
+    "sourceLabel": "Waar het manifest vandaan komt",
+    "sourceUrl": "Adres",
+    "sourcePaste": "Manifest plakken",
+    "pasteLabel": "Het manifest van de uitbreiding (JSON)",
+    "pasteHint": "Een hulpmiddel dat Nebulis alleen leest met zijn sleutel heeft genoeg aan een ID, naam, versie en toegang (scopes). Moet Nebulis de uitbreiding aanroepen, voeg dan de baseUrl toe.",
+    "keyOnly": "Leest alleen, Nebulis roept hem nooit aan",
+    "pasteUpdate": "Nieuwe versie plakken",
+    "pasteApply": "Deze versie lezen",
     "localLabel": "Lokaal netwerk toestaan",
     "localHint": "Laat Nebulis een uitbreiding op deze computer of je thuisnetwerk aanroepen. Laat het uit voor een uitbreiding op internet.",
     "read": "Manifest lezen",
@@ -3828,7 +3872,7 @@
     "install": "Installeren",
     "loading": "Laden…",
     "none": "Nog geen uitbreiding",
-    "noneHint": "Plak het adres van het manifest van een uitbreiding om er een toe te voegen.",
+    "noneHint": "Plak het manifest van een uitbreiding, of het adres ervan, om er een toe te voegen.",
     "removeTitle": "{{name}} verwijderen?",
     "removeMessage": "De sleutel werkt meteen niet meer en het activiteitenlogboek wordt gewist.",
     "remove": "Verwijderen",
@@ -3871,8 +3915,10 @@
     "notFound": "Niet gevonden",
     "found": "Gevonden, versie {{version}}",
     "graxpertUses": "Betere verwijdering van de achtergrond.",
-    "starnetUses": "Sterren verwijderen. Wordt in een latere versie gebruikt.",
+    "starnetUses": "Sterren verwijderen voor Sterren verkleinen bij het bewerken van een afbeelding. Installeer het zelf; Nebulis levert het niet mee.",
     "astapUses": "Plate solving. Nebulis installeert dit zelf.",
+    "starColors": "Sterkleuren online opzoeken",
+    "starColorsUses": "Kleuren afstemmen op de Gaia-catalogus vraagt het Gaia-archief van ESA om de sterren in het veld van een afbeelding. Alleen de positie aan de hemel en de grootte van het veld worden verstuurd. Uit blijft de gewone sterbalans.",
     "pathLabel": "Pad naar {{name}}",
     "pathPlaceholder": "Volledig pad naar het programma, als Nebulis het niet vindt",
     "save": "Pad opslaan",

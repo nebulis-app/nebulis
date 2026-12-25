@@ -172,6 +172,26 @@ describe.skipIf(!canMountDiskImages)('two Seestar cards as real volumes', { time
     expect(fresh(profile).deviceId).toBeNull();
   });
 
+  it('leaves a formatted card alone when it is mounted where the telescope was, and follows the telescope when it comes back', async ({ skip }) => {
+    const work = fs.mkdtempSync(path.join(H.dir, 'cards-'));
+    const label = uniqueVolumeName();
+    const scopeCard = makeCard(work, label);
+    const blank = makeCard(work, label, []);
+    const mount = plug(scopeCard);
+    const profile = telescope('Seestar', mount);
+    await bindProfileToDrive(profile, mount);
+    unplug(mount);
+    if (plug(blank) !== mount) return skip('macOS did not reuse the mount path');
+
+    expect((await prepareActiveTransport(fresh(profile))).error).toContain('no telescope folders');
+    expect(await bindProfileToDrive(fresh(profile), mount, { replace: true })).toMatchObject({ status: 'unmarked' });
+    expect(fs.existsSync(path.join(mount, '.nebulis.dat'))).toBe(false);
+
+    // The telescope is plugged in beside it, so macOS gives it another path.
+    const moved = plug(scopeCard);
+    expect(await prepareActiveTransport(fresh(profile))).toMatchObject({ error: null, transport: { localPath: moved } });
+  });
+
   it('trusts an unmarked card at its saved path (the server keeps no volume id, unlike the Mac app)', async ({ skip }) => {
     const work = fs.mkdtempSync(path.join(H.dir, 'cards-'));
     const label = uniqueVolumeName();

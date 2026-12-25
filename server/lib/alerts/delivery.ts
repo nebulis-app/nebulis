@@ -229,6 +229,7 @@ function pushText(message: AlertMessage): { subtitle?: string; body: string } {
 /** The relay request for one phone. Pure, so the shape is unit-tested. */
 export function buildDeviceRequest(device: AlertDevice, event: AlertEvent, message: AlertMessage): AlertRequest {
   const body: Record<string, unknown> = {
+    platform: device.platform,
     token: device.token,
     env: device.apnsEnv,
     credential: device.credential,

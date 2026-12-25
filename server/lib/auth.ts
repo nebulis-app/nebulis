@@ -10,6 +10,8 @@ import { DATA_DIR } from './paths.js';
 import path from 'path';
 import db from './db.js';
 import { removeAllIdentities } from './oidc/identities.js';
+import { getAppVersion } from './appVersion.js';
+import { setLastSeenVersion } from './userPreferences.js';
 import { isRecord } from './typeGuards.js';
 import { USER_ROLES, type UserRole } from './types/userRole.js';
 
@@ -160,8 +162,14 @@ export async function registerUser(
   };
 
   stmts.insert.run(user.id, user.username, user.email, user.passwordHash, user.displayName, user.createdAt, user.role);
+  markReleaseNotesRead(user.id);
 
   return issueLoginToken(user);
+}
+
+/** A new account starts with the running version marked as read: What's New is for updates, not for the day someone signs up. */
+function markReleaseNotesRead(userId: string): void {
+  setLastSeenVersion(userId, getAppVersion());
 }
 
 /** Stored as the password hash of an account made by single sign-on. bcrypt never produces it, and loginUser rejects it. */
@@ -212,6 +220,7 @@ export function createOidcUser(
     tokenVersion: 0,
   };
   stmts.insert.run(user.id, user.username, user.email, user.passwordHash, user.displayName, user.createdAt, user.role);
+  markReleaseNotesRead(user.id);
   return user;
 }
 
@@ -236,12 +245,37 @@ function isJwtPayload(value: unknown): value is { userId: string; username: stri
   return isRecord(value) && typeof value.userId === 'string' && typeof value.username === 'string';
 }
 
+const sessionStmts = {
+  end: db.prepare<[string, number]>('INSERT OR IGNORE INTO endedSessions (id, expiresAt) VALUES (?, ?)'),
+  isEnded: db.prepare<[string], { id: string }>('SELECT id FROM endedSessions WHERE id = ?'),
+  sweep: db.prepare<[number]>('DELETE FROM endedSessions WHERE expiresAt < ?'),
+};
+
+/** What `endedSessions` knows a login token by. */
+const sessionIdOf = (token: string, payload: object): string =>
+  'sid' in payload && typeof payload.sid === 'string' ? payload.sid : createHash('sha256').update(token).digest('hex');
+
+/**
+ * Signs a login token out, so a copy of it stops working too. A device token is left alone: it is ended by disconnecting the
+ * device. A token that does not verify has nothing to end.
+ */
+export function endSession(token: string): void {
+  let payload: unknown;
+  try { payload = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] }); } catch { return; }
+  if (!isJwtPayload(payload) || payload.jti) return;
+  const now = Date.now();
+  const expiresAt = 'exp' in payload && typeof payload.exp === 'number' ? payload.exp * 1000 : now + 30 * 24 * 60 * 60 * 1000;
+  sessionStmts.sweep.run(now);
+  sessionStmts.end.run(sessionIdOf(token, payload), expiresAt);
+}
+
 export function verifyToken(token: string): { userId: string; username: string; role: UserRole; jti?: string; tokenVersion?: number } {
   try {
     const payload: unknown = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
     if (!isJwtPayload(payload)) {
       throw new Error('Token payload missing userId/username');
     }
+    if (!payload.jti && sessionStmts.isEnded.get(sessionIdOf(token, payload))) throw new Error('Signed out');
     // Fail closed: an unrecognized/missing role claim gets the least-privileged
     // role, not admin. Every token this server issues (auth.ts:157,213) sets
     // `role` explicitly from the user row, so this branch only fires for a
@@ -350,7 +384,8 @@ export function getUserTokenVersion(userId: string): number | undefined {
 /** The login JWT every sign-in path issues (password, first registration, single sign-on). */
 export function issueLoginToken(user: User): AuthToken {
   const token = jwt.sign(
-    { userId: user.id, username: user.username, role: user.role, tokenVersion: user.tokenVersion },
+    // `sid` names this one sign-in, so signing out ends it and no other.
+    { userId: user.id, username: user.username, role: user.role, tokenVersion: user.tokenVersion, sid: randomUUID() },
     JWT_SECRET,
     { expiresIn: TOKEN_EXPIRY }
   );

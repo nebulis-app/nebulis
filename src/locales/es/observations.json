@@ -303,8 +303,8 @@
         "bad": "Imágenes que el análisis calificó como malas (nubes, trazos fuertes, foco perdido), decididas o no.",
         "flagged": "Toda imagen con un hallazgo: calificada como mala o con una marca como estrellas alargadas o manchas del sensor. Incluye las decididas.",
         "kept": "Imágenes que marcaste como Conservar. Entran en el apilado aunque estén marcadas.",
-        "notRejected": "Todas las imágenes que no marcaste como Descartar: las conservadas y las aún sin decidir.",
-        "rejected": "Imágenes que marcaste como Rechazar. Siguen en el disco pero quedan fuera del apilado.",
+        "notRejected": "Todas las imágenes que no están rechazadas: las conservadas y las aún sin decidir.",
+        "rejected": "Imágenes que marcaste como Rechazar y las que el propio telescopio no quiso apilar. Siguen en el disco pero quedan fuera del apilado.",
         "all": "Todas las imágenes de la noche."
       },
       "empty": {
@@ -640,6 +640,9 @@
       "deleteNote": "Eliminar nota",
       "saveNotes": "Guardar notas",
       "discardUnsaved": "¿Descartar notas sin guardar?",
+      "notSaved": "Sin guardar",
+      "saveFailed": "Tu nota no se guardó. Inténtalo de nuevo.",
+      "deleteFailed": "La nota no se eliminó. Inténtalo de nuevo.",
       "deleteConfirmTitle": "¿Eliminar notas de la sesión?",
       "deleteConfirmMessage": "Esto eliminará permanentemente todas las notas de esta sesión. No se puede deshacer."
     },
@@ -706,6 +709,7 @@
         "bad": "Malo"
       },
       "flags": {
+        "blocked": "Vista obstruida",
         "clouds": "Nubes",
         "trails": "Estrellas alargadas",
         "soft": "Estrellas blandas",
@@ -717,6 +721,8 @@
       },
       "selectFrame": "Seleccionar {{name}}",
       "reasons": {
+        "blocked": "El nivel del cielo salta un {{percent}} % a lo largo del fotograma, algo que los demás fotogramas de este objeto no muestran. Lo más probable es que hubiera un tejado, un árbol o una pared en el campo.",
+        "blockedMaybe": "El nivel del cielo salta un {{percent}} % a lo largo del fotograma. Puede haber un tejado, un árbol o una pared en el campo, o una nebulosa brillante que lo llena. Hay muy pocos fotogramas para comparar, así que revisa este tú mismo.",
         "noStars": "Solo se encontraron {{stars}} estrellas, frente a unas {{typical}} en un fotograma típico de esta noche. El cielo estaba cubierto o la óptica empañada.",
         "clouds": "{{stars}} estrellas frente a unas {{typical}} en un fotograma típico ({{percent}}% menos).",
         "cloudsDimmer": "Las estrellas aportan un {{percent}} % menos de luz que en los mejores fotogramas de la noche: nubes finas, bruma o rocío.",
@@ -782,7 +788,8 @@
       "exportCsvTitle": "Descargar los datos de esta noche como CSV, con una columna «accepted» para scripts de PixInsight o Siril",
       "review": {
         "keep": "Conservado",
-        "reject": "Rechazado"
+        "reject": "Rechazado",
+        "telescope": "Rechazado por el telescopio"
       },
       "moreFlags": "+{{count}}",
       "longestGap": "Pausa más larga {{duration}} a las {{time}}",
@@ -839,9 +846,7 @@
     "moreAtDate": "{{count}} más · {{date}}",
     "noPreview": "Sin vista previa",
     "fileCount_one": "{{count}} archivo",
-    "fileCount_other": "{{count}} archivos",
-    "loadError": "No se pudieron cargar tus observaciones",
-    "loadErrorHint": "Comprueba que el servidor de Nebulis esté en marcha y recarga la página para volver a intentarlo."
+    "fileCount_other": "{{count}} archivos"
   },
   "monthGrid": {
     "fileCount_one": "{{count}} archivo",
@@ -990,11 +995,11 @@
     "rejectionHint": "Descarta satélites, aviones y píxeles calientes que aparecen solo en unas pocas tomas.",
     "space": "Necesita unos {{size}} libres mientras trabaja.",
     "tooFull": "No hay espacio suficiente: necesita {{size}} y quedan {{free}} libres.",
-    "progress": "Apilando {{object}}: {{stage}}, {{done}} de {{total}}",
-    "progressStage": "Apilando {{object}}: {{stage}}",
-    "progressPercent": "Apilando {{object}}: {{stage}}, {{percent}} %",
+    "progress": "Apilando ({{nights}}): {{stage}}, {{done}} de {{total}}",
+    "progressStage": "Apilando ({{nights}}): {{stage}}",
+    "progressPercent": "Apilando ({{nights}}): {{stage}}, {{percent}} %",
     "progressBar": "Apilando {{object}}",
-    "waiting": "Esperando a que termine otro apilado.",
+    "waiting": "{{nights}}: esperando a que termine otro apilado.",
     "stage": {
       "preparing": "preparando",
       "masters": "preparando la calibración",
@@ -1003,23 +1008,28 @@
       "stacking": "combinando",
       "saving": "guardando"
     },
-    "finished": "Apilado terminado: {{used}} de {{total}} tomas usadas, {{time}} de exposición",
-    "failed": "Este apilado no se hizo. {{reason}}",
-    "interrupted": "El servidor se detuvo antes de terminar este apilado.",
+    "failed": "No se pudo apilar ({{nights}}): {{reason}}",
+    "interrupted": "el servidor se detuvo antes de terminar.",
+    "noneUsable": "no se pudo usar ninguna toma.",
+    "someUsable": "solo se pudieron usar {{usable}} de {{total}} tomas.",
+    "nights_one": "{{count}} noche",
+    "nights_other": "{{count}} noches",
+    "unreadable_one": "no se pudo leer {{count}} toma.",
+    "unreadable_other": "no se pudieron leer {{count}} tomas.",
     "again": "Apilar de nuevo",
     "dismiss": "Descartar",
     "badge": "Apilado por Nebulis",
     "error": {
-      "invalidFits": "Una toma está dañada o no es un archivo FITS.",
+      "invalidFits": "una toma está dañada o no es un archivo FITS.",
       "unsupported": "Nebulis no puede apilar el formato de estas tomas.",
-      "tooFewFrames": "Se pudieron usar menos de 5 tomas.",
-      "frameGone": "Se eliminó una toma durante el proceso.",
-      "frameChanged": "Una toma cambió durante el proceso.",
-      "noSpace": "El disco se quedó sin espacio libre.",
-      "libraryUnreachable": "La unidad de la biblioteca no está conectada.",
-      "objectGone": "El objeto se eliminó de la biblioteca.",
-      "writeFailed": "No se pudo guardar el apilado terminado.",
-      "internal": "Algo falló en el servidor. El registro del sistema tiene los detalles."
+      "tooFewFrames": "se pudieron usar menos de 5 tomas.",
+      "frameGone": "se eliminó una toma durante el proceso.",
+      "frameChanged": "una toma cambió durante el proceso.",
+      "noSpace": "el disco se quedó sin espacio libre.",
+      "libraryUnreachable": "la unidad de la biblioteca no está conectada.",
+      "objectGone": "el objeto se eliminó de la biblioteca.",
+      "writeFailed": "no se pudo guardar el apilado terminado.",
+      "internal": "algo falló en el servidor. El registro del sistema tiene los detalles."
     },
     "leftOut": {
       "unreadable": "No se pudo leer el archivo",
@@ -1365,15 +1375,14 @@
       "magnitude": "Magnitud",
       "size": "Tamaño aparente",
       "distance": "Distancia",
-      "ra": "Ascensión recta",
-      "dec": "Declinación",
       "alsoKnownAs": "Otros nombres",
       "nights": "Noches",
       "integration": "Integración",
       "frames": "Tomas",
       "span": "De la primera a la última noche",
       "rig": "Telescopios",
-      "filters": "Por filtro"
+      "filters": "Por filtro",
+      "position": "Posición"
     },
     "lightYears": "{{value}} años luz",
     "noFilter": "Sin filtro",
@@ -1391,7 +1400,18 @@
     "clouds": "{{percent}} % de nubes",
     "humidity": "{{percent}} % de humedad",
     "stackPicture": "Apilado del telescopio, {{when}}",
-    "wikipediaCredit": "Texto: Wikipedia, CC BY-SA 4.0"
+    "wikipediaCredit": "Texto: Wikipedia, CC BY-SA 4.0",
+    "filterNames": {
+      "irCut": "Corte IR",
+      "lightPollution": "Filtro de contaminación lumínica"
+    },
+    "chart": {
+      "label": "Las noches a lo largo del tiempo",
+      "full": "llena",
+      "nights_one": "{{n}} noche",
+      "nights_many": "{{n}} noches",
+      "nights_other": "{{n}} noches"
+    }
   },
   "rigTrends": {
     "pageTitle": "{{name}} a lo largo de las noches",

@@ -286,7 +286,7 @@ export function SkyViewModal({ isDark, site, target, scope, onClose, onUseTarget
                 type="button"
                 onClick={useSelection}
                 disabled={!canUseSelection}
-                className="rounded-lg bg-accent-500 px-4 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-accent-400 disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded-lg bg-action px-4 py-1.5 text-xs font-semibold text-action-ink transition hover:bg-action-hover disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {t('telescopeControl.sky.useObject', { name: selection.name })}
               </button>
@@ -297,7 +297,7 @@ export function SkyViewModal({ isDark, site, target, scope, onClose, onUseTarget
               type="button"
               onClick={goTo}
               disabled={!aim}
-              className={`rounded-lg px-4 py-1.5 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${selection ? (isDark ? 'border border-slate-700 text-slate-200 hover:bg-slate-800' : 'border border-slate-200 text-slate-700 hover:bg-slate-100') : 'bg-accent-500 text-slate-950 hover:bg-accent-400'}`}
+              className={`rounded-lg px-4 py-1.5 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${selection ? (isDark ? 'border border-slate-700 text-slate-200 hover:bg-slate-800' : 'border border-slate-200 text-slate-700 hover:bg-slate-100') : 'bg-action text-action-ink hover:bg-action-hover'}`}
             >
               {t('telescopeControl.sky.goTo')}
             </button>

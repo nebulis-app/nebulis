@@ -1,15 +1,16 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Filter, Grid3x3, ImagePlus, LayoutGrid, SlidersHorizontal, Star } from 'lucide-react';
 import { useTheme } from '../../hooks/useTheme';
 import { useClickOutside } from '../../hooks/useClickOutside';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useSunWording } from './solarObjectContext';
 import { nightSafeColor } from '../../lib/nightSafeColor';
 import { formatDate } from '../../lib/formatLocale';
 import { TOOLBAR_BTN, popoverSurface } from '../filters/toolbarStyles';
 import { ActiveFilterChips, FilterSection, Pill, PopoverResetButton, type ActiveChip } from '../filters/toolbarParts';
 import type { ObjectMedia } from '../../lib/api/library';
-import { MEDIA_GROUPS, MEDIA_SORTS, MEDIA_TABS, defaultGroupFor, type MediaCounts, type MediaViewState } from './useObjectMedia';
+import { MEDIA_GROUPS, MEDIA_SORTS, MEDIA_TABS, PHONE_TABS, defaultGroupFor, type MediaCounts, type MediaViewState } from './useObjectMedia';
 import { TILE_DEFAULT, TILE_MAX, TILE_MIN, TILE_STEP, type TileSize } from './tileSizing';
 import { FILTER_ON, TAB_ACTIVE, TAB_COUNT_ACTIVE, toolbarIdle } from '../filters/selection';
 
@@ -46,16 +47,47 @@ export function MediaTabs({ state, update, counts, isAdmin, solar = false, canSy
 }) {
   const { t } = useTranslation('library');
   const { isDark } = useTheme();
+  const phone = useMediaQuery(PHONE_TABS);
+  const row = useRef<HTMLDivElement>(null);
+  // More tabs sit past the right edge: a fade says so, and goes once the row is scrolled to its end.
+  const [moreRight, setMoreRight] = useState(false);
+  const measure = () => {
+    const el = row.current;
+    setMoreRight(!!el && el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
+  };
+  // After every render: the tabs or their counts may have changed. Setting the same value again does nothing.
+  useEffect(measure);
+  useEffect(() => {
+    if (!row.current) return undefined;
+    const observer = new ResizeObserver(measure);
+    observer.observe(row.current);
+    return () => observer.disconnect();
+  }, []);
+  // The open tab is never the one past the edge. Only the row scrolls, not the page.
+  useEffect(() => {
+    const el = row.current;
+    const tab = el?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!el || !tab) return;
+    const [box, own] = [el.getBoundingClientRect(), tab.getBoundingClientRect()];
+    if (own.right > box.right) el.scrollLeft += own.right - box.right;
+    else if (own.left < box.left) el.scrollLeft -= box.left - own.left;
+  }, [state.tab, counts, phone]);
   // Hide a tab with nothing in it, but never the one you are on, Images, Subframes, Nights, or (for an admin, who can
-  // add to it) Projects. Subframes explains how to get them when there are none.
-  const tabs = MEDIA_TABS.filter(id => id === 'all' || id === 'nights' || (id === 'project' && isAdmin)
+  // add to it) Projects, which a phone has no room for while it is empty. Subframes explains how to get them when there are none.
+  const tabs = MEDIA_TABS.filter(id => id === 'all' || id === 'nights' || (id === 'project' && isAdmin && !phone)
     || (id === 'sub' && (canSyncSubframes || (counts?.[id] ?? 0) > 0))
     || id === state.tab || (counts?.[id] ?? 0) > 0);
 
   // Same underlined row as the observation page's ObservationTabs, so the two pages navigate alike.
   return (
     <div className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b pb-2 sm:pb-0 ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
-    <div role="tablist" aria-label={t('objectMedia.tabsLabel')} className="flex min-w-0 items-center gap-1 overflow-x-auto no-scrollbar">
+    <div
+      ref={row}
+      onScroll={measure}
+      role="tablist"
+      aria-label={t('objectMedia.tabsLabel')}
+      className={`flex min-w-0 items-center overflow-x-auto no-scrollbar sm:gap-1 ${moreRight ? '[mask-image:linear-gradient(to_right,black_calc(100%-3rem),transparent)]' : ''}`}
+    >
       {tabs.map(id => {
         const active = id === state.tab;
         const count = counts?.[id] ?? 0;
@@ -66,7 +98,7 @@ export function MediaTabs({ state, update, counts, isAdmin, solar = false, canSy
             type="button"
             aria-selected={active}
             onClick={() => update({ tab: id })}
-            className={`font-display text-[0.8125rem] font-medium inline-flex items-center gap-2 px-3.5 py-2.5 border-b-2 -mb-px whitespace-nowrap transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${
+            className={`font-display text-[0.8125rem] font-medium inline-flex shrink-0 items-center gap-1 px-1.5 py-2.5 sm:gap-2 sm:px-3.5 border-b-2 -mb-px whitespace-nowrap transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${
               active
                 ? TAB_ACTIVE
                 : `border-transparent ${isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-slate-800'}`

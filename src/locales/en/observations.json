@@ -303,8 +303,8 @@
         "bad": "Frames the analyzer graded bad (clouds, heavy trailing, lost focus), whether decided or not.",
         "flagged": "Every frame with a finding: graded bad, or carrying a flag such as stretched stars or sensor spots. Includes decided ones.",
         "kept": "Frames you marked Keep. They go in the stack even when flagged.",
-        "notRejected": "Every frame you did not mark Reject: the kept ones and those not decided yet.",
-        "rejected": "Frames you marked Reject. They stay on disk but are left out of the stack.",
+        "notRejected": "Every frame that is not rejected: the kept ones and those not decided yet.",
+        "rejected": "Frames you marked Reject, and frames the telescope itself would not stack. They stay on disk but are left out of the stack.",
         "all": "Every frame of the night."
       },
       "empty": {
@@ -640,6 +640,9 @@
       "deleteNote": "Delete Note",
       "saveNotes": "Save Notes",
       "discardUnsaved": "Discard unsaved notes?",
+      "notSaved": "Not saved",
+      "saveFailed": "Your note was not saved. Try again.",
+      "deleteFailed": "The note was not deleted. Try again.",
       "deleteConfirmTitle": "Delete session notes?",
       "deleteConfirmMessage": "This will permanently delete all notes for this session. This cannot be undone."
     },
@@ -706,6 +709,7 @@
         "bad": "Bad"
       },
       "flags": {
+        "blocked": "Blocked view",
         "clouds": "Clouds",
         "trails": "Stretched stars",
         "soft": "Soft stars",
@@ -717,6 +721,8 @@
       },
       "selectFrame": "Select {{name}}",
       "reasons": {
+        "blocked": "The sky level jumps by {{percent}}% across the frame, which this object's other frames do not show. Most likely a roof, a tree or a wall was in the view.",
+        "blockedMaybe": "The sky level jumps by {{percent}}% across the frame. A roof, a tree or a wall may be in the view, or a bright nebula fills it. There are too few frames to compare, so check this one yourself.",
         "noStars": "Only {{stars}} stars found, against about {{typical}} in a typical frame this night. The sky was covered or the lens was fogged.",
         "clouds": "{{stars}} stars against about {{typical}} in a typical frame ({{percent}}% fewer).",
         "cloudsDimmer": "The stars bring {{percent}}% less light than in the night's best frames: thin cloud, haze or dew.",
@@ -782,7 +788,8 @@
       "exportCsvTitle": "Download this night's numbers as a CSV, with an accepted column for PixInsight or Siril scripts",
       "review": {
         "keep": "Kept",
-        "reject": "Rejected"
+        "reject": "Rejected",
+        "telescope": "Rejected by the telescope"
       },
       "moreFlags": "+{{count}}",
       "longestGap": "Longest gap {{duration}} at {{time}}",
@@ -839,9 +846,7 @@
     "moreAtDate": "{{count}} more · {{date}}",
     "noPreview": "No preview",
     "fileCount_one": "{{count}} file",
-    "fileCount_other": "{{count}} files",
-    "loadError": "Couldn't load your observations",
-    "loadErrorHint": "Check that the Nebulis server is running, then refresh to try again."
+    "fileCount_other": "{{count}} files"
   },
   "monthGrid": {
     "fileCount_one": "{{count}} file",
@@ -990,11 +995,11 @@
     "rejectionHint": "Leaves out satellites, planes and hot pixels that show up in only a few frames.",
     "space": "Needs about {{size}} free while it works.",
     "tooFull": "Not enough free space: this needs {{size}}, and {{free}} is free.",
-    "progress": "Stacking {{object}}: {{stage}}, {{done}} of {{total}}",
-    "progressStage": "Stacking {{object}}: {{stage}}",
-    "progressPercent": "Stacking {{object}}: {{stage}}, {{percent}}%",
+    "progress": "Stacking {{nights}}: {{stage}}, {{done}} of {{total}}",
+    "progressStage": "Stacking {{nights}}: {{stage}}",
+    "progressPercent": "Stacking {{nights}}: {{stage}}, {{percent}}%",
     "progressBar": "Stacking {{object}}",
-    "waiting": "Waiting for another stack to finish.",
+    "waiting": "{{nights}}: waiting for another stack to finish.",
     "stage": {
       "preparing": "getting ready",
       "masters": "preparing calibration",
@@ -1003,23 +1008,28 @@
       "stacking": "combining",
       "saving": "saving"
     },
-    "finished": "Stack finished: {{used}} of {{total}} frames used, {{time}} of exposure",
-    "failed": "This stack was not made. {{reason}}",
-    "interrupted": "The server stopped before this stack was finished.",
+    "failed": "Could not stack {{nights}}: {{reason}}",
+    "interrupted": "the server stopped before it was finished.",
+    "noneUsable": "none of the frames could be used.",
+    "someUsable": "only {{usable}} of {{total}} frames could be used.",
+    "nights_one": "{{count}} night",
+    "nights_other": "{{count}} nights",
+    "unreadable_one": "{{count}} frame could not be read.",
+    "unreadable_other": "{{count}} frames could not be read.",
     "again": "Stack again",
     "dismiss": "Dismiss",
     "badge": "Stacked by Nebulis",
     "error": {
-      "invalidFits": "A frame is damaged or is not a FITS file.",
-      "unsupported": "These frames are in a format Nebulis cannot stack.",
-      "tooFewFrames": "Fewer than 5 frames could be used.",
-      "frameGone": "A frame was removed while it was working.",
-      "frameChanged": "A frame changed while it was working.",
-      "noSpace": "The disk ran out of free space.",
-      "libraryUnreachable": "The library drive is not connected.",
-      "objectGone": "The object was removed from the library.",
-      "writeFailed": "The finished stack could not be saved.",
-      "internal": "Something went wrong on the server. The system log has the details."
+      "invalidFits": "a frame is damaged or is not a FITS file.",
+      "unsupported": "these frames are in a format Nebulis cannot stack.",
+      "tooFewFrames": "fewer than 5 frames could be used.",
+      "frameGone": "a frame was removed while it was working.",
+      "frameChanged": "a frame changed while it was working.",
+      "noSpace": "the disk ran out of free space.",
+      "libraryUnreachable": "the library drive is not connected.",
+      "objectGone": "the object was removed from the library.",
+      "writeFailed": "the finished stack could not be saved.",
+      "internal": "something went wrong on the server. The system log has the details."
     },
     "leftOut": {
       "unreadable": "The file could not be read",
@@ -1357,7 +1367,7 @@
     },
     "noPicture": "No picture of this object yet.",
     "about": "About the object",
-    "work": "The work",
+    "work": "How it was made",
     "notes": "Notes",
     "facts": {
       "type": "Type",
@@ -1365,15 +1375,14 @@
       "magnitude": "Magnitude",
       "size": "Apparent size",
       "distance": "Distance",
-      "ra": "Right ascension",
-      "dec": "Declination",
       "alsoKnownAs": "Also known as",
       "nights": "Nights",
       "integration": "Integration",
       "frames": "Frames",
       "span": "From first to last night",
       "rig": "Telescopes",
-      "filters": "By filter"
+      "filters": "By filter",
+      "position": "Position"
     },
     "lightYears": "{{value}} light-years",
     "noFilter": "No filter",
@@ -1381,17 +1390,27 @@
       "night": "Night",
       "rig": "Telescope",
       "integration": "Integration",
-      "moon": "Moon lit",
+      "moon": "Moon",
       "weather": "Weather",
       "year": "Year",
       "nights": "Nights",
       "moonMean": "Moon lit (mean)",
       "cloudsMean": "Clouds (mean)"
     },
-    "clouds": "{{percent}} % clouds",
-    "humidity": "{{percent}} % humidity",
+    "clouds": "{{percent}}% clouds",
+    "humidity": "{{percent}}% humidity",
     "stackPicture": "Telescope stack, {{when}}",
-    "wikipediaCredit": "Text: Wikipedia, CC BY-SA 4.0"
+    "wikipediaCredit": "Text: Wikipedia, CC BY-SA 4.0",
+    "filterNames": {
+      "irCut": "IR cut",
+      "lightPollution": "Light pollution filter"
+    },
+    "chart": {
+      "label": "The nights over time",
+      "full": "full",
+      "nights_one": "{{n}} night",
+      "nights_other": "{{n}} nights"
+    }
   },
   "rigTrends": {
     "pageTitle": "{{name}} across nights",

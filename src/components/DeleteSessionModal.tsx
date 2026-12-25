@@ -93,12 +93,12 @@ export function DeleteSessionModal({ isOpen, onClose, objectId, date, displayNam
         </div>
         <LinkedFilesChoice objectId={objectId} date={date} checked={deleteLinkedFiles} onChange={setDeleteLinkedFiles} />
         <div className="space-y-1.5">
-          <label className={`text-xs font-medium ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+          <label htmlFor="delete-session-modal-type-to-confirm-before" className={`text-xs font-medium ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
             {t('observationDetail.deleteSessionModal.typeToConfirmBefore')}{' '}
             <span className="font-bold text-red-500">{confirmWord}</span>{' '}
             {t('observationDetail.deleteSessionModal.typeToConfirmAfter')}
           </label>
-          <input
+          <input id="delete-session-modal-type-to-confirm-before"
             type="text"
             value={confirmText}
             onChange={e => setConfirmText(e.target.value)}

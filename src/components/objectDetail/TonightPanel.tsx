@@ -302,12 +302,12 @@ export function TonightPanel({ raHours, decDegrees, objectType, site: activeSite
           value={season?.windowStart
             ? (season.windowStart === season.windowEnd
                 ? season.windowStart
-                : season.months.filter(m => m.aboveMinAlt).length > 6
+                : season.months.filter(m => m.best).length > 6
                   ? t('objectDetail.tonightPanel.mostOfYear')
                   : t('objectDetail.tonightPanel.monthsRange', { start: season.windowStart, end: season.windowEnd }))
             : season && !season.everVisible ? t('objectDetail.tonightPanel.neverWellPlaced') : t('objectDetail.tonightPanel.unknown')}
-          hint={season?.windowStart && season.months.filter(m => m.aboveMinAlt).length > 6 && season.months.some(m => !m.aboveMinAlt)
-            ? t('objectDetail.tonightPanel.mostOfYearHint', { months: season.months.filter(m => !m.aboveMinAlt).map(m => m.label).join(', ') })
+          hint={season?.windowStart && season.months.filter(m => m.best).length > 6 && season.months.some(m => !m.best)
+            ? t('objectDetail.tonightPanel.mostOfYearHint', { months: season.months.filter(m => !m.best).map(m => m.label).join(', ') })
             : t('objectDetail.tonightPanel.bestMonthsHint')}
         />
       </FactGrid>

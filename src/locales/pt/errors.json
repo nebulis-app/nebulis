@@ -40,6 +40,7 @@
     "NO_TOKEN": "Autenticação necessária",
     "NO_UPDATE": "Nenhuma atualização disponível para aplicar.",
     "QR_FAILED": "Não foi possível gerar o código QR. Tente novamente.",
+    "RATE_LIMITED": "Demasiados pedidos de uma vez. Aguarde alguns minutos e tente novamente.",
     "REGISTRATION_CLOSED": "O cadastro está fechado. Peça a um administrador para criar sua conta.",
     "RENEST_RUNNING": "Uma reorganização já está em execução.",
     "RESET_FAILED": "A redefinição não terminou. Verifique o motivo no log do sistema e execute-a novamente.",

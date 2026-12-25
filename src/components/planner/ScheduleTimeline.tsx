@@ -40,6 +40,7 @@ import type { ForecastHour } from '../../lib/api/planner';
 import type { BlockVisibilityResult } from '../../lib/visibilityCheck';
 import type { MoonProximityResult } from '../../lib/moonProximity';
 import type { BlockFlip } from '../../lib/meridianFlip';
+import { CatalogPicture } from '../ui/CatalogPicture';
 
 /** A target worth putting in an empty stretch: shown as an outlined chip in the stretch, added in one click. */
 export interface GapSuggestion {
@@ -484,7 +485,7 @@ export const ScheduleTimeline = forwardRef<HTMLDivElement, ScheduleTimelineProps
                           aria-label={t('scheduleTimeline.addSuggestion', { name: formatObjectName(sug.id, sug.name) })}
                           className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-slate-950/40 py-1 pl-1 pr-3 text-[0.6875rem] text-white/90 transition hover:border-accent-400 hover:bg-accent-400/10 hover:text-accent-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-400/60"
                         >
-                          <img
+                          <CatalogPicture
                             src={getCatalogThumbnailUrl(sug.id, sug.majorAxisArcmin)}
                             alt=""
                             className="h-6 w-6 rounded-full object-cover ring-1 ring-inset ring-white/15"
@@ -531,6 +532,7 @@ export const ScheduleTimeline = forwardRef<HTMLDivElement, ScheduleTimelineProps
                 moonVerdict={moonById.get(s.id)?.verdict ?? 'ok'}
                 moonReason={moonById.get(s.id)?.reason ?? ''}
                 narrowbandVerdict={moonById.get(s.id)?.narrowbandVerdict}
+                judgedBand={moonById.get(s.id)?.band}
                 // Left out mid-drag or mid-resize: it is computed from the saved times, not the provisional ones.
                 flip={resize || dragDeltaById.get(s.id) ? null : flipById?.get(s.id) ?? null}
                 hasOverlap={overlapById.get(s.id) ?? false}

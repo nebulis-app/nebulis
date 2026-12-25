@@ -11,6 +11,7 @@
 import { z } from 'zod';
 import {
   ALERT_CHANNEL_KINDS,
+  ALERT_DEVICE_PLATFORMS,
   ALERT_EVENTS,
   ALERT_LANGUAGES,
   DEW_LEAD_MAX_MINUTES,
@@ -75,11 +76,23 @@ export const AlertChannelBodySchema = z.object({
 export const AlertChannelPatchSchema = AlertChannelBodySchema.partial();
 
 export const AlertDeviceRegistrationSchema = z.object({
-  token: z.string().regex(/^[0-9a-fA-F]{64,200}$/, 'Not an Apple device token'),
+  token: z.string(),
+  platform: z.enum(ALERT_DEVICE_PLATFORMS).optional()
+    .describe("Phone platform: 'ios' (APNs, default) or 'android' (FCM)"),
   env: z.enum(['production', 'sandbox']),
   credential: z.string().min(1).max(200),
   name: z.string().trim().min(1).max(100),
   language: z.enum(ALERT_LANGUAGES).nullable().optional(),
+}).superRefine((value, ctx) => {
+  const android = value.platform === 'android';
+  const valid = android ? /^[A-Za-z0-9:_-]{64,500}$/.test(value.token) : /^[0-9a-fA-F]{64,200}$/.test(value.token);
+  if (!valid) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['token'],
+      message: android ? 'Not a Firebase device token' : 'Not an Apple device token',
+    });
+  }
 });
 
 export const AlertDevicePatchSchema = z.object({
@@ -130,6 +143,7 @@ export const AlertChannelSchema = z.object({
 export const AlertDeviceSchema = z.object({
   id: z.string().describe('Derived from the device token, so registering again is the same row'),
   name: z.string(),
+  platform: z.enum(ALERT_DEVICE_PLATFORMS).describe("Phone platform: 'ios' (APNs) or 'android' (FCM)"),
   apnsEnv: z.enum(['production', 'sandbox']),
   language: z.enum(ALERT_LANGUAGES).nullable(),
   events: z.array(z.enum(ALERT_EVENTS)),
@@ -161,7 +175,7 @@ export const AlertChannelTestResultSchema = AlertDeliveryResultSchema.extend({
 });
 
 export const AlertDeviceTestResultSchema = AlertDeliveryResultSchema.extend({
-  removed: z.boolean().describe('The relay said Apple no longer accepts this phone, so the row was removed'),
+  removed: z.boolean().describe('The relay said the push service no longer accepts this phone, so the row was removed'),
   device: AlertDeviceSchema.nullable(),
 });
 
@@ -220,6 +234,7 @@ export const AlertPushInfoSchema = z.object({
   relayUrl: z.string(),
   defaultEvents: z.array(z.enum(ALERT_EVENTS)),
   events: z.array(z.enum(ALERT_EVENTS)),
+  platforms: z.array(z.enum(ALERT_DEVICE_PLATFORMS)).describe('Phone platforms the relay accepts'),
 });
 
 export const AlertPhoneFailureSchema = z.object({

@@ -25,7 +25,7 @@ export function Fact({ isDark, label, children }: { isDark: boolean; label: stri
   return (
     <div className="flex items-baseline justify-between gap-3 text-sm">
       <dt className={isDark ? 'text-slate-400' : 'text-slate-500'}>{label}</dt>
-      <dd className="text-right font-mono">{children}</dd>
+      <dd className="text-right font-display font-medium tabular-nums">{children}</dd>
     </div>
   );
 }

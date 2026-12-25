@@ -36,6 +36,8 @@ interface Props {
   telescopesOnline: number;
   telescopesTotal: number;
   rollup: BackupRollup;
+  /** False until the runs so far have been read: no last run then means "not known", not "never". */
+  historyKnown: boolean;
   /** "Sync All" once more than one telescope is configured. */
   syncLabel: string;
   syncDisabled: boolean;
@@ -48,7 +50,7 @@ interface Props {
 }
 
 export function BackupHeader({
-  status, isDark, telescopesOnline, telescopesTotal, rollup,
+  status, isDark, telescopesOnline, telescopesTotal, rollup, historyKnown,
   syncLabel, syncDisabled, syncPending, onSync, onCancel, cancelPending, back,
 }: Props) {
   const { t } = useTranslation('library');
@@ -130,7 +132,7 @@ export function BackupHeader({
       showStats={stats.length > 0}
       stats={stats}
       note={note}
-      emptyHint={!lastRunIso ? t('backupHero.noSyncYet') : undefined}
+      emptyHint={historyKnown && !lastRunIso ? t('backupHero.noSyncYet') : undefined}
       actions={action}
     />
   );

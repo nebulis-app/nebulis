@@ -37,4 +37,22 @@ describe('one-shot migrations apply the fix together with the marker', () => {
     expect(cols).toContain('importLogTrimmed');
     expect(db.prepare<[], { importLogTrimmed: number }>('SELECT importLogTrimmed FROM libraryMeta WHERE id = 1').get()).toEqual({ importLogTrimmed: 1 });
   });
+
+  it('measures again only the very uneven frames stored without roughness, and only once', async () => {
+    vi.resetModules();
+    let db = (await import('../../server/lib/db')).default;
+    const insert = db.prepare("INSERT INTO frameMetrics (relPath, size, mtimeMs, version, metricsJson, measuredAt) VALUES (?, 1, 1, 10, ?, 'x')");
+    insert.run('uneven-old', JSON.stringify({ gradient: 0.28 }));
+    insert.run('uneven-new', JSON.stringify({ gradient: 0.28, roughness: 0.15 }));
+    insert.run('even-old', JSON.stringify({ gradient: 0.05 }));
+    insert.run('unreadable', 'not json');
+    const versions = (): Record<string, number> => Object.fromEntries(
+      db.prepare<[], { relPath: string; version: number }>('SELECT relPath, version FROM frameMetrics').all().map(r => [r.relPath, r.version]));
+    db.close();
+
+    vi.resetModules();
+    db = (await import('../../server/lib/db')).default;
+    expect(versions()).toEqual({ 'uneven-old': 0, 'uneven-new': 10, 'even-old': 10, unreadable: 10 });
+    db.close();
+  });
 });

@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Search } from 'lucide-react';
 import { useTheme } from '../../hooks/useTheme';
 import { getInputClass } from '../ui/formClasses';
+import { matchesObject } from '../../lib/dsoSearch';
+import { isSameName } from '../../lib/sameName';
 
 export interface PickableObject {
   id: string;
@@ -24,9 +26,8 @@ export function ObjectPicker({ objects, onPick }: { objects: PickableObject[]; o
   const listId = useId();
 
   const matches = useMemo(() => {
-    const words = text.trim().toLowerCase();
-    if (!words) return [];
-    return objects.filter(o => [o.name, o.catalogId, ...(o.aliases ?? []), ...(o.nicknames ?? [])].some(s => s?.toLowerCase().includes(words)));
+    if (!text.trim()) return [];
+    return objects.filter(o => matchesObject(o, text));
   }, [text, objects]);
   const show = open && text.trim().length > 0;
 
@@ -108,7 +109,7 @@ export function ObjectPicker({ objects, onPick }: { objects: PickableObject[]; o
                 className={`flex min-h-10 cursor-pointer items-center gap-2 px-4 py-2 text-sm ${i === active ? (isDark ? 'bg-slate-800' : 'bg-slate-100') : ''}`}
               >
                 <span className={`min-w-0 truncate ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>{o.name}</span>
-                {o.catalogId && o.catalogId !== o.name && <span className={`shrink-0 text-xs ${quiet}`}>{o.catalogId}</span>}
+                {o.catalogId && !isSameName(o.catalogId, o.name) && <span className={`shrink-0 text-xs ${quiet}`}>{o.catalogId}</span>}
               </li>
             ))}
           </ul>

@@ -17,6 +17,7 @@ import { useTranslation } from 'react-i18next';
 import { Loader2 } from 'lucide-react';
 import { useTheme } from '../hooks/useTheme';
 import { useActiveSite } from '../hooks/useActiveSite';
+import { QueryFailure } from '../components/ui/QueryFailure';
 import { useResolvedFov } from '../hooks/useResolvedFov';
 import { useExploreActions } from '../components/explore/useExploreActions';
 import { useExploreSchedule } from '../components/explore/useExploreSchedule';
@@ -157,6 +158,8 @@ export function ExploreCategoryPage() {
         initialQuery={q || undefined}
       >
         <div className="space-y-3">
+          <QueryFailure compact queries={[schedule.query]} />
+
           {/* A category is already named by its highlighted chip, so its heading is for screen readers only. */}
           <div className={meta && !night.dateLabel ? 'sr-only' : undefined}>
             <h2 className={meta ? 'sr-only' : heading}>{title}</h2>
@@ -235,7 +238,9 @@ export function ExploreCategoryPage() {
           </div>
 
           {/* isPending, not isLoading: the query is disabled until the site is known, and a disabled query is not "loading", so it fell through to "nothing matches". */}
-          {browse.isPending ? (
+          {explore.failed && !ready ? (
+            <QueryFailure queries={explore.queries} />
+          ) : browse.isPending ? (
             <p className={`py-16 text-center text-sm ${muted}`}>{t('explore.results.loading')}</p>
           ) : browse.isError ? (
             <p role="alert" className={`py-16 text-center text-sm ${muted}`}>{t('explore.results.loadError')}</p>

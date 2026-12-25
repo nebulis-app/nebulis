@@ -41,6 +41,7 @@ const stmts = {
      transparencyRating = ?, moonPhase = ?, moonIllumination = ?, equipment = ?,
      notes = ?, rating = ?, location = ?, updatedAt = ? WHERE id = ?`
   ),
+  setObject: db.prepare('UPDATE notes SET objectId = ? WHERE id = ?'),
   delete: db.prepare('DELETE FROM notes WHERE id = ?'),
 };
 
@@ -122,6 +123,59 @@ export function updateNote(id: string, data: Partial<ObservationNote>): Observat
   );
 
   return updated;
+}
+
+/**
+ * The one way two texts for the same night become one: the added text goes after the existing one, a blank line apart.
+ * Text that is already there as whole paragraphs is not repeated, so a resent request changes nothing. Words that only
+ * appear inside a longer line are a different note and are kept.
+ */
+export function joinNoteText(existing: string, added: string): string {
+  const unify = (text: string) => text.replace(/\r\n/g, '\n').trim();
+  if (!unify(added)) return existing;
+  if (!unify(existing)) return added;
+  if (`\n\n${unify(existing)}\n\n`.includes(`\n\n${unify(added)}\n\n`)) return existing;
+  return `${existing}\n\n${added}`;
+}
+
+/** Add text to a night's note, creating the note when the night has none. */
+export function appendNote(objectId: string, date: string, text: string): void {
+  const existing = getNote(objectId, date);
+  if (!existing) {
+    createNote({ objectId, date, notes: text });
+    return;
+  }
+  const notes = joinNoteText(existing.notes, text);
+  if (notes !== existing.notes) updateNote(existing.id, { notes });
+}
+
+/**
+ * Give a night's note to another object. Returns false when the night has no note.
+ *
+ * An object has one note per night. When the target already has one, the text is joined onto it the way a merge does
+ * (`rekeyLibraryObject`), and the fields the target left empty are filled in. A field both set keeps the target's value.
+ */
+export function moveNote(fromObjectId: string, date: string, toObjectId: string): boolean {
+  const from = getNote(fromObjectId, date);
+  if (!from) return false;
+  const to = getNote(toObjectId, date);
+  if (!to) {
+    stmts.setObject.run(toObjectId, from.id);
+    return true;
+  }
+  updateNote(to.id, {
+    notes: joinNoteText(to.notes, from.notes),
+    bortleClass: to.bortleClass ?? from.bortleClass,
+    seeingRating: to.seeingRating ?? from.seeingRating,
+    transparencyRating: to.transparencyRating ?? from.transparencyRating,
+    moonPhase: to.moonPhase ?? from.moonPhase,
+    moonIllumination: to.moonIllumination ?? from.moonIllumination,
+    equipment: to.equipment || from.equipment,
+    rating: to.rating ?? from.rating,
+    location: to.location || from.location,
+  });
+  deleteNote(from.id);
+  return true;
 }
 
 export function deleteNote(id: string): boolean {

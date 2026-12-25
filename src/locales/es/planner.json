@@ -4,6 +4,7 @@
     "failedToSaveSkyMap": "No se pudo guardar el mapa del cielo",
     "copyPrevNightFailed": "No se pudo copiar la noche anterior. Puede que algunos bloques no se hayan añadido.",
     "addAllWishlistFailed": "No se pudieron añadir todos los objetivos de la lista de deseos. Puede que falten algunos bloques.",
+    "planChangeFailed": "El cambio en el plan no se guardó. Inténtalo de nuevo.",
     "loading": "Cargando planificador...",
     "tonight": "Esta noche",
     "noObservableWindow": "No hay ninguna ventana nocturna observable disponible para esta ubicación y fecha.",
@@ -52,8 +53,7 @@
       "unset": "Sin definir",
       "broadband": "Banda ancha",
       "narrowband": "Banda estrecha"
-    },
-    "loadFailed": "No se pudieron cargar los objetivos de esta noche."
+    }
   },
   "nightHero": {
     "collapse": "Contraer cabecera",
@@ -120,6 +120,7 @@
     "resizeBottom": "Redimensionar abajo",
     "narrowbandOk": "banda estrecha OK",
     "moonNbOk": "Luna · BE OK",
+    "bandAssumed": "Sin filtro elegido. Evaluado como banda estrecha, lo habitual para este objeto.",
     "band": {
       "broadband": "Banda ancha (L, RGB, color sin filtro)",
       "narrowband": "Banda estrecha (Ha, OIII, SII, doble banda)"

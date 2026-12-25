@@ -11,6 +11,7 @@ import { isDiscTarget } from '../../lib/solarObject';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
 import { Checkbox } from '../ui/Checkbox';
+import { matchesObject } from '../../lib/dsoSearch';
 
 interface Props {
   /** The object is already known (started from a row or a night); the picker is left out. */
@@ -58,10 +59,9 @@ export function NewProjectModal({ object: fixed, initialNights, onClose, onCreat
     },
   });
 
-  const term = search.trim().toLowerCase();
   const matches = (objects.data ?? [])
     .filter(o => !isDiscTarget(o.id))
-    .filter(o => !term || `${o.name} ${o.id} ${o.catalogId}`.toLowerCase().includes(term))
+    .filter(o => matchesObject(o, search) || o.id.toLowerCase().includes(search.trim().toLowerCase()))
     .slice(0, 50);
 
   const quiet = isDark ? 'text-slate-400' : 'text-slate-500';

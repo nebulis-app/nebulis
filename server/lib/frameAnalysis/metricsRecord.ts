@@ -72,7 +72,7 @@ export function coerceMetrics(value: unknown): FrameMetrics | null {
     fwhm: numberOrNull(value.fwhm),
     elongation: numberOrNull(value.elongation),
     orientation: numberOrNull(value.orientation),
-    background, noise, gradient,
+    background, noise, gradient, roughness: numberOrNull(value.roughness),
     peakSNR: numberOrNull(value.peakSNR),
     signal: numberOrNull(value.signal),
     streak, saturatedFraction, target, spots, rig,

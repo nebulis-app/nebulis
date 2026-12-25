@@ -28,7 +28,7 @@ export function inputClasses(isDark: boolean): string {
 /** One gauge inside the status card. Shared with the readiness gauge, which is a button. */
 export const VITAL_CELL = 'block h-full min-w-0 rounded-lg px-1.5 py-1 [@media(max-height:760px)]:py-0.5';
 
-export const VITAL_LABEL = 'flex items-center gap-1 truncate text-[0.625rem] font-medium uppercase leading-tight tracking-[0.12em]';
+export const VITAL_LABEL = 'flex items-center gap-1 truncate text-[0.6875rem] font-medium uppercase leading-tight tracking-[0.12em]';
 
 /** The small uppercase label that sits above or beside a value (the reference's micro-label). Pair with a muted color. */
 export const MICRO_LABEL = 'text-[0.6875rem] font-medium uppercase tracking-[0.12em]';

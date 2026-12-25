@@ -1,0 +1,11342 @@
+[
+ {
+  "layout": "caption",
+  "size": "original",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1920
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1920
+   },
+   "text": {
+    "x": 72,
+    "y": 1562,
+    "width": 936,
+    "height": 286
+   },
+   "fadeTop": 1239.8000000000002,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 1080,
+   "height": 1920
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "original",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1920
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1920
+   },
+   "text": {
+    "x": 72,
+    "y": 1678,
+    "width": 936,
+    "height": 170
+   },
+   "fadeTop": 1460.2,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 1080,
+   "height": 1920
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "original",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1920
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1920
+   },
+   "text": {
+    "x": 72,
+    "y": 1848,
+    "width": 936,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 1080,
+   "height": 1920
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "original",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3840,
+    "height": 2160
+   },
+   "unit": 2,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3840,
+    "height": 2160
+   },
+   "text": {
+    "x": 144,
+    "y": 1444,
+    "width": 3552,
+    "height": 572
+   },
+   "fadeTop": 799.6000000000001,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 3840,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "original",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3840,
+    "height": 2160
+   },
+   "unit": 2,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3840,
+    "height": 2160
+   },
+   "text": {
+    "x": 144,
+    "y": 1676,
+    "width": 3552,
+    "height": 340
+   },
+   "fadeTop": 1240.4,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 3840,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "original",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3840,
+    "height": 2160
+   },
+   "unit": 2,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3840,
+    "height": 2160
+   },
+   "text": {
+    "x": 144,
+    "y": 2016,
+    "width": 3552,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 3840,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "original",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 2000,
+    "height": 2000
+   },
+   "unit": 1.8518518518518519,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 2000,
+    "height": 2000
+   },
+   "text": {
+    "x": 133.33333333333334,
+    "y": 1337.037037037037,
+    "width": 1733.3333333333333,
+    "height": 529.6296296296297
+   },
+   "fadeTop": 740.3703703703702,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 2000,
+   "height": 2000
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "original",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 2000,
+    "height": 2000
+   },
+   "unit": 1.8518518518518519,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 2000,
+    "height": 2000
+   },
+   "text": {
+    "x": 133.33333333333334,
+    "y": 1551.851851851852,
+    "width": 1733.3333333333333,
+    "height": 314.81481481481484
+   },
+   "fadeTop": 1148.5185185185187,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 2000,
+   "height": 2000
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "original",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 2000,
+    "height": 2000
+   },
+   "unit": 1.8518518518518519,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 2000,
+    "height": 2000
+   },
+   "text": {
+    "x": 133.33333333333334,
+    "y": 1866.6666666666667,
+    "width": 1733.3333333333333,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 2000,
+   "height": 2000
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "post",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1350
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1350
+   },
+   "text": {
+    "x": 72,
+    "y": 992,
+    "width": 936,
+    "height": 286
+   },
+   "fadeTop": 669.8000000000001,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 456,
+   "width": 1080,
+   "height": 1350
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "post",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1350
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1350
+   },
+   "text": {
+    "x": 72,
+    "y": 1108,
+    "width": 936,
+    "height": 170
+   },
+   "fadeTop": 890.2,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 456,
+   "width": 1080,
+   "height": 1350
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "post",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1350
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1350
+   },
+   "text": {
+    "x": 72,
+    "y": 1278,
+    "width": 936,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 456,
+   "width": 1080,
+   "height": 1350
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "post",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1350
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1350
+   },
+   "text": {
+    "x": 72,
+    "y": 992,
+    "width": 936,
+    "height": 286
+   },
+   "fadeTop": 669.8000000000001,
+   "columns": 0
+  },
+  "crop": {
+   "x": 528,
+   "y": 0,
+   "width": 1728,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "post",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1350
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1350
+   },
+   "text": {
+    "x": 72,
+    "y": 1108,
+    "width": 936,
+    "height": 170
+   },
+   "fadeTop": 890.2,
+   "columns": 0
+  },
+  "crop": {
+   "x": 528,
+   "y": 0,
+   "width": 1728,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "post",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1350
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1350
+   },
+   "text": {
+    "x": 72,
+    "y": 1278,
+    "width": 936,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 528,
+   "y": 0,
+   "width": 1728,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "post",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1350
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1350
+   },
+   "text": {
+    "x": 72,
+    "y": 992,
+    "width": 936,
+    "height": 286
+   },
+   "fadeTop": 669.8000000000001,
+   "columns": 0
+  },
+  "crop": {
+   "x": 100,
+   "y": 1.8189894035458566e-13,
+   "width": 1600,
+   "height": 1999.9999999999998
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "post",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1350
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1350
+   },
+   "text": {
+    "x": 72,
+    "y": 1108,
+    "width": 936,
+    "height": 170
+   },
+   "fadeTop": 890.2,
+   "columns": 0
+  },
+  "crop": {
+   "x": 100,
+   "y": 1.8189894035458566e-13,
+   "width": 1600,
+   "height": 1999.9999999999998
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "post",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1350
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1350
+   },
+   "text": {
+    "x": 72,
+    "y": 1278,
+    "width": 936,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 100,
+   "y": 1.8189894035458566e-13,
+   "width": 1600,
+   "height": 1999.9999999999998
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "story",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1920
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1920
+   },
+   "text": {
+    "x": 72,
+    "y": 1562,
+    "width": 936,
+    "height": 286
+   },
+   "fadeTop": 1239.8000000000002,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 1080,
+   "height": 1920
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "story",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1920
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1920
+   },
+   "text": {
+    "x": 72,
+    "y": 1678,
+    "width": 936,
+    "height": 170
+   },
+   "fadeTop": 1460.2,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 1080,
+   "height": 1920
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "story",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1920
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1920
+   },
+   "text": {
+    "x": 72,
+    "y": 1848,
+    "width": 936,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 1080,
+   "height": 1920
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "story",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1920
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1920
+   },
+   "text": {
+    "x": 72,
+    "y": 1562,
+    "width": 936,
+    "height": 286
+   },
+   "fadeTop": 1239.8000000000002,
+   "columns": 0
+  },
+  "crop": {
+   "x": 656.25,
+   "y": 0,
+   "width": 1215,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "story",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1920
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1920
+   },
+   "text": {
+    "x": 72,
+    "y": 1678,
+    "width": 936,
+    "height": 170
+   },
+   "fadeTop": 1460.2,
+   "columns": 0
+  },
+  "crop": {
+   "x": 656.25,
+   "y": 0,
+   "width": 1215,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "story",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1920
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1920
+   },
+   "text": {
+    "x": 72,
+    "y": 1848,
+    "width": 936,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 656.25,
+   "y": 0,
+   "width": 1215,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "story",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1920
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1920
+   },
+   "text": {
+    "x": 72,
+    "y": 1562,
+    "width": 936,
+    "height": 286
+   },
+   "fadeTop": 1239.8000000000002,
+   "columns": 0
+  },
+  "crop": {
+   "x": 218.75,
+   "y": 0,
+   "width": 1125,
+   "height": 2000
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "story",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1920
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1920
+   },
+   "text": {
+    "x": 72,
+    "y": 1678,
+    "width": 936,
+    "height": 170
+   },
+   "fadeTop": 1460.2,
+   "columns": 0
+  },
+  "crop": {
+   "x": 218.75,
+   "y": 0,
+   "width": 1125,
+   "height": 2000
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "story",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1920
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1920
+   },
+   "text": {
+    "x": 72,
+    "y": 1848,
+    "width": 936,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 218.75,
+   "y": 0,
+   "width": 1125,
+   "height": 2000
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "square",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1080
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1080
+   },
+   "text": {
+    "x": 72,
+    "y": 722,
+    "width": 936,
+    "height": 286
+   },
+   "fadeTop": 399.80000000000007,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 672,
+   "width": 1080,
+   "height": 1080
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "square",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1080
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1080
+   },
+   "text": {
+    "x": 72,
+    "y": 838,
+    "width": 936,
+    "height": 170
+   },
+   "fadeTop": 620.2,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 672,
+   "width": 1080,
+   "height": 1080
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "square",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1080
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1080
+   },
+   "text": {
+    "x": 72,
+    "y": 1008,
+    "width": 936,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 672,
+   "width": 1080,
+   "height": 1080
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "square",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1080
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1080
+   },
+   "text": {
+    "x": 72,
+    "y": 722,
+    "width": 936,
+    "height": 286
+   },
+   "fadeTop": 399.80000000000007,
+   "columns": 0
+  },
+  "crop": {
+   "x": 420,
+   "y": 0,
+   "width": 2160,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "square",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1080
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1080
+   },
+   "text": {
+    "x": 72,
+    "y": 838,
+    "width": 936,
+    "height": 170
+   },
+   "fadeTop": 620.2,
+   "columns": 0
+  },
+  "crop": {
+   "x": 420,
+   "y": 0,
+   "width": 2160,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "square",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1080
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1080
+   },
+   "text": {
+    "x": 72,
+    "y": 1008,
+    "width": 936,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 420,
+   "y": 0,
+   "width": 2160,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "square",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1080
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1080
+   },
+   "text": {
+    "x": 72,
+    "y": 722,
+    "width": 936,
+    "height": 286
+   },
+   "fadeTop": 399.80000000000007,
+   "columns": 0
+  },
+  "crop": {
+   "x": 5.684341886080802e-14,
+   "y": 1.8189894035458566e-13,
+   "width": 1999.9999999999998,
+   "height": 1999.9999999999998
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "square",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1080
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1080
+   },
+   "text": {
+    "x": 72,
+    "y": 838,
+    "width": 936,
+    "height": 170
+   },
+   "fadeTop": 620.2,
+   "columns": 0
+  },
+  "crop": {
+   "x": 5.684341886080802e-14,
+   "y": 1.8189894035458566e-13,
+   "width": 1999.9999999999998,
+   "height": 1999.9999999999998
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "square",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1080
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1080
+   },
+   "text": {
+    "x": 72,
+    "y": 1008,
+    "width": 936,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 5.684341886080802e-14,
+   "y": 1.8189894035458566e-13,
+   "width": 1999.9999999999998,
+   "height": 1999.9999999999998
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "tenByEight",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 2400,
+    "height": 3000
+   },
+   "unit": 2.2222222222222223,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 2400,
+    "height": 3000
+   },
+   "text": {
+    "x": 160,
+    "y": 2204.4444444444443,
+    "width": 2080,
+    "height": 635.5555555555555
+   },
+   "fadeTop": 1488.4444444444446,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 456,
+   "width": 1080,
+   "height": 1350
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "tenByEight",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 2400,
+    "height": 3000
+   },
+   "unit": 2.2222222222222223,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 2400,
+    "height": 3000
+   },
+   "text": {
+    "x": 160,
+    "y": 2462.222222222222,
+    "width": 2080,
+    "height": 377.77777777777777
+   },
+   "fadeTop": 1978.2222222222222,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 456,
+   "width": 1080,
+   "height": 1350
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "tenByEight",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 2400,
+    "height": 3000
+   },
+   "unit": 2.2222222222222223,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 2400,
+    "height": 3000
+   },
+   "text": {
+    "x": 160,
+    "y": 2840,
+    "width": 2080,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 456,
+   "width": 1080,
+   "height": 1350
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "tenByEight",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3000,
+    "height": 2400
+   },
+   "unit": 2.2222222222222223,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3000,
+    "height": 2400
+   },
+   "text": {
+    "x": 160,
+    "y": 1604.4444444444443,
+    "width": 2680,
+    "height": 635.5555555555555
+   },
+   "fadeTop": 888.4444444444446,
+   "columns": 0
+  },
+  "crop": {
+   "x": 285,
+   "y": 0,
+   "width": 2700,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "tenByEight",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3000,
+    "height": 2400
+   },
+   "unit": 2.2222222222222223,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3000,
+    "height": 2400
+   },
+   "text": {
+    "x": 160,
+    "y": 1862.2222222222222,
+    "width": 2680,
+    "height": 377.77777777777777
+   },
+   "fadeTop": 1378.2222222222222,
+   "columns": 0
+  },
+  "crop": {
+   "x": 285,
+   "y": 0,
+   "width": 2700,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "tenByEight",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3000,
+    "height": 2400
+   },
+   "unit": 2.2222222222222223,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3000,
+    "height": 2400
+   },
+   "text": {
+    "x": 160,
+    "y": 2240,
+    "width": 2680,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 285,
+   "y": 0,
+   "width": 2700,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "tenByEight",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3000,
+    "height": 2400
+   },
+   "unit": 2.2222222222222223,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3000,
+    "height": 2400
+   },
+   "text": {
+    "x": 160,
+    "y": 1604.4444444444443,
+    "width": 2680,
+    "height": 635.5555555555555
+   },
+   "fadeTop": 888.4444444444446,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 320,
+   "width": 2000,
+   "height": 1600
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "tenByEight",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3000,
+    "height": 2400
+   },
+   "unit": 2.2222222222222223,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3000,
+    "height": 2400
+   },
+   "text": {
+    "x": 160,
+    "y": 1862.2222222222222,
+    "width": 2680,
+    "height": 377.77777777777777
+   },
+   "fadeTop": 1378.2222222222222,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 320,
+   "width": 2000,
+   "height": 1600
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "tenByEight",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3000,
+    "height": 2400
+   },
+   "unit": 2.2222222222222223,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3000,
+    "height": 2400
+   },
+   "text": {
+    "x": 160,
+    "y": 2240,
+    "width": 2680,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 320,
+   "width": 2000,
+   "height": 1600
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "a4",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 2480,
+    "height": 3508
+   },
+   "unit": 2.2962962962962963,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 2480,
+    "height": 3508
+   },
+   "text": {
+    "x": 165.33333333333334,
+    "y": 2685.9259259259256,
+    "width": 2149.3333333333335,
+    "height": 656.7407407407408
+   },
+   "fadeTop": 1946.0592592592593,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 313.858064516129,
+   "width": 1080,
+   "height": 1527.6774193548388
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "a4",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 2480,
+    "height": 3508
+   },
+   "unit": 2.2962962962962963,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 2480,
+    "height": 3508
+   },
+   "text": {
+    "x": 165.33333333333334,
+    "y": 2952.296296296296,
+    "width": 2149.3333333333335,
+    "height": 390.3703703703704
+   },
+   "fadeTop": 2452.1629629629633,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 313.858064516129,
+   "width": 1080,
+   "height": 1527.6774193548388
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "a4",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 2480,
+    "height": 3508
+   },
+   "unit": 2.2962962962962963,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 2480,
+    "height": 3508
+   },
+   "text": {
+    "x": 165.33333333333334,
+    "y": 3342.6666666666665,
+    "width": 2149.3333333333335,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 313.858064516129,
+   "width": 1080,
+   "height": 1527.6774193548388
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "a4",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3508,
+    "height": 2480
+   },
+   "unit": 2.2962962962962963,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3508,
+    "height": 2480
+   },
+   "text": {
+    "x": 165.33333333333334,
+    "y": 1657.9259259259256,
+    "width": 3177.3333333333335,
+    "height": 656.7407407407408
+   },
+   "fadeTop": 918.0592592592593,
+   "columns": 0
+  },
+  "crop": {
+   "x": 196.1612903225806,
+   "y": 0,
+   "width": 3055.3548387096776,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "a4",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3508,
+    "height": 2480
+   },
+   "unit": 2.2962962962962963,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3508,
+    "height": 2480
+   },
+   "text": {
+    "x": 165.33333333333334,
+    "y": 1924.296296296296,
+    "width": 3177.3333333333335,
+    "height": 390.3703703703704
+   },
+   "fadeTop": 1424.162962962963,
+   "columns": 0
+  },
+  "crop": {
+   "x": 196.1612903225806,
+   "y": 0,
+   "width": 3055.3548387096776,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "a4",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3508,
+    "height": 2480
+   },
+   "unit": 2.2962962962962963,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3508,
+    "height": 2480
+   },
+   "text": {
+    "x": 165.33333333333334,
+    "y": 2314.6666666666665,
+    "width": 3177.3333333333335,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 196.1612903225806,
+   "y": 0,
+   "width": 3055.3548387096776,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "a4",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3508,
+    "height": 2480
+   },
+   "unit": 2.2962962962962963,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3508,
+    "height": 2480
+   },
+   "text": {
+    "x": 165.33333333333334,
+    "y": 1657.9259259259256,
+    "width": 3177.3333333333335,
+    "height": 656.7407407407408
+   },
+   "fadeTop": 918.0592592592593,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 468.8711516533638,
+   "width": 2000,
+   "height": 1413.9110604332952
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "a4",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3508,
+    "height": 2480
+   },
+   "unit": 2.2962962962962963,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3508,
+    "height": 2480
+   },
+   "text": {
+    "x": 165.33333333333334,
+    "y": 1924.296296296296,
+    "width": 3177.3333333333335,
+    "height": 390.3703703703704
+   },
+   "fadeTop": 1424.162962962963,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 468.8711516533638,
+   "width": 2000,
+   "height": 1413.9110604332952
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "a4",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3508,
+    "height": 2480
+   },
+   "unit": 2.2962962962962963,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3508,
+    "height": 2480
+   },
+   "text": {
+    "x": 165.33333333333334,
+    "y": 2314.6666666666665,
+    "width": 3177.3333333333335,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 468.8711516533638,
+   "width": 2000,
+   "height": 1413.9110604332952
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "a3",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3508,
+    "height": 4961
+   },
+   "unit": 3.248148148148148,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3508,
+    "height": 4961
+   },
+   "text": {
+    "x": 233.86666666666665,
+    "y": 3798.162962962963,
+    "width": 3040.266666666667,
+    "height": 928.9703703703703
+   },
+   "fadeTop": 2751.60962962963,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 314.13454960091224,
+   "width": 1080,
+   "height": 1527.3318129988597
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "a3",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3508,
+    "height": 4961
+   },
+   "unit": 3.248148148148148,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3508,
+    "height": 4961
+   },
+   "text": {
+    "x": 233.86666666666665,
+    "y": 4174.948148148148,
+    "width": 3040.266666666667,
+    "height": 552.1851851851851
+   },
+   "fadeTop": 3467.5014814814817,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 314.13454960091224,
+   "width": 1080,
+   "height": 1527.3318129988597
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "a3",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3508,
+    "height": 4961
+   },
+   "unit": 3.248148148148148,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3508,
+    "height": 4961
+   },
+   "text": {
+    "x": 233.86666666666665,
+    "y": 4727.133333333333,
+    "width": 3040.266666666667,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 314.13454960091224,
+   "width": 1080,
+   "height": 1527.3318129988597
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "a3",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 4961,
+    "height": 3508
+   },
+   "unit": 3.248148148148148,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 4961,
+    "height": 3508
+   },
+   "text": {
+    "x": 233.86666666666665,
+    "y": 2345.162962962963,
+    "width": 4493.266666666666,
+    "height": 928.9703703703703
+   },
+   "fadeTop": 1298.60962962963,
+   "columns": 0
+  },
+  "crop": {
+   "x": 196.33409350057013,
+   "y": 0,
+   "width": 3054.6636259977195,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "a3",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 4961,
+    "height": 3508
+   },
+   "unit": 3.248148148148148,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 4961,
+    "height": 3508
+   },
+   "text": {
+    "x": 233.86666666666665,
+    "y": 2721.948148148148,
+    "width": 4493.266666666666,
+    "height": 552.1851851851851
+   },
+   "fadeTop": 2014.5014814814817,
+   "columns": 0
+  },
+  "crop": {
+   "x": 196.33409350057013,
+   "y": 0,
+   "width": 3054.6636259977195,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "a3",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 4961,
+    "height": 3508
+   },
+   "unit": 3.248148148148148,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 4961,
+    "height": 3508
+   },
+   "text": {
+    "x": 233.86666666666665,
+    "y": 3274.133333333333,
+    "width": 4493.266666666666,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 196.33409350057013,
+   "y": 0,
+   "width": 3054.6636259977195,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "a3",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 4961,
+    "height": 3508
+   },
+   "unit": 3.248148148148148,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 4961,
+    "height": 3508
+   },
+   "text": {
+    "x": 233.86666666666665,
+    "y": 2345.162962962963,
+    "width": 4493.266666666666,
+    "height": 928.9703703703703
+   },
+   "fadeTop": 1298.60962962963,
+   "columns": 0
+  },
+  "crop": {
+   "x": 5.684341886080802e-14,
+   "y": 468.61519854867987,
+   "width": 1999.9999999999998,
+   "height": 1414.2310018141502
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "a3",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 4961,
+    "height": 3508
+   },
+   "unit": 3.248148148148148,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 4961,
+    "height": 3508
+   },
+   "text": {
+    "x": 233.86666666666665,
+    "y": 2721.948148148148,
+    "width": 4493.266666666666,
+    "height": 552.1851851851851
+   },
+   "fadeTop": 2014.5014814814817,
+   "columns": 0
+  },
+  "crop": {
+   "x": 5.684341886080802e-14,
+   "y": 468.61519854867987,
+   "width": 1999.9999999999998,
+   "height": 1414.2310018141502
+  }
+ },
+ {
+  "layout": "caption",
+  "size": "a3",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 4961,
+    "height": 3508
+   },
+   "unit": 3.248148148148148,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 4961,
+    "height": 3508
+   },
+   "text": {
+    "x": 233.86666666666665,
+    "y": 3274.133333333333,
+    "width": 4493.266666666666,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 5.684341886080802e-14,
+   "y": 468.61519854867987,
+   "width": 1999.9999999999998,
+   "height": 1414.2310018141502
+  }
+ },
+ {
+  "layout": "print",
+  "size": "original",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1248,
+    "height": 2376
+   },
+   "unit": 1,
+   "picture": {
+    "x": 84,
+    "y": 84,
+    "width": 1080,
+    "height": 1920
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 84,
+    "y": 2056,
+    "width": 1080,
+    "height": 258
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 1080,
+   "height": 1920
+  }
+ },
+ {
+  "layout": "print",
+  "size": "original",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1248,
+    "height": 2264
+   },
+   "unit": 1,
+   "picture": {
+    "x": 84,
+    "y": 84,
+    "width": 1080,
+    "height": 1920
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 84,
+    "y": 2056,
+    "width": 1080,
+    "height": 146
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 1080,
+   "height": 1920
+  }
+ },
+ {
+  "layout": "print",
+  "size": "original",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1248,
+    "height": 2088
+   },
+   "unit": 1,
+   "picture": {
+    "x": 84,
+    "y": 84,
+    "width": 1080,
+    "height": 1920
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 84,
+    "y": 2004,
+    "width": 1080,
+    "height": 0
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 1080,
+   "height": 1920
+  }
+ },
+ {
+  "layout": "print",
+  "size": "original",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 4176,
+    "height": 3072
+   },
+   "unit": 2,
+   "picture": {
+    "x": 168,
+    "y": 168,
+    "width": 3840,
+    "height": 2160
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 168,
+    "y": 2432,
+    "width": 3840,
+    "height": 516
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 3840,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "print",
+  "size": "original",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 4176,
+    "height": 2848
+   },
+   "unit": 2,
+   "picture": {
+    "x": 168,
+    "y": 168,
+    "width": 3840,
+    "height": 2160
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 168,
+    "y": 2432,
+    "width": 3840,
+    "height": 292
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 3840,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "print",
+  "size": "original",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 4176,
+    "height": 2496
+   },
+   "unit": 2,
+   "picture": {
+    "x": 168,
+    "y": 168,
+    "width": 3840,
+    "height": 2160
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 168,
+    "y": 2328,
+    "width": 3840,
+    "height": 0
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 3840,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "print",
+  "size": "original",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 2311,
+    "height": 2844
+   },
+   "unit": 1.8518518518518519,
+   "picture": {
+    "x": 155.55555555555554,
+    "y": 155.55555555555554,
+    "width": 2000,
+    "height": 2000
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 155.55555555555554,
+    "y": 2251.8518518518517,
+    "width": 2000,
+    "height": 477.77777777777777
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 2000,
+   "height": 2000
+  }
+ },
+ {
+  "layout": "print",
+  "size": "original",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 2311,
+    "height": 2637
+   },
+   "unit": 1.8518518518518519,
+   "picture": {
+    "x": 155.55555555555554,
+    "y": 155.55555555555554,
+    "width": 2000,
+    "height": 2000
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 155.55555555555554,
+    "y": 2251.8518518518517,
+    "width": 2000,
+    "height": 270.3703703703704
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 2000,
+   "height": 2000
+  }
+ },
+ {
+  "layout": "print",
+  "size": "original",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 2311,
+    "height": 2311
+   },
+   "unit": 1.8518518518518519,
+   "picture": {
+    "x": 155.55555555555554,
+    "y": 155.55555555555554,
+    "width": 2000,
+    "height": 2000
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 155.55555555555554,
+    "y": 2155.5555555555557,
+    "width": 2000,
+    "height": 0
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 2000,
+   "height": 2000
+  }
+ },
+ {
+  "layout": "print",
+  "size": "post",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1350
+   },
+   "unit": 1,
+   "picture": {
+    "x": 84,
+    "y": 84,
+    "width": 912,
+    "height": 894
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 84,
+    "y": 1030,
+    "width": 912,
+    "height": 258
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 689.0526315789474,
+   "width": 1080,
+   "height": 1058.6842105263158
+  }
+ },
+ {
+  "layout": "print",
+  "size": "post",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1350
+   },
+   "unit": 1,
+   "picture": {
+    "x": 84,
+    "y": 84,
+    "width": 912,
+    "height": 1006
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 84,
+    "y": 1142,
+    "width": 912,
+    "height": 146
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 582.9473684210527,
+   "width": 1080,
+   "height": 1191.3157894736842
+  }
+ },
+ {
+  "layout": "print",
+  "size": "post",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1350
+   },
+   "unit": 1,
+   "picture": {
+    "x": 84,
+    "y": 84,
+    "width": 912,
+    "height": 1182
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 84,
+    "y": 1266,
+    "width": 912,
+    "height": 0
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 416.21052631578954,
+   "width": 1080,
+   "height": 1399.7368421052631
+  }
+ },
+ {
+  "layout": "print",
+  "size": "post",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1350
+   },
+   "unit": 1,
+   "picture": {
+    "x": 84,
+    "y": 84,
+    "width": 912,
+    "height": 894
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 84,
+    "y": 1030,
+    "width": 912,
+    "height": 258
+   }
+  },
+  "crop": {
+   "x": 409.1275167785235,
+   "y": 0,
+   "width": 2203.489932885906,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "print",
+  "size": "post",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1350
+   },
+   "unit": 1,
+   "picture": {
+    "x": 84,
+    "y": 84,
+    "width": 912,
+    "height": 1006
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 84,
+    "y": 1142,
+    "width": 912,
+    "height": 146
+   }
+  },
+  "crop": {
+   "x": 470.4572564612326,
+   "y": 0,
+   "width": 1958.1709741550696,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "print",
+  "size": "post",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1350
+   },
+   "unit": 1,
+   "picture": {
+    "x": 84,
+    "y": 84,
+    "width": 912,
+    "height": 1182
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 84,
+    "y": 1266,
+    "width": 912,
+    "height": 0
+   }
+  },
+  "crop": {
+   "x": 543.3502538071066,
+   "y": 0,
+   "width": 1666.5989847715734,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "print",
+  "size": "post",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1350
+   },
+   "unit": 1,
+   "picture": {
+    "x": 84,
+    "y": 84,
+    "width": 912,
+    "height": 894
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 84,
+    "y": 1030,
+    "width": 912,
+    "height": 258
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 31.57894736842118,
+   "width": 2000,
+   "height": 1960.5263157894735
+  }
+ },
+ {
+  "layout": "print",
+  "size": "post",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1350
+   },
+   "unit": 1,
+   "picture": {
+    "x": 84,
+    "y": 84,
+    "width": 912,
+    "height": 1006
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 84,
+    "y": 1142,
+    "width": 912,
+    "height": 146
+   }
+  },
+  "crop": {
+   "x": 46.719681908548694,
+   "y": 0,
+   "width": 1813.1212723658052,
+   "height": 2000
+  }
+ },
+ {
+  "layout": "print",
+  "size": "post",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1350
+   },
+   "unit": 1,
+   "picture": {
+    "x": 84,
+    "y": 84,
+    "width": 912,
+    "height": 1182
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 84,
+    "y": 1266,
+    "width": 912,
+    "height": 0
+   }
+  },
+  "crop": {
+   "x": 114.2131979695431,
+   "y": 0,
+   "width": 1543.1472081218276,
+   "height": 2000
+  }
+ },
+ {
+  "layout": "print",
+  "size": "story",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1920
+   },
+   "unit": 1,
+   "picture": {
+    "x": 84,
+    "y": 84,
+    "width": 912,
+    "height": 1464
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 84,
+    "y": 1600,
+    "width": 912,
+    "height": 258
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 149.05263157894734,
+   "width": 1080,
+   "height": 1733.6842105263158
+  }
+ },
+ {
+  "layout": "print",
+  "size": "story",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1920
+   },
+   "unit": 1,
+   "picture": {
+    "x": 84,
+    "y": 84,
+    "width": 912,
+    "height": 1576
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 84,
+    "y": 1712,
+    "width": 912,
+    "height": 146
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 42.94736842105267,
+   "width": 1080,
+   "height": 1866.3157894736842
+  }
+ },
+ {
+  "layout": "print",
+  "size": "story",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1920
+   },
+   "unit": 1,
+   "picture": {
+    "x": 84,
+    "y": 84,
+    "width": 912,
+    "height": 1752
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 84,
+    "y": 1836,
+    "width": 912,
+    "height": 0
+   }
+  },
+  "crop": {
+   "x": 20.13698630136986,
+   "y": 0,
+   "width": 999.4520547945206,
+   "height": 1920
+  }
+ },
+ {
+  "layout": "print",
+  "size": "story",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1920
+   },
+   "unit": 1,
+   "picture": {
+    "x": 84,
+    "y": 84,
+    "width": 912,
+    "height": 1464
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 84,
+    "y": 1600,
+    "width": 912,
+    "height": 258
+   }
+  },
+  "crop": {
+   "x": 623.6065573770492,
+   "y": 0,
+   "width": 1345.5737704918033,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "print",
+  "size": "story",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1920
+   },
+   "unit": 1,
+   "picture": {
+    "x": 84,
+    "y": 84,
+    "width": 912,
+    "height": 1576
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 84,
+    "y": 1712,
+    "width": 912,
+    "height": 146
+   }
+  },
+  "crop": {
+   "x": 647.5126903553299,
+   "y": 0,
+   "width": 1249.9492385786803,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "print",
+  "size": "story",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1920
+   },
+   "unit": 1,
+   "picture": {
+    "x": 84,
+    "y": 84,
+    "width": 912,
+    "height": 1752
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 84,
+    "y": 1836,
+    "width": 912,
+    "height": 0
+   }
+  },
+  "crop": {
+   "x": 678.9041095890411,
+   "y": 0,
+   "width": 1124.3835616438357,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "print",
+  "size": "story",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1920
+   },
+   "unit": 1,
+   "picture": {
+    "x": 84,
+    "y": 84,
+    "width": 912,
+    "height": 1464
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 84,
+    "y": 1600,
+    "width": 912,
+    "height": 258
+   }
+  },
+  "crop": {
+   "x": 188.52459016393442,
+   "y": 0,
+   "width": 1245.9016393442623,
+   "height": 2000
+  }
+ },
+ {
+  "layout": "print",
+  "size": "story",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1920
+   },
+   "unit": 1,
+   "picture": {
+    "x": 84,
+    "y": 84,
+    "width": 912,
+    "height": 1576
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 84,
+    "y": 1712,
+    "width": 912,
+    "height": 146
+   }
+  },
+  "crop": {
+   "x": 210.65989847715736,
+   "y": 0,
+   "width": 1157.3604060913706,
+   "height": 2000
+  }
+ },
+ {
+  "layout": "print",
+  "size": "story",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1920
+   },
+   "unit": 1,
+   "picture": {
+    "x": 84,
+    "y": 84,
+    "width": 912,
+    "height": 1752
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 84,
+    "y": 1836,
+    "width": 912,
+    "height": 0
+   }
+  },
+  "crop": {
+   "x": 239.72602739726028,
+   "y": 0,
+   "width": 1041.0958904109589,
+   "height": 2000
+  }
+ },
+ {
+  "layout": "print",
+  "size": "square",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1080
+   },
+   "unit": 1,
+   "picture": {
+    "x": 84,
+    "y": 84,
+    "width": 912,
+    "height": 624
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 84,
+    "y": 760,
+    "width": 912,
+    "height": 258
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 944.842105263158,
+   "width": 1080,
+   "height": 738.9473684210526
+  }
+ },
+ {
+  "layout": "print",
+  "size": "square",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1080
+   },
+   "unit": 1,
+   "picture": {
+    "x": 84,
+    "y": 84,
+    "width": 912,
+    "height": 736
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 84,
+    "y": 872,
+    "width": 912,
+    "height": 146
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 838.7368421052632,
+   "width": 1080,
+   "height": 871.578947368421
+  }
+ },
+ {
+  "layout": "print",
+  "size": "square",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1080
+   },
+   "unit": 1,
+   "picture": {
+    "x": 84,
+    "y": 84,
+    "width": 912,
+    "height": 912
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 84,
+    "y": 996,
+    "width": 912,
+    "height": 0
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 672,
+   "width": 1080,
+   "height": 1080
+  }
+ },
+ {
+  "layout": "print",
+  "size": "square",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1080
+   },
+   "unit": 1,
+   "picture": {
+    "x": 84,
+    "y": 84,
+    "width": 912,
+    "height": 624
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 84,
+    "y": 760,
+    "width": 912,
+    "height": 258
+   }
+  },
+  "crop": {
+   "x": 170.76923076923072,
+   "y": 0,
+   "width": 3156.923076923077,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "print",
+  "size": "square",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1080
+   },
+   "unit": 1,
+   "picture": {
+    "x": 84,
+    "y": 84,
+    "width": 912,
+    "height": 736
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 84,
+    "y": 872,
+    "width": 912,
+    "height": 146
+   }
+  },
+  "crop": {
+   "x": 290.86956521739125,
+   "y": 0,
+   "width": 2676.521739130435,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "print",
+  "size": "square",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1080
+   },
+   "unit": 1,
+   "picture": {
+    "x": 84,
+    "y": 84,
+    "width": 912,
+    "height": 912
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 84,
+    "y": 996,
+    "width": 912,
+    "height": 0
+   }
+  },
+  "crop": {
+   "x": 420,
+   "y": 0,
+   "width": 2160,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "print",
+  "size": "square",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1080
+   },
+   "unit": 1,
+   "picture": {
+    "x": 84,
+    "y": 84,
+    "width": 912,
+    "height": 624
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 84,
+    "y": 760,
+    "width": 912,
+    "height": 258
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 505.2631578947369,
+   "width": 2000,
+   "height": 1368.421052631579
+  }
+ },
+ {
+  "layout": "print",
+  "size": "square",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1080
+   },
+   "unit": 1,
+   "picture": {
+    "x": 84,
+    "y": 84,
+    "width": 912,
+    "height": 736
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 84,
+    "y": 872,
+    "width": 912,
+    "height": 146
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 308.7719298245615,
+   "width": 2000,
+   "height": 1614.0350877192982
+  }
+ },
+ {
+  "layout": "print",
+  "size": "square",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1080
+   },
+   "unit": 1,
+   "picture": {
+    "x": 84,
+    "y": 84,
+    "width": 912,
+    "height": 912
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 84,
+    "y": 996,
+    "width": 912,
+    "height": 0
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 2000,
+   "height": 2000
+  }
+ },
+ {
+  "layout": "print",
+  "size": "tenByEight",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 2400,
+    "height": 3000
+   },
+   "unit": 2.2222222222222223,
+   "picture": {
+    "x": 186.66666666666669,
+    "y": 186.66666666666669,
+    "width": 2026.6666666666665,
+    "height": 1986.666666666667
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 186.66666666666669,
+    "y": 2288.888888888889,
+    "width": 2026.6666666666665,
+    "height": 573.3333333333334
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 689.0526315789472,
+   "width": 1080,
+   "height": 1058.684210526316
+  }
+ },
+ {
+  "layout": "print",
+  "size": "tenByEight",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 2400,
+    "height": 3000
+   },
+   "unit": 2.2222222222222223,
+   "picture": {
+    "x": 186.66666666666669,
+    "y": 186.66666666666669,
+    "width": 2026.6666666666665,
+    "height": 2235.5555555555557
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 186.66666666666669,
+    "y": 2537.777777777778,
+    "width": 2026.6666666666665,
+    "height": 324.44444444444446
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 582.9473684210525,
+   "width": 1080,
+   "height": 1191.3157894736844
+  }
+ },
+ {
+  "layout": "print",
+  "size": "tenByEight",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 2400,
+    "height": 3000
+   },
+   "unit": 2.2222222222222223,
+   "picture": {
+    "x": 186.66666666666669,
+    "y": 186.66666666666669,
+    "width": 2026.6666666666665,
+    "height": 2626.666666666667
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 186.66666666666669,
+    "y": 2813.3333333333335,
+    "width": 2026.6666666666665,
+    "height": 0
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 416.21052631578937,
+   "width": 1080,
+   "height": 1399.7368421052633
+  }
+ },
+ {
+  "layout": "print",
+  "size": "tenByEight",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3000,
+    "height": 2400
+   },
+   "unit": 2.2222222222222223,
+   "picture": {
+    "x": 186.66666666666669,
+    "y": 186.66666666666669,
+    "width": 2626.6666666666665,
+    "height": 1386.666666666667
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 186.66666666666669,
+    "y": 1688.8888888888894,
+    "width": 2626.6666666666665,
+    "height": 573.3333333333334
+   }
+  },
+  "crop": {
+   "x": 1.1368683772161603e-13,
+   "y": 106.23350253807075,
+   "width": 3839.9999999999995,
+   "height": 2027.2081218274116
+  }
+ },
+ {
+  "layout": "print",
+  "size": "tenByEight",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3000,
+    "height": 2400
+   },
+   "unit": 2.2222222222222223,
+   "picture": {
+    "x": 186.66666666666669,
+    "y": 186.66666666666669,
+    "width": 2626.6666666666665,
+    "height": 1635.5555555555557
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 186.66666666666669,
+    "y": 1937.777777777778,
+    "width": 2626.6666666666665,
+    "height": 324.44444444444446
+   }
+  },
+  "crop": {
+   "x": 92.77173913043487,
+   "y": 0,
+   "width": 3468.9130434782605,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "print",
+  "size": "tenByEight",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3000,
+    "height": 2400
+   },
+   "unit": 2.2222222222222223,
+   "picture": {
+    "x": 186.66666666666669,
+    "y": 186.66666666666669,
+    "width": 2626.6666666666665,
+    "height": 2026.6666666666667
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 186.66666666666669,
+    "y": 2213.3333333333335,
+    "width": 2626.6666666666665,
+    "height": 0
+   }
+  },
+  "crop": {
+   "x": 260.13157894736855,
+   "y": 0,
+   "width": 2799.473684210526,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "print",
+  "size": "tenByEight",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3000,
+    "height": 2400
+   },
+   "unit": 2.2222222222222223,
+   "picture": {
+    "x": 186.66666666666669,
+    "y": 186.66666666666669,
+    "width": 2626.6666666666665,
+    "height": 1386.666666666667
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 186.66666666666669,
+    "y": 1688.8888888888894,
+    "width": 2626.6666666666665,
+    "height": 573.3333333333334
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 755.3299492385785,
+   "width": 2000,
+   "height": 1055.837563451777
+  }
+ },
+ {
+  "layout": "print",
+  "size": "tenByEight",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3000,
+    "height": 2400
+   },
+   "unit": 2.2222222222222223,
+   "picture": {
+    "x": 186.66666666666669,
+    "y": 186.66666666666669,
+    "width": 2626.6666666666665,
+    "height": 1635.5555555555557
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 186.66666666666669,
+    "y": 1937.777777777778,
+    "width": 2626.6666666666665,
+    "height": 324.44444444444446
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 603.7225042301183,
+   "width": 2000,
+   "height": 1245.3468697123521
+  }
+ },
+ {
+  "layout": "print",
+  "size": "tenByEight",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3000,
+    "height": 2400
+   },
+   "unit": 2.2222222222222223,
+   "picture": {
+    "x": 186.66666666666669,
+    "y": 186.66666666666669,
+    "width": 2626.6666666666665,
+    "height": 2026.6666666666667
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 186.66666666666669,
+    "y": 2213.3333333333335,
+    "width": 2626.6666666666665,
+    "height": 0
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 365.48223350253795,
+   "width": 2000,
+   "height": 1543.1472081218276
+  }
+ },
+ {
+  "layout": "print",
+  "size": "a4",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 2480,
+    "height": 3508
+   },
+   "unit": 2.2962962962962963,
+   "picture": {
+    "x": 192.88888888888889,
+    "y": 192.88888888888889,
+    "width": 2094.222222222222,
+    "height": 2460.888888888889
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 192.88888888888889,
+    "y": 2773.185185185185,
+    "width": 2094.222222222222,
+    "height": 592.4444444444445
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 520.7266553480475,
+   "width": 1080,
+   "height": 1269.0916808149407
+  }
+ },
+ {
+  "layout": "print",
+  "size": "a4",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 2480,
+    "height": 3508
+   },
+   "unit": 2.2962962962962963,
+   "picture": {
+    "x": 192.88888888888889,
+    "y": 192.88888888888889,
+    "width": 2094.222222222222,
+    "height": 2718.0740740740744
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 192.88888888888889,
+    "y": 3030.3703703703704,
+    "width": 2094.222222222222,
+    "height": 335.25925925925924
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 414.6213921901526,
+   "width": 1080,
+   "height": 1401.7232597623092
+  }
+ },
+ {
+  "layout": "print",
+  "size": "a4",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 2480,
+    "height": 3508
+   },
+   "unit": 2.2962962962962963,
+   "picture": {
+    "x": 192.88888888888889,
+    "y": 192.88888888888889,
+    "width": 2094.222222222222,
+    "height": 3122.2222222222226
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 192.88888888888889,
+    "y": 3315.1111111111113,
+    "width": 2094.222222222222,
+    "height": 0
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 247.88455008488947,
+   "width": 1080,
+   "height": 1610.1443123938882
+  }
+ },
+ {
+  "layout": "print",
+  "size": "a4",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3508,
+    "height": 2480
+   },
+   "unit": 2.2962962962962963,
+   "picture": {
+    "x": 192.88888888888889,
+    "y": 192.88888888888889,
+    "width": 3122.222222222222,
+    "height": 1432.8888888888891
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 192.88888888888889,
+    "y": 1745.1851851851854,
+    "width": 3122.222222222222,
+    "height": 592.4444444444445
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 318.15971530249084,
+   "width": 3840,
+   "height": 1762.3003558718865
+  }
+ },
+ {
+  "layout": "print",
+  "size": "a4",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3508,
+    "height": 2480
+   },
+   "unit": 2.2962962962962963,
+   "picture": {
+    "x": 192.88888888888889,
+    "y": 192.88888888888889,
+    "width": 3122.222222222222,
+    "height": 1690.0740740740744
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 192.88888888888889,
+    "y": 2002.3703703703707,
+    "width": 3122.222222222222,
+    "height": 335.25925925925924
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 65.11145907473292,
+   "width": 3840,
+   "height": 2078.610676156584
+  }
+ },
+ {
+  "layout": "print",
+  "size": "a4",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3508,
+    "height": 2480
+   },
+   "unit": 2.2962962962962963,
+   "picture": {
+    "x": 192.88888888888889,
+    "y": 192.88888888888889,
+    "width": 3122.222222222222,
+    "height": 2094.2222222222226
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 192.88888888888889,
+    "y": 2287.1111111111113,
+    "width": 3122.222222222222,
+    "height": 0
+   }
+  },
+  "crop": {
+   "x": 154.92784380305625,
+   "y": 0,
+   "width": 3220.288624787775,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "print",
+  "size": "a4",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3508,
+    "height": 2480
+   },
+   "unit": 2.2962962962962963,
+   "picture": {
+    "x": 192.88888888888889,
+    "y": 192.88888888888889,
+    "width": 3122.222222222222,
+    "height": 1432.8888888888891
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 192.88888888888889,
+    "y": 1745.1851851851854,
+    "width": 3122.222222222222,
+    "height": 592.4444444444445
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 865.7081850533807,
+   "width": 2000,
+   "height": 917.8647686832742
+  }
+ },
+ {
+  "layout": "print",
+  "size": "a4",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3508,
+    "height": 2480
+   },
+   "unit": 2.2962962962962963,
+   "picture": {
+    "x": 192.88888888888889,
+    "y": 192.88888888888889,
+    "width": 3122.222222222222,
+    "height": 1690.0740740740744
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 192.88888888888889,
+    "y": 2002.3703703703707,
+    "width": 3122.222222222222,
+    "height": 335.25925925925924
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 733.91221826809,
+   "width": 2000,
+   "height": 1082.6097271648875
+  }
+ },
+ {
+  "layout": "print",
+  "size": "a4",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3508,
+    "height": 2480
+   },
+   "unit": 2.2962962962962963,
+   "picture": {
+    "x": 192.88888888888889,
+    "y": 192.88888888888889,
+    "width": 3122.222222222222,
+    "height": 2094.2222222222226
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 192.88888888888889,
+    "y": 2287.1111111111113,
+    "width": 3122.222222222222,
+    "height": 0
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 526.8042704626332,
+   "width": 2000,
+   "height": 1341.4946619217085
+  }
+ },
+ {
+  "layout": "print",
+  "size": "a3",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3508,
+    "height": 4961
+   },
+   "unit": 3.248148148148148,
+   "picture": {
+    "x": 272.84444444444443,
+    "y": 272.84444444444443,
+    "width": 2962.311111111111,
+    "height": 3479.844444444444
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 272.84444444444443,
+    "y": 3921.592592592592,
+    "width": 2962.311111111111,
+    "height": 838.0222222222222
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 521.0540718958173,
+   "width": 1080,
+   "height": 1268.6824101302284
+  }
+ },
+ {
+  "layout": "print",
+  "size": "a3",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3508,
+    "height": 4961
+   },
+   "unit": 3.248148148148148,
+   "picture": {
+    "x": 272.84444444444443,
+    "y": 272.84444444444443,
+    "width": 2962.311111111111,
+    "height": 3843.637037037037
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 272.84444444444443,
+    "y": 4285.385185185185,
+    "width": 2962.311111111111,
+    "height": 474.2296296296296
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 414.9488087379225,
+   "width": 1080,
+   "height": 1401.313989077597
+  }
+ },
+ {
+  "layout": "print",
+  "size": "a3",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3508,
+    "height": 4961
+   },
+   "unit": 3.248148148148148,
+   "picture": {
+    "x": 272.84444444444443,
+    "y": 272.84444444444443,
+    "width": 2962.311111111111,
+    "height": 4415.31111111111
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 272.84444444444443,
+    "y": 4688.155555555555,
+    "width": 2962.311111111111,
+    "height": 0
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 248.21196663265948,
+   "width": 1080,
+   "height": 1609.7350417091757
+  }
+ },
+ {
+  "layout": "print",
+  "size": "a3",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 4961,
+    "height": 3508
+   },
+   "unit": 3.248148148148148,
+   "picture": {
+    "x": 272.84444444444443,
+    "y": 272.84444444444443,
+    "width": 4415.311111111111,
+    "height": 2026.8444444444444
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 272.84444444444443,
+    "y": 2468.5925925925926,
+    "width": 4415.311111111111,
+    "height": 838.0222222222222
+   }
+  },
+  "crop": {
+   "x": -1.1368683772161603e-13,
+   "y": 317.8012673071986,
+   "width": 3840.0000000000005,
+   "height": 1762.7484158660018
+  }
+ },
+ {
+  "layout": "print",
+  "size": "a3",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 4961,
+    "height": 3508
+   },
+   "unit": 3.248148148148148,
+   "picture": {
+    "x": 272.84444444444443,
+    "y": 272.84444444444443,
+    "width": 4415.311111111111,
+    "height": 2390.637037037037
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 272.84444444444443,
+    "y": 2832.385185185185,
+    "width": 4415.311111111111,
+    "height": 474.2296296296296
+   }
+  },
+  "crop": {
+   "x": -1.1368683772161603e-13,
+   "y": 64.68867425977297,
+   "width": 3840.0000000000005,
+   "height": 2079.139157175284
+  }
+ },
+ {
+  "layout": "print",
+  "size": "a3",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 4961,
+    "height": 3508
+   },
+   "unit": 3.248148148148148,
+   "picture": {
+    "x": 272.84444444444443,
+    "y": 272.84444444444443,
+    "width": 4415.311111111111,
+    "height": 2962.311111111111
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 272.84444444444443,
+    "y": 3235.1555555555556,
+    "width": 4415.311111111111,
+    "height": 0
+   }
+  },
+  "crop": {
+   "x": 155.13247914541193,
+   "y": 0,
+   "width": 3219.4700834183523,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "print",
+  "size": "a3",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 4961,
+    "height": 3508
+   },
+   "unit": 3.248148148148148,
+   "picture": {
+    "x": 272.84444444444443,
+    "y": 272.84444444444443,
+    "width": 4415.311111111111,
+    "height": 2026.8444444444444
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 272.84444444444443,
+    "y": 2468.5925925925926,
+    "width": 4415.311111111111,
+    "height": 838.0222222222222
+   }
+  },
+  "crop": {
+   "x": 5.684341886080802e-14,
+   "y": 865.5214933891662,
+   "width": 1999.9999999999998,
+   "height": 918.0981332635424
+  }
+ },
+ {
+  "layout": "print",
+  "size": "a3",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 4961,
+    "height": 3508
+   },
+   "unit": 3.248148148148148,
+   "picture": {
+    "x": 272.84444444444443,
+    "y": 272.84444444444443,
+    "width": 4415.311111111111,
+    "height": 2390.637037037037
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 272.84444444444443,
+    "y": 2832.385185185185,
+    "width": 4415.311111111111,
+    "height": 474.2296296296296
+   }
+  },
+  "crop": {
+   "x": 5.684341886080802e-14,
+   "y": 733.6920178436318,
+   "width": 1999.9999999999998,
+   "height": 1082.8849776954603
+  }
+ },
+ {
+  "layout": "print",
+  "size": "a3",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 4961,
+    "height": 3508
+   },
+   "unit": 3.248148148148148,
+   "picture": {
+    "x": 272.84444444444443,
+    "y": 272.84444444444443,
+    "width": 4415.311111111111,
+    "height": 2962.311111111111
+   },
+   "fadeTop": null,
+   "columns": 0,
+   "text": {
+    "x": 272.84444444444443,
+    "y": 3235.1555555555556,
+    "width": 4415.311111111111,
+    "height": 0
+   }
+  },
+  "crop": {
+   "x": 5.684341886080802e-14,
+   "y": 526.5314134149351,
+   "width": 1999.9999999999998,
+   "height": 1341.8357332313312
+  }
+ },
+ {
+  "layout": "details",
+  "size": "original",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 2624
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1920
+   },
+   "fadeTop": null,
+   "columns": 2,
+   "text": {
+    "x": 72,
+    "y": 1976,
+    "width": 936,
+    "height": 584
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 1080,
+   "height": 1920
+  }
+ },
+ {
+  "layout": "details",
+  "size": "original",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 2428
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1920
+   },
+   "fadeTop": null,
+   "columns": 2,
+   "text": {
+    "x": 72,
+    "y": 1976,
+    "width": 936,
+    "height": 388
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 1080,
+   "height": 1920
+  }
+ },
+ {
+  "layout": "details",
+  "size": "original",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1920
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1920
+   },
+   "fadeTop": null,
+   "columns": 2,
+   "text": {
+    "x": 72,
+    "y": 1976,
+    "width": 936,
+    "height": 0
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 1080,
+   "height": 1920
+  }
+ },
+ {
+  "layout": "details",
+  "size": "original",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3840,
+    "height": 3296
+   },
+   "unit": 2,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3840,
+    "height": 2160
+   },
+   "fadeTop": null,
+   "columns": 4,
+   "text": {
+    "x": 144,
+    "y": 2272,
+    "width": 3552,
+    "height": 896
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 3840,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "details",
+  "size": "original",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3840,
+    "height": 2904
+   },
+   "unit": 2,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3840,
+    "height": 2160
+   },
+   "fadeTop": null,
+   "columns": 4,
+   "text": {
+    "x": 144,
+    "y": 2272,
+    "width": 3552,
+    "height": 504
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 3840,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "details",
+  "size": "original",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3840,
+    "height": 2160
+   },
+   "unit": 2,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3840,
+    "height": 2160
+   },
+   "fadeTop": null,
+   "columns": 4,
+   "text": {
+    "x": 144,
+    "y": 2272,
+    "width": 3552,
+    "height": 0
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 3840,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "details",
+  "size": "original",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 2000,
+    "height": 3304
+   },
+   "unit": 1.8518518518518519,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 2000,
+    "height": 2000
+   },
+   "fadeTop": null,
+   "columns": 2,
+   "text": {
+    "x": 133.33333333333334,
+    "y": 2103.703703703704,
+    "width": 1733.3333333333333,
+    "height": 1081.4814814814815
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 2000,
+   "height": 2000
+  }
+ },
+ {
+  "layout": "details",
+  "size": "original",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 2000,
+    "height": 2941
+   },
+   "unit": 1.8518518518518519,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 2000,
+    "height": 2000
+   },
+   "fadeTop": null,
+   "columns": 2,
+   "text": {
+    "x": 133.33333333333334,
+    "y": 2103.703703703704,
+    "width": 1733.3333333333333,
+    "height": 718.5185185185185
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 2000,
+   "height": 2000
+  }
+ },
+ {
+  "layout": "details",
+  "size": "original",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 2000,
+    "height": 2000
+   },
+   "unit": 1.8518518518518519,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 2000,
+    "height": 2000
+   },
+   "fadeTop": null,
+   "columns": 2,
+   "text": {
+    "x": 133.33333333333334,
+    "y": 2103.703703703704,
+    "width": 1733.3333333333333,
+    "height": 0
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 2000,
+   "height": 2000
+  }
+ },
+ {
+  "layout": "details",
+  "size": "post",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1350
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 646
+   },
+   "fadeTop": null,
+   "columns": 2,
+   "text": {
+    "x": 72,
+    "y": 702,
+    "width": 936,
+    "height": 584
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 1019.2,
+   "width": 1080,
+   "height": 646
+  }
+ },
+ {
+  "layout": "details",
+  "size": "post",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1350
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 842
+   },
+   "fadeTop": null,
+   "columns": 2,
+   "text": {
+    "x": 72,
+    "y": 898,
+    "width": 936,
+    "height": 388
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 862.4000000000001,
+   "width": 1080,
+   "height": 842
+  }
+ },
+ {
+  "layout": "details",
+  "size": "post",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1350
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1350
+   },
+   "fadeTop": null,
+   "columns": 2,
+   "text": {
+    "x": 72,
+    "y": 1406,
+    "width": 936,
+    "height": 0
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 456,
+   "width": 1080,
+   "height": 1350
+  }
+ },
+ {
+  "layout": "details",
+  "size": "post",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1350
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 646
+   },
+   "fadeTop": null,
+   "columns": 2,
+   "text": {
+    "x": 72,
+    "y": 702,
+    "width": 936,
+    "height": 584
+   }
+  },
+  "crop": {
+   "x": 57.21362229102158,
+   "y": 0,
+   "width": 3611.1455108359137,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "details",
+  "size": "post",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1350
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 842
+   },
+   "fadeTop": null,
+   "columns": 2,
+   "text": {
+    "x": 72,
+    "y": 898,
+    "width": 936,
+    "height": 388
+   }
+  },
+  "crop": {
+   "x": 267.3634204275535,
+   "y": 0,
+   "width": 2770.546318289786,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "details",
+  "size": "post",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1350
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1350
+   },
+   "fadeTop": null,
+   "columns": 2,
+   "text": {
+    "x": 72,
+    "y": 1406,
+    "width": 936,
+    "height": 0
+   }
+  },
+  "crop": {
+   "x": 528,
+   "y": 0,
+   "width": 1728,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "details",
+  "size": "post",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1350
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 646
+   },
+   "fadeTop": null,
+   "columns": 2,
+   "text": {
+    "x": 72,
+    "y": 702,
+    "width": 936,
+    "height": 584
+   }
+  },
+  "crop": {
+   "x": 5.684341886080802e-14,
+   "y": 642.962962962963,
+   "width": 1999.9999999999998,
+   "height": 1196.2962962962963
+  }
+ },
+ {
+  "layout": "details",
+  "size": "post",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1350
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 842
+   },
+   "fadeTop": null,
+   "columns": 2,
+   "text": {
+    "x": 72,
+    "y": 898,
+    "width": 936,
+    "height": 388
+   }
+  },
+  "crop": {
+   "x": 5.684341886080802e-14,
+   "y": 352.5925925925927,
+   "width": 1999.9999999999998,
+   "height": 1559.2592592592591
+  }
+ },
+ {
+  "layout": "details",
+  "size": "post",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1350
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1350
+   },
+   "fadeTop": null,
+   "columns": 2,
+   "text": {
+    "x": 72,
+    "y": 1406,
+    "width": 936,
+    "height": 0
+   }
+  },
+  "crop": {
+   "x": 100,
+   "y": 1.8189894035458566e-13,
+   "width": 1600,
+   "height": 1999.9999999999998
+  }
+ },
+ {
+  "layout": "details",
+  "size": "story",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1920
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1216
+   },
+   "fadeTop": null,
+   "columns": 2,
+   "text": {
+    "x": 72,
+    "y": 1272,
+    "width": 936,
+    "height": 584
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 563.2,
+   "width": 1080,
+   "height": 1216
+  }
+ },
+ {
+  "layout": "details",
+  "size": "story",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1920
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1412
+   },
+   "fadeTop": null,
+   "columns": 2,
+   "text": {
+    "x": 72,
+    "y": 1468,
+    "width": 936,
+    "height": 388
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 406.40000000000003,
+   "width": 1080,
+   "height": 1412
+  }
+ },
+ {
+  "layout": "details",
+  "size": "story",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1920
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1920
+   },
+   "fadeTop": null,
+   "columns": 2,
+   "text": {
+    "x": 72,
+    "y": 1976,
+    "width": 936,
+    "height": 0
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 1080,
+   "height": 1920
+  }
+ },
+ {
+  "layout": "details",
+  "size": "story",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1920
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1216
+   },
+   "fadeTop": null,
+   "columns": 2,
+   "text": {
+    "x": 72,
+    "y": 1272,
+    "width": 936,
+    "height": 584
+   }
+  },
+  "crop": {
+   "x": 480.3947368421053,
+   "y": 0,
+   "width": 1918.4210526315787,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "details",
+  "size": "story",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1920
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1412
+   },
+   "fadeTop": null,
+   "columns": 2,
+   "text": {
+    "x": 72,
+    "y": 1468,
+    "width": 936,
+    "height": 388
+   }
+  },
+  "crop": {
+   "x": 546.9688385269121,
+   "y": 0,
+   "width": 1652.1246458923513,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "details",
+  "size": "story",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1920
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1920
+   },
+   "fadeTop": null,
+   "columns": 2,
+   "text": {
+    "x": 72,
+    "y": 1976,
+    "width": 936,
+    "height": 0
+   }
+  },
+  "crop": {
+   "x": 656.25,
+   "y": 0,
+   "width": 1215,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "details",
+  "size": "story",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1920
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1216
+   },
+   "fadeTop": null,
+   "columns": 2,
+   "text": {
+    "x": 72,
+    "y": 1272,
+    "width": 936,
+    "height": 584
+   }
+  },
+  "crop": {
+   "x": 55.92105263157896,
+   "y": 0,
+   "width": 1776.3157894736842,
+   "height": 2000
+  }
+ },
+ {
+  "layout": "details",
+  "size": "story",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1920
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1412
+   },
+   "fadeTop": null,
+   "columns": 2,
+   "text": {
+    "x": 72,
+    "y": 1468,
+    "width": 936,
+    "height": 388
+   }
+  },
+  "crop": {
+   "x": 117.56373937677051,
+   "y": 0,
+   "width": 1529.745042492918,
+   "height": 2000
+  }
+ },
+ {
+  "layout": "details",
+  "size": "story",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1920
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1920
+   },
+   "fadeTop": null,
+   "columns": 2,
+   "text": {
+    "x": 72,
+    "y": 1976,
+    "width": 936,
+    "height": 0
+   }
+  },
+  "crop": {
+   "x": 218.75,
+   "y": 0,
+   "width": 1125,
+   "height": 2000
+  }
+ },
+ {
+  "layout": "details",
+  "size": "square",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1080
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 376
+   },
+   "fadeTop": null,
+   "columns": 2,
+   "text": {
+    "x": 72,
+    "y": 432,
+    "width": 936,
+    "height": 584
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 1235.2,
+   "width": 1080,
+   "height": 376
+  }
+ },
+ {
+  "layout": "details",
+  "size": "square",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1080
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 572
+   },
+   "fadeTop": null,
+   "columns": 2,
+   "text": {
+    "x": 72,
+    "y": 628,
+    "width": 936,
+    "height": 388
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 1078.4,
+   "width": 1080,
+   "height": 572
+  }
+ },
+ {
+  "layout": "details",
+  "size": "square",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1080
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1080
+   },
+   "fadeTop": null,
+   "columns": 2,
+   "text": {
+    "x": 72,
+    "y": 1136,
+    "width": 936,
+    "height": 0
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 672,
+   "width": 1080,
+   "height": 1080
+  }
+ },
+ {
+  "layout": "details",
+  "size": "square",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1080
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 376
+   },
+   "fadeTop": null,
+   "columns": 2,
+   "text": {
+    "x": 72,
+    "y": 432,
+    "width": 936,
+    "height": 584
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 658.4888888888889,
+   "width": 3840,
+   "height": 1336.888888888889
+  }
+ },
+ {
+  "layout": "details",
+  "size": "square",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1080
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 572
+   },
+   "fadeTop": null,
+   "columns": 2,
+   "text": {
+    "x": 72,
+    "y": 628,
+    "width": 936,
+    "height": 388
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 100.97777777777775,
+   "width": 3840,
+   "height": 2033.7777777777778
+  }
+ },
+ {
+  "layout": "details",
+  "size": "square",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1080
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1080
+   },
+   "fadeTop": null,
+   "columns": 2,
+   "text": {
+    "x": 72,
+    "y": 1136,
+    "width": 936,
+    "height": 0
+   }
+  },
+  "crop": {
+   "x": 420,
+   "y": 0,
+   "width": 2160,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "details",
+  "size": "square",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1080
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 376
+   },
+   "fadeTop": null,
+   "columns": 2,
+   "text": {
+    "x": 72,
+    "y": 432,
+    "width": 936,
+    "height": 584
+   }
+  },
+  "crop": {
+   "x": 5.684341886080802e-14,
+   "y": 1042.962962962963,
+   "width": 1999.9999999999998,
+   "height": 696.2962962962963
+  }
+ },
+ {
+  "layout": "details",
+  "size": "square",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1080
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 572
+   },
+   "fadeTop": null,
+   "columns": 2,
+   "text": {
+    "x": 72,
+    "y": 628,
+    "width": 936,
+    "height": 388
+   }
+  },
+  "crop": {
+   "x": 5.684341886080802e-14,
+   "y": 752.5925925925927,
+   "width": 1999.9999999999998,
+   "height": 1059.2592592592591
+  }
+ },
+ {
+  "layout": "details",
+  "size": "square",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1080
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1080
+   },
+   "fadeTop": null,
+   "columns": 2,
+   "text": {
+    "x": 72,
+    "y": 1136,
+    "width": 936,
+    "height": 0
+   }
+  },
+  "crop": {
+   "x": 5.684341886080802e-14,
+   "y": 1.8189894035458566e-13,
+   "width": 1999.9999999999998,
+   "height": 1999.9999999999998
+  }
+ },
+ {
+  "layout": "details",
+  "size": "tenByEight",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 2400,
+    "height": 3000
+   },
+   "unit": 2.2222222222222223,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 2400,
+    "height": 1435.5555555555554
+   },
+   "fadeTop": null,
+   "columns": 2,
+   "text": {
+    "x": 160,
+    "y": 1560,
+    "width": 2080,
+    "height": 1297.7777777777778
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 1019.2,
+   "width": 1080,
+   "height": 645.9999999999999
+  }
+ },
+ {
+  "layout": "details",
+  "size": "tenByEight",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 2400,
+    "height": 3000
+   },
+   "unit": 2.2222222222222223,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 2400,
+    "height": 1871.111111111111
+   },
+   "fadeTop": null,
+   "columns": 2,
+   "text": {
+    "x": 160,
+    "y": 1995.5555555555557,
+    "width": 2080,
+    "height": 862.2222222222223
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 862.4000000000001,
+   "width": 1080,
+   "height": 842
+  }
+ },
+ {
+  "layout": "details",
+  "size": "tenByEight",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 2400,
+    "height": 3000
+   },
+   "unit": 2.2222222222222223,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 2400,
+    "height": 3000
+   },
+   "fadeTop": null,
+   "columns": 2,
+   "text": {
+    "x": 160,
+    "y": 3124.4444444444443,
+    "width": 2080,
+    "height": 0
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 456,
+   "width": 1080,
+   "height": 1350
+  }
+ },
+ {
+  "layout": "details",
+  "size": "tenByEight",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3000,
+    "height": 2400
+   },
+   "unit": 2.2222222222222223,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3000,
+    "height": 1137.7777777777778
+   },
+   "fadeTop": null,
+   "columns": 4,
+   "text": {
+    "x": 160,
+    "y": 1262.2222222222222,
+    "width": 2680,
+    "height": 995.5555555555557
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 562.9155555555556,
+   "width": 3840,
+   "height": 1456.3555555555556
+  }
+ },
+ {
+  "layout": "details",
+  "size": "tenByEight",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3000,
+    "height": 2400
+   },
+   "unit": 2.2222222222222223,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3000,
+    "height": 1573.3333333333333
+   },
+   "fadeTop": null,
+   "columns": 4,
+   "text": {
+    "x": 160,
+    "y": 1697.7777777777778,
+    "width": 2680,
+    "height": 560
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 116.90666666666675,
+   "width": 3840,
+   "height": 2013.8666666666666
+  }
+ },
+ {
+  "layout": "details",
+  "size": "tenByEight",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3000,
+    "height": 2400
+   },
+   "unit": 2.2222222222222223,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3000,
+    "height": 2400
+   },
+   "fadeTop": null,
+   "columns": 4,
+   "text": {
+    "x": 160,
+    "y": 2524.4444444444443,
+    "width": 2680,
+    "height": 0
+   }
+  },
+  "crop": {
+   "x": 285,
+   "y": 0,
+   "width": 2700,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "details",
+  "size": "tenByEight",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3000,
+    "height": 2400
+   },
+   "unit": 2.2222222222222223,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3000,
+    "height": 1137.7777777777778
+   },
+   "fadeTop": null,
+   "columns": 4,
+   "text": {
+    "x": 160,
+    "y": 1262.2222222222222,
+    "width": 2680,
+    "height": 995.5555555555557
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 993.1851851851851,
+   "width": 2000,
+   "height": 758.5185185185186
+  }
+ },
+ {
+  "layout": "details",
+  "size": "tenByEight",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3000,
+    "height": 2400
+   },
+   "unit": 2.2222222222222223,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3000,
+    "height": 1573.3333333333333
+   },
+   "fadeTop": null,
+   "columns": 4,
+   "text": {
+    "x": 160,
+    "y": 1697.7777777777778,
+    "width": 2680,
+    "height": 560
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 760.8888888888889,
+   "width": 2000,
+   "height": 1048.888888888889
+  }
+ },
+ {
+  "layout": "details",
+  "size": "tenByEight",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3000,
+    "height": 2400
+   },
+   "unit": 2.2222222222222223,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3000,
+    "height": 2400
+   },
+   "fadeTop": null,
+   "columns": 4,
+   "text": {
+    "x": 160,
+    "y": 2524.4444444444443,
+    "width": 2680,
+    "height": 0
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 320,
+   "width": 2000,
+   "height": 1600
+  }
+ },
+ {
+  "layout": "details",
+  "size": "a4",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 2480,
+    "height": 3508
+   },
+   "unit": 2.2962962962962963,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 2480,
+    "height": 1891.4074074074074
+   },
+   "fadeTop": null,
+   "columns": 2,
+   "text": {
+    "x": 165.33333333333334,
+    "y": 2020,
+    "width": 2149.3333333333335,
+    "height": 1341.037037037037
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 877.0580645161292,
+   "width": 1080,
+   "height": 823.6774193548387
+  }
+ },
+ {
+  "layout": "details",
+  "size": "a4",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 2480,
+    "height": 3508
+   },
+   "unit": 2.2962962962962963,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 2480,
+    "height": 2341.4814814814818
+   },
+   "fadeTop": null,
+   "columns": 2,
+   "text": {
+    "x": 165.33333333333334,
+    "y": 2470.0740740740744,
+    "width": 2149.3333333333335,
+    "height": 890.9629629629629
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 720.2580645161289,
+   "width": 1080,
+   "height": 1019.6774193548389
+  }
+ },
+ {
+  "layout": "details",
+  "size": "a4",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 2480,
+    "height": 3508
+   },
+   "unit": 2.2962962962962963,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 2480,
+    "height": 3508
+   },
+   "fadeTop": null,
+   "columns": 2,
+   "text": {
+    "x": 165.33333333333334,
+    "y": 3636.5925925925926,
+    "width": 2149.3333333333335,
+    "height": 0
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 313.858064516129,
+   "width": 1080,
+   "height": 1527.6774193548388
+  }
+ },
+ {
+  "layout": "details",
+  "size": "a4",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3508,
+    "height": 2480
+   },
+   "unit": 2.2962962962962963,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3508,
+    "height": 1175.7037037037037
+   },
+   "fadeTop": null,
+   "columns": 4,
+   "text": {
+    "x": 165.33333333333334,
+    "y": 1304.2962962962963,
+    "width": 3177.3333333333335,
+    "height": 1028.7407407407406
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 698.421386038262,
+   "width": 3840,
+   "height": 1286.9732674521726
+  }
+ },
+ {
+  "layout": "details",
+  "size": "a4",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3508,
+    "height": 2480
+   },
+   "unit": 2.2962962962962963,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3508,
+    "height": 1625.7777777777778
+   },
+   "fadeTop": null,
+   "columns": 4,
+   "text": {
+    "x": 165.33333333333334,
+    "y": 1754.3703703703704,
+    "width": 3177.3333333333335,
+    "height": 578.6666666666666
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 304.2858228810339,
+   "width": 3840,
+   "height": 1779.6427213987076
+  }
+ },
+ {
+  "layout": "details",
+  "size": "a4",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3508,
+    "height": 2480
+   },
+   "unit": 2.2962962962962963,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3508,
+    "height": 2480
+   },
+   "fadeTop": null,
+   "columns": 4,
+   "text": {
+    "x": 165.33333333333334,
+    "y": 2608.5925925925926,
+    "width": 3177.3333333333335,
+    "height": 0
+   }
+  },
+  "crop": {
+   "x": 196.1612903225806,
+   "y": 0,
+   "width": 3055.3548387096776,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "details",
+  "size": "a4",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3508,
+    "height": 2480
+   },
+   "unit": 2.2962962962962963,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3508,
+    "height": 1175.7037037037037
+   },
+   "fadeTop": null,
+   "columns": 4,
+   "text": {
+    "x": 165.33333333333334,
+    "y": 1304.2962962962963,
+    "width": 3177.3333333333335,
+    "height": 1028.7407407407406
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 1063.7611385615946,
+   "width": 2000,
+   "height": 670.2985767980067
+  }
+ },
+ {
+  "layout": "details",
+  "size": "a4",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3508,
+    "height": 2480
+   },
+   "unit": 2.2962962962962963,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3508,
+    "height": 1625.7777777777778
+   },
+   "fadeTop": null,
+   "columns": 4,
+   "text": {
+    "x": 165.33333333333334,
+    "y": 1754.3703703703704,
+    "width": 3177.3333333333335,
+    "height": 578.6666666666666
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 858.4821994172052,
+   "width": 2000,
+   "height": 926.8972507284936
+  }
+ },
+ {
+  "layout": "details",
+  "size": "a4",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3508,
+    "height": 2480
+   },
+   "unit": 2.2962962962962963,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3508,
+    "height": 2480
+   },
+   "fadeTop": null,
+   "columns": 4,
+   "text": {
+    "x": 165.33333333333334,
+    "y": 2608.5925925925926,
+    "width": 3177.3333333333335,
+    "height": 0
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 468.8711516533638,
+   "width": 2000,
+   "height": 1413.9110604332952
+  }
+ },
+ {
+  "layout": "details",
+  "size": "a3",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3508,
+    "height": 4961
+   },
+   "unit": 3.248148148148148,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3508,
+    "height": 2674.303703703704
+   },
+   "fadeTop": null,
+   "columns": 2,
+   "text": {
+    "x": 233.86666666666665,
+    "y": 2856.2000000000003,
+    "width": 3040.266666666667,
+    "height": 1896.9185185185183
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 877.3345496009123,
+   "width": 1080,
+   "height": 823.3318129988598
+  }
+ },
+ {
+  "layout": "details",
+  "size": "a3",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3508,
+    "height": 4961
+   },
+   "unit": 3.248148148148148,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3508,
+    "height": 3310.9407407407407
+   },
+   "fadeTop": null,
+   "columns": 2,
+   "text": {
+    "x": 233.86666666666665,
+    "y": 3492.837037037037,
+    "width": 3040.266666666667,
+    "height": 1260.2814814814815
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 720.5345496009122,
+   "width": 1080,
+   "height": 1019.3318129988597
+  }
+ },
+ {
+  "layout": "details",
+  "size": "a3",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3508,
+    "height": 4961
+   },
+   "unit": 3.248148148148148,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3508,
+    "height": 4961
+   },
+   "fadeTop": null,
+   "columns": 2,
+   "text": {
+    "x": 233.86666666666665,
+    "y": 5142.896296296296,
+    "width": 3040.266666666667,
+    "height": 0
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 314.13454960091224,
+   "width": 1080,
+   "height": 1527.3318129988597
+  }
+ },
+ {
+  "layout": "details",
+  "size": "a3",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 4961,
+    "height": 3508
+   },
+   "unit": 3.248148148148148,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 4961,
+    "height": 1663.051851851852
+   },
+   "fadeTop": null,
+   "columns": 4,
+   "text": {
+    "x": 233.86666666666665,
+    "y": 1844.9481481481482,
+    "width": 4493.266666666666,
+    "height": 1455.1703703703704
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 698.1884118345315,
+   "width": 3840,
+   "height": 1287.2644852068356
+  }
+ },
+ {
+  "layout": "details",
+  "size": "a3",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 4961,
+    "height": 3508
+   },
+   "unit": 3.248148148148148,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 4961,
+    "height": 2299.688888888889
+   },
+   "fadeTop": null,
+   "columns": 4,
+   "text": {
+    "x": 233.86666666666665,
+    "y": 2481.5851851851853,
+    "width": 4493.266666666666,
+    "height": 818.5333333333333
+   }
+  },
+  "crop": {
+   "x": 0,
+   "y": 303.9636632399383,
+   "width": 3840,
+   "height": 1780.0454209500772
+  }
+ },
+ {
+  "layout": "details",
+  "size": "a3",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 4961,
+    "height": 3508
+   },
+   "unit": 3.248148148148148,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 4961,
+    "height": 3508
+   },
+   "fadeTop": null,
+   "columns": 4,
+   "text": {
+    "x": 233.86666666666665,
+    "y": 3689.8962962962964,
+    "width": 4493.266666666666,
+    "height": 0
+   }
+  },
+  "crop": {
+   "x": 196.33409350057013,
+   "y": 0,
+   "width": 3054.6636259977195,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "details",
+  "size": "a3",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 4961,
+    "height": 3508
+   },
+   "unit": 3.248148148148148,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 4961,
+    "height": 1663.051851851852
+   },
+   "fadeTop": null,
+   "columns": 4,
+   "text": {
+    "x": 233.86666666666665,
+    "y": 1844.9481481481482,
+    "width": 4493.266666666666,
+    "height": 1455.1703703703704
+   }
+  },
+  "crop": {
+   "x": 5.684341886080802e-14,
+   "y": 1063.6397978304853,
+   "width": 1999.9999999999998,
+   "height": 670.4502527118935
+  }
+ },
+ {
+  "layout": "details",
+  "size": "a3",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 4961,
+    "height": 3508
+   },
+   "unit": 3.248148148148148,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 4961,
+    "height": 2299.688888888889
+   },
+   "fadeTop": null,
+   "columns": 4,
+   "text": {
+    "x": 233.86666666666665,
+    "y": 2481.5851851851853,
+    "width": 4493.266666666666,
+    "height": 818.5333333333333
+   }
+  },
+  "crop": {
+   "x": 5.684341886080802e-14,
+   "y": 858.3144079374679,
+   "width": 1999.9999999999998,
+   "height": 927.1069900781652
+  }
+ },
+ {
+  "layout": "details",
+  "size": "a3",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 4961,
+    "height": 3508
+   },
+   "unit": 3.248148148148148,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 4961,
+    "height": 3508
+   },
+   "fadeTop": null,
+   "columns": 4,
+   "text": {
+    "x": 233.86666666666665,
+    "y": 3689.8962962962964,
+    "width": 4493.266666666666,
+    "height": 0
+   }
+  },
+  "crop": {
+   "x": 5.684341886080802e-14,
+   "y": 468.61519854867987,
+   "width": 1999.9999999999998,
+   "height": 1414.2310018141502
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "original",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1920
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1920
+   },
+   "text": {
+    "x": 0,
+    "y": 1920,
+    "width": 1080,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 1080,
+   "height": 1920
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "original",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1920
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1920
+   },
+   "text": {
+    "x": 0,
+    "y": 1920,
+    "width": 1080,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 1080,
+   "height": 1920
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "original",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1920
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1920
+   },
+   "text": {
+    "x": 0,
+    "y": 1920,
+    "width": 1080,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 1080,
+   "height": 1920
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "original",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3840,
+    "height": 2160
+   },
+   "unit": 2,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3840,
+    "height": 2160
+   },
+   "text": {
+    "x": 0,
+    "y": 2160,
+    "width": 3840,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 3840,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "original",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3840,
+    "height": 2160
+   },
+   "unit": 2,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3840,
+    "height": 2160
+   },
+   "text": {
+    "x": 0,
+    "y": 2160,
+    "width": 3840,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 3840,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "original",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3840,
+    "height": 2160
+   },
+   "unit": 2,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3840,
+    "height": 2160
+   },
+   "text": {
+    "x": 0,
+    "y": 2160,
+    "width": 3840,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 3840,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "original",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 2000,
+    "height": 2000
+   },
+   "unit": 1.8518518518518519,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 2000,
+    "height": 2000
+   },
+   "text": {
+    "x": 0,
+    "y": 2000,
+    "width": 2000,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 2000,
+   "height": 2000
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "original",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 2000,
+    "height": 2000
+   },
+   "unit": 1.8518518518518519,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 2000,
+    "height": 2000
+   },
+   "text": {
+    "x": 0,
+    "y": 2000,
+    "width": 2000,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 2000,
+   "height": 2000
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "original",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 2000,
+    "height": 2000
+   },
+   "unit": 1.8518518518518519,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 2000,
+    "height": 2000
+   },
+   "text": {
+    "x": 0,
+    "y": 2000,
+    "width": 2000,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 2000,
+   "height": 2000
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "post",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1350
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1350
+   },
+   "text": {
+    "x": 0,
+    "y": 1350,
+    "width": 1080,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 456,
+   "width": 1080,
+   "height": 1350
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "post",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1350
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1350
+   },
+   "text": {
+    "x": 0,
+    "y": 1350,
+    "width": 1080,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 456,
+   "width": 1080,
+   "height": 1350
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "post",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1350
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1350
+   },
+   "text": {
+    "x": 0,
+    "y": 1350,
+    "width": 1080,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 456,
+   "width": 1080,
+   "height": 1350
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "post",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1350
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1350
+   },
+   "text": {
+    "x": 0,
+    "y": 1350,
+    "width": 1080,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 528,
+   "y": 0,
+   "width": 1728,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "post",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1350
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1350
+   },
+   "text": {
+    "x": 0,
+    "y": 1350,
+    "width": 1080,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 528,
+   "y": 0,
+   "width": 1728,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "post",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1350
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1350
+   },
+   "text": {
+    "x": 0,
+    "y": 1350,
+    "width": 1080,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 528,
+   "y": 0,
+   "width": 1728,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "post",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1350
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1350
+   },
+   "text": {
+    "x": 0,
+    "y": 1350,
+    "width": 1080,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 100,
+   "y": 1.8189894035458566e-13,
+   "width": 1600,
+   "height": 1999.9999999999998
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "post",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1350
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1350
+   },
+   "text": {
+    "x": 0,
+    "y": 1350,
+    "width": 1080,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 100,
+   "y": 1.8189894035458566e-13,
+   "width": 1600,
+   "height": 1999.9999999999998
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "post",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1350
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1350
+   },
+   "text": {
+    "x": 0,
+    "y": 1350,
+    "width": 1080,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 100,
+   "y": 1.8189894035458566e-13,
+   "width": 1600,
+   "height": 1999.9999999999998
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "story",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1920
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1920
+   },
+   "text": {
+    "x": 0,
+    "y": 1920,
+    "width": 1080,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 1080,
+   "height": 1920
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "story",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1920
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1920
+   },
+   "text": {
+    "x": 0,
+    "y": 1920,
+    "width": 1080,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 1080,
+   "height": 1920
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "story",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1920
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1920
+   },
+   "text": {
+    "x": 0,
+    "y": 1920,
+    "width": 1080,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 1080,
+   "height": 1920
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "story",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1920
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1920
+   },
+   "text": {
+    "x": 0,
+    "y": 1920,
+    "width": 1080,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 656.25,
+   "y": 0,
+   "width": 1215,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "story",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1920
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1920
+   },
+   "text": {
+    "x": 0,
+    "y": 1920,
+    "width": 1080,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 656.25,
+   "y": 0,
+   "width": 1215,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "story",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1920
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1920
+   },
+   "text": {
+    "x": 0,
+    "y": 1920,
+    "width": 1080,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 656.25,
+   "y": 0,
+   "width": 1215,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "story",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1920
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1920
+   },
+   "text": {
+    "x": 0,
+    "y": 1920,
+    "width": 1080,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 218.75,
+   "y": 0,
+   "width": 1125,
+   "height": 2000
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "story",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1920
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1920
+   },
+   "text": {
+    "x": 0,
+    "y": 1920,
+    "width": 1080,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 218.75,
+   "y": 0,
+   "width": 1125,
+   "height": 2000
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "story",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1920
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1920
+   },
+   "text": {
+    "x": 0,
+    "y": 1920,
+    "width": 1080,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 218.75,
+   "y": 0,
+   "width": 1125,
+   "height": 2000
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "square",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1080
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1080
+   },
+   "text": {
+    "x": 0,
+    "y": 1080,
+    "width": 1080,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 672,
+   "width": 1080,
+   "height": 1080
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "square",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1080
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1080
+   },
+   "text": {
+    "x": 0,
+    "y": 1080,
+    "width": 1080,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 672,
+   "width": 1080,
+   "height": 1080
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "square",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1080
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1080
+   },
+   "text": {
+    "x": 0,
+    "y": 1080,
+    "width": 1080,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 672,
+   "width": 1080,
+   "height": 1080
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "square",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1080
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1080
+   },
+   "text": {
+    "x": 0,
+    "y": 1080,
+    "width": 1080,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 420,
+   "y": 0,
+   "width": 2160,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "square",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1080
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1080
+   },
+   "text": {
+    "x": 0,
+    "y": 1080,
+    "width": 1080,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 420,
+   "y": 0,
+   "width": 2160,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "square",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1080
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1080
+   },
+   "text": {
+    "x": 0,
+    "y": 1080,
+    "width": 1080,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 420,
+   "y": 0,
+   "width": 2160,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "square",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1080
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1080
+   },
+   "text": {
+    "x": 0,
+    "y": 1080,
+    "width": 1080,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 5.684341886080802e-14,
+   "y": 1.8189894035458566e-13,
+   "width": 1999.9999999999998,
+   "height": 1999.9999999999998
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "square",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1080
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1080
+   },
+   "text": {
+    "x": 0,
+    "y": 1080,
+    "width": 1080,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 5.684341886080802e-14,
+   "y": 1.8189894035458566e-13,
+   "width": 1999.9999999999998,
+   "height": 1999.9999999999998
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "square",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 1080,
+    "height": 1080
+   },
+   "unit": 1,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1080
+   },
+   "text": {
+    "x": 0,
+    "y": 1080,
+    "width": 1080,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 5.684341886080802e-14,
+   "y": 1.8189894035458566e-13,
+   "width": 1999.9999999999998,
+   "height": 1999.9999999999998
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "tenByEight",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 2400,
+    "height": 3000
+   },
+   "unit": 2.2222222222222223,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 2400,
+    "height": 3000
+   },
+   "text": {
+    "x": 0,
+    "y": 3000,
+    "width": 2400,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 456,
+   "width": 1080,
+   "height": 1350
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "tenByEight",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 2400,
+    "height": 3000
+   },
+   "unit": 2.2222222222222223,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 2400,
+    "height": 3000
+   },
+   "text": {
+    "x": 0,
+    "y": 3000,
+    "width": 2400,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 456,
+   "width": 1080,
+   "height": 1350
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "tenByEight",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 2400,
+    "height": 3000
+   },
+   "unit": 2.2222222222222223,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 2400,
+    "height": 3000
+   },
+   "text": {
+    "x": 0,
+    "y": 3000,
+    "width": 2400,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 456,
+   "width": 1080,
+   "height": 1350
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "tenByEight",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3000,
+    "height": 2400
+   },
+   "unit": 2.2222222222222223,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3000,
+    "height": 2400
+   },
+   "text": {
+    "x": 0,
+    "y": 2400,
+    "width": 3000,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 285,
+   "y": 0,
+   "width": 2700,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "tenByEight",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3000,
+    "height": 2400
+   },
+   "unit": 2.2222222222222223,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3000,
+    "height": 2400
+   },
+   "text": {
+    "x": 0,
+    "y": 2400,
+    "width": 3000,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 285,
+   "y": 0,
+   "width": 2700,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "tenByEight",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3000,
+    "height": 2400
+   },
+   "unit": 2.2222222222222223,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3000,
+    "height": 2400
+   },
+   "text": {
+    "x": 0,
+    "y": 2400,
+    "width": 3000,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 285,
+   "y": 0,
+   "width": 2700,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "tenByEight",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3000,
+    "height": 2400
+   },
+   "unit": 2.2222222222222223,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3000,
+    "height": 2400
+   },
+   "text": {
+    "x": 0,
+    "y": 2400,
+    "width": 3000,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 320,
+   "width": 2000,
+   "height": 1600
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "tenByEight",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3000,
+    "height": 2400
+   },
+   "unit": 2.2222222222222223,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3000,
+    "height": 2400
+   },
+   "text": {
+    "x": 0,
+    "y": 2400,
+    "width": 3000,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 320,
+   "width": 2000,
+   "height": 1600
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "tenByEight",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3000,
+    "height": 2400
+   },
+   "unit": 2.2222222222222223,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3000,
+    "height": 2400
+   },
+   "text": {
+    "x": 0,
+    "y": 2400,
+    "width": 3000,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 320,
+   "width": 2000,
+   "height": 1600
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "a4",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 2480,
+    "height": 3508
+   },
+   "unit": 2.2962962962962963,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 2480,
+    "height": 3508
+   },
+   "text": {
+    "x": 0,
+    "y": 3508,
+    "width": 2480,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 313.858064516129,
+   "width": 1080,
+   "height": 1527.6774193548388
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "a4",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 2480,
+    "height": 3508
+   },
+   "unit": 2.2962962962962963,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 2480,
+    "height": 3508
+   },
+   "text": {
+    "x": 0,
+    "y": 3508,
+    "width": 2480,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 313.858064516129,
+   "width": 1080,
+   "height": 1527.6774193548388
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "a4",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 2480,
+    "height": 3508
+   },
+   "unit": 2.2962962962962963,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 2480,
+    "height": 3508
+   },
+   "text": {
+    "x": 0,
+    "y": 3508,
+    "width": 2480,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 313.858064516129,
+   "width": 1080,
+   "height": 1527.6774193548388
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "a4",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3508,
+    "height": 2480
+   },
+   "unit": 2.2962962962962963,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3508,
+    "height": 2480
+   },
+   "text": {
+    "x": 0,
+    "y": 2480,
+    "width": 3508,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 196.1612903225806,
+   "y": 0,
+   "width": 3055.3548387096776,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "a4",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3508,
+    "height": 2480
+   },
+   "unit": 2.2962962962962963,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3508,
+    "height": 2480
+   },
+   "text": {
+    "x": 0,
+    "y": 2480,
+    "width": 3508,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 196.1612903225806,
+   "y": 0,
+   "width": 3055.3548387096776,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "a4",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3508,
+    "height": 2480
+   },
+   "unit": 2.2962962962962963,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3508,
+    "height": 2480
+   },
+   "text": {
+    "x": 0,
+    "y": 2480,
+    "width": 3508,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 196.1612903225806,
+   "y": 0,
+   "width": 3055.3548387096776,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "a4",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3508,
+    "height": 2480
+   },
+   "unit": 2.2962962962962963,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3508,
+    "height": 2480
+   },
+   "text": {
+    "x": 0,
+    "y": 2480,
+    "width": 3508,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 468.8711516533638,
+   "width": 2000,
+   "height": 1413.9110604332952
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "a4",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3508,
+    "height": 2480
+   },
+   "unit": 2.2962962962962963,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3508,
+    "height": 2480
+   },
+   "text": {
+    "x": 0,
+    "y": 2480,
+    "width": 3508,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 468.8711516533638,
+   "width": 2000,
+   "height": 1413.9110604332952
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "a4",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3508,
+    "height": 2480
+   },
+   "unit": 2.2962962962962963,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3508,
+    "height": 2480
+   },
+   "text": {
+    "x": 0,
+    "y": 2480,
+    "width": 3508,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 468.8711516533638,
+   "width": 2000,
+   "height": 1413.9110604332952
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "a3",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3508,
+    "height": 4961
+   },
+   "unit": 3.248148148148148,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3508,
+    "height": 4961
+   },
+   "text": {
+    "x": 0,
+    "y": 4961,
+    "width": 3508,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 314.13454960091224,
+   "width": 1080,
+   "height": 1527.3318129988597
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "a3",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3508,
+    "height": 4961
+   },
+   "unit": 3.248148148148148,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3508,
+    "height": 4961
+   },
+   "text": {
+    "x": 0,
+    "y": 4961,
+    "width": 3508,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 314.13454960091224,
+   "width": 1080,
+   "height": 1527.3318129988597
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "a3",
+  "source": {
+   "width": 1080,
+   "height": 1920
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 3508,
+    "height": 4961
+   },
+   "unit": 3.248148148148148,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 3508,
+    "height": 4961
+   },
+   "text": {
+    "x": 0,
+    "y": 4961,
+    "width": 3508,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 0,
+   "y": 314.13454960091224,
+   "width": 1080,
+   "height": 1527.3318129988597
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "a3",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 4961,
+    "height": 3508
+   },
+   "unit": 3.248148148148148,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 4961,
+    "height": 3508
+   },
+   "text": {
+    "x": 0,
+    "y": 3508,
+    "width": 4961,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 196.33409350057013,
+   "y": 0,
+   "width": 3054.6636259977195,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "a3",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 4961,
+    "height": 3508
+   },
+   "unit": 3.248148148148148,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 4961,
+    "height": 3508
+   },
+   "text": {
+    "x": 0,
+    "y": 3508,
+    "width": 4961,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 196.33409350057013,
+   "y": 0,
+   "width": 3054.6636259977195,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "a3",
+  "source": {
+   "width": 3840,
+   "height": 2160
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 4961,
+    "height": 3508
+   },
+   "unit": 3.248148148148148,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 4961,
+    "height": 3508
+   },
+   "text": {
+    "x": 0,
+    "y": 3508,
+    "width": 4961,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 196.33409350057013,
+   "y": 0,
+   "width": 3054.6636259977195,
+   "height": 2160
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "a3",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": true,
+   "factLines": 2,
+   "factCount": 5
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 4961,
+    "height": 3508
+   },
+   "unit": 3.248148148148148,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 4961,
+    "height": 3508
+   },
+   "text": {
+    "x": 0,
+    "y": 3508,
+    "width": 4961,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 5.684341886080802e-14,
+   "y": 468.61519854867987,
+   "width": 1999.9999999999998,
+   "height": 1414.2310018141502
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "a3",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": true,
+   "hasSubtitle": false,
+   "factLines": 1,
+   "factCount": 4
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 4961,
+    "height": 3508
+   },
+   "unit": 3.248148148148148,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 4961,
+    "height": 3508
+   },
+   "text": {
+    "x": 0,
+    "y": 3508,
+    "width": 4961,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 5.684341886080802e-14,
+   "y": 468.61519854867987,
+   "width": 1999.9999999999998,
+   "height": 1414.2310018141502
+  }
+ },
+ {
+  "layout": "clean",
+  "size": "a3",
+  "source": {
+   "width": 2000,
+   "height": 2000
+  },
+  "text": {
+   "hasTitle": false,
+   "hasSubtitle": false,
+   "factLines": 0,
+   "factCount": 0
+  },
+  "focus": {
+   "x": 0.25,
+   "y": 0.8
+  },
+  "geometry": {
+   "canvas": {
+    "width": 4961,
+    "height": 3508
+   },
+   "unit": 3.248148148148148,
+   "picture": {
+    "x": 0,
+    "y": 0,
+    "width": 4961,
+    "height": 3508
+   },
+   "text": {
+    "x": 0,
+    "y": 3508,
+    "width": 4961,
+    "height": 0
+   },
+   "fadeTop": null,
+   "columns": 0
+  },
+  "crop": {
+   "x": 5.684341886080802e-14,
+   "y": 468.61519854867987,
+   "width": 1999.9999999999998,
+   "height": 1414.2310018141502
+  }
+ }
+]

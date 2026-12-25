@@ -18,6 +18,7 @@ import { useTranslation } from 'react-i18next';
 import { MoonStar, X } from 'lucide-react';
 import { useTheme } from '../hooks/useTheme';
 import { useActiveSite } from '../hooks/useActiveSite';
+import { QueryFailure } from '../components/ui/QueryFailure';
 import { useResolvedFov } from '../hooks/useResolvedFov';
 import { useExploreActions } from '../components/explore/useExploreActions';
 import { useExploreSchedule } from '../components/explore/useExploreSchedule';
@@ -100,8 +101,13 @@ export function ExplorePage() {
           <CatalogsHub />
         ) : tab === 'wishlist' ? (
           <ExploreWishlist />
+        ) : explore.failed && !ready ? (
+          // Everything below is worked out for the location, so without it each part would say nothing is up.
+          <QueryFailure queries={explore.queries} />
         ) : (
           <div className="space-y-8">
+            <QueryFailure compact queries={[schedule.query]} />
+
             {night.dateLabel && (
               <div className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-2.5 text-sm ${isDark ? 'border-slate-700 bg-slate-900/60 text-slate-200' : 'border-slate-200 bg-white text-slate-700'}`} role="status">
                 <span className="inline-flex items-center gap-2"><MoonStar className="h-4 w-4 text-accent-500" />{t('explore.night.showing', { date: night.dateLabel })}</span>

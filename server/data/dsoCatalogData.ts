@@ -20,6 +20,7 @@
  *                 Planner (the OpenNGC row id, e.g. "C9" for the Cave Nebula).
  *                 Absent on lookup-only records: faint objects kept so any NGC
  *                 or IC number resolves to a real object, but not browsed.
+ *   partOf        the galaxy a knot, cluster or star cloud lies inside; Plan My Night leaves out the small ones (autoPlan.ts)
  *   curated       has the hand-written layer (description, Wikipedia link)
  *   sizeArcmin    the longest width; minorArcmin the width across it (OpenNGC, CC BY-SA 4.0)
  *   sharpless     the Sharpless catalog's own footprint, when it is a member
@@ -51,6 +52,8 @@ export interface DsoRecord {
   type: string;
   typeCode: string | null;
   constellation: string | null;
+  /** The id of the galaxy this object is a part of (NGC5450 in M101), or null. */
+  partOf: string | null;
   /** Decimal hours. */
   ra: number | null;
   /** Decimal degrees. */
@@ -147,6 +150,7 @@ export function parseDsoRecord(value: unknown): DsoRecord | null {
     type: str(value.type) ?? 'Unknown',
     typeCode: str(value.typeCode),
     constellation: str(value.constellation),
+    partOf: str(value.partOf),
     ra: num(value.ra),
     dec: num(value.dec),
     magnitude: num(value.magnitude),

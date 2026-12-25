@@ -7,18 +7,19 @@
  *    cut off by the horizon.
  * 2. Wanted first: on the wishlist, or goal time left. They are offered before everything else, each group in its own order.
  * 3. Within a group: 0.6 of the Planner's own rank (Moon included, `tonightRank`, else `bestTonightScore`) + 0.3 altitude now
- *    + 0.1 urgency. Urgency is the "now or never" nudge: an object that is about to set outranks an equal one that can wait.
- *    It is 1 at the shortest eligible time left and 0 from URGENT_WITHIN_MIN minutes on (or when the object never sets).
+ *    + 0.1 time left: 0 at the shortest eligible time left, 1 from FULL_TIME_MIN minutes on (or when the object never sets). An object
+ *    high in the sky with hours left comes before an equal one that is low and falling, whose run would soon be cut off.
  *
  * 4. Fit: the whole score is then multiplied by `FIT_FLOOR + (1 - FIT_FLOOR) * sizeFit`, so an object far too small for the telescope's
  *    field (a 1 arcminute galaxy) sinks below one that fills a good part of it. `sizeFit` is in the function below. Size also counts
  *    in the Planner's rank; this is the telescope's own field, which the rank does not know.
  */
 export const BEST_NOW_MIN_LEFT_MIN = 45;
-export const BEST_NOW_URGENT_WITHIN_MIN = 180;
+/** This long above the minimum altitude is a full session: more time left earns nothing more. */
+export const BEST_NOW_FULL_TIME_MIN = 180;
 export const BEST_NOW_RANK_WEIGHT = 0.6;
 export const BEST_NOW_ALTITUDE_WEIGHT = 0.3;
-export const BEST_NOW_URGENCY_WEIGHT = 0.1;
+export const BEST_NOW_TIME_WEIGHT = 0.1;
 /** Share of the score an object keeps when it is far too small or far too large for the field. */
 export const BEST_NOW_FIT_FLOOR = 0.4;
 /** The long side of the default telescope's field (a Seestar S50, 1.28 degrees), in arcminutes. */
@@ -72,11 +73,9 @@ export function bestNowScore(t: BestNowInput, nowMs: number, darkEnd?: string | 
   const rank = t.tonightRank ?? t.bestTonightScore ?? 0;
   const altitude = Math.max(0, Math.min(90, t.altNow)) / 90;
   const left = minutesLeftUp(t.setsAt, nowMs, darkEnd);
-  const urgency = Number.isFinite(left)
-    ? Math.max(0, Math.min(1, 1 - (left - BEST_NOW_MIN_LEFT_MIN) / (BEST_NOW_URGENT_WITHIN_MIN - BEST_NOW_MIN_LEFT_MIN)))
-    : 0;
+  const timeLeft = Math.max(0, Math.min(1, (left - BEST_NOW_MIN_LEFT_MIN) / (BEST_NOW_FULL_TIME_MIN - BEST_NOW_MIN_LEFT_MIN)));
   const fit = BEST_NOW_FIT_FLOOR + (1 - BEST_NOW_FIT_FLOOR) * sizeFit(t.majorAxisArcmin, fovLongArcmin);
-  return (BEST_NOW_RANK_WEIGHT * rank + BEST_NOW_ALTITUDE_WEIGHT * altitude + BEST_NOW_URGENCY_WEIGHT * urgency) * fit;
+  return (BEST_NOW_RANK_WEIGHT * rank + BEST_NOW_ALTITUDE_WEIGHT * altitude + BEST_NOW_TIME_WEIGHT * timeLeft) * fit;
 }
 
 /** Sort key pair: wanted objects first, then the score. `wanted` is the wishlist or goal time left. */

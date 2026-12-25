@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { useSunWording } from '../objectMedia/solarObjectContext';
 import { Upload, ImagePlus, Crown, Download, Star, Trash2, Loader2, FileDown, Layers, Undo2 } from 'lucide-react';
 import { useTheme } from '../../hooks/useTheme';
+import { ProcessLink } from '../ui/ProcessLink';
 import { isRenderableProcessed, isFitsProcessed, processedFormatLabel } from '../../lib/processedFormats';
 import { formatDate } from '../../lib/formatLocale';
 import { Tip } from '../ui/Tip';
@@ -220,6 +221,14 @@ export function ProcessedImagesGrid({
                         <Download className="w-3.5 h-3.5" />
                       </a>
                     </Tip>
+
+                    {isAdmin && (
+                      <ProcessLink
+                        picture={{ name: img.originalName, recordId: img.id, path: img.path }}
+                        wrapClass="inline-flex"
+                        className="p-1.5 rounded-lg bg-white/20 text-white hover:bg-white/30 transition"
+                      />
+                    )}
 
                     {/* Set as gallery image — renderable formats only, since the
                         gallery card is an <img> pointed at this path. */}

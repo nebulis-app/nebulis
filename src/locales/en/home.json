@@ -103,7 +103,8 @@
       "visible": "{{count}} visible",
       "empty": "No visible targets tonight.",
       "open": "Open planner",
-      "progress": "{{hours}}h of {{goal}}h"
+      "progress": "{{hours}}h of {{goal}}h",
+      "lateEmpty": "Nothing left tonight stays up for another hour."
     },
     "weather": {
       "title": "Weather tonight",
@@ -302,6 +303,34 @@
       "lastService": "{{kind}}, {{when}}",
       "noService": "No service logged",
       "unavailable": "Couldn’t load this rig"
+    },
+    "upUntil": "up until {{time}}"
+  },
+  "setup": {
+    "title": "Set up Nebulis",
+    "progress": "{{done}} of {{total}} done",
+    "hide": "Hide",
+    "done": "Done",
+    "location": {
+      "title": "Add your location",
+      "body": "For the forecast, the Moon and what is up tonight.",
+      "detect": "Use my location",
+      "manual": "Enter it by hand",
+      "add": "Add your location"
+    },
+    "source": {
+      "title": "Connect a telescope or folder",
+      "body": "Nebulis copies your pictures and leaves the originals where they are.",
+      "telescope": "Connect telescope",
+      "folder": "Use a folder"
+    },
+    "tour": {
+      "lead": "New here?",
+      "link": "Take the tour, it takes a few minutes"
     }
+  },
+  "noLocation": {
+    "title": "Tonight's sky appears here",
+    "body": "The forecast, the Moon and tonight's targets need to know where you observe."
   }
 }

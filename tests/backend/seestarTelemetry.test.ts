@@ -14,7 +14,7 @@ const SSID = 'HomeNetwork5G';
 /** The shape a firmware 9.75 S50 Pro answers with, trimmed, plus the private fields the page must never receive. */
 const DEVICE_STATE = {
   device: { name: 'ASI AIR imager', firmware_ver_string: '9.75', ios_ver: 'SEESTAR_v1.12', sn: SERIAL, cpuId: 'abc123', product_model: 'Seestar S50 Pro', focal_len: 260, fnumber: 5, can_dual_capture: true, can_4k_quality: false, can_wide_cam_af: true },
-  location_lon_lat: [-86.8, 35.9],
+  location_lon_lat: [-97.9, 36.1],
   camera: { chip_size: [2160, 3840], pixel_size_um: 2.9, focal_len: 260, fnumber: 5, debayer_pattern: 'GR', hpc_num: 16792, gain: 200, temp: 18.5 },
   second_camera: { chip_size: [2160, 3840], pixel_size_um: 1.6, focal_len: 6, fnumber: 5, debayer_pattern: 'GR', hpc_num: 0, gain: 200 },
   focuser: { state: 'idle', max_step: 2600, step: 996 },
@@ -43,7 +43,7 @@ function answer(method: string, state: { appState?: unknown } = {}): Reply {
   switch (method) {
     case 'get_device_state': return { result: DEVICE_STATE };
     case 'scope_get_equ_coord': return { result: { ra: 21.28, dec: -90 } };
-    case 'scope_get_horiz_coord': return { result: [-35.9, 0] };
+    case 'scope_get_horiz_coord': return { result: [-36.1, 0] };
     case 'get_last_solve_result': return { result: { ra_dec: [2.89, 60.5], fov: [1.3476, 2.39443], focal_len: 266.47, angle: -178.3, star_number: 75, state: 'complete' } };
     case 'iscope_get_app_state': return { result: state.appState ?? { EqModePA: { state: 'complete', total: 1.05, x: -0.73, y: -0.75, lapse_ms: 85178 }, Imaging: { state: 'complete' }, View: { state: 'cancel', mode: 'none' } } };
     case 'get_wheel_setting': return { result: { names: ['dark', 'IRCUT', 'LP'], exp_sec: [2, 2, 2] } };
@@ -87,7 +87,7 @@ describe('scope telemetry', () => {
     // The scope reports positions of the date; the snapshot is J2000, like the catalog.
     const now = new Date('2026-10-31T18:23:23Z');
     const pointed = precessToJ2000({ ra: 21.28, dec: -90 }, now);
-    expect(t.pointing).toEqual({ raHours: pointed.ra, decDeg: pointed.dec, altDeg: -35.9, azDeg: 0 });
+    expect(t.pointing).toEqual({ raHours: pointed.ra, decDeg: pointed.dec, altDeg: -36.1, azDeg: 0 });
     const solved = precessToJ2000({ ra: 2.89, dec: 60.5 }, now);
     expect(t.solve).toMatchObject({ raHours: solved.ra, decDeg: solved.dec });
     expect(t.cameras.main).toMatchObject({ chipWidth: 2160, chipHeight: 3840, pixelSizeUm: 2.9, debayer: 'GR', temperatureC: 18.5 });
@@ -98,7 +98,7 @@ describe('scope telemetry', () => {
     expect(t.polar).toMatchObject({ state: 'complete', totalDeg: 1.05, azimuthDeg: -0.73, altitudeDeg: -0.75, durationMs: 85178 });
     expect(t.activity).toEqual({ working: [], stages: [], viewMode: 'none', viewState: 'cancel', stack: null });
     expect(t.clock).toEqual({ iso: '2026-10-31T18:23:43.000Z', timeZone: 'America/Chicago', driftSeconds: 20 });
-    expect(t.location).toEqual({ latitude: 35.9, longitude: -86.8 });
+    expect(t.location).toEqual({ latitude: 36.1, longitude: -97.9 });
   });
 
   it('never carries the serial number, the Wi-Fi name or password, or a credential-looking setting', async () => {

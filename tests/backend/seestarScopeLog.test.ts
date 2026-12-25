@@ -23,7 +23,7 @@ function telemetry(patch: { battery?: number; cpu?: number; signal?: number; fre
     polar: null,
     activity: { working: patch.working ?? [], viewMode: null, viewState: null },
     clock: { iso: null, timeZone: null, driftSeconds: null },
-    location: { latitude: 35.9, longitude: -86.8 },
+    location: { latitude: 36.1, longitude: -97.9 },
     settings: [],
     events: [],
   };
@@ -421,13 +421,13 @@ describe('scope log store', () => {
 
   it('records where a session took place once, from its first reading, using the observing site when it has a position', async () => {
     const id = newScope();
-    const r = rig(id, { site: () => ({ name: 'Franklin, Tennessee', latitude: 35.9, longitude: -86.8 }) });
+    const r = rig(id, { site: () => ({ name: 'Prairie View, Oklahoma', latitude: 36.1, longitude: -97.9 }) });
     r.setImaging(capture);
     r.queue(telemetry(), telemetry());
     await r.tick();
     await r.tick();
     const [session] = listSessions(id);
-    expect(session).toMatchObject({ latitude: 35.9, longitude: -86.8, siteName: 'Franklin, Tennessee' });
+    expect(session).toMatchObject({ latitude: 36.1, longitude: -97.9, siteName: 'Prairie View, Oklahoma' });
   });
 
   it('falls back to the telescope\'s own position when the site has none, and leaves a session with neither unplaced', async () => {
@@ -436,7 +436,7 @@ describe('scope log store', () => {
     a.setImaging(capture);
     a.queue(telemetry());
     await a.tick();
-    expect(listSessions(withScope)[0]).toMatchObject({ latitude: 35.9, longitude: -86.8, siteName: null });
+    expect(listSessions(withScope)[0]).toMatchObject({ latitude: 36.1, longitude: -97.9, siteName: null });
 
     const bare = newScope();
     const b = rig(bare);

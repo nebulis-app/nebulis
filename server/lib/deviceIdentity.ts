@@ -13,11 +13,10 @@
  * on identity-write failure; the import pipeline must keep working.
  */
 import { randomUUID } from 'crypto';
-import fs from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
-import { smbGetFile, smbPutFile } from './smb.js';
-import { isRecord, parseJsonRecord } from './typeGuards.js';
+import { smbGetFile, smbListDir, smbPutFile } from './smb.js';
+import { getAppVersion } from './appVersion.js';
+import { parseJsonRecord } from './typeGuards.js';
 import type { TelescopeTransport, TransportKind } from './telescopeTransports.js';
 
 export interface DeviceIdentity {
@@ -29,37 +28,6 @@ export interface DeviceIdentity {
 
 const IDENTITY_FILE = '.nebulis.dat';
 const MAX_IDENTITY_BYTES = 8192;
-
-// Try several candidate paths for package.json so this works in dev (where
-// __filename is server/lib/deviceIdentity.ts) and in the production pkg
-// bundles (where tsup collapses everything into releases/<plat>/server/
-// index.cjs and build-{mac,win}.mjs writes a stub package.json one level up).
-const HERE = path.dirname(fileURLToPath(import.meta.url));
-const PKG_CANDIDATES = [
-  path.resolve(HERE, '..', '..', 'package.json'),
-  path.resolve(HERE, '..', 'package.json'),
-  path.resolve(HERE, 'package.json'),
-  path.resolve(path.dirname(process.execPath), 'package.json'),
-];
-
-let cachedAppVersion: string | null = null;
-function getAppVersion(): string {
-  if (cachedAppVersion !== null) return cachedAppVersion;
-  for (const pkgPath of PKG_CANDIDATES) {
-    try {
-      if (!fs.existsSync(pkgPath)) continue;
-      const pkg: unknown = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
-      if (isRecord(pkg) && typeof pkg.version === 'string') {
-        cachedAppVersion = pkg.version;
-        return cachedAppVersion;
-      }
-    } catch {
-      // try the next candidate
-    }
-  }
-  cachedAppVersion = '0.0.0';
-  return cachedAppVersion;
-}
 
 const ASIAIR_USB_FOLDER = 'asiair';
 
@@ -156,15 +124,30 @@ export async function writeIdentityIfMissing(
   if (existing) {
     return { identity: existing, wrote: false, readonly: false };
   }
+  // A read that failed looks the same as no file. Writing then would replace the device's ID with another, and its own
+  // telescope would be refused from that day on, so a file that is there but does not open is left as it is.
+  if (await identityFileUnreadable(atIdentityRoot(transport))) {
+    console.warn(`[deviceIdentity] .nebulis.dat on transport ${transport.id} is there but could not be read; leaving it alone`);
+    return { identity: newIdentity(fallback), wrote: false, readonly: true };
+  }
   return writeIdentity(transport, fallback);
 }
 
-/** Write an ID, over any already there. Only for storage that is unmarked or carries a mark known to be mistaken. */
-export async function writeIdentity(
-  transport: TelescopeTransport,
-  fallback: { model: string; deviceId?: string },
-): Promise<{ identity: DeviceIdentity; wrote: boolean; readonly: boolean }> {
-  const identity: DeviceIdentity = {
+/** True when the storage lists an identity file that will not open, or cannot be listed to find out. */
+async function identityFileUnreadable(home: TelescopeTransport): Promise<boolean> {
+  const profile = transportToProfile(home);
+  try {
+    const listed = (await smbListDir('', profile)).some(e => e.name.toLowerCase() === IDENTITY_FILE);
+    if (!listed) return false;
+  } catch {
+    return true;
+  }
+  // Listed and readable means its contents are damaged, which a rewrite repairs.
+  return smbGetFile(IDENTITY_FILE, MAX_IDENTITY_BYTES, profile).then(() => false, () => true);
+}
+
+function newIdentity(fallback: { model: string; deviceId?: string }): DeviceIdentity {
+  return {
     // A telescope that already has an ID (stamped over Wi-Fi) hands the same one to its USB drive, which is the same
     // storage, so the two connections name one device.
     deviceId: fallback.deviceId ?? randomUUID(),
@@ -172,6 +155,14 @@ export async function writeIdentity(
     model: fallback.model,
     appVersion: getAppVersion(),
   };
+}
+
+/** Write an ID, over any already there. Only for storage that is unmarked or carries a mark known to be mistaken. */
+export async function writeIdentity(
+  transport: TelescopeTransport,
+  fallback: { model: string; deviceId?: string },
+): Promise<{ identity: DeviceIdentity; wrote: boolean; readonly: boolean }> {
+  const identity = newIdentity(fallback);
   const buf = Buffer.from(JSON.stringify(identity, null, 2), 'utf8');
   const profile = transportToProfile(atIdentityRoot(transport));
   try {

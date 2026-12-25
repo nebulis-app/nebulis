@@ -84,7 +84,7 @@ export function ScopeSettingsPanel({ isDark, id, settings: all, canEdit, default
           </span>
         ));
       }
-      return line(s, <span className={`font-mono ${muted}`}>{value(s)}</span>);
+      return line(s, <span className={`font-display tabular-nums ${muted}`}>{value(s)}</span>);
     }
     if (type === 'boolean') {
       const on = s.value === true;

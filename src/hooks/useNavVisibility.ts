@@ -54,9 +54,7 @@ const ORDER_STORAGE_KEY = 'nebulis-nav-order';
  *  for a missing key — but most real users already have one (even an empty
  *  `[]`, written the first time the provider ever mounted), which would
  *  otherwise mask a new default forever. Each entry has its own seeded-key,
- *  applied once per browser regardless of what's already stored, the same
- *  "seen/applied once" pattern TourProvider uses for its tour-seen flag —
- *  keyed per item (not one shared key for the whole list) so adding a new
+ *  applied once per browser regardless of what's already stored, keyed per item (not one shared key for the whole list) so adding a new
  *  hidden-by-default item later doesn't need its own version bump and
  *  doesn't re-seed an item a user already re-enabled. */
 const DEFAULT_HIDDEN_SEEDS: { id: NavItemId; seededKey: UiSettingKey }[] = [

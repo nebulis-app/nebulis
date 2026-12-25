@@ -1,0 +1,9 @@
+{
+  "rules" : {
+    "bestPerObject" : false,
+    "catalog" : "any",
+    "favorites" : false,
+    "processed" : false,
+    "type" : "any"
+  }
+}

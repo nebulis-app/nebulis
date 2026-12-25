@@ -1944,16 +1944,16 @@ export function ImageEditorModal({ imageUrl, imageName, objectId, date, sourceKi
                   {selectedId ? (
                     <>
                   <div>
-                    <label className={label}>{t('imageEditorModal.textPanel.content')}</label>
-                    <textarea value={tText} onChange={e => setTText(e.target.value)}
+                    <label htmlFor="image-editor-modal-content" className={label}>{t('imageEditorModal.textPanel.content')}</label>
+                    <textarea id="image-editor-modal-content" value={tText} onChange={e => setTText(e.target.value)}
                       placeholder={t('imageEditorModal.textPanel.contentPlaceholder')} rows={2}
                       className={`${inputBase} py-2 resize-none`}
                     />
                   </div>
 
                   <div>
-                    <label className={label}>{t('imageEditorModal.textPanel.font')}</label>
-                    <Select value={tFont} onChange={e => setTFont(e.target.value)} isDark>
+                    <label htmlFor="image-editor-modal-font" className={label}>{t('imageEditorModal.textPanel.font')}</label>
+                    <Select id="image-editor-modal-font" value={tFont} onChange={e => setTFont(e.target.value)} isDark>
                       {FONTS.map(f => <option key={f.value} value={f.value}>{t(f.labelKey)}</option>)}
                     </Select>
                   </div>

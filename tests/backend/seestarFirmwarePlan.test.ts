@@ -46,6 +46,11 @@ describe('the plan handed to the telescope', () => {
     expect(plan.targets.map(t => t.targetId)).toEqual([targetIdFor(7), 1_400_000_000]);
   });
 
+  it('sends a name the telescope can use for a folder', () => {
+    const comet = block(9, 'C/2025 R3 (PANSTARRS)', '2026-11-01T02:00:00Z', '2026-11-01T02:30:00Z');
+    expect(buildFirmwarePlan([comet], 'America/Chicago').targets[0].name).toBe('C-2025 R3 (PANSTARRS)');
+  });
+
   it('an empty list is an empty plan', () => {
     expect(buildFirmwarePlan([], 'America/Chicago').targets).toEqual([]);
   });

@@ -117,8 +117,8 @@ describe('an object as a page to keep', () => {
     expect(text).toContain('NGC 224');
     expect(text).toContain('The nearest large galaxy.');
     expect(text).toContain('Redcat 51');
-    expect(text).toContain('12 % clouds');
-    expect(text).toMatch(/\d+ %/);
+    expect(text).toContain('12% clouds');
+    expect(text).toMatch(/\d+%/);
     expect(text).toContain('Steady seeing after midnight.');
     root?.unmount();
   });

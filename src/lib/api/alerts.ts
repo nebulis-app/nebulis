@@ -79,6 +79,8 @@ export interface AlertChannel {
 export interface AlertDevice {
   id: string;
   name: string;
+  /** `ios` for iPhones (APNs); `android` for Android phones (FCM). Older responses omit it. */
+  platform?: 'ios' | 'android';
   apnsEnv: 'production' | 'sandbox';
   language: AlertLanguage | null;
   events: AlertEventType[];

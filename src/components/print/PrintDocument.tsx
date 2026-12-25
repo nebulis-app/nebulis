@@ -3,20 +3,27 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Loader2, Printer } from 'lucide-react';
 import { Button } from '../ui/Button';
+import { QueryFailure } from '../ui/QueryFailure';
+import { failedQueries, type QueryLike } from '../../lib/failedQuery';
 
 /**
  * A page made to be printed or saved as PDF: an A4 sheet in ink on white whatever the app's theme, with a toolbar that
  * stays on screen only. The browser's own print dialog does the rest ("Save as PDF" is one of its printers), so nothing
  * here needs a PDF library. index.css's print rules leave only `[data-print-document]` on paper.
  */
-export function PrintDocument({ title, subtitle, loading, children }: {
+export function PrintDocument({ title, subtitle, loading, waiting, needs = [], children }: {
   title: string;
   subtitle?: string;
   loading?: boolean;
+  /** Figures are still on their way: the page shows, but it cannot be printed yet. */
+  waiting?: boolean;
+  /** The queries the page cannot be printed without. If one failed, the page says so instead of printing gaps as facts. */
+  needs?: QueryLike[];
   children: ReactNode;
 }) {
   const { t } = useTranslation('common');
   const navigate = useNavigate();
+  const failed = failedQueries(needs).length > 0;
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
@@ -26,12 +33,13 @@ export function PrintDocument({ title, subtitle, loading, children }: {
         </Button>
         <div className="flex items-center gap-3">
           <span className="text-xs text-slate-500">{t('print.hint')}</span>
-          <Button onClick={() => window.print()} disabled={loading}>
+          <Button onClick={() => window.print()} disabled={loading || waiting || failed}>
             <Printer className="h-4 w-4" />
             {t('print.print')}
           </Button>
         </div>
       </div>
+      {failed ? <QueryFailure queries={needs} /> : (
       <article
         data-print-document
         className="mx-auto max-w-[210mm] rounded-lg bg-white px-[14mm] py-[12mm] text-[10.5pt] leading-snug text-slate-900 shadow-xl print:max-w-none print:rounded-none print:p-0 print:shadow-none"
@@ -45,6 +53,7 @@ export function PrintDocument({ title, subtitle, loading, children }: {
           {t('print.footer', { date: new Date().toLocaleString() })}
         </footer>
       </article>
+      )}
     </div>
   );
 }

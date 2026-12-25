@@ -8,7 +8,7 @@
  * read it without an import cycle (the scan needs the profiles, which need the transports).
  */
 
-/** A drive at a transport's saved path that belongs to a different telescope. */
+/** A drive at a transport's saved path that is not this telescope's: a different telescope's, or no telescope's at all. */
 export interface DriveBlock {
   transportId: string;
   profileId: string;
@@ -18,6 +18,8 @@ export interface DriveBlock {
   foundDeviceId: string | null;
   /** Set when the drive's folders are another family's, such as a DWARF drive where a Seestar's is expected. */
   looksLike: string | null;
+  /** The drive has no telescope's folders, such as a blank memory card. It counts as nothing being plugged in. */
+  empty: boolean;
   /** The telescope that owns it, when Nebulis knows one. */
   ownerName: string | null;
 }
@@ -43,7 +45,12 @@ export function remappedPathFor(transportId: string): string | null {
   return remapped.get(transportId) ?? null;
 }
 
-/** Set when the drive at the saved path belongs to another telescope. */
+/** Whether a person may say this drive is the telescope's: it carries an ID nobody owns, and its folders fit. */
+export function isClaimable(b: Pick<DriveBlock, 'ownerName' | 'looksLike' | 'empty'>): boolean {
+  return !b.ownerName && !b.looksLike && !b.empty;
+}
+
+/** Set when the drive at the saved path is not this telescope's. */
 export function driveBlockFor(transportId: string): DriveBlock | null {
   return blocked.get(transportId) ?? null;
 }

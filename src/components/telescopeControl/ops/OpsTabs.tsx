@@ -20,7 +20,7 @@ export function OpsTabs({ active, onChange, suffix = '' }: { active: OpsTab; onC
   }
 
   return (
-    <div role="tablist" aria-label={t('telescopeControl.ops.tabs.label')} className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+    <div role="tablist" aria-label={t('telescopeControl.ops.tabs.label')} className="flex flex-wrap items-center gap-1">
       {OPS_TABS.map(tab => {
         const isActive = tab === active;
         return (

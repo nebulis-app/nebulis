@@ -33,7 +33,7 @@ export function ChoiceRow<T>({ isDark, label, hint, aside, disabled, options, se
     <div className="space-y-1.5">
       <div className={`flex items-baseline justify-between gap-2 opacity-80 ${MICRO_LABEL}`}>
         <HintedLabel label={label} hint={hint} />
-        {aside && <span className="font-mono tabular-nums">{aside}</span>}
+        {aside && <span className="font-display tabular-nums">{aside}</span>}
       </div>
       <div className="flex flex-wrap gap-1.5">
         {options.map(option => (

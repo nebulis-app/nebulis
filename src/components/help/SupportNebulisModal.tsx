@@ -9,16 +9,18 @@ import qrCode from '../../assets/about/buy-me-a-coffee-qr.svg';
 interface Props {
   isOpen: boolean;
   onClose: () => void;
+  /** Opened from the menu rather than by itself, so it does not say it will not come back. */
+  fromMenu?: boolean;
 }
 
 /**
- * "Enjoying Nebulis?" Shown once, after the What's New popup. Opening the coffee link, the close
+ * "Enjoying Nebulis?" Opens by itself once, after two weeks and ten nights (server/lib/supportAsk.ts), and from the profile menu. Opening the coffee link, the close
  * button, Escape and a backdrop click all count as having seen it, so it never comes back.
  *
  * Wide on purpose: the story reads on the left and the QR code sits beside it on a card, so the
  * ask is a single glance on a desktop and a short scroll on a phone, where it stacks.
  */
-export function SupportNebulisModal({ isOpen, onClose }: Props) {
+export function SupportNebulisModal({ isOpen, onClose, fromMenu = false }: Props) {
   const { t } = useTranslation('common');
   const { isDark } = useTheme();
 
@@ -104,7 +106,7 @@ export function SupportNebulisModal({ isOpen, onClose }: Props) {
         </div>
 
         <div className={`flex items-center justify-between gap-4 px-6 py-3 border-t ${divider}`}>
-          <p className={`text-xs ${muted}`}>{t('supportAsk.onlyOnce')}</p>
+          <p className={`text-xs ${muted}`}>{fromMenu ? null : t('supportAsk.onlyOnce')}</p>
           <button
             type="button"
             onClick={finish}

@@ -20,6 +20,9 @@ import {
   UiSettingsLimitError, UiSettingsPatchSchema, MAX_UI_SETTINGS_KEYS,
   WatermarkPresetsBodySchema, type WatermarkPreset,
 } from '../../server/lib/userPreferences';
+import { isSupportAskDue } from '../../server/lib/supportAsk';
+import { createOidcUser, registerUser } from '../../server/lib/auth';
+import { getAppVersion } from '../../server/lib/appVersion';
 
 const preset = (id: string, over: Partial<WatermarkPreset> = {}): WatermarkPreset => ({
   id, name: `Preset ${id}`, text: '© Me', fontSize: 24, fontFamily: 'sans-serif', color: '#ffffff',
@@ -185,6 +188,54 @@ describe('support ask (supportAskSeenAt)', () => {
     setSupportAskSeen('u2');
     expect(getSupportAskSeenAt('u2')).not.toBeNull();
     expect(db.prepare<[string], { c: number }>('SELECT COUNT(*) AS c FROM userPreferences WHERE userId = ?').get('u1')!.c).toBe(1);
+  });
+});
+
+describe('support ask, when it is due', () => {
+  const now = new Date('2026-12-22T20:00:00Z');
+  const daysAgo = (days: number) => new Date(now.getTime() - days * 86_400_000).toISOString();
+  const addUser = (id: string, createdAt: string) =>
+    db.prepare("INSERT INTO users (id, username, email, passwordHash, displayName, createdAt, role) VALUES (?, ?, '', 'x', ?, ?, 'admin')").run(id, id, id, createdAt);
+  const addNights = (count: number) => {
+    for (const objectId of ['M31', 'M42']) {
+      db.prepare("INSERT INTO libraryObjects (objectId, folderName, lastImport) VALUES (?, ?, '2026-12-01')").run(objectId, objectId);
+      for (let n = 1; n <= count; n++) {
+        db.prepare('INSERT INTO librarySessions (objectId, date) VALUES (?, ?)').run(objectId, `2026-12-${String(n).padStart(2, '0')}`);
+      }
+    }
+  };
+  beforeEach(() => {
+    db.prepare('DELETE FROM users').run();
+    db.prepare('DELETE FROM librarySessions').run();
+    db.prepare('DELETE FROM libraryObjects').run();
+  });
+
+  it('waits for both two weeks and ten different nights', () => {
+    addUser('new', daysAgo(13));
+    addUser('settled', daysAgo(14));
+    addNights(9); // two objects a night are still nine nights
+    expect(isSupportAskDue('settled', now)).toBe(false);
+    db.prepare("INSERT INTO librarySessions (objectId, date) VALUES ('M31', '2026-12-10')").run();
+    expect(isSupportAskDue('settled', now)).toBe(true);
+    expect(isSupportAskDue('new', now)).toBe(false);
+  });
+
+  it('is never due again once seen, nor without an account', () => {
+    addUser('u1', daysAgo(400));
+    addNights(12);
+    setSupportAskSeen('u1');
+    expect(isSupportAskDue('u1', now)).toBe(false);
+    expect(isSupportAskDue('default', now)).toBe(false);
+  });
+});
+
+describe('a new account', () => {
+  it('starts with the running version read, so What\'s New waits for the first update', async () => {
+    const { user } = await registerUser('newcomer', 'password123');
+    expect(getLastSeenVersion(user.id)).toBe(getAppVersion());
+    const sso = createOidcUser({ preferredUsername: 'sso-newcomer' }, 'viewer');
+    expect(getLastSeenVersion(sso.id)).toBe(getAppVersion());
+    expect(getAppVersion()).toMatch(/^\d+\.\d+\.\d+/);
   });
 });
 

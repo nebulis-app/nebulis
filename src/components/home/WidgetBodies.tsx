@@ -11,9 +11,10 @@ import {
   ArrowUpRight, Check, ChevronLeft, ChevronRight, Database, HardDrive,
   Layers, Loader2, Satellite, Star, Telescope,
 } from 'lucide-react';
+import type { TFunction } from 'i18next';
 import SunCalc from 'suncalc';
 import type { HomeData } from './useHomeData';
-import { averageSeeing, clampBestWindow, imageForObject, moonInWindow } from './homeWidgets';
+import { averageSeeing, imageForObject, moonInWindow, upUntil, needsLocation } from './homeWidgets';
 import { NextClearNightWidget, NightTimeline, SkyForecast } from './TonightWidgets';
 import type { PlacedHomeWidget, WidgetSize } from './homeWidgets';
 import { ControlWidget } from './ControlWidget';
@@ -72,6 +73,14 @@ function targetHref(target: PlannerTarget): string {
   return target.libraryObjectId ? `/object/${encodeURIComponent(target.libraryObjectId)}` : '/planner';
 }
 
+/** What the row says about when: the height and time of its peak, or how long it is still up once that has passed. */
+function targetDetail(target: PlannerTarget, now: number, timeZone: string | undefined, t: TFunction<'home'>): string {
+  const until = upUntil(target, now);
+  if (until) return `${target.type} · ${t('widgets.upUntil', { time: formatHm(until, timeZone) })}`;
+  const peak = `${target.type} · ${t('widgets.maxAlt', { alt: Math.round(target.maxAlt) })}`;
+  return target.maxAltTime ? `${peak} · ${formatHm(new Date(target.maxAltTime), timeZone)}` : peak;
+}
+
 function targetScore(target: PlannerTarget): number | null {
   const raw = target.tonightRank ?? target.bestTonightScore;
   if (typeof raw !== 'number' || !Number.isFinite(raw)) return null;
@@ -113,7 +122,7 @@ function Shoot({ data, site, widget }: BodyProps) {
 
   if (data.plannerLoading) return <Loading rows={4} />;
   if (data.failed.planner) return <LoadError onRetry={data.retryFailed} />;
-  if (!list.length) return <Empty href="/planner" label={t('widgets.shoot.open')}>{t('widgets.shoot.empty')}</Empty>;
+  if (!list.length) return <Empty href="/planner" label={t('widgets.shoot.open')}>{t(data.planner?.targets.length ? 'widgets.shoot.lateEmpty' : 'widgets.shoot.empty')}</Empty>;
 
   return (
     <div className="flex h-full flex-col">
@@ -132,8 +141,7 @@ function Shoot({ data, site, widget }: BodyProps) {
                   {target.aliases?.[0] && <span className="font-sans text-[0.6875rem] font-normal text-slate-500">{target.aliases[0]}</span>}
                 </span>
                 <span className="block truncate text-[0.625rem] text-slate-400">
-                  {target.type} · {t('widgets.maxAlt', { alt: Math.round(target.maxAlt) })}
-                  {target.maxAltTime ? ` · ${formatHm(new Date(target.maxAltTime), timeZone)}` : ''}
+                  {targetDetail(target, data.now, timeZone, t)}
                 </span>
                 {hours && widget.size.w > 4 && (
                   <span className="mt-0.5 flex max-w-[15rem] items-center gap-1.5 text-[0.6875rem] text-slate-500">
@@ -178,14 +186,11 @@ function CloudChart({ hours }: { hours: HomeData['hours'] }) {
 function Weather({ data, site }: { data: HomeData; site: ObservingSite | null }) {
   const { t } = useTranslation(['home', 'forecast']);
   const tonight = data.forecast?.tonight;
-  const best = clampBestWindow(useMemo(
-    () => (data.forecast ? scoreNight(data.hours, data.forecast.tonight.moonIllumination, site?.timezone, data.darkWindow, t) : null)?.bestWindow ?? null,
-    [data.forecast, data.hours, data.darkWindow, site?.timezone, t],
-  ), data.darkWindow);
   const night = useMemo(
     () => (data.forecast ? scoreNight(data.hours, data.forecast.tonight.moonIllumination, site?.timezone, data.darkWindow, t) : null),
     [data.forecast, data.hours, data.darkWindow, site?.timezone, t],
   );
+  const best = night?.bestWindow ?? null;
   if (data.forecastLoading) return <Loading rows={3} />;
   if (!tonight || !night) return <Empty href="/forecast" label={t('widgets.weather.open')}>{t('widgets.weather.empty')}</Empty>;
 
@@ -515,7 +520,7 @@ function Health({ data, tall }: { data: HomeData; tall: boolean }) {
       label: t('widgets.health.import'),
       value: data.importStatus?.running ? t('widgets.health.running') : data.importStatus?.lastRun ? formatRelativeTime(data.importStatus.lastRun) : t('widgets.health.never'),
       detail: data.importStatus?.running ? `${data.importStatus.filesDone}/${data.importStatus.filesTotal}` : '',
-      tone: data.importStatus?.error ? 'warn' : 'good',
+      tone: data.importStatus?.error ? 'warn' : data.importStatus?.running || data.importStatus?.lastRun ? 'good' : 'idle',
       href: '/backup',
     },
     {
@@ -524,7 +529,7 @@ function Health({ data, tall }: { data: HomeData; tall: boolean }) {
       label: t('widgets.health.storage'),
       value: disk ? t('widgets.health.free', { size: disk.freeFormatted }) : t('widgets.health.none'),
       detail: disk ? `${disk.usedPercent}%` : '',
-      tone: disk && disk.usedPercent >= 90 ? 'warn' : 'good',
+      tone: !disk ? 'idle' : disk.usedPercent >= 90 ? 'warn' : 'good',
       href: '/storage',
     },
   ];
@@ -678,7 +683,7 @@ function MoonWidget({ data, site, tall, narrow }: { data: HomeData; site: Observ
     { label: t('widgets.moon.nextFull'), value: full ? formatDate(new Date(full.peak), { month: 'short', day: 'numeric', ...(tz ? { timeZone: tz } : {}) }) : '—' },
   ];
   const percent = (
-    <span className="font-display text-xl font-semibold leading-none text-slate-100 tabular-nums">{Math.round(tonight.moonIllumination)}% <span className="font-sans text-[0.6875rem] font-normal text-slate-500">{t('widgets.moon.lit')}</span></span>
+    <span className="font-display text-xl font-semibold leading-none text-slate-100 tabular-nums">{Math.round(tonight.moonIllumination)}% <span className="font-sans text-[0.6875rem] font-normal text-slate-400">{t('widgets.moon.lit')}</span></span>
   );
 
   if (!tall && narrow) {
@@ -755,7 +760,7 @@ function Suggested({ data, site, size }: { data: HomeData; site: ObservingSite |
       </button>
     </Tip>
   );
-  const detail = `${target.type} · ${t('widgets.maxAlt', { alt: Math.round(target.maxAlt) })}${target.maxAltTime ? ` · ${formatHm(new Date(target.maxAltTime), data.planner?.observerTimezone ?? site?.timezone)}` : ''}`;
+  const detail = targetDetail(target, data.now, data.planner?.observerTimezone ?? site?.timezone, t);
 
   if (size.h === 1) {
     return (
@@ -891,6 +896,8 @@ function Backup({ data, size }: { data: HomeData; size: WidgetSize }) {
 }
 
 export function HomeWidgetBody({ data, site, widget }: BodyProps) {
+  // Seen while arranging the board, when the widgets that need a location are still on it.
+  if (data.siteFailed && needsLocation(widget.type)) return <LoadError onRetry={data.retryFailed} />;
   switch (widget.type) {
     case 'forecast': return <SkyForecast data={data} site={site} />;
     case 'bestWindow': return <NextClearNightWidget data={data} site={site} size={widget.size} />;

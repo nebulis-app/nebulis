@@ -55,12 +55,12 @@ export function buildResponse(): { hourly: Record<string, unknown> } {
 }
 
 export const SITES: { name: string; lat: number; lon: number; timeZone: string; window: ImagingWindowPrefs }[] = [
-  { name: 'Franklin, TN', lat: 35.9, lon: -86.83, timeZone: 'America/Chicago', window: { darkness: 'astronomical', startOffsetMin: 0, endOffsetMin: 0 } },
+  { name: 'Prairie View, OK', lat: 36.1, lon: -97.9, timeZone: 'America/Chicago', window: { darkness: 'astronomical', startOffsetMin: 0, endOffsetMin: 0 } },
   { name: 'Annecy, nautical with offsets', lat: 45.9, lon: 6.13, timeZone: 'Europe/Paris', window: { darkness: 'nautical', startOffsetMin: 30, endOffsetMin: -30 } },
   { name: 'Oulu, far north', lat: 65.0, lon: 25.47, timeZone: 'Europe/Helsinki', window: { darkness: 'astronomical', startOffsetMin: 0, endOffsetMin: 0 } },
 ];
 
-/** 7:30 AM in Franklin: past the 7 AM rollover, so the first night is the one that begins this evening. */
+/** 7:30 AM in Prairie View: past the 7 AM rollover, so the first night is the one that begins this evening. */
 export const NOW = '2026-12-04T13:30:00Z';
 
 export function buildFixture() {

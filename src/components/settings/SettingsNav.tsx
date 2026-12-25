@@ -1,4 +1,3 @@
-import { cloneElement, useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -18,6 +17,7 @@ interface Props {
   isAdmin?: boolean;
 }
 
+/** The sidebar, from `lg` up. Below that, SettingsMenu lists the same pages. */
 export function SettingsNav({
   activeGroupId,
   activeItemId,
@@ -44,10 +44,7 @@ export function SettingsNav({
   const hasUpdateAvailable = updateStatus?.updateAvailable ?? false;
 
   return (
-    <>
-      {/* Desktop: sticky left sidebar. Hidden below `lg`, where the strip
-          below takes over. */}
-      <nav className="hidden lg:block sticky top-24 w-56 shrink-0 self-start">
+      <nav className="sticky top-24 w-56 shrink-0 self-start">
         <div className="mb-4 px-0.5">
           <SettingsSearch isDark={isDark} isAdmin={isAdmin} onSelect={onSearchSelect} />
         </div>
@@ -86,7 +83,7 @@ export function SettingsNav({
                         ? isDark ? 'bg-red-500/10 text-red-400' : 'bg-red-50 text-red-700'
                         : 'bg-slate-800 text-accent-400'
                       : isDanger
-                        ? isDark ? 'text-slate-500 hover:bg-slate-900 hover:text-red-400' : 'text-slate-500 hover:bg-slate-100 hover:text-red-700'
+                        ? isDark ? 'text-slate-400 hover:bg-slate-900 hover:text-red-400' : 'text-slate-500 hover:bg-slate-100 hover:text-red-700'
                         : isDark ? 'text-slate-400 hover:bg-slate-900 hover:text-slate-200' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700'
                   }`}
                 >
@@ -131,152 +128,5 @@ export function SettingsNav({
           })}
         </ul>
       </nav>
-
-      {/* Mobile/tablet: horizontal scrollable strip, same interaction as the
-          old top-tab design. A second strip of sub-tabs appears under it when
-          the active group has items — this is the "top tabs + sub-tabs"
-          layout kept alive as the responsive fallback for the sidebar above. */}
-      {/* `contents`, so the strip below sticks across the whole settings page, not only inside this wrapper. */}
-      <div className="contents lg:hidden">
-        <div className="pb-3">
-          <SettingsSearch isDark={isDark} isAdmin={isAdmin} onSelect={onSearchSelect} />
-        </div>
-        <TabStrip
-          activeId={activeGroupId}
-          items={visible.map(g => ({
-            id: g.id,
-            label: t(g.labelKey),
-            icon: g.icon,
-            danger: g.danger,
-            badge: g.id === 'updates' && hasUpdateAvailable,
-          }))}
-          onSelect={onNavigateGroup}
-          isDark={isDark}
-          // The guided tour anchors on `settings-nav-<group.id>` (see steps.ts).
-          // The desktop sidebar above carries it directly; below the `lg`
-          // breakpoint that sidebar is `hidden`, so without this the anchor
-          // never resolves and the tour's "telescopes"/"settings" steps hang
-          // forever waiting for an element that will never mount.
-          tourAnchorPrefix="settings-nav-"
-        />
-        {(() => {
-          const activeGroup = visible.find(g => g.id === activeGroupId);
-          if (!activeGroup?.items) return null;
-          return (
-            <TabStrip
-              activeId={activeItemId ?? activeGroup.items[0].id}
-              items={activeGroup.items.map(i => ({ id: i.id, label: t(i.labelKey) }))}
-              onSelect={onNavigateItem}
-              isDark={isDark}
-              compact
-            />
-          );
-        })()}
-      </div>
-    </>
-  );
-}
-
-interface TabStripItem {
-  id: string;
-  label: string;
-  icon?: React.ComponentType<{ className?: string }>;
-  danger?: boolean;
-  badge?: boolean;
-}
-
-/** Underlined horizontal tab strip. Ported from the pre-sidebar `SettingsTabs`
- *  so mobile keeps the same proven interaction; reused a second time, in
- *  `compact` mode, for the sub-item row under a group that has one. */
-function TabStrip({
-  activeId,
-  items,
-  onSelect,
-  isDark,
-  compact = false,
-  tourAnchorPrefix,
-}: {
-  activeId: string;
-  items: TabStripItem[];
-  onSelect: (id: string) => void;
-  isDark: boolean;
-  compact?: boolean;
-  /** When set, each tab is wrapped in a `<TourAnchor id={prefix + item.id}>`. */
-  tourAnchorPrefix?: string;
-}) {
-  const refs = useRef<Record<string, HTMLButtonElement | null>>({});
-  const [underline, setUnderline] = useState<{ left: number; width: number } | null>(null);
-
-  useEffect(() => {
-    function measure() {
-      const el = refs.current[activeId];
-      if (!el) return setUnderline(null);
-      setUnderline({ left: el.offsetLeft, width: el.offsetWidth });
-    }
-    measure();
-    window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
-  }, [activeId, items.length]);
-
-  const isDanger = items.find(i => i.id === activeId)?.danger;
-
-  return (
-    <div
-      className={`${compact ? '' : 'sticky top-16 z-30 -mx-4 sm:-mx-6 backdrop-blur-xl border-b'} px-4 sm:px-6 ${
-        compact ? '' : isDark ? 'bg-slate-950/85 border-slate-800' : 'bg-white/85 border-slate-200'
-      }`}
-    >
-      <div
-        className={`relative flex items-center gap-1 overflow-x-auto no-scrollbar max-lg:pr-8 max-lg:[mask-image:linear-gradient(to_right,#000_calc(100%-2rem),transparent)] ${compact ? 'h-9 border-b' : 'h-12'} ${
-          compact ? (isDark ? 'border-slate-800/70' : 'border-slate-100') : ''
-        }`}
-      >
-        {items.map(item => {
-          const Icon = item.icon;
-          const isActive = item.id === activeId;
-          const isItemDanger = item.danger;
-          const button = (
-            <button
-              ref={el => { refs.current[item.id] = el; }}
-              onClick={() => onSelect(item.id)}
-              className={`relative flex items-center gap-2 h-full whitespace-nowrap font-medium transition-colors ${
-                compact ? 'px-3 text-[0.75rem]' : 'px-4 text-[0.8125rem]'
-              } ${
-                isActive
-                  ? isItemDanger
-                    ? isDark ? 'text-red-400' : 'text-red-600'
-                    : isDark ? 'text-accent-400' : 'text-accent-600'
-                  : isItemDanger
-                    ? isDark ? 'text-slate-500 hover:text-red-400' : 'text-slate-400 hover:text-red-600'
-                    : isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-slate-700'
-              }`}
-            >
-              {Icon && <Icon className="w-4 h-4" />}
-              {item.label}
-              {item.badge && (
-                <span className="absolute top-1.5 right-1.5 flex items-center justify-center w-3.5 h-3.5 rounded-full bg-red-500 text-white text-[0.625rem] font-bold leading-none">
-                  1
-                </span>
-              )}
-            </button>
-          );
-          if (!tourAnchorPrefix) return cloneElement(button, { key: item.id });
-          return (
-            <TourAnchor key={item.id} id={`${tourAnchorPrefix}${item.id}`}>
-              {button}
-            </TourAnchor>
-          );
-        })}
-        {underline && (
-          <span
-            aria-hidden
-            className={`absolute bottom-0 rounded-full transition-all duration-200 ease-out ${
-              compact ? 'h-[1.5px]' : 'h-[2px]'
-            } ${isDanger ? 'bg-red-500' : 'bg-accent-500'}`}
-            style={{ left: underline.left, width: underline.width }}
-          />
-        )}
-      </div>
-    </div>
   );
 }

@@ -40,15 +40,15 @@ describe('timezone helpers', () => {
     expect(zonedDateTimeToUtc('2026-07-15', { hour: 12 }, 'America/New_York').toISOString()).toBe('2026-07-15T16:00:00.000Z');
   });
 
-  it('uses the coordinate timezone for Franklin planner windows even when saved timezone is stale', async () => {
+  it('uses the coordinate timezone for Prairie View planner windows even when saved timezone is stale', async () => {
     // The coordinate lookup is offline (bundled tz data). This used to stub a
     // fetch that answered 'America/Chicago', which the code never called, so
     // the stub only made the test look network-dependent. Pin that instead.
     const fetchSpy = vi.fn(async () => new Response('{}', { status: 500 }));
     vi.stubGlobal('fetch', fetchSpy);
 
-    const lat = 35.904;
-    const lon = -86.831;
+    const lat = 36.1;
+    const lon = -97.9;
     const timezone = await observerTimezoneForCoordinates(lat, lon, 'Australia/Brisbane');
     const night = getNightWindow(parseLocalNoon('2026-06-19', timezone), lat, lon);
 
@@ -61,8 +61,8 @@ describe('timezone helpers', () => {
 
     expect(timezone).toBe('America/Chicago');
     expect(fetchSpy).not.toHaveBeenCalled();
-    expect(fmt(night.nightStart!)).toBe('21:57');
-    expect(fmt(night.nightEnd!)).toBe('03:42');
+    expect(fmt(night.nightStart!)).toBe('22:42');
+    expect(fmt(night.nightEnd!)).toBe('04:25');
   });
 
   it('does not invent an afternoon dark window when Moscow has no nautical dark', () => {

@@ -192,7 +192,7 @@ export function ReclassifyModal({
           <div>
             <div className="relative">
               <Search className={`absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 ${mutedText}`} />
-              <input
+              <input aria-label={t('reclassifyModal.searchPlaceholder')}
                 ref={inputRef}
                 autoFocus
                 value={query}
@@ -248,8 +248,8 @@ export function ReclassifyModal({
         <button
           onClick={() => mutation.mutate()}
           disabled={!picked || mutation.isPending}
-          className="inline-flex items-center gap-2 rounded-xl bg-accent-500 px-4 py-2 text-sm font-medium text-white
-            transition hover:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex items-center gap-2 rounded-xl bg-action px-4 py-2 text-sm font-medium text-action-ink
+            transition hover:bg-action-hover disabled:cursor-not-allowed disabled:opacity-50"
         >
           {mutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
           {mutation.isPending ? t('reclassifyModal.confirming') : t('reclassifyModal.confirm')}

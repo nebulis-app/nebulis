@@ -8,6 +8,7 @@ import fs from 'fs';
 import path from 'path';
 import { promisify } from 'util';
 import { getSolverStatus } from '../annotate/astap.js';
+import { starColorLookupEnabled } from './gaia.js';
 import { getArchiveConfig } from '../archive/archiveConfig.js';
 import { remappedPathFor } from '../driveBindingState.js';
 import db from '../db.js';
@@ -152,8 +153,8 @@ export function toolStatus(id: ToolId): Promise<ToolStatus> {
 
 export function forgetTools(): void { found.clear(); }
 
-export async function listTools(): Promise<{ tools: ToolStatus[]; solverReady: boolean }> {
-  return { tools: await Promise.all([toolStatus('graxpert'), toolStatus('starnet')]), solverReady: getSolverStatus().ready };
+export async function listTools(): Promise<{ tools: ToolStatus[]; solverReady: boolean; starColorLookup: boolean }> {
+  return { tools: await Promise.all([toolStatus('graxpert'), toolStatus('starnet')]), solverReady: getSolverStatus().ready, starColorLookup: starColorLookupEnabled() };
 }
 
 export function saveToolPath(id: ToolId, file: string | null): void {

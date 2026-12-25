@@ -17,6 +17,7 @@ import type { AstroObject } from '../../types';
 import { Button } from '../ui/Button';
 import { Select } from '../ui/Select';
 import { ProjectPicture } from './ProjectPicture';
+import { isSameName } from '../../lib/sameName';
 
 const PAGE_SIZE = 20;
 const SORT_KEY = 'nebulis-projects-loose-sort';
@@ -87,7 +88,7 @@ export function LooseObjectList({ rows, isAdmin, onStart, onAdd }: Props) {
 
   /** "M106 · Galaxy · Canes Venatici", without repeating the name the row already shows. */
   const about = (row: LooseObject, o: AstroObject | undefined) =>
-    [o?.catalogId !== row.objectName ? o?.catalogId : '', o?.type, o?.constellation].filter(Boolean).join(' · ');
+    [isSameName(o?.catalogId, row.objectName) ? '' : o?.catalogId, o?.type, o?.constellation].filter(Boolean).join(' · ');
 
   const figure = (label: string, value: string, detail: string) => (
     <div className="text-sm tabular-nums">

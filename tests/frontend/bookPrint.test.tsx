@@ -9,6 +9,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ApiRequestError } from '../../src/lib/api/client';
 import i18n from '../../src/i18n';
 import { ThemeProvider } from '../../src/hooks/useTheme';
 
@@ -49,6 +50,7 @@ vi.mock('../../src/lib/api/telescopes', async (orig) => ({ ...(await orig<object
 vi.mock('../../src/contexts/AuthContext', async (orig) => ({ ...(await orig<object>()), useAuth: () => ({ isAdmin: true }) }));
 
 import { BookPrint } from '../../src/pages/print/BookPrint';
+import { BOOK_BACK_PAGES, BOOK_FACTS, newDesign, withObject } from '../../src/lib/bookDesign';
 import { BookEditor } from '../../src/pages/BookEditor';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -250,10 +252,12 @@ describe('a book printed', () => {
     await render('/print/book/book-1');
     const chapter = host.querySelector('[data-book-part="M31"]');
     const rows = [...chapter!.querySelectorAll('[data-story-mosaic]')];
-    // Three 3:2 pictures are too wide for one row at the target height: two, then one in a narrower row.
-    expect(rows.map(r => r.querySelectorAll('img').length)).toEqual([2, 1]);
+    // The main picture stands alone, larger; the other two make one row under it, each with its night.
+    expect(rows.map(r => r.querySelectorAll('img').length)).toEqual([2]);
+    expect(chapter!.querySelectorAll('[data-story-mosaic] figcaption')).toHaveLength(2);
+    expect(chapter!.querySelectorAll('img')).toHaveLength(3);
     expect([...chapter!.querySelectorAll('[data-story-mosaic] img')].map(i => i.getAttribute('src')))
-      .toEqual(['/pictures/one.jpg', '/pictures/two.jpg', '/pictures/three.jpg']);
+      .toEqual(['/pictures/two.jpg', '/pictures/three.jpg']);
     expect(chapter!.querySelector('[data-story-extra]')).toBeNull();
   });
 
@@ -268,10 +272,78 @@ describe('a book printed', () => {
     expect(host.querySelectorAll('[data-book-part="M31"] img')).toHaveLength(1);
   });
 
-  it('never prints where the pictures were taken, nor file names', async () => {
+  describe('with a design', () => {
+    const parts = () => [...host.querySelectorAll('[data-book-part]')].map(s => s.getAttribute('data-book-part'));
+    const part = (key: string) => host.querySelector(`[data-book-part="${key}"]`)!;
+
+    it('sets each picture on a page of its own facing its words, starting on the left', async () => {
+      const design = newDesign('photo');
+      api.getBook.mockResolvedValue({ ...BOOK, design });
+      await render('/print/book/book-1');
+      // Title 2, contents 3 come out as title, introduction, contents: 2, 3, 4. Page 5 is a right-hand one, so it stays blank.
+      expect(parts()).toEqual(['cover', 'title', 'intro', 'contents', 'blank:M31', 'M31', 'M31~1', 'M101', 'M101~1', 'NGC7000', 'NGC7000~1', 'nights', 'colophon']);
+      expect(part('M31').querySelector('img')!.getAttribute('src')).toContain('M31');
+      expect(part('M31').textContent).not.toContain('Andromeda Galaxy');
+      expect(part('M31~1').querySelector('h1')!.textContent).toBe('Andromeda Galaxy');
+      expect(part('nights').textContent).toContain('2 nights');
+    });
+
+    it('prints an object its own way: words, crop and layout, leaving the others as the book has them', async () => {
+      const design = withObject(newDesign('photo'), 'M31', {
+        layout: 'spread', name: 'Our neighbor', openingText: 'It is coming this way.', storyText: 'My own story.', nights: 'list',
+        captionTexts: { 'img-M31': 'From the porch.' },
+        frames: { 'img-M31': { x: 20, y: 50, zoom: 2, turn: 90 } },
+      });
+      api.getBook.mockResolvedValue({ ...BOOK, design });
+      await render('/print/book/book-1');
+      // The words go first here, so the two-page picture opens on a left-hand page.
+      expect(parts().filter(p => p!.startsWith('M31'))).toEqual(['M31~2', 'M31', 'M31~1']);
+      expect(part('M31').querySelector('img')!.style.transform).toContain('rotate(90deg)');
+      expect(part('M31~2').textContent).toContain('Our neighbor');
+      expect(part('M31~2').textContent).toContain('It is coming this way.');
+      expect(part('M31~2').textContent).toContain('My own story.');
+      expect(part('M31~2').querySelector('[data-facing-caption]')!.textContent).toBe('From the porch.');
+      expect(part('M31~2').querySelector('table')).not.toBeNull();
+      expect(part('M101~1').querySelector('table')).toBeNull();
+      expect(part('contents').textContent).toContain('Our neighbor');
+    });
+
+    it('prints the pages asked for in their order, with sections, and none that are empty', async () => {
+      const design = { ...newDesign('record'), front: ['dedication', 'title'] as const, back: ['closing', 'author', 'equipment'] as const,
+        dedication: 'For my mother', authorText: '', closingText: 'Clear skies.', sections: 'constellation' as const, sectionTitles: { Andromeda: 'The Princess' } };
+      api.getBook.mockResolvedValue({ ...BOOK, design });
+      await render('/print/book/book-1');
+      expect(parts()).toEqual(['cover', 'dedication', 'title', 'section:Andromeda', 'M31', 'section:Ursa Major', 'M101', 'section:Cygnus', 'NGC7000', 'closing', 'equipment']);
+      expect(part('section:Andromeda').textContent).toContain('The Princess');
+      expect(part('closing').textContent).toContain('Clear skies.');
+    });
+
+    it('says what to look at before printing', async () => {
+      api.getAllProcessedImagesForObject.mockImplementation(async () => []);
+      api.getBook.mockResolvedValue({ ...BOOK, title: 'My book', design: newDesign('photo') });
+      await render('/print/book/book-1');
+      // The check waits for the page to settle.
+      for (let i = 0; i < 40 && !host.querySelector('[data-check]'); i++) await act(async () => { await new Promise(r => setTimeout(r, 50)); });
+      const checks = [...host.querySelectorAll('[data-check]')].map(c => c.getAttribute('data-check'));
+      expect(checks).toEqual(expect.arrayContaining(['title', 'noPicture', 'fewPages']));
+    });
+  });
+
+  it.each(['photo', 'record', 'album'] as const)('never prints where the pictures were taken, nor file names (%s)', async style => {
+    const design = newDesign(style);
+    api.getBook.mockResolvedValue({ ...BOOK, design: { ...design, back: [...BOOK_BACK_PAGES], look: { ...design.look, nights: 'list', moon: true, weather: true, notes: true, facts: [...BOOK_FACTS], compare: true } } });
     await render('/print/book/book-1');
     const text = host.querySelector('[data-print-document]')?.textContent ?? '';
     for (const secret of ['Secret Garden', '48.85', '2.35', 'Light_M31', 'IMG_secret_name']) expect(text).not.toContain(secret);
+  });
+
+  it('leaves the weather column out when no night has weather', async () => {
+    const design = newDesign('record');
+    api.getBook.mockResolvedValue({ ...BOOK, design: { ...design, look: { ...design.look, nights: 'list', moon: true, weather: true } } });
+    await render('/print/book/book-1');
+    const heads = [...host.querySelectorAll('[data-print-document] th')].map(h => h.textContent);
+    expect(heads).toContain('Moon');
+    expect(heads).not.toContain('Weather');
   });
 
   it('for a print shop, adds the bleed and the marks band to each sheet', async () => {
@@ -391,9 +463,16 @@ describe('a book printed', () => {
   });
 
   it('says so when the book no longer exists', async () => {
-    api.getBook.mockRejectedValue(new Error('404'));
+    api.getBook.mockRejectedValue(new ApiRequestError('No such book', 404, 'NOT_FOUND'));
     await render('/print/book/gone');
     expect(host.textContent).toContain('This book no longer exists.');
+  });
+
+  it('does not say the book is gone when it could not be read', async () => {
+    api.getBook.mockRejectedValue(new ApiRequestError('disk I/O error', 500, null));
+    await render('/print/book/gone');
+    expect(host.textContent).not.toContain('This book no longer exists.');
+    expect(host.textContent).toContain('This could not be loaded');
   });
 });
 

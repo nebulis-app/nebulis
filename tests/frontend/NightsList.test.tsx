@@ -21,13 +21,13 @@ function group(over: Partial<MediaGroup>): MediaGroup {
   };
 }
 
-function render(observations: MediaGroup[], objectId = 'M31'): string {
+function render(observations: MediaGroup[], objectId = 'M31', items: MediaItem[] = []): string {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, enabled: false } } });
   return renderToStaticMarkup(
     <QueryClientProvider client={client}>
       <MemoryRouter>
         <ThemeProvider>
-          <NightsList objectId={objectId} observations={observations} items={[]} />
+          <NightsList objectId={objectId} observations={observations} items={items} />
         </ThemeProvider>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -58,6 +58,13 @@ describe('NightsList', () => {
     expect(html).toContain('From the frame count in the stacked file');
     expect(html).not.toContain('>Quality<');
     expect(html).toContain('Quality is measured from sub-frames');
+  });
+
+  it('does not count a stack Nebulis made as processed', () => {
+    const picture = (path: string, source: string) =>
+      ({ path, name: path, kind: 'processed', objectId: 'M31', date: '2026-10-03', groupKey: '2026-10-03|30.0s', processed: { source } }) as unknown as MediaItem;
+    expect(render([group({})], 'M31', [picture('a.fit', 'nebulis-stack')])).not.toContain('1 processed');
+    expect(render([group({})], 'M31', [picture('a.fit', 'nebulis-stack'), picture('b.jpg', 'user')])).toContain('1 processed');
   });
 
   it('keeps the Quality column once a night has sub-frames', () => {

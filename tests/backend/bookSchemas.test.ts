@@ -4,6 +4,7 @@ import {
 } from '../../server/lib/bookSchemas';
 import { BOOK_INDEXES as clientIndexes, BOOK_ORDERS as clientOrders } from '../../src/lib/api/books';
 import { PAPERS, STORY_PARTS } from '../../src/lib/objectStory';
+import { newDesign } from '../../src/lib/bookDesign';
 
 const OPTIONAL = {
   subtitle: 'Year one',
@@ -16,7 +17,8 @@ const OPTIONAL = {
   paper: 'a5',
   tone: 'dark',
   parts: ['picture', 'work'],
-} as const;
+  design: newDesign('photo'),
+};
 
 describe('BookPostBodySchema', () => {
   it('accepts a title alone (every other field missing)', () => {

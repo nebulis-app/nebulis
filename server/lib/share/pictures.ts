@@ -96,9 +96,9 @@ export function sharePictureFile(picture: SharePicture): string | null {
 /** Frames in a Seestar stack name (`Stacked_240_...`), 0 when it does not say. */
 const framesInName = (name: string) => Number(/Stacked_(\d+)_/i.exec(name)?.[1] ?? 0);
 
-/** The picture the owner crowned for the night, else the deepest stack, else the newest name. */
-function bestOfNight(objectId: string, date: string, stacks: Stack[]): Stack {
-  const crowned = getSessionImage(objectId, date);
+/** Which of a night's stacks stands for it: the one the owner crowned, else the deepest, else the newest name.
+ *  The Mac has its own copy (`SmartAlbums.swift`); `scripts/gen-smart-album-golden.ts` keeps the two the same. */
+export function bestStack<T extends { name: string; path: string }>(stacks: T[], crowned: string | null): T {
   return stacks.find(s => s.path === crowned)
     ?? [...stacks].sort((a, b) => framesInName(b.name) - framesInName(a.name) || b.name.localeCompare(a.name))[0];
 }
@@ -116,6 +116,6 @@ export function objectSharePictures(objectId: string): SharePicture[] {
     .map(fromRecord);
   const stacks = [...nights]
     .sort(([a], [b]) => (nightOf(b) ?? '').localeCompare(nightOf(a) ?? ''))
-    .map(([date, files]) => fromStack(objectId, bestOfNight(objectId, date, files)));
+    .map(([date, files]) => fromStack(objectId, bestStack(files, getSessionImage(objectId, date))));
   return [...processed, ...stacks];
 }

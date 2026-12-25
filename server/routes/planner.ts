@@ -56,8 +56,8 @@ import { getSettingsData } from '../lib/telescopes.js';
 import { mapLimit } from '../lib/deadline.js';
 import { EPHEMERIS_DAYS, HorizonsError, ephemerisFor, positionAt } from '../lib/horizons.js';
 import { SmallBodyInputError, aboveFloor, addToWatchlist, bodyNights, listSmallBodies, parseSmallBodyInput, removeFromWatchlist } from '../lib/cometPlanner.js';
-import { hasNarrowbandCapableFilter } from '../lib/gear.js';
-import { narrowbandCapableFor } from '../lib/trainRate.js';
+import { canShootNarrowband } from '../lib/trainRate.js';
+import { createBlockBandResolver } from '../lib/blockBand.js';
 import { getProfileById } from '../lib/telescopes.js';
 import { checkMoonProximity, moonThresholdForIllumination, moonVerdictFor } from '../lib/moonProximity.js';
 import { checkBlockVisibility, type VisibleSkyMap } from '../lib/visibilityCheck.js';
@@ -74,7 +74,8 @@ import { logRecordingBody, subsDeleteBody, telescopePlanBody } from '../lib/sees
 import { StackingExportSchema } from '../lib/stackingExportSchema.js';
 import { ProcessingStatusBodySchema } from '../lib/processingStatusSchema.js';
 import { RigBodySchema, ReassignBodySchema, TestConnectionBodySchema, TransportBodySchema } from '../lib/telescopeSchemas.js';
-import { AlbumCreateSchema, AlbumFromObjectSchema, AlbumPatchSchema, ShareCreateSchema, ShareUpdateSchema } from '../lib/share/schemas.js';
+import { AlbumCreateSchema, AlbumFromObjectSchema, AlbumPatchSchema, AlbumSmartPreviewSchema, ShareCreateSchema, ShareUpdateSchema } from '../lib/share/schemas.js';
+import { BatchBodySchema as ImageEditBatchBodySchema } from '../lib/imageEdit/schemas.js';
 
 const router = Router();
 
@@ -739,7 +740,7 @@ router.post('/plan', async (req: Request, res: Response) => {
   }
 
   const telescope = body.telescopeId ? getProfileById(body.telescopeId) : null;
-  const narrowbandCapable = body.narrowbandCapable ?? (telescope ? narrowbandCapableFor(telescope.id) : hasNarrowbandCapableFilter());
+  const narrowbandCapable = body.narrowbandCapable ?? canShootNarrowband(telescope?.id);
   const forecast = body.useForecast ? await forecastHoursFor(body.observerLat, body.observerLon) : null;
   const indexedHours = forecast ? indexForecastHours(forecast.hours) : null;
   const maxCloudCover = body.maxCloudCover ?? DEFAULT_MAX_CLOUD_COVER;
@@ -811,8 +812,11 @@ const VerdictItemSchema = z.object({
   dec: z.number(),
   start: z.string().datetime(),
   end: z.string().datetime(),
-  /** The block's filter type; absent or null = broadband, as before. */
+  /** The block's filter type; absent or null = worked out from `objectId`, or broadband without one. */
   band: z.enum(['broadband', 'narrowband']).nullable().optional(),
+  /** What the block images, and with which telescope: decides the filter type when none is set (lib/blockBand.ts). */
+  objectId: z.string().max(200).nullable().optional(),
+  telescopeId: z.string().max(200).nullable().optional(),
 });
 
 const VerdictBodySchema = z.object({
@@ -829,6 +833,8 @@ const VerdictBodySchema = z.object({
   visibleSkyMap: z.array(z.boolean()).max(1000).nullable().optional(),
   /** Observer's IANA timezone, for the reason string's time-of-day. */
   timeZone: z.string().optional(),
+  /** The person says they shoot narrowband; absent = ask the telescope and Gear, as /plan does. */
+  narrowbandCapable: z.boolean().optional(),
 });
 
 // POST /api/v1/planner/verdict — batch moon-proximity + sky-visibility check
@@ -848,10 +854,11 @@ router.post('/verdict', (req: Request, res: Response) => {
   // MoonProximityResult interfaces field-for-field (dates as ISO strings) so
   // callers can drop these straight into the same UI that used to compute
   // them locally, with no shape changes downstream.
+  const bandOf = createBlockBandResolver(body.narrowbandCapable);
   const results = body.items.map(item => {
     const start = new Date(item.start);
     const end = new Date(item.end);
-    const band = item.band ?? 'broadband';
+    const band = bandOf(item);
     const moon = checkMoonProximity(item.ra, item.dec, body.observerLat, body.observerLon, start, end, body.moonIllumination, 5, body.timeZone, band);
     // Same closest approach against the narrowband tolerance: lets the client
     // say "narrowband would be fine" on a broadband or unset block.
@@ -949,4 +956,5 @@ export const WIRE_REQUEST_SCHEMAS = { AutoPlanBodySchema, VerdictBodySchema, Wis
   PanelPlanBodySchema, TelescopePlanBodySchema: telescopePlanBody, StackingExportSchema,
   ProcessingStatusBodySchema, RigBodySchema, ReassignBodySchema, TestConnectionBodySchema, TransportBodySchema,
   AlbumCreateBodySchema: AlbumCreateSchema, AlbumPatchBodySchema: AlbumPatchSchema, AlbumFromObjectBodySchema: AlbumFromObjectSchema,
-  ShareCreateBodySchema: ShareCreateSchema, ShareUpdateBodySchema: ShareUpdateSchema };
+  AlbumSmartPreviewBodySchema: AlbumSmartPreviewSchema,
+  ShareCreateBodySchema: ShareCreateSchema, ShareUpdateBodySchema: ShareUpdateSchema, ImageEditBatchBodySchema };

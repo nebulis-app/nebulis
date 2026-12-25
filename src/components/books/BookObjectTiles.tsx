@@ -4,12 +4,12 @@ import { ArrowLeft, ArrowRight, Star, TriangleAlert, X } from 'lucide-react';
 import { useTheme } from '../../hooks/useTheme';
 import { Tip } from '../ui/Tip';
 import { getLibraryObjectThumbnailUrl } from '../../lib/api/library';
-import { useStoryPictures } from '../../hooks/useStoryPictures';
 import { usePictureSize } from '../../hooks/usePictureSize';
-import { pickStoryPicture, type Paper } from '../../lib/objectStory';
-import { BOOK_SOFT_DPI, chapterPictureDpi } from '../../lib/book';
-import type { BookChapterLayout } from '../../lib/api/books';
+import type { Paper, StoryPicture } from '../../lib/objectStory';
+import { frameOf, lookOf, type BookDesign } from '../../lib/bookDesign';
+import { BOOK_SOFT_DPI, layoutDpi } from '../../lib/book';
 import type { AstroObject } from '../../types';
+import { isSameName } from '../../lib/sameName';
 
 interface Props {
   objectIds: string[];
@@ -18,11 +18,10 @@ interface Props {
   onCover: (objectId: string | null) => void;
   onMove: (index: number, by: -1 | 1) => void;
   onRemove: (objectId: string) => void;
-  /** How the chapters print, for the resolution check; null when the book prints no pictures. */
-  print: { paper: Paper; layout: BookChapterLayout; pictureIds: Record<string, string> } | null;
+  /** How the objects print and with which main picture, for the resolution check. */
+  print: { paper: Paper; design: BookDesign; pictureOf: (objectId: string) => StoryPicture | null };
 }
 
-/** Glass control on a photograph (docs/DESIGN.md, "Overlay chrome on photos"). */
 /** An icon-only button with its name as a tooltip as well (docs/DESIGN.md, "Tooltips"). */
 function IconButton({ label, className, disabled, pressed, onClick, children }: {
   label: string; className: string; disabled?: boolean; pressed?: boolean; onClick: () => void; children: ReactNode;
@@ -34,25 +33,26 @@ function IconButton({ label, className, disabled, pressed, onClick, children }: 
   );
 }
 
+/** Glass control on a photograph (docs/DESIGN.md, "Overlay chrome on photos"). */
 const GLASS = 'flex h-9 w-9 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-sm hover:bg-black/60';
 
 /**
  * A label on the tile when the chapter's picture (the same one the print view takes) prints soft on this paper. Says
  * nothing until the picture's size is known, and nothing when it prints well.
  */
-function SoftPicture({ object, print }: { object: AstroObject; print: NonNullable<Props['print']> }) {
+function SoftPicture({ objectId, print }: { objectId: string; print: Props['print'] }) {
   const { t } = useTranslation('catalogs');
-  const { pictures } = useStoryPictures(object.id);
-  const picture = pickStoryPicture(pictures, object.galleryImage, print.pictureIds[object.id] ?? null);
+  const picture = print.pictureOf(objectId);
   const size = usePictureSize(picture);
-  if (!size) return null;
-  const dpi = chapterPictureDpi(size, print.paper, print.layout);
-  if (dpi >= BOOK_SOFT_DPI) return null;
+  if (!size || !picture) return null;
+  const dpi = layoutDpi(size, print.paper, lookOf(print.design, objectId).layout, frameOf(print.design, objectId, picture.id));
+  if (dpi === null || dpi >= BOOK_SOFT_DPI) return null;
   return (
     <Tip text={t('books.resolution.chapter', { dpi, soft: BOOK_SOFT_DPI })} focusable className="absolute bottom-2 right-2 inline-flex">
       <span data-soft-picture className="inline-flex items-center gap-1 rounded-full bg-slate-950/70 px-2 py-0.5 text-[11px] font-medium text-white ring-1 ring-inset ring-white/15">
         <TriangleAlert className="h-3 w-3 text-amber-300" aria-hidden="true" />
-        {t('books.resolution.low')}
+        {/* A phone's tile has no room for the words beside the Cover label. */}
+        <span className="max-sm:sr-only">{t('books.resolution.low')}</span>
       </span>
     </Tip>
   );
@@ -82,7 +82,7 @@ export function BookObjectTiles({ objectIds, byId, coverObjectId, onCover, onMov
               {isCover && (
                 <span className="absolute bottom-2 left-2 rounded-full bg-slate-950/70 px-2 py-0.5 text-[11px] font-medium text-white ring-1 ring-inset ring-white/15">{t('books.preview.badge')}</span>
               )}
-              {o && print && <SoftPicture object={o} print={print} />}
+              {o && <SoftPicture objectId={oid} print={print} />}
               <div className="absolute right-2 top-2 flex gap-1">
                 {o && (
                   <IconButton className={GLASS} pressed={isCover} label={t('books.preview.useAsCover', { name })} onClick={() => onCover(isCover ? null : oid)}>
@@ -97,7 +97,7 @@ export function BookObjectTiles({ objectIds, byId, coverObjectId, onCover, onMov
             <p className={`truncate px-3 pt-2 text-sm font-medium ${isDark ? 'text-slate-200' : 'text-slate-800'}`} title={name}>{name}</p>
             <div className="flex items-center gap-1 pb-1 pl-3 pr-1">
               <p className={`min-w-0 flex-1 truncate font-display text-xs ${quiet}`}>
-                {o ? (o.catalogId !== o.name ? o.catalogId : '') : t('books.missing')}
+                {o ? (isSameName(o.catalogId, o.name) ? '' : o.catalogId) : t('books.missing')}
               </p>
               <IconButton className={ghost} disabled={i === 0} onClick={() => onMove(i, -1)} label={t('books.moveEarlier', { name })}>
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />

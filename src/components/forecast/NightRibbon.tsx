@@ -540,7 +540,7 @@ export function NightRibbon({
                       <text
                         x={x} y={SKY_BOTTOM - 7}
                         textAnchor="middle" fontSize="10.5"
-                        fill={isNight ? 'rgba(204,51,51,0.75)' : 'rgba(255,255,255,0.72)'}
+                        fill={isNight ? '#e63b3b' : 'rgba(255,255,255,0.72)'}
                         letterSpacing="0.10em"
                         style={{ textTransform: 'uppercase', textShadow: '0 1px 3px rgba(0,0,0,0.9)' }}
                       >
@@ -586,11 +586,11 @@ export function NightRibbon({
                     stroke={isNight ? 'rgba(204,51,51,0.42)' : onLight ? 'rgba(180,83,9,0.45)' : 'rgba(250,224,158,0.42)'}
                     strokeWidth="1"
                   />
-                  <circle cx={xOf(a) + MOON_H / 2} cy={MOON_Y + MOON_H / 2} r="3.5" fill={isNight ? 'rgba(204,51,51,0.95)' : onLight ? '#b45309' : 'rgba(253,246,227,0.95)'} />
+                  <circle cx={xOf(a) + MOON_H / 2} cy={MOON_Y + MOON_H / 2} r="3.5" fill={isNight ? 'rgba(204,51,51,0.95)' : onLight ? '#9a5b00' : 'rgba(253,246,227,0.95)'} />
                   {w > 130 && (
                     <text
                       x={xOf(a) + MOON_H + 6} y={MOON_Y + MOON_H - 4}
-                      fontSize="10" fill={isNight ? 'rgba(204,51,51,0.9)' : onLight ? '#92400e' : 'rgba(253,246,227,0.9)'}
+                      fontSize="10" fill={isNight ? '#e63b3b' : onLight ? '#7d4a00' : 'rgba(253,246,227,0.9)'}
                       letterSpacing="0.12em" fontWeight="600"
                       style={{ textTransform: 'uppercase' }}
                     >
@@ -621,7 +621,7 @@ export function NightRibbon({
                     <text
                       x={flip ? x - 6 : x + 6} y={SKY_TOP + 15}
                       textAnchor={flip ? 'end' : 'start'} fontSize="11" fontWeight="600" letterSpacing="0.06em"
-                      fill={isNight ? 'rgba(204,51,51,0.8)' : 'rgba(255,255,255,0.7)'}
+                      fill={isNight ? '#e63b3b' : 'rgba(255,255,255,0.7)'}
                     >
                       {formatDate(dateFromKey(key), { weekday: 'short', month: 'short', day: 'numeric' }).toUpperCase()}
                     </text>
@@ -649,7 +649,7 @@ export function NightRibbon({
                       x={x} y={LABEL_Y}
                       textAnchor="middle" fontSize="11"
                       fill={isNight
-                        ? (isActive ? 'rgba(204,51,51,0.95)' : 'rgba(204,51,51,0.62)')
+                        ? (isActive ? '#f04444' : '#cc3434')
                         : onLight ? (isActive ? 'rgba(15,23,42,0.95)' : 'rgba(15,23,42,0.72)')
           : (isActive ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.62)')}
                       className="tabular-nums"

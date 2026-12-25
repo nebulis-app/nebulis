@@ -1,5 +1,5 @@
 import { Router, Request, Response } from 'express';
-import { registerUser, loginUser, verifyToken, verifyApiKey, API_KEY_PREFIX, getUserById, getUserCount, getAllUsers, deleteUser, updateUserPassword, updateUserRole, updateUserProfile, getUserTokenVersion, isOnlyPasswordAdmin } from '../lib/auth.js';
+import { registerUser, loginUser, verifyToken, endSession, verifyApiKey, API_KEY_PREFIX, getUserById, getUserCount, getAllUsers, deleteUser, updateUserPassword, updateUserRole, updateUserProfile, getUserTokenVersion, isOnlyPasswordAdmin } from '../lib/auth.js';
 import { listIdentities, unlinkIdentity } from '../lib/oidc/identities.js';
 import { requireAdmin } from '../middleware/auth.js';
 import { clearSessionCookie, sessionToken, setSessionCookie } from '../lib/sessionCookie.js';
@@ -121,8 +121,10 @@ router.post('/login', rateLimit, async (req: Request, res: Response) => {
   }
 });
 
-/** Clears the web session cookie. Native clients simply forget their Bearer token. */
-router.post('/logout', (_req: Request, res: Response) => {
+/** Ends the sign-in on the server, for the web's cookie and an app's Bearer token alike, and clears the cookie. */
+router.post('/logout', (req: Request, res: Response) => {
+  const bearer = (req.headers.authorization ?? '').match(/^Bearer\s+(\S+)$/i)?.[1];
+  for (const token of [sessionToken(req), bearer]) if (token) endSession(token);
   clearSessionCookie(res);
   res.apiSuccess({ ok: true });
 });
@@ -144,7 +146,7 @@ router.get('/me', async (req: Request, res: Response) => {
       const owner = verifyApiKey(apiKey);
       const keyUser = owner ? getUserById(owner.userId) : undefined;
       if (!keyUser) {
-        res.apiError(401, 'INVALID_API_KEY', 'This API key is not valid. Create one in Settings → API keys.');
+        res.apiError(401, 'INVALID_API_KEY', 'This API key is not valid. Create one in Settings → Account → API keys.');
         return;
       }
       res.apiSuccess({

@@ -39,17 +39,6 @@ export interface DarkWindow {
  *  seeing number the same way. */
 export const SEEING_KEYS = ['', 'excellent', 'good', 'average', 'poor', 'bad'] as const;
 
-// Smooth cloud cover over a ±1 hour window to reduce NWP model noise.
-// The raw hourly model output can swing ±50% between adjacent hours for
-// partial cloud cover — averaging with neighbors gives a more realistic picture.
-export function smoothHours(hours: ForecastHour[]): ForecastHour[] {
-  return hours.map((h, i) => {
-    const values = [hours[i - 1]?.cloudCover, h.cloudCover, hours[i + 1]?.cloudCover]
-      .filter((v): v is number => v !== undefined);
-    return { ...h, cloudCover: Math.round(values.reduce((a, b) => a + b, 0) / values.length) };
-  });
-}
-
 /**
  * Score bands, ordered high to low. One table drives the label, the Tailwind
  * text class, the SVG stroke class, and the raw hex, so a band can never
@@ -65,18 +54,18 @@ const SCORE_BANDS: { min: number; labelKey: string; color: string; stroke: strin
 ];
 
 /** Night-theme equivalent of SCORE_BANDS. Same thresholds and labels, but
- *  every hue collapses to the same dark-red ladder `.night` already uses for
- *  slate text in index.css (#cc3333 down to #4d1414), so a score band never
+ *  every hue collapses to one red ladder. The lowest step still reads at 3:1 on
+ *  every Night surface, so a score band never
  *  renders green/blue/amber/orange while red-light mode is protecting the
  *  viewer's dark adaptation. Brightness still carries the good/bad signal;
  *  hue no longer does. */
 const NIGHT_SCORE_BANDS: { min: number; labelKey: string; color: string; stroke: string; hex: string }[] = [
-  { min: 85, labelKey: 'scoreBand.ideal', color: 'text-[#cc3333]', stroke: 'stroke-[#cc3333]', hex: '#cc3333' },
-  { min: 70, labelKey: 'scoreBand.great', color: 'text-[#b82e2e]', stroke: 'stroke-[#b82e2e]', hex: '#b82e2e' },
-  { min: 55, labelKey: 'scoreBand.good',  color: 'text-[#a02828]', stroke: 'stroke-[#a02828]', hex: '#a02828' },
-  { min: 40, labelKey: 'scoreBand.fair',  color: 'text-[#882222]', stroke: 'stroke-[#882222]', hex: '#882222' },
-  { min: 25, labelKey: 'scoreBand.poor',  color: 'text-[#661a1a]', stroke: 'stroke-[#661a1a]', hex: '#661a1a' },
-  { min: 0,  labelKey: 'scoreBand.bad',   color: 'text-[#4d1414]', stroke: 'stroke-[#4d1414]', hex: '#4d1414' },
+  { min: 85, labelKey: 'scoreBand.ideal', color: 'text-[#ff5050]', stroke: 'stroke-[#ff5050]', hex: '#ff5050' },
+  { min: 70, labelKey: 'scoreBand.great', color: 'text-[#f04444]', stroke: 'stroke-[#f04444]', hex: '#f04444' },
+  { min: 55, labelKey: 'scoreBand.good',  color: 'text-[#e63b3b]', stroke: 'stroke-[#e63b3b]', hex: '#e63b3b' },
+  { min: 40, labelKey: 'scoreBand.fair',  color: 'text-[#d63636]', stroke: 'stroke-[#d63636]', hex: '#d63636' },
+  { min: 25, labelKey: 'scoreBand.poor',  color: 'text-[#c63232]', stroke: 'stroke-[#c63232]', hex: '#c63232' },
+  { min: 0,  labelKey: 'scoreBand.bad',   color: 'text-[#b83030]', stroke: 'stroke-[#b83030]', hex: '#b83030' },
 ];
 
 function bandFor(score: number, isNight = false) {
@@ -95,7 +84,7 @@ export function scoreHex(score: number, isNight = false): string {
 /** The same bands in ink dark enough to read on both the pale light-theme panel and the page canvas (WCAG 4.5:1 or better). */
 const LIGHT_PANEL_HEX = ['#065f46', '#065f46', '#1d4ed8', '#92400e', '#9a3412', '#991b1b'];
 
-/** The band's color for text drawn on a pale panel. Night keeps its red ladder, which is already dark enough. */
+/** The band's color for text drawn on a pale panel. Night keeps its red ladder. */
 export function scoreInkHex(score: number, isNight = false): string {
   if (isNight) return bandFor(score, true).hex;
   const bands = SCORE_BANDS;
@@ -158,7 +147,7 @@ export function calculateVisibilityScore(
   }
 
   // Moon (20% weight): penalty for high illumination, but only while it's
-  // actually dark. Prefer the real dark window (astronomical/nautical twilight)
+  // actually dark and the Moon is above the horizon. Prefer the real dark window (astronomical/nautical twilight)
   // so deep-winter early-dark and high-summer pre-dawn hours are classed
   // correctly; fall back to a fixed 19:00-05:00 band if no window is known.
   const tMs = new Date(hour.time).getTime();
@@ -168,7 +157,8 @@ export function calculateVisibilityScore(
         const hourOfDay = localHour(new Date(hour.time), timeZone);
         return hourOfDay >= 19 || hourOfDay <= 5;
       })();
-  const moonPenalty = isNight ? (1 - moonIllumination / 100) : 1.0;
+  const moonDown = isNight && hour.moonUp === false;
+  const moonPenalty = isNight && !moonDown ? (1 - moonIllumination / 100) : 1.0;
 
   // Transparency bonus: based on humidity (high humidity = poor transparency)
   const humidityPenalty = Math.max(0, 1 - Math.max(0, hour.humidity - 40) / 60);
@@ -187,7 +177,7 @@ export function calculateVisibilityScore(
     label: t(band.labelKey, { ns: 'common' }),
     color: band.color,
     hex: band.hex,
-    recommendation: getRecommendation(score, hour, moonIllumination, t),
+    recommendation: getRecommendation(score, hour, moonDown ? 0 : moonIllumination, t),
     dewWarning,
     breakdown: {
       clouds: Math.round(cloudScore * 100),

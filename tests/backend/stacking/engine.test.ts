@@ -95,8 +95,14 @@ describe('stacking a set of frames', { timeout: 60_000 }, () => {
 
   it('fails with tooFewFrames and leaves no file when 4 of 5 are usable', async () => {
     const files = write(5, i => (i === 2 ? { blank: true } : {}));
-    await expect(stack(input(files))).rejects.toMatchObject({ code: 'tooFewFrames' });
+    await expect(stack(input(files))).rejects.toMatchObject({ code: 'tooFewFrames', frames: { usable: 4, unreadable: 0, total: 5 } });
     expect(fs.readdirSync(dir).filter(f => f.startsWith('out'))).toEqual([]);
+  });
+
+  it('counts the frames that could not be read when too few are left', async () => {
+    const files = write(6);
+    for (const f of files.slice(0, 4)) fs.writeFileSync(f, 'not a picture');
+    await expect(stack(input(files))).rejects.toMatchObject({ code: 'tooFewFrames', frames: { usable: 2, unreadable: 4, total: 6 } });
   });
 
   it('gives the same file with 1 worker and 4, and with a 16 MB and a 256 MB budget', async () => {

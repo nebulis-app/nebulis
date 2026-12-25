@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getSites, getActiveSite, setActiveSite } from '../lib/api/sites';
+import { failedQueries, heldFailure } from '../lib/failedQuery';
 
 interface Options {
   /** How long the site list and active site may be reused. */
@@ -50,7 +51,11 @@ export function useActiveSite({ staleTime = 60_000, refetchInterval }: Options =
 
   const sites = sitesQuery.data ?? [];
   const site = sites.find(s => s.id === activeQuery.data?.id) ?? activeQuery.data ?? null;
-  const ready = sitesQuery.isSuccess && activeQuery.isSuccess;
+  // Held data counts: a failed refresh must not take away a location the page already has.
+  const ready = sitesQuery.data !== undefined && activeQuery.data !== undefined;
+  const queries = [heldFailure(sitesQuery), heldFailure(activeQuery)];
+  /** A read failed and left nothing to show, so no page may say that no location is set. */
+  const failed = failedQueries(queries).length > 0;
 
   return {
     sites,
@@ -62,7 +67,10 @@ export function useActiveSite({ staleTime = 60_000, refetchInterval }: Options =
     loading: sitesQuery.isLoading || activeQuery.isLoading,
     /** Neither read has settled: the location is not known yet, so no page
      *  should claim that none is set. */
-    pending: !ready && !(sitesQuery.isError || activeQuery.isError),
+    pending: !ready && !failed,
+    failed,
+    /** Both reads, for a page that has to say one failed. */
+    queries,
     switchSite: (siteId: string) => switchMutation.mutate(siteId),
     switching: switchMutation.isPending,
   };

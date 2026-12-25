@@ -6,7 +6,8 @@ import type { Album, SharedAlbumImage } from './api/shares';
 import type { AstroObject } from '../types';
 import type { ObservationSummary } from './api/observations';
 import { BOOK_ORDERS, type BookIndex, type BookOrder } from './api/books';
-import type { Paper } from './objectStory';
+import type { BookCoverTitle, BookFrame, BookObjectLayout } from './bookDesign';
+import { pickStoryPicture, type Paper, type StoryPicture } from './objectStory';
 
 /** The printed page's own margins, in mm: the page number sits in the bottom one. */
 export const BOOK_MARGIN_MM = { top: 14, bottom: 16, side: 14 } as const;
@@ -42,6 +43,9 @@ export function chapterInBook(paper: Paper, layout: 'picture' | 'detailed'): { p
     : { pictureMaxMm: Math.round(area * 0.6), pictureFirst: false };
 }
 
+/** Large type is set for a Letter page and shrinks with a narrower one. */
+export const bookScale = (widthMm: number) => Math.min(1, Math.max(0.62, widthMm / 215.9));
+
 /** The height of one page's printed area, in CSS pixels. */
 export function bookPageHeightPx(paper: Paper): number {
   return bookPageAreaMm(paper) * PX_PER_MM;
@@ -63,7 +67,7 @@ export function firstNights(observations: Pick<ObservationSummary, 'objectId' | 
  * The book's objects, in print order. Ids no longer in the library (an object deleted since) are left out. Ties, and
  * objects without what the order needs, keep the order chosen by hand.
  */
-export function orderBookObjects<T extends Pick<AstroObject, 'id' | 'catalogId' | 'constellation'>>(
+export function orderBookObjects<T extends Pick<AstroObject, 'id' | 'catalogId' | 'constellation' | 'distanceLy'>>(
   ids: string[], objects: T[], order: BookOrder, first: Map<string, string>,
 ): T[] {
   const byId = new Map(objects.map(o => [o.id, o]));
@@ -82,6 +86,7 @@ export function orderBookObjects<T extends Pick<AstroObject, 'id' | 'catalogId' 
       last(a.constellation) - last(b.constellation)
       || (a.constellation ?? '').localeCompare(b.constellation ?? '')
       || natural(a.catalogId, b.catalogId),
+    distance: (a, b) => (a.distanceLy || Infinity) - (b.distanceLy || Infinity) || 0,
   };
   return [...picked].sort((a, b) => cmp[order](a, b) || tie(a, b));
 }
@@ -150,14 +155,6 @@ export function pageBreaks(blocks: KeepBlock[], totalHeight: number, pageHeight:
   }
   advanceTo(totalHeight + shift);
   return breaks;
-}
-
-/**
- * The parts of a book in printed order, named as the print view names them (`data-book-part`): the cover, the contents,
- * the introduction when there is one, a chapter per object (its id), and the index unless there is none.
- */
-export function bookPartKeys(chapterIds: string[], hasIntro: boolean, hasIndex: boolean): string[] {
-  return ['cover', 'title', 'contents', ...(hasIntro ? ['intro'] : []), ...chapterIds, ...(hasIndex ? ['index'] : []), 'colophon'];
 }
 
 /** What the title page and the closing page say about the whole book. */
@@ -407,6 +404,28 @@ export function chapterPictureDpi(px: { width: number; height: number }, paper: 
   return pictureFirst ? Math.max(dpi, 96) : dpi;
 }
 
+/**
+ * The dots per inch an object's main picture prints at in its layout, cropped as asked; null where it is not judged
+ * (a grid's pictures are small, a page of words has none).
+ */
+export function layoutDpi(px: { width: number; height: number }, paper: Paper, layout: BookObjectLayout, frame: BookFrame): number | null {
+  const shown = turnedSize(px, frame);
+  switch (layout) {
+    case 'grid': case 'words': return null;
+    case 'page': return Math.round(printedDpi(shown.width, shown.height, paper.widthMm, paper.heightMm) / frame.zoom);
+    case 'spread': return Math.round(printedDpi(shown.width, shown.height, 2 * paper.widthMm, paper.heightMm) / frame.zoom);
+    default: return Math.round(chapterPictureDpi(shown, paper, layout === 'whole' ? 'picture' : 'detailed') / frame.zoom);
+  }
+}
+
+/** The same for the front cover: the picture fills the page, or its top when the title stands below it. */
+export function coverDpi(px: { width: number; height: number }, paper: Paper, title: BookCoverTitle, frame: BookFrame): number {
+  const shown = turnedSize(px, frame);
+  return Math.round((title === 'below' ? coverPictureDpi(shown, paper) : printedDpi(shown.width, shown.height, paper.widthMm, paper.heightMm)) / frame.zoom);
+}
+
+const turnedSize = (px: { width: number; height: number }, frame: BookFrame) => (frame.turn % 180 ? { width: px.height, height: px.width } : px);
+
 /** Where the saved books are listed. */
 export const BOOKS_HREF = '/library/albums?show=books';
 
@@ -436,6 +455,40 @@ export function chapterExtras(all: string[], main: string | null, chosen: string
   if (perObject === 1) return [];
   const rest = (chosen ? chosen.filter(id => all.includes(id)) : all).filter(id => id !== main);
   return perObject === 0 ? rest : rest.slice(0, perObject - 1);
+}
+
+/** A telescope stack shorter than this share of the longest one is left out of a chapter's extra pictures. */
+const SHORT_STACK_SHARE = 0.1;
+
+/**
+ * The pictures fit to stand beside the main one when none were chosen by hand: without the telescope stacks far shorter
+ * than the object's longest (a single test exposure). A stack of unknown length is kept.
+ */
+export function withoutShortStacks<T extends { stackedSec?: number }>(pictures: T[]): T[] {
+  const longest = Math.max(0, ...pictures.map(p => p.stackedSec ?? 0));
+  return pictures.filter(p => !p.stackedSec || p.stackedSec >= longest * SHORT_STACK_SHARE);
+}
+
+/** Of several telescope stacks from one night only the longest: the shorter ones are the same picture on its way there. */
+export function oneStackPerNight<T extends { kind: string; date: string | null; stackedSec?: number }>(pictures: T[]): T[] {
+  const best = new Map<string, T>();
+  for (const p of pictures) {
+    if (p.kind !== 'stack' || !p.date) continue;
+    const seen = best.get(p.date);
+    if (!seen || (p.stackedSec ?? 0) > (seen.stackedSec ?? 0)) best.set(p.date, p);
+  }
+  return pictures.filter(p => p.kind !== 'stack' || !p.date || best.get(p.date) === p);
+}
+
+/** The pictures of an object a book prints: the main one, and the others in order (ids or library paths in `chosen`). */
+export function chapterPictures(
+  pictures: StoryPicture[], cover: string | null, picked: string | null, perObject: number, chosen?: string[],
+): { main: StoryPicture | null; extras: StoryPicture[] } {
+  const main = pickStoryPicture(pictures, cover, picked);
+  const byId = new Map(pictures.map(p => [p.id, p]));
+  const ids = chosen?.flatMap(id => (byId.has(id) ? [id] : pictures.find(p => p.path === id)?.id ?? []));
+  const all = ids ? pictures : oneStackPerNight(withoutShortStacks(pictures));
+  return { main, extras: chapterExtras(all.map(p => p.id), main?.id ?? null, ids, perObject).map(id => byId.get(id)!) };
 }
 
 /**

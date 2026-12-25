@@ -108,10 +108,16 @@ describe('the check', () => {
     const types = emitAlert.mock.calls.map(c => c[0].type).sort();
     expect(types).toEqual(['battery.low', 'clouds.arriving', 'frames.dropping']);
     expect(emitAlert.mock.calls.find(c => c[0].type === 'battery.low')![0].data).toMatchObject({ telescopeName: 'Garden Seestar', percent: 15, minutesLeft: 40 });
-    expect(emitAlert.mock.calls.find(c => c[0].type === 'frames.dropping')![0].data).toMatchObject({ target: 'IC 447', dropped: 50, total: 100, percent: 50 });
+    expect(emitAlert.mock.calls.find(c => c[0].type === 'frames.dropping')![0].data).toMatchObject({ target: 'IC 447', dropped: 50, total: 100, percent: 50, dawn: false });
     expect(emitAlert.mock.calls.find(c => c[0].type === 'clouds.arriving')![0].data).toMatchObject({ siteName: 'Backyard', percent: 90 });
     expect(await runRunAlertChecks(NOW + 60_000)).toBe(0);
     expect(telemetry).toHaveBeenCalledTimes(2);
+  });
+
+  it('puts frames dropped after dawn down to the light', async () => {
+    telemetry.mockResolvedValue(reading());
+    await runRunAlertChecks(Date.parse('2026-11-20T12:20:00Z')); // 6:20 AM, half an hour before sunrise
+    expect(emitAlert.mock.calls.find(c => c[0].type === 'frames.dropping')![0].data).toMatchObject({ dawn: true });
   });
 
   it('costs nothing when no channel or phone wants any of them', async () => {
@@ -148,16 +154,19 @@ describe('the alert text', () => {
       expect(battery.title, lang).toContain('Seestar');
       expect(battery.body, lang).toContain('18');
       expect(battery.body, lang).toContain('25');
-      const frames = formatAlert({ type: 'frames.dropping', occurredAt: '', data: { telescopeName: 'Seestar', target: 'IC 447', dropped: 131, total: 232, percent: 56 } }, lang);
+      const frames = formatAlert({ type: 'frames.dropping', occurredAt: '', data: { telescopeName: 'Seestar', target: 'IC 447', dropped: 131, total: 232, percent: 56, dawn: false } }, lang);
       expect(frames.title, lang).toContain('IC 447');
       expect(frames.body, lang).toContain('131');
+      const dawn = formatAlert({ type: 'frames.dropping', occurredAt: '', data: { telescopeName: 'Seestar', target: 'IC 447', dropped: 131, total: 232, percent: 56, dawn: true } }, lang);
+      expect(dawn.body, lang).toContain('131');
+      expect(dawn.body, lang).not.toBe(frames.body);
       const clouds = formatAlert({ type: 'clouds.arriving', occurredAt: '', data: { telescopeName: 'Seestar', siteName: 'Backyard', percent: 90, from: '2026-11-20T01:00:00.000Z', timeZone: 'America/Chicago' } }, lang);
       expect(clouds.title, lang).toContain('Backyard');
       expect(clouds.body, lang).toContain('90');
     }
   });
   it('does not name "null" when the target is unknown', () => {
-    const m = formatAlert({ type: 'frames.dropping', occurredAt: '', data: { telescopeName: 'Seestar', target: null, dropped: 40, total: 100, percent: 40 } }, 'en');
+    const m = formatAlert({ type: 'frames.dropping', occurredAt: '', data: { telescopeName: 'Seestar', target: null, dropped: 40, total: 100, percent: 40, dawn: false } }, 'en');
     expect(m.title).not.toContain('null');
   });
 });

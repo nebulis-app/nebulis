@@ -31,7 +31,8 @@
     "albums": "Albumy",
     "libraryViews": "Widoki biblioteki",
     "nights": "Noce",
-    "observationViews": "Widoki obserwacji"
+    "observationViews": "Widoki obserwacji",
+    "more": "Więcej"
   },
   "confirmModal": {
     "cancel": "Anuluj",
@@ -109,7 +110,10 @@
     "themeHeading": "Motyw",
     "signOut": "Wyloguj się",
     "openNavMenu": "Otwórz menu nawigacji",
-    "closeNavMenu": "Zamknij menu nawigacji"
+    "closeNavMenu": "Zamknij menu nawigacji",
+    "supportNebulis": "Wesprzyj Nebulis",
+    "takeTour": "Rozpocznij przewodnik",
+    "whatsNew": "Co nowego"
   },
   "moonPhase": {
     "newMoon": "Nów",
@@ -132,10 +136,11 @@
     "excellent": "Doskonale"
   },
   "scoreRecommendation": {
+    "partOfNight": "Warto fotografować od {{start}} do {{end}}. Reszta nocy jest gorsza.",
     "overcast": "Zostań w domu - pełne zachmurzenie lub bardzo złe warunki.",
     "marginal": "Może uda się zobaczyć jasne planety w przerwach między chmurami.",
     "partlyCloudy": "Częściowe zachmurzenie - spróbuj jasnych celów, jak Księżyc czy planety.",
-    "brightMoon": "Jasny Księżyc - świetnie na planety, szczegóły Księżyca i gromady gwiazd. Unikaj słabych mgławic.",
+    "brightMoon": "Jasny Księżyc. Dobry na planety, gromady gwiazd i mgławice z filtrem wąskopasmowym. Unikaj galaktyk i innych słabych obiektów.",
     "darkSkies": "Ciemne niebo - idealne na obiekty głębokiego nieba: galaktyki, mgławice i słabe cele.",
     "excellent": "Doskonałe warunki na każdy cel - obiekty głębokiego nieba, planety i szerokie pole.",
     "good": "Dobre dla większości celów - galaktyki i jaśniejsze mgławice będą dobrze widoczne.",
@@ -174,6 +179,7 @@
     "alreadyAddedAs": "Już dodano jako {{name}}",
     "refreshDrives": "Odśwież wykryte dyski",
     "customPathPlaceholder": "Lub wklej własną ścieżkę...",
+    "pathLabel": "Ścieżka folderu",
     "detected_one": "Wykryto {{count}} wolumin {{noun}}. Wybierz go lub wklej własną ścieżkę.",
     "detected_few": "Wykryto {{count}} woluminy {{noun}}. Wybierz jeden lub wklej własną ścieżkę.",
     "detected_many": "Wykryto {{count}} woluminów {{noun}}. Wybierz jeden lub wklej własną ścieżkę.",
@@ -408,7 +414,7 @@
     "close": "Zamknij",
     "freeNote": "Nebulis zawsze będzie darmowy. Jedynym wyjątkiem są aplikacje mobilne dystrybuowane przez sklepy z aplikacjami.",
     "salutation": "Pogodnego nieba!",
-    "onlyOnce": "Zobaczysz tę wiadomość tylko raz. Zawsze znajdziesz ją ponownie w Ustawienia → O aplikacji."
+    "onlyOnce": "Zobaczysz tę wiadomość tylko raz. Otworzysz ją ponownie przez Wesprzyj Nebulis w menu profilu."
   },
   "errorBoundary": {
     "title": "W Nebulis wystąpił nieoczekiwany błąd",
@@ -425,10 +431,36 @@
     "collapse": "Zwiń baner",
     "expand": "Rozwiń baner"
   },
+  "loadFailure": {
+    "title": "Nie udało się tego wczytać"
+  },
   "print": {
     "back": "Wstecz",
     "hint": "Wybierz \"Zapisz jako PDF\" w oknie drukowania, aby uzyskać PDF.",
     "print": "Drukuj / PDF",
     "footer": "Nebulis · wydrukowano {{date}}"
+  },
+  "goTo": {
+    "title": "Szukaj",
+    "open": "Szukaj ({{shortcut}})",
+    "placeholder": "Szukaj obiektów, nocy, stron i ustawień",
+    "close": "Zamknij wyszukiwanie",
+    "results": "Wyniki wyszukiwania",
+    "searching": "Szukanie…",
+    "nothing": "Brak wyników dla „{{query}}”.",
+    "sections": {
+      "object": "Twoje obiekty",
+      "night": "Noce",
+      "page": "Strony",
+      "action": "Czynności",
+      "setting": "Ustawienia",
+      "catalog": "Katalog nieba"
+    },
+    "actions": {
+      "syncAll": "Synchronizuj wszystkie teleskopy",
+      "addObservation": "Dodaj obserwację",
+      "theme": "Motyw: {{name}}",
+      "helpHere": "Pomoc do tej strony"
+    }
   }
 }

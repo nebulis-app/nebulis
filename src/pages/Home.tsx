@@ -8,13 +8,14 @@ import { useTranslation } from 'react-i18next';
 import { Check, Plus, Search, Undo2, X } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useActiveSite } from '../hooks/useActiveSite';
+import { QueryFailure } from '../components/ui/QueryFailure';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useTheme } from '../hooks/useTheme';
 import { HomeHeader } from '../components/home/HomeHeader';
 import { BoardControls, HomeBoard } from '../components/home/HomeBoard';
 import {
   HOME_MAX_WIDGETS, HOME_WIDGETS, HOME_WIDGET_LIST,
-  cloneHomeLayout, type HomeWidgetType, type PlacedHomeWidget,
+  cloneHomeLayout, widgetsWithoutLocation, type HomeWidgetType, type PlacedHomeWidget,
 } from '../components/home/homeWidgets';
 import {
   HOME_DASHBOARDS_MAX, addDashboard, availableBuiltInDashboards, dashboardLayout, deleteDashboard, isBuiltInDashboard, isModified, loadHomeBoard, needsNameOnDone, saveHomeBoard,
@@ -23,6 +24,9 @@ import {
 import { DashboardMenu, DashboardNameModal } from '../components/home/DashboardMenu';
 import { HOME_BASE_ZOOM, HOME_SCALE_MAX, HOME_SCALE_MIN, HOME_SCALE_STEP, useHomeScale } from '../components/home/useHomeScale';
 import { useHomeData } from '../components/home/useHomeData';
+import { useSetupProgress } from '../components/home/useSetupProgress';
+import { NoLocationPanel, SetupCard } from '../components/home/SetupCard';
+import { hasLocation } from '../lib/api/sites';
 import { useControlScope } from '../components/home/useControlScope';
 import { HomeNotifyContext } from '../components/home/homeNotify';
 import { Modal } from '../components/ui/Modal';
@@ -128,7 +132,14 @@ export function Home() {
   const { t } = useTranslation('home');
   const { isAdmin } = useAuth();
   const { isDark } = useTheme();
-  const { site } = useActiveSite({ staleTime: 0, refetchInterval: 60_000 });
+  const { site: activeSite, ready: siteKnown, failed: siteReadFailed, queries: siteQueries } = useActiveSite({ staleTime: 0, refetchInterval: 60_000 });
+  // What the page is drawn for: null until a location is set.
+  const site = hasLocation(activeSite) ? activeSite : null;
+  // Only once the answer is in, so Home never says a location is missing while it is still being read.
+  const noLocation = siteKnown && site === null;
+  // The location could not be read, which is not the same as none being set.
+  const siteFailed = siteReadFailed && site === null;
+  const setup = useSetupProgress(isAdmin, siteKnown ? site !== null : null);
   const [size, setSize] = useHomeScale();
   // A phone is one column already, so it is never scaled.
   const roomToScale = useMediaQuery('(min-width: 900px)');
@@ -140,9 +151,13 @@ export function Home() {
 
   const [initial] = useState(() => loadHomeBoard(t('board.dashboards.migrated')));
   const [layout, setLayout] = useState<PlacedHomeWidget[]>(initial.layout);
-  const data = useHomeData(site, isAdmin, layout);
+  const data = useHomeData(activeSite, isAdmin, layout, siteFailed);
   const [dashboards, setDashboards] = useState<DashboardState>(initial.dashboards);
   const [editMode, setEditMode] = useState(false);
+  // Arranging always shows the whole board, so what is saved never loses the widgets left out here.
+  const shownLayout = (noLocation || siteFailed) && !editMode ? widgetsWithoutLocation(layout) : layout;
+  // On a new install there is nothing to arrange yet. With pictures, another dashboard still has something to show.
+  const nothingToArrange = shownLayout.length < layout.length && shownLayout.length === 0 && setup.visible && !setup.sourceDone;
   const [addOpen, setAddOpen] = useState(false);
   const [askName, setAskName] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
@@ -265,7 +280,7 @@ export function Home() {
             <span className="w-10 tabular-nums">{Math.round(size * 100)}%</span>
           </label>
         ) : null}
-        boardControls={(
+        boardControls={nothingToArrange ? null : (
           <BoardControls
             editMode={editMode}
             onToggleEdit={toggleEdit}
@@ -289,11 +304,16 @@ export function Home() {
         )}
       />
 
+      {setup.visible && <SetupCard progress={setup} />}
+      {siteFailed && <QueryFailure queries={siteQueries} />}
+      {noLocation && !editMode && shownLayout.length < layout.length && <NoLocationPanel showButton={isAdmin && !setup.visible} />}
+
+      {(shownLayout.length > 0 || layout.length === 0) && (
       <div style={{ zoom }}>
       <HomeNotifyContext.Provider value={showToast}>
       <HomeBoard
         scale={zoom}
-        layout={layout}
+        layout={shownLayout}
         data={data}
         site={site}
         breakpoint={breakpoint}
@@ -306,6 +326,7 @@ export function Home() {
       />
       </HomeNotifyContext.Provider>
       </div>
+      )}
 
       <AddWidgetModal open={addOpen} onClose={() => setAddOpen(false)} layout={layout} onAdd={add} />
       {askName && (

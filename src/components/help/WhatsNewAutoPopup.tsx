@@ -17,7 +17,7 @@ interface VersionInfo {
 }
 
 /**
- * First-login What's New popup.
+ * What's New popup, after an update. A new account starts with the running version read, so it never opens on day one.
  *
  * The screenshot-driven reels (vs. the plain ChangelogModal) are registered in
  * whatsNewRegistry, matched on `major.minor`: a user upgrading straight from
@@ -47,9 +47,8 @@ interface VersionInfo {
  * nothing visually until the comparison succeeds — fail-silent on either
  * fetch is fine, the popup is a soft notification.
  *
- * Also owns the WhatsNewGateContext "settled" flag: TourProvider.autoStart
- * waits on it so the guided tour never auto-launches on top of this popup
- * on a fresh install. See WhatsNewGateContext for why.
+ * Also owns the WhatsNewGateContext "settled" flag, which other notices that open by themselves wait on so they never
+ * stack on top of this one. See WhatsNewGateContext.
  */
 export function WhatsNewAutoPopup() {
   const queryClient = useQueryClient();
@@ -58,9 +57,6 @@ export function WhatsNewAutoPopup() {
   const [viewAll, setViewAll] = useState(false);
   const [showPromo, setShowPromo] = useState(false);
   const [showSupport, setShowSupport] = useState(false);
-  // Whether this browser has never acknowledged any version, decided once with the first answer.
-  // A brand-new user is not asked for a coffee on day one; they are asked on a later load.
-  const firstEverRef = useRef(false);
   const chainFinishedRef = useRef(false);
   // Snapshot the version we're trying to acknowledge so a mid-popup version
   // bump (unlikely, but possible during long-lived sessions) doesn't write
@@ -79,7 +75,7 @@ export function WhatsNewAutoPopup() {
     staleTime: Infinity,
   });
 
-  // Whether the support ask is still due. An unanswered or failed request counts as not due: better to miss one
+  // Whether the support ask is due: the server decides (supportAsk.ts: two weeks and ten nights, once per person). An unanswered or failed request counts as not due: better to miss one
   // ask than to nag someone because the server was briefly unreachable.
   const supportAskQuery = useQuery({
     queryKey: ['support-ask-seen'],
@@ -88,7 +84,7 @@ export function WhatsNewAutoPopup() {
     retry: false,
   });
   const supportAskSettled = !supportAskQuery.isLoading;
-  const supportAskDue = supportAskQuery.data?.seenAt === null && !supportAskSeenLocally();
+  const supportAskDue = supportAskQuery.data?.due === true && !supportAskSeenLocally();
 
   // A browser that dismissed the ask before the server kept the record syncs it up, so the user is not asked
   // again from their other browsers.
@@ -119,7 +115,7 @@ export function WhatsNewAutoPopup() {
     }
   }, [versionQuery.data?.version, lastSeenQuery.data?.lastSeenVersion, lastSeenQuery.isLoading]);
 
-  // Settle the tour gate once we know whether a popup was ever going to show
+  // Settle the gate once we know whether a popup was ever going to show
   // for this version. This must decide exactly ONCE, not re-run on every
   // change to lastSeenQuery: acknowledging the reel (onAcknowledge below)
   // persists lastSeenVersion and invalidates that query mid-chain, so `seen`
@@ -134,9 +130,8 @@ export function WhatsNewAutoPopup() {
     if (!current || lastSeenQuery.isLoading || !supportAskSettled) return;
     decidedNeedRef.current = true;
     const seen = lastSeenQuery.data?.lastSeenVersion ?? null;
-    firstEverRef.current = seen === null;
     if (seen === current) {
-      // Nothing to show. The support ask, if it is due, takes over the gate so the tour waits for it.
+      // Nothing to show. The support ask, if it is due, takes over the gate so nothing else opens under it.
       if (supportAskDue) {
         chainFinishedRef.current = true;
         setTimeout(() => setShowSupport(true), 1200);
@@ -146,12 +141,12 @@ export function WhatsNewAutoPopup() {
     }
   }, [versionQuery.data?.version, lastSeenQuery.data?.lastSeenVersion, lastSeenQuery.isLoading, supportAskSettled, supportAskDue, markSettled]);
 
-  // The What's New chain is over: ask for the coffee if it is due, otherwise release the tour gate.
+  // The What's New chain is over: ask for the coffee if it is due, otherwise release the gate.
   // Idempotent, because "Got it" and the close handlers can both fire for one dismissal.
   const finishChain = () => {
     if (chainFinishedRef.current) return;
     chainFinishedRef.current = true;
-    if (!firstEverRef.current && supportAskDue) setShowSupport(true);
+    if (supportAskDue) setShowSupport(true);
     else markSettled();
   };
 

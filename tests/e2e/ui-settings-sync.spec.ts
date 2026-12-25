@@ -17,6 +17,30 @@ test.describe('UI settings saved on the server', () => {
     expect(await page.evaluate(() => localStorage.getItem('nebulis-theme'))).toBe('light');
   });
 
+  test('someone who used Dark before the grays keeps the navy, and can choose the gray one', async ({ page }) => {
+    await mockAllRoutes(page);
+    await mockAdminAuth(page);
+    const saved: Record<string, string> = { 'nebulis-theme': 'dark' };
+    await page.route('**/api/preferences/ui', r => {
+      if (r.request().method() === 'PATCH') Object.assign(saved, r.request().postDataJSON());
+      return r.fulfill(json(saved));
+    });
+
+    await page.goto('/settings?tab=general');
+    const html = page.locator('html');
+    await expect(html).toHaveClass(/\bdark-classic\b/);
+    await expect(page.getByText('Dark (classic)', { exact: true })).toBeVisible();
+    await page.screenshot({ path: test.info().outputPath('classic.png') });
+
+    await page.getByText('Dark', { exact: true }).click();
+    await expect(html).not.toHaveClass(/dark-classic/);
+    await expect.poll(() => saved['nebulis-theme']).toBe('dark-neutral');
+    await page.reload();
+    await expect(page.getByText('Dark (classic)', { exact: true })).toBeVisible();
+    await expect(html).not.toHaveClass(/dark-classic/);
+    await page.screenshot({ path: test.info().outputPath('dark.png') });
+  });
+
   test('a change is sent to the server', async ({ page }) => {
     await mockAllRoutes(page);
     await mockAdminAuth(page);

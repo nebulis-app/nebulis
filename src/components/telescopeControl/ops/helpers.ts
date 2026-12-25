@@ -1,6 +1,6 @@
 /** Plain functions and constants the control center panels share. Kept out of the component files so they stay components only. */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { getConnectionKey, importConnectionKey, removeConnectionKey } from '../../../lib/api/seestarScope';
+import { getConnectionKey, importConnectionKey, importDownloadedApp, removeConnectionKey } from '../../../lib/api/seestarScope';
 
 /** A figure that is not known: a dash, so a missing reading never reads as zero. */
 export const DASH = '-';
@@ -79,8 +79,9 @@ export function useKeyMutations() {
     void queryClient.invalidateQueries({ queryKey: ['seestar-prefs'] });
   };
   const upload = useMutation({ mutationFn: importConnectionKey, onSuccess: refresh });
+  const useDownloaded = useMutation({ mutationFn: importDownloadedApp, onSuccess: refresh });
   const remove = useMutation({ mutationFn: removeConnectionKey, onSuccess: refresh });
-  return { upload, remove };
+  return { upload, useDownloaded, remove };
 }
 
 /** What a typed number commits to: a whole number inside the range, clamped, or null when there is nothing to save (empty, not a whole number, unchanged). */

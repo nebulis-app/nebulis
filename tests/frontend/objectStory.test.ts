@@ -3,7 +3,7 @@ import type { ProcessedImage } from '../../src/types';
 import type { ObservationSummary } from '../../src/lib/api/observations';
 import type { IntegrationBreakdown } from '../../src/lib/api/library';
 import {
-  DEFAULT_STORY_OPTIONS, nightMoonPercent, storyYears, parseStoryOptions, pickStoryPicture, pictureChoices, storyPictures,
+  chosenCover, DEFAULT_STORY_OPTIONS, nightMoonPercent, storyYears, parseStoryOptions, pickStoryPicture, pictureChoices, storyPictures,
   storyNights, storyOptionsToParams,
 } from '../../src/lib/objectStory';
 
@@ -41,6 +41,18 @@ describe('the picture on the page', () => {
   const stack = (date: string, n = 1) => ({ path: `M31/Stacked_${n}_${date}.jpg`, date, downloadUrl: `/api/v1/file/${date}-${n}` });
   const pick = (images: ProcessedImage[], cover: string | null, picked: string | null, stacks: ReturnType<typeof stack>[] = []) =>
     pickStoryPicture(storyPictures(images, stacks), cover, picked)?.id ?? null;
+
+  it('takes a cover only when somebody chose it', () => {
+    expect(chosenCover({ galleryImage: 'M42/first.jpg', galleryImageUserSet: false })).toBeNull();
+    expect(chosenCover({ galleryImage: 'M42/best.jpg', galleryImageUserSet: true })).toBe('M42/best.jpg');
+    expect(chosenCover(undefined)).toBeNull();
+  });
+
+  it('takes the stack with the most time in it when nothing is processed', () => {
+    const s = (date: string, name: string) => ({ ...stack(date), path: `M42/${name}` });
+    const stacks = [s('2026-12-07', 'Stacked_3_M 42_10.0s_LP_20261207-010000.jpg'), s('2026-11-23', 'Stacked_334_M 42_30.0s_LP_20261123-010000.jpg'), s('2026-09-25', 'Stacked_107_M 42_30.0s_LP_20260925-010000.jpg')];
+    expect(pick([], null, null, stacks)).toBe(stacks[1].path);
+  });
 
   it('takes the one picked, else the cover, else the newest a browser can draw', () => {
     expect(pick([older, newer], null, 'a')).toBe('a');
@@ -86,7 +98,7 @@ describe('the nights on the page', () => {
   } as unknown as IntegrationBreakdown;
 
   it('lists this object\'s nights oldest first, each once, with its integration by filter', () => {
-    const nights = storyNights([obs('2026-10-02'), obs('2026-09-01', 'M31', 5), obs('2026-10-02'), obs('2026-10-02', 'M33')], 'M31', integration);
+    const nights = storyNights([obs('2026-10-02'), obs('2026-09-01', 'M31', 5), obs('2026-10-02'), obs('2026-10-02', 'M33')], ['M31'], integration);
     expect(nights.map(n => n.date)).toEqual(['2026-09-01', '2026-10-02']);
     expect(nights[1]).toMatchObject({ frames: 30, exposureSec: 1800, filters: [{ filter: 'Ha', exposureSec: 1200 }, { filter: 'OIII', exposureSec: 600 }] });
     // A night the breakdown does not know keeps the frames the library counted.

@@ -20,7 +20,11 @@ const ROOT = new URL('..', import.meta.url).pathname;
 const ZONES = ['America/Chicago', 'Pacific/Auckland', 'Asia/Kolkata'];
 const TIME_SENSITIVE = /timezone|timeZone|TimeZone|\bnight|Night|forecast|Forecast|planner|Planner|rollover|sunset|twilight|getHours|toISOString|dateKey|DateKey|DATE-OBS/;
 // Not about time, and slow enough to time out on a small runner.
-const SKIP = new Set(['tests/backend/dsoAliasSearch.test.ts']);
+const SKIP = new Set([
+  'tests/backend/dsoAliasSearch.test.ts',
+  'tests/backend/dsoAliasSearchPane.test.ts',
+  'tests/backend/dsoAliasSearchPlannerCatalog.test.ts',
+]);
 
 function testFiles(dir) {
   const out = [];

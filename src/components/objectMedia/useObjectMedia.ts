@@ -17,6 +17,9 @@ const PAGE_SIZE = 120;
 export type ViewTabId = Exclude<MediaTabId, 'telescope'> | 'nights';
 export type MediaCounts = Record<ViewTabId, number>;
 export const MEDIA_TABS = everyMember<ViewTabId>()(['all', 'nights', 'sub', 'processed', 'project', 'video']);
+
+/** Narrower than this the tab row is tightened, and an empty Processing files tab moves to the banner's ⋯ menu. */
+export const PHONE_TABS = '(max-width: 639px)';
 /** Observation is a grouping the Nights tab asks the server for; it has no heading style of its own, so it is not offered here. */
 export const MEDIA_GROUPS = everyMember<Exclude<MediaGroupBy, 'observation'>>()(['none', 'night', 'telescope', 'filter', 'panel', 'type']);
 export const MEDIA_SORTS = everyMember<MediaSort>()(['newest', 'oldest', 'time']);

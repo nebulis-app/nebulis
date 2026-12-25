@@ -8,7 +8,7 @@
  */
 import { median, type FrameMetrics, type FrameSpot } from './measure.js';
 
-export const FRAME_FLAGS = ['clouds', 'faint', 'trails', 'soft', 'streak', 'spots', 'noStars', 'noisy'] as const;
+export const FRAME_FLAGS = ['clouds', 'faint', 'trails', 'soft', 'streak', 'spots', 'noStars', 'noisy', 'blocked'] as const;
 export type FrameFlag = typeof FRAME_FLAGS[number];
 export type FrameGrade = 'good' | 'fair' | 'bad';
 
@@ -28,7 +28,13 @@ export type FrameReason =
    */
   | { flag: 'faint'; percent: number; targetPercent: number | null; brighterSky: boolean }
   /** Round shadows that the other frames do not share: dew or frost near the sensor, which flats taken another time do not correct. */
-  | { flag: 'spots'; count: number; otherNights: boolean };
+  | { flag: 'spots'; count: number; otherNights: boolean }
+  /**
+   * The sky level jumps from place to place instead of changing smoothly: a roof, a tree or a wall in the view.
+   * `percent` is the variation over the sky's level. `sure` when most comparable frames do not show it, which makes the
+   * frame bad. Without such frames it can also be a bright nebula that fills the view, so it is only pointed out.
+   */
+  | { flag: 'blocked'; percent: number; sure: boolean };
 
 export interface FrameVerdict {
   score: number;
@@ -124,7 +130,7 @@ export interface SpotContext {
  * rejection usually takes out, and by 15 % for sensor spots. Each finding is reported on its own, with the numbers
  * behind it.
  */
-export function verdictFor(m: FrameMetrics, ref: FrameReference, spotContext: SpotContext | null = null): FrameVerdict {
+export function verdictFor(m: FrameMetrics, ref: FrameReference, spotContext: SpotContext | null = null, blocked: BlockedView = 'no'): FrameVerdict {
   const flags: FrameFlag[] = [];
   const reasons: FrameReason[] = [];
   let severe = false;
@@ -200,6 +206,12 @@ export function verdictFor(m: FrameMetrics, ref: FrameReference, spotContext: Sp
     reasons.push({ flag: 'spots', count: fresh.length, otherNights: spotContext!.otherNights });
   }
 
+  if (blocked !== 'no') {
+    flags.push('blocked');
+    if (blocked === 'yes') severe = true;
+    reasons.push({ flag: 'blocked', percent: Math.round(m.gradient * 100), sure: blocked === 'yes' });
+  }
+
   const unit = (x: number): number => Math.min(Math.max(x, 0), 1);
   let quality: number;
   const yardstick = Math.max(ref.snr ?? 0, ref.bestSnr ?? 0);
@@ -250,6 +262,40 @@ export function persistentSpots(frames: FrameMetrics[], share: number): FrameSpo
 
 const MIN_HISTORY = 10;
 
+/** Sky that varies by a fifth of its level, with this much of it not smooth, is not open sky. */
+const BLOCKED_GRADIENT = 0.2;
+const BLOCKED_ROUGHNESS = 0.12;
+
+/** `maybe`: it looks blocked, with too little to compare it with to be sure. */
+type BlockedView = 'no' | 'maybe' | 'yes';
+
+function looksBlocked(m: FrameMetrics): boolean {
+  return m.gradient >= BLOCKED_GRADIENT && (m.roughness ?? 0) >= BLOCKED_ROUGHNESS;
+}
+
+/**
+ * Whether something stands in the frame's view. This is the one finding that does not start from the rest of the night,
+ * because a night shot into a roof looks fine against itself. A bright nebula that fills the view can look the same, but
+ * it is there every night: other nights of the same field settle it, else the rest of this one can only confirm it.
+ */
+function blockedView(m: FrameMetrics, night: FrameMetrics[], history: FrameMetrics[]): BlockedView {
+  if (!looksBlocked(m)) return 'no';
+  const sameField = (o: FrameMetrics): boolean => o !== m && (m.ra === null || m.dec === null || near(m.ra, m.dec, o));
+  const common = (frames: FrameMetrics[]): boolean => frames.filter(looksBlocked).length >= frames.length / 2;
+  const others = history.filter(sameField);
+  if (others.length >= MIN_HISTORY) return common(others) ? 'no' : 'yes';
+  const tonight = night.filter(sameField);
+  return tonight.length >= MIN_HISTORY && !common(tonight) ? 'yes' : 'maybe';
+}
+
+/** Whether `o` was pointed within about a degree of (ra, dec), in degrees. */
+function near(ra: number, dec: number, o: FrameMetrics): boolean {
+  if (o.ra === null || o.dec === null) return false;
+  let dra = Math.abs(ra - o.ra);
+  if (dra > 180) dra = 360 - dra;
+  return Math.hypot(dra * Math.cos(dec * Math.PI / 180), dec - o.dec) <= NEIGHBOR_RADIUS_DEG;
+}
+
 /**
  * A mosaic points somewhere new every frame, and the stars differ field to field (a dusty field shows fewer), so a
  * frame is judged against the ones taken within about a degree of it. Without pointing, or with too few neighbors,
@@ -288,26 +334,24 @@ export function rankFrames(
   const global = extend(referenceFor(night));
   const located = night.filter(m => m.ra !== null && m.dec !== null);
   const verdicts = metrics.map(m => {
-    if (m.ra === null || m.dec === null || located.length < MIN_NEIGHBORS) return verdictFor(m, global, spotContext);
-    const ra = m.ra, dec = m.dec;
-    const near = located.filter(o => {
-      if (o.ra === null || o.dec === null) return false;
-      let dra = Math.abs(ra - o.ra);
-      if (dra > 180) dra = 360 - dra;
-      const dx = dra * Math.cos(dec * Math.PI / 180), dy = dec - o.dec;
-      return Math.hypot(dx, dy) <= NEIGHBOR_RADIUS_DEG;
-    });
-    return near.length >= MIN_NEIGHBORS ? verdictFor(m, extend(referenceFor(near)), spotContext) : verdictFor(m, global, spotContext);
+    const blocked = blockedView(m, night, history);
+    const { ra, dec } = m;
+    if (ra === null || dec === null || located.length < MIN_NEIGHBORS) return verdictFor(m, global, spotContext, blocked);
+    const neighbors = located.filter(o => near(ra, dec, o));
+    return verdictFor(m, neighbors.length >= MIN_NEIGHBORS ? extend(referenceFor(neighbors)) : global, spotContext, blocked);
   });
   return { verdicts, reference: global };
 }
 
 /**
  * Whether a frame belongs in a stack. The user's call (`'keep'` / `'reject'`) wins; otherwise a frame is kept unless
- * the analyzer graded it bad. A frame that has not been measured has no grade against it, so it is kept.
+ * the telescope refused to stack it (`isTelescopeRejectedFrame`) or the analyzer graded it bad. The telescope's
+ * refusal comes before the grade: a grade compares a frame with the rest of its night, so a night shot into a roof
+ * grades well. A frame that has not been measured has no grade against it, so it is kept.
  */
-export function isFrameKept(review: 'keep' | 'reject' | null, verdict: FrameVerdict | null): boolean {
+export function isFrameKept(review: 'keep' | 'reject' | null, verdict: FrameVerdict | null, telescopeRejected = false): boolean {
   if (review) return review === 'keep';
+  if (telescopeRejected) return false;
   return verdict?.grade !== 'bad';
 }
 

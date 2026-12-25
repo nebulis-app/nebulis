@@ -68,7 +68,6 @@ export function useAnnotatedExport(o: Options) {
         const outcome = await shareBlob(blob, name, o.title, () => canvasToBlob(canvas, 'image/png'));
         o.flash(shareOutcomeMessage(outcome, {
           copiedImage: t('imageViewer.copiedImage'),
-          copiedLink: t('imageViewer.copiedLink'),
           failed: t('imageViewer.shareFailed'),
         }));
       }

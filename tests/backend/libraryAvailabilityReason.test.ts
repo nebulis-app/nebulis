@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterAll, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, afterAll, vi } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 
@@ -48,6 +48,7 @@ import {
   getLibraryId,
   writeMarker,
   MARKER_FILENAME,
+  TimeoutError,
 } from '../../server/lib/libraryPath';
 
 const SHARE = path.join(TEST_DATA_DIR, 'share');
@@ -182,5 +183,51 @@ describe('where the cause shows up', () => {
     const texts = getLibraryAvailabilityHistory().map(e => e.text);
     expect(texts[0]).toContain('unavailable: host-unreachable');
     expect(texts[1]).toContain('available again');
+  });
+});
+
+describe('when the user is told', () => {
+  // Wi-Fi shares drop out for a few seconds and come back by themselves; only an outage that lasts is worth a warning.
+  const T0 = new Date('2026-12-20T10:00:00Z').getTime();
+  const at = (seconds: number) => vi.spyOn(Date, 'now').mockReturnValue(T0 + seconds * 1000);
+  const infoAt = async (seconds: number) => { at(seconds); return getLibraryLocationInfo(); };
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it('keeps a short dropout unconfirmed, however many requests hit it', async () => {
+    connectMock.mockResolvedValue({ reachable: false, failure: 'host-unreachable' });
+    for (let i = 0; i < 10; i++) expect((await infoAt(i)).unavailable).toMatchObject({ confirmed: false });
+  });
+
+  it('confirms an outage after three failed checks over a minute', async () => {
+    connectMock.mockResolvedValue({ reachable: false, failure: 'host-unreachable' });
+    expect((await infoAt(0)).unavailable?.confirmed).toBe(false);
+    // Long enough, but only the second failure in a row.
+    expect((await infoAt(115)).unavailable?.confirmed).toBe(false);
+    expect((await infoAt(130)).unavailable).toMatchObject({ confirmed: true, slow: false });
+  });
+
+  it('starts counting again once the share has answered', async () => {
+    connectMock.mockResolvedValue({ reachable: false, failure: 'host-unreachable' });
+    await infoAt(0); await infoAt(30);
+    connectMock.mockResolvedValue(reachable);
+    fs.mkdirSync(SHARE, { recursive: true });
+    writeMarker(SHARE, getLibraryId());
+    expect((await infoAt(45)).available).toBe(true);
+    connectMock.mockResolvedValue({ reachable: false, failure: 'host-unreachable' });
+    expect((await infoAt(70)).unavailable?.confirmed).toBe(false);
+  });
+
+  it('says a share that answers too late is slow, not gone', async () => {
+    connectMock.mockResolvedValue(reachable);
+    vi.spyOn(fs.promises, 'access').mockRejectedValue(new TimeoutError('slow'));
+    const info = await getLibraryLocationInfo();
+    expect(info.unavailable).toMatchObject({ step: 'folder-timeout', slow: true, confirmed: false });
+  });
+
+  it('confirms at once when the folder answered and holds another library', async () => {
+    connectMock.mockResolvedValue(reachable);
+    fs.mkdirSync(SHARE, { recursive: true });
+    writeMarker(SHARE, 'someone-elses-library');
+    expect((await infoAt(0)).unavailable).toMatchObject({ step: 'marker-mismatch', confirmed: true });
   });
 });

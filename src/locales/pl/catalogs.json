@@ -343,6 +343,7 @@
     "title": "Mój katalog {{label}}",
     "backToBoard": "Tablica {{label}}",
     "imaged": "Sfotografowane",
+    "imagedVisible": "Sfotografowane, widoczne stąd",
     "complete": "Ukończony",
     "filterAria": "Pokaż zdjęcia",
     "filter": {
@@ -680,23 +681,18 @@
       "subtitle": "Podtytuł",
       "coverNeedsObject": "Dodaj obiekt, aby wybrać okładkę. Domyślnie używany jest pierwszy.",
       "coverPicture": "Zdjęcie na okładce",
-      "introduction": "Wstęp",
-      "introductionHint": "Opcjonalnie. Zwykły tekst: pusta linia zaczyna nowy akapit.",
       "order": "Kolejność",
-      "index": "Indeks na końcu",
-      "parts": "Każdy rozdział zawiera",
       "picturesPerObject": "Zdjęcia na obiekt",
-      "pictureLayout": "Układ zdjęć",
-      "chapterLayout": "Układ rozdziałów"
+      "pictureLayout": "Układ zdjęć"
     },
     "order": {
       "manual": "Jak na liście",
       "catalog": "Numer katalogowy",
       "date": "Pierwsza noc",
-      "constellation": "Gwiazdozbiór"
+      "constellation": "Gwiazdozbiór",
+      "distance": "Od najbliższego"
     },
     "indexBy": {
-      "none": "Bez indeksu",
       "constellation": "Według gwiazdozbiorów",
       "catalog": "Według katalogów"
     },
@@ -727,6 +723,7 @@
     "remove": "Usuń {{name}} z książki",
     "contents": "Spis treści",
     "introduction": "Wstęp",
+    "log": "Dziennik obserwacji",
     "index": "Indeks",
     "indexOther": "Inne",
     "measuring": "Liczenie stron…",
@@ -768,14 +765,14 @@
     "picturesPer": {
       "one": "Tylko zdjęcie główne",
       "upTo": "Do {{n}}",
-      "all": "Wszystkie",
-      "hint": "Zdjęcie główne drukuje się duże, a pozostałe pod nim, z datami.",
-      "hintAlbum": "Zdjęcia pochodzą z albumu, w jego kolejności. Zdjęcie główne drukuje się duże, a pozostałe pod nim, z datami."
+      "all": "Wszystkie"
     },
     "steps": {
       "objects": "Wybierz, co się w niej znajdzie",
       "name": "Nadaj jej nazwę",
-      "print": "Wybierz sposób druku"
+      "look": "Wybierz wygląd",
+      "pages": "Strony początkowe i końcowe",
+      "paper": "Papier"
     },
     "preview": {
       "label": "Podgląd okładki",
@@ -783,7 +780,6 @@
       "useAsCover": "Użyj {{name}} na okładce",
       "noCover": "Na okładce nie ma zdjęcia. Naciśnij gwiazdkę przy obiekcie, aby umieścić tam jego zdjęcie."
     },
-    "addIntroduction": "Dodaj wstęp",
     "moveEarlier": "Przesuń {{name}} wcześniej",
     "moveLater": "Przesuń {{name}} później",
     "pages": {
@@ -797,19 +793,12 @@
       "enlarge": "Powiększ strony",
       "review": "Przejrzyj strony",
       "close": "Zamknij",
-      "title": "Strona tytułowa"
+      "title": "Strona tytułowa",
+      "nth": "{{name}}, strona {{n}}"
     },
     "pictureLayout": {
       "stacked": "Jedno pod drugim",
-      "mosaic": "Obok siebie",
-      "stackedHint": "Główne zdjęcie na całą szerokość, pozostałe po dwa w rzędzie.",
-      "mosaicHint": "Zdjęcia obok siebie w rzędach wypełniających szerokość strony, bez przycinania."
-    },
-    "chapterLayout": {
-      "picture": "Najpierw zdjęcie",
-      "detailed": "Szczegółowy",
-      "pictureHint": "Każdy rozdział zaczyna się od zdjęcia, tak dużego, jak pozwala strona, pionowego lub poziomego, a potem są szczegóły.",
-      "detailedHint": "Nazwa, mniejsze zdjęcie i szczegóły razem na stronie."
+      "mosaic": "Obok siebie"
     },
     "ends": {
       "about": "O tej książce",
@@ -834,6 +823,179 @@
       "one": "Jedna strona",
       "facing": "Rozkładówka",
       "page": "Strona {{page}}"
-    }
+    },
+    "opening": {
+      "year": "Światło na tym zdjęciu wyruszyło około roku {{year}}.",
+      "years": "Światło na tym zdjęciu leciało do nas około {{years}} lat.",
+      "millions": "Światło na tym zdjęciu leciało do nas około {{millions}} mln lat."
+    },
+    "nightsHow": "Każdy słupek to jedna noc. Wyższy słupek oznacza więcej czasu na danym obiekcie.",
+    "nightsMoon": "Pasek powyżej pokazuje Księżyc, od nowiu do pełni.",
+    "nightsTotal": "Razem {{time}}.",
+    "onPage": "strona {{page}}",
+    "filters": "Filtry",
+    "groups": {
+      "galaxies": "Galaktyki",
+      "nebulae": "Mgławice",
+      "clusters": "Gromady gwiazd",
+      "solar": "Układ Słoneczny",
+      "other": "Inne obiekty",
+      "winter": "Zima",
+      "spring": "Wiosna",
+      "summer": "Lato",
+      "fall": "Jesień"
+    },
+    "pageNames": {
+      "dedication": "Dedykacja",
+      "nights": "Noce",
+      "equipment": "Sprzęt",
+      "author": "O autorze zdjęć",
+      "closing": "Słowo na koniec"
+    },
+    "compare": {
+      "frame": "Jedna klatka",
+      "frameOf": "Jedna klatka, {{exposure}}",
+      "finished": "Gotowe zdjęcie",
+      "finishedOf": "Gotowe zdjęcie, {{time}}"
+    },
+    "check": {
+      "heading": "Kontrola przed drukiem",
+      "ok": "Przed drukiem nie trzeba nic poprawiać.",
+      "title": "Książka nie ma jeszcze własnego tytułu.",
+      "noPicture": "Brak zdjęcia do druku: {{list}}.",
+      "longText": "Tekst przechodzi na drugą stronę: {{list}}.",
+      "bleed": "Zdjęcia sięgają krawędzi strony. Drukarnia potrzebuje do tego spadu: ustaw go tutaj.",
+      "fewPages_one": "Książka ma {{count}} stronę. Większość drukarni oprawia w twardą okładkę od {{least}} stron.",
+      "fewPages_few": "Książka ma {{count}} strony. Większość drukarni oprawia w twardą okładkę od {{least}} stron.",
+      "fewPages_many": "Książka ma {{count}} stron. Większość drukarni oprawia w twardą okładkę od {{least}} stron.",
+      "fewPages_other": "Książka ma {{count}} strony. Większość drukarni oprawia w twardą okładkę od {{least}} stron.",
+      "oddPages_one": "Książka ma {{count}} stronę, liczbę nieparzystą. Drukarnie wymagają parzystej: włącz parzystą liczbę stron.",
+      "oddPages_few": "Książka ma {{count}} strony, liczbę nieparzystą. Drukarnie wymagają parzystej: włącz parzystą liczbę stron.",
+      "oddPages_many": "Książka ma {{count}} stron, liczbę nieparzystą. Drukarnie wymagają parzystej: włącz parzystą liczbę stron.",
+      "oddPages_other": "Książka ma {{count}} strony, liczbę nieparzystą. Drukarnie wymagają parzystej: włącz parzystą liczbę stron."
+    },
+    "design": {
+      "reset": "Jak w książce",
+      "resetOf": "{{name}}: jak w książce",
+      "resetPage": "Przywróć ten obiekt do ustawień książki",
+      "style": "Styl",
+      "styleHint": "Styl ustawia poniższe opcje i kolor stron. Teksty, zdjęcia i kadry zostają.",
+      "scope": "Co zmieniasz",
+      "wholeBook": "Cała książka",
+      "thisPage": "Ta strona: {{page}}",
+      "changePage": "Zmień tę stronę",
+      "objectOnly": "Zmiany tutaj dotyczą tylko tego obiektu.",
+      "nothingToSet": "Ta strona wypełnia się danymi z biblioteki. Wyłącz ją lub przenieś w sekcji Cała książka.",
+      "everyObject": "Każdy obiekt",
+      "differs": "Ustawione inaczej na własnej stronie: {{list}}.",
+      "author": "Nazwisko na okładce",
+      "name": "Nazwa w książce",
+      "openingText": "Pierwsze zdanie",
+      "storyText": "Tekst",
+      "storyHint": "Puste pole drukuje tekst z katalogu. Pusta linia zaczyna nowy akapit.",
+      "dedicationText": "Treść dedykacji",
+      "introductionText": "Treść wstępu",
+      "authorText": "Kilka słów o Tobie",
+      "closingText": "Treść słowa na koniec",
+      "emptyPage": "Nie drukuje się, dopóki jest puste.",
+      "contentsAs": "Spis treści jako",
+      "indexBy": "Indeks ułożony",
+      "before": "Przed obiektami",
+      "after": "Po obiektach",
+      "sections": "Części",
+      "sectionsHint": "Każda część zaczyna się od własnej strony.",
+      "sectionTitle": "Tytuł części: {{name}}",
+      "margins": "Marginesy boczne",
+      "tint": "Strony każdego obiektu w kolorze nieba z jego zdjęcia",
+      "coverTitle": "Tytuł na okładce",
+      "crop": "Kadr"
+    },
+    "styles": {
+      "photo": "Fotoksiążka",
+      "photoHint": "Jedno zdjęcie na stronie, obok kilka słów.",
+      "record": "Dziennik obserwacyjny",
+      "recordHint": "Zdjęcia z danymi i listą wszystkich nocy.",
+      "album": "Prosty album",
+      "albumHint": "Kilka zdjęć na stronie i mało tekstu."
+    },
+    "layouts": {
+      "page": "Cała strona",
+      "pageHint": "Zdjęcie wypełnia stronę. Brzegi mogą zostać przycięte.",
+      "whole": "Całe zdjęcie",
+      "wholeHint": "Zdjęcie tak duże, jak pozwala strona, bez przycinania.",
+      "spread": "Dwie strony",
+      "spreadHint": "Jedno zdjęcie na dwóch sąsiednich stronach. Najlepsze dla szerokich zdjęć.",
+      "grid": "Siatka zdjęć",
+      "gridHint": "Do czterech zdjęć na stronie, bez przycinania.",
+      "details": "Zdjęcie z danymi",
+      "detailsHint": "Nazwa, mniejsze zdjęcie i dane razem.",
+      "words": "Tylko tekst",
+      "wordsHint": "Bez zdjęcia obiektu."
+    },
+    "look": {
+      "layout": "Układ",
+      "shows": "Pokaż też",
+      "captions": "Podpisy",
+      "compare": "Jedna klatka obok gotowego zdjęcia",
+      "opening": "Pierwsze zdanie",
+      "story": "Tekst",
+      "notes": "Notatki z nocy",
+      "moon": "Księżyc",
+      "weather": "Pogoda",
+      "nights": "Noce",
+      "facts": "Dane"
+    },
+    "nights": {
+      "none": "Brak",
+      "summary": "Jedna linia",
+      "list": "Pełna lista",
+      "chart": "Wykres"
+    },
+    "frame": {
+      "zoom": "Powiększenie",
+      "x": "W poziomie",
+      "y": "W pionie",
+      "turn": "Obróć",
+      "reset": "Cofnij kadr"
+    },
+    "pictures": {
+      "heading": "Zdjęcia",
+      "caption": "Podpis: {{name}}",
+      "crop": "Kadruj {{name}}",
+      "add": "Dodaj kolejne zdjęcie",
+      "addOne": "Dodaj {{name}}"
+    },
+    "contentsAs": {
+      "list": "Lista",
+      "pictures": "Zdjęcia z odległościami"
+    },
+    "sections": {
+      "none": "Bez części",
+      "type": "Według rodzaju obiektu",
+      "season": "Według pór roku",
+      "constellation": "Według gwiazdozbiorów"
+    },
+    "margins": {
+      "normal": "Zwykłe",
+      "wide": "Szerokie, do oprawy"
+    },
+    "coverTitles": {
+      "below": "Pod zdjęciem",
+      "top": "Na nim, u góry",
+      "center": "Na nim, pośrodku",
+      "bottom": "Na nim, na dole"
+    },
+    "nightsLine_one": "Jedna noc, razem {{time}} ({{span}}).",
+    "nightsLine_few": "{{n}} noce, razem {{time}} ({{span}}).",
+    "nightsLine_many": "{{n}} nocy, razem {{time}} ({{span}}).",
+    "nightsLine_other": "{{n}} nocy, razem {{time}} ({{span}}).",
+    "nightsLineNoTime_one": "Jedna noc ({{span}}).",
+    "nightsLineNoTime_few": "{{n}} noce ({{span}}).",
+    "nightsLineNoTime_many": "{{n}} nocy ({{span}}).",
+    "nightsLineNoTime_other": "{{n}} nocy ({{span}}).",
+    "nightsTitle_one": "Jedna noc",
+    "nightsTitle_few": "{{n}} noce",
+    "nightsTitle_many": "{{n}} nocy",
+    "nightsTitle_other": "{{n}} nocy"
   }
 }

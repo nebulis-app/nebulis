@@ -64,6 +64,8 @@ const SEEING_BASE: Record<number, number> = { 1: 1.0, 2: 0.75, 3: 0.5, 4: 0.2, 5
 
 /**
  * One hour, 0-100. Cloud 60%, seeing 20%, moon 20%, plus up to 10 for dry air.
+ * The Moon only counts while it is dark and the Moon is above the horizon (`hour.moonUp`; an hour that does not say
+ * counts as up).
  * Rain and wind are not in it: the clouds already say whether it will be
  * clear, and the forecast skill for both falls off faster than for cloud.
  */
@@ -80,7 +82,7 @@ export function hourScore(hour: ForecastHour, moonIllumination: number, isDark: 
     seeing = Math.max(0, seeing - penalty);
   }
 
-  const moon = isDark ? 1 - moonIllumination / 100 : 1.0;
+  const moon = isDark && hour.moonUp !== false ? 1 - moonIllumination / 100 : 1.0;
   const dryAir = Math.max(0, 1 - Math.max(0, hour.humidity - 40) / 60) * 0.1;
 
   const raw = cloud * 0.6 + seeing * 0.2 + moon * 0.2 + dryAir;

@@ -8,7 +8,7 @@ import type { FrameAnalysisReport } from '../../src/lib/api/frameAnalysis';
 
 function row(name: string, o: {
   stamp?: string; score?: number; grade?: FrameGrade; flags?: FrameFlag[]; stars?: number; fwhm?: number; round?: number;
-  review?: 'keep' | 'reject' | null;
+  review?: 'keep' | 'reject' | null; telescopeRejected?: boolean;
 } = {}): FrameAnalysisRow {
   const measured = o.score !== undefined;
   return {
@@ -29,6 +29,7 @@ function row(name: string, o: {
       ? { score: o.score ?? 0, grade: o.grade ?? 'good', flags: o.flags ?? [], reasons: [] }
       : null,
     review: o.review ?? null,
+    telescopeRejected: o.telescopeRejected ?? false,
     kept: o.review ? o.review === 'keep' : o.grade !== 'bad',
   };
 }
@@ -313,5 +314,26 @@ describe('Not rejected and Shift + click (nebulis-app/nebulis#156)', () => {
   it('without an anchor on screen, Shift + click is a plain click', () => {
     expect([...clickSelection(new Set(), shown, null, 'd', true)]).toEqual(['d']);
     expect([...clickSelection(new Set(), shown, 'gone', 'd', true)]).toEqual(['d']);
+  });
+});
+
+describe('frames the telescope rejected', () => {
+  const rows = [
+    row('good', { score: 90 }),
+    row('failed', { score: 93, telescopeRejected: true }),
+    row('failedFlagged', { score: 40, grade: 'bad', flags: ['clouds'], telescopeRejected: true }),
+    row('failedKept', { score: 80, telescopeRejected: true, review: 'keep' }),
+  ];
+
+  it('count as rejected, and ask for no decision', () => {
+    expect(filterRows(rows, 'rejected').map(r => r.name)).toEqual(['failed', 'failedFlagged']);
+    expect(filterRows(rows, 'notRejected').map(r => r.name)).toEqual(['good', 'failedKept']);
+    expect(filterRows(rows, 'toDecide')).toEqual([]);
+    expect(countByFilter(rows)).toMatchObject({ rejected: 2, notRejected: 2, kept: 1, toDecide: 0 });
+    expect(summaryOf(rows)).toMatchObject({ rejected: 2, kept: 1, toDecide: 0 });
+  });
+
+  it('are kept when the person says so', () => {
+    expect(filterRows(rows, 'kept').map(r => r.name)).toEqual(['failedKept']);
   });
 });

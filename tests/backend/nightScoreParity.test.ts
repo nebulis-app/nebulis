@@ -41,6 +41,7 @@ function randomHour(rand: () => number, time: string): ForecastHour {
     humidity: Math.round(rand() * 100), temperature: 8, dewPoint: 2,
     wind: Math.round(rand() * 60), visibility: null, precipProb: Math.round(rand() * 100),
     jetStream: pick([null, 10, 45, 90, 130]), cape: pick([null, 0, 300, 800, 2000]),
+    moonUp: pick([undefined, true, false]),
   };
 }
 

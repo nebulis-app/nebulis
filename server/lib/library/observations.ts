@@ -8,7 +8,7 @@
 import fs from 'fs';
 import path from 'path';
 import { deletedFileKey } from './importPlan.js';
-import { creditStacks } from './stackCredit.js';
+import { creditStacks, longerRecord } from './stackCredit.js';
 import { getLibraryDir } from '../libraryPath.js';
 import { LINKED_SOURCE_DIR_NAME } from './archiveFolders.js';
 import { resolveLibraryFile } from './fileResolver.js';
@@ -26,7 +26,7 @@ import {
   exposureSeconds,
   type FileCategory,
 } from '../telescopeFiles.js';
-import { getNote, getNotesForObject } from '../notes.js';
+import { getNote, getNotesForObject, moveNote } from '../notes.js';
 import { openMeteoHourly } from '../openMeteo.js';
 import { addDaysToDateKey } from '../timezone.js';
 import { FITS_THUMBNAIL_PIPELINE_VERSION } from '../fitsThumbnail.js';
@@ -85,6 +85,7 @@ import {
 } from './captureInfo.js';
 import { getAllProfiles } from '../telescopes.js';
 import { type ObservingSite } from '../observingSites.js';
+import { siteTimeZone } from '../siteTimeZone.js';
 import { sessionLocation, resolvedFromFiles, type SessionLocation } from './sessionLocation.js';
 
 // ─── Session weather ────────────────────────────────────────────────────────
@@ -820,8 +821,10 @@ export function getLocalSessions(objectId: string) {
   const configsByProfile = opticalConfigsByProfile();
   const sessionRowByDate = new Map(sessionRows.map(r => [r.date, r]));
   const subExposureByDate = new Map<string, number>();
+  const subCountByDate = new Map<string, number>();
   const addSubExposure = (date: string, token: string | undefined) => {
     const sec = exposureSeconds(token);
+    subCountByDate.set(date, (subCountByDate.get(date) ?? 0) + 1);
     if (sec !== null) subExposureByDate.set(date, (subExposureByDate.get(date) ?? 0) + sec);
   };
   // What the telescope's stacked files say went into them (`Stacked_120_M31_10.0s_...`): the last resort for a
@@ -869,6 +872,15 @@ export function getLocalSessions(objectId: string) {
     const telescope = telescopeId ? telescopeById.get(telescopeId) ?? null : null;
     const capture = captureByDate.get(date) ?? null;
     const row = sessionRowByDate.get(date);
+    // The larger of two records of the night: the sub exposures named in the files that are here (ASIAIR, NINA:
+    // "Light_…_180.0s_…"), and what the device recorded, else its stacks. A night with only some sub-frames synced
+    // keeps its full time. The frame count comes from the same record as the time.
+    const stacks = stackTotalsFor(date);
+    const subSec = subExposureByDate.get(date);
+    const recordedSec = capture?.integrationSec ?? stacks?.integrationSec;
+    const recordedFrames = capture?.framesStacked ?? stacks?.frames ?? null;
+    const subs = subSec === undefined ? null : { frames: subCountByDate.get(date) ?? 0, exposureSec: subSec };
+    const longer = longerRecord(subs, { frames: recordedFrames ?? 0, exposureSec: recordedSec ?? 0 });
     const optics = resolveSessionOptics(
       telescopeId,
       row ? { opticalConfigId: row.opticalConfigId, fileFocalMm: fitsFocalForSession(objectId, date, row, undefined, focalCandidates) } : null,
@@ -880,11 +892,8 @@ export function getLocalSessions(objectId: string) {
       telescopeColor: telescope?.color ?? null,
       optics,
       rigKey: rigKey(telescopeId, optics),
-      // The larger of two records of the night: the sub exposures named in the files that are here (ASIAIR, NINA:
-      // "Light_…_180.0s_…"), and what the device recorded, else its stacks. A night with only some sub-frames
-      // synced keeps its full time.
-      integrationSec: largestOf(subExposureByDate.get(date), capture?.integrationSec ?? stackTotalsFor(date)?.integrationSec),
-      framesStacked: capture?.framesStacked ?? stackTotalsFor(date)?.frames ?? null,
+      integrationSec: largestOf(subSec, recordedSec),
+      framesStacked: longer === 'subs' && subs ? subs.frames : recordedFrames,
       hasNote: noteDates.has(date),
       hasPicture: pictured.has(date),
     };
@@ -1913,6 +1922,12 @@ export function getLocalObservationDetail(objectId: string, date: string) {
     /** The saved site the file coordinates fell within 50 m of, when the
      *  session is untagged. The location then is that site, chosen by the files. */
     matchedSite: location.matchedSite,
+    /** Zone of the place it was shot from: a telescope stamps its files with that place's wall clock. */
+    timeZone: siteTimeZone({
+      latitude: coordinates?.lat ?? location.fileCoords?.lat ?? null,
+      longitude: coordinates?.lon ?? location.fileCoords?.lon ?? null,
+      timezone: location.site.timezone,
+    }),
   };
 }
 
@@ -2422,11 +2437,8 @@ export function moveObservation(
       forgetDeletedFiles(toObjectId, date);
     }
 
-    // Move note if one exists
-    if (!partial) {
-      db.prepare('UPDATE notes SET objectId = ? WHERE objectId = ? AND date = ?')
-        .run(toObjectId, fromObjectId, date);
-    }
+    // Move note if one exists, joining it to the target's own note for that night
+    const noteMoved = !partial && moveNote(fromObjectId, date, toObjectId);
 
     // A picture that had to land under a new name carries that name in its row.
     for (const r of processedRenames) {
@@ -2453,11 +2465,16 @@ export function moveObservation(
     const toFiles = listObjectFiles(toDir, getObjectLayout(toObjectId)).filter(e => isRealFile(e.fileName));
     stmts.updateObjectFileCount.run(toFiles.length, toObjectId);
 
-    // Rebuild sessions for source from remaining disk files (excluding the
-    // tombstoned date so it cannot be re-added here). Fresh resolvers: the
-    // rows moved above, so the ones built before the move are stale.
+    // A night with no files (logged by hand) exists only as its session row, so the row itself moves, with its
+    // telescope and site. Its picture path would still name the source's folder. IGNORE: the target may have the night.
+    const rowMoved = !only && nightFiles.length === 0 && db.prepare(
+      'UPDATE OR IGNORE librarySessions SET objectId = ?, sessionImage = NULL WHERE objectId = ? AND date = ?',
+    ).run(toObjectId, fromObjectId, date).changes > 0;
+
+    // Sessions for source: every night it has except the moved one, files or not, plus any night found on
+    // disk. Fresh resolvers: the rows moved above, so the ones built before the move are stale.
     const fromIdentity = resolverFor(fromObjectId);
-    const fromSessionSet = new Set<string>();
+    const fromSessionSet = new Set(stmts.getSessions.all(fromObjectId).map(s => s.date).filter(d => partial || d !== date));
     for (const entry of fromRemaining) {
       const night = fromIdentity.session(entry.relPath);
       if (night && (partial || night !== date)) fromSessionSet.add(night);
@@ -2477,6 +2494,9 @@ export function moveObservation(
     // `as { date: string }[]` re-stated a narrower shape the statement had
     // already proven, which is exactly the kind of claim that goes stale.
     const existingTargetSessions = stmts.getSessions.all(toObjectId);
+    // A logged night landed here, so it is live again too. Without a note, only when the target holds no files of that
+    // date: those belong to a night the user deleted there, and would come back with it.
+    if (noteMoved || (rowMoved && !toSessionSet.has(date))) stmts.removeSessionTombstone.run(toObjectId, date);
     const manualDates = existingTargetSessions
       .map(s => s.date)
       .filter(d => !toSessionSet.has(d));

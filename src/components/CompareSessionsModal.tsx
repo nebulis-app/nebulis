@@ -214,7 +214,7 @@ export function CompareSessionsModal({ objectId, onClose }: Props) {
           <span className="w-5 h-5 rounded-full bg-accent-500 flex items-center justify-center text-white text-[0.625rem] font-bold shrink-0">
             1
           </span>
-          <Select
+          <Select aria-label={t('compareSessionsModal.sessionAlt', { number: 1 })}
             value={effectiveLeftId}
             onChange={e => setLeftId(e.target.value)}
             isDark className="flex-1 min-w-0"
@@ -231,7 +231,7 @@ export function CompareSessionsModal({ objectId, onClose }: Props) {
           <span className="w-5 h-5 rounded-full bg-violet-500 flex items-center justify-center text-white text-[0.625rem] font-bold shrink-0">
             2
           </span>
-          <Select
+          <Select aria-label={t('compareSessionsModal.sessionAlt', { number: 2 })}
             value={effectiveRightId}
             onChange={e => setRightId(e.target.value)}
             isDark className="flex-1 min-w-0"

@@ -1,0 +1,9 @@
+{
+ "width": 160,
+ "height": 120,
+ "paddedWidth": 512,
+ "paddedHeight": 512,
+ "channels": 3,
+ "black": 0.018742069250444582,
+ "mid": 0.07113369229016887
+}

@@ -21,6 +21,7 @@ const ALLOWED: Record<string, string> = {
   'lib/imagingWindow.ts': 'resolves the window from the twilight times',
   'lib/nightConditions.ts': 'anchors its own sunset-to-sunrise night, then resolves the window through resolveWindow',
   'lib/forecastCache.ts': 'reports the physical twilight times in `tonight`, which clients show as dusk and dawn',
+  'lib/seestar/skyConditions.ts': 'tells stars lost to the brightening sky from a fault, which is physical dawn and not the imaging window',
   'lib/skyEvents.ts': 'judges when a visual sky event can be seen against real darkness, not the imaging window',
 };
 

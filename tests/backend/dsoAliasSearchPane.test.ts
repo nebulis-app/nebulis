@@ -9,8 +9,12 @@ import { TEST_OBJECTS, entryFor, canonical, casesFor, expectNone } from '../help
 // suites share the machine. Give it room so a busy run does not fail on time alone.
 vi.setConfig({ testTimeout: 30_000 });
 
+// One of each shape of name: Messier with a nickname, Messier without an NGC number, Caldwell, both kinds of Sharpless, NGC and IC.
+// The search itself is tried with every object in dsoAliasSearch.test.ts; this is about what the pane does with the results.
+const PANE_OBJECTS = ['M31', 'M40', 'C9', 'SH2-155', 'SH2-240', 'NGC7000', 'NGC2392', 'IC434'];
+
 /**
- * The whole left pane of the Planner, for every object and every spelling, in
+ * The whole left pane of the Planner, for every spelling, in
  * the two situations a person can be in: the object is up tonight (it is in
  * the list the page was given) or it is not (only the server's catalog search
  * knows it). Either way it must be listed exactly once, and nothing that is
@@ -40,7 +44,7 @@ describe('planner pane finds every object, up tonight or not', () => {
     expect(TEST_OBJECTS.filter((id) => !inTonightList.has(id)).sort()).toEqual(['SH2-155']);
   });
 
-  for (const id of TEST_OBJECTS) {
+  for (const id of PANE_OBJECTS) {
     // Objects outside the Planner list (pinned to exactly SH2-155 by the test
     // above) cannot be "up tonight" by construction, so no case is registered
     // for them rather than a permanently skipped one.

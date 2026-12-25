@@ -21,6 +21,8 @@ import { getAllTelescopeStatus, listTelescopes, type TelescopeProfile } from '..
 import { useTheme } from '../hooks/useTheme';
 import { SkippedNotice } from '../components/SkippedNotice';
 import { DriveMismatchAction } from '../components/DriveMismatchAction';
+import { QueryFailure } from '../components/ui/QueryFailure';
+import { failedQueries } from '../lib/failedQuery';
 import { BackupHeader, type BackupRollup } from '../components/backup/BackupHeader';
 import { TelescopeCard, type TelescopeCardModel } from '../components/backup/TelescopeCard';
 import { AddTelescopeModal } from '../components/settings/AddTelescopeModal';
@@ -45,13 +47,15 @@ export function BackupStatus() {
   const [showDeletedSessions, setShowDeletedSessions] = useState(false);
   const [editing, setEditing] = useState<TelescopeProfile | null>(null);
 
-  const { data: status } = useQuery({
+  const statusQuery = useQuery({
     queryKey: ['import-status'],
     queryFn: getImportStatus,
     refetchInterval: (query) => query.state.data?.running ? 1000 : 10_000,
   });
 
-  const { data: allTelescopeStatus, isLoading: telescopesLoading } = useQuery({
+  const { data: status } = statusQuery;
+
+  const telescopesQuery = useQuery({
     // Shared with Layout / ConnectionSection / SettingsHeader. Must match the key
     // those use (and that AddTelescopeModal / ConnectionSection invalidate)
     // so adding or removing a telescope updates this page's cards immediately
@@ -61,6 +65,8 @@ export function BackupStatus() {
     refetchInterval: 30_000,
     staleTime: 25_000,
   });
+
+  const { data: allTelescopeStatus, isLoading: telescopesLoading } = telescopesQuery;
 
   // Profiles, purely for the auto-sync cadence: the status endpoint reports
   // reachability but not whether the scheduler will pick this telescope up on
@@ -75,11 +81,13 @@ export function BackupStatus() {
   // Recent runs, for the header figures and each card's "last synced". Shares the
   // ['import-history', ...] prefix with the history list so one invalidation
   // refreshes both.
-  const { data: recentHistory, isLoading: historyLoading } = useQuery({
+  const historyQuery = useQuery({
     queryKey: ['import-history', 'recent'],
     queryFn: () => getImportHistory(ROLLUP_ROWS, 0),
     staleTime: 30_000,
   });
+
+  const { data: recentHistory } = historyQuery;
 
   const isRunning = status?.running ?? false;
   const anyOnline = allTelescopeStatus?.some(scope => scope.online) ?? false;
@@ -134,13 +142,14 @@ export function BackupStatus() {
       return {
         ...scope,
         lastSyncAt: lastSuccessFor(entries, scope.id),
-        lastSyncPending: historyLoading,
+        // Until the history is here, and if it cannot be read, "never synced" is not known.
+        lastSyncPending: !recentHistory,
         autoSync: profile
           ? { enabled: profile.autoImportEnabled ?? false, intervalMinutes: profile.autoImportInterval ?? 60 }
           : undefined,
       };
     });
-  }, [allTelescopeStatus, profiles, recentHistory, historyLoading]);
+  }, [allTelescopeStatus, profiles, recentHistory]);
 
   const lastFailure = !isRunning && status?.error ? status : null;
 
@@ -160,6 +169,7 @@ export function BackupStatus() {
         telescopesOnline={allTelescopeStatus?.filter(scope => scope.online).length ?? 0}
         telescopesTotal={allTelescopeStatus?.length ?? 0}
         rollup={rollup}
+        historyKnown={!!status && !!recentHistory}
         syncLabel={multiple ? t('backupStatus.syncAll') : t('backupStatus.syncNow')}
         syncDisabled={importMutation.isPending || !anyOnline}
         syncPending={importMutation.isPending}
@@ -167,6 +177,8 @@ export function BackupStatus() {
         onCancel={() => status?.runId && cancelMutation.mutate(status.runId)}
         cancelPending={cancelMutation.isPending}
       />
+
+      <QueryFailure queries={[statusQuery, historyQuery]} />
 
       {isRunning && status && !runningRow && (
         <RunProgress status={status} run={run} isDark={isDark} panel />
@@ -227,6 +239,8 @@ export function BackupStatus() {
         {/* Until the list arrives `cards` is empty, which must not read as "you have no telescope". */}
         {telescopesLoading ? (
           <div aria-hidden="true" className={`m-5 h-24 animate-pulse rounded-xl ${isDark ? 'bg-slate-800/50' : 'bg-slate-100'}`} />
+        ) : failedQueries([telescopesQuery]).length > 0 ? (
+          <div className="p-5"><QueryFailure queries={[telescopesQuery]} compact /></div>
         ) : cards.length === 0 ? (
           <div className="p-6 text-center">
             <p className={`text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>

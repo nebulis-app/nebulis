@@ -93,6 +93,12 @@ const cache = new Map<string, { at: number; reading: ShareReading | null }>();
 
 const LIGHT_FRAME = /^Light_.*\.fits?$/i;
 
+/**
+ * A frame the telescope would not stack is named `Light_M106_10.0s_IRCUT_failed_<time>.fit`. The marker is no part of the target's name, and
+ * left in, the whole stem was taken for it.
+ */
+const parseLight = (name: string) => parseFilename(name.replace(/_failed(?=_\d{8}-\d{6}\.)/i, ''));
+
 function mtimeMs(entry: SmbEntry): number {
   return Date.parse(entry.mtime ?? '') || 0;
 }
@@ -111,7 +117,7 @@ async function readShare(profile: TelescopeProfile, now: number): Promise<ShareR
   const files = await smbListDir(`MyWorks/${newest.name}`, profile);
   const frames = files
     .filter(e => e.type === 'file' && LIGHT_FRAME.test(e.name))
-    .map(entry => ({ entry, parsed: parseFilename(entry.name) }))
+    .map(entry => ({ entry, parsed: parseLight(entry.name) }))
     .filter(f => f.parsed.type === 'sub')
     .sort((a, b) => (a.parsed.timestamp ?? '').localeCompare(b.parsed.timestamp ?? '') || mtimeMs(a.entry) - mtimeMs(b.entry));
   const last = frames[frames.length - 1];

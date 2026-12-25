@@ -56,13 +56,29 @@ test.describe('Navigation', () => {
     await expect(page).toHaveURL('/planner');
   });
 
-  test('storage route is reachable directly', async ({ page }) => {
+  test('/storage opens the Storage tab in Settings for an admin', async ({ page }) => {
     await mockAllRoutes(page);
-    // Storage's standalone nav link was removed; the page is reached by URL or
-    // from Settings, so assert the route itself still works.
     await page.goto('/storage');
-    await expect(page).toHaveURL('/storage');
-    await expect(page.getByRole('heading', { name: 'Storage', exact: true })).toBeVisible();
+    await expect(page).toHaveURL('/settings?tab=storage');
+    await expect(page.getByText('500 GB total', { exact: true })).toBeVisible();
+  });
+
+  test('a page taken off the bar is in no menu, but the search box finds it', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('nebulis-nav-hidden', JSON.stringify(['calibrations'])));
+    await mockAllRoutes(page);
+    await page.goto('/library');
+    const bar = page.locator('nav.app-nav');
+    await expect(bar.getByRole('link', { name: 'Library' })).toBeVisible();
+    await expect(bar.getByRole('button', { name: 'More', exact: true })).toHaveCount(0);
+    await page.keyboard.press('ControlOrMeta+k');
+    await page.keyboard.type('Calibrations');
+    await expect(page.getByRole('option', { name: /Calibrations/ }).first()).toBeVisible();
+    await page.keyboard.press('Escape');
+
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.getByRole('button', { name: 'Open navigation menu' }).click();
+    await expect(page.getByRole('link', { name: 'Planner' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Calibrations' })).toHaveCount(0);
   });
 
   test('the Settings icon in the top bar goes to /settings', async ({ page }) => {

@@ -211,6 +211,17 @@ describe('stacks of an object', () => {
     await expect(start(object(4))).rejects.toMatchObject({ code: 'tooFewFrames' });
   });
 
+  it('keeps how many frames could not be read with the failure', async () => {
+    const id = object(), files = originals(id);
+    h.before = () => { for (const f of files) fs.truncateSync(f, 100); };
+    const { state, error } = await ended(await start(id));
+    expect({ state, error }).toEqual({
+      state: 'failed',
+      error: { code: 'tooFewFrames', detail: `0 of ${files.length}`, frames: { usable: 0, unreadable: files.length, total: files.length } },
+    });
+    expectNothingLeft(id);
+  });
+
   it('fails with noSpace or frameGone halfway: nothing in Processed, no .part, no work folder', async () => {
     const id = object();
     h.after = () => { throw new StackingError('noSpace', 'ENOSPC'); };

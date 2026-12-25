@@ -1,0 +1,10 @@
+{
+  "rules" : {
+    "bestPerObject" : true,
+    "catalog" : "messier",
+    "favorites" : true,
+    "processed" : true,
+    "type" : "nebulae",
+    "year" : 2026
+  }
+}

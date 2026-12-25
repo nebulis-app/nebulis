@@ -4,7 +4,7 @@
  * `shareOnlyGate` makes the public name serve nothing else.
  */
 import express, { type Express, type Request, type RequestHandler, type Response } from 'express';
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';

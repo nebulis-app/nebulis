@@ -33,7 +33,7 @@ export function SessionLogDetail({ isDark, id, session }: { isDark: boolean; id:
       {events.length > 0 && (
         <details className="text-xs">
           <summary className={`cursor-pointer ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{l('events', { count: events.length })}</summary>
-          <ol className="mt-2 max-h-40 space-y-1 overflow-y-auto pr-1 font-mono">
+          <ol className="mt-2 max-h-40 space-y-1 overflow-y-auto pr-1 font-display tabular-nums">
             {events.map((e, i) => (
               <li key={`${e.at}-${e.event}-${i}`} className="flex gap-3">
                 <time dateTime={e.at} className="shrink-0 text-slate-500">{formatClock(new Date(e.at))}</time>

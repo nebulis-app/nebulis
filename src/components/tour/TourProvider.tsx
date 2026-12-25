@@ -16,7 +16,6 @@ import {
   plantTourSampleObject,
   purgeTourSampleObject,
 } from '../../lib/api/library';
-import { setUiSetting } from '../../lib/uiSettings';
 
 /** Every cached view the demo object appears in or disappears from. Planting
  *  and purging both change what the library holds, so both refresh these. */
@@ -42,11 +41,10 @@ function invalidateLibraryViews(queryClient: QueryClient): void {
  * State for the guided product tour.
  *
  * The tour is a single list made of one synthetic welcome card plus the steps
- * in `steps.ts`. Ownership lives here so the overlay and any launcher button
- * (the Help page today) talk to the same running instance.
+ * in `steps.ts`. Ownership lives here so the overlay and the launchers (Help,
+ * the profile menu, Home's setup card) talk to the same running instance.
+ * It never starts by itself.
  */
-const STORAGE_KEY = 'nebulis-tour-seen-v1';
-
 interface TourContextValue {
   active: boolean;
   stepIndex: number;
@@ -70,7 +68,7 @@ export function useTour(): TourContextValue {
   return ctx;
 }
 
-export function TourProvider({ children, autoStart = false }: { children: ReactNode; autoStart?: boolean }) {
+export function TourProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const location = useLocation();
   const queryClient = useQueryClient();
@@ -112,32 +110,9 @@ export function TourProvider({ children, autoStart = false }: { children: ReactN
       .catch(() => { /* tour still runs, just without a demo object */ });
   }, [queryClient]);
 
-  // Auto-launch once, right after a fresh install finishes (or skips)
-  // onboarding — `autoStart` is true from this provider's very first render
-  // in that case, since App.tsx only mounts it once onboarding is dismissed.
-  // Guarded by the same "seen" flag `stop()` writes, so a returning user who
-  // already closed the tour once never gets it forced on them again.
-  useEffect(() => {
-    if (!autoStart) return;
-    if (typeof window === 'undefined') return;
-    try {
-      if (localStorage.getItem(STORAGE_KEY) === '1') return;
-    } catch {
-      // Storage unavailable — still fine to show the tour once.
-    }
-    start();
-  }, [autoStart, start]);
-
   const stop = useCallback(() => {
     setActive(false);
     setPendingRoute(null);
-    if (typeof window !== 'undefined') {
-      try {
-        setUiSetting(STORAGE_KEY, '1');
-      } catch {
-        /* storage may be unavailable; seeing the tour again is harmless */
-      }
-    }
     // Take the demo object back out. This covers Finish, Skip tour, the close
     // button and Esc, since every one of them lands here. A tour abandoned by
     // closing the browser never reaches this, so the server also purges at
@@ -248,8 +223,7 @@ export function TourProvider({ children, autoStart = false }: { children: ReactN
     // whatever page is already open rather than a specific one) belongs to
     // no page, so it can never be "wrong" for the current route and must be
     // exempt from relocation. Without this, starting the tour while already
-    // on Library (`/`) — exactly what happens right after onboarding on a
-    // fresh install — immediately relocates away from the just-started
+    // on Library (`/`) immediately relocates away from the just-started
     // welcome card to whichever step's route happens to be `/` (Library),
     // since stepMatchesRoute() always returns false for a routeless step.
     if ((current && stepMatchesRoute(current, pathname)) || current?.grabFirstObject || !current?.route) return;

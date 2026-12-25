@@ -85,13 +85,14 @@ export const saveWatermarkPresets = (presets: WatermarkPreset[]) =>
   });
 
 /** Last app version this user acknowledged in the What's New popup. Null
- *  when they've never seen it, which is true on first login. */
+ *  when they've never seen it; a new account starts with the running version. */
 export const getLastSeenVersion = () =>
   fetchJSON<{ lastSeenVersion: string | null }>('/preferences/last-seen-version');
 
-/** When this user dismissed the "Enjoying Nebulis?" ask (ISO instant), or null if they have not. */
+/** When this user dismissed the "Enjoying Nebulis?" ask (ISO instant, null if they have not), and whether the server
+ *  says it is time to show it: after two weeks and ten nights. An older server sends no `due`. */
 export const getSupportAskSeen = () =>
-  fetchJSON<{ seenAt: string | null }>('/preferences/support-ask');
+  fetchJSON<{ seenAt: string | null; due?: boolean }>('/preferences/support-ask');
 
 /** Record that the support ask was seen. The first call keeps its date. */
 export const setSupportAskSeen = () =>

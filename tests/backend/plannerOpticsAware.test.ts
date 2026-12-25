@@ -5,7 +5,7 @@ import {
 } from '../../server/lib/autoPlan';
 import { createGear } from '../../server/lib/gear';
 import { setRig } from '../../server/lib/telescopeRig';
-import { MIN_REVIEWED, getTelescopeNightRate, median, narrowbandCapableFor } from '../../server/lib/trainRate';
+import { MIN_REVIEWED, canShootNarrowband, getTelescopeNightRate, median, narrowbandCapableFor } from '../../server/lib/trainRate';
 import { classifyFit, objectExtentArcmin } from '../../src/lib/telescopeFov';
 
 const OBSERVER_LAT = 40;
@@ -153,6 +153,26 @@ describe('a telescope’s night rate and filters', () => {
     createGear({ kind: 'filter', name: 'UV/IR cut', specs: { type: 'uvir' }, telescopeId: SCOPE });
     expect(narrowbandCapableFor(SCOPE)).toBe(false);
     expect(narrowbandCapableFor(OTHER)).toBe(true);
+  });
+
+  it('counts the filter built into a Seestar or a DWARF 3, whatever has been shot so far', () => {
+    const add = (id: string, kind: string) => db.prepare('INSERT OR REPLACE INTO telescopeProfiles (id, name, kind, createdAt) VALUES (?, ?, ?, ?)').run(id, id, kind, '2026-01-01');
+    add('built-in-s50', 'seestar-s50'); add('built-in-d3', 'dwarf-3'); add('built-in-none', 'dwarf-2');
+    expect(['built-in-s50', 'built-in-d3', 'built-in-none'].map(narrowbandCapableFor)).toEqual([true, true, false]);
+  });
+
+  it('with no telescope named, asks for a filter in Gear or every telescope being able to', () => {
+    db.prepare('DELETE FROM telescopeProfiles').run();
+    db.prepare("DELETE FROM gearItems WHERE kind = 'filter'").run();
+    const add = (id: string, kind: string) => db.prepare('INSERT INTO telescopeProfiles (id, name, kind, createdAt) VALUES (?, ?, ?, ?)').run(id, id, kind, '2026-01-01');
+    expect(canShootNarrowband(null)).toBe(false);
+    add('only-s50', 'seestar-s50');
+    expect(canShootNarrowband(null)).toBe(true);
+    add('second-dwarf-2', 'dwarf-2');
+    expect(canShootNarrowband(null)).toBe(false);
+    expect(canShootNarrowband('only-s50')).toBe(true);
+    createGear({ kind: 'filter', name: 'L-eXtreme', specs: { type: 'dualBand' }, telescopeId: null });
+    expect(canShootNarrowband(null)).toBe(true);
   });
 
   it('reads narrowband from the rig filter names too', () => {

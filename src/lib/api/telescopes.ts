@@ -356,7 +356,7 @@ export const scanForDevices = () =>
  *  device ID, so it is recognized by its path alone, as before. */
 export type DrivePairing =
   | { status: 'paired'; deviceId: string; wrote: boolean }
-  | { status: 'unmarked'; reason: 'read-only' | 'tracking-off' | 'missing' }
+  | { status: 'unmarked'; reason: 'read-only' | 'tracking-off' | 'missing' | 'no-telescope-folders' }
   | { status: 'conflict'; reason: 'other-telescope' | 'different-drive' | 'telescope-paired-elsewhere' };
 
 export type SavedTransport = TelescopeTransport & { pairing: DrivePairing | null };

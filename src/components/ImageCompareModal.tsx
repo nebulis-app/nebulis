@@ -139,7 +139,7 @@ export function ImageCompareModal({ leftFile, rightFile, onClose, isDark }: Imag
                 </div>
               </div>
               {/* Invisible range input for drag */}
-              <input
+              <input aria-label={t('compareView.slider')}
                 type="range"
                 min="5"
                 max="95"

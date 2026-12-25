@@ -96,8 +96,8 @@ export function UsersSection({ isDark }: { isDark: boolean }) {
           <div className={`p-5 rounded-xl border space-y-3 ${isDark ? 'bg-slate-800/40 border-slate-700/80' : 'bg-slate-50 border-slate-200'}`}>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className={labelClass}>{t('usersSection.displayName')}</label>
-                <input
+                <label htmlFor="users-section-display-name" className={labelClass}>{t('usersSection.displayName')}</label>
+                <input id="users-section-display-name"
                   type="text"
                   placeholder={t('usersSection.displayNamePlaceholder')}
                   value={newUser.displayName}
@@ -106,8 +106,8 @@ export function UsersSection({ isDark }: { isDark: boolean }) {
                 />
               </div>
               <div>
-                <label className={labelClass}>{t('usersSection.username')}</label>
-                <input
+                <label htmlFor="users-section-username" className={labelClass}>{t('usersSection.username')}</label>
+                <input id="users-section-username"
                   type="text"
                   placeholder={t('usersSection.usernamePlaceholder')}
                   value={newUser.username}
@@ -118,8 +118,8 @@ export function UsersSection({ isDark }: { isDark: boolean }) {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className={labelClass}>{t('usersSection.email')}</label>
-                <input
+                <label htmlFor="users-section-email" className={labelClass}>{t('usersSection.email')}</label>
+                <input id="users-section-email"
                   type="email"
                   placeholder={t('usersSection.emailPlaceholder')}
                   value={newUser.email}
@@ -128,9 +128,9 @@ export function UsersSection({ isDark }: { isDark: boolean }) {
                 />
               </div>
               <div>
-                <label className={labelClass}>{t('usersSection.password')}</label>
+                <label htmlFor="users-section-password" className={labelClass}>{t('usersSection.password')}</label>
                 <div className="relative">
-                  <input
+                  <input id="users-section-password"
                     type={showNewUserPassword ? 'text' : 'password'}
                     value={newUser.password}
                     onChange={e => setNewUser(u => ({ ...u, password: e.target.value }))}
@@ -156,8 +156,8 @@ export function UsersSection({ isDark }: { isDark: boolean }) {
               </div>
             </div>
             <div>
-              <label className={labelClass}>{t('usersSection.role')}</label>
-              <Select
+              <label htmlFor="users-section-role" className={labelClass}>{t('usersSection.role')}</label>
+              <Select id="users-section-role"
                 value={newUser.role}
                 onChange={e => setNewUser(u => ({ ...u, role: toUserRole(e.target.value) }))}
                 isDark={isDark}

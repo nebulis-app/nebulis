@@ -4,7 +4,7 @@ import { requireAdmin } from '../middleware/auth.js';
 import {
   armBody, confirmedBody, logRecordingBody, logSettingsBody, noBody, polarAlignBody, scopeDewHeaterBody, sessionSyncBody, subsDeleteBody,
 } from '../lib/seestar/controlSchemas.js';
-import { getProfileById } from '../lib/telescopes.js';
+import { getProfileById, type TelescopeProfile } from '../lib/telescopes.js';
 import { controlHostRefusal } from '../lib/seestar/controlHost.js';
 import { isSeestarKind } from '../lib/types/telescopeKind.js';
 import { cameraOwner } from '../lib/seestar/cameraGuard.js';
@@ -28,6 +28,7 @@ import { ControlError } from '../lib/seestar/controlTypes.js';
 import { log } from '../lib/logger.js';
 import { claimImportLock, releaseImportLock } from '../lib/library/import.js';
 import { deleteSubFolders, scanSubFolders, shareIO } from '../lib/seestar/subFrameCleanup.js';
+import { checkDriveMatchesProfile } from '../lib/driveBindings.js';
 import { copiedSourceFileNames } from '../lib/library/libraryFiles.js';
 import { objectIdForTarget, startObjectSync, withLibrary } from '../lib/seestar/sessionLibrary.js';
 import { readPicture } from '../lib/seestar/scopeSessionPictures.js';
@@ -289,6 +290,13 @@ telescopeScopeRouter.get('/log', requireAdmin, (req: Request, res: Response) => 
   });
 });
 
+/** Throws when this telescope's files are on a USB path and the drive there is not its own: those folders are not ours to show or delete. */
+async function assertOwnDrive(profile: TelescopeProfile): Promise<void> {
+  if (profile.connectionType !== 'local' || !profile.trackDeviceIdentity) return;
+  const check = await checkDriveMatchesProfile(profile, profile.localPath);
+  if (!check.ok) throw new ControlError(409, 'WRONG_DRIVE', check.message);
+}
+
 /**
  * The scope's `_sub` folders and how much room each takes, read live from its share, with how many of each folder's files already have
  * a copy in the library. `syncsSubFrames` says whether Nebulis copies sub-frames from this telescope at all. Neither blocks a delete:
@@ -300,9 +308,11 @@ telescopeScopeRouter.get('/subs', requireAdmin, async (req: Request, res: Respon
   const profile = getProfileById(target.id);
   if (!profile) { res.apiError(404, 'NOT_FOUND', 'Telescope profile not found'); return; }
   try {
+    await assertOwnDrive(profile);
     const scan = await scanSubFolders(shareIO(profile), copiedSourceFileNames);
     res.apiSuccess({ ...scan, syncsSubFrames: profile.importSubFrames === true || profile.archiveAllFiles === true });
   } catch (err) {
+    if (err instanceof ControlError) { sendError(res, err); return; }
     res.apiError(502, 'SHARE_UNREACHABLE', err instanceof Error ? err.message : 'Could not read the telescope\'s storage.');
   }
 });
@@ -319,6 +329,7 @@ telescopeScopeRouter.post('/subs/delete', requireAdmin, handle(
     await assertIdle(id, link);
     if (!claimImportLock()) throw new ControlError(409, 'IMPORT_BUSY', 'A sync is running. Wait for it to finish, then try again.');
     try {
+      await assertOwnDrive(profile);
       const results = await deleteSubFolders(shareIO(profile), body.folders, copiedSourceFileNames);
       const bytesFreed = results.reduce((sum, r) => sum + r.bytesFreed, 0);
       log.info({ telescopeId: id, folders: results.map(r => ({ name: r.name, files: r.files, uncopied: r.uncopied, error: r.error })), bytesFreed }, '[scope-cleanup] deleted sub-frame folders from the telescope');

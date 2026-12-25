@@ -5,7 +5,7 @@
  * small sketch, and opens it on a real map. A transit predicted from old elements, or days ahead, is marked
  * preliminary and drops the tenths of a second. A solar transit carries the solar-filter warning.
  */
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, Map as MapIcon, Moon, Orbit, Sun } from 'lucide-react';
@@ -20,9 +20,10 @@ import { scaleBarKm, toLocalKm } from '../../lib/transitMap';
 import { Select } from '../ui/Select';
 import { Tip } from '../ui/Tip';
 import { setUiSetting } from '../../lib/uiSettings';
+import { lazyRoute } from '../../lib/chunkReload';
 
 // The map library loads only when someone opens a transit on a map.
-const IssTransitMapDialog = lazy(() => import('./IssTransitMapDialog'));
+const IssTransitMapDialog = lazyRoute(() => import('./IssTransitMapDialog'));
 
 const RADIUS_KEY = 'nebulis-iss-transit-radius';
 /** A prediction is trusted to the tenth of a second only from orbit data this fresh, for a transit this close. */

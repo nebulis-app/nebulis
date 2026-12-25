@@ -1,6 +1,9 @@
 /**
  * Smart albums: an album defined by rules instead of a list. Its pictures are worked out when the album is read, from
  * the same pictures an album can hold by hand, so there is nothing to keep in sync after an import or a delete.
+ *
+ * The Mac app works out its own albums with a copy of these rules (`SmartAlbums.swift` in nebulis-apple). Change both,
+ * then run `npx tsx scripts/gen-smart-album-golden.ts`: `smartAlbumGolden.test.ts` and the Mac's `SmartAlbumGoldenTests` compare against it.
  */
 import db from '../db.js';
 import { CALDWELL_TO_NGC } from '../caldwellCatalog.js';

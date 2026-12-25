@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import fc from 'fast-check';
-import { normalizeSearch, matchesSearch, isExactMatch } from '../../src/lib/dsoSearch';
+import { normalizeSearch, matchesSearch, matchesObject, isExactMatch } from '../../src/lib/dsoSearch';
 
 /**
  * Property and example tests for the search-canonicalization helpers.
@@ -133,5 +133,39 @@ describe('designation aliases', () => {
     // "c39" is only inside "ngc3900" by coincidence, so a catalog number no longer matches it.
     expect(matchesSearch(ngc3900, 'C39')).toBe(false);
     expect(matchesSearch(ngc3900, 'ngc39')).toBe(true); // a name that STARTS with the number does
+  });
+});
+
+describe('matchesObject: an object in the library', () => {
+  const andromeda = { name: 'Andromeda Galaxy', catalogId: 'NGC224', constellation: 'Andromeda', aliases: ['M31'], nicknames: ['Andromeda Nebula'] };
+  const bode = { name: "Bode's Galaxy", catalogId: 'M81', constellation: 'Ursa Major', aliases: ['NGC3031'], nicknames: [] };
+
+  it.each(['NGC 224', 'ngc224', 'NGC 0224', 'M 31', 'Messier 31', 'andromeda neb', 'galaxy', '224', '', '  '])('finds Andromeda by "%s"', q => {
+    expect(matchesObject(andromeda, q)).toBe(true);
+  });
+
+  it('finds by constellation, by a name without its apostrophe, and by a whole catalog', () => {
+    expect(matchesObject(bode, 'ursa')).toBe(true);
+    expect(matchesObject(bode, 'bodes')).toBe(true);
+    expect(matchesObject(bode, 'Messier')).toBe(true);
+    expect(matchesObject({ ...bode, catalogId: 'IC410', aliases: [] }, 'Messier')).toBe(false);
+  });
+
+  it('finds a number anywhere in a name the owner gave, and copes with missing fields', () => {
+    expect(matchesObject({ name: 'Andromeda M31 wide', catalogId: null }, 'm31')).toBe(true);
+    expect(matchesObject({ name: 'Backyard test', aliases: null, nicknames: null }, 'NGC 224')).toBe(false);
+  });
+
+  it('finds a tidied title by the folder spelling it came from', () => {
+    const comet = { id: 'C2025R3PANSTARRS', name: 'C/2025 R3 (PANSTARRS)', catalogId: 'C2025R3PANSTARRS' };
+    for (const q of ['C2025R3', 'c2025r3pan', 'C/2025 R3', 'panstarrs']) expect(matchesObject(comet, q)).toBe(true);
+    const sky = { id: 'Skymosaic_mosaic', name: 'Skymosaic', catalogId: null };
+    expect(matchesObject(sky, 'Skymosaic_mosaic')).toBe(true);
+    expect(matchesObject(sky, 'C2025')).toBe(false);
+  });
+
+  it('does not find another object', () => {
+    expect(matchesObject(bode, 'NGC 224')).toBe(false);
+    expect(matchesObject(bode, 'andromeda')).toBe(false);
   });
 });

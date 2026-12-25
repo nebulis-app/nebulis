@@ -178,3 +178,21 @@ describe('summarizePlanByNight', () => {
     expect(byNight.get('2026-09-08')).toMatchObject({ blocks: 1, plannedSec: 3600, status: 'skipped' });
   });
 });
+
+describe('computePlanOutcomes: cost', () => {
+  it('does not build a date formatter per frame, which froze the server while the Planner loaded', () => {
+    for (let i = 0; i < 60; i++) addSub(`cost-${i}.fits`, '2026-09-05', `22${String(i).padStart(2, '0')}00`);
+    const blocks = Array.from({ length: 20 }, () => block('2026-09-05T20:00:00Z', '2026-09-05T22:00:00Z'));
+    const Real = Intl.DateTimeFormat;
+    const built = vi.spyOn(Intl, 'DateTimeFormat').mockImplementation(function (...args: ConstructorParameters<typeof Real>) {
+      return new Real(...args);
+    } as unknown as typeof Real);
+    try {
+      computePlanOutcomes(blocks, { now: LATER, timeZone: 'Pacific/Auckland' });
+      // One per zone at most (plus a stray default lookup), however many frames and blocks there are.
+      expect(built.mock.calls.length).toBeLessThanOrEqual(3);
+    } finally {
+      built.mockRestore();
+    }
+  });
+});

@@ -4,6 +4,8 @@ import { SolarObjectContext, useSunWording } from '../components/objectMedia/sol
 import { useQuery, useQueryClient, useMutation, useMutationState } from '@tanstack/react-query';
 import { isImageFavoriteVars, type ImageFavoriteVars } from '../lib/favoriteMutations';
 import { Tip } from '../components/ui/Tip';
+import { QueryFailure } from '../components/ui/QueryFailure';
+import { failedQueries, isNotFound } from '../lib/failedQuery';
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ChevronRight, X, Loader2, Columns } from 'lucide-react';
@@ -25,7 +27,7 @@ import { nightGearParts } from '../lib/opticalGear';
 import { getNote } from '../lib/api/notes';
 import { formatObjectTitle } from '../lib/dsoSearch';
 import { formatObservationDate, parseRaHours, parseDecDegrees } from '../lib/observationDisplay';
-import { formatDate, formatClock } from '../lib/formatLocale';
+import { formatDate } from '../lib/formatLocale';
 import { previewSrcFor, thumbSrcFor, isPoorHeroCandidate, pickStackedHero } from '../lib/sessionImageSrc';
 import { isRenderableProcessed, isFitsProcessed } from '../lib/processedFormats';
 import { MoveObservationModal } from '../components/MoveObservationModal';
@@ -70,28 +72,7 @@ import type { SessionFile, ProcessedImage } from '../types';
 import type { CompareItem } from '../components/observationDetail/types';
 import { invalidatePictureQueries } from '../lib/pictureQueries';
 import { setUiSetting } from '../lib/uiSettings';
-
-/** A capture timestamp ("20260330-201431", else anything `Date` reads) as a
- *  Date, or null when it is neither. */
-function parseCaptureTime(timestamp: string): Date | null {
-  const m = timestamp.match(/^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})?/);
-  const d = m
-    ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] ?? 0))
-    : new Date(timestamp);
-  return Number.isNaN(d.getTime()) ? null : d;
-}
-
-/** `YYYYMMDD-HHMMSS` (what the telescope writes) or an ISO timestamp, as a time of day. */
-function captureClock(timestamp: string): string {
-  try {
-    const m = timestamp.match(/^\d{8}-(\d{2})(\d{2})/);
-    // A telescope's own stamp is a wall clock time: built as a local date, so it is shown as written.
-    if (m) return formatClock(new Date(2000, 0, 1, Number(m[1]), Number(m[2])));
-    return formatClock(new Date(timestamp));
-  } catch {
-    return timestamp;
-  }
-}
+import { captureClock, parseCaptureTime } from '../lib/captureTime';
 
 /**
  * An observation, laid out as: the picture and what it cost, then what the
@@ -238,12 +219,14 @@ function ObservationDetailPage() {
   const { data: appSettings } = useQuery({ queryKey: ['settings'], queryFn: getSettings, staleTime: Infinity });
   const tempUnit = appSettings?.temperatureUnit ?? 'fahrenheit';
 
-  const { data: observation, isLoading, isError: observationError } = useQuery({
+  const observationQuery = useQuery({
     queryKey: ['observation', objectId, date],
     queryFn: () => getObservationDetail(objectId, date),
     enabled: !!objectId && !!date,
     staleTime: 5 * 60 * 1000,
   });
+
+  const { data: observation, isLoading } = observationQuery;
 
   const { data: telescopes = [] } = useQuery({
     queryKey: ['telescopes'],
@@ -333,10 +316,12 @@ function ObservationDetailPage() {
   // With subframes synced, each frame's own timestamp and exposure say when the
   // telescope was actually capturing. Frames closer than a few minutes belong to
   // one run, so a night with a cloud break or a meridian flip shows its gap.
+  // The capture stamps are the wall clock of the place it was shot from, not of whoever is looking.
+  const siteZone = observation?.timeZone;
   const captureSpans = useMemo(() => {
     const frames = subFrames
       .map(f => {
-        const at = f.timestamp ? parseCaptureTime(f.timestamp) : null;
+        const at = f.timestamp ? parseCaptureTime(f.timestamp, siteZone) : null;
         return at ? { at, seconds: exposureSeconds(f.exposure ?? '') ?? 0 } : null;
       })
       .filter((f): f is { at: Date; seconds: number } => f !== null)
@@ -354,7 +339,7 @@ function ObservationDetailPage() {
       }
     }
     return spans;
-  }, [subFrames]);
+  }, [subFrames, siteZone]);
   const filteredFiles = useMemo(() => files.filter(f => {
     if (f.fileType === 'sub') return false;
     if (viewMode === 'fits') return f.type === 'fits';
@@ -490,8 +475,8 @@ function ObservationDetailPage() {
   // The hero sits on dark imagery in every theme, and only a fixed set of
   // accent-* utilities is re-mapped for night and space, so it takes the bright
   // accent value directly rather than the light-mode-darkened token.
-  // The brand amber on a dark panel, the burnt amber (accent-500 in the light theme) on a pale one, so the banner matches the page's buttons.
-  const accent = isNight ? '#f87171' : isSpace ? '#a78bfa' : isDark ? '#fbbf24' : '#b45309';
+  // The brand amber on a dark panel, the dark amber (accent-500 in the light theme) on a pale one.
+  const accent = isNight ? '#ee4242' : isSpace ? '#a78bfa' : isDark ? '#fbbf24' : '#9a5b00';
   // Named as the object page names it: the common name ("Tadpoles Nebula"), with the catalog number in the line above.
   // An object with no common name keeps its number ("IC1613").
   const catalogTitle = formatObjectTitle(observation?.catalogId, observation?.objectName, objectId);
@@ -500,8 +485,8 @@ function ObservationDetailPage() {
 
   const timeRange = observation?.startTime
     ? observation.endTime && observation.endTime !== observation.startTime
-      ? `${captureClock(observation.startTime)} - ${captureClock(observation.endTime)}`
-      : captureClock(observation.startTime)
+      ? `${captureClock(observation.startTime, siteZone)} - ${captureClock(observation.endTime, siteZone)}`
+      : captureClock(observation.startTime, siteZone)
     : null;
 
   function openGallery(index: number, source: 'files' | 'subframes' = 'files') {
@@ -798,14 +783,15 @@ if (isLoading) {
   const nightCoords = observation?.coordinates ?? observation?.fileCoordinates ?? null;
   const nightRa = parseRaHours(objectInfo?.ra ?? observation?.ra);
   const nightDec = parseDecDegrees(objectInfo?.dec ?? observation?.dec);
-  const nightStart = observation?.startTime ? parseCaptureTime(observation.startTime) : null;
-  const nightEnd = observation?.endTime ? parseCaptureTime(observation.endTime) : null;
+  const nightStart = observation?.startTime ? parseCaptureTime(observation.startTime, siteZone) : null;
+  const nightEnd = observation?.endTime ? parseCaptureTime(observation.endTime, siteZone) : null;
   const nightPanel = nightCoords && nightRa != null && nightDec != null && nightStart ? (
     <SessionNightPanel
       raHours={nightRa}
       decDegrees={nightDec}
       lat={nightCoords.lat}
       lon={nightCoords.lon}
+      timeZone={siteZone}
       start={nightStart}
       end={nightEnd}
       captureSpans={captureSpans}
@@ -826,12 +812,16 @@ if (isLoading) {
     }
     : null;
 
-  if (observationError) {
+  if (failedQueries([observationQuery]).length > 0) {
     return (
-      <div className="max-w-lg mx-auto pt-20 text-center">
-        <p className={`text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-          {t('observationDetail.page.loadFailed')}
-        </p>
+      <div className="max-w-xl mx-auto pt-20 text-center">
+        {isNotFound(observationQuery.error) ? (
+          <p className={`text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+            {t('observationDetail.page.loadFailed')}
+          </p>
+        ) : (
+          <QueryFailure queries={[observationQuery]} />
+        )}
         <Link
           to="/observations"
           className={`mt-6 inline-flex items-center gap-2 text-sm font-medium transition ${isDark ? 'text-accent-400 hover:text-accent-300' : 'text-accent-600 hover:text-accent-700'}`}

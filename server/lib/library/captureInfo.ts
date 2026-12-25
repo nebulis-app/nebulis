@@ -321,7 +321,17 @@ export interface SessionCaptureSummary {
   maxTempC: number | null;
 }
 
-export function summarizeSessionCapture(rows: readonly CaptureInfoRow[]): SessionCaptureSummary | null {
+/**
+ * The runs that count. A DWARF mosaic writes one record for the whole mosaic and one in each panel's folder inside it;
+ * the outer record already holds the panels' frames, so adding them all counted the night twice.
+ */
+export function countedRuns(rows: readonly CaptureInfoRow[]): CaptureInfoRow[] {
+  const outer = rows.filter(r => r.sessionFolder && r.framesStacked !== null).map(r => `${r.sessionFolder}/`);
+  return rows.filter(r => !outer.some(folder => r.sessionFolder.startsWith(folder)));
+}
+
+export function summarizeSessionCapture(allRows: readonly CaptureInfoRow[]): SessionCaptureSummary | null {
+  const rows = countedRuns(allRows);
   if (rows.length === 0) return null;
 
   const sum = (pick: (r: CaptureInfoRow) => number | null): number | null => {

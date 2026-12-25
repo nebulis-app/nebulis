@@ -48,12 +48,13 @@ test.describe('sticky elements', () => {
     expect(box.y).toBeLessThan(NAV_HEIGHT + 10);
   });
 
-  test('the Settings menu on a phone stays under the nav', async ({ page }) => {
-    await open(page, '/settings', 390, 844);
-    const strip = page.locator('div.sticky.top-16').first();
-    await expect(strip).toBeVisible();
+  test('the bar back to all settings on a phone stays under the nav', async ({ page }) => {
+    // /settings alone is the list of pages; the bar is on each page opened from it.
+    await open(page, '/settings?tab=general', 390, 844);
+    const bar = page.locator('div.sticky.top-16').filter({ has: page.getByRole('button', { name: 'All settings' }) });
+    await expect(bar).toBeVisible();
     await scrollTo(page, 400);
-    const box = (await strip.boundingBox())!;
+    const box = (await bar.boundingBox())!;
     expect(box.y).toBeGreaterThanOrEqual(NAV_HEIGHT - 2);
     expect(box.y).toBeLessThan(NAV_HEIGHT + 2);
   });

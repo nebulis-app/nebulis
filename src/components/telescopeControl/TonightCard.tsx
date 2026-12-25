@@ -57,8 +57,8 @@ export function TonightCard({ isDark, timeZone, onPick }: { isDark: boolean; tim
                     className={`flex w-full items-center gap-2 rounded-lg px-1 py-0.5 text-left text-xs transition ${isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-100'}`}
                   >
                     <img src={getCatalogThumbnailUrl(target.id, target.majorAxisArcmin)} alt="" loading="lazy" className="h-6 w-6 shrink-0 rounded-lg bg-slate-950 object-cover" />
-                    <span className="min-w-0 flex-1 truncate font-medium">{target.name || target.id}</span>
-                    <span className="shrink-0 font-mono tabular-nums opacity-70">{Math.round(target.altNow)}°</span>
+                    <span className="min-w-0 flex-1 truncate font-display font-medium">{target.name || target.id}</span>
+                    <span className="shrink-0 font-display tabular-nums opacity-70">{Math.round(target.altNow)}°</span>
                   </button>
                 </Tip>
               </li>

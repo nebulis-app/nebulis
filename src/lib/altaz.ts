@@ -193,8 +193,8 @@ function shiftYmd(year: number, month: number, day: number, days: number): [numb
 /** UTC instant for a wall-clock time interpreted in `timeZone`. Solves the
  *  zone offset (incl. DST) by iterative refinement, matching the server's
  *  zonedDateTimeToUtc. */
-function wallTimeToUtc(year: number, month: number, day: number, hour: number, timeZone: string): Date {
-  const targetWall = Date.UTC(year, month - 1, day, hour, 0, 0);
+export function wallTimeToUtc(year: number, month: number, day: number, hour: number, timeZone: string, minute = 0, second = 0): Date {
+  const targetWall = Date.UTC(year, month - 1, day, hour, minute, second);
   let utcMs = targetWall;
   for (let i = 0; i < 4; i++) {
     let actualWall: number;

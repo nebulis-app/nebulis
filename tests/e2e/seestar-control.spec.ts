@@ -43,7 +43,7 @@ const connected = {
   checkedAt: new Date().toISOString(),
   reachable: true,
   error: null,
-  name: 'Seestar S50 Pro_43f21b7c',
+  name: 'Seestar S50 Pro_0a1b2c3d',
   mount: { connected: true, tracking: true, slewing: false, atPark: false, atHome: false, ra: 5.587917, dec: -5.389722 },
   camera: { connected: true, state: 0, temperatureC: 27.3, gain: 200, fanSpeed: 0, dewHeaterOn: null },
   focuser: { connected: true, position: 994, isMoving: false },
@@ -118,7 +118,7 @@ function healthFrames(n: number, endFwhm: number, stars = 900) {
 }
 
 const clearSky = {
-  siteName: 'Franklin, TN', hourAt: '2026-10-29T02:00:00Z', cloudCover: 5, humidity: 57, temperatureC: 14.8, dewPointC: 6.3, dewMarginC: 8.5,
+  siteName: 'Prairie View, OK', hourAt: '2026-10-29T02:00:00Z', cloudCover: 5, humidity: 57, temperatureC: 14.8, dewPointC: 6.3, dewMarginC: 8.5,
   dewRisk: 'none', windKmh: 7, seeing: 4, units: { temperature: 'fahrenheit', wind: 'mph' },
   moon: { illumination: 89, altitudeDeg: 15.5, up: true, separationDeg: 30.4, verdict: 'warning' },
 };
@@ -407,6 +407,29 @@ test.describe('Seestar control page', () => {
     await expect(page.locator('[data-placeholder]')).toHaveCount(0);
   });
 
+  test('finds the downloaded app file by itself on the computer the server runs on', async ({ page }) => {
+    await setup(page, connected);
+    let imported = false, looks = 0;
+    await page.route('**/api/seestar/connection-key', r => r.fulfill(json(ok({ present: imported, fingerprint: null, savedAt: null, sameComputer: true }))));
+    await page.route('**/api/seestar/connection-key/downloaded', r => {
+      if (r.request().method() === 'POST') { imported = true; return r.fulfill(json(ok({ present: true, fingerprint: 'x', savedAt: null, sameComputer: true }))); }
+      looks += 1;
+      return r.fulfill(json(ok({ name: 'Seestar_3.0.2.apk' })));
+    });
+    await page.context().route(/zwoastro|seestar\.com/, r => r.fulfill({ status: 200, contentType: 'text/html', body: '' }));
+    await page.goto('/control/seestar-1');
+    const download = page.getByRole('link', { name: /download page/ });
+    await expect(download).toBeVisible();
+    // Not before the download was asked for: a look can make macOS ask about the Downloads folder.
+    expect(looks).toBe(0);
+    await download.click();
+    await page.bringToFront();
+    await expect(page.getByText('Seestar_3.0.2.apk')).toBeVisible();
+    await page.getByRole('button', { name: 'Use this file' }).click();
+    await expect(page.getByText('Seestar_3.0.2.apk')).toHaveCount(0);
+    expect(imported).toBe(true);
+  });
+
   test('is not offered for a telescope it has nothing for', async ({ page }) => {
     await setup(page, connected, { ...scope, kind: 'dwarf-2' });
     await page.goto('/control/seestar-1');
@@ -547,6 +570,20 @@ test.describe('Seestar control page', () => {
     await expect(rows.first()).toContainText('Pleiades');
     await expect(rows.nth(1)).toContainText('Andromeda Galaxy');
     await expect(page.getByText('Too low')).toHaveCount(0);
+    // Nothing moves for three seconds, and Undo takes it back.
+    await rows.first().getByRole('button', { name: 'Image' }).click();
+    await expect(rows.first()).toContainText(/Slewing in [123] s/);
+    await expect(rows.nth(1).getByRole('button', { name: 'Image' })).toBeDisabled();
+    await rows.first().getByRole('button', { name: 'Undo' }).click();
+    await expect(rows.first()).not.toContainText('Slewing');
+    await page.waitForTimeout(3500);
+    expect(started).toBeNull();
+    // Leaving the list takes it back too.
+    await rows.first().getByRole('button', { name: 'Image' }).click();
+    await page.getByRole('button', { name: 'Target', exact: true }).click();
+    await page.waitForTimeout(3500);
+    expect(started).toBeNull();
+    await page.getByRole('button', { name: 'Best now' }).click();
     await rows.first().getByRole('button', { name: 'Image' }).click();
     await expect.poll(() => started?.target.name).toBe('M45');
     expect(started!.exposureS).toBe(10);
@@ -707,13 +744,20 @@ test.describe('Seestar control page', () => {
     // Parked or stopped: the last picture stays, and it says how old it is instead of looking live.
     await page.route('**/api/telescopes/seestar-1/live-stack/status', r => r.fulfill(json(ok(status(new Date(Date.now() - 20 * 60_000).toISOString())))));
     await page.reload();
-    await expect(picture.getByText(/No new frame since/)).toBeAttached();
+    await expect(picture.getByText(/^Last frame/)).toBeAttached();
     await expect(picture.getByText('Live', { exact: true })).toHaveCount(0);
+
+    // While a run should be adding frames, the same silence is a problem and is worded as one.
+    const aRun = { message: null, target: 'M35', exposureS: 10, startedAt: new Date(Date.now() - 3600_000).toISOString(), endedAt: null, watch: null };
+    await page.route('**/api/telescopes/seestar-1/control/native/imaging', r => r.fulfill(json(ok({ ...aRun, running: true, phase: 'stacking' }))));
+    await page.reload();
+    await expect(picture.getByText(/No new frame since/)).toBeAttached();
+    await page.route('**/api/telescopes/seestar-1/control/native/imaging', r => r.fulfill(json(ok({ ...aRun, running: false, phase: 'idle', target: null }))));
 
     // A frame from an earlier day says which day, so last night's time is not read as this morning's.
     await page.route('**/api/telescopes/seestar-1/live-stack/status', r => r.fulfill(json(ok(status('2026-01-05T12:00:00.000Z')))));
     await page.reload();
-    await expect(picture.getByText(/No new frame since .*Jan.*5/)).toBeAttached();
+    await expect(picture.getByText(/Last frame .*Jan.*5/)).toBeAttached();
 
     // The telescope was already holding this frame and it carries no time: it is never called live.
     await page.route('**/api/telescopes/seestar-1/live-stack/status', r => r.fulfill(json(ok({ ...liveStopped, running: true, hasImage: true, version: 3, imageAt: null }))));
@@ -1062,6 +1106,52 @@ test.describe('Seestar control page', () => {
     await expect.poll(() => sent).toEqual({ on: false });
   });
 
+  test('an old picture keeps the name of the run that made it, not of what the mount points at now', async ({ page }) => {
+    const ended = Date.now() - 2 * 3600_000;
+    await setup(page, connected);
+    await page.route('**/api/telescopes/seestar-1/live-stack/preview.jpg**', r => r.fulfill({ status: 200, contentType: 'image/png', body: pixel }));
+    await page.route('**/api/telescopes/seestar-1/live-stack/status', r => r.fulfill(json(ok({ ...liveStopped, running: true, hasImage: true, version: 3, imageAt: new Date(ended).toISOString() }))));
+    await page.route('**/api/telescopes/seestar-1/control/target', r => r.fulfill(json(ok({ ...nothingImaging, source: 'position', objectId: 'IC1158', offsetArcmin: 2 }))));
+    await page.route('**/api/telescopes/seestar-1/control/native/imaging', r => r.fulfill(json(ok({ running: false, phase: 'stopped', message: null, target: 'M33', exposureS: 10, startedAt: new Date(ended - 3600_000).toISOString(), endedAt: new Date(ended).toISOString(), watch: null }))));
+    await page.goto('/control/seestar-1');
+    const picture = page.locator('section', { has: page.getByRole('heading', { name: 'Live stack' }) });
+    await expect(picture.getByRole('img', { name: 'The stack the telescope is building' })).toBeVisible();
+    await expect(picture.getByText('M33', { exact: true })).toBeAttached();
+    await expect(picture.getByText('IC1158')).toHaveCount(0);
+  });
+
+  test('opening the arm does not say the telescope is moving to a target', async ({ page }) => {
+    const parked = { ...connected, mount: { ...connected.mount, atPark: true, tracking: false } };
+    await setup(page, parked);
+    let release = () => {};
+    const held = new Promise<void>(resolve => { release = resolve; });
+    await page.route('**/api/telescopes/seestar-1/control/unpark', async r => { await held; await r.fulfill(json(ok({ ...connected, mount: { ...connected.mount, slewing: true }, checkedAt: new Date().toISOString() }))); });
+    await page.goto('/control/seestar-1');
+    await page.getByRole('button', { name: 'Open arm' }).first().click();
+    release();
+    await expect(page.getByText('Slewing the telescope')).toBeVisible();
+    await expect(page.getByText('Opening the arm').first()).toBeVisible();
+    await expect(page.getByText('Moving to')).toHaveCount(0);
+  });
+
+  test('says it is stopping until the telescope confirms, and then no card goes on imaging', async ({ page }) => {
+    await setup(page, connected);
+    let stopped = false;
+    let release = () => {};
+    const held = new Promise<void>(resolve => { release = resolve; });
+    const imagingNow = { ...nothingImaging, imaging: true, source: 'share', objectId: 'M106', targetName: 'M106', session: { frames: 9, integrationS: 90, exposureS: 10, filter: 'IRCUT', lastFrameAt: new Date().toISOString(), secondsSinceLastFrame: 5 } };
+    await page.route('**/api/telescopes/seestar-1/control/target', r => r.fulfill(json(ok(stopped ? nothingImaging : imagingNow))));
+    await page.route('**/api/telescopes/seestar-1/control/abort', async r => { await held; stopped = true; await r.fulfill(json(ok(connected))); });
+    await page.goto('/control/seestar-1');
+    await expect(page.getByText('Capturing', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Stop all', exact: true }).click();
+    await expect(page.getByText('Stopping...', { exact: true })).toBeVisible();
+    release();
+    // Well inside the 15 s the target is otherwise asked at.
+    await expect(page.getByText('Capturing', { exact: true })).toHaveCount(0, { timeout: 4000 });
+    await expect(page.getByText('Stopping...', { exact: true })).toHaveCount(0);
+  });
+
   test('says on the picture that the telescope is parked, so a dark frame is not mistaken for the sky', async ({ page }) => {
     await page.setViewportSize({ width: 1470, height: 830 });
     await setup(page, { ...connected, mount: { ...connected.mount, atPark: true, tracking: false } });
@@ -1087,6 +1177,32 @@ test.describe('Seestar control page', () => {
       await expect.poll(() => panel.evaluate(el => [...el.querySelectorAll<HTMLElement>('*')].filter(e => /auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1).length), { message: `the form scrolls at ${width}x${height}` }).toBe(0);
       await expect.poll(async () => { const box = await start.boundingBox(); return box ? Math.round(box.y + box.height) : null; }, { message: `Start imaging is cut off at ${width}x${height}` }).toBeLessThanOrEqual(height);
     }
+  });
+
+  test('a run the person just stopped, after dawn, is summed up without a false alarm', async ({ page }) => {
+    await page.setViewportSize({ width: 1470, height: 830 });
+    await setupFullRun(page);
+    const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
+    const watch = { checkedAt: ago(1), offsetArcmin: 3, moved: false, dropping: true, stackEnded: false, trackingRestored: false, droppedFrames: 30, stackedFrames: 145 };
+    await page.route('**/api/telescopes/seestar-1/control/native/imaging', r => r.fulfill(json(ok({
+      running: false, phase: 'stopped', message: null, target: 'NGC4631', exposureS: 30, startedAt: ago(105), endedAt: ago(1), watch, stack: { stacked: 145, dropped: 30 } }))));
+    await page.route('**/api/telescopes/seestar-1/control/target', r => r.fulfill(json(ok(nothingImaging))));
+    const frames = Array.from({ length: 40 }, (_, i) => ({ name: `f${i}.fit`, at: ago(105 - i * 2.5), starCount: i < 28 ? 400 : Math.max(0, 400 - (i - 27) * 45), fwhm: i < 36 ? 1.9 : null, elongation: 1.2, grade: i < 28 ? 'good' : 'bad', flags: [] }));
+    await page.route('**/api/telescopes/seestar-1/control/health', r => r.fulfill(json(ok({
+      target: 'NGC4631', frames, pending: 0, error: null,
+      assessment: { status: 'poor', reasons: [{ code: 'noStars' }], baseline: { fwhm: 1.9, stars: 400 }, recent: null },
+      run: { status: 'good', reasons: [], baseline: { fwhm: 1.9, stars: 400 }, dawnAt: ago(35) } }))));
+    await page.route('**/api/telescopes/seestar-1/control/conditions', r => r.fulfill(json(ok({
+      cloudCover: 0, humidity: 80, dewMarginC: 2.5, dewRisk: 'possible', windKmh: 10, seeing: 3, units: { temperature: 'fahrenheit', wind: 'mph' },
+      moon: { illumination: 97, altitudeDeg: -5, up: false, separationDeg: null, verdict: null }, darkEnd: ago(65), timezone: null }))));
+    await page.goto('/control/seestar-1');
+    const mission = page.getByRole('region', { name: 'Imaging mission' });
+    await expect(mission.getByText('Stopped', { exact: true })).toBeVisible();
+    await expect(mission.getByText('145 / 30')).toBeVisible();
+    await expect(mission.getByRole('alert')).toHaveCount(0);
+    await expect(page.getByText(/The stars faded as dawn came/)).toBeVisible();
+    await expect(page.getByText('Looking good')).toBeVisible();
+    await expect(page.getByText('Dark ended', { exact: true })).toBeVisible();
   });
 
   test('a run that stopped hours ago does not hold the target picker hostage', async ({ page }) => {
@@ -1242,7 +1358,7 @@ test.describe('Seestar control page', () => {
     await expect(page.getByRole('button', { name: 'Resume' })).toHaveCount(0);
   });
 
-  test('the banner says what the telescope is doing, and what it is capturing', async ({ page }) => {
+  test('the banner says the telescope is capturing; the session card names the target', async ({ page }) => {
     await setup(page, connected);
     await page.route('**/api/telescopes/seestar-1/control/target', r => r.fulfill(json(ok({
       imaging: true, source: 'share', objectId: 'NGC925', targetName: 'NGC 925',
@@ -1252,7 +1368,9 @@ test.describe('Seestar control page', () => {
     await page.route('**/api/catalog/NGC925/info', r => r.fulfill(json(ok(ngc925Info))));
     await page.goto('/control/seestar-1');
     const hero = page.getByRole('region', { name: 'What the telescope is doing' });
-    await expect(hero.getByText('Capturing NGC 925')).toBeVisible();
+    await expect(hero.getByText('Capturing', { exact: true })).toBeVisible();
+    await expect(hero.getByText('NGC 925')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: /NGC 925/ }).first()).toBeVisible();
     // The figures are in the session card, not repeated here.
     await expect(hero.getByText('Frames tonight')).toHaveCount(0);
   });
@@ -1530,11 +1648,11 @@ test.describe('Seestar control page', () => {
     await expect(page.getByRole('button', { name: 'Stop all', exact: true })).toBeVisible();
     await expect(page.getByRole('group', { name: 'Garden Seestar' }).getByRole('button', { name: 'Sky' })).toHaveCount(0);
     const panel = page.getByRole('region', { name: 'Imaging mission' });
-    // Four short tab names so they fit the column; the full name is the tooltip.
+    // Four short tab names so they fit the column. No tooltip: it only said the name again, over the list's filters.
     const tabs = panel.getByRole('group', { name: 'Mode' });
     await expect(tabs.getByRole('button')).toHaveText(['Target', 'Best now', 'Sky', 'Plan']);
     await tabs.getByRole('button', { name: 'Best now' }).hover();
-    await expect(page.getByRole('tooltip').filter({ hasText: 'Best right now' })).toBeVisible();
+    await expect(page.getByRole('tooltip')).toHaveCount(0);
     await panel.getByRole('button', { name: 'Sky', exact: true }).click();
     await expect(panel.getByText(/downloads it from Stellarium/)).toBeVisible();
     await expect(panel.getByRole('link', { name: /Powered by Stellarium Web/ })).toHaveAttribute('href', 'https://stellarium-web.org');

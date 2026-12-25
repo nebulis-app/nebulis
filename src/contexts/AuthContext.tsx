@@ -28,7 +28,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // the getCurrentUser fetch to resolve.
   const [tokenExists, setTokenExists] = useState(() => !!getAuthToken());
 
-  const { data: currentUser, isSuccess, isError } = useQuery({
+  const { data: currentUser, isError } = useQuery({
     queryKey: ['current-user'],
     queryFn: getCurrentUser,
     enabled: tokenExists,
@@ -56,10 +56,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [isError]);
 
   useEffect(() => {
-    const handler = () => setTokenExists(false);
+    const handler = () => {
+      setTokenExists(false);
+      // The next person to sign in must not start with this one's role.
+      queryClient.removeQueries({ queryKey: ['current-user'] });
+    };
     window.addEventListener('nebulis:auth-cleared', handler);
     return () => window.removeEventListener('nebulis:auth-cleared', handler);
-  }, []);
+  }, [queryClient]);
 
   // A write just came back 403. Our cached role is stale or optimistic (the
   // user was demoted, or an earlier /auth/me failure left the role unknown).
@@ -76,7 +80,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // admin to GETs and rejects writes with SETUP_REQUIRED, so admin is the
   // right role for the onboarding UI.
   // Token present, fetch pending → null (isLoaded=false; isAdmin stays false).
-  // Token present, fetch errored → null. We do NOT fall back to admin: that
+  // Token present, a later re-check failed → the role the server last confirmed. A busy server or a dropped connection
+  // does not change who is signed in, and hiding every control on it looked like being signed out. The server still
+  // checks each write.
+  // Token present, never confirmed → null. We do NOT fall back to admin: that
   // silently escalated viewers whenever /auth/me had a transient failure (or
   // during the plain startup race, before the first fetch resolves), showing
   // them destructive controls the server then rejects with 403. A failed
@@ -85,11 +92,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // and the query self-heals on reconnect / window focus / the 5-min refetch.
   const role: UserRole | null = !tokenExists
     ? 'admin'
-    : isSuccess
-      ? currentUser.role
-      : null;
+    : currentUser?.role ?? null;
 
-  const isLoaded = !tokenExists || isSuccess || isError;
+  const isLoaded = !tokenExists || currentUser !== undefined || isError;
 
   const refresh = useCallback(() => {
     const hasToken = !!getAuthToken();

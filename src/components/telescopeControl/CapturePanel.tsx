@@ -5,7 +5,6 @@ import { NativeImaging } from './NativeImaging';
 import { useTonightsBlocks } from '../../hooks/useTonightsBlocks';
 import { TonightsPlan } from './TonightsPlan';
 import { SkyLauncher } from './SkyLauncher';
-import { Tip } from '../ui/Tip';
 import { TAB_ACTIVE } from '../filters/selection';
 import { setUiSetting } from '../../lib/uiSettings';
 
@@ -71,25 +70,24 @@ export function CapturePanel({ isDark, id, targetName, goTo, isAdmin, keyPresent
   return (
     <section className={`overflow-hidden rounded-2xl border xl:flex xl:min-h-[20rem] xl:shrink-0 xl:flex-col xl:[[data-fit-exhausted]_&]:shrink ${isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white'}`} aria-label={m('title')}>
       <div className={`border-b px-3 ${line}`}>
-        {/* Short names so four tabs fit the column at any width; the full name is the tooltip. Underline tabs, as on the bar above and on Explore. */}
+        {/* Short names so four tabs fit the column at any width. Underline tabs, as on the bar above and on Explore. */}
         <div role="group" aria-label={m('mode.label')} className="flex min-w-0 items-center gap-1">
           {modes.map(option => {
             const active = mode === option;
             return (
-              <Tip key={option} below text={option === 'sky' ? t('telescopeControl.skyLauncher.title') : m(`mode.${option}`)} className="flex min-w-0 flex-1">
-                <button
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setMode(option)}
-                  className={`font-display -mb-px w-full whitespace-nowrap border-b-2 px-1.5 py-2.5 text-xs font-medium transition-colors sm:px-2 sm:text-sm ${
-                    active
-                      ? TAB_ACTIVE
-                      : `border-transparent ${isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-slate-800'}`
-                  }`}
-                >
-                  {m(option === 'sky' ? 'mode.sky' : `mode.short.${option}`)}
-                </button>
-              </Tip>
+              <button
+                key={option}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setMode(option)}
+                className={`font-display -mb-px min-w-0 flex-1 whitespace-nowrap border-b-2 px-1.5 py-2.5 text-xs font-medium transition-colors sm:px-2 sm:text-sm ${
+                  active
+                    ? TAB_ACTIVE
+                    : `border-transparent ${isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-slate-800'}`
+                }`}
+              >
+                {m(option === 'sky' ? 'mode.sky' : `mode.short.${option}`)}
+              </button>
             );
           })}
         </div>

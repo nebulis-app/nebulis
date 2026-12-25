@@ -98,7 +98,7 @@ test.describe('Stack', () => {
     await dialog.getByRole('button', { name: 'Stack', exact: true }).click();
     await expect(dialog).toHaveCount(0);
     expect(state.posts.find(p => p.path === 'start')?.body).toEqual({ dates: ['2024-03-15'], stackIds: ['lp'], rejection: 'strict' });
-    await expect(page.getByText(/^Stacking .+: aligning, 120 of 285$/)).toBeVisible();
+    await expect(page.getByText(/^Stacking Feb 10, 2024 and Mar 15, 2024: aligning, 120 of 285$/)).toBeVisible();
     await expect(page.getByRole('progressbar', { name: /Stacking/ })).toHaveAttribute('aria-valuenow', '42');
   });
 
@@ -131,7 +131,9 @@ test.describe('Stack', () => {
   test('Cancel asks nothing and stops the run', async ({ page }) => {
     const state = await mockStacks(page, { runs: [aRun(), aRun({ id: 'run-2', state: 'queued', stage: null, filter: 'IRCUT', specId: 'ir' })] });
     await page.goto('/object/M42');
-    await expect(page.getByText(/Waiting for another stack to finish/)).toBeVisible();
+    // Both are of the same nights, so the filter tells them apart.
+    await expect(page.getByText(/^Stacking .+, LP: aligning/)).toBeVisible();
+    await expect(page.getByText(/, IRCUT: waiting for another stack to finish/)).toBeVisible();
     await page.getByRole('button', { name: 'Cancel' }).first().click();
     await expect.poll(() => state.posts.map(p => p.path)).toContain('cancel');
     await expect(page.getByText(/aligning/)).toHaveCount(0);
@@ -146,7 +148,9 @@ test.describe('Stack', () => {
       state.finished = true;
       state.runs = [finished()];
       await expect(page.getByRole('button', { name: /Stacked by Nebulis/ })).toBeVisible();
-      await page.getByRole('button', { name: 'How it was made', exact: true }).click();
+      // The line goes with the stack: the picture is the news.
+      await expect(page.getByRole('region', { name: 'Stacks' })).toHaveCount(0);
+      await page.getByRole('button', { name: /Stacked by Nebulis/ }).click();
       const made = page.getByRole('dialog', { name: 'How it was made' });
       await expect(made.getByText('283 of 285')).toBeVisible();
       await expect(made.getByText('Light_M42_0007.fit')).toBeVisible();
@@ -159,10 +163,31 @@ test.describe('Stack', () => {
     const gone = aRun({ state: 'failed', stage: null, error: { code: 'noSpace', detail: 'ENOSPC' }, finishedAt: new Date().toISOString() });
     await mockStacks(page, { runs: [gone] });
     await page.goto('/object/M42');
-    await expect(page.getByText(/The disk ran out of free space/)).toBeVisible();
+    await expect(page.getByText(/^Could not stack .+: the disk ran out of free space\.$/)).toBeVisible();
     await expect(page.getByText(/ENOSPC/)).toHaveCount(0);
     await page.getByRole('button', { name: 'Stack again' }).click();
     await expect(page.getByRole('dialog', { name: /^Stack / })).toBeVisible();
+  });
+
+  test('frames that could not be read are the reason given, until it is dismissed', async ({ page }) => {
+    const unread = aRun({
+      state: 'failed', stage: null, finishedAt: new Date().toISOString(),
+      error: { code: 'tooFewFrames', detail: '0 of 285', frames: { usable: 0, unreadable: 285, total: 285 } },
+    });
+    await mockStacks(page, { runs: [unread] });
+    await page.goto('/object/M42');
+    await expect(page.getByText(/^Could not stack .+: 285 frames could not be read\.$/)).toBeVisible();
+    await page.getByRole('region', { name: 'Stacks' }).getByRole('button', { name: 'Dismiss' }).click();
+    await expect(page.getByRole('region', { name: 'Stacks' })).toHaveCount(0);
+  });
+
+  test('a stack made again hides the earlier failure', async ({ page }) => {
+    const failed = aRun({ id: 'run-0', state: 'failed', stage: null, error: { code: 'noSpace', detail: null }, finishedAt: new Date().toISOString() });
+    const state = await mockStacks(page, { runs: [finished(), failed] });
+    state.finished = true;
+    await page.goto('/object/M42?view=media');
+    await expect(page.getByRole('button', { name: /Stacked by Nebulis/ })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Stacks' })).toHaveCount(0);
   });
 
   test('the object page does not count the stack as processed, but still shows it', async ({ page }) => {

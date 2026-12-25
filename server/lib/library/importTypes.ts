@@ -15,6 +15,59 @@ import type { TransportKind } from '../telescopeTransports.js';
 import type { DriveMismatch } from '../driveBindingState.js';
 import type { ImportSkipSummary } from './importFilter.js';
 
+export type FailureCode = 'permission' | 'missing' | 'diskFull' | 'readError';
+
+export interface FailedFile {
+  /** Path as it appears in the source, e.g. `M 31/stacked.jpg`. */
+  name: string;
+  /** Never holds a path (see safeFailure). */
+  reason: string;
+  /** Set for the common causes, so a client can word them in its own language. */
+  code?: FailureCode;
+}
+
+const ERRNO_CODES: Record<string, FailureCode> = {
+  EACCES: 'permission', EPERM: 'permission', ENOENT: 'missing', ENOSPC: 'diskFull', EDQUOT: 'diskFull', EIO: 'readError',
+};
+
+const CODE_REASONS: Record<FailureCode, string> = {
+  permission: 'Permission denied',
+  missing: 'File not found',
+  diskFull: 'The disk is full',
+  readError: 'The disk reported a read or write error',
+};
+
+export function isFailureCode(value: unknown): value is FailureCode {
+  return typeof value === 'string' && Object.hasOwn(CODE_REASONS, value);
+}
+
+const REASON_CAP = 160;
+
+/** Import status and history are readable by any signed-in user, and a raw error can carry server paths, share
+ *  addresses or a command line. Common causes are reworded; anything else is cut at its first path. */
+function safeFailure(raw: string): Pick<FailedFile, 'reason' | 'code'> {
+  const errno = /(?:^|\s)(EACCES|EPERM|ENOENT|ENOSPC|EDQUOT|EIO):/.exec(raw)?.[1];
+  if (errno) {
+    const code = ERRNO_CODES[errno];
+    return { reason: CODE_REASONS[code], code };
+  }
+  const line = raw.split('\n')[0];
+  const path = line.search(/\S*[\\/]/);
+  const reason = (path < 0 ? line : line.slice(0, path)).trim().slice(0, REASON_CAP);
+  return { reason: reason || 'The file could not be copied' };
+}
+
+/** Enough to name what went wrong without a full disk turning the status, which
+ *  is polled every second, into thousands of entries. */
+const FAILED_FILE_CAP = 200;
+
+/** `reason` is the raw error: the caller logs it, and only a path-free form is kept here. */
+export function recordFailedFile(status: ImportStatus, name: string, reason: string): void {
+  status.filesErrored = (status.filesErrored ?? 0) + 1;
+  const list = (status.failedFiles ??= []);
+  if (list.length < FAILED_FILE_CAP) list.push({ name, ...safeFailure(reason) });
+}
+
 export interface ImportStatus {
   running: boolean;
   /** Unique id minted when this run started. Lets a caller cancel exactly
@@ -45,12 +98,17 @@ export interface ImportStatus {
   bytesTotal: number;
   bytesDone: number;
   skippedFiles: number;
-  /** Files this run tried to download and failed on. Only the sub-frame sync
-   *  paths set it; `filesDone` there counts every attempt (so the progress bar
-   *  still completes), so the whole-object roll-up needs this to report a real
-   *  "downloaded" total rather than counting failed frames as successes.
+  /** Files this run tried to copy or download and failed on. `filesDone` counts
+   *  every attempt (so the progress bar still completes), so successes are never
+   *  to be read from it alone. Unset when nothing failed outside a sub-frame sync.
    *  Optional so the other status literals stay unchanged. */
   filesErrored?: number;
+  /** The first files that could not be copied, with the reason. Capped (see
+   *  recordFailedFile); `filesErrored` holds the full count. */
+  failedFiles?: FailedFile[];
+  /** Files a folder import added to the library. `filesDone` counts every file
+   *  handled, including failed and already present ones, so it is not this. */
+  filesImported?: number;
   /** Files this run found on the telescope but will not import, grouped by
    *  why, largest group first. Distinct from `skippedFiles`, which counts
    *  files that were already present locally.

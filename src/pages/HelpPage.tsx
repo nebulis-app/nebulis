@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Trans, useTranslation } from 'react-i18next';
 import {
@@ -25,6 +25,7 @@ import {
   Link2,
   KeyRound,
   Archive as ArchiveIcon,
+  DatabaseBackup,
   Bell,
   ScanSearch,
   Activity,
@@ -47,6 +48,8 @@ import {
 import { useTheme } from '../hooks/useTheme';
 import { useTour } from '../components/tour/TourProvider';
 import { HelpHeader } from '../components/help/HelpHeader';
+import { HelpSearch } from '../components/help/HelpSearch';
+import type { HelpHit } from '../lib/helpSearch';
 import settingsTelescopesShot from '../assets/help/getting-started/settings-telescopes.webp';
 import addTelescopeModalShot from '../assets/help/getting-started/add-telescope-modal.webp';
 import settingsSkyShot from '../assets/help/getting-started/settings-sky.webp';
@@ -124,10 +127,10 @@ import reportsObjectShot from '../assets/help/reports/print-object.webp';
 import reportsLogbookShot from '../assets/help/reports/print-logbook.webp';
 import reportsStoryShot from '../assets/help/reports/object-story.webp';
 import reportsBookShot from '../assets/help/reports/book.webp';
+import reportsBookEditorShot from '../assets/help/reports/book-editor.webp';
 import mobileMenuShot from '../assets/help/mobile/menu.webp';
 import mobileQrShot from '../assets/help/mobile/qr.webp';
 import mobileEnterCodeShot from '../assets/help/mobile/enter-code.webp';
-import manualImportDropZoneShot from '../assets/help/manual-import/drop-zone.webp';
 import manualImportFolderPickerShot from '../assets/help/manual-import/folder-picker.webp';
 import manualImportUncPathShot from '../assets/help/manual-import/unc-path.webp';
 import linkedChooseWayShot from '../assets/help/linked-folders/choose-way.webp';
@@ -225,6 +228,7 @@ type SectionId =
   | 'manual-import'
   | 'linked-folders'
   | 'archive'
+  | 'backup'
   | 'mobile-devices'
   | 'single-sign-on'
   | 'alerts'
@@ -310,6 +314,7 @@ const NAV_GROUPS: NavGroup[] = [
       { id: 'manual-import', labelKey: 'nav.manualImport', icon: HardDrive },
       { id: 'linked-folders', labelKey: 'nav.linkedFolders', icon: Link2 },
       { id: 'archive', labelKey: 'nav.archive', icon: ArchiveIcon },
+      { id: 'backup', labelKey: 'nav.backup', icon: DatabaseBackup },
     ],
   },
   {
@@ -328,6 +333,17 @@ const NAV_GROUPS: NavGroup[] = [
 
 const ALL_NAV_ITEMS = NAV_GROUPS.flatMap(group => group.items);
 
+/** The smallest element of the open guide that holds a passage the search found. */
+function elementHolding(root: HTMLElement, text: string): Element | null {
+  const start = text.slice(0, 60);
+  const flat = (el: Element) => (el.textContent ?? '').replace(/\s+/g, ' ');
+  let found: Element | null = null;
+  for (const el of root.querySelectorAll('p, li, dd, dt, h2, h3, h4, div')) {
+    if (flat(el).includes(start) && (!found || found.contains(el))) found = el;
+  }
+  return found;
+}
+
 export function HelpPage() {
   const { t } = useTranslation('help');
   const { isDark } = useTheme();
@@ -344,10 +360,28 @@ export function HelpPage() {
     setOpenGroupChoice({ activeId, groupId: openGroupId === groupId ? null : groupId });
   }
   const bodyRef = useRef<HTMLDivElement>(null);
+  const guideRef = useRef<HTMLDivElement>(null);
   const { start: startTour } = useTour();
 
   function select(id: SectionId) {
     setSearchParams({ section: id });
+  }
+
+  const guideTitles = useMemo(
+    () => Object.fromEntries(ALL_NAV_ITEMS.map(n => [n.id, t(n.labelKey)])) as Record<SectionId, string>,
+    [t],
+  );
+  // The passage a search result points at, scrolled to once its guide is on the page.
+  const passageRef = useRef<string | null>(null);
+  function showPassage() {
+    const text = passageRef.current;
+    passageRef.current = null;
+    if (text && guideRef.current) elementHolding(guideRef.current, text)?.scrollIntoView({ block: 'center' });
+  }
+  function openHit(hit: HelpHit) {
+    passageRef.current = hit.text;
+    if (hit.guide === activeId) showPassage();
+    else select(hit.guide);
   }
 
   // Long guides leave the page scrolled mid-way; bring a newly picked guide's top back into view.
@@ -355,6 +389,7 @@ export function HelpPage() {
   const shownBefore = useRef(false);
   useEffect(() => {
     if (!shownBefore.current) { shownBefore.current = true; return; }
+    if (passageRef.current) { showPassage(); return; }
     const el = bodyRef.current;
     if (el && el.getBoundingClientRect().top < 64) el.scrollIntoView({ block: 'start' });
   }, [activeId]);
@@ -362,6 +397,7 @@ export function HelpPage() {
   return (
     <div className="space-y-8" data-screen-label="Help">
       <HelpHeader isDark={isDark} onStartTour={startTour} />
+      <HelpSearch isDark={isDark} titles={guideTitles} onSelect={openHit} />
 
       {/* ── Mobile section picker ─────────────────────────────────── */}
       <div className={`lg:hidden sticky top-16 z-30 -mx-4 sm:-mx-6 px-4 sm:px-6 py-2 border-b ${
@@ -469,7 +505,7 @@ export function HelpPage() {
           </ul>
         </nav>
 
-        <div className="min-w-0 flex-1 max-w-[56rem]">{renderSection(activeId, isDark, select, t)}</div>
+        <div ref={guideRef} className="min-w-0 flex-1 max-w-[56rem]">{renderSection(activeId, isDark, select, t)}</div>
 
         <HelpRail isDark={isDark} activeId={activeId} onSelect={select} onStartTour={startTour} t={t} />
       </div>
@@ -560,6 +596,13 @@ const SSO_PROVIDERS = [
   { name: 'Keycloak', issuer: 'https://kc.example.com/realms/<realm>', noteKey: 'sso.keycloakNote' },
   { name: 'Pocket ID', issuer: 'https://id.example.com', noteKey: 'sso.pocketIdNote' },
   { name: 'Google', issuer: 'https://accounts.google.com', noteKey: 'sso.googleNote' },
+];
+
+/** Paths are literal text, so they stay out of the translation files. */
+const DATA_FOLDERS = [
+  { system: 'macOS', path: '~/Library/Application Support/Nebulis' },
+  { system: 'Windows', path: 'C:\\ProgramData\\Nebulis\\data' },
+  { system: 'Docker', path: '/app/data' },
 ];
 
 function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId) => void, t: TFunc): ReactNode {
@@ -1129,7 +1172,7 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
     case 'reports':
       return (
         <GuideCard icon={Printer} title={t('reports.title')} lead={t('reports.lead')} isDark={isDark}>
-          <TourSteps isDark={isDark} steps={stepsFor('reports', 5, t, [reportsNightShot, reportsObjectShot, reportsLogbookShot, reportsStoryShot, reportsBookShot])} />
+          <TourSteps isDark={isDark} steps={stepsFor('reports', 6, t, [reportsNightShot, reportsObjectShot, reportsLogbookShot, reportsStoryShot, reportsBookShot, reportsBookEditorShot])} />
         </GuideCard>
       );
 
@@ -1157,9 +1200,9 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
     case 'control':
       return (
         <GuideCard icon={Gauge} title={t('control.title')} lead={t('control.lead')} isDark={isDark}>
-          {/* Beta first: a reader who leaves after one line must know the limits. */}
+          {/* Limits first: a reader who leaves after one line must know the limits. */}
           <div className="mb-5">
-            <Note isDark={isDark}>{t('control.beta')}</Note>
+            <Note isDark={isDark}>{t('control.limits')}</Note>
           </div>
           <Steps
             isDark={isDark}
@@ -1185,7 +1228,7 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
       return (
         <GuideCard icon={Wrench} title={t('controlSetup.title')} lead={t('controlSetup.lead')} isDark={isDark}>
           <div className="mb-5">
-            <Note isDark={isDark}>{t('controlSetup.beta')}</Note>
+            <Note isDark={isDark}>{t('controlSetup.limits')}</Note>
           </div>
           <Steps
             isDark={isDark}
@@ -1391,7 +1434,7 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
                       {t('manualImport.step1Body')}
                     </p>
                     <Screenshot
-                      src={manualImportDropZoneShot}
+                      src={linkedChooseWayShot}
                       alt={t('manualImport.step1Alt')}
                       caption={t('manualImport.step1Caption')}
                       isDark={isDark}
@@ -1702,6 +1745,22 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
             />
           </GuideCard>
         </div>
+      );
+
+    case 'backup':
+      return (
+        <GuideCard icon={DatabaseBackup} title={t('backup.title')} lead={t('backup.lead')} isDark={isDark}>
+          <Steps
+            isDark={isDark}
+            steps={[1, 2, 3, 4].map(n => ({ title: t(`backup.step${n}Title`), body: t(`backup.step${n}Body`) }))}
+          />
+          <Terms
+            isDark={isDark}
+            label={t('backup.foldersLabel')}
+            items={DATA_FOLDERS.map(f => ({ t: f.system, d: <Code isDark={isDark}>{f.path}</Code> }))}
+          />
+          <Note isDark={isDark}>{t('backup.note')}</Note>
+        </GuideCard>
       );
 
     case 'plugins':
@@ -2409,6 +2468,7 @@ function QuickAnswers({ isDark, t }: { isDark: boolean; t: TFunc }) {
     { key: 'locationSharing', q: t('quickAnswers.locationSharing.q'), a: t('quickAnswers.locationSharing.a') },
     { key: 'whichTelescopes', q: t('quickAnswers.whichTelescopes.q'), a: t('quickAnswers.whichTelescopes.a') },
     { key: 'firstSteps', q: t('quickAnswers.firstSteps.q'), a: t('quickAnswers.firstSteps.a') },
+    { key: 'goAnywhere', q: t('quickAnswers.goAnywhere.q'), a: t('quickAnswers.goAnywhere.a') },
     { key: 'projects', q: t('quickAnswers.projects.q'), a: t('quickAnswers.projects.a') },
     { key: 'stackProcess', q: t('quickAnswers.stackProcess.q'), a: t('quickAnswers.stackProcess.a') },
     { key: 'sharing', q: t('quickAnswers.sharing.q'), a: t('quickAnswers.sharing.a') },

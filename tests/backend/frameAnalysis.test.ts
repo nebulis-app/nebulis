@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { measureFrame, measureSyntheticGrid } from '../../server/lib/frameAnalysis/measure';
+import { isTelescopeRejectedFrame } from '../../server/lib/telescopeFiles';
 import { rankFrames, rankNight, verdictFor, referenceFor, isFrameKept, focalGroups } from '../../server/lib/frameAnalysis/ranking';
 
 /** Deterministic noise so the suite is stable. */
@@ -386,6 +387,23 @@ describe('isFrameKept', () => {
     expect(isFrameKept('keep', verdict('bad'))).toBe(true);
     expect(isFrameKept('reject', verdict('good'))).toBe(false);
     expect(isFrameKept('reject', null)).toBe(false);
+  });
+  it('leaves out a frame the telescope would not stack, however well it scored, unless the user keeps it', () => {
+    expect(isFrameKept(null, verdict('good'), true)).toBe(false);
+    expect(isFrameKept(null, null, true)).toBe(false);
+    expect(isFrameKept('keep', verdict('good'), true)).toBe(true);
+  });
+});
+
+describe('isTelescopeRejectedFrame', () => {
+  it('knows the DWARF and Seestar spellings', () => {
+    expect(isTelescopeRejectedFrame('failed_M 45_15s60_Astro_20261122-213100521_23C.fits')).toBe(true);
+    expect(isTelescopeRejectedFrame('Light_M106_10.0s_IRCUT_failed_20261222-035506.fit')).toBe(true);
+  });
+  it('leaves other names alone, including a file of the user\'s own with "failed" in it', () => {
+    expect(isTelescopeRejectedFrame('M 45_15s60_Astro_20261122-213045527_22C.fits')).toBe(false);
+    expect(isTelescopeRejectedFrame('Light_M106_10.0s_IRCUT_20261222-035506.fit')).toBe(false);
+    expect(isTelescopeRejectedFrame('M31_failed_stack_retry.fits')).toBe(false);
   });
 });
 

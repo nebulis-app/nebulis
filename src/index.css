@@ -9,18 +9,19 @@
   /* Between xl (1280px) and 2xl (1536px): where a three-column object hero first fits (see ObjectHero). */
   --breakpoint-hero: 90rem;
 
-  /* Color palette - Deep space inspired, warm and professional */
-  --color-slate-950: #0a0e17;
-  --color-slate-900: #0f1524;
-  --color-slate-800: #1a2235;
-  --color-slate-700: #263049;
-  --color-slate-600: #374766;
-  --color-slate-500: #546b8a;
-  --color-slate-400: #7b93b3;
-  --color-slate-300: #a8bdd4;
-  --color-slate-200: #d0dae8;
-  --color-slate-100: #e8edf4;
-  --color-slate-50: #f4f6fa;
+  /* Neutral graphite: the photographs and the amber are the only strong colors, so the surfaces and the text carry
+     almost no hue of their own. */
+  --color-slate-950: #0e0f11;
+  --color-slate-900: #1c1c1e;
+  --color-slate-800: #2c2c2f;
+  --color-slate-700: #3d3e43;
+  --color-slate-600: #505158;
+  --color-slate-500: #74757e;
+  --color-slate-400: #a3a5ad;
+  --color-slate-300: #c3c5cb;
+  --color-slate-200: #dadbdf;
+  --color-slate-100: #f2f2f4;
+  --color-slate-50: #f8f8f9;
 
   /* Accent - warm amber/gold for a celestial feel */
   --color-accent-50: #fffbeb;
@@ -49,7 +50,9 @@
      button never pairs a theme's fill with the wrong text color. See ui/Button.tsx. */
   --color-action: #fbbf24;
   --color-action-hover: #f59e0b;
-  --color-action-ink: #0a0e17;
+  --color-action-ink: #141414;
+  /* The label of a button that is off: at least 3:1 on a card and on the off button's own fill. */
+  --color-action-off: #8b8d96;
 
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
   --font-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
@@ -106,7 +109,7 @@
 /* Horizontal rails that should still show they scroll, but in a slim, quiet bar and not the chunky system one. */
 .thin-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: rgb(71 85 105 / 0.6) transparent;
+  scrollbar-color: rgb(80 81 88 / 0.6) transparent;
 }
 
 body {
@@ -151,32 +154,30 @@ html {
    is against the new --color-white, "vs canvas" is against slate-50 for text
    that sits directly on the page background with no card behind it.
 
-   - slate-50  (page canvas): 0.92 -> 0.81 luminance
-   - slate-100 (inset/chip):  card/inset separation 1.18 -> 1.26
-   - slate-200 (borders):     border/card separation 1.41 -> 1.60
-   - slate-300 (disabled):    2.65 vs card (was 1.93) - still decorative only
-   - slate-400 (muted text):  3.15 -> 5.23 vs card, 4.53 vs canvas, both pass AA
-   - slate-500 (secondary):   5.46 -> 7.09 vs card
-   - accent-400/500/600:      white-on-fill goes from 1.67/2.15/3.19 to
-     3.19/5.02/7.09, so buttons/badges pass AA instead of failing it. */
+   - slate-50 is the page, white the cards, slate-100 insets and chips, slate-200 borders
+   - slate-300 (disabled) is decorative only, 2.4 vs card
+   - slate-400 (muted text): 5.6 vs card, 5.1 vs canvas
+   - slate-500 (secondary):  7.3 vs card
+   - accent-500 (amber as text): 5.4 vs card, 4.9 vs canvas. The primary button does not use it: a bright amber with
+     dark ink (the action tokens, 9 to 1) is the same button as in Dark. */
 .light {
-  --color-white:     #f7f9fc;
-  --color-slate-50:  #e4e9f1;
-  --color-slate-100: #d8e0ec;
-  --color-slate-200: #bcc8da;
-  --color-slate-300: #8a9cb6;
-  --color-slate-400: #546a8a;
-  --color-slate-500: #435671;
+  --color-white:     #ffffff;
+  --color-slate-50:  #f3f3f5;
+  --color-slate-100: #e7e7eb;
+  --color-slate-200: #d6d6dc;
+  --color-slate-300: #a6a7af;
+  --color-slate-400: #66676f;
+  --color-slate-500: #55565d;
 
-  --color-accent-400: #d97706;
-  --color-accent-500: #b45309;
-  --color-accent-600: #92400e;
-  --color-accent-700: #92400e;
-  --color-action: #b45309;
-  --color-action-hover: #92400e;
-  --color-action-ink: #ffffff;
-  /* The pale accent tints (active pills, selected chips) in the same burnt-amber family as the buttons, not the bright yellow of the
-     dark theme's accent, so a light page has one amber and not two. */
+  --color-accent-400: #b86e00;
+  --color-accent-500: #9a5b00;
+  --color-accent-600: #7d4a00;
+  --color-accent-700: #7d4a00;
+  --color-action: #f5b31b;
+  --color-action-hover: #e09e0a;
+  --color-action-ink: #1c1c1e;
+  --color-action-off: #66676f;
+  /* The pale accent tints (active pills, selected chips), in the same amber as the text on them. */
   --color-accent-100: #fdecd6;
   --color-accent-200: #f9d9b0;
   --color-accent-300: #f2c48d;
@@ -186,12 +187,12 @@ html {
 .sky-stage { --sky-stage-bg: #05070f; }
 .light .sky-stage {
   --color-white: #ffffff;
-  --color-slate-50: #f4f6fa;
-  --color-slate-100: #e8edf4;
-  --color-slate-200: #d0dae8;
-  --color-slate-300: #a8bdd4;
-  --color-slate-400: #7b93b3;
-  --color-slate-500: #546b8a;
+  --color-slate-50: #f8f8f9;
+  --color-slate-100: #f2f2f4;
+  --color-slate-200: #dadbdf;
+  --color-slate-300: #c3c5cb;
+  --color-slate-400: #a3a5ad;
+  --color-slate-500: #8b8d96;
   --color-accent-100: #fef3c7;
   --color-accent-200: #fde68a;
   --color-accent-300: #fcd34d;
@@ -201,7 +202,8 @@ html {
   --color-accent-700: #b45309;
   --color-action: #fbbf24;
   --color-action-hover: #f59e0b;
-  --color-action-ink: #0a0e17;
+  --color-action-ink: #141414;
+  --color-action-off: #8b8d96;
 }
 .light .sky-stage .filter-on { color: var(--color-accent-400); }
 
@@ -225,8 +227,8 @@ html {
 }
 .light .hero-panel {
   box-shadow:
-    0 20px 45px -28px rgba(15, 23, 42, 0.45),
-    0 0 0 1px rgba(15, 23, 42, 0.08);
+    0 20px 45px -28px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(0, 0, 0, 0.08);
 }
 
 /* A soft banner: the page banners built on CollapsibleHero turn light in the light theme, so the page does not carry a black strip
@@ -235,18 +237,18 @@ html {
    become dark ones. Buttons and chips that were light on dark come out dark on light by the same rule. Banners that keep their dark
    panel (the object and session pages, where the picture is the content) do not carry `hero-soft`. */
 .light .hero-soft {
-  --color-white:     #0f172a;
-  --color-slate-950: #eef2f9;
-  --color-slate-900: #e6ecf5;
-  --color-slate-800: #dbe3ef;
-  --color-slate-700: #c5d0e0;
-  --color-slate-600: #8fa0b8;
-  --color-slate-500: #52647e;
-  --color-slate-400: #475a75;
-  --color-slate-300: #334155;
-  --color-slate-200: #1e293b;
-  --color-slate-100: #0f172a;
-  --color-slate-50:  #0b1220;
+  --color-white:     #1c1c1e;
+  --color-slate-950: #f7f7f8;
+  --color-slate-900: #efeff1;
+  --color-slate-800: #e4e4e8;
+  --color-slate-700: #d0d0d6;
+  --color-slate-600: #9b9ca5;
+  --color-slate-500: #5f6068;
+  --color-slate-400: #55565d;
+  --color-slate-300: #3d3e43;
+  --color-slate-200: #2c2c2f;
+  --color-slate-100: #1c1c1e;
+  --color-slate-50:  #141416;
   /* Translucent black glass (a search field over the artwork) becomes frosted white. */
   --color-black:     #ffffff;
   /* Status colors written for a dark panel (the score bands, the light pollution class) darkened enough to read on a pale one. */
@@ -270,11 +272,11 @@ html {
   --color-emerald-300: #065f46;
   --color-violet-200:  #5b21b6;
   --color-violet-300:  #6d28d9;
-  --color-accent-200:  #78350f;
-  --color-accent-300:  #92400e;
+  --color-accent-200:  #6b3f00;
+  --color-accent-300:  #7d4a00;
   box-shadow:
-    0 18px 40px -30px rgba(15, 23, 42, 0.35),
-    0 0 0 1px rgba(15, 23, 42, 0.08);
+    0 18px 40px -30px rgba(0, 0, 0, 0.35),
+    0 0 0 1px rgba(0, 0, 0, 0.08);
 }
 
 /* Home board widget bodies are written against the dark theme's slate scale, the same classes the rest of the
@@ -282,16 +284,16 @@ html {
    disappear on a white card. The text and status roles are remapped inside the board, and so are the dark fills
    (tiles, tracks, rings), which the light theme leaves near-black. */
 .light .home-board {
-  --color-slate-800: #e2e8f2;
-  --color-slate-900: #f7f9fc;
+  --color-slate-800: #e7e7eb;
+  --color-slate-900: #ffffff;
 }
-.light .home-board .border-slate-700 { border-color: #c3cedf; }
+.light .home-board .border-slate-700 { border-color: #d0d0d6; }
 .light .home-board .text-slate-50,
 .light .home-board .text-slate-100,
-.light .home-board .text-slate-200 { color: #0f172a; }
-.light .home-board .text-slate-300 { color: #1e293b; }
-.light .home-board .text-slate-400 { color: #475a75; }
-.light .home-board .text-slate-500 { color: #5b6d88; }
+.light .home-board .text-slate-200 { color: #1c1c1e; }
+.light .home-board .text-slate-300 { color: #2c2c2f; }
+.light .home-board .text-slate-400 { color: #55565d; }
+.light .home-board .text-slate-500 { color: #66676f; }
 .light .home-board .text-emerald-300,
 .light .home-board .text-emerald-400,
 .light .home-board .text-emerald-500 { color: #047857; }
@@ -308,17 +310,17 @@ html {
 .light .hero-soft .on-photo {
   --color-white:     #ffffff;
   --color-black:     #000000;
-  --color-slate-50:  #f8fafc;
-  --color-slate-100: #f1f5f9;
-  --color-slate-200: #e2e8f0;
-  --color-slate-300: #cbd5e1;
-  --color-slate-400: #94a3b8;
-  --color-slate-500: #64748b;
-  --color-slate-600: #475569;
-  --color-slate-700: #334155;
-  --color-slate-800: #1e293b;
-  --color-slate-900: #0f172a;
-  --color-slate-950: #020617;
+  --color-slate-50:  #f8f8f9;
+  --color-slate-100: #f2f2f4;
+  --color-slate-200: #dadbdf;
+  --color-slate-300: #c3c5cb;
+  --color-slate-400: #a3a5ad;
+  --color-slate-500: #74757e;
+  --color-slate-600: #505158;
+  --color-slate-700: #3d3e43;
+  --color-slate-800: #2c2c2f;
+  --color-slate-900: #1c1c1e;
+  --color-slate-950: #0e0f11;
   --color-red-200:   #fecaca;
   --color-red-300:   #fca5a5;
   --color-red-400:   #f87171;
@@ -339,7 +341,7 @@ html {
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.10);
 }
 .light .hero-soft .hero-ring {
-  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.06);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
 }
 
 /* Shared interior floor for the "title + one-line subtitle + stat row"
@@ -373,15 +375,30 @@ html {
 .dark {
   color-scheme: dark;
 
-  /* A lifted dark theme. Measured on the old values: a card against the page was 1.06:1 (held up by its border alone) and the
-     dimmest label color on a card was 3.3:1, under the 4.5:1 minimum, at 10px. The page itself stays deep (slate-950) so the
-     photographs keep their punch; the layers above it each step up, and the small-label color is brightened to about 5:1.
-     Scoped to .dark, so the light, night and space themes are untouched. To undo, delete these five lines. */
+  /* The layers above the page each step up in brightness, and slate-500 is bright enough for a small label (about 5:1 on a
+     card). The page itself stays deep (slate-950) so the photographs keep their punch. */
+  --color-slate-900: #191a1d;
+  --color-slate-800: #27282d;
+  --color-slate-700: #3a3b42;
+  --color-slate-600: #565861;
+  --color-slate-500: #8b8d96;
+}
+/* ─── Dark classic theme ──────────────────────────────────────── */
+/* Dark as it looked before the neutral grays: navy surfaces and blue-gray text. Set on <html> together with .dark, so it
+   holds colors and nothing else. */
+.dark-classic {
+  --color-slate-950: #0a0e17;
   --color-slate-900: #141c2f;
   --color-slate-800: #212b43;
   --color-slate-700: #2e3b58;
   --color-slate-600: #435577;
   --color-slate-500: #6f87a8;
+  --color-slate-400: #7b93b3;
+  --color-slate-300: #a8bdd4;
+  --color-slate-200: #d0dae8;
+  --color-slate-100: #e8edf4;
+  --color-slate-50: #f4f6fa;
+  --color-action-ink: #0a0e17;
 }
 .dark body {
   background-color: var(--color-slate-950);
@@ -485,6 +502,18 @@ html {
 /* ─── Space theme ─────────────────────────────────────────────── */
 .space {
   color-scheme: dark;
+  /* Space keeps the blue-tinted slates: they belong to its violet sky. The other themes use the neutral ones in @theme. */
+  --color-slate-950: #0a0e17;
+  --color-slate-900: #0f1524;
+  --color-slate-800: #1a2235;
+  --color-slate-700: #263049;
+  --color-slate-600: #374766;
+  --color-slate-500: #546b8a;
+  --color-slate-400: #7b93b3;
+  --color-slate-300: #a8bdd4;
+  --color-slate-200: #d0dae8;
+  --color-slate-100: #e8edf4;
+  --color-slate-50: #f4f6fa;
   /* The whole accent family, so text-accent-200/300/700, borders and opacity variants are violet too. */
   --color-accent-50:  #f5f3ff;
   --color-accent-100: #ede9fe;
@@ -499,6 +528,7 @@ html {
   --color-action: #a78bfa;
   --color-action-hover: #8b5cf6;
   --color-action-ink: #06050f;
+  --color-action-off: #8d86b3;
 }
 .space body {
   background-color: #06050f;
@@ -774,13 +804,13 @@ html.space::before {
    the observation breadcrumb, which came out as a lighter slab across the
    hero. */
 .dark nav.app-nav {
-  background-color: #0a0e17 !important;
+  background-color: var(--color-slate-950) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
 @supports (width: 1cqw) {
   .dark nav.app-nav {
-    background-color: rgba(10, 14, 23, 0.8) !important;
+    background-color: color-mix(in srgb, var(--color-slate-950) 80%, transparent) !important;
     backdrop-filter: blur(24px) !important;
     -webkit-backdrop-filter: blur(24px) !important;
   }
@@ -814,10 +844,10 @@ html.space::before {
      SVG fill/stroke/stopColor bound to a computed value) - those are
      handled at the call site instead (see scoreHex(score, isNight) in
      forecastScore.ts, MoonDisk, AltitudeChart, NightRibbon). */
-  --night-50: #dd3333;
-  --night-100: #cc3333;
-  --night-200: #b82e2e;
-  --night-300: #a02828;
+  --night-50: #f04444;
+  --night-100: #ee4242;
+  --night-200: #ec4141;
+  --night-300: #eb4040;
   --night-400: #882222;
   --night-500: #661a1a;
   --night-600: #551515;
@@ -826,11 +856,19 @@ html.space::before {
   --night-900: #2a0808;
   --night-950: #1a0505;
 
+  /* Text only (see the @theme inline block below): fills, borders and tints keep the dark steps above, so the page gets
+     readable without getting brighter. What people read or press is 4.5:1 or more on every Night surface, labels and
+     notes 3:1 or more; tests/e2e/night-mode-contrast.spec.ts measures it. */
+  --night-text: var(--night-300);
+  --night-muted: #e63b3b;
+  --night-label: #cc3434;
+
   --color-white: var(--night-50);
   --color-on-dark: var(--night-50);
   --color-action: var(--night-100);
   --color-action-hover: var(--night-200);
   --color-action-ink: #000000;
+  --color-action-off: var(--night-label);
   --color-danger-500: var(--night-100);
   --color-danger-600: var(--night-200);
 
@@ -942,7 +980,7 @@ html.space::before {
 }
 .night body {
   background-color: #000000;
-  color: #cc3333;
+  color: var(--night-100);
 }
 /* Override all slate grays to red-tinted */
 .night .bg-slate-950 { background-color: #000000; }
@@ -951,17 +989,20 @@ html.space::before {
 .night .border-slate-800 { border-color: #2a0808; }
 .night .border-slate-700 { border-color: #3a0c0c; }
 .night .border-slate-200 { border-color: #2a0808; }
-.night .text-slate-100 { color: #cc3333; }
-.night .text-slate-200 { color: #b82e2e; }
-.night .text-slate-300 { color: #a02828; }
-.night .text-slate-400 { color: #882222; }
-.night .text-slate-500 { color: #661a1a; }
-.night .text-slate-600 { color: #4d1414; }
-.night .text-white { color: #dd3333; }
+/* Text faded with an opacity of its own (a chip's count, a note under a choice) would drop below the floor here. */
+.night .opacity-60 { opacity: 0.88; }
+.night .opacity-70 { opacity: 0.96; }
+/* A muted color on something to press still has to reach 4.5:1. */
+.night :is(a, button, h2, h3).text-slate-500, .night :is(a, button) .text-xs.text-slate-500, .night .text-white\/70, .night .text-white\/60 { color: var(--night-muted); }
+/* A hint in an empty field often is what will be used, so it has to be readable. */
+.night :is(input, textarea)::placeholder { color: var(--night-muted); }
+.night .text-white\/50, .night .text-white\/45 { color: var(--night-label); }
+.night .text-white\/80 { color: var(--night-50); }
+/* The browser picks the unfilled part of its own slider by itself, and next to red it picks white. */
+.night input[type='range'].accent-accent-500 { appearance: none; height: 4px; border-radius: 9999px; background: var(--night-700); }
+.night input[type='range'].accent-accent-500::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; border-radius: 9999px; background: var(--night-300); }
+.night input[type='range'].accent-accent-500::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 9999px; background: var(--night-300); }
 /* All accents become red */
-.night .text-accent-400 { color: #cc3333; }
-.night .text-accent-500 { color: #aa2222; }
-.night .text-accent-600 { color: #882222; }
 .night .bg-accent-500 { background-color: #8b1a1a; }
 .night .bg-accent-500\/10 { background-color: rgba(139, 26, 26, 0.1); }
 .night .bg-accent-500\/15 { background-color: rgba(139, 26, 26, 0.15); }
@@ -976,8 +1017,6 @@ html.space::before {
 /* Hover border on object/image tiles (ObjectCard, ImageCard). */
 .night .hover\:border-accent-400:hover { border-color: #cc3333; }
 /* Teal accents also go red */
-.night .text-teal-400 { color: #993030; }
-.night .text-teal-500 { color: #882222; }
 .night .bg-teal-500\/10 { background-color: rgba(136, 34, 34, 0.1); }
 /* Backgrounds */
 .night .bg-white { background-color: #0a0000; }
@@ -986,15 +1025,44 @@ html.space::before {
 .night .bg-slate-100 { background-color: #0a0000; }
 /* A "selected" chip is a light fill with dark ink in the other themes. The rule above turns that fill nearly black, so
    here it takes a raised red with bright red ink. Must stay after .night .bg-slate-100. */
-.night .chip-selected { background-color: #3a0f0f; color: #dd3333; }
+.night .chip-selected { background-color: #2a0808; color: var(--night-50); }
 
 /* Selected looks that need a different amber per theme (components/filters/selection.ts). accent-400 is each theme's
-   own amber text color, except on Light, where both of its ambers are too pale on a tint: #92400e passes AA there. */
+   own amber text color, except on Light, where its text amber is too pale on a tint: #7d4a00 passes AA there. */
 .tab-active { color: var(--color-accent-400); border-color: var(--color-accent-400); }
 .tab-count-active { color: var(--color-accent-400); background-color: color-mix(in srgb, var(--color-accent-500) 15%, transparent); }
 .filter-on { color: var(--color-accent-400); background-color: color-mix(in srgb, var(--color-accent-500) 15%, transparent); }
-.light .tab-active { color: #92400e; border-color: #92400e; }
-.light .tab-count-active, .light .filter-on { color: #92400e; }
+.light .tab-active { color: #7d4a00; border-color: #7d4a00; }
+.light .tab-count-active, .light .filter-on { color: #7d4a00; }
+
+/* ─── Night theme: text ─────────────────────────────────────────
+   A dim red that works as a fill or a border is unreadable as text, but both come from the same token. These are the
+   colors Tailwind uses for `text-*` only. Night sets --night-text and --night-label; in every other theme the fallback,
+   the ordinary token, is used, so nothing changes there. */
+@theme inline {
+  --text-color-slate-400: var(--night-muted, var(--color-slate-400));
+  --text-color-slate-500: var(--night-label, var(--color-slate-500));
+  --text-color-red-700: var(--night-label, var(--color-red-700)); --text-color-red-800: var(--night-label, var(--color-red-800)); --text-color-red-900: var(--night-label, var(--color-red-900));
+  --text-color-slate-600: var(--night-label, var(--color-slate-600));
+  --text-color-red-400: var(--night-text, var(--color-red-400)); --text-color-red-500: var(--night-text, var(--color-red-500)); --text-color-red-600: var(--night-text, var(--color-red-600));
+  --text-color-orange-400: var(--night-text, var(--color-orange-400)); --text-color-orange-500: var(--night-text, var(--color-orange-500)); --text-color-orange-600: var(--night-text, var(--color-orange-600));
+  --text-color-amber-400: var(--night-text, var(--color-amber-400)); --text-color-amber-500: var(--night-text, var(--color-amber-500)); --text-color-amber-600: var(--night-text, var(--color-amber-600));
+  --text-color-yellow-400: var(--night-text, var(--color-yellow-400)); --text-color-yellow-500: var(--night-text, var(--color-yellow-500)); --text-color-yellow-600: var(--night-text, var(--color-yellow-600));
+  --text-color-lime-400: var(--night-text, var(--color-lime-400)); --text-color-lime-500: var(--night-text, var(--color-lime-500)); --text-color-lime-600: var(--night-text, var(--color-lime-600));
+  --text-color-green-400: var(--night-text, var(--color-green-400)); --text-color-green-500: var(--night-text, var(--color-green-500)); --text-color-green-600: var(--night-text, var(--color-green-600));
+  --text-color-emerald-400: var(--night-text, var(--color-emerald-400)); --text-color-emerald-500: var(--night-text, var(--color-emerald-500)); --text-color-emerald-600: var(--night-text, var(--color-emerald-600));
+  --text-color-cyan-400: var(--night-text, var(--color-cyan-400)); --text-color-cyan-500: var(--night-text, var(--color-cyan-500)); --text-color-cyan-600: var(--night-text, var(--color-cyan-600));
+  --text-color-sky-400: var(--night-text, var(--color-sky-400)); --text-color-sky-500: var(--night-text, var(--color-sky-500)); --text-color-sky-600: var(--night-text, var(--color-sky-600));
+  --text-color-blue-400: var(--night-text, var(--color-blue-400)); --text-color-blue-500: var(--night-text, var(--color-blue-500)); --text-color-blue-600: var(--night-text, var(--color-blue-600));
+  --text-color-indigo-400: var(--night-text, var(--color-indigo-400)); --text-color-indigo-500: var(--night-text, var(--color-indigo-500)); --text-color-indigo-600: var(--night-text, var(--color-indigo-600));
+  --text-color-violet-400: var(--night-text, var(--color-violet-400)); --text-color-violet-500: var(--night-text, var(--color-violet-500)); --text-color-violet-600: var(--night-text, var(--color-violet-600));
+  --text-color-purple-400: var(--night-text, var(--color-purple-400)); --text-color-purple-500: var(--night-text, var(--color-purple-500)); --text-color-purple-600: var(--night-text, var(--color-purple-600));
+  --text-color-fuchsia-400: var(--night-text, var(--color-fuchsia-400)); --text-color-fuchsia-500: var(--night-text, var(--color-fuchsia-500)); --text-color-fuchsia-600: var(--night-text, var(--color-fuchsia-600));
+  --text-color-pink-400: var(--night-text, var(--color-pink-400)); --text-color-pink-500: var(--night-text, var(--color-pink-500)); --text-color-pink-600: var(--night-text, var(--color-pink-600));
+  --text-color-rose-400: var(--night-text, var(--color-rose-400)); --text-color-rose-500: var(--night-text, var(--color-rose-500)); --text-color-rose-600: var(--night-text, var(--color-rose-600));
+  --text-color-teal-400: var(--night-text, var(--color-teal-400)); --text-color-teal-500: var(--night-text, var(--color-teal-500)); --text-color-teal-600: var(--night-text, var(--color-teal-600));
+  --text-color-accent-400: var(--night-text, var(--color-accent-400)); --text-color-accent-500: var(--night-text, var(--color-accent-500)); --text-color-accent-600: var(--night-text, var(--color-accent-600));
+}
 
 /* Night mode nav */
 .night nav.app-nav {
@@ -1258,8 +1326,17 @@ body[data-image-editing] [role="dialog"]:has([data-lightbox-pane]) {
 /* A card a fixed-height column left out because it does not fit (src/hooks/useFitColumn.ts). */
 [data-fit-hidden] { display: none !important; }
 
+/* The active row of the nav and the sidebars is a dark pill on Light too, so its amber is the bright one: the amber Light
+   uses for text is meant for a white card. */
+.light .bg-slate-800.text-accent-400, .light .bg-slate-800 .text-accent-400 { color: var(--color-action); }
+
+/* On Light the switches take the button's bright amber: the dark amber is for text, and as a fill it is brown. A slider takes the
+   step between, because with a bright accent the browser draws the rest of its track black. */
+.light [role='switch'].bg-accent-500 { background-color: var(--color-action); }
+.light input[type='range'].accent-accent-500 { accent-color: var(--color-accent-400); }
+
 /* Amber fills in the default dark theme take dark ink. Hundreds of buttons and chips are written `bg-accent-500 text-white`, which
-   was drawn for the burnt amber of the light theme (white on #b45309 is 5:1); on the dark theme's bright amber the same white is
+   was drawn for the dark amber of the light theme (white on #9a5b00 is 5.4:1); on the dark theme's bright amber the same white is
    about 2:1 and the label washes out. One rule here replaces the white on every such element instead of editing each call site,
    the same way `.light` re-colors the tokens. Night (red) and space (violet) keep white: their accents are dark enough for it. */
 .dark :is(.bg-accent-400, .bg-accent-500, .bg-accent-600).text-white {
@@ -1370,12 +1447,17 @@ body[data-image-editing] [role="dialog"]:has([data-lightbox-pane]) {
 
 /* Pages made to keep (the object page and the book of objects): their own two papers, in colors no theme remaps, so what
    prints is the same from every theme. On screen Night still puts the whole sheet in the red ladder. */
-[data-tone='light'] { --paper-bg: #ffffff; --paper-ink: #0f172a; --paper-quiet: #475569; --paper-rule: #cbd5e1; --paper-block: #f1f5f9; }
+[data-tone='light'] { --paper-bg: #ffffff; --paper-ink: #0f172a; --paper-quiet: #475569; --paper-rule: #cbd5e1; --paper-block: #f1f5f9; --paper-moon: #ffffff; --paper-moon-dark: #475569; }
 /* Crop marks and the white band around them are for the print shop's knife: the same on a light and a dark page. */
 [data-tone] { --paper-band: #ffffff; --paper-mark: #000000; }
 /* The wordmark's "ulis": the app's amber (accent-500 in Dark), fixed so it prints orange from every theme. */
 [data-tone] { --paper-brand: #f59e0b; }
-[data-tone='dark'] { --paper-bg: #020617; --paper-ink: #f1f5f9; --paper-quiet: #94a3b8; --paper-rule: #334155; --paper-block: #0f172a; }
+[data-tone='dark'] { --paper-bg: #020617; --paper-ink: #f1f5f9; --paper-quiet: #94a3b8; --paper-rule: #334155; --paper-block: #0f172a; --paper-moon: #f1f5f9; --paper-moon-dark: #1e293b; }
+/* A photo book is set in Literata, its headings light and large (components/print/book). Outside the layers, so it also
+   reaches the pages shared with the other styles. */
+[data-book-style='photo'] { font-family: 'Literata', Georgia, serif; font-optical-sizing: auto; }
+[data-book-style='photo'] .font-display { font-family: inherit; font-weight: 300; letter-spacing: -0.02em; }
+[data-book-style='photo'] .font-display.text-\[12pt\] { font-weight: 500; letter-spacing: 0; }
 .night [data-tone] img { filter: none; }
 @media screen {
   .night [data-tone] { filter: sepia(1) brightness(0.58) saturate(3.2) hue-rotate(-24deg) contrast(1.06); }

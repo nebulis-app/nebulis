@@ -3,24 +3,27 @@ import { Checkbox } from '../../components/ui/Checkbox';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useIsFetching, useQuery } from '@tanstack/react-query';
-import { AlertTriangle, ArrowLeft, Loader2, Printer } from 'lucide-react';
+import { ArrowLeft, Loader2, Printer } from 'lucide-react';
 import { Select } from '../../components/ui/Select';
 import { Button } from '../../components/ui/Button';
 import { segment, segmentGroup } from '../../components/filters/selection';
 import { useTheme } from '../../hooks/useTheme';
 import { getInputClass } from '../../components/ui/formClasses';
-import { StoryChapter } from '../../components/print/StoryChapter';
 import { BookPageStrip } from '../../components/books/BookPageStrip';
-import { useStoryPictures } from '../../hooks/useStoryPictures';
+import { stripPages } from '../../components/books/stripPages';
+import { BookCover } from '../../components/print/book/BookCover';
+import { BookPageContent } from '../../components/print/book/BookPages';
+import { sideMm } from '../../components/print/book/pageNames';
+import { BookPrintCheck, type LowRes } from '../../components/print/book/BookPrintCheck';
+import { useBookContent } from '../../hooks/useBookContent';
+import { failedQueries, isNotFound } from '../../lib/failedQuery';
+import { QueryFailure } from '../../components/ui/QueryFailure';
 import { getBook } from '../../lib/api/books';
-import { getLibraryObjects } from '../../lib/api/library';
-import { getObservations } from '../../lib/api/observations';
-import { listTelescopes } from '../../lib/api/telescopes';
-import { BookColophon, BookTitlePage } from '../../components/print/BookEnds';
-import { PAPERS, nightLabel, pickStoryPicture } from '../../lib/objectStory';
+import { nightLabel } from '../../lib/objectStory';
+import { bookIssues, placePieces, type BookPiece, type PlacedPiece } from '../../lib/bookPlan';
 import {
-  BOOKS_HREF, BOOK_BLEEDS_MM, BOOK_TEXT_GROWTH, BOOK_PRINT_PARTS, chapterInBook, BOOK_SOFT_DPI, PX_PER_MM, blankPagesToAdd, bookFacts, bookIndex, bookPageHeightPx, firstNights,
-  orderBookObjects, pageBreaks, paragraphs, parsePrintShop, printShopToParams, printedDpi, sheetOf, spreadOf, startPages, bookSheets,
+  BOOKS_HREF, BOOK_BLEEDS_MM, BOOK_TEXT_GROWTH, BOOK_PRINT_PARTS, BOOK_SOFT_DPI, PX_PER_MM, blankPagesToAdd, bookPageHeightPx, bookScale,
+  pageBreaks, parsePrintShop, printShopToParams, printedDpi, sheetOf, spreadOf, bookSheets,
   BOOK_MAX_SPINE_MM, BOOK_SPINE_TEXT_MM, estimateSpineMm, wrapSheetOf, type BookSheet, type KeepBlock, type PrintShop, type Sheet,
 } from '../../lib/book';
 
@@ -31,10 +34,11 @@ const DARK_PAGE = '#020617';
 const TITLE_PAGE = 2;
 
 /**
- * A saved book of objects on paper: a cover, the contents with page numbers, the introduction, one chapter per object
- * (components/print/StoryChapter.tsx), each starting on a new page, and a closing index.
+ * A saved book of objects on paper: a cover, the opening pages, the pages of each object and the closing pages, as the
+ * book's design says (lib/bookPlan.ts plans them, components/print/book draws them).
  *
- * Browsers cannot print a page number that is only known once printed into the contents, so each part is laid out on
+ * A picture page is one sheet. Text runs over as many as it needs: browsers cannot print a page number that is only
+ * known once printed into the contents, so each running part is laid out on
  * screen at the paper's width and its pages are counted there (lib/book.ts paginate), then printed on exactly that many
  * sheets. Each sheet is drawn here, edge to edge (`@page` margins are 0: Chrome clips anything drawn in them): its page
  * number, and for a print shop its bleed and crop marks. Nothing printed says where the pictures were taken.
@@ -50,24 +54,14 @@ export function BookPrint() {
   const setShop = (patch: Partial<PrintShop>) => setParams(printShopToParams({ ...shop, ...patch }), { replace: true });
 
   const book = useQuery({ queryKey: ['book', id], queryFn: () => getBook(id), retry: false });
-  const objects = useQuery({ queryKey: ['library-objects'], queryFn: getLibraryObjects, staleTime: 5 * 60 * 1000 });
-  const observations = useQuery({ queryKey: ['observations'], queryFn: getObservations, staleTime: 5 * 60 * 1000 });
-  const telescopes = useQuery({ queryKey: ['telescopes'], queryFn: listTelescopes });
-  const { pictures: coverPictures, isLoading: coverLoading } = useStoryPictures(book.data?.coverObjectId);
-
   const b = book.data;
-  const paper = PAPERS.find(p => p.id === b?.paper) ?? PAPERS[0];
+  const content = useBookContent(b);
+  const { design, paper, objects, observations, facts, coverPicture, coverObject } = content;
   const dark = b?.tone === 'dark';
-  const chapters = b ? orderBookObjects(b.objectIds, objects.data ?? [], b.order, firstNights(observations.data ?? [])) : [];
-  const intro = paragraphs(b?.introduction ?? null);
-  const facts = bookFacts(b?.objectIds ?? [], observations.data ?? []);
-  const scopeNames = facts.telescopeIds.map(id => telescopes.data?.find(s => s.id === id)?.name).filter((n): n is string => !!n);
   // The day the book is printed, in the viewer's own zone: fixed when the page opens.
   const [printedOn] = useState(() => new Date());
-  const coverObject = objects.data?.find(o => o.id === b?.coverObjectId);
-  const coverPicture = coverObject ? pickStoryPicture(coverPictures, coverObject.galleryImage, b?.coverImageId ?? null) : null;
 
-  // Pages per part, counted from the screen layout. Keys: 'contents', 'intro', 'index', and each object id.
+  // Pages per part, counted from the screen layout. Keys as lib/bookPlan.ts gives them: 'contents', 'intro', 'index', an object's id for its first piece.
   const [pages, setPages] = useState<Record<string, number>>({});
   const [breaks, setBreaks] = useState<Record<string, number[]>>({});
   // `counted`: the breaks with room for text to grow, which set how many pages the part gets. `at`: where Chrome will
@@ -79,12 +73,9 @@ export function BookPrint() {
   }, []);
   const pageHeight = bookPageHeightPx(paper);
 
-  const keys = ['title', 'contents', ...(intro.length ? ['intro'] : []), ...chapters.map(c => c.id), ...(b && b.index !== 'none' ? ['index'] : []), 'colophon'];
-  const starts = startPages(keys.map(k => pages[k] ?? 1), TITLE_PAGE);
-  const pageOf = (key: string) => starts[keys.indexOf(key)];
-  const indexGroups = b ? bookIndex(chapters.map(c => ({
-    id: c.id, name: c.name, catalogId: c.catalogId, constellation: c.constellation || null, page: pageOf(c.id),
-  })), b.index) : [];
+  const placed: PlacedPiece[] = design ? placePieces(design, content.front, content.planned, content.back, key => pages[key] ?? 1, TITLE_PAGE) : [];
+  const keys = placed.map(p => p.piece.key);
+  const pageOf = (key: string) => placed.find(p => p.piece.key === key)?.page ?? TITLE_PAGE;
 
   // The cover for binding prints one sheet: back, spine and front. The inside pages are still laid out, unprinted, as
   // their count sets the spine's estimate.
@@ -92,7 +83,10 @@ export function BookPrint() {
   const showCover = shop.part === 'all' || shop.part === 'cover';
   const showInside = shop.part === 'all' || shop.part === 'inside';
   const layInside = showInside || wrap;
-  const insidePages = keys.reduce((n, k) => n + (pages[k] ?? 1), 0);
+  // Page 2 is a left-hand page. Bound apart from its cover, a book starts on the right, so a blank leaf goes first when
+  // there are pictures that must face their page.
+  const flyleaf = !showCover && (showInside || wrap) && placed.some(p => p.piece.kind === 'picture');
+  const insidePages = placed.reduce((n, p) => n + p.pages, flyleaf ? 1 : 0);
   const printedPages = wrap ? 1 : (showCover ? 1 : 0) + (showInside ? insidePages : 0);
   const blanks = wrap ? 0 : blankPagesToAdd(printedPages, shop.even);
   // Bound books have an even count: the estimate counts the inside pages so.
@@ -100,13 +94,13 @@ export function BookPrint() {
   const spineMm = shop.spineMm ?? spineGuess;
 
   const fetching = useIsFetching();
-  const { settled, lowRes } = useSettled(fetching === 0, [fetching, pages, chapters.length, shop.part]);
+  const { settled, lowRes } = useSettled(fetching === 0, [fetching, pages, keys.length, shop.part]);
   // Opened from a page in the editor's strip (#cover, #contents, #intro, #index or an object id): that page is shown.
   const { hash } = useLocation();
   const [picked, setPicked] = useState<{ hash: string; key: string } | null>(null);
   const current = picked && picked.hash === hash ? picked.key : decodeURIComponent(hash.slice(1));
   const setCurrent = (key: string) => setPicked({ hash, key });
-  const navKeys = wrap ? ['wrap'] : [...(showCover ? ['cover'] : []), ...(showInside ? keys : [])];
+  const navKeys = wrap ? ['wrap'] : [...(showCover ? ['cover'] : []), ...(showInside ? keys.filter(k => !k.startsWith('blank:')) : [])];
   const onePage = navKeys.includes(current) ? current : navKeys[0];
 
   // Facing pages: the book as it lies open, two printed pages side by side. Pages are counted from the layout, so a
@@ -115,7 +109,7 @@ export function BookPrint() {
   const facing = facingChoice && !wrap;
   const [atPage, setAtPage] = useState(1);
   const sheets: BookSheet[] = [
-    ...bookSheets(showInside ? keys.map(key => ({ key, pages: pages[key] ?? 1 })) : [], TITLE_PAGE, showCover),
+    ...bookSheets(showInside ? placed.map(p => ({ key: p.piece.key, pages: p.pages })) : [], TITLE_PAGE, showCover),
   ];
   if (blanks > 0 && sheets.length) sheets.push({ key: 'blank', k: 0, page: sheets[sheets.length - 1].page + 1 });
   const sheetAt = (page: number) => sheets.find(x => x.page === page);
@@ -132,8 +126,13 @@ export function BookPrint() {
     setFacing(on);
   };
   const select = (key: string) => (facing ? setAtPage(firstPageOf(key)) : setCurrent(key));
-  const loading = book.isLoading || objects.isLoading || observations.isLoading || coverLoading;
+  const loading = book.isLoading || content.isLoading;
   const ready = !loading && !!b;
+  const pieceOf = new Map(placed.map(p => [p.piece.key, p.piece]));
+  const tintOf = (key: string) => {
+    const piece = pieceOf.get(key);
+    return content.tint(piece && 'objectId' in piece ? piece.objectId : undefined);
+  };
 
   // On screen one page is shown at a time, scaled to fit the window; every part stays laid out (the others off to the
   // side), as each one's pages are counted from its layout. On paper all of them print, at full size.
@@ -185,69 +184,13 @@ export function BookPrint() {
   const sheet = wrap ? wrapSheetOf(paper, shop, spineMm) : sheetOf(paper, shop);
 
   // What each part shows, by its key. Drawn once as the part that is measured and printed, and again for a facing page.
-  const content: Record<string, ReactNode> = !b ? {} : {
-    cover: (
-      <>
-        {coverPicture ? (
-          <img src={coverPicture.url} alt={coverObject?.name ?? ''} className="h-[72%] w-full object-cover" />
-        ) : (
-          <div className="h-[45%] w-full bg-[var(--paper-block)]" />
-        )}
-        <div className="flex flex-1 flex-col justify-between px-[calc(var(--bleed)_+_14mm)] pb-[calc(var(--bleed)_+_12mm)] pt-[12mm]">
-          <div>
-            <h1 className="font-display text-[28pt] font-bold leading-tight">{b.title}</h1>
-            {b.subtitle && <p className={`mt-2 text-[13pt] ${quiet}`}>{b.subtitle}</p>}
-          </div>
-        </div>
-      </>
-    ),
-    title: <BookTitlePage title={b.title} subtitle={b.subtitle} facts={facts} />,
-    contents: (
-      <>
-        <h2 className="mb-4 text-[18pt] font-bold" data-keep="next">{t('books.contents')}</h2>
-        <ol className="space-y-1.5">
-          {intro.length > 0 && <TocLine label={t('books.introduction')} page={pageOf('intro')} />}
-          {chapters.map(c => (
-            <TocLine key={c.id} label={c.name} detail={c.catalogId !== c.name ? c.catalogId : null} page={pageOf(c.id)} />
-          ))}
-          {b.index !== 'none' && <TocLine label={t('books.index')} page={pageOf('index')} />}
-        </ol>
-      </>
-    ),
-    intro: (
-      <>
-        <h2 className="mb-4 text-[18pt] font-bold" data-keep="next">{t('books.introduction')}</h2>
-        {intro.map((p, i) => <p key={i} className="mb-3 whitespace-pre-line">{p}</p>)}
-      </>
-    ),
-    ...Object.fromEntries(chapters.map(c => [c.id, (
-      <StoryChapter
-        objectId={c.id}
-        parts={b.parts}
-        picture={b.objectImageIds?.[c.id] ?? null}
-        more={{ perObject: b.picturesPerObject ?? 1, chosen: b.objectPictureIds?.[c.id], layout: b.pictureLayout }}
-        inBook={chapterInBook(paper, b.chapterLayout ?? 'detailed')}
-      />
-    )])),
-    index: (
-      <>
-        <h2 className="mb-4 text-[18pt] font-bold" data-keep="next">{t('books.index')}</h2>
-        {indexGroups.map(g => (
-          <div key={g.key || '-'} className="mb-3">
-            <h3 className={`mb-1 break-after-avoid text-[9pt] font-semibold uppercase tracking-wide ${quiet}`} data-keep="next">
-              {g.key || t('books.indexOther')}
-            </h3>
-            <ol className="space-y-0.5">
-              {g.entries.map(e => (
-                <TocLine key={e.id} label={e.name} detail={e.catalogId !== e.name ? e.catalogId : null} page={e.page} small />
-              ))}
-            </ol>
-          </div>
-        ))}
-      </>
-    ),
-    colophon: <BookColophon facts={facts} telescopes={scopeNames} printedOn={printedOn} />,
+  const faces: Record<string, ReactNode> = !b || !design ? {} : {
+    cover: <BookCover title={b.title} subtitle={b.subtitle} design={design} picture={coverPicture} objectName={coverObject?.name ?? ''} />,
+    ...Object.fromEntries(placed.map(({ piece }) => [piece.key, <BookPageContent piece={piece} book={b} content={content} design={design} pageOf={pageOf} printedOn={printedOn} />])),
   };
+  const issues = !b || !design ? [] : bookIssues({
+    design, title: b.title, defaultTitle: t('books.defaultTitle'), placed, nameOf: content.nameOf, bleedMm: shop.bleedMm, printedPages: insidePages + (wrap || showCover ? 1 : 0) + blanks,
+  });
 
   // Every page is a sheet drawn here, edge to edge: the @page margins are 0, as Chrome prints nothing in them but its
   // own margin boxes. The sheet's sizes reach the parts through custom properties: on screen they are the trimmed
@@ -263,11 +206,14 @@ export function BookPrint() {
   [data-print-document] { --edge: ${sheet.edge}mm; --bleed: ${sheet.bleed}mm; --slug: ${sheet.slug}mm; --sheet-h: ${sheet.height}mm; }
 }`;
 
-  if (book.isError) {
+  const needs = [book, objects, observations];
+  if (failedQueries(needs).length > 0) {
     return (
       <div className="space-y-4">
         <Button variant="ghost" onClick={() => navigate(BOOKS_HREF)}><ArrowLeft className="h-4 w-4" />{tc('print.back')}</Button>
-        <p className="text-sm text-slate-500">{t('books.notFound')}</p>
+        {isNotFound(book.error)
+          ? <p className="text-sm text-slate-500">{t('books.notFound')}</p>
+          : <QueryFailure queries={needs} />}
       </div>
     );
   }
@@ -349,17 +295,9 @@ export function BookPrint() {
           {t('books.shop.spineHint', { mm: spineGuess, count: insidePages + (insidePages % 2) })}
         </p>
       )}
-      {settled && lowRes.length > 0 && (
-        <p className={`flex items-start gap-1.5 text-xs print:hidden ${isDark ? 'text-amber-300' : 'text-amber-700'}`} role="status">
-          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          {t('books.shop.lowRes', {
-            soft: BOOK_SOFT_DPI,
-            list: lowRes.map(r => t(r.onCover ? 'books.shop.lowResCover' : 'books.shop.lowResPage', { name: r.name, dpi: r.dpi })).join(', '),
-          })}
-        </p>
-      )}
+      {settled && <BookPrintCheck issues={shop.part === 'cover' ? issues.filter(i => i.kind === 'title') : issues} lowRes={lowRes} />}
 
-      {loading || !b ? <Loader2 className="h-5 w-5 animate-spin text-slate-400" /> : (
+      {loading || !b || !design ? <Loader2 className="h-5 w-5 animate-spin text-slate-400" /> : (
         <>
         <div
           ref={stageRef}
@@ -373,16 +311,18 @@ export function BookPrint() {
           ref={documentRef}
           data-print-document
           data-tone={b.tone}
-          style={{ '--paper-h': `${paper.heightMm}mm` } as CSSProperties}
+          data-book-style={design.style}
+          style={{ '--paper-h': `${paper.heightMm}mm`, '--book-side': `${sideMm(paper, design.margins)}mm`, '--book-scale': bookScale(paper.widthMm) } as CSSProperties}
           className="w-[var(--paper-w)] origin-top-left text-[10.5pt] leading-snug text-[var(--paper-ink)] [transform:scale(var(--fit))] print:w-auto print:max-w-none print:[transform:none]"
         >
           {showCover && (
             // The cover: page 1, its picture out to the bleed, without a number.
             <section
               data-book-part="cover"
+              style={tinted(content.tint())}
               className={`${!facing && shown === 'cover' ? '' : OFFSCREEN} relative h-[var(--paper-h)] overflow-hidden rounded-lg shadow-xl print:h-[calc(var(--sheet-h)_-_0.2mm)] print:rounded-none print:shadow-none bg-[var(--paper-bg)]`}
             >
-              <div className="absolute inset-0 flex flex-col print:inset-[var(--slug)]">{content.cover}</div>
+              <div className="absolute inset-0 flex flex-col print:inset-[var(--slug)]">{faces.cover}</div>
               <SheetOverlays count={1} firstPage={null} sheet={sheet} />
             </section>
           )}
@@ -392,7 +332,7 @@ export function BookPrint() {
             <section
               data-book-part="wrap"
               className="relative h-[var(--paper-h)] w-[var(--wrap-w)] overflow-hidden rounded-lg bg-[var(--paper-bg)] shadow-xl print:h-[calc(var(--sheet-h)_-_0.2mm)] print:w-auto print:rounded-none print:shadow-none"
-              style={{ '--wrap-w': `${2 * paper.widthMm + spineMm}mm` } as CSSProperties}
+              style={{ '--wrap-w': `${2 * paper.widthMm + spineMm}mm`, ...tinted(content.tint()) } as CSSProperties}
             >
               <div className="absolute inset-0 flex print:inset-[var(--slug)]">
                 <div data-wrap-back className="relative h-full w-[calc(var(--paper-w)_+_var(--bleed))] shrink-0">
@@ -408,7 +348,7 @@ export function BookPrint() {
                     </p>
                   )}
                 </div>
-                <div data-wrap-front className="relative flex h-full w-[calc(var(--paper-w)_+_var(--bleed))] shrink-0 flex-col">{content.cover}</div>
+                <div data-wrap-front className="relative flex h-full w-[calc(var(--paper-w)_+_var(--bleed))] shrink-0 flex-col">{faces.cover}</div>
               </div>
               {/* On screen, where the spine folds. On paper, a printer's fold marks in the marks band. */}
               {[paper.widthMm, paper.widthMm + spineMm].map(x => (
@@ -423,48 +363,28 @@ export function BookPrint() {
             </section>
           )}
 
-          {layInside && (
-            <>
-              <BookPart unprinted={wrap} shown={!facing && shown === 'title'} partKey="title" pageHeight={pageHeight} pages={pages} breaks={breaks} firstPage={null} sheet={sheet} onPages={measured}>
-                {content.title}
-              </BookPart>
+          {flyleaf && showInside && <BlankSheet name="flyleaf" sheet={sheet} />}
 
-              <BookPart unprinted={wrap} shown={!facing && shown === 'contents'} partKey="contents" pageHeight={pageHeight} pages={pages} breaks={breaks} firstPage={pageOf('contents')} sheet={sheet} onPages={measured}>
-                {content.contents}
-              </BookPart>
-
-              {intro.length > 0 && (
-                <BookPart unprinted={wrap} shown={!facing && shown === 'intro'} partKey="intro" pageHeight={pageHeight} pages={pages} breaks={breaks} firstPage={pageOf('intro')} sheet={sheet} onPages={measured}>
-                  {content.intro}
-                </BookPart>
-              )}
-
-              {chapters.map(c => (
-                <BookPart key={c.id} unprinted={wrap} shown={!facing && shown === c.id} partKey={c.id} pageHeight={pageHeight} pages={pages} breaks={breaks} firstPage={pageOf(c.id)} sheet={sheet} onPages={measured}>
-                  {content[c.id]}
-                </BookPart>
-              ))}
-
-              {b.index !== 'none' && (
-                <BookPart unprinted={wrap} shown={!facing && shown === 'index'} partKey="index" pageHeight={pageHeight} pages={pages} breaks={breaks} firstPage={pageOf('index')} sheet={sheet} onPages={measured}>
-                  {content.index}
-                </BookPart>
-              )}
-
-              <BookPart unprinted={wrap} shown={!facing && shown === 'colophon'} partKey="colophon" pageHeight={pageHeight} pages={pages} breaks={breaks} firstPage={null} sheet={sheet} onPages={measured}>
-                {content.colophon}
-              </BookPart>
-            </>
-          )}
-
-          {blanks > 0 && (
-            // A blank last page, so the count is even. Printed only.
+          {layInside && placed.map(({ piece, page }) => (piece.sheet === 'plate' ? (
             <section
-              data-book-part="blank"
-              className={`relative hidden break-before-page print:block print:h-[calc(var(--sheet-h)_-_0.2mm)] bg-[var(--paper-bg)]`}
+              key={piece.key}
+              data-book-part={piece.key}
+              style={tinted(tintOf(piece.key))}
+              className={`${!facing && shown === piece.key ? '' : OFFSCREEN} ${wrap ? 'print:hidden' : ''} relative h-[var(--paper-h)] break-before-page overflow-hidden rounded-lg bg-[var(--paper-bg)] shadow-xl print:h-[calc(var(--sheet-h)_-_0.2mm)] print:rounded-none print:shadow-none`}
             >
+              <div className="absolute inset-0 print:inset-[var(--slug)]">{faces[piece.key]}</div>
               <SheetOverlays count={1} firstPage={null} sheet={sheet} />
             </section>
+          ) : (
+            <BookPart key={piece.key} unprinted={wrap} shown={!facing && shown === piece.key} partKey={piece.key} tint={tintOf(piece.key)} pageHeight={pageHeight}
+              pages={pages} breaks={breaks} firstPage={piece.numbered ? page : null} sheet={sheet} onPages={measured}>
+              {faces[piece.key]}
+            </BookPart>
+          )))}
+
+          {blanks > 0 && (
+            // So the count is even. Printed only.
+            <BlankSheet name="blank" sheet={sheet} />
           )}
 
           {facing && (
@@ -474,10 +394,12 @@ export function BookPrint() {
                 <SheetFace
                   key={x ? `${x.key}-${x.k}` : `empty${i}`}
                   sheet={x ?? null}
-                  content={x ? content[x.key] : null}
+                  piece={x ? pieceOf.get(x.key) ?? null : null}
+                  tint={x ? tintOf(x.key) : null}
+                  content={x ? faces[x.key] : null}
                   breaks={x ? breaks[x.key] ?? [] : []}
                   pageHeight={pageHeight}
-                  number={x && NUMBERED(x.key) ? pageOf(x.key) + x.k : null}
+                  number={x && pieceOf.get(x.key)?.numbered ? pageOf(x.key) + x.k : null}
                   label={x ? t('books.view.page', { page: x.page }) : ''}
                 />
               ))}
@@ -491,16 +413,10 @@ export function BookPrint() {
           <BookPageStrip
             tone={b.tone}
             paper={paper}
-            coverSrc={coverPicture?.url ?? null}
-            chapters={chapters}
-            hasIntro={intro.length > 0}
-            hasIndex={b.index !== 'none'}
-            chapterPicture={b.parts.includes('picture')}
+            pages={stripPages(content, showInside ? placed.map(p => p.piece) : [], showCover, t)}
             current={shown}
             onSelect={select}
             onOpenFull={null}
-            showCover={showCover}
-            showInside={showInside}
           />
         </div>
         )}
@@ -513,15 +429,27 @@ export function BookPrint() {
 /** Gap between two facing pages on screen, in mm. */
 const SPREAD_GAP_MM = 6;
 
-/** Parts that carry a printed page number. */
-const NUMBERED = (key: string) => !['cover', 'title', 'colophon', 'blank'].includes(key);
+/** The paper's color for pages that take theirs from a picture. */
+const tinted = (color: string | null) => (color ? ({ '--paper-bg': color } as CSSProperties) : undefined);
+
+/** A sheet with nothing on it but a print shop's marks. On paper only. */
+function BlankSheet({ name, sheet }: { name: string; sheet: Sheet }) {
+  return (
+    <section data-book-part={name} className="relative hidden break-before-page bg-[var(--paper-bg)] print:block print:h-[calc(var(--sheet-h)_-_0.2mm)]">
+      <SheetOverlays count={1} firstPage={null} sheet={sheet} />
+    </section>
+  );
+}
 
 /**
  * One printed page shown on its own, for facing pages: its part's content drawn again and moved up to where that page
  * starts (`breaks`, as measured on the part), cut off where the next one starts, inside the page's margins. Screen only.
  */
-function SheetFace({ sheet, content, breaks, pageHeight, number, label }: {
+function SheetFace({ sheet, piece, tint, content, breaks, pageHeight, number, label }: {
   sheet: BookSheet | null;
+  /** What the page belongs to; null for the cover and a blank page. */
+  piece: BookPiece | null;
+  tint: string | null;
   content: ReactNode;
   breaks: number[];
   pageHeight: number;
@@ -533,10 +461,10 @@ function SheetFace({ sheet, content, breaks, pageHeight, number, label }: {
   if (!sheet) return <div className={paperBox} aria-hidden="true" />;
   const face = `${paperBox} bg-[var(--paper-bg)] shadow-xl`;
   if (sheet.key === 'blank') return <section className={face} aria-label={label} data-face="blank" data-page={sheet.page} />;
-  if (sheet.key === 'cover') {
+  if (sheet.key === 'cover' || piece?.sheet === 'plate') {
     return (
-      <section className={face} aria-label={label} data-face="cover" data-page={sheet.page}>
-        <div className="absolute inset-0 flex flex-col">{content}</div>
+      <section className={face} style={tinted(tint)} aria-label={label} data-face={sheet.key} data-page={sheet.page}>
+        <div className={`absolute inset-0 ${piece ? '' : 'flex flex-col'}`}>{content}</div>
       </section>
     );
   }
@@ -544,9 +472,9 @@ function SheetFace({ sheet, content, breaks, pageHeight, number, label }: {
   const start = sheet.k === 0 ? 0 : breaks[sheet.k - 1];
   const end = start === undefined ? undefined : breaks[sheet.k] ?? start + pageHeight;
   return (
-    <section className={face} aria-label={label} data-face={sheet.key} data-page={sheet.page}>
+    <section className={face} style={tinted(tint)} aria-label={label} data-face={sheet.key} data-page={sheet.page}>
       {start !== undefined && end !== undefined && (
-        <div className="absolute inset-x-[14mm] top-[14mm] overflow-hidden" style={{ height: `${Math.min(end - start, pageHeight)}px` }}>
+        <div className="absolute inset-x-[var(--book-side)] top-[14mm] overflow-hidden" style={{ height: `${Math.min(end - start, pageHeight)}px` }}>
           <div className="flow-root" style={{ marginTop: `${-start}px` }}>{content}</div>
         </div>
       )}
@@ -564,12 +492,14 @@ function SheetFace({ sheet, content, breaks, pageHeight, number, label }: {
  * takes exactly the sheets counted for it, its padding repeated on each one as that page's margins; it counts the pages
  * its content takes and reports them.
  */
-function BookPart({ shown, unprinted = false, partKey, pageHeight, pages, breaks, firstPage, sheet, onPages, children }: {
+function BookPart({ shown, unprinted = false, partKey, tint, pageHeight, pages, breaks, firstPage, sheet, onPages, children }: {
   /** On screen, whether this is the page being looked at; the others wait off to the side. */
   shown: boolean;
   /** Laid out and counted, but left off paper (the cover for binding prints alone). */
   unprinted?: boolean;
   partKey: string;
+  /** The page color taken from a picture; null for the plain paper. */
+  tint: string | null;
   pageHeight: number;
   /** Pages counted for every part; this one is held to its count on paper. */
   pages: Record<string, number>;
@@ -604,12 +534,12 @@ function BookPart({ shown, unprinted = false, partKey, pageHeight, pages, breaks
     <section
       // A hair short of its last sheet's end, so rounding never opens one more.
       className={`${shown ? '' : OFFSCREEN} ${unprinted ? 'print:hidden' : ''} relative min-h-[calc(var(--sheets)_*_var(--paper-h))] break-before-page rounded-lg shadow-xl print:min-h-0 print:h-[calc(var(--sheets)_*_var(--sheet-h)_-_0.2mm)] print:rounded-none print:shadow-none bg-[var(--paper-bg)]`}
-      style={{ '--sheets': count } as CSSProperties}
+      style={{ '--sheets': count, ...tinted(tint) } as CSSProperties}
       data-book-part={partKey}
     >
       {/* The padding is each page's margin (BOOK_MARGIN_MM), plus the bleed and the marks' band on paper; it repeats on
           every sheet the part runs over. Only the inner box is measured. */}
-      <div className="px-[14mm] pb-[16mm] pt-[14mm] print:px-[calc(var(--edge)_+_14mm)] print:pb-[calc(var(--edge)_+_16mm)] print:pt-[calc(var(--edge)_+_14mm)] print:[-webkit-box-decoration-break:clone] print:[box-decoration-break:clone]">
+      <div className="px-[var(--book-side)] pb-[16mm] pt-[14mm] print:px-[calc(var(--edge)_+_var(--book-side))] print:pb-[calc(var(--edge)_+_16mm)] print:pt-[calc(var(--edge)_+_14mm)] print:[-webkit-box-decoration-break:clone] print:[box-decoration-break:clone]">
         <div ref={ref} className="flow-root">{children}</div>
       </div>
       <SheetOverlays count={count} firstPage={firstPage} sheet={sheet} breaks={breaks[partKey] ?? []} />
@@ -732,21 +662,6 @@ function isPicture(el: HTMLElement): boolean {
   return imgs.length > 0 && (el.textContent ?? '').trim().length <= imgs.length * 24;
 }
 
-function TocLine({ label, detail, page, small }: { label: string; detail?: string | null; page: number; small?: boolean }) {
-  return (
-    <li className={`flex items-baseline gap-2 break-inside-avoid ${small ? 'text-[9.5pt]' : ''}`} data-keep>
-      <span>
-        {label}
-        {detail && <span className="text-[var(--paper-quiet)]"> {detail}</span>}
-      </span>
-      <span className="min-w-4 flex-1 border-b border-dotted border-[var(--paper-rule)]" aria-hidden="true" />
-      <span className="tabular-nums">{page}</span>
-    </li>
-  );
-}
-
-interface LowRes { name: string; dpi: number; onCover: boolean }
-
 /**
  * True once nothing is being fetched (`idle`) and every picture on the page has loaded, checked again whenever `deps`
  * change. Then also lists the pictures that would look soft, under BOOK_SOFT_DPI at the size they take on the page
@@ -766,7 +681,7 @@ function useSettled(idle: boolean, deps: unknown[]): { settled: boolean; lowRes:
         for (const img of images) {
           const r = img.getBoundingClientRect();
           if (!img.naturalWidth || !r.width) continue;
-          const dpi = printedDpi(img.naturalWidth, img.naturalHeight, r.width / k / PX_PER_MM, r.height / k / PX_PER_MM);
+          const dpi = shownDpi(img, r.width / k / PX_PER_MM, r.height / k / PX_PER_MM);
           if (dpi >= BOOK_SOFT_DPI) continue;
           const onCover = !!img.closest('[data-book-part="cover"], [data-book-part="wrap"]');
           const where = `${onCover}:${img.alt}`;
@@ -782,4 +697,11 @@ function useSettled(idle: boolean, deps: unknown[]): { settled: boolean; lowRes:
   // A chapter still being fetched has nothing to load yet, so loaded pictures alone would call it ready too soon.
   const settled = idle && state?.key === key;
   return { settled, lowRes: settled ? state!.lowRes : [] };
+}
+
+/** A picture's dots per inch in the box it takes, allowing for one turned on its side or shown whole in a larger box (BookPicture). */
+function shownDpi(img: HTMLImageElement, widthMm: number, heightMm: number): number {
+  const [w, h] = img.dataset.turned ? [img.naturalHeight, img.naturalWidth] : [img.naturalWidth, img.naturalHeight];
+  if (img.dataset.fit !== 'contain') return printedDpi(w, h, widthMm, heightMm);
+  return Math.round(Math.max(w / (widthMm / 25.4), h / (heightMm / 25.4)));
 }

@@ -41,9 +41,28 @@ describe('computeBestImagingWindow', () => {
     // One circular run: exactly one not-visible -> visible edge.
     const risingEdges = flags.filter((f, i) => f && !flags[(i + 11) % 12]).length;
     expect(risingEdges).toBe(1);
-    // The reported window spans the wrap (starts in autumn, ends in spring).
-    expect(w.windowStart).toBe('Sep');
-    expect(w.windowEnd).toBe('Mar');
+    // The reported window spans the wrap. September and March clear the floor, but only for a short part of the night.
+    expect(w.months.find(m => m.label === 'Sep')).toMatchObject({ aboveMinAlt: true, best: false });
+    expect(w.windowStart).toBe('Oct');
+    expect(w.windowEnd).toBe('Feb');
+  });
+});
+
+describe('best months', () => {
+  it('leaves out months that only scrape past the floor', () => {
+    // The Heart Nebula from Arizona clears 20 degrees in the dark nearly all year, but in spring only for a short while.
+    const w = computeBestImagingWindow(2.55, 61.45, 35.2, -111.6, 20, NOW);
+    const best = w.months.filter(m => m.best);
+    const above = w.months.filter(m => m.aboveMinAlt);
+    expect(best.length).toBeLessThan(above.length);
+    const most = Math.max(...w.months.map(m => m.usableHours));
+    for (const m of w.months) expect(m.best).toBe(m.usableHours >= most / 2);
+    expect(best.map(m => m.label)).toContain('Nov');
+    expect(best.map(m => m.label)).not.toContain('Apr');
+  });
+
+  it('has none for an object that is never up', () => {
+    expect(computeBestImagingWindow(6, -75, 45, -122, 20, NOW).months.some(m => m.best)).toBe(false);
   });
 });
 

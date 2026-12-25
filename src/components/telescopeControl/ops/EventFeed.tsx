@@ -37,7 +37,7 @@ export function EventFeed({ events }: { events: ScopeEvent[] }) {
 
   return (
     <SessionPanel title={t('telescopeControl.ops.events.title')} icon={Activity}>
-      <ol className="max-h-40 space-y-1 overflow-y-auto pr-1 font-mono text-xs">
+      <ol className="max-h-40 space-y-1 overflow-y-auto pr-1 font-display tabular-nums text-xs">
         {shown.map((e, i) => (
           <li key={`${e.at}-${i}`} className="flex gap-3">
             <time dateTime={e.at} className="shrink-0 text-slate-500">{formatClock(new Date(e.at))}</time>

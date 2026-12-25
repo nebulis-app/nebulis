@@ -330,7 +330,7 @@ export function RigHardwareEditor({ profileId, isDark, inputClass, labelClass, h
           </div>
         ))}
         <div className="flex gap-2">
-          <input
+          <input aria-label={t('addTelescopeModal.gear.addFilterPlaceholder')}
             value={newFilterName}
             onChange={e => setNewFilterName(e.target.value)}
             placeholder={t('addTelescopeModal.gear.addFilterPlaceholder')}

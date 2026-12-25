@@ -36,7 +36,7 @@ import {
   LooseObjectsResponseSchema, ProjectDetailResponseSchema, ProjectNightsBodySchema, ProjectPatchBodySchema,
   ProjectPostBodySchema, ProjectSummaryResponseSchema,
 } from '../lib/projectSchemas.js';
-import { ExportBodySchema, PreviewBodySchema, RecipeBodySchema, ToolPathBodySchema } from '../lib/imageEdit/schemas.js';
+import { BatchBodySchema, ColorLookupBodySchema, ExportBodySchema, FromFileBodySchema, PreviewBodySchema, RecipeBodySchema, SnapshotBodySchema, ToolPathBodySchema } from '../lib/imageEdit/schemas.js';
 import { FILE_CATEGORIES } from '../lib/telescopeFiles.js';
 import { CATALOG_TIERS, CREDIT_SOURCES } from '../lib/catalogPack/manifest.js';
 import { SYSTEM_LOG_CATEGORIES, SYSTEM_LOG_LEVELS } from '../lib/systemLog.js';
@@ -1463,7 +1463,9 @@ export const spec = {
                 dec:   { type: 'number' },
                 start: { type: 'string', format: 'date-time' },
                 end:   { type: 'string', format: 'date-time' },
-                band:  nullable({ type: 'string', enum: ['broadband', 'narrowband'] }),
+                band:  nullable({ type: 'string', enum: ['broadband', 'narrowband'], description: 'The filter type set on the block. When null, the usual one for the object is used if the telescope can shoot it, else broadband. The answer names the band used.' }),
+                objectId:    nullable({ type: 'string', description: 'What the block images. Without it a block with no band is judged as broadband.' }),
+                telescopeId: nullable({ type: 'string' }),
               },
             },
           },
@@ -1472,6 +1474,7 @@ export const spec = {
           moonIllumination: { type: 'number', minimum: 0, maximum: 100 },
           visibleSkyMap:    { type: 'array', maxItems: 1000, items: { type: 'boolean' }, nullable: true },
           timeZone:         { type: 'string' },
+          narrowbandCapable: { type: 'boolean', description: 'Whether narrowband can be shot. Absent: taken from the telescope and Gear.' },
         },
       },
       PlannerVerdict: {
@@ -1670,7 +1673,9 @@ export const spec = {
           bytesTotal:       { type: 'integer' },
           bytesDone:        { type: 'integer' },
           skippedFiles:     { type: 'integer', description: 'Already present locally' },
-          filesErrored:     { type: 'integer' },
+          filesErrored:     { type: 'integer', description: 'Files that could not be copied. filesDone includes them.' },
+          failedFiles:      { type: 'array', items: { type: 'object', required: ['name', 'reason'], properties: { name: { type: 'string' }, reason: { type: 'string', description: 'Never holds a path' }, code: { type: 'string', enum: ['permission', 'missing', 'diskFull', 'readError'] } } } },
+          filesImported:    { type: 'integer', description: 'Files a folder import added' },
           skipped:          { type: 'array', items: { $ref: '#/components/schemas/LibraryImportSkip' } },
           lastRun:          nullable({ type: 'string' }),
           error:            nullable({ type: 'string' }),
@@ -1710,6 +1715,8 @@ export const spec = {
           objectsTouched: { oneOf: [{ type: 'array', items: { type: 'object', required: ['objectId', 'name', 'isNew'], properties: { objectId: { type: 'string' }, name: { type: 'string' }, isNew: { type: 'boolean' } } } }, { type: 'null' }] },
           sessionsTouched: { oneOf: [{ type: 'array', items: { type: 'object', required: ['objectId', 'objectName', 'date', 'isNew'], properties: { objectId: { type: 'string' }, objectName: { type: 'string' }, date: { type: 'string' }, isNew: { type: 'boolean' } } } }, { type: 'null' }] },
           source:        { ...nullable({ type: 'string', enum: ['telescope', 'subframe', 'folder'] }), description: 'Which import path wrote the row. Null on rows written before it was recorded.' },
+          filesErrored:  { type: 'integer', description: 'Files the run could not copy' },
+          failedFiles:   { oneOf: [{ type: 'array', items: { type: 'object', required: ['name', 'reason'], properties: { name: { type: 'string' }, reason: { type: 'string', description: 'Never holds a path' }, code: { type: 'string', enum: ['permission', 'missing', 'diskFull', 'readError'] } } } }, { type: 'null' }] },
         },
       },
       LibraryImportHistory: {
@@ -2837,10 +2844,11 @@ export const spec = {
                   type: 'array',
                   items: {
                     type: 'object',
-                    required: ['path', 'review', 'verdict'],
+                    required: ['path', 'review', 'telescopeRejected', 'verdict'],
                     properties: {
                       path:    { type: 'string' },
                       review:  { oneOf: [{ type: 'string', enum: ['keep', 'reject'] }, { type: 'null' }] },
+                      telescopeRejected: { type: 'boolean', description: 'The telescope would not stack this frame. It counts as rejected unless `review` is `keep`.' },
                       verdict: { oneOf: [{ type: 'object', additionalProperties: true }, { type: 'null' }] },
                     },
                   },
@@ -2954,12 +2962,14 @@ export const spec = {
           includeNotKept: { type: 'boolean' },
           precalibrated:  { type: 'boolean', description: 'Treat every light as already calibrated: no calibration frames are matched or exported. Lights whose header says so (PROC, CALSTAT) are treated that way anyway.' },
           layout:         { type: 'string', enum: ['wbpp', 'siril'] },
+          lightFiles:     { type: 'array', minItems: 1, maxItems: 20000, items: { type: 'string', maxLength: 255 }, description: 'Only these lights, by file name. The plan then lists each one found, with its place in the export, in `lightFiles`.' },
+          omitLights:     { type: 'boolean', description: 'Leave the lights out of the ZIP, for a caller that already has them.' },
         },
       },
       LibraryStackingExportPlan: {
         type: 'object',
         additionalProperties: true,
-        description: 'The lights and matched calibration that would be exported, with totals and per-night detail. When the lights come from several rigs or optical trains, `rigs` lists one set each (label, folder, nights, totals) and every group names its set in `rig`: the ZIP then holds one self-contained set per rig, in its own RIG_<label> folder. With one rig neither field is present.',
+        description: 'The lights and matched calibration that would be exported, with totals and per-night detail. When the lights come from several rigs or optical trains, `rigs` lists one set each (label, folder, nights, totals) and every group names its set in `rig`: the ZIP then holds one self-contained set per rig, in its own RIG_<label> folder. With one rig neither field is present. When the request named its lights, `lightFiles` lists each one found: name, night, filter, and path under the export folder.',
       },
       LibraryFileReplaceResult: {
         type: 'object',
@@ -3179,10 +3189,15 @@ export const spec = {
       ImageEdit: { type: 'object', description: 'A FITS picture, how it is processed now and what Auto would set' },
       ProcessingTools: { type: 'object', description: 'Which outside processing programs were found on the server' },
       ToolPathBody: jsonSchemaOf(ToolPathBodySchema, 'input'),
+      ColorLookupBody: jsonSchemaOf(ColorLookupBodySchema, 'input'),
+      ImageEditFromFileBody: jsonSchemaOf(FromFileBodySchema, 'input'),
+      ImageEditFromFile: { type: 'object', required: ['imageId'], properties: { imageId: { type: 'string' } } },
       ImageEditSaved: jsonSchemaOf(z.object({ saved: z.boolean() })),
       ImageEditRecipeBody: jsonSchemaOf(RecipeBodySchema, 'input'),
       ImageEditPreviewBody: jsonSchemaOf(PreviewBodySchema, 'input'),
       ImageEditExportBody: jsonSchemaOf(ExportBodySchema, 'input'),
+      ImageEditSnapshotBody: jsonSchemaOf(SnapshotBodySchema, 'input'),
+      ImageEditBatchBody: jsonSchemaOf(BatchBodySchema, 'input'),
       ProjectBody: jsonSchemaOf(ProjectPostBodySchema, 'input'),
       ProjectPatchBody: jsonSchemaOf(ProjectPatchBodySchema, 'input'),
       ProjectNightsBody: jsonSchemaOf(ProjectNightsBodySchema, 'input'),
@@ -3454,6 +3469,7 @@ export const spec = {
           precipProb:      { type: 'number', minimum: 0, maximum: 100 },
           jetStream:       nullable({ type: 'number', description: '500 hPa wind, km/h' }),
           cape:            nullable({ type: 'number', description: 'Convective available potential energy, J/kg' }),
+          moonUp:          { type: 'boolean', description: 'The Moon is above the horizon as the hour starts. The night score counts the Moon only then.' },
         },
       },
       ForecastAstro: {
@@ -3692,6 +3708,14 @@ export const spec = {
         properties: { lastSeenVersion: nullable({ type: 'string' }) },
       },
       PreferencesLastSeenVersionInput: jsonSchemaOf(LastSeenVersionBodySchema, 'input'),
+      PreferencesSupportAskStatus: {
+        type: 'object',
+        required: ['seenAt', 'due'],
+        properties: {
+          seenAt: nullable({ type: 'string', format: 'date-time' }),
+          due: { type: 'boolean', description: 'True when the ask should be shown: not seen yet, the account is at least 14 days old, and the library holds at least 10 nights' },
+        },
+      },
       PreferencesSupportAsk: {
         type: 'object',
         required: ['seenAt'],
@@ -3889,11 +3913,13 @@ export const spec = {
             type: 'array',
             items: {
               type: 'object',
-              required: ['label', 'maxAlt', 'aboveMinAlt'],
+              required: ['label', 'maxAlt', 'aboveMinAlt', 'usableHours', 'best'],
               properties: {
                 label:      { type: 'string' },
                 maxAlt:     { type: 'number', description: '-1 when the sky never gets dark enough' },
                 aboveMinAlt: { type: 'boolean' },
+                usableHours: { type: 'number', description: 'Hours of darkness at or above `minAlt` on the 15th' },
+                best:       { type: 'boolean', description: 'At least half the usable hours of the best month' },
               },
             },
           },
@@ -4181,7 +4207,7 @@ export const spec = {
       },
       ObservationDetail: {
         type: 'object',
-        required: ['id', 'objectId', 'objectName', 'catalogId', 'type', 'constellation', 'date', 'startTime', 'endTime', 'fileCount', 'stackedCount', 'fitsCount', 'subFrameCount', 'processedCount', 'thumbnailUrl', 'ra', 'dec', 'magnitude', 'distanceLy', 'description', 'wikiUrl', 'sizeArcmin', 'hasNotes', 'sessionImage', 'capture', 'captureRuns', 'files', 'note', 'coordinates', 'weather', 'telescopeId', 'optics', 'rigKey', 'siteId', 'locationSource', 'locationLabel', 'fileCoordinates', 'fileCoordinatesSource', 'fileElevationM', 'matchedSite'],
+        required: ['id', 'objectId', 'objectName', 'catalogId', 'type', 'constellation', 'date', 'startTime', 'endTime', 'fileCount', 'stackedCount', 'fitsCount', 'subFrameCount', 'processedCount', 'thumbnailUrl', 'ra', 'dec', 'magnitude', 'distanceLy', 'description', 'wikiUrl', 'sizeArcmin', 'hasNotes', 'sessionImage', 'capture', 'captureRuns', 'files', 'note', 'coordinates', 'weather', 'telescopeId', 'optics', 'rigKey', 'siteId', 'locationSource', 'locationLabel', 'fileCoordinates', 'fileCoordinatesSource', 'fileElevationM', 'matchedSite', 'timeZone'],
         properties: {
           id:            { type: 'string' },
           objectId:      { type: 'string' },
@@ -4209,7 +4235,15 @@ export const spec = {
           sessionImage:  nullable({ type: 'string' }),
           capture:       { oneOf: [{ $ref: '#/components/schemas/ObservationCaptureSummary' }, { type: 'null' }] },
           captureRuns:   { type: 'array', items: { $ref: '#/components/schemas/ObservationCapture' } },
-          night:         nullable({ type: 'object', description: "The night's totals as the object page counts them", properties: { integrationSec: nullable({ type: 'number' }), framesStacked: nullable({ type: 'number' }) } }),
+          night:         nullable({ type: 'object', description: "The night's totals as the object page counts them", properties: {
+            integrationSec: nullable({ type: 'number' }),
+            framesStacked: nullable({ type: 'number' }),
+            variants: {
+              type: 'array',
+              description: "What the same night holds in the object's other folders, such as its mosaic. The object page adds these to the night",
+              items: { type: 'object', properties: { objectId: { type: 'string' }, label: { type: 'string' }, integrationSec: nullable({ type: 'number' }), framesStacked: nullable({ type: 'number' }) } },
+            },
+          } }),
           files:         { type: 'array', items: { $ref: '#/components/schemas/TelescopeFile' } },
           note:          { oneOf: [{ $ref: '#/components/schemas/ObservationNote' }, { type: 'null' }] },
           coordinates:   { oneOf: [{ $ref: '#/components/schemas/ObservationCoordinates' }, { type: 'null' }] },
@@ -4223,6 +4257,7 @@ export const spec = {
           fileCoordinates: { oneOf: [{ $ref: '#/components/schemas/ObservationCoordinates' }, { type: 'null' }] },
           fileCoordinatesSource: nullable({ type: 'string', enum: ['fits', 'exif'] }),
           fileElevationM: nullable({ type: 'number', description: 'Altitude the capture files recorded, in metres' }),
+          timeZone:      { type: 'string', description: 'IANA zone of the place the night was shot from. `startTime`, `endTime` and the file stamps are wall-clock times in it' },
           matchedSite: {
             oneOf: [
               {
@@ -4652,7 +4687,7 @@ export const spec = {
       post: {
         summary: 'Sign out',
         tags: ['Auth'],
-        description: 'Clears the web session cookie. Native clients simply forget their bearer token.',
+        description: 'Ends the sign-in: the web session cookie, or the login token sent as a bearer token, stops working at once. A paired device keeps its token; disconnect it instead.',
         responses: { 200: jsonResponse('Signed out', 'SignedOut') },
       },
     },
@@ -5210,9 +5245,9 @@ export const spec = {
 
     '/preferences/support-ask': {
       get: {
-        summary: 'When this user dismissed the "Enjoying Nebulis?" ask',
+        summary: 'When this user dismissed the "Enjoying Nebulis?" ask, and whether it is due',
         tags: ['Settings'],
-        responses: { 200: jsonResponse('The instant it was dismissed (UTC), or null if never', 'PreferencesSupportAsk') },
+        responses: { 200: jsonResponse('The instant it was dismissed (UTC) or null if never, and whether to show it', 'PreferencesSupportAskStatus') },
       },
       put: {
         summary: 'Record that the support ask was seen',
@@ -5403,7 +5438,7 @@ export const spec = {
       get: {
         summary: 'Best imaging window for a target',
         tags: ['Catalog'],
-        description: 'Twelve monthly altitude samples for the target from the given site, the contiguous months above `minAlt`, and whether it is up tonight. RA is decimal hours; declination and the site are decimal degrees.',
+        description: 'Twelve monthly altitude samples for the target from the given site, the longest run of its best months (those with at least half the usable hours of the best one), and whether it is up tonight. RA is decimal hours; declination and the site are decimal degrees.',
         parameters: [
           { name: 'ra', in: 'query', required: true, schema: { type: 'number' } },
           { name: 'dec', in: 'query', required: true, schema: { type: 'number' } },
@@ -5505,6 +5540,7 @@ export const spec = {
           { name: 'lat', in: 'query', schema: { type: 'number' }, description: 'Use with lon instead of a site' },
           { name: 'lon', in: 'query', schema: { type: 'number' } },
           { name: 'refresh', in: 'query', schema: { type: 'string', enum: ['1'] }, description: 'Fetch again, at most once past the minimum refresh age' },
+          { name: 'smooth', in: 'query', schema: { type: 'string', enum: ['1'] }, description: 'Average each hour\u2019s cloud cover with its neighbors, score the nights from those hours and give the Moon at the middle of tonight\u2019s window. The web app sends it' },
         ],
         responses: {
           200: jsonResponse('The forecast', 'ForecastResponse'),
@@ -6193,7 +6229,7 @@ export const spec = {
       post: {
         summary: 'Read or create the device identity marker',
         tags: ['Telescope'],
-        description: 'Admin only. Reads `.nebulis.dat` on the device and, unless identity tracking is off, writes it when missing.',
+        description: 'Admin only. Reads `.nebulis.dat` on the device and, on network storage and unless identity tracking is off, writes it when missing. A USB drive is only read; creating the telescope marks it.',
         requestBody: jsonBody('TelescopeProbeIdentityInput'),
         responses: { 200: { description: '`{ deviceId, alreadyKnownProfileId, alreadyKnownProfileName, wrote, readonly }`' } },
       },
@@ -7308,10 +7344,10 @@ export const spec = {
       get: {
         summary: 'Server-rendered preview of a FITS file',
         tags: ['Library (Local)'],
-        description: 'A colorized, autostretched JPEG so clients never decode the raw FITS just to show it. `size=preview` asks for the larger tier. A managed render is redrawn when the FITS is newer than it, so a frame downloaded over an older copy shows its own pixels.',
+        description: 'A colorized, autostretched JPEG so clients never decode the raw FITS just to show it. `size=preview` asks for the larger tier, `size=print` for one of up to 4096 px for a printed page. A managed render is redrawn when the FITS is newer than it, so a frame downloaded over an older copy shows its own pixels.',
         parameters: [
           { name: 'path', in: 'query', required: true, schema: { type: 'string' } },
-          { name: 'size', in: 'query', schema: { type: 'string', enum: ['preview'] } },
+          { name: 'size', in: 'query', schema: { type: 'string', enum: ['preview', 'print'] } },
           { name: 'v', in: 'query', schema: { type: 'string' }, description: 'Rendering pipeline version. Ignored; present so a pipeline change reaches clients that cached the old JPEG.' },
           { name: 't', in: 'query', schema: { type: 'string' }, description: 'The source file\u2019s mtime. Ignored; present so a client asks for the new render when the file itself changes.' },
         ],
@@ -7325,10 +7361,10 @@ export const spec = {
       get: {
         summary: 'Server-rendered preview of a TIFF file',
         tags: ['Library (Local)'],
-        description: 'Decodes the true samples and autostretches them before encoding, because a 32-bit float TIFF read as scRGB clips to a blank square. `size=preview` asks for the larger tier.',
+        description: 'Decodes the true samples and autostretches them before encoding, because a 32-bit float TIFF read as scRGB clips to a blank square. `size=preview` asks for the larger tier, `size=print` for one of up to 4096 px for a printed page.',
         parameters: [
           { name: 'path', in: 'query', required: true, schema: { type: 'string' } },
-          { name: 'size', in: 'query', schema: { type: 'string', enum: ['preview'] } },
+          { name: 'size', in: 'query', schema: { type: 'string', enum: ['preview', 'print'] } },
         ],
         responses: {
           200: { description: 'The JPEG', content: { 'image/jpeg': { schema: { type: 'string', format: 'binary' } } } },
@@ -8808,7 +8844,7 @@ export const spec = {
       },
     },
     '/shares': {
-      get: { summary: 'List shared links', tags: ['Sharing'], responses: { 200: { description: 'Array of links with their current addresses. changed is true when the album would now publish something else than the link shows. pageMissing is true for an unexpired link whose published page is gone from disk; POST /shares/{id}/update rebuilds it at the same address.' } } },
+      get: { summary: 'List shared links', tags: ['Sharing'], responses: { 200: { description: 'Array of links with their current addresses. Empty for an account that is not an admin. changed is true when the album would now publish something else than the link shows. pageMissing is true for an unexpired link whose published page is gone from disk; POST /shares/{id}/update rebuilds it at the same address.' } } },
       post: {
         summary: 'Publish an album',
         tags: ['Sharing'],
@@ -9070,9 +9106,9 @@ export const spec = {
       get: {
         summary: 'What a phone needs before it registers',
         tags: ['Alerts'],
-        description: 'The push relay URL, the events a new phone starts on, and every event it can choose. Admin only. Answers 404 until phone alerts are released on this install.',
+        description: 'The push relay URL, the events a new phone starts on, every event it can choose, and the phone platforms the relay accepts. Admin only. Answers 404 until phone alerts are released on this install.',
         responses: {
-          200: jsonResponse('Relay URL and default subscriptions', 'AlertPushInfo'),
+          200: jsonResponse('Relay URL, default subscriptions and supported platforms', 'AlertPushInfo'),
           403: { description: 'FORBIDDEN. Admin only.' },
           404: { description: 'NOT_FOUND. Phone alerts are not enabled on this install.' },
         },
@@ -9082,7 +9118,7 @@ export const spec = {
       post: {
         summary: 'Register a phone',
         tags: ['Alerts'],
-        description: 'Admin only. Registering again with the same Apple token refreshes the existing row and keeps the events and on/off switch the admin set. Answers 404 until phone alerts are released on this install.',
+        description: 'Admin only. Registers an iPhone (`platform: "ios"`, the default) or Android phone (`platform: "android"`). Registering again with the same device token refreshes the existing row and keeps the events and on/off switch the admin set. Answers 404 until phone alerts are released on this install.',
         requestBody: jsonBody('AlertDeviceRegistration'),
         responses: {
           200: jsonResponse('The refreshed phone', 'AlertDevice'),
@@ -9134,7 +9170,7 @@ export const spec = {
       post: {
         summary: 'Send a test push to one phone',
         tags: ['Alerts'],
-        description: 'Admin only. Sends a test notification through the relay and says whether the phone is still accepted; a phone Apple no longer accepts is removed.',
+        description: 'Admin only. Sends a test notification through the relay and says whether the phone is still accepted; a phone the push service no longer accepts is removed.',
         parameters: [idParam],
         responses: {
           200: jsonResponse('Delivery result and the phone, or null once removed', 'AlertDeviceTestResult'),
@@ -9891,6 +9927,15 @@ export const spec = {
         responses: { 200: jsonResponse('The programs', 'ProcessingTools') },
       },
     },
+    '/image-edits/tools/color-lookup': {
+      put: {
+        summary: 'Turn the online star color lookup on or off',
+        tags: ['Image processing'],
+        description: 'Admin only. While it is off, matching colors to the Gaia catalog looks nothing up.',
+        requestBody: jsonBody('ColorLookupBody'),
+        responses: { 200: jsonResponse('The programs, with `starColorLookup` as it is now', 'ProcessingTools'), 422: { description: 'Invalid body' } },
+      },
+    },
     '/image-edits/tools/{tool}': {
       put: {
         summary: 'Save or clear where a processing program is',
@@ -9899,6 +9944,15 @@ export const spec = {
         parameters: [{ name: 'tool', in: 'path', required: true, schema: { type: 'string', enum: ['graxpert', 'starnet'] } }],
         requestBody: jsonBody('ToolPathBody'),
         responses: { 200: jsonResponse('The programs', 'ProcessingTools'), 422: { description: 'Not a usable program path' } },
+      },
+    },
+    '/image-edits/from-file': {
+      post: {
+        summary: 'Get an image id for a FITS picture that is still among its night\u2019s files',
+        tags: ['Image processing'],
+        description: 'Admin only. The file stays where it is and is only ever read. Asking again for the same file gives the same id.',
+        requestBody: jsonBody('ImageEditFromFileBody'),
+        responses: { 200: jsonResponse('The id to open', 'ImageEditFromFile'), 404: { description: 'File not found' }, 422: { description: 'Not a FITS picture' } },
       },
     },
     '/image-edits/{imageId}': {
@@ -9926,8 +9980,30 @@ export const spec = {
         parameters: [{ name: 'imageId', in: 'path', required: true, schema: { type: 'string' } }],
         requestBody: jsonBody('ImageEditPreviewBody'),
         responses: {
-          200: { description: 'A JPEG', content: { 'image/jpeg': { schema: { type: 'string', format: 'binary' } } } },
-          202: { description: 'GraXpert is still working on the picture. Ask again shortly.' },
+          200: { description: 'A JPEG. With `startTools: false`, a GraXpert or StarNet step that has no result yet is left out, and the `X-Nebulis-Not-Run` header names the tool', content: { 'image/jpeg': { schema: { type: 'string', format: 'binary' } } } },
+          202: { description: 'A tool is still working on the picture: `{ working: true, tool: "GraXpert" | "StarNet" }`. Ask again shortly.' },
+        },
+      },
+    },
+    '/image-edits/{imageId}/stop-tools': {
+      post: {
+        summary: 'Stop GraXpert and StarNet for a picture',
+        tags: ['Image processing'],
+        description: 'Admin only. Sent when the Process page is left. A tool that an export is waiting for goes on.',
+        parameters: [{ name: 'imageId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { 200: { description: '`{ stopped: true }`, also when nothing was running' } },
+      },
+    },
+    '/image-edits/{imageId}/catalog-color': {
+      post: {
+        summary: "Match a picture's star colors to the Gaia catalog",
+        tags: ['Image processing'],
+        description: "Admin only. Places the picture in the sky and looks its stars up online; only the field's position and size are sent. A match is kept, so the same picture is looked up once.",
+        parameters: [{ name: 'imageId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          200: { description: '`{ ok: true, gains, matched, spread, fromCache }`, or `{ ok: false, reason }` when it could not match: `off`, `mono`, `not-installed`, `no-solution`, `offline` or `few-stars`' },
+          404: { description: 'Picture not found' },
+          422: { description: 'Not a FITS picture' },
         },
       },
     },
@@ -9949,6 +10025,50 @@ export const spec = {
         parameters: [{ name: 'imageId', in: 'path', required: true, schema: { type: 'string' } }],
         requestBody: jsonBody('ImageEditExportBody'),
         responses: { 200: { description: 'The new processed picture' }, 503: { description: 'The library is busy' } },
+      },
+    },
+    '/image-edits/{imageId}/snapshots': {
+      get: {
+        summary: 'List the snapshots kept for a picture',
+        tags: ['Image processing'],
+        description: 'Admin only. Named copies of a recipe, newest first.',
+        parameters: [{ name: 'imageId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { 200: { description: 'The snapshots' } },
+      },
+      post: {
+        summary: 'Keep the current recipe as a named snapshot',
+        tags: ['Image processing'],
+        description: 'Admin only. A picture keeps at most 30.',
+        parameters: [{ name: 'imageId', in: 'path', required: true, schema: { type: 'string' } }],
+        requestBody: jsonBody('ImageEditSnapshotBody'),
+        responses: { 200: { description: 'The new snapshot' }, 404: { description: 'Picture not found' }, 422: { description: 'Invalid body, or the picture already keeps 30' } },
+      },
+    },
+    '/image-edits/{imageId}/snapshots/{id}': {
+      delete: {
+        summary: 'Delete a snapshot',
+        tags: ['Image processing'],
+        description: 'Admin only.',
+        parameters: [{ name: 'imageId', in: 'path', required: true, schema: { type: 'string' } }, { name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { 200: { description: 'Deleted' }, 404: { description: 'Snapshot not found' } },
+      },
+    },
+    '/image-edits/batch': {
+      post: {
+        summary: 'Process every FITS picture of an object the same way',
+        tags: ['Image processing'],
+        description: 'Admin only. Runs in the background, one picture at a time, and saves each as a new processed picture. Each uses its own Auto recipe, or a snapshot\'s settings with its own crop. The pictures\' saved recipes are left as they are. One batch at a time.',
+        requestBody: jsonBody('ImageEditBatchBody'),
+        responses: { 200: { description: 'The started batch' }, 404: { description: 'No FITS pictures, or the snapshot is gone' }, 503: { description: 'A batch is already running' } },
+      },
+    },
+    '/image-edits/batch/{jobId}': {
+      get: {
+        summary: 'How far a batch has got',
+        tags: ['Image processing'],
+        description: 'Admin only. The last five batches are kept until the server restarts.',
+        parameters: [{ name: 'jobId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { 200: { description: 'The batch and each picture\'s state' }, 404: { description: 'Batch not found' } },
       },
     },
 
@@ -10007,7 +10127,7 @@ export const spec = {
       post: {
         summary: 'Install a plugin',
         tags: ['Plugins'],
-        description: 'Admin only. Reads the manifest at manifestUrl (no redirects; private addresses only with allowLocalNetwork) and returns the plugin with its key, shown once. A plugin key carries no user and no role: it may call only the read routes its scopes list.',
+        description: 'Admin only. Reads the manifest at manifestUrl (no redirects; private addresses only with allowLocalNetwork), or takes the one pasted in manifestJson (exactly one of the two), and returns the plugin with its key, shown once. A plugin key carries no user and no role: it may call only the read routes its scopes list.',
         requestBody: jsonBody('PluginInstallBody'),
         responses: { 201: jsonResponse('Installed', 'PluginWithKey'), 409: { description: 'Already installed' }, 422: { description: 'Manifest unreachable or invalid' } },
       },
@@ -10016,7 +10136,7 @@ export const spec = {
       post: {
         summary: 'Read a manifest for the consent screen',
         tags: ['Plugins'],
-        description: 'Admin only. Nothing is saved.',
+        description: 'Admin only. Nothing is saved. Takes exactly one of manifestUrl and manifestJson; scopes is ignored.',
         requestBody: jsonBody('PluginInstallBody'),
         responses: { 200: { description: '{ manifest, installed }' }, 422: { description: 'Manifest unreachable or invalid' } },
       },
@@ -10047,7 +10167,7 @@ export const spec = {
       post: {
         summary: 'Read the manifest again',
         tags: ['Plugins'],
-        description: 'Admin only. A version that asks for a new scope or moves to another host waits in pendingManifest for approval; any other change applies at once.',
+        description: 'Admin only. Body: { manifestJson?: string|null }. A plugin installed from a URL is read again; one that was pasted needs its newer manifest in manifestJson. A version that asks for a new scope or names a new host waits in pendingManifest for approval; any other change applies at once.',
         parameters: [idParam],
         responses: { 200: jsonResponse('The plugin', 'Plugin'), 422: { description: 'Manifest unreachable or invalid' } },
       },

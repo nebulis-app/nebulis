@@ -279,6 +279,24 @@ describe('summarizeSessionCapture', () => {
     expect(summary.framesStacked).toBe(120);
   });
 
+  it('counts a mosaic once: the whole mosaic\'s record already holds its panels\' frames', () => {
+    const summary = summarizeSessionCapture([
+      row({ sessionFolder: 'MOSAIC', framesStacked: 497, exposureSec: 10 }),
+      row({ sessionFolder: 'MOSAIC/PANEL(1)', framesStacked: 249, exposureSec: 10 }),
+      row({ sessionFolder: 'MOSAIC/PANEL(2)', framesStacked: 248, exposureSec: 10 }),
+      row({ sessionFolder: 'MOSAIC-2', framesStacked: 5, exposureSec: 10 }),
+    ])!;
+    expect(summary).toMatchObject({ runs: 2, framesStacked: 502, integrationSec: 5020 });
+  });
+
+  it('keeps the panels when the mosaic\'s own record has no frame count', () => {
+    const summary = summarizeSessionCapture([
+      row({ sessionFolder: 'MOSAIC', framesStacked: null }),
+      row({ sessionFolder: 'MOSAIC/PANEL(1)', framesStacked: 10 }),
+    ])!;
+    expect(summary.framesStacked).toBe(10);
+  });
+
   it('reports exposure and gain only when every run agrees', () => {
     const same = summarizeSessionCapture([row({}), row({ sessionFolder: 'S2' })])!;
     expect(same.exposureSec).toBe(60);

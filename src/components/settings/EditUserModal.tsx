@@ -114,8 +114,8 @@ export function EditUserModal({
       <div className="p-5 space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className={labelClass}>{t('usersSection.displayName')}</label>
-            <input
+            <label htmlFor="edit-user-modal-display-name" className={labelClass}>{t('usersSection.displayName')}</label>
+            <input id="edit-user-modal-display-name"
               type="text"
               placeholder={t('usersSection.displayNamePlaceholder')}
               value={displayName}
@@ -125,8 +125,8 @@ export function EditUserModal({
             />
           </div>
           <div>
-            <label className={labelClass}>{t('usersSection.email')}</label>
-            <input
+            <label htmlFor="edit-user-modal-email" className={labelClass}>{t('usersSection.email')}</label>
+            <input id="edit-user-modal-email"
               type="email"
               placeholder={t('usersSection.emailPlaceholder')}
               value={email}
@@ -137,8 +137,8 @@ export function EditUserModal({
         </div>
 
         <div>
-          <label className={labelClass}>{t('usersSection.role')}</label>
-          <Select
+          <label htmlFor="edit-user-modal-role" className={labelClass}>{t('usersSection.role')}</label>
+          <Select id="edit-user-modal-role"
             value={role}
             onChange={e => setRole(toUserRole(e.target.value))}
             disabled={isLastAdmin}
@@ -159,9 +159,9 @@ export function EditUserModal({
         <div className={`pt-3 border-t ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
           {showPasswordReset ? (
             <>
-              <label className={labelClass}>{t('editUserModal.newPasswordLabel')}</label>
+              <label htmlFor="edit-user-modal-new-password" className={labelClass}>{t('editUserModal.newPasswordLabel')}</label>
               <div className="relative">
-                <input
+                <input id="edit-user-modal-new-password"
                   type={showPassword ? 'text' : 'password'}
                   placeholder={t('editUserModal.newPasswordPlaceholder')}
                   value={password}

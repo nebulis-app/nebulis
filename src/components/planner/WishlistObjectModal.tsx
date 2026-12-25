@@ -40,6 +40,7 @@ import { WISHLIST_PRIORITIES, type WishlistItem, type WishlistPriority } from '.
 import { BodyScrollLock } from '../ui/BodyScrollLock';
 import { choiceSelected } from '../filters/selection';
 import { usePopupKeys } from '../../hooks/usePopupKeys';
+import { CatalogPicture } from '../ui/CatalogPicture';
 
 const PRIORITY_DOT: Record<WishlistPriority, string> = {
   high: 'bg-red-500',
@@ -356,7 +357,7 @@ export function WishlistObjectModal({
                 }`}
                 aria-label={t('wishlistObjectModal.viewLargerImage')}
               >
-                <img
+                <CatalogPicture
                   src={imgUrl}
                   alt={t('wishlistObjectModal.referenceImageAlt', { id: item.objectId })}
                   loading="lazy"
@@ -468,10 +469,10 @@ export function WishlistObjectModal({
             ) : null}
 
             <div className="pt-2">
-              <label className={`block text-xs font-medium mb-1.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+              <label htmlFor="wishlist-object-modal-notes" className={`block text-xs font-medium mb-1.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                 {t('wishlistObjectModal.notesLabel')}
               </label>
-              <textarea
+              <textarea id="wishlist-object-modal-notes"
                 value={notesDraft}
                 onChange={(e) => setNotesDraft(e.target.value)}
                 onBlur={() => { if (!isPreview && notesDraft !== item.notes) onSetNotes?.(item.id, notesDraft); }}
@@ -640,7 +641,7 @@ export function WishlistObjectModal({
         >
           <BodyScrollLock />
           <div className="relative" onClick={(e) => e.stopPropagation()}>
-            <img
+            <CatalogPicture
               src={lightboxImgUrl}
               alt={t('wishlistObjectModal.referenceImageAlt', { id: item.objectId })}
               className="max-w-[85vw] max-h-[85vh] rounded-2xl object-contain shadow-2xl"

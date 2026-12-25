@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { getBookPictureSize } from '../lib/api/books';
-import { RENDERED_PICTURE_PX, type StoryPicture } from '../lib/objectStory';
+import type { StoryPicture } from '../lib/objectStory';
 
 /**
  * A picture's size in pixels as it prints, for the book editor's resolution check; null until known, or when the
@@ -17,7 +17,7 @@ export function usePictureSize(picture: StoryPicture | null | undefined): { widt
   });
   if (!picture || !size.data) return null;
   const { width, height } = size.data;
-  if (!picture.rendered) return { width, height };
-  const scale = Math.min(1, RENDERED_PICTURE_PX / Math.max(width, height));
+  if (!picture.renderedPx) return { width, height };
+  const scale = Math.min(1, picture.renderedPx / Math.max(width, height));
   return { width: Math.round(width * scale), height: Math.round(height * scale) };
 }

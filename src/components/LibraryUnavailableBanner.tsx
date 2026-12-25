@@ -3,12 +3,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Trans, useTranslation } from 'react-i18next';
 import { Plug, Loader2, AlertTriangle } from 'lucide-react';
-import { getLibraryLocation, resetLibraryLocation } from '../lib/api/storage';
+import { getLibraryLocation, isLibraryMissing, resetLibraryLocation } from '../lib/api/storage';
 import { useTheme } from '../hooks/useTheme';
 
 /**
- * App-wide banner shown when the library lives on a drive or path that is not
- * currently reachable. The database stays local, so the rest of the app works;
+ * App-wide banner shown when the library lives on a drive or path that is
+ * missing. A slow drive or a dropout of a few seconds shows nothing. The database stays local, so the rest of the app works;
  * this tells the user why images won't open and that nothing was lost.
  *
  * When the location is a relocation stored in the database (not a network
@@ -41,11 +41,12 @@ export function LibraryUnavailableBanner() {
     ? ['validating', 'copying', 'verifying', 'finalizing'].includes(data.migration.phase)
     : false;
 
-  if (!location || location.available || migrating) return null;
+  if (!location || !isLibraryMissing(location) || migrating) return null;
 
   // A relocation (local path or network share) can be forgotten from here when
-  // the location it points at is gone for good. A pinned location can't.
-  const canReset = !location.pinned;
+  // the location it points at is gone for good. A pinned location can't, and a
+  // drive that only answers slowly is not gone.
+  const canReset = !location.pinned && !location.unavailable?.slow;
 
   const strong = isDark ? 'text-amber-200' : 'text-amber-800';
   const soft = isDark ? 'text-amber-200/70' : 'text-amber-700';

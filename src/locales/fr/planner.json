@@ -788,6 +788,107 @@
       "source": "Code source (AGPL-3.0)"
     }
   },
+  "dwarfLive": {
+    "title": "Vue en direct",
+    "subtitle": "Ce que voit le DWARF en ce moment, comme dans l'app DWARFLAB. Fonctionne aussi avec l'app ouverte.",
+    "camera": "Caméra",
+    "tele": "Téléobjectif",
+    "wide": "Grand angle",
+    "stretch": "Étirement",
+    "stretch_off": "Non",
+    "stretch_soft": "Doux",
+    "stretch_medium": "Moyen",
+    "stretchHint": "Appuyez pour changer : désactivé, doux, moyen.",
+    "solar": {
+      "moon": "Lune",
+      "mercury": "Mercure",
+      "venus": "Vénus",
+      "mars": "Mars",
+      "jupiter": "Jupiter",
+      "saturn": "Saturne",
+      "uranus": "Uranus",
+      "neptune": "Neptune"
+    },
+    "lights": {
+      "title": "Voyants du DWARF",
+      "ringOn": "Allumer l'anneau d'état",
+      "ringOff": "Éteindre l'anneau d'état",
+      "batteryOn": "Allumer l'indicateur de batterie",
+      "batteryOff": "Éteindre l'indicateur de batterie"
+    },
+    "mini": {
+      "hide": "Masquer la miniature de l'autre caméra",
+      "show": "Afficher l'autre caméra en miniature",
+      "swap": "Afficher en grand l'image de {{camera}}"
+    },
+    "modes": {
+      "label": "Mode de prise de vue",
+      "general": "Général",
+      "deepSky": "Ciel profond",
+      "solarSystem": "Système solaire",
+      "milkyWay": "Voie lactée",
+      "starTrails": "Filés d'étoiles",
+      "autoCapture": "Capture automatique",
+      "panorama": "Panoramique"
+    },
+    "focus": {
+      "title": "Mise au point",
+      "infinity": "Mise au point à l'infini",
+      "up": "Monter la mise au point d'un pas",
+      "down": "Descendre la mise au point d'un pas",
+      "position": "Position de mise au point",
+      "autofocus": "Autofocus (il faut des étoiles)"
+    },
+    "mount": {
+      "eq": "EQ",
+      "altaz": "Alt-Az"
+    },
+    "control": {
+      "light": "Voyants",
+      "settings": "Réglages",
+      "autoHint": "La caméra règle l'exposition ; le gain et le filtre ne changent pas",
+      "mode": "Mode",
+      "focus": "Mise au point",
+      "autofocus": "Mise au point automatique",
+      "calibrate": "Calibrer",
+      "goto": "GOTO",
+      "object": "Objet",
+      "objectPlaceholder": "Objet : M31, NGC 457…",
+      "stop": "Arrêter",
+      "run": "Lancer",
+      "filter": "Filtre",
+      "count": "Nombre",
+      "refusedBy": "{{command}} : {{reason}}",
+      "occupied": "Une autre app tient le DWARF : fermez-la pour envoyer des ordres d'ici.",
+      "refused": {
+        "busy": "le DWARF est occupé",
+        "autofocusFailed": "l'autofocus n'a trouvé aucune étoile sur laquelle faire la mise au point",
+        "calibrationFailed": "calibration échouée : pas d'étoiles, nuages ou obstacle",
+        "other": "le DWARF a refusé (code {{code}})"
+      }
+    },
+    "statusLabel": "Ce que signale le DWARF",
+    "deepSky": "Ciel profond",
+    "exposure": "Exposition",
+    "gain": "Gain",
+    "auto": "Auto",
+    "battery": "Batterie",
+    "storage": "Espace libre",
+    "activity": {
+      "focusing": "Mise au point",
+      "calibrating": "Calibration",
+      "goto": "Vers {{target}}",
+      "tracking": "Suivi de {{target}}",
+      "shooting": "Capture de {{target}}",
+      "shootingFrames": "Capture {{done}}/{{total}} · {{stacked}} empilées",
+      "solving": "Résolution astrométrique",
+      "stopping": "Arrêt"
+    },
+    "alt": "Vue en direct de la caméra {{camera}}",
+    "starting": "Démarrage de la vidéo… La première image peut prendre 20 secondes.",
+    "noVideo": "Aucune vidéo du DWARF : {{reason}}",
+    "stale": "L'image ne se met plus à jour : {{reason}}"
+  },
   "dwarfSchedule": {
     "title": "Plan enregistré sur le télescope",
     "subtitle": "Ce que {{name}} a enregistré en ce moment.",

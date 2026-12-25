@@ -34,6 +34,9 @@ import { log } from '../lib/logger.js';
 import { getProfileById } from '../lib/telescopes.js';
 import * as DwarfSchedule from '../lib/dwarfSchedule/service.js';
 import { DwarfExportError } from '../lib/dwarfSchedule/service.js';
+import { dwarfLiveStatus } from '../lib/dwarfSchedule/liveStatus.js';
+import { DWARF_SOLAR_TARGETS, DwarfControlError, applySettingsDwarf, autofocusDwarf, gotoSolarDwarf, type DwarfSolarTarget, calibrateDwarf, focusInfinityDwarf, focusStepDwarf, gotoDwarf, setLightDwarf, setModeDwarf, shootDwarf, stopDwarf } from '../lib/dwarfSchedule/liveControl.js';
+import { DWARF_CAMERAS, DWARF_STRETCHES, dwarfLiveFrame, type DwarfCamera, type DwarfStretch } from '../lib/dwarfSchedule/liveView.js';
 import { DwarfExportBodySchema } from '../lib/dwarfSchedule/schemas.js';
 
 const router = Router();
@@ -218,6 +221,122 @@ router.post('/dwarf-export', requireAdmin, async (req: Request, res: Response) =
     res.apiSuccess(await DwarfSchedule.exportToDwarf(parsed.data));
   } catch (err) {
     sendDwarfError(res, err);
+  }
+});
+
+// What the DWARF's camera sees now (tele or wide), as a JPEG, the telephoto one stretched with stretch=soft|medium; 204 while the stream is starting. The page
+// asks about twice a second.
+router.get('/dwarf-live', requireAdmin, async (req: Request, res: Response) => {
+  const telescopeId = typeof req.query.telescopeId === 'string' ? req.query.telescopeId : '';
+  const camera = req.query.camera === undefined ? 'tele' : req.query.camera;
+  const stretch = req.query.stretch === undefined ? null : req.query.stretch;
+  if (!telescopeId || !DWARF_CAMERAS.includes(camera as DwarfCamera) || (stretch !== null && !DWARF_STRETCHES.includes(stretch as DwarfStretch))) {
+    res.apiError(422, 'VALIDATION_ERROR', 'telescopeId is required, camera is tele or wide, and stretch is soft or medium');
+    return;
+  }
+  try {
+    const { jpeg, error } = await dwarfLiveFrame(telescopeId, camera as DwarfCamera, stretch as DwarfStretch | null);
+    if (error) { res.apiError(502, 'DWARF_NO_VIDEO', error); return; }
+    if (!jpeg) { res.set('Cache-Control', 'no-store').status(204).end(); return; }
+    res.set({ 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' });
+    res.send(jpeg);
+  } catch (err) {
+    sendDwarfError(res, err);
+  }
+});
+
+// What the DWARFLAB app writes over its live view: the camera settings, what the DWARF is doing, mount mode, temperature, battery
+// and free space. Read only. The page asks every 2 s while the live view is in view.
+router.get('/dwarf-live-status', requireAdmin, (req: Request, res: Response) => {
+  const telescopeId = typeof req.query.telescopeId === 'string' ? req.query.telescopeId : '';
+  if (!telescopeId) {
+    res.apiError(422, 'VALIDATION_ERROR', 'telescopeId is required');
+    return;
+  }
+  try {
+    res.set('Cache-Control', 'no-store');
+    res.apiSuccess(dwarfLiveStatus(telescopeId));
+  } catch (err) {
+    sendDwarfError(res, err);
+  }
+});
+
+// The basic orders under the live view, as in the DWARFLAB app. Each returns once the order is sent; the live status shows the
+// progress and keeps the DWARF's refusal code as lastError.
+const DwarfShootSchema = z.object({
+  exposure: z.number().int(),
+  gain: z.number().int(),
+  filter: z.number().int().min(0).max(2).nullable(),
+  count: z.number().int().min(1),
+  auto: z.boolean().optional(),
+});
+
+const DwarfSettingsSchema = z.object({
+  auto: z.boolean().optional(),
+  exposure: z.number().int().optional(),
+  gain: z.number().int().optional(),
+  filter: z.number().int().min(0).max(2).optional(),
+}).refine(s => Object.keys(s).length > 0, 'Give auto, exposure, gain or filter');
+
+function sendControlError(res: Response, err: unknown): void {
+  if (err instanceof DwarfControlError) {
+    const status = err.code === 'unknown-object' ? 404 : 422;
+    res.apiError(status, `DWARF_${err.code.toUpperCase().replace(/-/g, '_')}`, err.message);
+    return;
+  }
+  sendDwarfError(res, err);
+}
+
+router.post('/dwarf-control/:action', requireAdmin, async (req: Request, res: Response) => {
+  const telescopeId = typeof req.query.telescopeId === 'string' ? req.query.telescopeId : '';
+  const action = String(req.params.action ?? '');
+  if (!telescopeId || !['calibrate', 'goto', 'shoot', 'stop', 'focus', 'focus-infinity', 'autofocus', 'mode', 'settings', 'light'].includes(action)) {
+    res.apiError(422, 'VALIDATION_ERROR', 'telescopeId is required, and the action is calibrate, goto, shoot, stop, focus, focus-infinity, autofocus, mode, settings or light');
+    return;
+  }
+  try {
+    if (action === 'calibrate') await calibrateDwarf(telescopeId);
+    else if (action === 'stop') await stopDwarf(telescopeId);
+    else if (action === 'focus-infinity') await focusInfinityDwarf(telescopeId);
+    else if (action === 'autofocus') await autofocusDwarf(telescopeId);
+    else if (action === 'settings') {
+      const parsed = DwarfSettingsSchema.safeParse(req.body);
+      if (!parsed.success) { res.apiError(422, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? 'Invalid settings'); return; }
+      await applySettingsDwarf(telescopeId, parsed.data);
+    }
+    else if (action === 'mode') {
+      const mode = req.body?.mode;
+      if (mode !== 'deep-sky' && mode !== 'solar-system') { res.apiError(422, 'VALIDATION_ERROR', 'mode is deep-sky or solar-system'); return; }
+      await setModeDwarf(telescopeId, mode);
+    }
+    else if (action === 'light') {
+      const { light, on } = (req.body ?? {}) as { light?: unknown; on?: unknown };
+      if ((light !== 'ring' && light !== 'battery') || typeof on !== 'boolean') { res.apiError(422, 'VALIDATION_ERROR', 'light is ring or battery, and on is true or false'); return; }
+      await setLightDwarf(telescopeId, light, on);
+    }
+    else if (action === 'focus') {
+      const direction = req.body?.direction;
+      if (direction !== 'up' && direction !== 'down') { res.apiError(422, 'VALIDATION_ERROR', 'direction is up or down'); return; }
+      await focusStepDwarf(telescopeId, direction);
+    }
+    else if (action === 'goto' && typeof req.body?.solar === 'string') {
+      const solar = req.body.solar as string;
+      if (!Object.hasOwn(DWARF_SOLAR_TARGETS, solar)) { res.apiError(422, 'VALIDATION_ERROR', `solar is one of ${Object.keys(DWARF_SOLAR_TARGETS).join(', ')}`); return; }
+      await gotoSolarDwarf(telescopeId, solar as DwarfSolarTarget);
+    }
+    else if (action === 'goto') {
+      const object = typeof req.body?.object === 'string' ? req.body.object : '';
+      if (!object.trim() || object.length > 100) { res.apiError(422, 'VALIDATION_ERROR', 'object is required'); return; }
+      res.apiSuccess(await gotoDwarf(telescopeId, object));
+      return;
+    } else {
+      const parsed = DwarfShootSchema.safeParse(req.body);
+      if (!parsed.success) { res.apiError(422, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? 'Invalid settings'); return; }
+      await shootDwarf(telescopeId, parsed.data);
+    }
+    res.apiSuccess({ sent: true });
+  } catch (err) {
+    sendControlError(res, err);
   }
 });
 

@@ -25,6 +25,7 @@ import { getCatalogEntry, findCatalogEntryByExactName } from '../catalogLookup.j
 import { resolveCanonicalId } from '../catalogAliases.js';
 import { addDaysToDateKey, localDateKey, localParts, zonedDateTimeToUtc } from '../timezone.js';
 import { DwarfClient, DwarfConnectionError, type WebSocketCtor } from './client.js';
+import { holdDwarfStatus } from './liveStatus.js';
 import {
   Cmd, Module, ScheduleErrorCode, ScheduleState, decodeCode, decodeGetAllReply, decodeIdCode, decodeReplaceReply,
   decodeSyncReply, encodeIdPassword, encodeScheduleRequest, encodeSetLocation, encodeSetTime,
@@ -111,6 +112,19 @@ function profileAndModel(telescopeId: string): { profile: TelescopeProfile; mode
   return { profile, model };
 }
 
+/** The model of a DWARF set up in Nebulis: its exposures, gains and filters bound the live controls. */
+export function dwarfModelOf(telescopeId: string): DwarfModel {
+  return profileAndModel(telescopeId).model;
+}
+
+/** The address of a DWARF set up in Nebulis, for its live video. Throws as the schedule calls do when it is not a DWARF or has none. */
+export function dwarfHost(telescopeId: string): string {
+  const { profile } = profileAndModel(telescopeId);
+  const host = hostFor(profile);
+  if (!host) throw new DwarfExportError('no-host', `${profile.name} has no IP address or hostname`);
+  return host;
+}
+
 export interface PreviewInput {
   night: string;
   telescopeId: string;
@@ -169,6 +183,16 @@ function connectionCode(err: DwarfConnectionError): 'timeout' | 'occupied' | 'un
 }
 
 async function withClient<T>(host: string, deps: ServiceDeps, fn: (c: DwarfClient) => Promise<T>): Promise<T> {
+  // The live view's status connection steps aside, so the DWARF (one client at a time) takes this one.
+  const release = holdDwarfStatus(host);
+  try {
+    return await withOwnClient(host, deps, fn);
+  } finally {
+    release();
+  }
+}
+
+async function withOwnClient<T>(host: string, deps: ServiceDeps, fn: (c: DwarfClient) => Promise<T>): Promise<T> {
   let client: DwarfClient;
   try {
     client = await DwarfClient.connect(host, { WebSocketImpl: deps.WebSocketImpl });

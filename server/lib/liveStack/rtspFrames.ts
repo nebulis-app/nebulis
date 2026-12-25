@@ -58,6 +58,27 @@ export class JpegSplitter {
 const SOI = Buffer.from([0xff, 0xd8]);
 const EOI = Buffer.from([0xff, 0xd9]);
 
+/**
+ * ffmpeg's arguments for a stream. `arrivalClock` is for a camera whose own clock cannot be trusted: a DWARF stamps its frames 1/30 s
+ * apart whatever the exposure, so with two frames a second at night its clock runs 15 times slow. Picking frames by it dropped five of
+ * every six and showed the rest seconds late, and the start waited 20 s for enough "seconds" of video. With it, frames are timed as they
+ * arrive, each goes out at once, up to the same rate, and the start does not wait. Measured on a DWARF 3, 2026-12-22.
+ */
+export function ffmpegArgs(url: string, silenceMs: number, arrivalClock: boolean): string[] {
+  return [
+    '-hide_banner', '-loglevel', 'error', '-nostdin',
+    '-fflags', 'nobuffer', '-flags', 'low_delay',
+    ...(arrivalClock ? ['-use_wallclock_as_timestamps', '1', '-analyzeduration', '500000', '-fpsprobesize', '0'] : []),
+    '-rtsp_transport', 'tcp', '-timeout', String(silenceMs * 1000),
+    '-i', url,
+    '-an',
+    ...(arrivalClock
+      ? ['-vf', `select='isnan(prev_selected_t)+gte(t-prev_selected_t,${1 / FRAMES_PER_SECOND})'`, '-fps_mode', 'passthrough']
+      : ['-vf', `fps=${FRAMES_PER_SECOND}`]),
+    '-c:v', 'mjpeg', '-q:v', '4', ...(arrivalClock ? ['-flush_packets', '1'] : []), '-f', 'image2pipe', 'pipe:1',
+  ];
+}
+
 /** One telescope's video stream, decoded by ffmpeg into JPEGs. It starts on the first ask and keeps itself running until stopped. */
 export class RtspFrameReader {
   private child: ChildProcessByStdio<null, Readable, Readable> | null = null;
@@ -69,7 +90,12 @@ export class RtspFrameReader {
   /** Why there is no picture, in a sentence for the page; null while frames arrive. */
   error: string | null = null;
 
-  constructor(private readonly url: string) {}
+  /**
+   * @param silenceMs how long the stream may send nothing before it counts as dropped. A Seestar streams all the time; a DWARF
+   *   sends one picture per exposure while it shoots, up to 120 s apart.
+   * @param arrivalClock time the frames by their arrival, not by the stream's clock (see ffmpegArgs).
+   */
+  constructor(private readonly url: string, private readonly silenceMs = 10_000, private readonly arrivalClock = false) {}
 
   /** The newest picture from the stream, starting the stream if it is not running. Null until the first frame arrives. */
   latest(): Buffer | null {
@@ -94,14 +120,7 @@ export class RtspFrameReader {
     this.stderrTail = '';
     let child: ChildProcessByStdio<null, Readable, Readable>;
     try {
-      child = spawn(ffmpegPath(), [
-        '-hide_banner', '-loglevel', 'error', '-nostdin',
-        '-fflags', 'nobuffer', '-flags', 'low_delay',
-        '-rtsp_transport', 'tcp', '-timeout', '10000000',
-        '-i', this.url,
-        '-an', '-vf', `fps=${FRAMES_PER_SECOND}`,
-        '-c:v', 'mjpeg', '-q:v', '4', '-f', 'image2pipe', 'pipe:1',
-      ], { stdio: ['ignore', 'pipe', 'pipe'] });
+      child = spawn(ffmpegPath(), ffmpegArgs(this.url, this.silenceMs, this.arrivalClock), { stdio: ['ignore', 'pipe', 'pipe'] });
     } catch (err) {
       this.error = `Could not start ffmpeg: ${err instanceof Error ? err.message : String(err)}`;
       this.scheduleRestart();

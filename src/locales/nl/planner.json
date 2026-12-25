@@ -788,6 +788,107 @@
       "source": "Broncode (AGPL-3.0)"
     }
   },
+  "dwarfLive": {
+    "title": "Live beeld",
+    "subtitle": "Wat de DWARF nu ziet, zoals in de DWARFLAB-app. Werkt ook met de app open.",
+    "camera": "Camera",
+    "tele": "Tele",
+    "wide": "Groothoek",
+    "stretch": "Rekken",
+    "stretch_off": "Uit",
+    "stretch_soft": "Zacht",
+    "stretch_medium": "Middel",
+    "stretchHint": "Druk om te wisselen: uit, zacht, middel.",
+    "solar": {
+      "moon": "Maan",
+      "mercury": "Mercurius",
+      "venus": "Venus",
+      "mars": "Mars",
+      "jupiter": "Jupiter",
+      "saturn": "Saturnus",
+      "uranus": "Uranus",
+      "neptune": "Neptunus"
+    },
+    "lights": {
+      "title": "Lampjes van de DWARF",
+      "ringOn": "Statusring aanzetten",
+      "ringOff": "Statusring uitzetten",
+      "batteryOn": "Batterijlampjes aanzetten",
+      "batteryOff": "Batterijlampjes uitzetten"
+    },
+    "mini": {
+      "hide": "Klein beeld van de andere camera verbergen",
+      "show": "Andere camera klein tonen",
+      "swap": "Beeld van {{camera}} groot tonen"
+    },
+    "modes": {
+      "label": "Opnamemodus",
+      "general": "Algemeen",
+      "deepSky": "Deep-sky",
+      "solarSystem": "Zonnestelsel",
+      "milkyWay": "Melkweg",
+      "starTrails": "Sterrensporen",
+      "autoCapture": "Automatische opname",
+      "panorama": "Panoramisch"
+    },
+    "focus": {
+      "title": "Scherpstelling",
+      "infinity": "Scherpstellen op oneindig",
+      "up": "Scherpstelling één stap omhoog",
+      "down": "Scherpstelling één stap omlaag",
+      "position": "Scherpstelpositie",
+      "autofocus": "Autofocus (heeft sterren nodig)"
+    },
+    "mount": {
+      "eq": "EQ",
+      "altaz": "Alt-Az"
+    },
+    "control": {
+      "light": "Lampjes",
+      "settings": "Instellingen",
+      "autoHint": "De camera stelt de belichting in; versterking en filter blijven",
+      "mode": "Modus",
+      "focus": "Scherpstelling",
+      "autofocus": "Automatische scherpstelling",
+      "calibrate": "Kalibreren",
+      "goto": "GOTO",
+      "object": "Hemelobject",
+      "objectPlaceholder": "Hemelobject: M31, NGC 457…",
+      "stop": "Stoppen",
+      "run": "Uitvoeren",
+      "filter": "Filter",
+      "count": "Aantal",
+      "refusedBy": "{{command}}: {{reason}}",
+      "occupied": "Een andere app houdt de DWARF vast: sluit die om hiervandaan opdrachten te sturen.",
+      "refused": {
+        "busy": "de DWARF is bezig",
+        "autofocusFailed": "de automatische scherpstelling vond geen sterren",
+        "calibrationFailed": "kalibratie mislukt: geen sterren, wolken of iets in de weg",
+        "other": "de DWARF weigerde (code {{code}})"
+      }
+    },
+    "statusLabel": "Wat de DWARF meldt",
+    "deepSky": "Diepe hemel",
+    "exposure": "Belichting",
+    "gain": "Versterking",
+    "auto": "Auto",
+    "battery": "Batterij",
+    "storage": "Vrije ruimte",
+    "activity": {
+      "focusing": "Scherpstellen",
+      "calibrating": "Kalibreren",
+      "goto": "Naar {{target}}",
+      "tracking": "Volgt {{target}}",
+      "shooting": "Opname {{target}}",
+      "shootingFrames": "Opname {{done}}/{{total}} · {{stacked}} gestapeld",
+      "solving": "Astrometrische oplossing",
+      "stopping": "Stoppen"
+    },
+    "alt": "Live beeld van de camera {{camera}}",
+    "starting": "Video wordt gestart… Het eerste beeld kan 20 seconden duren.",
+    "noVideo": "Geen video van de DWARF: {{reason}}",
+    "stale": "Het beeld wordt niet meer bijgewerkt: {{reason}}"
+  },
   "dwarfSchedule": {
     "title": "Plan op de telescoop",
     "subtitle": "Wat {{name}} nu heeft opgeslagen.",

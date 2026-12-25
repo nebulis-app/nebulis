@@ -1,7 +1,7 @@
 /**
  * Planner scheduled blocks: client for /api/v1/planned-sessions.
  */
-import { fetchJSON } from './client';
+import { authHeaders, BASE, errorMessage, fetchJSON } from './client';
 import type { FilterBand } from '../moonProximity';
 
 export interface PlannedSession {
@@ -212,6 +212,88 @@ export const sendDwarfExport = (body: DwarfExportBody) =>
 
 export const listDwarfDeviceSchedules = (telescopeId: string) =>
   fetchJSON<DwarfDeviceSchedule[]>(`/planned-sessions/dwarf-schedules?telescopeId=${encodeURIComponent(telescopeId)}`);
+
+export type DwarfCamera = 'tele' | 'wide';
+/** How hard the telephoto picture is stretched; null for the picture as shot. */
+export type DwarfStretch = 'soft' | 'medium';
+
+/** What the DWARFLAB app writes over its live view (GET /planned-sessions/dwarf-live-status). Read only. */
+export interface DwarfCameraSettings {
+  exposure: string | null;
+  exposureAuto: boolean;
+  gain: number | null;
+  gainAuto: boolean;
+  filter: string | null;
+  resolution: string | null;
+}
+export interface DwarfLiveStatus {
+  connected: boolean;
+  error: 'unreachable' | 'occupied' | null;
+  mode: DwarfModeName | null;
+  cameras: Record<DwarfCamera, DwarfCameraSettings>;
+  activity: {
+    kind: 'focusing' | 'calibrating' | 'goto' | 'tracking' | 'shooting';
+    state: 'running' | 'stopping' | 'solving';
+    target: string | null;
+    frames: { total: number; done: number; stacked: number } | null;
+  } | null;
+  mount: 'eq' | 'altaz' | null;
+  temperatureC: number | null;
+  batteryPercent: number | null;
+  charging: boolean | null;
+  storage: { freeGb: number; totalGb: number } | null;
+  focusPosition: number | null;
+  lights: Record<DwarfLight, boolean | null>;
+  options: { exposures: { value: number; name: string }[]; gains: number[]; filters: { index: number; label: string }[]; maxCount: number } | null;
+  lastError: { command: DwarfCommand; code: number; at: number } | null;
+}
+export type DwarfLight = 'ring' | 'battery';
+export type DwarfCommand = 'calibrate' | 'goto' | 'shoot' | 'stop' | 'focus' | 'autofocus' | 'mode' | 'settings' | 'light';
+export type DwarfMode = 'deep-sky' | 'solar-system';
+export type DwarfModeName = 'general' | 'deep-sky' | 'solar-system' | 'milky-way' | 'star-trails' | 'auto-capture' | 'panorama';
+export const DWARF_SOLAR_TARGETS = ['moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'] as const;
+export type DwarfSolarTarget = (typeof DWARF_SOLAR_TARGETS)[number];
+
+/** The basic orders under the live view. Each resolves once the order is sent; the live status shows the progress. */
+export const dwarfControl = {
+  calibrate: (telescopeId: string) => fetchJSON<{ sent: boolean }>(`/planned-sessions/dwarf-control/calibrate?telescopeId=${encodeURIComponent(telescopeId)}`, { method: 'POST' }),
+  goto: (telescopeId: string, object: string) => fetchJSON<{ id: string }>(`/planned-sessions/dwarf-control/goto?telescopeId=${encodeURIComponent(telescopeId)}`, { method: 'POST', body: JSON.stringify({ object }) }),
+  shoot: (telescopeId: string, settings: { exposure: number; gain: number; filter: number | null; count: number; auto?: boolean }) =>
+    fetchJSON<{ sent: boolean }>(`/planned-sessions/dwarf-control/shoot?telescopeId=${encodeURIComponent(telescopeId)}`, { method: 'POST', body: JSON.stringify(settings) }),
+  focus: (telescopeId: string, direction: 'up' | 'down') =>
+    fetchJSON<{ sent: boolean }>(`/planned-sessions/dwarf-control/focus?telescopeId=${encodeURIComponent(telescopeId)}`, { method: 'POST', body: JSON.stringify({ direction }) }),
+  focusInfinity: (telescopeId: string) => fetchJSON<{ sent: boolean }>(`/planned-sessions/dwarf-control/focus-infinity?telescopeId=${encodeURIComponent(telescopeId)}`, { method: 'POST' }),
+  autofocus: (telescopeId: string) => fetchJSON<{ sent: boolean }>(`/planned-sessions/dwarf-control/autofocus?telescopeId=${encodeURIComponent(telescopeId)}`, { method: 'POST' }),
+  gotoSolar: (telescopeId: string, solar: DwarfSolarTarget) =>
+    fetchJSON<{ sent: boolean }>(`/planned-sessions/dwarf-control/goto?telescopeId=${encodeURIComponent(telescopeId)}`, { method: 'POST', body: JSON.stringify({ solar }) }),
+  settings: (telescopeId: string, change: { auto?: boolean; exposure?: number; gain?: number; filter?: number }) =>
+    fetchJSON<{ sent: boolean }>(`/planned-sessions/dwarf-control/settings?telescopeId=${encodeURIComponent(telescopeId)}`, { method: 'POST', body: JSON.stringify(change) }),
+  mode: (telescopeId: string, mode: DwarfMode) =>
+    fetchJSON<{ sent: boolean }>(`/planned-sessions/dwarf-control/mode?telescopeId=${encodeURIComponent(telescopeId)}`, { method: 'POST', body: JSON.stringify({ mode }) }),
+  light: (telescopeId: string, light: DwarfLight, on: boolean) =>
+    fetchJSON<{ sent: boolean }>(`/planned-sessions/dwarf-control/light?telescopeId=${encodeURIComponent(telescopeId)}`, { method: 'POST', body: JSON.stringify({ light, on }) }),
+  stop: (telescopeId: string) => fetchJSON<{ sent: boolean }>(`/planned-sessions/dwarf-control/stop?telescopeId=${encodeURIComponent(telescopeId)}`, { method: 'POST' }),
+};
+
+export function fetchDwarfLiveStatus(telescopeId: string, signal?: AbortSignal): Promise<DwarfLiveStatus> {
+  return fetchJSON<DwarfLiveStatus>(`/planned-sessions/dwarf-live-status?telescopeId=${encodeURIComponent(telescopeId)}`, { signal });
+}
+
+/**
+ * What the DWARF's camera sees now, as a JPEG blob, the telephoto one stretched (as the DWARFLAB app shows its stack) when a level is given (the request carries the login, which an <img> src could not); null while the
+ * stream is starting. Throws with the server's reason when there is no video.
+ */
+export async function fetchDwarfLiveFrame(telescopeId: string, camera: DwarfCamera, stretch: DwarfStretch | null, signal?: AbortSignal): Promise<Blob | null> {
+  const res = await fetch(`${BASE}/planned-sessions/dwarf-live?telescopeId=${encodeURIComponent(telescopeId)}&camera=${camera}${stretch && camera === 'tele' ? `&stretch=${stretch}` : ''}`, {
+    headers: authHeaders(), signal,
+  });
+  if (res.status === 204) return null;
+  if (!res.ok) {
+    const body: unknown = await res.json().catch(() => null);
+    throw new Error(errorMessage(body, `HTTP ${res.status}`));
+  }
+  return res.blob();
+}
 
 /** Puts a schedule stored on the DWARF back into the planner (that telescope's blocks of its night). */
 export const loadDwarfDeviceSchedule = (telescopeId: string, scheduleId: string) =>

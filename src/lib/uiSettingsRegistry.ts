@@ -94,6 +94,9 @@ export const UI_SETTINGS = {
   'nebulis_sky_view_ack': 'device',
   'nebulis-control-telescope': 'device',
   'nebulis.control.hardwareOpen': 'device',
+  'nebulis.dwarfLive.stretch': 'user',
+  'nebulis.dwarfLive.count': 'user',
+  'nebulis.dwarfLive.mini': 'user',
 
   // Notices already read, so they do not come back after site data is cleared
   // Home's setup card, once someone chose Hide (src/components/home/useSetupProgress.ts)

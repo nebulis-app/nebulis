@@ -4429,6 +4429,86 @@ export const spec = {
           removed: { type: 'integer' },
         },
       },
+      DwarfLiveStatus: {
+        type: 'object',
+        description: 'What the DWARFLAB app writes over its live view. Read only.',
+        required: ['connected', 'error', 'mode', 'cameras', 'activity', 'mount', 'temperatureC', 'batteryPercent', 'charging', 'storage', 'focusPosition', 'lights', 'options', 'lastError'],
+        properties: {
+          connected: { type: 'boolean' },
+          error: nullable({ type: 'string', enum: ['unreachable', 'occupied'] }),
+          mode: nullable({ type: 'string', enum: ['general', 'deep-sky', 'solar-system', 'milky-way', 'star-trails', 'auto-capture', 'panorama'], description: 'The shooting mode (16402 numbers 1 to 7; Sun, Moon and planets count as solar-system). Only deep-sky and solar-system can be set' }),
+          cameras: {
+            type: 'object',
+            required: ['tele', 'wide'],
+            properties: Object.fromEntries(['tele', 'wide'].map(camera => [camera, {
+              type: 'object',
+              required: ['exposure', 'exposureAuto', 'gain', 'gainAuto', 'filter', 'resolution'],
+              properties: {
+                exposure: nullable({ type: 'string', description: 'As the DWARF names it: "10", "1/30"' }),
+                exposureAuto: { type: 'boolean' },
+                gain: nullable({ type: 'integer' }),
+                gainAuto: { type: 'boolean' },
+                filter: nullable({ type: 'string', description: 'VIS, Astro or HO; null on the wide-angle camera' }),
+                resolution: nullable({ type: 'string', description: '4K or 1080P' }),
+              },
+            }])),
+          },
+          activity: nullable({
+            type: 'object',
+            required: ['kind', 'state', 'target', 'frames'],
+            properties: {
+              kind: { type: 'string', enum: ['focusing', 'calibrating', 'goto', 'tracking', 'shooting'] },
+              state: { type: 'string', enum: ['running', 'stopping', 'solving'] },
+              target: nullable({ type: 'string' }),
+              frames: nullable({
+                type: 'object',
+                required: ['total', 'done', 'stacked'],
+                properties: { total: { type: 'integer' }, done: { type: 'integer' }, stacked: { type: 'integer' } },
+              }),
+            },
+          }),
+          mount: nullable({ type: 'string', enum: ['eq', 'altaz'] }),
+          temperatureC: nullable({ type: 'integer' }),
+          batteryPercent: nullable({ type: 'integer' }),
+          charging: nullable({ type: 'boolean' }),
+          storage: nullable({
+            type: 'object',
+            required: ['freeGb', 'totalGb'],
+            properties: { freeGb: { type: 'integer' }, totalGb: { type: 'integer' } },
+          }),
+          focusPosition: { type: 'integer', nullable: true, description: 'The telephoto focus motor position, in the DWARF steps' },
+          lights: {
+            type: 'object',
+            description: 'The DWARF\'s own lights, on or off; null until it reports them',
+            required: ['ring', 'battery'],
+            properties: {
+              ring: nullable({ type: 'boolean', description: 'The status ring' }),
+              battery: nullable({ type: 'boolean', description: 'The battery level\'s four dots' }),
+            },
+          },
+          options: nullable({
+            type: 'object',
+            description: 'What the telephoto offers, kept to the model\'s table: astro exposures (1 s and longer) by the DWARF index, gains, built-in filters, and the most frames',
+            required: ['exposures', 'gains', 'filters', 'maxCount'],
+            properties: {
+              exposures: { type: 'array', items: { type: 'object', required: ['value', 'name'], properties: { value: { type: 'integer' }, name: { type: 'string' } } } },
+              gains: { type: 'array', items: { type: 'integer' } },
+              filters: { type: 'array', description: 'The model\'s built-in filters; empty on a DWARF II', items: { type: 'object', required: ['index', 'label'], properties: { index: { type: 'integer' }, label: { type: 'string' } } } },
+              maxCount: { type: 'integer' },
+            },
+          }),
+          lastError: nullable({
+            type: 'object',
+            description: 'The last order the DWARF refused, with its code',
+            required: ['command', 'code', 'at'],
+            properties: {
+              command: { type: 'string', enum: ['calibrate', 'goto', 'shoot', 'stop', 'focus', 'autofocus', 'mode', 'settings', 'light'] },
+              code: { type: 'integer' },
+              at: { type: 'integer', description: 'Epoch ms' },
+            },
+          }),
+        },
+      },
       DwarfDeviceSchedule: {
         type: 'object',
         required: ['scheduleId', 'name', 'state', 'result', 'startTime', 'endTime', 'locked', 'fromNebulis', 'tasks'],
@@ -5771,6 +5851,81 @@ export const spec = {
           422: { description: 'VALIDATION_ERROR, DWARF_NOT_DWARF or DWARF_NO_HOST' },
           502: { description: 'DWARF_PREVIOUS_LOST. The send failed and the schedule the DWARF held for this night could not be stored again.' },
           504: { description: 'DWARF_UNREACHABLE or DWARF_TIMEOUT' },
+        },
+      },
+    },
+    '/planned-sessions/dwarf-live': {
+      get: {
+        summary: 'What a DWARF camera sees now',
+        tags: ['Planner'],
+        description: 'Admin only. The newest picture of the telephoto or wide-angle camera, read from its RTSP video (port 554) with ffmpeg, as the DWARFLAB app shows it in live view. 204 while the stream is starting: the first picture can take 20 s. The server stops reading a stream 30 s after it was last asked.',
+        parameters: [
+          { name: 'telescopeId', in: 'query', required: true, schema: { type: 'string' } },
+          { name: 'camera', in: 'query', required: false, schema: { type: 'string', enum: ['tele', 'wide'], default: 'tele' } },
+          { name: 'stretch', in: 'query', required: false, description: 'How hard the telephoto picture is stretched, as the DWARFLAB app shows its stack. The wide-angle picture is never stretched.', schema: { type: 'string', enum: ['soft', 'medium'] } },
+        ],
+        responses: {
+          200: { description: 'The picture', content: { 'image/jpeg': { schema: { type: 'string', format: 'binary' } } } },
+          204: { description: 'The stream is starting: no picture yet' },
+          403: { description: 'FORBIDDEN. Admin only.' },
+          404: { description: 'DWARF_NOT_FOUND' },
+          422: { description: 'VALIDATION_ERROR, DWARF_NOT_DWARF or DWARF_NO_HOST' },
+          502: { description: 'DWARF_NO_VIDEO: the stream failed, with the reason' },
+        },
+      },
+    },
+    '/planned-sessions/dwarf-control/{action}': {
+      post: {
+        summary: 'Calibrate, go to an object, shoot, stop, focus, set the mode or switch the lights of a DWARF',
+        tags: ['Planner'],
+        description: 'Admin only. The basic orders under the live view, as in the DWARFLAB app. calibrate: 11000 with the active site. goto: the one-click GOTO (11013) to a catalog object, which calibrates first when needed and then tracks. shoot: writes the telephoto filter, exposure, gain and frame count, then starts shooting (11005), going on without a dark when there is none. stop: the capture (11006) when shooting, the autofocus (15005) while it focuses, else the GOTO or tracking (11015). focus: one step of the telephoto focus motor (15001), up or down. focus-infinity: steps the focus to the infinity position the DWARF keeps (15011). autofocus: the astro autofocus (15004), which needs stars. settings: writes one telephoto setting at once, as the app does: auto (the exposure to the camera, 16700 mode 0; the gain has no auto mode), exposure (16700), gain (16701) or filter (16703). mode: the shooting mode (16402), deep sky (2) or solar system (3); going to deep sky also makes the telephoto the main camera again (10050, 12036). Returns once the order is sent; GET /planned-sessions/dwarf-live-status shows the progress and the refusal code as lastError.',
+        parameters: [
+          { name: 'action', in: 'path', required: true, schema: { type: 'string', enum: ['calibrate', 'goto', 'shoot', 'stop', 'focus', 'focus-infinity', 'autofocus', 'mode', 'settings', 'light'] } },
+          { name: 'telescopeId', in: 'query', required: true, schema: { type: 'string' } },
+        ],
+        requestBody: {
+          required: false,
+          content: { 'application/json': { schema: { oneOf: [
+            { type: 'object', description: 'settings: any of these, at least one', properties: {
+              auto: { type: 'boolean', description: 'true: the exposure to the camera (the gain has no auto mode)' },
+              exposure: { type: 'integer', description: 'The DWARF exposure index, manual' },
+              gain: { type: 'integer', description: 'Manual gain' },
+              filter: { type: 'integer', enum: [0, 1, 2] },
+            } },
+            { type: 'object', description: 'light: the status ring (13500, 13501) or the battery level (13503, 13504)', required: ['light', 'on'], properties: { light: { type: 'string', enum: ['ring', 'battery'] }, on: { type: 'boolean' } } },
+            { type: 'object', description: 'mode', required: ['mode'], properties: { mode: { type: 'string', enum: ['deep-sky', 'solar-system'] } } },
+            { type: 'object', description: 'focus', required: ['direction'], properties: { direction: { type: 'string', enum: ['up', 'down'] } } },
+            { type: 'object', description: 'goto to the Moon or a planet (11014): the mode goes to its solar-system child first', required: ['solar'], properties: { solar: { type: 'string', enum: ['mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'moon'] } } },
+            { type: 'object', description: 'goto', required: ['object'], properties: { object: { type: 'string', maxLength: 100, description: 'Catalog id, designation or name: M31, NGC 457' } } },
+            { type: 'object', description: 'shoot', required: ['exposure', 'gain', 'filter', 'count'], properties: {
+              exposure: { type: 'integer', description: 'The DWARF exposure index, from options.exposures' },
+              gain: { type: 'integer' },
+              filter: { type: 'integer', enum: [0, 1, 2], nullable: true, description: '0 VIS, 1 Astro, 2 HO, from options.filters; null on a model with none (DWARF II)' },
+              count: { type: 'integer', minimum: 1 },
+              auto: { type: 'boolean', description: 'The camera sets the exposure (16700 mode 0); exposure is then ignored, and gain and filter are left as they are' },
+            } },
+          ] } } },
+        },
+        responses: {
+          200: { description: 'Sent. goto answers { id } with the catalog id it went to.' },
+          403: { description: 'FORBIDDEN. Admin only.' },
+          404: { description: 'DWARF_NOT_FOUND or DWARF_UNKNOWN_OBJECT' },
+          422: { description: 'VALIDATION_ERROR, DWARF_NO_SITE, DWARF_INVALID_SETTINGS, DWARF_NOT_DWARF or DWARF_NO_HOST' },
+          504: { description: 'DWARF_UNREACHABLE, DWARF_OCCUPIED or DWARF_TIMEOUT' },
+        },
+      },
+    },
+    '/planned-sessions/dwarf-live-status': {
+      get: {
+        summary: 'What a DWARF is doing, as its app shows over the live view',
+        tags: ['Planner'],
+        description: 'Admin only. Camera settings (exposure, gain, filter, resolution), shooting mode, what the DWARF is doing (calibrating, going to a target, tracking, shooting n of m), mount mode, temperature, battery and free space. Read only. The server keeps one connection to the DWARF while it is asked, and closes it 30 s after the last ask and while a plan is sent.',
+        parameters: [{ name: 'telescopeId', in: 'query', required: true, schema: { type: 'string' } }],
+        responses: {
+          200: jsonResponse('The status', 'DwarfLiveStatus'),
+          403: { description: 'FORBIDDEN. Admin only.' },
+          404: { description: 'DWARF_NOT_FOUND' },
+          422: { description: 'VALIDATION_ERROR, DWARF_NOT_DWARF or DWARF_NO_HOST' },
         },
       },
     },

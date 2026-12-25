@@ -822,6 +822,107 @@
       "source": "Źródło (AGPL-3.0)"
     }
   },
+  "dwarfLive": {
+    "title": "Podgląd na żywo",
+    "subtitle": "To, co DWARF widzi teraz, jak w aplikacji DWARFLAB. Działa także przy otwartej aplikacji.",
+    "camera": "Kamera",
+    "tele": "Teleobiektyw",
+    "wide": "Szeroki kąt",
+    "stretch": "Rozciągnięcie",
+    "stretch_off": "Wył.",
+    "stretch_soft": "Łagodne",
+    "stretch_medium": "Średnie",
+    "stretchHint": "Naciśnij, aby zmienić: wyłączone, łagodne, średnie.",
+    "solar": {
+      "moon": "Księżyc",
+      "mercury": "Merkury",
+      "venus": "Wenus",
+      "mars": "Mars",
+      "jupiter": "Jowisz",
+      "saturn": "Saturn",
+      "uranus": "Uran",
+      "neptune": "Neptun"
+    },
+    "lights": {
+      "title": "Światła DWARF",
+      "ringOn": "Włącz pierścień stanu",
+      "ringOff": "Wyłącz pierścień stanu",
+      "batteryOn": "Włącz wskaźnik baterii",
+      "batteryOff": "Wyłącz wskaźnik baterii"
+    },
+    "mini": {
+      "hide": "Ukryj miniaturę drugiej kamery",
+      "show": "Pokaż drugą kamerę w miniaturze",
+      "swap": "Pokaż duży obraz z {{camera}}"
+    },
+    "modes": {
+      "label": "Tryb fotografowania",
+      "general": "Ogólny",
+      "deepSky": "Głębokie niebo",
+      "solarSystem": "Układ Słoneczny",
+      "milkyWay": "Droga Mleczna",
+      "starTrails": "Ślady gwiazd",
+      "autoCapture": "Automatyczne zdjęcia",
+      "panorama": "Panorama"
+    },
+    "focus": {
+      "title": "Ostrość",
+      "infinity": "Ostrość na nieskończoność",
+      "up": "Ostrość o krok w górę",
+      "down": "Ostrość o krok w dół",
+      "position": "Pozycja ostrości",
+      "autofocus": "Autofokus (potrzebne gwiazdy)"
+    },
+    "mount": {
+      "eq": "EQ",
+      "altaz": "Alt-Az"
+    },
+    "control": {
+      "light": "Światła",
+      "settings": "Ustawienia",
+      "autoHint": "Kamera ustawia ekspozycję; wzmocnienie i filtr się nie zmieniają",
+      "mode": "Tryb",
+      "focus": "Ostrość",
+      "autofocus": "Autofokus",
+      "calibrate": "Kalibruj",
+      "goto": "GOTO",
+      "object": "Obiekt",
+      "objectPlaceholder": "Obiekt: M31, NGC 457…",
+      "stop": "Zatrzymaj",
+      "run": "Uruchom",
+      "filter": "Filtr",
+      "count": "Liczba",
+      "refusedBy": "{{command}}: {{reason}}",
+      "occupied": "Inna aplikacja trzyma DWARF: zamknij ją, aby wysyłać polecenia stąd.",
+      "refused": {
+        "busy": "DWARF jest zajęty",
+        "autofocusFailed": "autofokus nie znalazł gwiazd do ustawienia ostrości",
+        "calibrationFailed": "kalibracja nieudana: brak gwiazd, chmury lub przeszkoda",
+        "other": "DWARF odmówił (kod {{code}})"
+      }
+    },
+    "statusLabel": "Co zgłasza DWARF",
+    "deepSky": "Głębokie niebo",
+    "exposure": "Ekspozycja",
+    "gain": "Wzmocnienie",
+    "auto": "Auto",
+    "battery": "Bateria",
+    "storage": "Wolne miejsce",
+    "activity": {
+      "focusing": "Ustawianie ostrości",
+      "calibrating": "Kalibracja",
+      "goto": "Naprowadzanie na {{target}}",
+      "tracking": "Śledzenie {{target}}",
+      "shooting": "Zdjęcia {{target}}",
+      "shootingFrames": "Zdjęcia {{done}}/{{total}} · {{stacked}} złożone",
+      "solving": "Rozwiązywanie astrometryczne",
+      "stopping": "Zatrzymywanie"
+    },
+    "alt": "Podgląd na żywo z kamery {{camera}}",
+    "starting": "Uruchamianie wideo… Pierwszy obraz może pojawić się po 20 sekundach.",
+    "noVideo": "Brak wideo z DWARF: {{reason}}",
+    "stale": "Obraz przestał się odświeżać: {{reason}}"
+  },
   "dwarfSchedule": {
     "title": "Plan zapisany w teleskopie",
     "subtitle": "Co {{name}} ma teraz zapisane.",

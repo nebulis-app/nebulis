@@ -86,5 +86,7 @@
   "settings:sharingSection.publicUrlExample": "An example address, the same in every language",
   "library:syncHistoryPanel.allFiles_one": "Italian 'file' is the same word as English, and the count carries no other text",
   "home:widgets.control.starTrails": "The Seestar's own mode name, the same in every language",
-  "help:dwarfPlan.step2Caption": "A navigation path to a product name; Control and DWARF 3 are the same in Spanish"
+  "help:dwarfPlan.step2Caption": "A navigation path to a product name; Control and DWARF 3 are the same in Spanish",
+  "planner:dwarfLive.mount.eq": "Mount mode abbreviation, written the same in every language, as the DWARFLAB app shows it",
+  "planner:dwarfLive.mount.altaz": "Mount mode abbreviation, as the DWARFLAB app shows it"
 }

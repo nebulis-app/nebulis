@@ -788,6 +788,107 @@
       "source": "Quellcode (AGPL-3.0)"
     }
   },
+  "dwarfLive": {
+    "title": "Live-Ansicht",
+    "subtitle": "Was der DWARF gerade sieht, wie in der DWARFLAB-App. Funktioniert auch bei geöffneter App.",
+    "camera": "Kamera",
+    "tele": "Tele",
+    "wide": "Weitwinkel",
+    "stretch": "Streckung",
+    "stretch_off": "Aus",
+    "stretch_soft": "Sanft",
+    "stretch_medium": "Mittel",
+    "stretchHint": "Drücken zum Wechseln: aus, sanft, mittel.",
+    "solar": {
+      "moon": "Mond",
+      "mercury": "Merkur",
+      "venus": "Venus",
+      "mars": "Mars",
+      "jupiter": "Jupiter",
+      "saturn": "Saturn",
+      "uranus": "Uranus",
+      "neptune": "Neptun"
+    },
+    "lights": {
+      "title": "Lichter des DWARF",
+      "ringOn": "Statusring einschalten",
+      "ringOff": "Statusring ausschalten",
+      "batteryOn": "Akkuanzeige einschalten",
+      "batteryOff": "Akkuanzeige ausschalten"
+    },
+    "mini": {
+      "hide": "Kleines Bild der anderen Kamera ausblenden",
+      "show": "Andere Kamera klein einblenden",
+      "swap": "Bild von {{camera}} groß zeigen"
+    },
+    "modes": {
+      "label": "Aufnahmemodus",
+      "general": "Allgemein",
+      "deepSky": "Deep Sky",
+      "solarSystem": "Sonnensystem",
+      "milkyWay": "Milchstraße",
+      "starTrails": "Sternspuren",
+      "autoCapture": "Automatische Aufnahme",
+      "panorama": "Panorama"
+    },
+    "focus": {
+      "title": "Fokus",
+      "infinity": "Auf unendlich fokussieren",
+      "up": "Fokus einen Schritt hoch",
+      "down": "Fokus einen Schritt runter",
+      "position": "Fokusposition",
+      "autofocus": "Autofokus (braucht Sterne)"
+    },
+    "mount": {
+      "eq": "EQ",
+      "altaz": "Alt-Az"
+    },
+    "control": {
+      "light": "Lichter",
+      "settings": "Einstellungen",
+      "autoHint": "Die Kamera stellt die Belichtung ein; Verstärkung und Filter bleiben",
+      "mode": "Modus",
+      "focus": "Fokus",
+      "autofocus": "Autofokus",
+      "calibrate": "Kalibrieren",
+      "goto": "GOTO",
+      "object": "Objekt",
+      "objectPlaceholder": "Objekt: M31, NGC 457…",
+      "stop": "Stopp",
+      "run": "Ausführen",
+      "filter": "Filter",
+      "count": "Anzahl",
+      "refusedBy": "{{command}}: {{reason}}",
+      "occupied": "Eine andere App hält das DWARF: schließe sie, um von hier Befehle zu senden.",
+      "refused": {
+        "busy": "das DWARF ist beschäftigt",
+        "autofocusFailed": "der Autofokus fand keine Sterne zum Fokussieren",
+        "calibrationFailed": "Kalibrierung fehlgeschlagen: keine Sterne, Wolken oder ein Hindernis",
+        "other": "das DWARF hat abgelehnt (Code {{code}})"
+      }
+    },
+    "statusLabel": "Was das DWARF meldet",
+    "deepSky": "Deep Sky",
+    "exposure": "Belichtung",
+    "gain": "Verstärkung",
+    "auto": "Auto",
+    "battery": "Akku",
+    "storage": "Freier Speicher",
+    "activity": {
+      "focusing": "Fokussieren",
+      "calibrating": "Kalibrieren",
+      "goto": "Fahre zu {{target}}",
+      "tracking": "Verfolge {{target}}",
+      "shooting": "Aufnahme {{target}}",
+      "shootingFrames": "Aufnahme {{done}}/{{total}} · {{stacked}} gestackt",
+      "solving": "Plate Solving",
+      "stopping": "Wird gestoppt"
+    },
+    "alt": "Live-Bild der Kamera {{camera}}",
+    "starting": "Video wird gestartet… Das erste Bild kann 20 Sekunden dauern.",
+    "noVideo": "Kein Video vom DWARF: {{reason}}",
+    "stale": "Das Bild wird nicht mehr aktualisiert: {{reason}}"
+  },
   "dwarfSchedule": {
     "title": "Auf dem Teleskop gespeicherter Plan",
     "subtitle": "Was {{name}} gerade gespeichert hat.",

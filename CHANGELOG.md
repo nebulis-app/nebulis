@@ -1,7 +1,7 @@
 # Changelog
 ## Unreleased
 ### Fixed
-- **Goal buttons on the object page:** with two goals or more, **Cancel** and **Save** no longer fall off the Integration card in the column beside the pictures. They move to a second line when the row is full. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Goal buttons on the object page:** with two goals or more, **Cancel** and **Save** no longer fall off the Integration card in the column beside the pictures. In that column the buttons go in two columns: **Add filter** above **Clear all goals**, **Cancel** above **Save**. (thanks [@jjmartres](https://github.com/jjmartres))
 
 ## 2.4.0 (349) - December 16th, 2026
 ### New

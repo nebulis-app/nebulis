@@ -361,32 +361,52 @@ export function ObjectIntegrationSection({
             </div>
           ))}
           {error && <p className={`text-xs ${isDark ? 'text-red-400' : 'text-red-600'}`}>{error}</p>}
-          {/* Wraps in the narrow column beside the pictures, so Cancel and Save never fall off the card. */}
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            <button type="button" onClick={addDraft} className={buttonCls}>
-              <Plus className="w-3.5 h-3.5" />
-              {t('objectDetail.integrationSection.addFilter')}
-            </button>
-            {drafts.filter(d => (parseHours(d.hours) ?? 0) > 0).length > 1 && (
-              <button type="button" onClick={clearAllDrafts} className={buttonCls}>
+          {(() => {
+            // In the narrow column beside the pictures the four buttons do not fit on one line: they go in two columns,
+            // the editing tools on the left and Cancel above Save on the right, so nothing falls off the card.
+            const fill = compact ? ' w-full justify-center' : '';
+            const addFilter = (
+              <button type="button" onClick={addDraft} className={buttonCls + fill}>
+                <Plus className="w-3.5 h-3.5" />
+                {t('objectDetail.integrationSection.addFilter')}
+              </button>
+            );
+            const clearAll = drafts.filter(d => (parseHours(d.hours) ?? 0) > 0).length > 1 && (
+              <button type="button" onClick={clearAllDrafts} className={buttonCls + fill}>
                 {t('objectDetail.integrationSection.clearAll')}
               </button>
-            )}
-            <div className="ml-auto flex items-center gap-2">
-              <button type="button" onClick={() => { setDrafts(null); setError(null); }} disabled={saving} className={buttonCls}>
+            );
+            const cancel = (
+              <button type="button" onClick={() => { setDrafts(null); setError(null); }} disabled={saving} className={buttonCls + fill}>
                 {t('objectDetail.integrationSection.cancel')}
               </button>
+            );
+            const saveButton = (
               <button
                 type="button"
                 onClick={() => void save()}
                 disabled={saving}
-                className="shrink-0 inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-xl bg-action text-action-ink hover:bg-action-hover transition disabled:opacity-50"
+                className={`shrink-0 inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-xl bg-action text-action-ink hover:bg-action-hover transition disabled:opacity-50${fill}`}
               >
                 {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 {t('objectDetail.integrationSection.save')}
               </button>
-            </div>
-          </div>
+            );
+            return compact ? (
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                <div className="flex flex-col gap-2">{addFilter}{clearAll}</div>
+                <div className="flex flex-col gap-2">{cancel}{saveButton}</div>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 pt-1">
+                {addFilter}
+                {clearAll}
+                <div className="flex-1" />
+                {cancel}
+                {saveButton}
+              </div>
+            );
+          })()}
         </div>
       )}
     </div>

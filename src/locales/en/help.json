@@ -249,6 +249,10 @@
     "step3Body": "Search narrows the grid to one object's frames across every session. Hover a thumbnail to favorite it right from the grid, or click through to see which object and session produced it. Favorites and Processed only combine with search, so you can find a specific final fast even in a large library.",
     "step3Alt": "Gallery filtered by search to Eagle Nebula, with a favorite heart icon showing on hover over the first thumbnail",
     "step3Caption": "Gallery → Search and favorites",
+    "step4Title": "Publish on AstroBin and Reddit",
+    "step4Body": "In the Share window, the Publish tab walks you through posting the picture on AstroBin and on Reddit's r/astrophotography, within each site's rules. Neither site takes posts from another app, so Nebulis prepares everything and opens the right page, and you post. For AstroBin: download the full-size picture without its place, copy the title and description, and download the acquisition CSV to import under Acquisition once the picture is uploaded (AstroBin knows a filter by its own number: enter it once per filter). For Reddit: a title checked against the subreddit's rules as you type, a button that opens the new-post page with the title and your AstroBin link filled in, and the acquisition and processing details to paste as a comment right after posting, as rule 5 requires. The nights come from the picture's processing record when there is one; otherwise tick the ones it uses.",
+    "step4Alt": "Publish tab of the Share window, with the Reddit steps: a checked title, the button to open r/astrophotography and the details comment",
+    "step4Caption": "Gallery → Publish",
     "note": "Your Gallery automatically updates as you import new frames or upload processed images from any object or session. It's a living collection of your astrophotography achievements."
   },
   "tourObservations": {

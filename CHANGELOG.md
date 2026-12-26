@@ -1,4 +1,8 @@
 # Changelog
+## Unreleased
+### New
+- **Publish on AstroBin and Reddit:** the Share window gets a Publish tab that walks you through posting a picture on AstroBin and on r/astrophotography, within each site's rules. It prepares the full-size file without its place, the titles, the description, AstroBin's acquisition CSV and the details comment Reddit asks for, and opens each site's page with the title filled in. See **Help -> Gallery**. (thanks [@jjmartres](https://github.com/jjmartres))
+
 ## 2.4.0 (349) - December 16th, 2026
 ### New
 - **Home page:** Nebulis now opens on a dashboard of widgets for tonight's sky, your targets, your telescope and your recent captures. Arrange your own or start from a ready-made one. See **Help -> Home and dashboards**.

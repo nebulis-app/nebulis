@@ -249,6 +249,10 @@
     "step3Body": "Wyszukiwanie zawęża siatkę do klatek jednego obiektu ze wszystkich sesji. Najedź na miniaturę, aby dodać ją do ulubionych prosto z siatki, lub kliknij, aby zobaczyć, z jakiego obiektu i sesji pochodzi. Ulubione i Tylko przetworzone działają razem z wyszukiwaniem, więc szybko znajdziesz konkretną wersję końcową nawet w dużej bibliotece.",
     "step3Alt": "Galeria przefiltrowana wyszukiwaniem do Mgławicy Orzeł, z ikoną serca ulubionych widoczną po najechaniu na pierwszą miniaturę",
     "step3Caption": "Galeria → Wyszukiwanie i ulubione",
+    "step4Title": "Publikowanie w AstroBin i na Reddicie",
+    "step4Body": "W oknie Udostępnij karta Opublikuj prowadzi krok po kroku przez publikację zdjęcia w AstroBin i na r/astrophotography na Reddicie, zgodnie z zasadami każdej ze stron. Żadna z nich nie przyjmuje postów z innej aplikacji, więc Nebulis przygotowuje wszystko i otwiera właściwą stronę, a publikujesz Ty. Dla AstroBin: pobierz zdjęcie w pełnym rozmiarze bez miejsca wykonania, skopiuj tytuł i opis, a następnie pobierz plik CSV akwizycji do zaimportowania w sekcji Acquisition po przesłaniu zdjęcia (AstroBin rozpoznaje filtr po własnym numerze: wpisz go raz dla każdego filtra). Dla Reddita: tytuł sprawdzany według zasad subreddita w trakcie pisania, przycisk otwierający stronę nowego posta z wpisanym tytułem i linkiem do AstroBin oraz szczegóły akwizycji i obróbki do wklejenia jako komentarz zaraz po publikacji, jak wymaga zasada 5. Noce pochodzą z zapisu obróbki zdjęcia, jeśli istnieje; w przeciwnym razie zaznacz te, których używa.",
+    "step4Alt": "Karta Opublikuj w oknie Udostępnij z krokami dla Reddita: sprawdzony tytuł, przycisk otwierający r/astrophotography i komentarz ze szczegółami",
+    "step4Caption": "Galeria → Opublikuj",
     "note": "Galeria aktualizuje się automatycznie, gdy importujesz nowe klatki lub przesyłasz przetworzone zdjęcia z dowolnego obiektu lub sesji. To żywa kolekcja Twoich osiągnięć w astrofotografii."
   },
   "tourObservations": {

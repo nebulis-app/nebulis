@@ -2256,5 +2256,63 @@
       "diskFull": "El disco está lleno",
       "readError": "El disco ha informado de un error de lectura o escritura"
     }
+  },
+  "publishGuide": {
+    "modes": "Compartir o publicar",
+    "mode": {
+      "picture": "Imagen",
+      "publish": "Publicar"
+    },
+    "where": "Dónde publicar",
+    "noObject": "Esta imagen no está asignada a ningún objeto, así que aún no hay nada que describir.",
+    "subsUsed_one": "Tomas usadas: {{count}} noche · {{total}} · {{filters}}.",
+    "subsUsed_other": "Tomas usadas: {{count}} noches · {{total}} · {{filters}}.",
+    "changeNights": "Cambiar las noches",
+    "guessedNights": "Nada indica qué noches entraron en esta imagen: se cuentan todas las noches del objeto. Desmarca las que no usa.",
+    "service": "Estas tomas vienen de un servicio de datos. r/astrophotography solo acepta imágenes captadas por ti (regla 3): alquilar tiempo en un telescopio remoto vale, los datos ya hechos no.",
+    "copy": "Copiar",
+    "copied": "Copiado. Pégalo en el sitio.",
+    "downloadPicture": "Descargar la imagen",
+    "privacy": "Nada aquí nombra tu sitio ni contiene coordenadas: la imagen sale sin su lugar, y nada se publica por ti.",
+    "ab": {
+      "download": "Descargar la imagen a tamaño completo",
+      "downloadNote": "AstroBin quiere el archivo a tamaño completo. Se le quita el lugar donde se tomó.",
+      "open": "Abrir el cargador de AstroBin y soltar la imagen",
+      "openButton": "Abrir AstroBin",
+      "title": "Título",
+      "description": "Descripción",
+      "csv": "Una vez subida: Acquisition → importar un CSV",
+      "csvButton": "Descargar el CSV",
+      "csvNote": "Una línea por noche y filtro ({{rows}} líneas): fecha, filtro, número de tomas y duración de cada una.",
+      "idPlaceholder": "Número del filtro en AstroBin",
+      "missingIds": "AstroBin reconoce un filtro por su propio número, sacado de la dirección de su página en la base de equipos de AstroBin. Sin él, {{filters}} entra sin filtro: añádelo aquí una vez y se recuerda.",
+      "link": "Pega la dirección de la imagen en AstroBin",
+      "linkNote": "Se usa para el enlace de Reddit: r/astrophotography solo acepta AstroBin como enlace externo.",
+      "linkOk": "Es la dirección de una imagen: Reddit la recibirá como enlace.",
+      "linkBad": "No es la dirección de una imagen. El subreddit quiere la página de la imagen, no una galería ni un perfil.",
+      "linkPlaceholder": "https://app.astrobin.com/i/…"
+    },
+    "rd": {
+      "title": "Título",
+      "check": {
+        "object": "El objeto está nombrado.",
+        "objectBad": "Nombra el objeto: el subreddit retira los títulos sin él.",
+        "gear": "Sin equipo ni detalles de procesado.",
+        "gearBad": "Deja el equipo y el procesado fuera del título: van en el comentario.",
+        "words": "Ninguna palabra que el subreddit filtre.",
+        "wordsBad": "El subreddit retira palabras como «first attempt», «single exposure» o «another».",
+        "shout": "Sin signo de exclamación ni emoji.",
+        "shoutBad": "Quita el signo de exclamación o el emoji: el subreddit los filtra."
+      },
+      "open": "Abrir Reddit con el título ya puesto",
+      "openButton": "Abrir r/astrophotography",
+      "withLink": "El enlace de AstroBin también está puesto.",
+      "withoutLink": "Sin enlace de AstroBin, suelta tú la imagen en la publicación.",
+      "comment": "Justo después de publicar, añade este comentario",
+      "commentRequired": "Obligatorio: una publicación sin sus detalles de adquisición y procesado se retira (regla 5).",
+      "processingShort": "El procesado es demasiado escueto para el subreddit: nombra los programas y los pasos principales en cada uno.",
+      "flair": "Flair (etiqueta)",
+      "flairNote": "Ninguno para una imagen del cielo. Landscape cuando se ve algo de paisaje en el encuadre."
+    }
   }
 }

@@ -249,6 +249,10 @@
     "step3Body": "La búsqueda reduce la cuadrícula a las tomas de un objeto en todas las sesiones. Pasa el cursor sobre una miniatura para marcarla como favorita directamente desde la cuadrícula, o haz clic para ver qué objeto y sesión la produjeron. Favoritos y Solo procesadas se combinan con la búsqueda, así que puedes encontrar rápido una final específica incluso en una biblioteca grande.",
     "step3Alt": "Galería filtrada por búsqueda a Nebulosa del Águila, con un icono de corazón de favorito mostrándose al pasar el cursor sobre la primera miniatura",
     "step3Caption": "Galería → Búsqueda y favoritos",
+    "step4Title": "Publicar en AstroBin y Reddit",
+    "step4Body": "En la ventana Compartir, la pestaña Publicar te guía para publicar la imagen en AstroBin y en r/astrophotography de Reddit, dentro de las reglas de cada sitio. Ninguno acepta publicaciones desde otra aplicación, así que Nebulis lo prepara todo y abre la página adecuada, y tú publicas. Para AstroBin: descarga la imagen a tamaño completo sin su lugar, copia el título y la descripción, y descarga el CSV de adquisición para importarlo en Acquisition una vez subida la imagen (AstroBin reconoce un filtro por su propio número: introdúcelo una vez por filtro). Para Reddit: un título revisado según las reglas del subreddit mientras escribes, un botón que abre la página de nueva publicación con el título y tu enlace de AstroBin ya puestos, y los detalles de adquisición y procesado para pegar como comentario justo después de publicar, como exige la regla 5. Las noches vienen del registro de procesado de la imagen cuando existe; si no, marca las que usa.",
+    "step4Alt": "Pestaña Publicar de la ventana Compartir, con los pasos de Reddit: un título revisado, el botón para abrir r/astrophotography y el comentario de detalles",
+    "step4Caption": "Galería → Publicar",
     "note": "Tu Galería se actualiza automáticamente al importar tomas nuevas o subir imágenes procesadas desde cualquier objeto o sesión. Es una colección viva de tus logros astrofotográficos."
   },
   "tourObservations": {

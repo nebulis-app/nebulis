@@ -249,6 +249,10 @@
     "step3Body": "A busca restringe a grade aos quadros de um objeto em todas as sessões. Passe o mouse sobre uma miniatura para favoritá-la direto na grade, ou clique para ver qual objeto e qual sessão a produziram. Favoritos e Somente processadas se combinam com a busca, para que você encontre rapidamente uma final específica, mesmo em uma biblioteca grande.",
     "step3Alt": "Galeria filtrada pela busca para Nebulosa da Águia, com um ícone de coração de favorito aparecendo ao passar o mouse sobre a primeira miniatura",
     "step3Caption": "Galeria → Busca e favoritos",
+    "step4Title": "Publicar no AstroBin e no Reddit",
+    "step4Body": "Na janela Compartilhar, a aba Publicar guia você para publicar a imagem no AstroBin e no r/astrophotography do Reddit, dentro das regras de cada site. Nenhum dos dois aceita publicações de outro aplicativo, então o Nebulis prepara tudo e abre a página certa, e você publica. Para o AstroBin: baixe a imagem em tamanho original sem o local, copie o título e a descrição e baixe o CSV de aquisição para importar em Acquisition depois do envio (o AstroBin reconhece um filtro pelo próprio número: informe uma vez por filtro). Para o Reddit: um título verificado pelas regras do subreddit enquanto você digita, um botão que abre a página de nova publicação com o título e o seu link do AstroBin já preenchidos, e os detalhes de aquisição e processamento para colar como comentário logo depois de publicar, como exige a regra 5. As noites vêm do registro de processamento da imagem quando existe; senão, marque as que ela usa.",
+    "step4Alt": "Aba Publicar da janela Compartilhar, com as etapas do Reddit: um título verificado, o botão para abrir o r/astrophotography e o comentário de detalhes",
+    "step4Caption": "Galeria → Publicar",
     "note": "Sua Galeria é atualizada automaticamente quando você importa novos quadros ou envia imagens processadas de qualquer objeto ou sessão. É uma coleção viva das suas conquistas na astrofotografia."
   },
   "tourObservations": {

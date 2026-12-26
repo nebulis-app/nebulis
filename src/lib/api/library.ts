@@ -1163,6 +1163,9 @@ export interface ProcessingRun {
   dates: string[];
 }
 
+export const getProcessingRuns = (objectId: string) =>
+  fetchJSON<ProcessingRun[]>(`/library/objects/${encodeURIComponent(objectId)}/processing-runs`);
+
 export const createProcessingRun = (
   objectId: string,
   data: { dates: string[]; title?: string; notes?: string; software?: string },

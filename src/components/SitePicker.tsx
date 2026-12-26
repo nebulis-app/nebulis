@@ -11,17 +11,19 @@ import { lazyRoute } from '../lib/chunkReload';
 
 /** Where the portaled menu sits. Exactly one of `top` (drop down) and `bottom`
  *  (flip up) is set; `maxHeight` is the space left on that side of the trigger. */
-type MenuPlacement = { top?: number; bottom?: number; right: number; maxHeight: number };
+type MenuPlacement = { top?: number; bottom?: number; left: number; maxHeight: number };
 
 const MENU_GAP = 4;
 /** Keeps the menu clear of the viewport edge on whichever side it opens. */
+/** The menu's width (w-60), before it has mounted and can be measured. */
+const MENU_WIDTH = 240;
 const MENU_VIEWPORT_MARGIN = 8;
 /** Narrowest usable menu when the window itself is very short. */
 const MENU_MIN_HEIGHT = 96;
 
 function samePlacement(a: MenuPlacement, b: MenuPlacement) {
-  return `${a.top ?? ''}|${a.bottom ?? ''}|${a.right}|${a.maxHeight}` ===
-    `${b.top ?? ''}|${b.bottom ?? ''}|${b.right}|${b.maxHeight}`;
+  return `${a.top ?? ''}|${a.bottom ?? ''}|${a.left}|${a.maxHeight}` ===
+    `${b.top ?? ''}|${b.bottom ?? ''}|${b.left}|${b.maxHeight}`;
 }
 
 // The manager pulls in the Leaflet site map. Loading it only when the menu is
@@ -91,7 +93,10 @@ export function SitePicker({
   const positionMenu = useCallback(() => {
     const rect = wrapRef.current?.getBoundingClientRect();
     if (!rect) return;
-    const right = window.innerWidth - rect.right;
+    // Right-aligned to the trigger, but kept on screen: on a phone the trigger sits too far left for the whole menu to
+    // hang from it. Placed from the left edge, which a reserved scrollbar gutter on the right does not move.
+    const width = menuRef.current?.offsetWidth ?? MENU_WIDTH;
+    const left = Math.max(MENU_VIEWPORT_MARGIN, Math.min(rect.right - width, window.innerWidth - width - MENU_VIEWPORT_MARGIN));
     const spaceBelow = window.innerHeight - rect.bottom - MENU_GAP - MENU_VIEWPORT_MARGIN;
     const spaceAbove = rect.top - MENU_GAP - MENU_VIEWPORT_MARGIN;
     // scrollHeight is the list's natural height — the max-height cap we apply
@@ -102,8 +107,8 @@ export function SitePicker({
     // rendering an off-screen menu.
     const openAbove = naturalHeight > spaceBelow && spaceAbove > spaceBelow;
     const next: MenuPlacement = openAbove
-      ? { bottom: window.innerHeight - rect.top + MENU_GAP, right, maxHeight: Math.max(MENU_MIN_HEIGHT, spaceAbove) }
-      : { top: rect.bottom + MENU_GAP, right, maxHeight: Math.max(MENU_MIN_HEIGHT, spaceBelow) };
+      ? { bottom: window.innerHeight - rect.top + MENU_GAP, left, maxHeight: Math.max(MENU_MIN_HEIGHT, spaceAbove) }
+      : { top: rect.bottom + MENU_GAP, left, maxHeight: Math.max(MENU_MIN_HEIGHT, spaceBelow) };
     setMenuPos(prev => (prev && samePlacement(prev, next) ? prev : next));
   }, []);
 
@@ -178,7 +183,7 @@ export function SitePicker({
             position: 'fixed',
             top: menuPos.top,
             bottom: menuPos.bottom,
-            right: menuPos.right,
+            left: menuPos.left,
             // Sized to the viewport space on the side it opens, so a list that
             // fits needs no scrollbar at all — no fixed cap to cut it short.
             maxHeight: menuPos.maxHeight,

@@ -1,4 +1,8 @@
 # Changelog
+## Unreleased
+### Fixed
+- **Goal buttons on the object page:** with two goals or more, **Cancel** and **Save** no longer fall off the Integration card in the column beside the pictures. They move to a second line when the row is full. (thanks [@jjmartres](https://github.com/jjmartres))
+
 ## 2.4.0 (349) - December 16th, 2026
 ### New
 - **Home page:** Nebulis now opens on a dashboard of widgets for tonight's sky, your targets, your telescope and your recent captures. Arrange your own or start from a ready-made one. See **Help -> Home and dashboards**.

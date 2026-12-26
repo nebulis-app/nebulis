@@ -361,7 +361,8 @@ export function ObjectIntegrationSection({
             </div>
           ))}
           {error && <p className={`text-xs ${isDark ? 'text-red-400' : 'text-red-600'}`}>{error}</p>}
-          <div className="flex items-center gap-2 pt-1">
+          {/* Wraps in the narrow column beside the pictures, so Cancel and Save never fall off the card. */}
+          <div className="flex flex-wrap items-center gap-2 pt-1">
             <button type="button" onClick={addDraft} className={buttonCls}>
               <Plus className="w-3.5 h-3.5" />
               {t('objectDetail.integrationSection.addFilter')}
@@ -371,19 +372,20 @@ export function ObjectIntegrationSection({
                 {t('objectDetail.integrationSection.clearAll')}
               </button>
             )}
-            <div className="flex-1" />
-            <button type="button" onClick={() => { setDrafts(null); setError(null); }} disabled={saving} className={buttonCls}>
-              {t('objectDetail.integrationSection.cancel')}
-            </button>
-            <button
-              type="button"
-              onClick={() => void save()}
-              disabled={saving}
-              className="shrink-0 inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-xl bg-action text-action-ink hover:bg-action-hover transition disabled:opacity-50"
-            >
-              {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-              {t('objectDetail.integrationSection.save')}
-            </button>
+            <div className="ml-auto flex items-center gap-2">
+              <button type="button" onClick={() => { setDrafts(null); setError(null); }} disabled={saving} className={buttonCls}>
+                {t('objectDetail.integrationSection.cancel')}
+              </button>
+              <button
+                type="button"
+                onClick={() => void save()}
+                disabled={saving}
+                className="shrink-0 inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-xl bg-action text-action-ink hover:bg-action-hover transition disabled:opacity-50"
+              >
+                {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                {t('objectDetail.integrationSection.save')}
+              </button>
+            </div>
           </div>
         </div>
       )}

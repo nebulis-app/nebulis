@@ -184,6 +184,30 @@ test.describe('Object page: setting goals', () => {
     expect(saved.body).toBeNull();
   });
 
+  test('Cancel and Save stay on the card in the narrow column beside the pictures', async ({ page }) => {
+    // The card sits in a column about 350 px wide: Add filter, Clear all goals, Cancel and Save do not fit on one
+    // line there, and Save used to be cut off past the card's edge.
+    await page.setViewportSize({ width: 1600, height: 1000 });
+    await mockIntegration(page);
+    // One dated night with only sub-frames: the Combined page puts the nights and this card in its side column.
+    await page.route('**/api/library/objects/*/media**', r => r.fulfill(json(ok({
+      counts: { all: 0, processed: 0, telescope: 0, nights: 1, sub: 54, project: 0, video: 0 },
+      facets: { telescopes: [], filters: [], nights: [{ date: '2024-03-15', count: 54 }], formats: [] },
+      groups: [{ key: '2024-03-15', label: '2024-03-15', date: '2024-03-15', telescope: null, count: 0, subCount: 54, frames: 54, exposure: null, integrationSec: 16200, pinned: false }],
+      items: [], total: 0, nextOffset: null,
+    }))));
+    await page.goto('/object/M42?view=media');
+    await page.getByRole('button', { name: 'Goals' }).click();
+    await expect(page.getByRole('button', { name: 'Clear all goals' })).toBeVisible();
+
+    const card = await page.getByRole('button', { name: /^Integration/ }).boundingBox();
+    for (const name of ['Add filter', 'Clear all goals', 'Cancel', 'Save']) {
+      const box = await page.getByRole('button', { name, exact: true }).boundingBox();
+      expect(box, name).not.toBeNull();
+      expect(box!.x + box!.width, `${name} ends inside the card`).toBeLessThanOrEqual(card!.x + card!.width + 1);
+    }
+  });
+
   test('a viewer can read the card but cannot set goals', async ({ page }) => {
     await mockViewerAuth(page);
     await mockIntegration(page);

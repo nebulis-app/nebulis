@@ -1,4 +1,8 @@
 # Changelog
+## Unreleased
+### New
+- **Publish on AstroBin and Reddit:** the Share window gets a Publish tab that walks you through posting a picture on AstroBin and on r/astrophotography, within each site's rules. It prepares the full-size file without its place, the titles, the description, AstroBin's acquisition CSV and the details comment Reddit asks for, and opens each site's page with the title filled in. See **Help -> Gallery**. (thanks [@jjmartres](https://github.com/jjmartres))
+
 ## 2.4.0 (350) - December 16th, 2026
 ### New
 - **One Best list:** Planner, Explore, Best now and Plan My Night now share one ranking, which says why it picked each target and counts the frames you already have. Adjust it in **Settings -> Planner**.

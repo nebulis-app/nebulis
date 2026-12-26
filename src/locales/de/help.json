@@ -264,6 +264,10 @@
     "step4Body": "Drücke oben in der Galerie auf Diashow. Jedes Bild bleibt etwa 9 Sekunden stehen. Die Leertaste spielt ab und pausiert, die Pfeiltasten wechseln zwischen den Bildern, F füllt den Bildschirm und Esc schließt sie. Während sie läuft, kannst du Alle Bilder, Favoriten oder Bearbeitet wählen. Wie sich die Bilder bewegen, legst du unter Einstellungen → Bibliothek → Diashow fest: Ken Burns, Herauszoomen oder Gemischt.",
     "step4Alt": "Die Diashow mit sichtbaren Steuerelementen",
     "step4Caption": "Galerie → Diashow",
+    "step5Title": "Auf AstroBin und Reddit veröffentlichen",
+    "step5Body": "Im Fenster „Teilen“ führt Sie der Reiter „Veröffentlichen“ Schritt für Schritt durch das Posten des Bildes auf AstroBin und auf r/astrophotography bei Reddit, im Rahmen der Regeln jeder Website. Keine der beiden nimmt Beiträge aus einer anderen App an, daher bereitet Nebulis alles vor und öffnet die richtige Seite, und Sie posten. Für AstroBin: Laden Sie das Bild in voller Größe ohne seinen Ort herunter, kopieren Sie Titel und Beschreibung und laden Sie die Aufnahme-CSV herunter, die Sie nach dem Hochladen unter Acquisition importieren (AstroBin kennt einen Filter an seiner eigenen Nummer: Geben Sie sie einmal pro Filter ein). Für Reddit: ein Titel, der beim Tippen gegen die Regeln des Subreddits geprüft wird, eine Schaltfläche, die die Seite für neue Beiträge mit Titel und Ihrem AstroBin-Link öffnet, und die Angaben zu Aufnahme und Bearbeitung, die Sie direkt nach dem Posten als Kommentar einfügen, wie es Regel 5 verlangt. Die Nächte stammen aus dem Bearbeitungseintrag des Bildes, wenn es einen gibt; andernfalls setzen Sie Häkchen bei den Nächten, die es nutzt.",
+    "step5Alt": "Reiter „Veröffentlichen“ im Fenster „Teilen“ mit den Reddit-Schritten: ein geprüfter Titel, die Schaltfläche zum Öffnen von r/astrophotography und der Kommentar mit den Angaben",
+    "step5Caption": "Galerie → Veröffentlichen",
     "note": "Neue Importe und Uploads erscheinen hier von selbst."
   },
   "tourObservations": {

@@ -72,6 +72,9 @@ export const UI_SETTINGS = {
   'nebulis_wall_poster_subtitle': 'user',
   // The size, layouts and details last chosen when sharing a picture (src/lib/pictureShareCard.ts)
   'nebulis_picture_share': 'user',
+  // AstroBin's number for each filter, and the AstroBin address of each picture (src/components/lightbox/PublishGuide.tsx)
+  'nebulis_astrobin_filter_ids': 'user',
+  'nebulis_astrobin_links': 'user',
   'nebulis-fov-setup': 'user',
   'nebulis-saved-custom-rigs': 'user',
   'nebulis-planner-target-order': 'user',

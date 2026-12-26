@@ -2244,5 +2244,63 @@
       "diskFull": "De schijf is vol",
       "readError": "De schijf meldde een lees- of schrijffout"
     }
+  },
+  "publishGuide": {
+    "modes": "Delen of publiceren",
+    "mode": {
+      "picture": "Afbeelding",
+      "publish": "Publiceren"
+    },
+    "where": "Waar publiceren",
+    "noObject": "Deze afbeelding hoort bij geen enkel object, dus er valt nog niets te beschrijven.",
+    "subsUsed_one": "Gebruikte opnamen: {{count}} nacht · {{total}} · {{filters}}.",
+    "subsUsed_other": "Gebruikte opnamen: {{count}} nachten · {{total}} · {{filters}}.",
+    "changeNights": "Nachten wijzigen",
+    "guessedNights": "Niets legt vast welke nachten in deze afbeelding zitten: alle nachten van het object tellen mee. Vink de nachten uit die ze niet gebruikt.",
+    "service": "Deze opnamen komen van een datadienst. r/astrophotography neemt alleen afbeeldingen aan die je zelf hebt vastgelegd (regel 3): gehuurde tijd op een telescoop op afstand mag, kant-en-klare data niet.",
+    "copy": "Kopiëren",
+    "copied": "Gekopieerd. Plak het op de site.",
+    "downloadPicture": "Afbeelding downloaden",
+    "privacy": "Niets hier noemt je locatie of bevat coördinaten: de afbeelding gaat de deur uit zonder haar plaats, en er wordt niets voor je gepost.",
+    "ab": {
+      "download": "De afbeelding op volle grootte downloaden",
+      "downloadNote": "AstroBin wil het bestand op volle grootte. De plaats van de opname wordt eruit gehaald.",
+      "open": "De uploader van AstroBin openen en de afbeelding erin slepen",
+      "openButton": "AstroBin openen",
+      "title": "Titel",
+      "description": "Beschrijving",
+      "csv": "Na het uploaden: Acquisition → CSV importeren",
+      "csvButton": "CSV downloaden",
+      "csvNote": "Eén regel per nacht en filter ({{rows}} regels): datum, filter, aantal opnamen en de duur van elke opname.",
+      "idPlaceholder": "AstroBin-nummer van het filter",
+      "missingIds": "AstroBin kent een filter aan zijn eigen nummer, uit het adres van zijn pagina in de uitrustingsdatabase van AstroBin. Zonder dat nummer gaat {{filters}} erin zonder filter: vul het hier één keer in, het wordt onthouden.",
+      "link": "Plak het adres van de afbeelding op AstroBin",
+      "linkNote": "Gebruikt voor de Reddit-link: r/astrophotography accepteert AstroBin als enige externe link.",
+      "linkOk": "Het adres van één afbeelding: Reddit krijgt het als link.",
+      "linkBad": "Niet het adres van één afbeelding. De subreddit wil de pagina van de afbeelding zelf, geen galerij of profiel.",
+      "linkPlaceholder": "https://app.astrobin.com/i/…"
+    },
+    "rd": {
+      "title": "Titel",
+      "check": {
+        "object": "Het object wordt genoemd.",
+        "objectBad": "Noem het object: de subreddit verwijdert titels zonder.",
+        "gear": "Geen uitrusting of bewerkingsdetails.",
+        "gearBad": "Laat uitrusting en bewerking uit de titel: die horen in de reactie.",
+        "words": "Geen woord dat de subreddit wegfiltert.",
+        "wordsBad": "De subreddit verwijdert woorden als \"first attempt\", \"single exposure\" of \"another\".",
+        "shout": "Geen uitroepteken of emoji.",
+        "shoutBad": "Haal het uitroepteken of de emoji weg: de subreddit filtert ze."
+      },
+      "open": "Reddit openen met de titel al ingevuld",
+      "openButton": "r/astrophotography openen",
+      "withLink": "De AstroBin-link is ook ingevuld.",
+      "withoutLink": "Zonder AstroBin-link sleep je de afbeelding zelf in het bericht.",
+      "comment": "Voeg direct na het posten deze reactie toe",
+      "commentRequired": "Verplicht: een bericht zonder gegevens over opname en bewerking wordt verwijderd (regel 5).",
+      "processingShort": "De bewerking is te summier voor de subreddit: noem de programma's en de belangrijkste stappen in elk.",
+      "flair": "Flair (label)",
+      "flairNote": "Geen voor een afbeelding van de hemel. Landscape als er wat landschap in beeld is."
+    }
   }
 }

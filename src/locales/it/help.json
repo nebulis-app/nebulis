@@ -249,6 +249,10 @@
     "step3Body": "La ricerca restringe la griglia ai frame di un solo oggetto in tutte le sessioni. Passa il puntatore su una miniatura per aggiungerla ai preferiti direttamente dalla griglia, oppure fai clic per vedere quale oggetto e quale sessione l'hanno prodotta. Preferite e Solo elaborate si combinano con la ricerca, così trovi in fretta un'immagine finale precisa anche in una libreria grande.",
     "step3Alt": "La Galleria filtrata con la ricerca sulla Nebulosa Aquila, con l'icona a cuore dei preferiti che compare al passaggio del puntatore sulla prima miniatura",
     "step3Caption": "Galleria → Ricerca e preferiti",
+    "step4Title": "Pubblicare su AstroBin e Reddit",
+    "step4Body": "Nella finestra Condividi, la scheda Pubblica ti guida nella pubblicazione dell'immagine su AstroBin e su r/astrophotography di Reddit, nel rispetto delle regole di ogni sito. Nessuno dei due accetta post da un'altra app, quindi Nebulis prepara tutto e apre la pagina giusta, e pubblichi tu. Per AstroBin: scarica l'immagine a grandezza piena senza il suo luogo, copia titolo e descrizione e scarica il CSV di acquisizione da importare in Acquisition dopo il caricamento (AstroBin riconosce un filtro dal suo numero: inseriscilo una volta per filtro). Per Reddit: un titolo controllato rispetto alle regole del subreddit mentre scrivi, un pulsante che apre la pagina di nuovo post con il titolo e il tuo link AstroBin già compilati, e i dettagli di acquisizione ed elaborazione da incollare come commento subito dopo la pubblicazione, come chiede la regola 5. Le notti vengono dal registro di elaborazione dell'immagine quando c'è; altrimenti spunta quelle che usa.",
+    "step4Alt": "Scheda Pubblica della finestra Condividi, con i passaggi di Reddit: un titolo controllato, il pulsante per aprire r/astrophotography e il commento con i dettagli",
+    "step4Caption": "Galleria → Pubblica",
     "note": "La Galleria si aggiorna automaticamente quando importi nuovi frame o carichi immagini elaborate da qualsiasi oggetto o sessione. È una raccolta sempre viva dei tuoi traguardi in astrofotografia."
   },
   "tourObservations": {

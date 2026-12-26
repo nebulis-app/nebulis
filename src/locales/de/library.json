@@ -2244,5 +2244,63 @@
       "diskFull": "Der Datenträger ist voll",
       "readError": "Der Datenträger hat einen Lese- oder Schreibfehler gemeldet"
     }
+  },
+  "publishGuide": {
+    "modes": "Teilen oder veröffentlichen",
+    "mode": {
+      "picture": "Bild",
+      "publish": "Veröffentlichen"
+    },
+    "where": "Wo veröffentlichen",
+    "noObject": "Dieses Bild ist keinem Objekt zugeordnet, daher gibt es noch nichts zu beschreiben.",
+    "subsUsed_one": "Verwendete Aufnahmen: {{count}} Nacht · {{total}} · {{filters}}.",
+    "subsUsed_other": "Verwendete Aufnahmen: {{count}} Nächte · {{total}} · {{filters}}.",
+    "changeNights": "Nächte ändern",
+    "guessedNights": "Nichts verzeichnet, welche Nächte in dieses Bild eingeflossen sind: Alle Nächte des Objekts werden gezählt. Entfernen Sie das Häkchen bei denen, die es nicht nutzt.",
+    "service": "Diese Aufnahmen stammen von einem Datendienst. r/astrophotography nimmt nur Bilder an, die Sie selbst aufgenommen haben (Regel 3): Gemietete Zeit an einem Remote-Teleskop ist in Ordnung, fertige Daten nicht.",
+    "copy": "Kopieren",
+    "copied": "Kopiert. Fügen Sie es auf der Website ein.",
+    "downloadPicture": "Bild herunterladen",
+    "privacy": "Nichts hier nennt Ihren Standort oder enthält Koordinaten: Das Bild geht ohne seinen Ort hinaus, und nichts wird für Sie veröffentlicht.",
+    "ab": {
+      "download": "Bild in voller Größe herunterladen",
+      "downloadNote": "AstroBin möchte die Datei in voller Größe. Der Aufnahmeort wird daraus entfernt.",
+      "open": "Den Upload von AstroBin öffnen und das Bild hineinziehen",
+      "openButton": "AstroBin öffnen",
+      "title": "Titel",
+      "description": "Beschreibung",
+      "csv": "Nach dem Hochladen: Acquisition → CSV importieren",
+      "csvButton": "CSV herunterladen",
+      "csvNote": "Eine Zeile pro Nacht und Filter ({{rows}} Zeilen): Datum, Filter, Anzahl der Aufnahmen und Dauer jeder einzelnen.",
+      "idPlaceholder": "AstroBin-Nummer des Filters",
+      "missingIds": "AstroBin kennt einen Filter an seiner eigenen Nummer, aus der Adresse seiner Seite in der Ausrüstungsdatenbank von AstroBin. Ohne sie wird {{filters}} ohne Filter importiert: Tragen Sie sie hier einmal ein, sie wird gespeichert.",
+      "link": "Fügen Sie die Adresse des Bildes auf AstroBin ein",
+      "linkNote": "Dient als Link für Reddit: r/astrophotography akzeptiert AstroBin als einzigen externen Link.",
+      "linkOk": "Die Adresse eines Bildes: Reddit erhält sie als Link.",
+      "linkBad": "Nicht die Adresse eines Bildes. Das Subreddit möchte die Seite des Bildes selbst, keine Galerie und kein Profil.",
+      "linkPlaceholder": "https://app.astrobin.com/i/…"
+    },
+    "rd": {
+      "title": "Titel",
+      "check": {
+        "object": "Das Objekt ist genannt.",
+        "objectBad": "Nennen Sie das Objekt: Das Subreddit entfernt Titel ohne es.",
+        "gear": "Keine Ausrüstung und keine Bearbeitungsdetails.",
+        "gearBad": "Lassen Sie Ausrüstung und Bearbeitung aus dem Titel heraus: Sie gehören in den Kommentar.",
+        "words": "Kein Wort, das das Subreddit herausfiltert.",
+        "wordsBad": "Das Subreddit entfernt Wörter wie „first attempt“, „single exposure“ oder „another“.",
+        "shout": "Kein Ausrufezeichen und kein Emoji.",
+        "shoutBad": "Entfernen Sie das Ausrufezeichen oder Emoji: Das Subreddit filtert sie."
+      },
+      "open": "Reddit mit ausgefülltem Titel öffnen",
+      "openButton": "r/astrophotography öffnen",
+      "withLink": "Der AstroBin-Link ist ebenfalls ausgefüllt.",
+      "withoutLink": "Ohne AstroBin-Link ziehen Sie das Bild selbst in den Beitrag.",
+      "comment": "Fügen Sie direkt nach dem Posten diesen Kommentar hinzu",
+      "commentRequired": "Pflicht: Ein Beitrag ohne Angaben zu Aufnahme und Bearbeitung wird entfernt (Regel 5).",
+      "processingShort": "Die Bearbeitung ist für das Subreddit zu knapp: Nennen Sie die Programme und die wichtigsten Schritte in jedem.",
+      "flair": "Flair (Beitragskennzeichnung)",
+      "flairNote": "Keins für ein Himmelsbild. Landscape, wenn etwas Landschaft im Bild zu sehen ist."
+    }
   }
 }

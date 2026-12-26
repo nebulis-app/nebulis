@@ -249,6 +249,10 @@
     "step3Body": "Met zoeken beperk je het raster tot de afbeeldingen van één object, uit alle sessies. Beweeg de muis over een miniatuur om die direct als favoriet te markeren, of open de afbeelding om het bijbehorende object en de sessie te bekijken. Je kunt zoeken combineren met Favorieten en Alleen bewerkt. Zo vind je ook in een grote bibliotheek snel een specifiek eindresultaat.",
     "step3Alt": "De Galerij gefilterd op Adelaarsnevel, met een hartpictogram voor favorieten bij de eerste miniatuur onder de muisaanwijzer",
     "step3Caption": "Galerij → Zoeken en favorieten",
+    "step4Title": "Publiceren op AstroBin en Reddit",
+    "step4Body": "In het venster Delen leidt het tabblad Publiceren je door het posten van de afbeelding op AstroBin en op r/astrophotography van Reddit, binnen de regels van elke site. Geen van beide neemt berichten uit een andere app aan, dus Nebulis bereidt alles voor en opent de juiste pagina, en jij post. Voor AstroBin: download de afbeelding op volle grootte zonder haar plaats, kopieer de titel en beschrijving, en download de opname-CSV om na het uploaden onder Acquisition te importeren (AstroBin kent een filter aan zijn eigen nummer: vul het één keer per filter in). Voor Reddit: een titel die tijdens het typen wordt gecontroleerd op de regels van de subreddit, een knop die de pagina voor een nieuw bericht opent met de titel en je AstroBin-link al ingevuld, en de gegevens over opname en bewerking om direct na het posten als reactie te plakken, zoals regel 5 vraagt. De nachten komen uit het bewerkingsrecord van de afbeelding als dat er is; anders vink je de nachten aan die ze gebruikt.",
+    "step4Alt": "Tabblad Publiceren van het venster Delen, met de Reddit-stappen: een gecontroleerde titel, de knop om r/astrophotography te openen en de reactie met gegevens",
+    "step4Caption": "Galerij → Publiceren",
     "note": "De Galerij wordt automatisch bijgewerkt wanneer je nieuwe afbeeldingen importeert of bewerkte resultaten bij een object of sessie uploadt. Zo groeit je verzameling astrofoto's vanzelf mee."
   },
   "tourObservations": {

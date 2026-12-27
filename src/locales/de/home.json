@@ -103,7 +103,8 @@
       "visible": "{{count}} sichtbar",
       "empty": "Heute Nacht sind keine Ziele sichtbar.",
       "open": "Planer öffnen",
-      "progress": "{{hours}} h von {{goal}} h"
+      "progress": "{{hours}} h von {{goal}} h",
+      "lateEmpty": "Heute Nacht steht nichts mehr eine weitere Stunde am Himmel."
     },
     "weather": {
       "title": "Wetter heute Nacht",
@@ -302,6 +303,34 @@
       "lastService": "{{kind}}, {{when}}",
       "noService": "Keine Wartung eingetragen",
       "unavailable": "Diese Ausrüstung konnte nicht geladen werden"
+    },
+    "upUntil": "sichtbar bis {{time}}"
+  },
+  "setup": {
+    "title": "Nebulis einrichten",
+    "progress": "{{done}} von {{total}} erledigt",
+    "hide": "Ausblenden",
+    "done": "Erledigt",
+    "location": {
+      "title": "Standort hinzufügen",
+      "body": "Für die Vorhersage, den Mond und das, was heute Nacht zu sehen ist.",
+      "detect": "Meinen Standort verwenden",
+      "manual": "Selbst eingeben",
+      "add": "Standort hinzufügen"
+    },
+    "source": {
+      "title": "Teleskop oder Ordner verbinden",
+      "body": "Nebulis kopiert deine Bilder und lässt die Originale, wo sie sind.",
+      "telescope": "Teleskop verbinden",
+      "folder": "Ordner verwenden"
+    },
+    "tour": {
+      "lead": "Neu hier?",
+      "link": "Mach die Tour, sie dauert ein paar Minuten"
     }
+  },
+  "noLocation": {
+    "title": "Hier erscheint der Himmel von heute Nacht",
+    "body": "Vorhersage, Mond und die Ziele für heute Nacht brauchen deinen Beobachtungsort."
   }
 }

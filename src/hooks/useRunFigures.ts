@@ -55,7 +55,7 @@ export function useRunFigures(input: {
     if (drops) {
       out.push({
         label: f('dropped'),
-        value: f('droppedValue', { dropped: drops.dropped, total: drops.total, percent: drops.percent }),
+        value: f('droppedValue', { percent: drops.percent }),
         tone: drops.tone === 'bad' ? 'text-red-500' : drops.tone === 'watch' ? 'text-amber-500' : undefined,
         hint: f('droppedHint'),
       });
@@ -69,7 +69,7 @@ export function useRunFigures(input: {
         try { return new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZone }); } catch { return new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
       };
       if (verdict.kind === 'charging') out.push({ label: f('battery'), value: f('batteryCharging') });
-      else if (verdict.kind === 'outlasts') out.push({ label: f('battery'), value: f('batteryLasts') });
+      else if (verdict.kind === 'outlasts' && telemetry.power.batteryPercent !== null) out.push({ label: f('battery'), value: f('batteryPercent', { percent: Math.round(telemetry.power.batteryPercent) }) });
       else if (verdict.kind === 'short') {
         out.push({ label: f('battery'), value: f('batteryShort', { time: clock(verdict.at) }), tone: 'text-red-500', hint: f('batteryShortHint', { minutes: verdict.shortMin }) });
       }

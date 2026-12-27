@@ -24,13 +24,14 @@ export function editRequestFor(
   name: string,
   sourceKind: 'telescope' | 'processed',
   overwriteTarget: OverwriteTarget | undefined,
-  /** The object that owns a telescope file, when the caller knows it. A session file does not say, and a variant's
-   *  file (Mosaic, Hα) would otherwise be saved under the page's own object. */
-  telescopeOwnerId?: string,
+  /** The object and observing night a telescope file is filed under, when the caller knows them. A session file does not
+   *  say: a variant's file (Mosaic, Hα) would be saved under the page's own object, and one taken after midnight under
+   *  the calendar date in its name, which makes a second night. */
+  filedUnder?: { objectId: string; date: string | null },
 ): ObjectEditRequest {
   const match = items.find(i => (i.kind === 'file' ? i.file.downloadUrl : i.img.url) === url);
-  const owner = match?.kind === 'processed' ? match.img.objectId : telescopeOwnerId ?? pageObjectId;
-  const date = match?.kind === 'processed' ? match.img.date : match?.file.date ?? null;
+  const owner = match?.kind === 'processed' ? match.img.objectId : filedUnder?.objectId ?? pageObjectId;
+  const date = match?.kind === 'processed' ? match.img.date : filedUnder?.date ?? match?.file.date ?? null;
   // Replacing an original happens inside its own night, so without one only "Save as new" is offered.
   const canOverwrite = overwriteTarget && !(overwriteTarget.kind === 'telescope' && !date);
   return { url, name, sourceKind, overwriteTarget: canOverwrite ? overwriteTarget : undefined, objectId: owner, date };

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { generateNightPlan, generateNightPlanDetailed, goalBonus, MAX_GOAL_ALT_DEFICIT, type PlanCandidate } from '../../server/lib/autoPlan';
 import { altAz } from '../../server/lib/astroCalc';
+import { DSO_RECORDS } from '../../server/data/dsoCatalogData';
 
 /**
  * Regression coverage for the web/iOS planner divergence: iOS's port of this
@@ -440,5 +441,60 @@ describe('generateNightPlan: the nebula focus, under either spelling', () => {
   it('treats nebulas and the older nebulas the same', async () => {
     const { AUTO_PLAN_FOCUSES } = await import('../../server/lib/autoPlan');
     expect(AUTO_PLAN_FOCUSES).toEqual(expect.arrayContaining(['nebulas', 'nebulae']));
+  });
+});
+
+describe('generateNightPlan — parts of other galaxies and unknown sizes', () => {
+  const params = {
+    observerLat: OBSERVER_LAT, observerLon: OBSERVER_LON, windowStart: WINDOW_START, windowEnd: WINDOW_END,
+    slotMinutes: 60, maxObjects: 2, minAlt: 0, moonIllumination: 0, visibleSkyMap: null,
+  };
+  const at = (id: string, majorAxisArcmin: number | null = 10) =>
+    candidate({ id, type: 'Emission Nebula', ra: 12, dec: HIGH_DEC, majorAxisArcmin });
+  const ids = (targets: PlanCandidate[], extra = {}) =>
+    generateNightPlan({ ...params, ...extra, targets }).map(b => b.target.id);
+
+  it('leaves out knots inside other galaxies, with or without a known size', () => {
+    expect(ids([at('NGC4559C', null), at('NGC5450', null), at('IC3552', null), at('NGC3180', null), at('NGC604', 1.9)])).toEqual([]);
+  });
+
+  it('plans a part of a galaxy from 5 arcminutes up, by the app\'s size or the catalog\'s', () => {
+    // NGC346 (8.5') and NGC1763 (5.2') in the Magellanic Clouds.
+    for (const id of ['NGC346', 'NGC1763']) expect(ids([at(id, null)])).toEqual([id]);
+    expect(ids([at('NGC1769', 5)])).toEqual(['NGC1769']);
+    expect(ids([at('NGC1769', 4.9)])).toEqual([]);
+    expect(ids([at('NGC1769', null)])).toEqual([]);
+  });
+
+  it('lets back in only parts of the Magellanic Clouds', () => {
+    const large = DSO_RECORDS.filter(r => r.partOf != null && r.listed && (r.sizeArcmin ?? 0) >= 5);
+    expect([...new Set(large.map(r => r.partOf))].sort()).toEqual(['ESO56-115', 'NGC292']);
+  });
+
+  it('keeps the Tarantula Nebula, a Caldwell object in another galaxy', () => {
+    expect(ids([at('NGC2070', 16)])).toEqual(['NGC2070']);
+  });
+
+  it('plans a part of a galaxy the user has set an integration goal for', () => {
+    const wanted = { ...at('NGC604', 1.9), goals: [{ filter: null, goalSec: 3600, remainingSec: 3600 }] };
+    expect(ids([wanted], { favorGoals: true })).toEqual(['NGC604']);
+  });
+
+  it('counts an unknown size as a poor fit', () => {
+    // Same place in the sky, listed first: without a penalty it would win the tie.
+    expect(ids([at('unsized', null), at('sized')])).toEqual(['sized', 'unsized']);
+  });
+
+  it('still plans an object of unknown size when nothing else is up', () => {
+    expect(ids([at('unsized', null)])).toEqual(['unsized']);
+  });
+
+  it('does not mark down a well-known object the catalog has no size for', () => {
+    // M14 (Messier) and B33 (the Horsehead) have no size in the catalog.
+    for (const id of ['M14', 'B33']) expect(ids([at(id, null), at('sized')])).toEqual([id, 'sized']);
+  });
+
+  it('uses the catalog size when the app sent none', () => {
+    expect(ids([at('NGC7000', null), at('sized')])).toEqual(['NGC7000', 'sized']);
   });
 });

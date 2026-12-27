@@ -52,7 +52,7 @@ export default function IssTransitMapDialog({ transit, site, unit, title, summar
     const nearest: L.LatLngTuple = [transit.nearest.lat, transit.nearest.lon];
     L.polyline([home, nearest], { color: nightSafeColor('#94a3b8', isNight, 2), weight: 1.5, dashArray: '4 6' }).addTo(map);
     const dot = (at: L.LatLngTuple, color: string, label: string) =>
-      L.circleMarker(at, { radius: 7, color: isDark ? '#0a0e17' : '#ffffff', weight: 2, fillColor: color, fillOpacity: 1 })
+      L.circleMarker(at, { radius: 7, color: isDark ? '#0e0f11' : '#ffffff', weight: 2, fillColor: color, fillOpacity: 1 })
         .bindTooltip(label)
         .addTo(map);
     dot(home, nightSafeColor(isDark ? '#f8fafc' : '#0f172a', isNight, 0), t('issTransits.legendSite'));

@@ -49,7 +49,7 @@ import path from 'path';
 import { apiEnvelope } from '../../server/middleware/apiEnvelope';
 import { seestarKeyRouter } from '../../server/routes/seestarKey';
 import { telescopeScopeRouter } from '../../server/routes/telescopeScope';
-import { createProfile } from '../../server/lib/telescopes';
+import { createProfile, setProfileDeviceId } from '../../server/lib/telescopes';
 import { resetDewHeaterConfig, saveDewHeaterConfig } from '../../server/lib/seestar/dewHeaterConfig';
 import { claimCamera, resetCameraClaims } from '../../server/lib/seestar/cameraGuard';
 import { resetPolarAlign } from '../../server/lib/seestar/polarAlign';
@@ -336,12 +336,12 @@ describe('scope routes', () => {
     await withKey();
     const site = getActiveSite();
     const before = { latitude: site.latitude, longitude: site.longitude };
-    updateSite(site.id, { latitude: 35.9, longitude: -86.8 });
+    updateSite(site.id, { latitude: 36.1, longitude: -97.9 });
     try {
       const from = scope.received.length;
       expect((await post(`/telescopes/${seestarId}/scope/location`)).status).toBe(200);
       const sent = scope.received.slice(from).find(f => f.method === 'set_user_location');
-      expect(sent?.params).toEqual({ lat: 35.9, lon: -86.8, force: true });
+      expect(sent?.params).toEqual({ lat: 36.1, lon: -97.9, force: true });
     } finally {
       updateSite(site.id, before);
     }
@@ -435,3 +435,25 @@ describe('session log routes', () => {
   });
 });
 
+
+describe('sub-frame cleanup on a USB drive', () => {
+  it('neither shows nor deletes folders on a drive that is another telescope\'s', async () => {
+    const drive = fs.mkdtempSync(path.join(os.tmpdir(), 'nebulis_subsdrive_'));
+    tempDirs.push(drive);
+    const frame = path.join(drive, 'MyWorks', 'M 42_sub', 'Light_M 42.fit');
+    fs.mkdirSync(path.dirname(frame), { recursive: true });
+    fs.writeFileSync(frame, 'frame');
+    fs.writeFileSync(path.join(drive, '.nebulis.dat'), JSON.stringify({ deviceId: 'id-other' }));
+    const own = createProfile({ name: 'USB Seestar', kind: 'seestar-s30-pro', hostname: '10.0.0.23', connectionType: 'local', localPath: drive });
+    setProfileDeviceId(own.id, 'id-own');
+
+    const listed = await fetch(`${baseUrl}/telescopes/${own.id}/scope/subs`);
+    expect(listed.status).toBe(409);
+    const refused = await post(`/telescopes/${own.id}/scope/subs/delete`, { folders: ['M 42_sub'], confirm: true });
+    expect(refused).toMatchObject({ status: 409, json: { error: { code: 'WRONG_DRIVE' } } });
+    expect(fs.existsSync(frame)).toBe(true);
+
+    setProfileDeviceId(own.id, 'id-other');
+    expect((await fetch(`${baseUrl}/telescopes/${own.id}/scope/subs`)).status).toBe(200);
+  });
+});

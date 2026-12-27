@@ -329,6 +329,7 @@
     "title": "Il mio catalogo {{label}}",
     "backToBoard": "Bacheca {{label}}",
     "imaged": "Ripresi",
+    "imagedVisible": "Ripresi, visibili da qui",
     "complete": "Completato",
     "filterAria": "Mostra le immagini",
     "filter": {
@@ -652,23 +653,18 @@
       "subtitle": "Sottotitolo",
       "coverNeedsObject": "Aggiungi un oggetto per scegliere una copertina. Per impostazione predefinita si usa il primo.",
       "coverPicture": "Immagine di copertina",
-      "introduction": "Introduzione",
-      "introductionHint": "Facoltativa. Testo semplice: una riga vuota inizia un nuovo paragrafo.",
       "order": "Ordine",
-      "index": "Indice finale",
-      "parts": "Ogni capitolo mostra",
       "picturesPerObject": "Immagini per oggetto",
-      "pictureLayout": "Disposizione delle immagini",
-      "chapterLayout": "Impaginazione dei capitoli"
+      "pictureLayout": "Disposizione delle immagini"
     },
     "order": {
       "manual": "Come nell'elenco",
       "catalog": "Numero di catalogo",
       "date": "Prima notte",
-      "constellation": "Costellazione"
+      "constellation": "Costellazione",
+      "distance": "Prima il più vicino"
     },
     "indexBy": {
-      "none": "Nessun indice",
       "constellation": "Per costellazione",
       "catalog": "Per catalogo"
     },
@@ -697,6 +693,7 @@
     "remove": "Rimuovi {{name}} dal libro",
     "contents": "Sommario",
     "introduction": "Introduzione",
+    "log": "Registro delle osservazioni",
     "index": "Indice",
     "indexOther": "Altri",
     "measuring": "Conteggio delle pagine…",
@@ -734,14 +731,14 @@
     "picturesPer": {
       "one": "Solo l’immagine principale",
       "upTo": "Fino a {{n}}",
-      "all": "Tutte",
-      "hint": "L’immagine principale viene stampata grande e le altre sotto, con la loro data.",
-      "hintAlbum": "Le immagini vengono dall’album, nel suo ordine. L’immagine principale viene stampata grande e le altre sotto, con la loro data."
+      "all": "Tutte"
     },
     "steps": {
       "objects": "Scegli cosa contiene",
       "name": "Dagli un nome",
-      "print": "Scegli come si stampa"
+      "look": "Scegli l’aspetto",
+      "pages": "Pagine iniziali e finali",
+      "paper": "Carta"
     },
     "preview": {
       "label": "Anteprima della copertina",
@@ -749,7 +746,6 @@
       "useAsCover": "Usa {{name}} in copertina",
       "noCover": "Nessuna immagine in copertina. Premi la stella di un oggetto per metterci la sua immagine."
     },
-    "addIntroduction": "Aggiungi un'introduzione",
     "moveEarlier": "Sposta {{name}} prima",
     "moveLater": "Sposta {{name}} dopo",
     "pages": {
@@ -763,19 +759,12 @@
       "enlarge": "Ingrandisci le pagine",
       "review": "Rivedi le pagine",
       "close": "Chiudi",
-      "title": "Frontespizio"
+      "title": "Frontespizio",
+      "nth": "{{name}}, pagina {{n}}"
     },
     "pictureLayout": {
       "stacked": "Una dopo l'altra",
-      "mosaic": "Affiancate",
-      "stackedHint": "L'immagine principale a tutta larghezza, le altre due per riga.",
-      "mosaicHint": "Immagini affiancate in righe che riempiono la larghezza della pagina, senza ritagli."
-    },
-    "chapterLayout": {
-      "picture": "Prima l'immagine",
-      "detailed": "Dettagliato",
-      "pictureHint": "Ogni capitolo si apre con la sua immagine, grande quanto la pagina consente, verticale o orizzontale, poi seguono i dettagli.",
-      "detailedHint": "Il nome, un'immagine più piccola e i dettagli insieme sulla pagina."
+      "mosaic": "Affiancate"
     },
     "ends": {
       "about": "Su questo libro",
@@ -798,6 +787,174 @@
       "one": "Una pagina",
       "facing": "Pagine affiancate",
       "page": "Pagina {{page}}"
-    }
+    },
+    "opening": {
+      "year": "La luce di questa immagine è partita intorno all’anno {{year}}.",
+      "years": "La luce di questa immagine ha viaggiato circa {{years}} anni per arrivare qui.",
+      "millions": "La luce di questa immagine ha viaggiato circa {{millions}} milioni di anni per arrivare qui."
+    },
+    "nightsHow": "Ogni barra è una notte. Una barra più alta indica più tempo su quell’oggetto.",
+    "nightsMoon": "La fascia in alto mostra la Luna, da nuova a piena.",
+    "nightsTotal": "{{time}} in tutto.",
+    "onPage": "pagina {{page}}",
+    "filters": "Filtri",
+    "groups": {
+      "galaxies": "Galassie",
+      "nebulae": "Nebulose",
+      "clusters": "Ammassi stellari",
+      "solar": "Il sistema solare",
+      "other": "Altri oggetti",
+      "winter": "Inverno",
+      "spring": "Primavera",
+      "summer": "Estate",
+      "fall": "Autunno"
+    },
+    "pageNames": {
+      "dedication": "Dedica",
+      "nights": "Le notti",
+      "equipment": "Attrezzatura",
+      "author": "Chi ha scattato le foto",
+      "closing": "Frase finale"
+    },
+    "compare": {
+      "frame": "Una singola posa",
+      "frameOf": "Una singola posa di {{exposure}}",
+      "finished": "L’immagine finita",
+      "finishedOf": "L’immagine finita, {{time}}"
+    },
+    "check": {
+      "heading": "Controllo di stampa",
+      "ok": "Niente da correggere prima della stampa.",
+      "title": "Il libro non ha ancora un titolo proprio.",
+      "noPicture": "Nessuna immagine da stampare: {{list}}.",
+      "longText": "Il testo continua su una seconda pagina: {{list}}.",
+      "bleed": "Alcune immagini arrivano al bordo della pagina. Una tipografia richiede l’abbondanza: impostala qui.",
+      "fewPages_one": "Il libro ha {{count}} pagina. La maggior parte delle tipografie rilega con copertina rigida da {{least}} pagine in su.",
+      "fewPages_many": "Il libro ha {{count}} pagine. La maggior parte delle tipografie rilega con copertina rigida da {{least}} pagine in su.",
+      "fewPages_other": "Il libro ha {{count}} pagine. La maggior parte delle tipografie rilega con copertina rigida da {{least}} pagine in su.",
+      "oddPages_one": "Il libro ha {{count}} pagina, un numero dispari. Le tipografie ne vogliono uno pari: attiva il numero pari di pagine.",
+      "oddPages_many": "Il libro ha {{count}} pagine, un numero dispari. Le tipografie ne vogliono uno pari: attiva il numero pari di pagine.",
+      "oddPages_other": "Il libro ha {{count}} pagine, un numero dispari. Le tipografie ne vogliono uno pari: attiva il numero pari di pagine."
+    },
+    "design": {
+      "reset": "Come nel libro",
+      "resetOf": "{{name}}: come nel libro",
+      "resetPage": "Riporta questo oggetto come nel libro",
+      "style": "Stile",
+      "styleHint": "Uno stile imposta le scelte qui sotto e il colore delle pagine. Testi, immagini e ritagli restano.",
+      "scope": "Cosa stai modificando",
+      "wholeBook": "Tutto il libro",
+      "thisPage": "Questa pagina: {{page}}",
+      "changePage": "Modifica questa pagina",
+      "objectOnly": "Le modifiche qui valgono solo per questo oggetto.",
+      "nothingToSet": "Questa pagina viene compilata dalla tua libreria. Toglila o spostala in Tutto il libro.",
+      "everyObject": "Ogni oggetto",
+      "differs": "Impostati diversamente nella propria pagina: {{list}}.",
+      "author": "Nome in copertina",
+      "name": "Nome nel libro",
+      "openingText": "Frase iniziale",
+      "storyText": "Testo",
+      "storyHint": "Se vuoto, si stampa il testo del catalogo. Una riga vuota inizia un nuovo paragrafo.",
+      "dedicationText": "Testo della dedica",
+      "introductionText": "Testo dell’introduzione",
+      "authorText": "Qualche parola su di te",
+      "closingText": "Testo della frase finale",
+      "emptyPage": "Non viene stampato finché è vuoto.",
+      "contentsAs": "Sommario come",
+      "indexBy": "Indice ordinato",
+      "before": "Prima degli oggetti",
+      "after": "Dopo gli oggetti",
+      "sections": "Sezioni",
+      "sectionsHint": "Ogni sezione si apre con una pagina propria.",
+      "sectionTitle": "Titolo della sezione: {{name}}",
+      "margins": "Margini laterali",
+      "tint": "Colora le pagine di ogni oggetto con il cielo della sua immagine",
+      "coverTitle": "Titolo in copertina",
+      "crop": "Ritaglio"
+    },
+    "styles": {
+      "photo": "Libro fotografico",
+      "photoHint": "Un’immagine per pagina, con poche parole a fronte.",
+      "record": "Diario di osservazione",
+      "recordHint": "Immagini con i loro dati e tutte le notti.",
+      "album": "Album semplice",
+      "albumHint": "Più immagini per pagina e poco testo."
+    },
+    "layouts": {
+      "page": "Pagina intera",
+      "pageHint": "L’immagine riempie la pagina. I bordi possono essere tagliati.",
+      "whole": "Immagine completa",
+      "wholeHint": "L’immagine più grande possibile, senza ritagli.",
+      "spread": "Doppia pagina",
+      "spreadHint": "Un’immagine su due pagine affiancate. Ideale per immagini larghe.",
+      "grid": "Griglia",
+      "gridHint": "Fino a quattro immagini per pagina, senza ritagli.",
+      "details": "Immagine con dettagli",
+      "detailsHint": "Il nome, un’immagine più piccola e i dettagli insieme.",
+      "words": "Solo testo",
+      "wordsHint": "Nessuna immagine dell’oggetto."
+    },
+    "look": {
+      "layout": "Impaginazione",
+      "shows": "Mostra anche",
+      "captions": "Didascalie",
+      "compare": "Una singola posa accanto all’immagine finita",
+      "opening": "Frase iniziale",
+      "story": "Testo",
+      "notes": "Note della notte",
+      "moon": "Luna",
+      "weather": "Meteo",
+      "nights": "Notti",
+      "facts": "Dati"
+    },
+    "nights": {
+      "none": "Nessuna",
+      "summary": "Una riga",
+      "list": "Elenco completo",
+      "chart": "Grafico"
+    },
+    "frame": {
+      "zoom": "Zoom",
+      "x": "Orizzontale",
+      "y": "Verticale",
+      "turn": "Ruota",
+      "reset": "Annulla ritaglio"
+    },
+    "pictures": {
+      "heading": "Immagini",
+      "caption": "Didascalia: {{name}}",
+      "crop": "Ritaglia {{name}}",
+      "add": "Aggiungi un’altra immagine",
+      "addOne": "Aggiungi {{name}}"
+    },
+    "contentsAs": {
+      "list": "Un elenco",
+      "pictures": "Immagini con le distanze"
+    },
+    "sections": {
+      "none": "Nessuna sezione",
+      "type": "Per tipo di oggetto",
+      "season": "Per stagione",
+      "constellation": "Per costellazione"
+    },
+    "margins": {
+      "normal": "Normali",
+      "wide": "Ampi, per un libro rilegato"
+    },
+    "coverTitles": {
+      "below": "Sotto l’immagine",
+      "top": "Sopra, in alto",
+      "center": "Sopra, al centro",
+      "bottom": "Sopra, in basso"
+    },
+    "nightsLine_one": "Una notte, {{time}} in tutto ({{span}}).",
+    "nightsLine_many": "{{n}} notti, {{time}} in tutto ({{span}}).",
+    "nightsLine_other": "{{n}} notti, {{time}} in tutto ({{span}}).",
+    "nightsLineNoTime_one": "Una notte ({{span}}).",
+    "nightsLineNoTime_many": "{{n}} notti ({{span}}).",
+    "nightsLineNoTime_other": "{{n}} notti ({{span}}).",
+    "nightsTitle_one": "Una notte",
+    "nightsTitle_many": "{{n}} notti",
+    "nightsTitle_other": "{{n}} notti"
   }
 }

@@ -5,11 +5,14 @@
       "dec" : 41.27,
       "end" : "2026-11-15T21:00:00Z",
       "id" : "M31",
+      "objectId" : "M31",
       "ra" : 10.68,
-      "start" : "2026-11-15T20:00:00Z"
+      "start" : "2026-11-15T20:00:00Z",
+      "telescopeId" : "scope-1"
     }
   ],
   "moonIllumination" : 20,
+  "narrowbandCapable" : true,
   "observerLat" : 51.5,
   "observerLon" : -0.12,
   "timeZone" : "Europe\/London",

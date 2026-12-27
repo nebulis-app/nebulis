@@ -11,7 +11,7 @@ import { OnboardingModal } from './components/OnboardingModal';
 import { TourProvider } from './components/tour/TourProvider';
 import { TourOverlay } from './components/tour/TourOverlay';
 import { AddToAlbumHost } from './components/share/AddToAlbumHost';
-import { WhatsNewGateProvider, useWhatsNewGate } from './contexts/WhatsNewGateContext';
+import { WhatsNewGateProvider } from './contexts/WhatsNewGateContext';
 
 // Route pages are code-split: each loads on first navigation rather than in the
 // initial bundle. This keeps the first paint (the Library landing page) from
@@ -32,7 +32,7 @@ function LegacyControlRedirect() {
 }
 const SettingsPage = lazyRoute(() => import('./pages/Settings').then(m => ({ default: m.SettingsPage })));
 const Albums = lazyRoute(() => import('./pages/Albums'));
-const StorageDashboard = lazyRoute(() => import('./components/StorageDashboard').then(m => ({ default: m.StorageDashboard })));
+const StoragePage = lazyRoute(() => import('./pages/StoragePage').then(m => ({ default: m.StoragePage })));
 const CompareView = lazyRoute(() => import('./pages/CompareView').then(m => ({ default: m.CompareView })));
 const ForecastPage = lazyRoute(() => import('./pages/ForecastPage').then(m => ({ default: m.ForecastPage })));
 const ObservationsCalendar = lazyRoute(() => import('./pages/ObservationsCalendar').then(m => ({ default: m.ObservationsCalendar })));
@@ -181,19 +181,14 @@ function AppInner() {
 
   return (
     <WhatsNewGateProvider>
-      <AppShell onboardingDismissed={onboardingDismissed} />
+      <AppShell />
     </WhatsNewGateProvider>
   );
 }
 
-/** Split out of AppInner so it can read the What's New gate via context
- *  (the provider has to sit above it in the tree). See WhatsNewGateContext
- *  for why the tour must not auto-start before that gate settles. */
-function AppShell({ onboardingDismissed }: { onboardingDismissed: boolean }) {
-  const { settled: whatsNewSettled } = useWhatsNewGate();
-
+function AppShell() {
   return (
-    <TourProvider autoStart={onboardingDismissed && whatsNewSettled}>
+    <TourProvider>
       <Layout>
         <ScrollToTop />
         <SyncSubframesProvider>
@@ -217,7 +212,7 @@ function AppShell({ onboardingDismissed }: { onboardingDismissed: boolean }) {
                 <Route path="/observations/:objectId/:date" element={<ObservationDetail />} />
                 <Route path="/object/:objectId" element={<ObjectDetail />} />
                 <Route path="/object/:objectId/compare" element={<CompareView />} />
-                <Route path="/storage" element={<StorageDashboard />} />
+                <Route path="/storage" element={<StoragePage />} />
                 <Route path="/forecast" element={<ForecastPage />} />
                 <Route path="/planner" element={<PlannerPage />} />
                 <Route path="/projects" element={<ProjectsPage />} />

@@ -24,9 +24,9 @@ export function Switch({ isDark, checked, onChange, label, disabled = false }: {
 
 /** A label (with an optional hint tooltip) on the left and its control in a column of one fixed width on the right. */
 export function SettingRow({ isDark, label, hint, children }: { isDark: boolean; label: string; hint?: string; children: ReactNode }) {
-  const text = <span className={isDark ? 'text-slate-200' : 'text-slate-700'}>{label}</span>;
+  const text = <span className={`font-medium ${isDark ? 'text-slate-200' : 'text-slate-700'}`}>{label}</span>;
   return (
-    <div className="flex min-h-11 items-center justify-between gap-4 px-3 py-1.5 text-sm">
+    <div className="flex min-h-11 items-center justify-between gap-4 px-3 py-1.5 text-[0.8125rem]">
       <div className="min-w-0">
         {hint ? (
           <Tip text={hint} focusable className="inline-flex cursor-help items-center gap-1">

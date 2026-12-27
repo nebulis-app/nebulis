@@ -28,6 +28,7 @@
     "usbCable": "USB-kabel",
     "hostnameLabel": "Hostnaam of IP-adres",
     "hostnamePlaceholder": "192.168.1.100",
+    "seestarAddressHint": "Een SeeStar is meestal bereikbaar op seestar.local. Werkt dat niet, gebruik dan het IP-adres uit de SeeStar-app.",
     "testConnection": "Verbinding testen",
     "smbShareNameLabel": "Naam van de gedeelde SMB-map",
     "smbShareNamePlaceholder": "bijv. Astronomy",

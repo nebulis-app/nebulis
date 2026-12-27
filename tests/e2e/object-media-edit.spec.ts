@@ -55,13 +55,15 @@ test.describe('Combined object page: editing a picture', () => {
     let mediaRequests = 0;
     let latestPreviewUrl = '';
     await page.route('**/api/library/objects/*/media**', r => {
+      // One row only: the banner's count and the nights beside the pictures, not the pictures the viewer shows.
+      if (new URL(r.request().url()).searchParams.get('limit') === '1') return r.fulfill(json(ok(media)));
       mediaRequests += 1;
       // The server re-stamps an overwritten file's URLs with its new mtime, so
       // each response is a fresh copy of the same item at a different address.
       const previewUrl = `/api/library/file/thumbnail?w=2048&h=2048&path=M42%2FStacked_M42.jpg&v=${mediaRequests}`;
       const thumbUrl = `/api/library/file/thumbnail?path=M42%2FStacked_M42.jpg&v=${mediaRequests}`;
       latestPreviewUrl = previewUrl;
-      r.fulfill(json(ok({
+      return r.fulfill(json(ok({
         ...media,
         items: [{
           ...media.items[0],

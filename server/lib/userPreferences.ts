@@ -152,8 +152,8 @@ const upsertLastSeenVersionStmt = db.prepare<[string, string]>(`
 `);
 
 /** Return the version the user last acknowledged in the What's New popup, or
- *  null if they've never seen it. NULL on first-ever login surfaces the
- *  modal the first time they sign in. */
+ *  null if they've never seen it. New accounts start with the running version
+ *  (auth.ts), so null means an account from before that. */
 export function getLastSeenVersion(userId: string): string | null {
   const row = getLastSeenVersionStmt.get(userId);
   return row?.lastSeenVersion ?? null;

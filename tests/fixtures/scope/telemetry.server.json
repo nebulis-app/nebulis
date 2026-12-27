@@ -50,7 +50,7 @@
   "pointing": {
     "raHours": 4.704214321551525,
     "decDeg": -90,
-    "altDeg": -35.9,
+    "altDeg": -36.1,
     "azDeg": 0
   },
   "tilt": {
@@ -144,8 +144,8 @@
     "driftSeconds": -4066577
   },
   "location": {
-    "latitude": 35.9,
-    "longitude": -86.8
+    "latitude": 36.1,
+    "longitude": -97.9
   },
   "settings": [
     {

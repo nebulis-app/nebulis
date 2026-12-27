@@ -14,11 +14,8 @@ vi.mock('../../src/contexts/AuthContext', () => ({ useAuth: () => ({ isAdmin: tr
 vi.mock('../../src/hooks/useTheme', () => ({ useTheme: () => ({ isDark: true, theme: 'dark' }) }));
 // Pictures per object, empty unless a test gives some; their sizes in pixels, by path.
 const shelf = vi.hoisted(() => ({
-  pictures: {} as Record<string, { id: string; path: string; url: string; kind: 'stack'; date: null; addedAt: null }[]>,
+  pictures: {} as Record<string, { name: string; path: string; date: string; downloadUrl: string }[]>,
   sizes: {} as Record<string, { width: number; height: number }>,
-}));
-vi.mock('../../src/hooks/useStoryPictures', () => ({
-  useStoryPictures: (id: string | null) => ({ pictures: (id && shelf.pictures[id]) || [], isLoading: false }),
 }));
 vi.mock('../../src/lib/api/books', async original => ({
   ...(await original<object>()),
@@ -27,6 +24,8 @@ vi.mock('../../src/lib/api/books', async original => ({
 vi.mock('../../src/components/print/StoryChapter', () => ({ StoryChapter: ({ objectId }: { objectId: string }) => <p>chapter of {objectId}</p> }));
 vi.mock('../../src/lib/api/library', async original => ({
   ...(await original<object>()),
+  getAllProcessedImagesForObject: () => Promise.resolve([]),
+  getStackedImages: (id: string) => Promise.resolve(shelf.pictures[id] ?? []),
   getLibraryObjects: () => Promise.resolve([
     { id: 'NGC7293', name: 'Helix Nebula', catalogId: 'NGC7293' },
     { id: 'IC1396', name: 'Elephant Trunk Nebula', catalogId: 'IC1396' },
@@ -56,6 +55,8 @@ afterEach(() => {
   root = null;
   document.body.innerHTML = '';
 });
+
+const stack = (id: string, date = '2026-10-01') => ({ name: 'stack.jpg', path: `${id}/stack.jpg`, date, downloadUrl: `/file/${id}` });
 
 const flush = () => act(async () => { await new Promise(r => setTimeout(r, 30)); });
 
@@ -197,7 +198,7 @@ describe('printing', () => {
 
 describe('the cover', () => {
   const star = (name: string) => document.querySelector<HTMLButtonElement>(`[aria-label="Use ${name} on the cover"]`)!;
-  const preview = () => document.querySelector('figure[aria-label="Cover preview"]')!;
+  const preview = () => document.querySelector('[role=img][aria-label="Cover preview"]')!;
 
   it('says it waits for an object while the book is empty', async () => {
     await render();
@@ -235,12 +236,82 @@ describe('the cover', () => {
   });
 });
 
-describe('the introduction', () => {
-  it('waits behind a button until it is wanted', async () => {
-    await render();
-    expect(document.querySelector('#book-intro')).toBeNull();
-    await click(button('Add an introduction'));
-    expect(document.querySelector('#book-intro')).not.toBeNull();
+describe('the pages before and after the objects', () => {
+  const row = (name: string) => [...document.querySelectorAll('[aria-labelledby="book-step-pages"] li')].find(li => li.querySelector('label')?.textContent?.trim() === name)!;
+
+  it('can be left out, put back and moved', async () => {
+    await render('?object=M33');
+    const pages = () => [...document.querySelectorAll('[aria-labelledby="book-pages-heading"] ol button')].map(b => b.getAttribute('aria-label'));
+    expect(pages()).toEqual(['Show Cover', 'Show Title page', 'Show Contents', 'Show M33', 'Show About this book']);
+    await click(row('Contents').querySelector('input'));
+    expect(pages()).toEqual(['Show Cover', 'Show Title page', 'Show M33', 'Show About this book']);
+    await click(row('Index').querySelector('input'));
+    expect(pages()).toContain('Show Index');
+    await click(document.querySelector('[aria-label="Move Index earlier"]'));
+    expect(pages().slice(-2)).toEqual(['Show Index', 'Show About this book']);
+  });
+
+  it('prints an introduction once something is written', async () => {
+    await render('?object=M33');
+    const field = document.querySelector<HTMLTextAreaElement>('#book-intro')!;
+    expect(field.closest('div')!.textContent).toContain('Not printed while it is empty');
+    await type(field, 'Hello');
+    expect(document.querySelector('[aria-label="Show Introduction"]')).not.toBeNull();
+  });
+});
+
+describe('one object’s own pages', () => {
+  it('change that object only, and go back to the book', async () => {
+    await render('?object=NGC7293&object=M33');
+    await click(document.querySelector('[aria-label="Show M33"]'));
+    await click(button('Change this page'));
+    const chip = (name: string) => [...document.querySelectorAll('[data-page-editor] button[aria-pressed]')].find(b => b.textContent === name)!;
+    expect(chip('Full page').getAttribute('aria-pressed')).toBe('true');
+    expect(document.querySelector('[aria-label="Layout: use book default"]')).toBeNull();
+    await click(chip('Words only'));
+    expect(chip('Words only').getAttribute('aria-pressed')).toBe('true');
+    await type(document.querySelector<HTMLInputElement>('#object-name')!, 'The Triangulum');
+    await click(button('Whole book'));
+    expect(document.body.textContent).toContain('Set differently on their own page: The Triangulum.');
+    expect([...document.querySelectorAll('[aria-labelledby="book-step-look"] button[aria-pressed=true]')].map(b => b.textContent)).toContain('Full page');
+    await click([...document.querySelectorAll('button')].find(b => b.textContent?.startsWith('This page')));
+    await click(document.querySelector('[aria-label="Layout: use book default"]'));
+    expect(chip('Full page').getAttribute('aria-pressed')).toBe('true');
+    await click(button('Put this object back to the book default'));
+    expect(document.querySelector<HTMLInputElement>('#object-name')!.value).toBe('');
+  });
+
+  it('take pictures by hand, in the order chosen, with a caption and a crop', async () => {
+    shelf.pictures = { M33: [stack('one', '2026-10-01'), stack('two', '2026-10-02')] };
+    await render('?object=M33');
+    await click(document.querySelector('[aria-label="Show M33"]'));
+    await click(button('Change this page'));
+    const printed = () => document.querySelectorAll('[data-printed-picture]').length;
+    expect(printed()).toBe(1);
+    await click(document.querySelector('[data-page-editor] [aria-label^="Add "]'));
+    expect(printed()).toBe(2);
+    // Chosen by hand: how many is no longer a question.
+    expect(document.querySelector('#object-pictures')).toBeNull();
+    await click(document.querySelector('[data-page-editor] [aria-label^="Crop "]'));
+    await click(button('Turn'));
+    expect(document.querySelector<HTMLImageElement>('[data-picture-framer] img')!.style.transform).toContain('rotate(90deg)');
+    await click(document.querySelector('[aria-label="Pictures: use book default"]'));
+    expect(printed()).toBe(1);
+    expect(document.querySelector('#object-pictures')).not.toBeNull();
+  });
+});
+
+describe('the style', () => {
+  it('starts a new book as a photo book, and sets the choices and the paper with it', async () => {
+    await render('?object=M33');
+    const style = (name: string) => [...document.querySelectorAll<HTMLButtonElement>('[aria-label="Style"] button')].find(b => b.textContent!.startsWith(name))!;
+    expect(style('Photo book').getAttribute('aria-pressed')).toBe('true');
+    expect(document.querySelector<HTMLSelectElement>('#book-tone')!.value).toBe('dark');
+    await type(document.querySelector<HTMLInputElement>('#book-author')!, 'A. Stargazer');
+    await click(style('Observing record'));
+    expect(document.querySelector<HTMLSelectElement>('#book-tone')!.value).toBe('light');
+    expect([...document.querySelectorAll('[aria-labelledby="book-step-look"] button[aria-pressed=true]')].map(b => b.textContent)).toEqual(expect.arrayContaining(['Picture with details', 'Full list']));
+    expect(document.querySelector<HTMLInputElement>('#book-author')!.value).toBe('A. Stargazer');
   });
 });
 
@@ -249,10 +320,9 @@ describe('the page strip', () => {
   const pages = () => [...strip().querySelectorAll('ol button')].map(b => b.getAttribute('aria-label'));
   const page = (name: string) => document.querySelector<HTMLButtonElement>(`[aria-label="Show ${name}"]`)!;
 
-  it('lists the parts in the order they print, and follows the introduction and index', async () => {
+  it('lists the parts in the order they print, and follows the introduction', async () => {
     await render('?object=NGC7293&object=M33');
-    expect(pages()).toEqual(['Show Cover', 'Show Title page', 'Show Contents', 'Show NGC7293', 'Show M33', 'Show Index', 'Show About this book']);
-    await click(button('Add an introduction'));
+    expect(pages()).toEqual(['Show Cover', 'Show Title page', 'Show Contents', 'Show NGC7293', 'Show M33', 'Show About this book']);
     await type(document.querySelector<HTMLTextAreaElement>('#book-intro')!, 'Hello');
     expect(pages()).toContain('Show Introduction');
   });
@@ -264,13 +334,13 @@ describe('the page strip', () => {
 
   it('swaps the large page for the one pressed, and back to the cover', async () => {
     await render('?object=NGC7293&object=M33');
-    expect(document.querySelector('figure[aria-label="Cover preview"]')).not.toBeNull();
+    expect(document.querySelector('[role=img][aria-label="Cover preview"]')).not.toBeNull();
     await click(page('Contents'));
-    expect(document.querySelector('figure[aria-label="Cover preview"]')).toBeNull();
+    expect(document.querySelector('[role=img][aria-label="Cover preview"]')).toBeNull();
     expect(document.querySelector('[role=img][aria-label="Contents"]')!.textContent).toContain('Triangulum Galaxy');
     expect(page('Contents').getAttribute('aria-pressed')).toBe('true');
     await click(page('Cover'));
-    expect(document.querySelector('figure[aria-label="Cover preview"]')).not.toBeNull();
+    expect(document.querySelector('[role=img][aria-label="Cover preview"]')).not.toBeNull();
   });
 
   it('steps with the arrows, and says where it is', async () => {
@@ -280,8 +350,8 @@ describe('the page strip', () => {
     expect(previous().disabled).toBe(true);
     await click(next());
     expect(strip().querySelector('[role=status]')!.textContent).toContain('Title page');
-    expect(strip().querySelector('[role=status]')!.textContent).toContain('2 of 7');
-    await click(page('Index'));
+    expect(strip().querySelector('[role=status]')!.textContent).toContain('2 of 6');
+    await click(page('M33'));
     expect(next().disabled).toBe(false);
     await click(page('About this book'));
     expect(next().disabled).toBe(true);
@@ -290,9 +360,9 @@ describe('the page strip', () => {
   it('falls back to the cover when the page shown is removed', async () => {
     await render('?object=NGC7293&object=M33');
     await click(page('NGC7293'));
-    expect(document.querySelector('figure[aria-label="Cover preview"]')).toBeNull();
+    expect(document.querySelector('[role=img][aria-label="Cover preview"]')).toBeNull();
     await click(document.querySelector('[aria-label="Remove Helix Nebula from the book"]'));
-    expect(document.querySelector('figure[aria-label="Cover preview"]')).not.toBeNull();
+    expect(document.querySelector('[role=img][aria-label="Cover preview"]')).not.toBeNull();
   });
 
   it('opens the pages in a dialog, steps with the arrow keys, and closes', async () => {
@@ -300,9 +370,9 @@ describe('the page strip', () => {
     await click(document.querySelector('[aria-label="Enlarge the pages"]'));
     const dialog = () => document.querySelector('[role=dialog]');
     expect(dialog()).not.toBeNull();
-    expect(dialog()!.querySelector('figure[aria-label="Cover preview"]')).not.toBeNull();
+    expect(dialog()!.querySelector('[role=img][aria-label="Cover preview"]')).not.toBeNull();
     await act(async () => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); });
-    expect(dialog()!.querySelector('figure[aria-label="Cover preview"]')).toBeNull();
+    expect(dialog()!.querySelector('[role=img][aria-label="Cover preview"]')).toBeNull();
     expect(dialog()!.querySelector('[role=status]')!.textContent).toContain('Title page');
     await click(dialog()!.querySelector('[aria-label="Close"]'));
     expect(dialog()).toBeNull();
@@ -316,44 +386,31 @@ describe('the page strip', () => {
   });
 });
 
-describe('picture layout', () => {
-  const choose = async (el: HTMLSelectElement, value: string) => {
-    await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(el, value);
-      el.dispatchEvent(new Event('change', { bubbles: true }));
-    });
-  };
-
-  it('is offered only once a book shows more than one picture of an object, and can be set to mosaic', async () => {
-    await render();
-    expect(document.querySelector('#book-picture-layout')).toBeNull();
+describe('pictures side by side', () => {
+  it('is a choice only where the pictures print with the details, and there is more than one', async () => {
+    const choose = async (el: HTMLSelectElement, value: string) => {
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(el, value);
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+    };
+    await render('?object=M33');
     await choose(document.querySelector<HTMLSelectElement>('#book-pictures')!, '4');
-    const layout = document.querySelector<HTMLSelectElement>('#book-picture-layout')!;
-    expect(layout.value).toBe('stacked');
-    await choose(layout, 'mosaic');
-    expect(document.querySelector<HTMLSelectElement>('#book-picture-layout')!.value).toBe('mosaic');
+    expect(document.querySelector('#book-arrange')).toBeNull();
+    await click(button('Picture with details'));
+    expect(document.querySelector('#book-arrange')).not.toBeNull();
     await choose(document.querySelector<HTMLSelectElement>('#book-pictures')!, '1');
-    expect(document.querySelector('#book-picture-layout')).toBeNull();
-  });
-});
-
-describe('chapter layout', () => {
-  it('starts a new book with the picture first and without the night-by-night Moon and weather', async () => {
-    await render();
-    expect(document.querySelector<HTMLSelectElement>('#book-chapter-layout')!.value).toBe('picture');
-    const moon = [...document.querySelectorAll('label')].find(l => l.textContent?.trim() === 'Moon and weather');
-    expect(moon?.querySelector('input')?.checked).toBe(false);
+    expect(document.querySelector('#book-arrange')).toBeNull();
   });
 });
 
 describe('picture resolution', () => {
-  const stack = (id: string) => ({ id: `${id}/stack.jpg`, path: `${id}/stack.jpg`, url: `/file/${id}`, kind: 'stack' as const, date: null, addedAt: null });
   const soft = () => [...document.querySelectorAll('[data-soft-picture]')].map(el => el.closest('li')!.textContent);
 
   it('marks a tile whose picture prints soft on the paper chosen, and only that one', async () => {
     shelf.pictures = { NGC7293: [stack('NGC7293')], M33: [stack('M33')] };
-    // A Seestar frame fills an A4 page at about 215 dpi; 640 x 480 fills its width at about 89.
-    shelf.sizes = { 'NGC7293/stack.jpg': { width: 1080, height: 1920 }, 'M33/stack.jpg': { width: 640, height: 480 } };
+    // Filling an A4 page: a 1600 x 2560 picture prints at about 194 dpi, 640 x 480 at about 41.
+    shelf.sizes = { 'NGC7293/stack.jpg': { width: 1600, height: 2560 }, 'M33/stack.jpg': { width: 640, height: 480 } };
     await render('?object=NGC7293&object=M33');
     await flush();
     expect(soft()).toHaveLength(1);

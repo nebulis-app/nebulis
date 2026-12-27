@@ -9,10 +9,11 @@ import type { PlannerTarget } from './api/planner';
 export const BEST_NOW_MIN_ALT = 30;
 /** An object must stay above the minimum altitude this many minutes more, so a run is not cut off by the horizon. */
 export const BEST_NOW_MIN_LEFT_MIN = 45;
-export const BEST_NOW_URGENT_WITHIN_MIN = 180;
+/** This long above the minimum altitude is a full session: more time left earns nothing more. */
+export const BEST_NOW_FULL_TIME_MIN = 180;
 export const BEST_NOW_RANK_WEIGHT = 0.6;
 export const BEST_NOW_ALTITUDE_WEIGHT = 0.3;
-export const BEST_NOW_URGENCY_WEIGHT = 0.1;
+export const BEST_NOW_TIME_WEIGHT = 0.1;
 /** Fit to the telescope's field: see `sizeFit` and the reference copy for what each number means. */
 export const BEST_NOW_FIT_FLOOR = 0.4;
 export const BEST_NOW_DEFAULT_FOV_ARCMIN = 76.8;
@@ -54,15 +55,24 @@ export function sizeFit(majorAxisArcmin: number | null | undefined, fovLongArcmi
   return Math.max(0, 1 - (ratio - 1) / (BEST_NOW_FIT_MOSAIC_RATIO - 1));
 }
 
+/**
+ * The catalog keeps some objects under two records with one name (the Rosette is NGC 2237 and NGC 2238), which would list it twice.
+ * Two galaxies that share a group's name, such as the Leo Triplet, are too far apart for their size to count as one.
+ */
+export function sameObject(a: PlannerTarget, b: PlannerTarget): boolean {
+  const nameOf = (t: PlannerTarget) => (t.commonNames[0] ?? t.name).trim().toLowerCase();
+  if (nameOf(a) === '' || nameOf(a) !== nameOf(b)) return false;
+  const dRa = (a.ra - b.ra) * 15 * Math.cos((((a.dec + b.dec) / 2) * Math.PI) / 180);
+  return Math.hypot(dRa, a.dec - b.dec) * 60 < Math.max(a.majorAxisArcmin ?? 0, b.majorAxisArcmin ?? 0) / 2;
+}
+
 export function bestNowScore(t: PlannerTarget, nowMs: number, darkEnd?: string | null, fovLongArcmin: number = BEST_NOW_DEFAULT_FOV_ARCMIN): number {
   const rank = t.tonightRank ?? t.bestTonightScore ?? 0;
   const altitude = Math.max(0, Math.min(90, t.altNow)) / 90;
   const left = minutesLeftUp(t.setsAt, nowMs, darkEnd);
-  const urgency = Number.isFinite(left)
-    ? Math.max(0, Math.min(1, 1 - (left - BEST_NOW_MIN_LEFT_MIN) / (BEST_NOW_URGENT_WITHIN_MIN - BEST_NOW_MIN_LEFT_MIN)))
-    : 0;
+  const timeLeft = Math.max(0, Math.min(1, (left - BEST_NOW_MIN_LEFT_MIN) / (BEST_NOW_FULL_TIME_MIN - BEST_NOW_MIN_LEFT_MIN)));
   const fit = BEST_NOW_FIT_FLOOR + (1 - BEST_NOW_FIT_FLOOR) * sizeFit(t.majorAxisArcmin, fovLongArcmin);
-  return (BEST_NOW_RANK_WEIGHT * rank + BEST_NOW_ALTITUDE_WEIGHT * altitude + BEST_NOW_URGENCY_WEIGHT * urgency) * fit;
+  return (BEST_NOW_RANK_WEIGHT * rank + BEST_NOW_ALTITUDE_WEIGHT * altitude + BEST_NOW_TIME_WEIGHT * timeLeft) * fit;
 }
 
 const PEAK_WINDOW_MS = 20 * 60_000;
@@ -111,16 +121,17 @@ export interface BestNowOptions {
 /**
  * The best objects to shoot now. `nowMs` is the time of the reading the altitudes came from.
  * Only what is above `minAlt` and stays there for BEST_NOW_MIN_LEFT_MIN more minutes is offered. Whatever is on the wishlist or has goal
- * time left comes first; inside each group the order is `bestNowScore`.
+ * time left comes first; inside each group the order is `bestNowScore`. Of two records for one object the better ranked stays.
  */
 export function selectBestNow(targets: readonly PlannerTarget[], nowMs: number, options: BestNowOptions = {}): BestNowRow[] {
   const { limit = 8, minAlt = BEST_NOW_MIN_ALT, kinds = [], hideImaged = false, hasGoalTimeLeft, darkEnd, fovLongArcmin = BEST_NOW_DEFAULT_FOV_ARCMIN } = options;
   return targets
     .filter(t => t.altNow >= minAlt && minutesLeftUp(t.setsAt, nowMs, darkEnd) >= BEST_NOW_MIN_LEFT_MIN)
     .filter(t => kinds.length === 0 || kinds.includes(bestNowKind(t.type) as BestNowKind))
-    .filter(t => !hideImaged || !t.isAlreadyImaged)
+    .filter(t => !hideImaged || !(t.isAlreadyImaged || targets.some(other => other.isAlreadyImaged && sameObject(other, t))))
     .map(target => ({ target, wanted: target.isInWishlist || (hasGoalTimeLeft?.(target) ?? false), score: bestNowScore(target, nowMs, darkEnd, fovLongArcmin) }))
     .sort((a, b) => Number(b.wanted) - Number(a.wanted) || b.score - a.score || b.target.altNow - a.target.altNow)
+    .filter(({ target }, i, sorted) => !sorted.slice(0, i).some(better => sameObject(better.target, target)))
     .slice(0, limit)
     .map(({ target }) => ({ target, phase: phaseOf(target, nowMs, darkEnd) }));
 }

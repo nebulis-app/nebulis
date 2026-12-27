@@ -115,19 +115,19 @@ describe('reclassifyObject', () => {
 
     expect(result).toMatchObject({ mode: 'merge', objectId: 'C2025A6Lemmon' });
     expect(db.prepare('SELECT objectId, objectName, objectType, fileCount FROM libraryObjects').all()).toEqual([
-      { objectId: 'C2025A6Lemmon', objectName: 'C 2025 A6 Lemmon', objectType: 'Comet', fileCount: 6 },
+      { objectId: 'C2025A6Lemmon', objectName: 'C/2025 A6 (Lemmon)', objectType: 'Comet', fileCount: 6 },
     ]);
     expect(getDesignationRedirect('TYC 1495-1515-1')).toBe('C2025A6Lemmon');
   });
 
-  it('keeps the comet\'s name when it came from a linked folder, whose stored folder is only the id', () => {
+  it('keeps the name of a custom target from a linked folder, whose stored folder is only the id', () => {
     seedObject('TYC1495-1515-1', 'TYC1495-1515-1');
-    seedObject('C2025A6Lemmon', 'C2025A6Lemmon');
-    db.prepare('UPDATE libraryObjects SET objectName = ? WHERE objectId = ?').run('C 2025 A6 Lemmon', 'C2025A6Lemmon');
+    seedObject('MyCustomTarget', 'MyCustomTarget');
+    db.prepare('UPDATE libraryObjects SET objectName = ? WHERE objectId = ?').run('My Custom Target', 'MyCustomTarget');
 
-    reclassifyObject('TYC1495-1515-1', 'C2025A6Lemmon', { remember: false });
+    reclassifyObject('TYC1495-1515-1', 'MyCustomTarget', { remember: false });
 
-    expect(db.prepare('SELECT objectName FROM libraryObjects').all()).toEqual([{ objectName: 'C 2025 A6 Lemmon' }]);
+    expect(db.prepare('SELECT objectName FROM libraryObjects').all()).toEqual([{ objectName: 'My Custom Target' }]);
   });
 
   it('throws when the object does not exist', () => {

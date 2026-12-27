@@ -28,7 +28,8 @@ import { setSessionOpticalConfig } from './sessionOptics.js';
 import { smbListDir, smbGetFile } from '../smb.js';
 import { markTransportSeen } from '../telescopeTransports.js';
 import { prepareActiveTransport, judgeStorageIdentity } from '../driveBindings.js';
-import { writeIdentityIfMissing } from '../deviceIdentity.js';
+import { readIdentity, writeIdentityIfMissing } from '../deviceIdentity.js';
+import { inspectDriveFor } from '../driveEnumeration.js';
 import {
   getWalkerConfig,
   isDwarfKind,
@@ -159,6 +160,7 @@ import { safeObjectDir } from './importPaths.js';
 // working unchanged.
 export type { ImportStatus, TouchedObject, TouchedSession } from './importTypes.js';
 import type { ImportStatus, TouchedObject, TouchedSession } from './importTypes.js';
+import { recordFailedFile, type FailedFile } from './importTypes.js';
 
 /** Options accepted by runImport. */
 export interface RunImportOptions {
@@ -634,10 +636,19 @@ export async function runImport(
   if (activeTransport && baseProfile.trackDeviceIdentity) {
     try {
       // Storage with no ID yet gets this telescope's own, so one device reached two ways carries one ID.
-      const probe = await writeIdentityIfMissing(activeTransport, { model: profile.model, deviceId: baseProfile.deviceId ?? undefined });
+      // A USB path can hold anything by now, so a drive is only written to when it has this telescope's own folders.
+      const mayMark = activeTransport.kind !== 'local'
+        || (await inspectDriveFor(activeTransport.localPath, profile.kind)).hasOwnFolders === true;
+      let storageId: string | null;
+      if (mayMark) {
+        const probe = await writeIdentityIfMissing(activeTransport, { model: profile.model, deviceId: baseProfile.deviceId ?? undefined });
+        // An ID that could not be written to the storage exists nowhere: keep it off the profile and out of the dedup key.
+        storageId = probe.readonly ? null : probe.identity.deviceId;
+      } else {
+        storageId = (await readIdentity(activeTransport))?.deviceId ?? null;
+      }
       markTransportSeen(activeTransport.id);
-      // An ID that could not be written to the storage exists nowhere: keep it off the profile and out of the dedup key.
-      const verdict = judgeStorageIdentity(baseProfile, probe.readonly ? null : probe.identity.deviceId);
+      const verdict = judgeStorageIdentity(baseProfile, storageId);
       if (verdict.action === 'adopt') {
         runDeviceId = verdict.deviceId;
         setProfileDeviceId(profile.id, runDeviceId);
@@ -1149,6 +1160,7 @@ export async function runImport(
         if (outcome.status === 'error') {
           downloadErrors++;
           if (!firstDownloadError) firstDownloadError = outcome.reason;
+          recordFailedFile(run.status, `${objectName}/${file.localName}`, outcome.reason);
           debugLog('import:error', `Download failed: ${objectName}/${file.localName} — ${outcome.reason}`);
           log.error({ file: file.localName, reason: outcome.reason }, '[import] Download failed');
           run.status.filesDone++;
@@ -1940,7 +1952,7 @@ export async function syncSessionSubFrames(
         );
         if (outcome.status === 'error') {
           downloadErrors++;
-          run.status.filesErrored = (run.status.filesErrored ?? 0) + 1;
+          recordFailedFile(run.status, `${objFolderName}/${destRel}`, outcome.reason);
           debugLog('subframe-sync:error', `Download failed: ${file.localName} — ${outcome.reason}`);
           log.error({ file: file.localName, reason: outcome.reason }, '[subframe-sync] Sub-frame download failed');
         } else {
@@ -2173,6 +2185,8 @@ export async function syncObjectSubFrames(
   // Set when another run took the lock between two nights. What was synced so far is still recorded.
   let lostLockBeforeNight: number | null = null;
   const errors: string[] = [];
+  const failedFiles: FailedFile[] = [];
+  let filesErrored = 0;
 
   for (let i = 0; i < dates.length; i++) {
     // The lock is held (by the route) on the first pass; syncSessionSubFrames
@@ -2203,6 +2217,8 @@ export async function syncObjectSubFrames(
     if (night) {
       totalDownloaded += Math.max(0, night.filesDone - (night.filesErrored ?? 0));
       totalSkipped += night.skippedFiles;
+      filesErrored += night.filesErrored ?? 0;
+      failedFiles.push(...(night.failedFiles ?? []));
     }
     if (wasCancelRequested()) { cancelled = true; break; }
     const nightError = night?.error;
@@ -2247,6 +2263,9 @@ export async function syncObjectSubFrames(
     // found for this object" state instead of a red failure.
     skippedFiles: noneHadSubs ? 0 : totalSkipped,
     skipped: [],
+    // The whole run's failures, not only the last night's (which the spread above carries).
+    filesErrored,
+    failedFiles,
     error: errors.length > 0
       ? [...new Set(errors)].join('; ')
       : cancelled
@@ -3114,6 +3133,8 @@ export async function commitFolderImport(plan: CommitPlan): Promise<void> {
           try { await fs.promises.unlink(tmpDestPath); } catch { /* not created, or already gone */ }
           run.status.filesDone++;
           const message = err instanceof Error ? err.message : 'copy failed';
+          // Its path under the chosen folder: the object's name may be a grouping of loose files, not a directory.
+          recordFailedFile(run.status, path.relative(resolvedRoot, file.absPath).split(path.sep).join('/'), message);
           insertImportLogSafe(rootPath, file.relPath, targetObjectId, target, 'error', message);
           log.warn({ file: file.name, objectId: targetObjectId, err: message }, '[folder-import] copy-error');
         }
@@ -3302,6 +3323,7 @@ export async function commitFolderImport(plan: CommitPlan): Promise<void> {
       const archived = await copyToArchive(archiveCandidates, getArchiveDir(commitProfile?.id ?? null), {
         shouldCancel: () => run.cancelRequested,
         onFile: () => { run.status.filesDone++; },
+        onError: (c, reason) => recordArchiveFailure(run.status, c.relPath, reason),
         deleteSourceAfterCopy: stagedSource,
       });
       run.status.archivedFiles = archived.copied + archived.alreadyPresent;
@@ -3317,6 +3339,7 @@ export async function commitFolderImport(plan: CommitPlan): Promise<void> {
       const archived = await copyToArchive(restackArchiveCandidates, getLibraryDir(), {
         shouldCancel: () => run.cancelRequested,
         onFile: () => { run.status.filesDone++; },
+        onError: (c, reason) => recordArchiveFailure(run.status, c.relPath, reason),
         deleteSourceAfterCopy: stagedSource,
       });
       run.status.restackArchivedFiles = archived.copied + archived.alreadyPresent;
@@ -3366,6 +3389,12 @@ export async function commitFolderImport(plan: CommitPlan): Promise<void> {
     }
   } finally {
     run.status.skipped = summarizeSkips(run.skips);
+    run.status.filesImported = run.newFiles.length;
+    // Set as the run's error so history, alerts and the other apps all show the failure.
+    if (run.status.failedFiles?.length) {
+      const msg = copyFailureMessage(run.status.filesErrored ?? 0);
+      run.status.error = run.status.error ? `${run.status.error}; ${msg}` : msg;
+    }
     await writeImportHistory(run.status, {
       newFiles: run.newFiles,
       bytesNew: run.bytesNew,
@@ -3393,9 +3422,9 @@ export async function commitFolderImport(plan: CommitPlan): Promise<void> {
     // anything that was skipped or failed. isStagedPath resolves before
     // comparing, so a client-supplied rootPath can never point this at an
     // arbitrary directory.
-    // A cancel keeps what was not copied yet: the message says the rest can be finished, and the staged copy is the
-    // only one the browser uploaded. The hourly purge reclaims it if the person never comes back.
-    if (stagedSource && !run.status.cancelled) {
+    // A cancel or a failed copy keeps what was not copied yet, so it can be finished or tried again: the staged copy is
+    // the only one the browser uploaded. The hourly purge reclaims it if the person never comes back.
+    if (stagedSource && !run.status.cancelled && !run.status.filesErrored) {
       try { fs.rmSync(path.resolve(rootPath), { recursive: true, force: true }); } catch (err) {
         // A leftover staged dir isn't fatal (the hourly sweep in
         // housekeeping.ts reclaims it eventually) but silently failing here
@@ -3407,6 +3436,16 @@ export async function commitFolderImport(plan: CommitPlan): Promise<void> {
   } finally {
     releaseImportLock(myRunId);
   }
+}
+
+function recordArchiveFailure(status: ImportStatus, relPath: string, reason: string): void {
+  log.warn({ file: relPath, err: reason }, '[folder-import] archive copy-error');
+  recordFailedFile(status, relPath, reason);
+}
+
+/** A count only: this text reaches alerts, which can leave the server. The names are in `failedFiles`. */
+function copyFailureMessage(count: number): string {
+  return `${count} file${count === 1 ? '' : 's'} could not be copied. Run the import again to retry.`;
 }
 
 /** Shared empty set for canonicalImportName's no-dedup "natural name" lookup.

@@ -40,6 +40,7 @@
     "NO_TOKEN": "Authenticatie vereist",
     "NO_UPDATE": "Er is geen update beschikbaar om te installeren.",
     "QR_FAILED": "De QR-code kon niet worden gegenereerd. Probeer het opnieuw.",
+    "RATE_LIMITED": "Te veel verzoeken tegelijk. Wacht een paar minuten en probeer het opnieuw.",
     "REGISTRATION_CLOSED": "Registratie is gesloten. Vraag een beheerder om je account aan te maken.",
     "RENEST_RUNNING": "Er wordt al een herindeling uitgevoerd.",
     "RESET_FAILED": "Het opnieuw instellen is niet voltooid. Bekijk het systeemlogboek voor de reden en voer het daarna opnieuw uit.",

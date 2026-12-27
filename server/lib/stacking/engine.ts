@@ -198,7 +198,11 @@ async function stackWith(pool: WorkerPool, input: EngineInput, part: string, { p
     reasons.set(m.index, 'fewStars');
     return false;
   });
-  const enough = (n: number): void => { if (n < Math.max(1, settings.minFrames)) throw new StackingError('tooFewFrames', `${n} of ${frames.length}`); };
+  const enough = (usable: number): void => {
+    if (usable >= Math.max(1, settings.minFrames)) return;
+    const unreadable = [...reasons.values()].filter(r => r === 'unreadable').length;
+    throw new StackingError('tooFewFrames', `${usable} of ${frames.length}`, { usable, unreadable, total: frames.length });
+  };
   enough(measured.length);
 
   // 2. The reference. The Swift engine takes the frame with the most stars.

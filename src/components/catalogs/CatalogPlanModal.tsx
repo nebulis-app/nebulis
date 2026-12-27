@@ -273,7 +273,7 @@ export function CatalogPlanModal({
                   <span>{t('catalogPlanModal.howManyObjects')}</span>
                   <span className={subtle}>{t('catalogPlanModal.leftCount', { count: Math.min(count, maxCount), total: candidates.length })}</span>
                 </div>
-                <input
+                <input aria-label={t('catalogPlanModal.howManyObjects')}
                   type="range"
                   min={1}
                   max={maxCount}

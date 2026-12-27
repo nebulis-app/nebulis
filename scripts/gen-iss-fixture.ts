@@ -28,7 +28,7 @@ export const LINE2 = '2 25544  51.6316 219.7524 0007469  65.5575 294.6192 15.495
 
 const PASS_CASES = [
   { name: 'Paris', latitude: 48.85, longitude: 2.35, from: '2026-11-26T00:00:00Z', days: 3 },
-  { name: 'Franklin, TN', latitude: 35.9, longitude: -86.83, from: '2026-11-27T00:00:00Z', days: 3 },
+  { name: 'Prairie View, OK', latitude: 36.1, longitude: -97.9, from: '2026-11-27T00:00:00Z', days: 3 },
   { name: 'Southern hemisphere', latitude: -33.87, longitude: 151.21, from: '2026-11-28T00:00:00Z', days: 2 },
 ];
 const TRANSIT_CASES = [

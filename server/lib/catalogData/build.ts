@@ -14,8 +14,18 @@
 import crypto from 'node:crypto';
 import zlib from 'node:zlib';
 
+import { standingOf } from '../catalogStanding.js';
+import type { DsoEntry } from '../dsoCatalog.js';
+
 const collapse = (s: string): string => s.toUpperCase().replace(/\s+/g, '');
 const strip = <T extends object>(o: T): T => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null)) as T;
+
+/**
+ * One row of planner-targets.json. Position 11 is the apps' "lookup only" flag (1), so it stays 0 here. New facts go at the end, where
+ * older apps do not read: 12 is the short axis, 13 the catalog standing Plan My Night's rule 8 needs.
+ */
+export const plannerRow = (e: DsoEntry) =>
+  [e.id, e.ngcName, e.name, e.type, e.typeCode, e.constellation, e.ra, e.dec, e.magnitude, e.majorAxisArcmin, e.commonNames, 0, e.minorAxisArcmin ?? null, standingOf(e.id)];
 
 export async function buildCatalogData() {
   const cat = await import('../../data/catalog.js');
@@ -200,9 +210,8 @@ export async function buildCatalogData() {
 
   // ---- planner targets -------------------------------------------------------------------------------------------------------
   // The list /planner/tonight actually walks: OpenNGC plus the curated extras OpenNGC filtering dropped plus Sharpless (getPlannerCatalog).
-  // Position 11 is the apps' "lookup only" flag (1), so it stays 0 here and the short axis goes after it, where older apps do not read.
   const plannerCatalog = dso.getPlannerCatalog();
-  const plannerRows = plannerCatalog.map(e => [e.id, e.ngcName, e.name, e.type, e.typeCode, e.constellation, e.ra, e.dec, e.magnitude, e.majorAxisArcmin, e.commonNames, 0, e.minorAxisArcmin ?? null]);
+  const plannerRows = plannerCatalog.map(plannerRow);
   const plannerJson = Buffer.from(JSON.stringify(plannerRows));
   const plannerPacked = zlib.deflateRawSync(plannerJson, { level: 9 });
 

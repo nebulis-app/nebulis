@@ -64,8 +64,25 @@ describe('both prefixes serve the same API', () => {
   });
 
   it('404s unknown routes the same way', async () => {
-    const [a, b] = await Promise.all(PREFIXES.map(p => call(p, '/definitely-not-a-route', authed())));
-    expect(a.status).toBe(b.status);
+    for (const prefix of PREFIXES) {
+      for (const method of ['GET', 'POST']) {
+        const res = await call(prefix, '/definitely-not-a-route', { method, ...authed() });
+        expect(res.status).toBe(404);
+        expect(await res.json()).toEqual({ ok: false, data: null, error: { code: 'NOT_FOUND', message: `There is no ${method} ${prefix}/definitely-not-a-route.` } });
+      }
+    }
+  });
+
+  it('answers a body it cannot read in the usual shape', async () => {
+    const post = (prefix: string, body: string) => call(prefix, '/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+    for (const prefix of PREFIXES) {
+      const broken = await post(prefix, '{"username": ');
+      expect(broken.status).toBe(400);
+      expect(await broken.json()).toEqual({ ok: false, data: null, error: { code: 'INVALID_JSON', message: 'The request body is not valid JSON.' } });
+    }
+    const huge = await post('/api', JSON.stringify({ username: 'x'.repeat(5 * 1024 * 1024 + 10) }));
+    expect(huge.status).toBe(413);
+    expect(((await huge.json()) as { error: { code: string } }).error.code).toBe('BODY_TOO_LARGE');
   });
 
   it('requires a login on both prefixes and accepts the same token on both', async () => {

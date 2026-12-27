@@ -1,4 +1,4 @@
-import { Ban, Check, Heart, Loader2, Share2 } from 'lucide-react';
+import { Ban, Check, Heart, Share2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { AnnotateQuality } from '../../lib/api/annotate';
 import { AnnotateIcon } from './AnnotateIcon';
@@ -118,12 +118,12 @@ export function FavoriteButton({ isFavorite, onToggle }: { isFavorite: boolean; 
 }
 
 /** Share button. `onWarm` runs when the pointer or focus reaches it, so the picture is ready at the click. */
-export function ShareButton({ busy, onShare, onWarm }: { busy: boolean; onShare: () => void; onWarm?: () => void }) {
+export function ShareButton({ onShare }: { onShare: () => void }) {
   const { t } = useTranslation('library');
   return (
     <Tip text={t('imageViewer.share')} describe={false} className="inline-flex">
-      <button type="button" onClick={onShare} onPointerEnter={onWarm} onFocus={onWarm} onTouchStart={onWarm} disabled={busy} aria-label={t('imageViewer.share')} className={LB_ICON_BTN}>
-        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Share2 className="h-4 w-4" />}
+      <button type="button" onClick={onShare} aria-label={t('imageViewer.share')} className={LB_ICON_BTN}>
+        <Share2 className="h-4 w-4" />
       </button>
     </Tip>
   );

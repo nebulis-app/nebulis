@@ -17,13 +17,11 @@ import { useTranslation } from 'react-i18next';
 import type { ForecastHour } from '../../lib/api/planner';
 import { translateMoonPhase } from '../../lib/moonPhaseLabel';
 import {
-  calculateVisibilityScore,
   formatTime,
   scoreHex,
   scoreInkHex,
   scoreLabel,
   type DarkWindow,
-  type VisibilityResult,
 } from '../../lib/forecastScore';
 import { scoreNight } from '../../lib/plannerNight';
 import { dateFromKey } from '../../lib/nightWindow';
@@ -64,42 +62,6 @@ interface Props {
 
 /** Minimum per-hour score for an hour to count as worth being outside for. */
 const USABLE_SCORE = 55;
-
-interface BestWindow {
-  start: string;
-  end: string;
-  hours: number;
-  avg: number;
-}
-
-/**
- * Longest unbroken run of usable hours. A run beats a single brilliant hour
- * because setting up for one hour is rarely worth it, and this is the number
- * that decides whether tonight is a session or a write-off.
- */
-function findBestWindow(scored: { hour: ForecastHour; vis: VisibilityResult }[]): BestWindow | null {
-  let best: { from: number; to: number } | null = null;
-  let runStart: number | null = null;
-
-  for (let i = 0; i <= scored.length; i++) {
-    const usable = i < scored.length && scored[i].vis.score >= USABLE_SCORE;
-    if (usable && runStart == null) runStart = i;
-    if (!usable && runStart != null) {
-      const run = { from: runStart, to: i - 1 };
-      if (!best || run.to - run.from > best.to - best.from) best = run;
-      runStart = null;
-    }
-  }
-  if (!best || best.to === best.from) return null;
-
-  const slice = scored.slice(best.from, best.to + 1);
-  return {
-    start: slice[0].hour.time,
-    end: slice[slice.length - 1].hour.time,
-    hours: slice.length - 1,
-    avg: Math.round(slice.reduce((a, s) => a + s.vis.score, 0) / slice.length),
-  };
-}
 
 /** A key-facts cell in the hero. Exported so the light-pollution cell, which
  *  owns its own data, can sit in the same row rather than inventing a second
@@ -156,17 +118,12 @@ function TonightPanel({
   const inProgress = morningKey != null && !!tonight.sunrise
     && localDateKey(nowMs, timeZone) === morningKey && nowMs < new Date(tonight.sunrise).getTime();
 
-  const scored = hours.map(h => ({
-    hour: h,
-    vis: calculateVisibilityScore(h, tonight.moonIllumination, timeZone, darkWindow, t, isNight),
-  }));
-
   // The headline rating is the same roll-up the Planner strip and the outlook
   // cards use (scoreNight), so tonight cannot read differently on another page.
   const night = scoreNight(hours, tonight.moonIllumination, timeZone, darkWindow, t);
   const nightScore = night?.score ?? 0;
 
-  const best = findBestWindow(scored);
+  const best = night?.bestWindow ?? null;
   const hex = scoreHex(nightScore, isNight);
   // The panel is pale in the light theme, so the headline word takes the darker ink of its band.
   const headlineHex = !isDark && !isNight ? scoreInkHex(nightScore) : hex;
@@ -276,7 +233,7 @@ function TonightPanel({
           <StatCell
             icon={<Star className="h-3.5 w-3.5" />}
             label={t('tonightHero.bestWindow')}
-            value={best ? t('tonightHero.windowRange', { start: fmt(best.start), end: fmt(best.end) }) : t('tonightHero.noneTonight')}
+            value={best ? t('tonightHero.windowRange', { start: fmt(best.start.toISOString()), end: fmt(best.end.toISOString()) }) : t('tonightHero.noneTonight')}
             sub={best ? t('tonightHero.windowAverage', { hours: best.hours, avg: best.avg }) : t('tonightHero.nothingReaches', { score: USABLE_SCORE })}
           />
           {lightPollution}

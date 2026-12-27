@@ -16,6 +16,7 @@ import { LibraryIntegrationRemainingChips } from './planner/IntegrationRemaining
 import { ObjectIdentity } from './ui/ObjectIdentity';
 import { classOfType, type ObjectClass } from '../lib/objectCategories';
 import { DWARF_STARTRAILS_OBJECT_TYPE, DWARF_STARTRAILS_PLACEHOLDER_IMAGE } from '../lib/dwarfStartrails';
+import { isSameName } from '../lib/sameName';
 
 interface ObjectCardProps {
   object: AstroObject;
@@ -124,7 +125,7 @@ export const ObjectCard = memo(function ObjectCard({ object, isDark, telescopes,
   // One deliberate name instead of every text node in reading order: the
   // designation, common name, type and what has been shot of it.
   const accessibleName = [
-    object.catalogId.toLowerCase() !== object.name.toLowerCase() ? object.catalogId : null,
+    isSameName(object.catalogId, object.name) ? null : object.catalogId,
     object.name,
     object.type,
     (object.sessionCount ?? 0) > 0
@@ -223,6 +224,12 @@ export const ObjectCard = memo(function ObjectCard({ object, isDark, telescopes,
                 {t('objectCard.new')}
               </span>
             </Tip>
+          )}
+          {/* The title leaves out a folder's "_mosaic" ending when there is no catalog name (server tidyName.ts), so this says it. */}
+          {/_mosaic$/i.test(object.id) && isSameName(object.name, object.id.replace(/_mosaic$/i, '')) && (
+            <span className="px-2 py-1 rounded-full text-[0.6875rem] font-medium leading-none whitespace-nowrap backdrop-blur-sm ring-1 ring-inset bg-black/40 text-white ring-white/30">
+              {t('objectCard.mosaic')}
+            </span>
           )}
           {object.processingStatus && object.processingStatus !== 'unprocessed' && (
             <span

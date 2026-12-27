@@ -54,6 +54,9 @@ const PREVIEWS_KEY = 'nebulis_frame_list_previews';
 const PINNED_BAR_AFTER_ROWS = 12;
 /** What a night that is not graded (the Sun, Moon and planets) can still be listed and ordered by. */
 const UNGRADED_FILTERS: FrameFilter[] = ['all', 'notRejected', 'rejected'];
+/** Graded nights leave these two off the row of buttons: Flagged already holds every bad frame, and Not rejected is All
+ *  less Rejected. They stay in the Select menu, and one shows while it is the list on screen. */
+const SPARE_FILTERS: FrameFilter[] = ['bad', 'notRejected'];
 const UNGRADED_SORT_KEYS: SortKey[] = ['time', 'file'];
 const BASE = 'observationDetail.frameReview';
 const COLUMN = 'observationDetail.frameList';
@@ -179,6 +182,8 @@ export function FrameReview({
 
   const counts = useMemo(() => countByFilter(rows), [rows]);
   const shown = useMemo(() => orderRows(filterRows(rows, filter), { sortKey, ascending }), [rows, filter, sortKey, ascending]);
+  // ".fit" on every name is not worth the room it takes.
+  const trimEnd = useMemo(() => sharedExtensionLength(rows.map(r => r.name)), [rows]);
   const summary = useMemo(() => summaryOf(rows), [rows]);
   const trim = useMemo(() => sharedPrefixLength(rows.map(r => r.name)), [rows]);
   const gap = useMemo(() => longestGap(rows), [rows]);
@@ -507,6 +512,21 @@ export function FrameReview({
   const readyToStack = !graded || (queueClear && data.measured > 0);
   const reference = data.reference;
   const nightSky = data.sky ?? null;
+  // The sky's own brightness, from a matching dark (absent when the library has none for this camera): a line of its
+  // own under the filters read as part of the list, so it sits with the other note on how the night is judged.
+  const skyNote = graded && nightSky
+    ? [
+      nightSky.electronsPerSecond !== null
+        ? t(`${MODAL}.nightSky`, { value: formatNumber(nightSky.electronsPerSecond, { maximumFractionDigits: 2 }) })
+        : t(`${MODAL}.nightSkyAdu`, { value: formatNumber(nightSky.aduPerSecond, { maximumFractionDigits: 1 }) }),
+      nightSky.electronsPerSecondPerArcsec2 !== null ? t(`${MODAL}.nightSkyArcsec`, { value: formatNumber(nightSky.electronsPerSecondPerArcsec2, { maximumFractionDigits: 3 }) }) : '',
+      nightSky.darkest && nightSky.magnitudesBrighter !== null
+        ? (nightSky.magnitudesBrighter > 0.05
+          ? t(`${MODAL}.nightSkyBrighter`, { mag: formatNumber(nightSky.magnitudesBrighter, { maximumFractionDigits: 1 }), night: formatObservationDate(nightSky.darkest.night) })
+          : t(`${MODAL}.nightSkyDarkest`))
+        : '',
+    ].filter(Boolean).join(' ')
+    : '';
 
   // The status as a short pill, for a heading that already names the night and its size.
   const pillText = !fullyChecked
@@ -701,7 +721,7 @@ export function FrameReview({
           </div>
         )}
         <div role="group" aria-label={t(`${BASE}.filter.label`)} className="flex flex-wrap items-center gap-1.5">
-          {filters.map(id => {
+          {filters.filter(id => !graded || !SPARE_FILTERS.includes(id) || id === filter).map(id => {
             const active = filter === id;
             return (
               <Tip key={id} text={t(`${BASE}.filterHint.${id}`)} below>
@@ -722,12 +742,15 @@ export function FrameReview({
             );
           })}
           {/* How a frame is judged, one hover away instead of a sentence on the page. */}
-          {reference && (
+          {(reference || skyNote) && (
             <Tip
-              text={t(`${MODAL}.typicalFrame`, {
-                stars: n0(reference.stars), fwhm: n1(reference.fwhm),
-                elongation: formatNumber(reference.elongation, { maximumFractionDigits: 2 }),
-              })}
+              text={[
+                reference && t(`${MODAL}.typicalFrame`, {
+                  stars: n0(reference.stars), fwhm: n1(reference.fwhm),
+                  elongation: formatNumber(reference.elongation, { maximumFractionDigits: 2 }),
+                }),
+                skyNote,
+              ].filter(Boolean).join(' ')}
               focusable
               below
             >
@@ -777,19 +800,6 @@ export function FrameReview({
           {t(`${COLUMN}.longestGap`, { duration: formatDuration(gap.seconds), time: formatTimeAuto(gap.at, { hour: '2-digit', minute: '2-digit' }) })}
         </p>
       )}
-      {/* The sky's own brightness, from a matching dark: absent when the library has none for this camera. */}
-      {graded && nightSky && (
-        <p className={`-mt-1 text-xs ${muted}`} data-night-sky>
-          {nightSky.electronsPerSecond !== null
-            ? t(`${MODAL}.nightSky`, { value: formatNumber(nightSky.electronsPerSecond, { maximumFractionDigits: 2 }) })
-            : t(`${MODAL}.nightSkyAdu`, { value: formatNumber(nightSky.aduPerSecond, { maximumFractionDigits: 1 }) })}
-          {nightSky.electronsPerSecondPerArcsec2 !== null && ` ${t(`${MODAL}.nightSkyArcsec`, { value: formatNumber(nightSky.electronsPerSecondPerArcsec2, { maximumFractionDigits: 3 }) })}`}
-          {nightSky.darkest && nightSky.magnitudesBrighter !== null && ` ${nightSky.magnitudesBrighter > 0.05
-            ? t(`${MODAL}.nightSkyBrighter`, { mag: formatNumber(nightSky.magnitudesBrighter, { maximumFractionDigits: 1 }), night: formatObservationDate(nightSky.darkest.night) })
-            : t(`${MODAL}.nightSkyDarkest`)}`}
-        </p>
-      )}
-
       {/* Scrolls sideways only where the columns do not fit (under 1000 px): a scroll container would stop the header
           below from pinning to the window. */}
       <div className={`rounded-xl border min-[1000px]:overflow-x-clip max-[999px]:overflow-x-auto ${border}`}>
@@ -840,6 +850,7 @@ export function FrameReview({
                 retrying={retrying === row.path}
                 onRetry={retryOne}
                 trim={trim}
+                trimEnd={trimEnd}
                 previews={previews}
                 selected={selection.has(row.path)}
                 gridClass={grid}
@@ -955,6 +966,8 @@ export function FrameReview({
           verdictFor: path => {
             const row = rows.find(r => r.path === path);
             if (!row) return null;
+            // The person's own call replaces it, so it is only said while there is none.
+            const refused = row.telescopeRejected && currentState(path) === null ? t(`${COLUMN}.review.telescope`) : null;
             if (!row.verdict) {
               return {
                 ungraded: !graded,
@@ -962,7 +975,7 @@ export function FrameReview({
                 score: null,
                 grade: null,
                 flags: [],
-                reason: data.failures[path] ? t(`${MODAL}.unreadable`, { reason: data.failures[path] }) : null,
+                reason: data.failures[path] ? t(`${MODAL}.unreadable`, { reason: data.failures[path] }) : refused,
               };
             }
             return {
@@ -971,7 +984,7 @@ export function FrameReview({
               grade: row.verdict.grade,
               flags: row.verdict.flags,
               flagReasons: Object.fromEntries(row.verdict.reasons.map(r => [r.flag, reasonText(t, r)])),
-              reason: null,
+              reason: refused,
             };
           },
           upcomingFor: path => {
@@ -1032,6 +1045,14 @@ function namesOf(paths: string[]): string {
 
 // ─── Rows ──────────────────────────────────────────────────────────────────
 
+/** The length of the extension every name ends in, or 0 when they differ. */
+function sharedExtensionLength(names: string[]): number {
+  if (names.length === 0) return 0;
+  const ext = (name: string) => /\.[A-Za-z0-9]{1,5}$/.exec(name)?.[0] ?? null;
+  const first = ext(names[0]);
+  return first && names.every(name => ext(name) === first) ? first.length : 0;
+}
+
 /** The sort keys with the angle right after the capture time, when the night has one. */
 function withAngleKey(keys: SortKey[], withAngle: boolean): SortKey[] {
   if (!withAngle) return keys;
@@ -1041,12 +1062,13 @@ function withAngleKey(keys: SortKey[], withAngle: boolean): SortKey[] {
 
 /** The list's columns: select, preview, time, angle, then the measurements (or, ungraded, the flags) and the name.
  *  The minimums add up to 55.5rem graded with previews on, which is what the table has beside the object page's
- *  sidebar; the angle column takes its 3.25rem from the flags, which wrap. */
+ *  sidebar; the angle column takes its 3.25rem from the flags, which wrap, and the file name has the room that a
+ *  whole clock-time name needs. */
 function gridColumns(graded: boolean, previews: boolean, withAngle: boolean): string {
   const lead = ['1.25rem', ...(previews ? ['2.75rem'] : []), '5.25rem', ...(withAngle ? ['3.25rem'] : [])];
   const rest = graded
     ? ['minmax(4.5rem,1.8fr)', 'minmax(3rem,1fr)', 'minmax(3.75rem,1fr)', 'minmax(3.25rem,1fr)', 'minmax(3.25rem,1fr)', 'minmax(3.25rem,1fr)',
-      'minmax(3.25rem,1fr)', 'minmax(3rem,1fr)', withAngle ? 'minmax(5.75rem,3.5fr)' : 'minmax(9rem,3.5fr)', 'minmax(2.5rem,1.6fr)']
+      'minmax(3.25rem,1fr)', 'minmax(3rem,1fr)', withAngle ? 'minmax(3.75rem,3fr)' : 'minmax(7rem,3fr)', 'minmax(4.5rem,2.2fr)']
     : ['5.5rem', 'minmax(0,1fr)'];
   return [...lead, ...rest].join(' ');
 }
@@ -1063,6 +1085,8 @@ interface LineProps {
   retrying: boolean;
   onRetry: (path: string) => void;
   trim: number;
+  /** How much of the end of every name they all share, left off. */
+  trimEnd: number;
   previews: boolean;
   flashed: boolean;
   selected: boolean;
@@ -1081,7 +1105,7 @@ interface LineProps {
   onMenu: (row: FrameAnalysisRow, x: number, y: number) => void;
 }
 
-function FrameLine({ graded, row, failure, retrying, onRetry, trim, previews, flashed, selected, gridClass, gridStyle, withAngle, pendingMeasure, isDark, border, onToggle, onOpen, onPeek, onMenu }: LineProps) {
+function FrameLine({ graded, row, failure, retrying, onRetry, trim, trimEnd, previews, flashed, selected, gridClass, gridStyle, withAngle, pendingMeasure, isDark, border, onToggle, onOpen, onPeek, onMenu }: LineProps) {
   const { t } = useTranslation('observations');
   const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pointerX = useRef(0);
@@ -1091,6 +1115,8 @@ function FrameLine({ graded, row, failure, retrying, onRetry, trim, previews, fl
   const muted = isDark ? 'text-slate-500' : 'text-slate-400';
   const strong = isDark ? 'text-slate-100' : 'text-slate-900';
   const body = isDark ? 'text-slate-300' : 'text-slate-600';
+  // The measurements are read for the one that stands out, so the ones that do not sit back.
+  const quietNum = isDark ? 'text-slate-400' : 'text-slate-500';
   const bad = v?.grade === 'bad';
   // A mark down the row's left edge, not a filled row: a cloudy night was a wall of red. The flag chip says why.
   const tinted = bad ? 'shadow-[inset_3px_0_0_var(--color-red-500)]' : (v && v.flags.length > 0) ? 'shadow-[inset_3px_0_0_var(--color-accent-500)]' : '';
@@ -1099,11 +1125,12 @@ function FrameLine({ graded, row, failure, retrying, onRetry, trim, previews, fl
   const when = captureTime(row.timestamp);
   const trailing = v?.flags.includes('trails') === true;
   const time = when ? formatTimeAuto(when, { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '–';
-  const shortName = trim > 0 ? row.name.slice(trim) : row.name;
+  const shortName = row.name.slice(Math.min(trim, row.name.length), Math.max(Math.min(trim, row.name.length), row.name.length - trimEnd));
   // One row in the DOM, chosen rather than duplicated: a hidden copy would still be in the
   // accessibility tree and would still match a test's `.first()` selector.
   const phone = useMediaQuery('(max-width: 639px)');
   const flags = v?.flags ?? [];
+  const shownState = row.review ?? (row.telescopeRejected ? 'telescope' as const : null);
 
   return (
     <li
@@ -1197,16 +1224,16 @@ function FrameLine({ graded, row, failure, retrying, onRetry, trim, previews, fl
           )}
         </span>
 
-        <span className={`text-right tabular-nums ${body}`}>{m ? n0(m.starCount) : '–'}</span>
-        <span className={`text-right tabular-nums ${body}`}>{m?.fwhm != null ? formatNumber(m.fwhm, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : '–'}</span>
-        <span className={`text-right tabular-nums ${trailing ? `font-semibold ${tint}` : body}`}>
+        <span className={`text-right tabular-nums ${quietNum}`}>{m ? n0(m.starCount) : '–'}</span>
+        <span className={`text-right tabular-nums ${quietNum}`}>{m?.fwhm != null ? formatNumber(m.fwhm, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : '–'}</span>
+        <span className={`text-right tabular-nums ${trailing ? `font-semibold ${tint}` : quietNum}`}>
           {m?.elongation != null ? formatNumber(m.elongation, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '–'}
         </span>
-        <span className={`text-right tabular-nums ${body}`}>{m ? formatNumber(m.noise, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : '–'}</span>
-        <span className={`text-right tabular-nums ${body}`}>{m?.peakSNR != null ? `${n0(m.peakSNR)}×` : '–'}</span>
+        <span className={`text-right tabular-nums ${quietNum}`}>{m ? formatNumber(m.noise, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : '–'}</span>
+        <span className={`text-right tabular-nums ${quietNum}`}>{m?.peakSNR != null ? `${n0(m.peakSNR)}×` : '–'}</span>
         <Tip
           text={m ? (m.target ? targetLevelText(t, m.target.snr) : t(`${COLUMN}.targetEmpty`)) : null}
-          className={`flex justify-end tabular-nums ${body}`}
+          className={`flex justify-end tabular-nums ${quietNum}`}
         >
           {m?.target ? formatNumber(m.target.snr, { maximumFractionDigits: m.target.snr < 10 ? 1 : 0 }) : '–'}
         </Tip>
@@ -1215,7 +1242,7 @@ function FrameLine({ graded, row, failure, retrying, onRetry, trim, previews, fl
           text={m?.sky ? `${m.sky.electronsPerSecond !== null
             ? t(`${MODAL}.sky.value`, { value: formatNumber(m.sky.electronsPerSecond, { maximumFractionDigits: 2 }) })
             : t(`${MODAL}.sky.adu`, { value: formatNumber(m.sky.aduPerSecond, { maximumFractionDigits: 1 }) })}. ${t(`${MODAL}.sky.title`, { bundle: m.sky.darkBundle })}` : null}
-          className={`flex justify-end tabular-nums ${body}`}
+          className={`flex justify-end tabular-nums ${quietNum}`}
         >
           {m ? n0(m.background) : '–'}
         </Tip>
@@ -1226,13 +1253,13 @@ function FrameLine({ graded, row, failure, retrying, onRetry, trim, previews, fl
           {/* The peek shows the reason on hover only. This is the same sentence for a screen reader,
               and for anyone who never rests a pointer on the row. */}
           {v?.reasons[0] && <span className="sr-only">{reasonText(t, v.reasons[0])}</span>}
-          {row.review && (
+          {shownState && (
             <span className={`whitespace-nowrap rounded-full px-1.5 py-0.5 text-[0.6875rem] font-medium ${
-              row.review === 'keep'
+              shownState === 'keep'
                 ? isDark ? 'bg-emerald-500/15 text-emerald-300' : 'bg-emerald-50 text-emerald-700'
                 : isDark ? 'bg-red-500/15 text-red-300' : 'bg-red-50 text-red-700'
             }`}>
-              {t(`${COLUMN}.review.${row.review}`)}
+              {t(`${COLUMN}.review.${shownState}`)}
             </span>
           )}
         </span>
@@ -1295,17 +1322,17 @@ function FrameLine({ graded, row, failure, retrying, onRetry, trim, previews, fl
           </button>
         </div>
 
-        {(flags.length > 0 || row.review || v?.reasons[0] || failure) && (
+        {(flags.length > 0 || shownState || v?.reasons[0] || failure) && (
           <div className="pl-6">
             <div className="flex flex-wrap items-center gap-1.5">
               {flags.map(f => <FlagChip key={f} flag={f} tint={tint} bg={tintBg} label={t(`${MODAL}.flags.${f}`)} />)}
-              {row.review && (
+              {shownState && (
                 <span className={`whitespace-nowrap rounded-full px-1.5 py-0.5 text-[0.6875rem] font-medium ${
-                  row.review === 'keep'
+                  shownState === 'keep'
                     ? isDark ? 'bg-emerald-500/15 text-emerald-300' : 'bg-emerald-50 text-emerald-700'
                     : isDark ? 'bg-red-500/15 text-red-300' : 'bg-red-50 text-red-700'
                 }`}>
-                  {t(`${COLUMN}.review.${row.review}`)}
+                  {t(`${COLUMN}.review.${shownState}`)}
                 </span>
               )}
             </div>
@@ -1367,7 +1394,7 @@ function Timeline({ rows, isDark, seen, onJump }: {
     <div>
       <div
         data-testid="frame-timeline"
-        className={`relative h-[18px] cursor-pointer overflow-hidden rounded-lg ${isDark ? 'bg-slate-800' : 'bg-slate-200'}`}
+        className={`relative h-[14px] cursor-pointer overflow-hidden rounded-lg ${isDark ? 'bg-slate-800' : 'bg-slate-200'}`}
         role="img"
         aria-label={t(`${COLUMN}.timelineLabel`)}
         title={t(`${COLUMN}.timelineHint`)}
@@ -1378,7 +1405,7 @@ function Timeline({ rows, isDark, seen, onJump }: {
         {stamped.map(({ row, at }) => (
           <span
             key={row.path}
-            className={`absolute top-[2px] bottom-[2px] w-[2px] ${row.verdict ? color[row.verdict.grade] : isDark ? 'bg-slate-500' : 'bg-slate-400'}`}
+            className={`absolute top-[1px] bottom-[1px] w-[2px] ${row.verdict ? color[row.verdict.grade] : isDark ? 'bg-slate-500' : 'bg-slate-400'}`}
             style={{ left: `calc(${((at - first) / span) * 100}% - 1px)` }}
           />
         ))}
@@ -1395,16 +1422,15 @@ function Timeline({ rows, isDark, seen, onJump }: {
         )}
       </div>
       {/* Round times along the axis, with a small tick under the bar for each. The first and last frames' times stay at the ends. */}
-      <div className={`relative mt-1 h-[22px] text-[0.6875rem] tabular-nums ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
-        <span className="absolute left-0 top-1.5">{formatTimeAuto(new Date(first), { hour: '2-digit', minute: '2-digit' })}</span>
+      <div className={`relative mt-0.5 h-[16px] text-[0.6875rem] tabular-nums ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+        <span className="absolute left-0 top-0">{formatTimeAuto(new Date(first), { hour: '2-digit', minute: '2-digit' })}</span>
         {timelineTicks(first, last).map((tick, i) => (
           // On a phone only every other label fits.
           <span key={tick.at} aria-hidden="true" className={`absolute top-0 -translate-x-1/2 ${i % 2 === 1 ? 'hidden sm:block' : ''}`} style={{ left: `${tick.fraction * 100}%` }}>
-            <span className={`mx-auto block h-1 w-px ${isDark ? 'bg-slate-600' : 'bg-slate-300'}`} />
-            <span className="block pt-0.5">{formatTimeAuto(new Date(tick.at), { hour: '2-digit', minute: '2-digit' })}</span>
+            <span className="block">{formatTimeAuto(new Date(tick.at), { hour: '2-digit', minute: '2-digit' })}</span>
           </span>
         ))}
-        <span className="absolute right-0 top-1.5">{formatTimeAuto(new Date(last), { hour: '2-digit', minute: '2-digit' })}</span>
+        <span className="absolute right-0 top-0">{formatTimeAuto(new Date(last), { hour: '2-digit', minute: '2-digit' })}</span>
         {/* The time under the pointer, so a click is never a guess. */}
         {hover !== null && (
           <span

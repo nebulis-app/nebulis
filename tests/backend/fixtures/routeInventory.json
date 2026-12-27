@@ -961,6 +961,15 @@
   },
   {
     "method": "POST",
+    "path": "/image-edits/:imageId/catalog-color",
+    "guards": [
+      "<anonymous>",
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
     "path": "/image-edits/:imageId/export",
     "guards": [
       "<anonymous>",
@@ -977,8 +986,65 @@
     ]
   },
   {
+    "method": "GET",
+    "path": "/image-edits/:imageId/snapshots",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/image-edits/:imageId/snapshots",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/image-edits/:imageId/snapshots/:id",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
     "method": "POST",
     "path": "/image-edits/:imageId/stages",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/image-edits/:imageId/stop-tools",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/image-edits/batch",
+    "guards": [
+      "<anonymous>",
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/image-edits/batch/:jobId",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/image-edits/from-file",
     "guards": [
       "requireAdmin",
       "<anonymous>"
@@ -1005,6 +1071,15 @@
     "method": "POST",
     "path": "/image-edits/tools/check",
     "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/image-edits/tools/color-lookup",
+    "guards": [
+      "<anonymous>",
       "requireAdmin",
       "<anonymous>"
     ]
@@ -1302,7 +1377,6 @@
     "method": "GET",
     "path": "/library/file/thumbnail",
     "guards": [
-      "<anonymous>",
       "<anonymous>"
     ]
   },
@@ -2887,6 +2961,23 @@
     "method": "POST",
     "path": "/seestar/connection-key",
     "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/seestar/connection-key/downloaded",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/seestar/connection-key/downloaded",
+    "guards": [
+      "<anonymous>",
       "requireAdmin",
       "<anonymous>"
     ]

@@ -411,7 +411,7 @@ Filename:  nebulis-db-<timestamp>-v<version>-<kind>.db
            <kind> is "upgrade" (automatic, pre-migration) or "manual".
 
 The ${MAX_RETAINED} newest of each kind are kept. To keep one permanently,
-copy it somewhere else or download it from Settings > Storage > Backups.
+copy it somewhere else or download it from Settings > Storage > DB Backups.
 
 This is a database-only backup. It does NOT include your imported images or the
 library folder. Those files are never rewritten by an upgrade, but if the
@@ -428,15 +428,16 @@ HOW TO RESTORE
      - Docker:   docker compose down
      - Windows:  stop the "Nebulis" service (services.msc, or
                  net stop Nebulis)
-     - macOS:    quit Nebulis from the menu bar
+     - macOS:    click the Nebulis icon in the menu bar and choose
+                 Stop Service (Quit leaves the server running)
 
 2. In the data directory above, replace the live database with the backup:
      - Delete or rename:  nebulis.db
      - Also delete if present:  nebulis.db-wal   nebulis.db-shm
      - Copy your chosen  nebulis-db-*.db  to  nebulis.db
 
-3. Install the older Nebulis version (download the installer from nebulis.app,
-   or pin the older image tag for Docker) and start it again.
+3. Install the older Nebulis version (run the installer you kept for it, or
+   pin the older image tag for Docker) and start it again.
 
 4. If telescope connections show a credential error afterwards, the data key
    changed at some point: re-enter the SMB/FTP password in

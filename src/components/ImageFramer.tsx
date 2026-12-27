@@ -1,4 +1,4 @@
-/* eslint-disable local/no-off-scale-radius -- resize-handle squares are 16px marks, not controls */
+ 
 /**
  * Crop-box framing of one image.
  *

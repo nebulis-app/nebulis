@@ -61,6 +61,8 @@ export function NightReport() {
   return (
     <PrintDocument
       loading={detail.isLoading}
+      waiting={[integration, frames, plan, journal, telescopes, gearList].some(q => q.isLoading)}
+      needs={[detail, integration, journal]}
       title={o ? `${o.objectName}` : objectId}
       subtitle={[t('printReport.night.kind'), nightTitle(date), o?.catalogId, o?.type, o?.constellation].filter(Boolean).join(' · ')}
     >

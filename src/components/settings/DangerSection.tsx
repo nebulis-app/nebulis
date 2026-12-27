@@ -70,7 +70,7 @@ function DeleteConfirmModal({ isDark, onClose }: { isDark: boolean; onClose: () 
               <span className={`font-mono font-bold ${isDark ? 'text-red-400' : 'text-red-600'}`}>{deleteWord}</span>{' '}
               {t('dangerSection.deleteConfirmModal.typeToConfirmAfter')}
             </p>
-            <input
+            <input aria-label={`${t('dangerSection.deleteConfirmModal.typeToConfirmBefore')} ${deleteWord} ${t('dangerSection.deleteConfirmModal.typeToConfirmAfter')}`}
               type="text"
               placeholder={deleteWord}
               value={confirmText}

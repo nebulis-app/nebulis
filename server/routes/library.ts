@@ -25,7 +25,7 @@ import { getFilterAliasMap, normalizeFilterName } from '../lib/library/integrati
 import { requireAdmin } from '../middleware/auth.js';
 import { sessionsForObjectNight } from '../lib/seestar/sessionFigures.js';
 import { captureNights } from '../lib/asiair/captureLog.js';
-import { strictRateLimiter, burstyRateLimiter } from '../middleware/rateLimit.js';
+import { strictRateLimiter, burstyRateLimiter, takeRenderTurn } from '../middleware/rateLimit.js';
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
@@ -85,7 +85,7 @@ import { buildNightQueues, buildSessionReport, deletedFrameOf, forgetFrameAnalys
 import { enqueueFrames, queueStateFor } from '../lib/frameAnalysis/queue.js';
 import { frameAnalysisStatus, pendingFrames } from '../lib/frameAnalysis/autoMeasure.js';
 import { clearFrameFailure, failureBlocks, recordFrameFailure } from '../lib/frameAnalysis/failures.js';
-import { buildStackingPlan, buildExportEntries, exportFileName, findCalibrationShare, rigFolderByPathWithVariants, splitBundleFiles, shareName, filterNormalizer } from '../lib/library/stackingExport.js';
+import { buildStackingPlan, buildExportEntries, planLightFiles, exportFileName, findCalibrationShare, rigFolderByPathWithVariants, splitBundleFiles, shareName, filterNormalizer } from '../lib/library/stackingExport.js';
 import { calibrationNeeds } from '../lib/library/calibrationNeeds.js';
 import { objectSignalToNoise } from '../lib/library/signalToNoise.js';
 import { generateTiffThumbnail, tiffThumbnailPath, type TiffThumbnailTier } from '../lib/tiffThumbnail.js';
@@ -183,6 +183,7 @@ import {
   objectThumbnailDiskCacheKey,
   fileThumbnailDiskCacheKey,
 } from '../lib/localLibrary.js';
+import { extractVariantLabel, variantGroupKey } from '../lib/library/variants.js';
 import { parseGalleryCrop, cropRegion } from '../lib/library/galleryCrop.js';
 import { readArchiveContents, findArchiveEntry, previewMimeType, MAX_PREVIEW_BYTES } from '../lib/library/processingArchiveContents.js';
 import { openZipEntryStream, isReadableEntry, ZipFormatError, type ZipEntry } from '../lib/library/zipReader.js';
@@ -214,14 +215,13 @@ import {
   type CaptureInfoRow,
   type SessionCaptureSummary,
 } from '../lib/library/captureInfo.js';
-import { createNote, getNote } from '../lib/notes.js';
+import { appendNote } from '../lib/notes.js';
 import { hasCachedCatalogImage, fovForEntry, prefetchObjectWiki, prefetchObjectHubble } from '../lib/catalogPrefetch.js';
 import { prefetchSkyImage } from '../lib/skyImage.js';
 import { getById as getDsoById } from '../lib/dsoCatalog.js';
 import { caldwellToNgcId } from '../lib/caldwellCatalog.js';
 import { resolveCanonicalId } from '../lib/catalogAliases.js';
 import { listDesignationRedirects, setDesignationRedirect, deleteDesignationRedirect } from '../lib/library/designationRedirects.js';
-import { cometKey } from '../lib/library/movingObject.js';
 import { getSettingsData, getProfileById } from '../lib/telescopes.js';
 import {
   scanSource, commitSource, rescanSource, deleteSource, updateSource, summarizeSources,
@@ -1314,32 +1314,6 @@ router.get('/observations/:objectId/:date', (req: Request, res: Response) => {
 
 // ─── Objects ─────────────────────────────────────────────────────────────────
 
-const VARIANT_LABELS: Record<string, string> = {
-  mosaic: 'Mosaic', mosaick: 'Mosaic', mosiac: 'Mosaic',
-  ha: 'Hα', oiii: 'OIII', sii: 'SII',
-  sho: 'SHO', hoo: 'HOO',
-  rgb: 'RGB', lrgb: 'LRGB',
-  lum: 'Luminance', luminance: 'Luminance',
-  nb: 'Narrowband', narrowband: 'Narrowband', broadband: 'Broadband',
-  bicolor: 'Bicolor', tricolor: 'Tricolor', hargb: 'HaRGB',
-  photo: 'Photo', video: 'Video',
-};
-
-// Keep this suffix list in sync with normalizeCatalogId (telescopeFiles.ts):
-// any suffix the normalizer strips for grouping must be recognized here so the
-// folded variant gets a clean label instead of falling back to its raw id.
-function extractVariantLabel(objectId: string): string | null {
-  const m = objectId.match(/[_\s]+(mosai[ck]|mosiac|panel\d*|ha|oiii|sii|sho|hoo|rgb|lrgb|nb|narrowband|broadband|luminance|lum|bicolor|tricolor|hargb|photo|video)\s*\d*$/i);
-  if (!m) return null;
-  const key = m[1].toLowerCase().replace(/\d+$/, '');
-  return VARIANT_LABELS[key] ?? (m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase());
-}
-
-/** Same key groupByVariants folds objects under, from the two columns that decide it. */
-function variantGroupKey(id: string, catalogId: string): string {
-  return cometKey(catalogId) ?? cometKey(id) ?? resolveCanonicalId(catalogId);
-}
-
 /** Only the objects in `objectId`'s variant family, built without touching the rest of the library. */
 function getLocalObjectFamily(objectId: string, userId: string): ReturnType<typeof getLocalObjects> {
   const rows = listObjectGroupingRows();
@@ -1957,6 +1931,7 @@ router.get('/objects/:objectId/thumbnail', async (req: Request, res: Response) =
     const cachePath = path.join(THUMBNAILS_DIR, `${cacheKey}.jpg`);
 
     if (!fs.existsSync(cachePath)) {
+      if (!(await takeRenderTurn(req, res))) return;
       try {
         fs.mkdirSync(THUMBNAILS_DIR, { recursive: true });
         // Capped so a dashboard/calendar fan-out of cold thumbnails can't
@@ -2307,30 +2282,33 @@ router.post('/objects/:objectId/stacking-export/plan', strictRateLimiter, async 
   const r = stackingRequest(req, res);
   if (!r) return;
   if (!(await requireLibraryReachable(res))) return;
-  res.apiSuccess((await buildStackingPlan(r.objectId, r.dates, { includeNotKept: r.includeNotKept, precalibrated: r.precalibrated })).plan);
+  const data = await buildStackingPlan(r.objectId, r.dates, r);
+  res.apiSuccess(r.lightFiles ? { ...data.plan, lightFiles: planLightFiles(data, r.layout ?? 'wbpp') } : data.plan);
 });
 
 router.post('/objects/:objectId/stacking-export', strictRateLimiter, async (req: Request, res: Response) => {
   const r = stackingRequest(req, res);
   if (!r) return;
   if (!(await requireLibraryReachable(res))) return;
-  const data = await buildStackingPlan(r.objectId, r.dates, { includeNotKept: r.includeNotKept, precalibrated: r.precalibrated });
+  const data = await buildStackingPlan(r.objectId, r.dates, r);
   if (data.plan.totals.lights === 0) {
     res.apiError(404, 'NO_FILES', 'No light frames to export for the selected nights');
     return;
   }
+  const lightBytes = r.omitLights ? data.plan.groups.reduce((sum, g) => sum + g.bytes, 0) : 0;
   // The ZIP is built in the temp folder first, so check there is room for it before starting.
   try {
     const st = fs.statfsSync(os.tmpdir());
     const free = st.bavail * st.bsize;
-    if (free < data.plan.totals.bytes * 1.05) {
+    if (free < (data.plan.totals.bytes - lightBytes) * 1.05) {
       res.apiError(507, 'INSUFFICIENT_SPACE', 'Not enough free disk space to build this export');
       return;
     }
   } catch { /* cannot tell: let the job try */ }
   const layout = r.layout ?? 'wbpp';
   const base = exportFileName(r.objectId, data.plan.nights, layout);
-  res.apiSuccess(startZipJob(`${base}.zip`, buildExportEntries(data, layout, base)));
+  const entries = buildExportEntries(data, layout, base);
+  res.apiSuccess(startZipJob(`${base}.zip`, r.omitLights ? entries.filter(e => e.fits?.frameType !== 'light') : entries));
 });
 
 // The Control sessions that imaged this object on this night, for the night page's Telescope log tab. Admin only, as
@@ -2861,7 +2839,7 @@ router.get('/focus', burstyRateLimiter, async (req: Request, res: Response) => {
   }
 });
 
-router.get('/file/thumbnail', burstyRateLimiter, async (req: Request, res: Response) => {
+router.get('/file/thumbnail', async (req: Request, res: Response) => {
   const filePath = queryString(req.query.path);
   if (!filePath) {
     res.status(400).send('Missing path');
@@ -2915,6 +2893,7 @@ router.get('/file/thumbnail', burstyRateLimiter, async (req: Request, res: Respo
       // own 100 MB decode. `runRender` additionally caps how many *distinct*
       // renders run at once so a calendar-load burst can't starve the
       // threadpool (which used to surface as 5s timeouts → 404s here).
+      if (!(await takeRenderTurn(req, res))) return;
       await runRender(() => renderThumbnailOnce(cacheKey, cachePath, absPath, w, h));
     }
 
@@ -2934,6 +2913,9 @@ router.get('/file/thumbnail', burstyRateLimiter, async (req: Request, res: Respo
   }
 });
 
+/** `size=` of the two rendering routes; anything else is the grid thumbnail. */
+const renderTier = (size: unknown): 'thumb' | 'preview' | 'print' => (size === 'preview' || size === 'print' ? size : 'thumb');
+
 // ─── FITS thumbnail (colorized MTF autostretch → JPEG, generate-if-missing) ──
 //
 // Serves the pre-rendered JPEG for a FITS sub-frame so clients (mobile
@@ -2948,7 +2930,7 @@ router.get('/fits-thumbnail', async (req: Request, res: Response) => {
     return;
   }
 
-  const tier: FitsThumbnailTier = queryString(req.query.size) === 'preview' ? 'preview' : 'thumb';
+  const tier: FitsThumbnailTier = renderTier(req.query.size);
 
   // Only FITS files have a renderable thumbnail.
   if (!/\.f(?:it|its|ts)$/i.test(filePath)) {
@@ -2987,6 +2969,7 @@ router.get('/fits-thumbnail', async (req: Request, res: Response) => {
       ? !hasFitsRender(linkedThumbPath)
       : await fitsThumbnailIsStale(absPath, thumbPath);
     if (needsRender) {
+      if (!(await takeRenderTurn(req, res))) return;
       await runRender(() => generateFitsThumbnail(absPath, tier, linkedThumbPath));
     }
     // Read + send the buffer rather than res.sendFile: the thumbnail lives in a
@@ -3019,7 +3002,7 @@ router.get('/tiff-thumbnail', async (req: Request, res: Response) => {
     return;
   }
 
-  const tier: TiffThumbnailTier = queryString(req.query.size) === 'preview' ? 'preview' : 'thumb';
+  const tier: TiffThumbnailTier = renderTier(req.query.size);
 
   if (!/\.tiff?$/i.test(filePath)) {
     res.status(415).send('Unsupported file type for TIFF thumbnail');
@@ -3050,6 +3033,7 @@ router.get('/tiff-thumbnail', async (req: Request, res: Response) => {
   const thumbPath = linkedThumbPath ?? tiffThumbnailPath(absPath, tier);
   try {
     if (!fs.existsSync(thumbPath)) {
+      if (!(await takeRenderTurn(req, res))) return;
       await runRender(() => generateTiffThumbnail(absPath, tier, linkedThumbPath));
     }
     // Read + send the buffer rather than res.sendFile: the thumbnail lives in
@@ -3938,12 +3922,9 @@ router.post('/manual-observations', requireAdmin, manualUpload.single('image'), 
     const result = createManualObservation(objectName.trim(), date, imageBuffer, imageExt, telescopeIdValue);
     invalidateAllImagesCache();
 
-    // Persist notes if provided
+    // Persist notes if provided. A night that already has a note keeps it and gets the new text after it.
     if (notes && typeof notes === 'string' && notes.trim()) {
-      const existing = getNote(result.objectId, date);
-      if (!existing) {
-        createNote({ objectId: result.objectId, date, notes: notes.trim() });
-      }
+      appendNote(result.objectId, date, notes.trim());
     }
 
     res.apiSuccess(result);

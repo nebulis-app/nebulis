@@ -10,7 +10,11 @@
     "controlHeading": "Telescopen en bediening",
     "observingHeading": "Waarnemen en overzichten",
     "chooseGuide": "Kies een gids",
-    "navLabel": "Helpgidsen"
+    "navLabel": "Helpgidsen",
+    "searchLabel": "Zoeken in Help",
+    "searchPlaceholder": "Zoeken in Help…",
+    "searchClear": "Zoekopdracht wissen",
+    "searchNone": "Geen gids noemt dit"
   },
   "rail": {
     "popular": "Populaire handleidingen",
@@ -43,6 +47,7 @@
     "manualImport": "Handmatig importeren uit een map",
     "linkedFolders": "Gekoppelde mappen",
     "archive": "Extern archief",
+    "backup": "Back-up en bijwerken",
     "mobileDevices": "Mobiele apparaten",
     "alerts": "Meldingen",
     "pixinsight": "PixInsight-integratie",
@@ -80,7 +85,7 @@
     "subtitle": "De dingen die de meeste mensen eerst willen weten.",
     "sendImages": {
       "q": "Stuurt Nebulis mijn afbeeldingen ergens heen?",
-      "a": "Nee. Nebulis draait op je eigen machine en je afbeeldingen blijven daar. Er gaat niets je netwerk uit tenzij je delen aanzet of een functie die een klein bericht stuurt, zoals pushmeldingen, en elke externe dienst staat onder Instellingen -> Databronnen."
+      "a": "Nee. Nebulis draait op je eigen machine en je afbeeldingen blijven daar. Er gaat niets je netwerk uit tenzij je delen aanzet of een functie die een klein bericht stuurt, zoals pushmeldingen, en elke externe dienst staat onder Instellingen -> Over."
     },
     "whichTelescopes": {
       "q": "Welke telescopen kan ik aansluiten?",
@@ -130,11 +135,11 @@
     },
     "deleteCalibration": {
       "q": "Hoe verwijder ik oude kalibratieframes?",
-      "a": "Open Kalibraties in het bovenste menu en druk op de prullenbak aan het einde van de rij van een bundel: bias, darks, flats of flat darks. Na bevestiging worden de bestanden van de bundel definitief van de schijf verwijderd. Flats verwijderen haalt ze ook weg bij de objecten waaraan ze gekoppeld zijn, en het venster noemt die objecten eerst. Frames uit een gekoppelde map worden nooit verwijderd, omdat het uw eigen bestanden zijn."
+      "a": "Open Kalibraties (staat het niet in het menu, zet het dan aan onder Instellingen → Algemeen → Navigatiebalk) en druk op de prullenbak aan het einde van de rij van een bundel: bias, darks, flats of flat darks. Na bevestiging worden de bestanden van de bundel definitief van de schijf verwijderd. Flats verwijderen haalt ze ook weg bij de objecten waaraan ze gekoppeld zijn, en het venster noemt die objecten eerst. Frames uit een gekoppelde map worden nooit verwijderd, omdat het uw eigen bestanden zijn."
     },
     "locationSharing": {
       "q": "Stuurt Nebulis mijn locatie ergens naartoe?",
-      "a": "Alleen om de waarneemomstandigheden op te halen. De coördinaten van je waarneemlocatie worden naar Open-Meteo en 7Timer gestuurd voor de weersverwachting, naar DarkSkySites voor de lichtvervuilingsklasse, en naar OpenStreetMap Nominatim voor de plaatsnaam. Dit is de locatie die je bij Instellingen hebt opgegeven, niet de locatie van je apparaat. Er worden geen andere gegevens over je meegestuurd. Alle diensten die Nebulis gebruikt, staan vermeld bij Instellingen → Gegevensbronnen."
+      "a": "Alleen om de waarneemomstandigheden op te halen. De coördinaten van je waarneemlocatie worden naar Open-Meteo en 7Timer gestuurd voor de weersverwachting, naar DarkSkySites voor de lichtvervuilingsklasse, en naar OpenStreetMap Nominatim voor de plaatsnaam. Dit is de locatie die je bij Instellingen hebt opgegeven, niet de locatie van je apparaat. Er worden geen andere gegevens over je meegestuurd. Alle diensten die Nebulis gebruikt, staan vermeld bij Instellingen → Over."
     },
     "projects": {
       "q": "Wat is een project?",
@@ -147,6 +152,10 @@
     "sharing": {
       "q": "Hoe deel ik mijn afbeeldingen?",
       "a": "Maak een album onder Bibliotheek -> Albums en druk op Delen, of gebruik Delen -> Delen met een link bij een object. Zet eerst delen aan in Instellingen -> Delen; zonder openbaar adres werken links alleen op je netwerk. Zie Albums en links delen."
+    },
+    "goAnywhere": {
+      "q": "Hoe kom ik snel ergens?",
+      "a": "Druk op elke pagina op ⌘K (Ctrl+K op Windows en Linux) of op het vergrootglas in de bovenste balk. Typ een object, een datum zoals 3 nov, een pagina of een instelling en druk op Enter. Je start er ook acties mee, zoals een synchronisatie of een ander thema."
     }
   },
   "gettingStarted": {
@@ -233,7 +242,7 @@
     "step1Alt": "De Galerij met statistieken, een raster van miniaturen en filters voor Favorieten, Alleen bewerkt en objecttypen",
     "step1Caption": "Galerij → Overzicht",
     "step2Title": "Bekijk afbeeldingen op volledige grootte",
-    "step2Body": "Klik op een miniatuur om hem te openen in een viewer op volledig scherm. Wissel tussen Passend en 1:1 om op details in te zoomen, markeer de afbeelding als favoriet, deel hem en download hem. Tik op de doelknop om de afbeelding te annoteren met ringen en namen voor de objecten erin. Druk bij een ruw frame op K om het te behouden of op X om het af te keuren. Met een filmstrip onderaan spring je tussen alle afbeeldingen van dat object zonder de viewer te sluiten.",
+    "step2Body": "Klik op een miniatuur om hem te openen in een viewer op volledig scherm. Wissel tussen Passend en 1:1 om op details in te zoomen, markeer de afbeelding als favoriet, deel hem en download hem. Tik op de doelknop om de afbeelding te annoteren met ringen en namen voor de objecten erin. Druk bij een ruw frame op K om het te behouden of op X om het af te keuren. Met een filmstrip onderaan spring je tussen alle afbeeldingen van dat object zonder de viewer te sluiten. Delen opent een venster met vier indelingen (Bijschrift, Afdruk, Details en Alleen foto) en formaten voor Instagram, AstroBin en papier. Vink aan welke gegevens je wilt tonen en verbeter wat niet bij de foto past. De plaats waar je hem maakte blijft uit tot je die aanvinkt.",
     "step2Alt": "De schermvullende viewer met de Adelaarsnevel, knoppen voor passend maken, 1:1, favoriet, delen en downloaden, en een filmstrip met andere afbeeldingen",
     "step2Caption": "Galerij → Afbeeldingenviewer",
     "step3Title": "Zoeken, filteren en favoriet maken",
@@ -276,7 +285,7 @@
     "step2Caption": "Weersverwachting → De komende nachten",
     "step3Title": "Wissel tussen je waarneemlocaties",
     "step3Body": "Heb je meerdere locaties ingesteld bij Instellingen → Hemel? Met de locatiekeuze rechtsboven bekijk je direct de weersverwachting voor een andere locatie. Handig om thuis met een donkere waarneemlocatie te vergelijken voordat je beslist waar je naartoe gaat.",
-    "step3Alt": "De geopende locatiekeuze met Franklin Tennessee, Nashville - West en Russia als waarneemlocaties",
+    "step3Alt": "De geopende locatiekeuze met Backyard, Dark-sky site en Lake house als waarneemlocaties",
     "step3Caption": "Weersverwachting → Waarneemlocaties",
     "note": "Weergegevens van Open-Meteo en 7Timer worden gecombineerd tot één score die op astrofotografie is afgestemd, niet op het weer in het algemeen."
   },
@@ -296,7 +305,7 @@
     "step3Alt": "Een nachtplanning met twee objecten van 22:20 tot 23:50, met blokken naast elkaar om de overlap aan te geven",
     "step3Caption": "Planner → Overlap",
     "step4Title": "Controleer de maan en de duisternis voor de nacht",
-    "step4Body": "De kop vat de nacht samen voordat je iets toevoegt: een score Matig/Goed/Uitstekend, maanfase en verlichting met het ondergaan, en hoeveel objecten uit je hele catalogus vannacht zichtbaar zijn. De nachtstrook heeft een legenda voor zijn balken, stippen en maanschijven. De kop zegt ook welk soort filter bij vannacht past, breedband of smalband, gezien de maan.",
+    "step4Body": "De kop vat de nacht samen voordat je iets toevoegt: een score van Slecht tot Ideaal, maanfase en verlichting met het ondergaan, en hoeveel objecten uit je hele catalogus vannacht zichtbaar zijn. De nachtstrook heeft een legenda voor zijn balken, stippen en maanschijven. De kop zegt ook welk soort filter bij vannacht past, breedband of smalband, gezien de maan.",
     "step4Alt": "De Planner met de score Redelijk, een wassende maan na eerste kwartier die voor 61% verlicht is en de knop Plan mijn nacht",
     "step4Caption": "Planner → Omstandigheden",
     "step5Title": "Laat Plan mijn nacht de gaten vullen",
@@ -399,9 +408,9 @@
     "step6Title": "Verbind andere apparaten en beheer het koppelen",
     "step6Body": "Koppel je iPad, iPhone, Apple TV of webbrowser om je bibliotheek op afstand te bekijken. Maak QR-codes voor snel koppelen, bekijk verbonden apparaten en trek de toegang in van apparaten die je niet meer gebruikt. Elk apparaat krijgt een eigen authenticatietoken voor veilige toegang.",
     "step6Alt": "Apparaatinstellingen tonen een lijst met gekoppelde apparaten met intrekkingsknoppen",
-    "step6Caption": "Instellingen → Apparaten",
+    "step6Caption": "Instellingen → Account → Apparaten",
     "step7Title": "Geavanceerde configuratie en gegevensbeheer",
-    "step7Body": "Gebruik geavanceerde instellingen zoals de nachtmodus met rood licht voor donkeradaptatie, de gevoeligheid van satellietspoordetectie, het wissen van de cache, het opnieuw instellen van de app en het bekijken van logboeken. Exporteer je gegevens of importeer eerder gemaakte bibliotheekback-ups.",
+    "step7Body": "Geavanceerd heeft één actie: Alle gegevens verwijderen. Die verwijdert geïmporteerde bibliotheekgegevens, waarnemingen, notities, verlanglijstitems en favorieten definitief. Je instellingen, accounts en telescopen blijven behouden.",
     "step7Alt": "Geavanceerde instellingen met thema-opties, gegevensbeheer en expertbediening",
     "step7Caption": "Instellingen → Geavanceerd",
     "step8Title": "Afstemmen hoe de Bibliotheek werkt",
@@ -422,17 +431,17 @@
     "step1Alt": "De subframelijst van een nacht met een score, cijfer en markeringen voor elk ruw frame",
     "step1Caption": "Waarneming → Subframes",
     "step2Title": "Sorteren, doorlopen en bekijken",
-    "step2Body": "Sorteer op elke kolom. Breedte is de FWHM van de sterren in pixels, Rek hoeveel langer dan breed ze zijn (1,00 is rond), Signaal hoe ver de helderste sterren boven de ruis uitkomen, en Object hoe duidelijk het gefotografeerde object zich toont: zijn helderste deel tegenover de hemel eromheen, in eenheden van de hemelruis. Onder 1 is het object in één frame niet te zien, bij 1–3 nauwelijks, bij 3–10 duidelijk en boven 10 heel duidelijk; N frames stapelen vermenigvuldigt het met ongeveer √N. De strook boven de lijst toont de hele nacht en noemt de langste onderbreking. Zet Alleen gemarkeerd aan om de goede frames te verbergen, en blijf op een rij rusten voor een groter voorbeeld met elke reden in woorden.",
+    "step2Body": "Sorteer op elke kolom. Breedte is de FWHM van de sterren in pixels, Rek hoeveel langer dan breed ze zijn (1,00 is rond), Signaal hoe ver de helderste sterren boven de ruis uitkomen, en Object hoe duidelijk het gefotografeerde object zich toont: zijn helderste deel tegenover de hemel eromheen, in eenheden van de hemelruis. Onder 1 is het object in één frame niet te zien, bij 1–3 nauwelijks, bij 3–10 duidelijk en boven 10 heel duidelijk; N frames stapelen vermenigvuldigt het met ongeveer √N. De strook boven de lijst toont de hele nacht en noemt de langste onderbreking. Kies Gemarkeerd om de goede frames te verbergen, en blijf op een rij rusten voor een groter voorbeeld met elke reden in woorden.",
     "step2Alt": "De nachtstrook boven de subframelijst, met een voorbeeld van een gemarkeerd frame",
     "step2Caption": "Subframes → Strook en voorbeeld",
     "step3Title": "Behouden, afkeuren of weggooien",
     "step3Body": "Markeer een frame als Behouden, Afkeuren, of laat het weer zijn cijfer volgen. In de afbeeldingsviewer druk je op K om te behouden en op X om af te keuren. Selecteer slechte frames en gooi ze weg om ruimte vrij te maken. Bij een frame in een gekoppelde map wordt eerst gevraagd. Je kunt ook de cijfers van een nacht exporteren als CSV met een kolom accepted, voor PixInsight- of Siril-scripts. In de lijst vinkt Shift+klik op het vakje van een opname alle opnamen aan vanaf de laatst aangeklikte, en Selecteren → Niet afgewezen neemt alle opnamen die je niet hebt afgewezen.",
-    "step3Alt": "De subframelijst met meerdere geselecteerde frames en de knop Weggooien zichtbaar",
+    "step3Alt": "De subframelijst met meerdere geselecteerde frames en de knoppen voor bewaren, afwijzen en verwijderen zichtbaar",
     "step3Caption": "Subframes → Behouden en afkeuren",
     "step4Title": "Een heel object analyseren",
-    "step4Body": "Op een objectpagina opent Opnames analyseren dezelfde beoordeling met een nachtkiezer, zodat je een nacht kunt controleren zonder de waarneming te openen. Beheerders kunnen het uitvoeren.",
-    "step4Alt": "Het venster Opnames analyseren met een nachtkiezer en de framelijst",
-    "step4Caption": "Objectpagina → Opnames analyseren",
+    "step4Body": "Als een nacht subframes heeft waarover je nog niet hebt beslist, toont de objectpagina de knop Subframes beoordelen met het aantal. De knop opent de nacht met de meeste daarvan, zodat je er niet naar hoeft te zoeken. Alleen beheerders zien de knop.",
+    "step4Alt": "Een objectpagina met de knop Subframes beoordelen en het aantal frames waarover nog beslist moet worden",
+    "step4Caption": "Objectpagina → Subframes beoordelen",
     "step5Title": "Exporteren om te stacken",
     "step5Body": "Open het menu ... van het object en kies Exporteren voor stacken. Kies de nachten en Nebulis maakt een ZIP van de bewaarde lights. Het voegt de bijpassende darks, flats, flat darks en bias uit je kalibratiebibliotheek toe, klaar voor PixInsight WBPP of Siril, en toont wat ontbreekt voor het downloaden. Opnamen combineren kan afgekeurde en slechte frames weglaten. Flats passen bij de camerahoek van de lights. Bij een nacht met meridiaanflip draait de hoek van de ASIAIR 180° terwijl de camera blijft staan, dus flats van beide kanten kalibreren de hele nacht. In de ZIP en de downloads van de PixInsight-connector leest FILTER van elk FITS-frame zoals Nebulis het filter noemt (het oude Duo-Band van een DWARF 3 als HO, je aliassen toegepast) en een frame zonder IMAGETYP krijgt er een, zodat WBPP oude en nieuwe nachten groepeert en de flats van een DWARF matcht. Alleen kopieën veranderen, nooit de bestanden in je bibliotheek. Darks waarvan belichting, gain of temperatuur onbekend is, worden alleen gebruikt als geen bekende dark past, met waarschuwing. Om Nebulis de frames te laten combineren kan een beheerder Stacken in hetzelfde menu kiezen; zie Stacken. Je bestanden veranderen niet.",
     "step5Alt": "Het venster Exporteren om te stacken, met gekozen nachten, de bijpassende kalibratieframes en een lijst van wat ontbreekt",
@@ -510,7 +519,7 @@
     "step1Caption": "Nachtpagina → Logboek",
     "step2Title": "Zie welke nachten problemen hadden",
     "step2Body": "Op het tabblad Nachten van een object telt een markering naast een nacht de notities, rood als er een probleem bij zit. Klik erop om het logboek van die nacht te openen.",
-    "step2Alt": "Het tabblad Nachten met rode probleemmarkeringen naast drie nachten",
+    "step2Alt": "Het tabblad Nachten met rode probleemmarkeringen naast twee nachten",
     "step2Caption": "Objectpagina → Nachten",
     "step3Title": "Lees alle nachten op één plek",
     "step3Body": "De pagina Logboek toont de notities van elke nacht met de objecten die die nacht zijn gefotografeerd. Filter op soort, zoek in de tekst, of voeg een notitie toe voor een willekeurige nacht. Het menu-item is eerst verborgen: zet het aan via Instellingen → Algemeen → Navigatiebalk.",
@@ -521,7 +530,7 @@
     "title": "Terugblik",
     "lead": "Kijk terug op een jaar, of een willekeurige periode van je astrofotografie: de uren, de nachten tegenover het weer, de objecten en de beelden. Alles komt uit je bibliotheek; er valt niets in te typen.",
     "step1Title": "Kies de periode",
-    "step1Body": "Open Terugblik vanaf de pagina Waarnemingen, naast de totalen, of zet het menu-item aan onder Instellingen → Algemeen → Navigatiebalk. Kies dit jaar, vorig jaar of de laatste 12 maanden, of je eigen data: een seizoen van herfst tot lente kan ook. Nachten tellen op de datum van de avond. Boven de grafieken staan beelden van uw meest opgenomen objecten, uw favoriet en uw beste nacht en de momenten. Elk totaal toont ook de vergelijking met het jaar of de periode ervoor.",
+    "step1Body": "Open Terugblik vanaf de pagina Waarnemingen: het is het tweede tabblad bovenaan. Kies dit jaar, vorig jaar of de laatste 12 maanden, of je eigen data: een seizoen van herfst tot lente kan ook. Nachten tellen op de datum van de avond. Boven de grafieken staan beelden van uw meest opgenomen objecten, uw favoriet en uw beste nacht en de momenten. Elk totaal toont ook de vergelijking met het jaar of de periode ervoor.",
     "step1Alt": "De pagina Terugblik met de totalen en de uren per maand",
     "step1Caption": "Waarnemingen → Terugblik",
     "step2Title": "Lees de uren en het weer",
@@ -579,8 +588,8 @@
   },
   "control": {
     "title": "Bedieningscentrum",
-    "lead": "Bèta voor Seestar-bediening. Bedient een Seestar vanuit Nebulis, toont een ASIAIR-nacht alleen-lezen en toont het plan dat op een DWARF 3 is opgeslagen.",
-    "beta": "Seestar-bediening is bèta en getest op een S50 Pro. Een ASIAIR-nacht is alleen-lezen; een DWARF 3-pagina toont het opgeslagen plan.",
+    "lead": "Bedient een Seestar vanuit Nebulis, toont een ASIAIR-nacht alleen-lezen en toont het plan dat op een DWARF 3 is opgeslagen.",
+    "limits": "Een ASIAIR-nacht is alleen-lezen; een DWARF 3-pagina toont het opgeslagen plan.",
     "step1Title": "Open Bediening.",
     "step1Body": "Bediening komt in het hoofdmenu zodra je een Seestar-, ASIAIR- (beheerders) of DWARF 3-profiel hebt onder Instellingen, Telescopen. Bij meer telescopen kies je er een boven aan de pagina. Bij een Seestar voert de telescoop de sessie uit, niet de pagina, dus het tabblad sluiten stopt geen run. Een ASIAIR-nacht staat in Een ASIAIR-nacht; een DWARF 3-pagina in Plannen voor een DWARF 3.",
     "step2Title": "Verbinden.",
@@ -603,12 +612,12 @@
     "step10Body": "Het tabblad Plan toont de blokken van vannacht uit de Planner met een knop Naar telescoop sturen, achter dezelfde controles die de Planner gebruikt. Terwijl het loopt, zegt de kaart op welk doel het staat en wat er daarna komt. Een plan kan niet worden gepauzeerd: Stoppen beëindigt het.",
     "step11Title": "Stoppen, en waar de nacht naartoe gaat.",
     "step11Body": "Stoppen beëindigt de stack. Alles stoppen beëindigt de stack, een plan en een voorbeeld. De telescoop houdt zijn foto's, dus een sessie komt in Geschiedenis terecht of de pagina nu open was of niet. De arm, de dauwverwarming, Automatisch opnieuw focussen, synchroniseren en het sessielogboek staan allemaal op het tabblad Instellen, uitgelegd in Bediening instellen.",
-    "note": "Nebulis bedient een Seestar; de telescoop maakt en stackt zijn opnamen. Stacken en Bewerken zijn aparte bibliotheektools en draaien niet op de telescoop. De waarden op deze pagina zijn getest op een Seestar. De bewegingsopdrachten (ga naar, parkeren, plan, stacken) zijn nog niet door de hardwarechecklist gegaan. Twee telescopen kunnen één pagina delen met Naast elkaar: voeg ?with= en het id van de tweede telescoop toe aan het adres."
+    "note": "Nebulis bedient een Seestar; de telescoop maakt en stackt zijn opnamen. Stacken en Bewerken zijn aparte bibliotheektools en draaien niet op de telescoop. De waarden op deze pagina zijn getest op een Seestar. De bewegingsopdrachten (ga naar, parkeren, plan, stacken) zijn nog niet door de hardwarechecklist gegaan. Twee telescopen kunnen één pagina delen: druk op Naast elkaar bij hun namen."
   },
   "controlSetup": {
     "title": "Bediening instellen, hardware en het logboek",
     "lead": "Het tabblad Instellen, het tabblad Instrumenten en de Geschiedenis van wat de telescoop heeft gedaan.",
-    "beta": "Dit hoort bij Bediening, dus dezelfde beperkingen gelden: alleen Seestar-telescopen, getest op een S50 Pro.",
+    "limits": "Dit hoort bij Bediening en is alleen voor Seestar-telescopen.",
     "step1Title": "Open Instellen.",
     "step1Body": "Instellen is het derde tabblad van Bediening. Het bevat vier groepen kaarten: Telescoop, Uitlijning en scherpstelling, Opslag en instellingen, en Stroom. De meeste lezen van de telescoop en blijven leeg tot hij is verbonden. De eigen instellingen van de telescoop zijn vergrendeld tijdens het opnemen.",
     "step2Title": "Open de arm en kies de modus.",
@@ -721,17 +730,17 @@
     "title": "Handmatig importeren uit een map",
     "lead": "Wijs Nebulis naar een map die al ergens staat, op de computer waarop Nebulis draait of op een netwerkshare, in plaats van bestanden door de browser te slepen.",
     "step1Title": "Open Bibliotheek → Toevoegen → Bestanden uploaden.",
-    "step1Body": "Het uploadvenster biedt onderaan ook een optie voor bestanden op een locatie die Nebulis al kan bereiken.",
-    "step1Alt": "Het uploadgebied van Importeren naar bibliotheek, met een link voor bestanden op de Nebulis-computer die zonder upload kunnen worden geïmporteerd",
+    "step1Body": "Het venster biedt twee manieren om te importeren. Gegevens koppelen is bedoeld voor bestanden op een locatie die Nebulis al kan bereiken. Nebulis kopieert niets, dus laat de bestanden staan waar ze staan.",
+    "step1Alt": "Het dialoogvenster Importeren naar bibliotheek met twee keuzes: Gegevens koppelen en Gegevens uploaden",
     "step1Caption": "Bibliotheek → Toevoegen → Bestanden uploaden",
-    "step2Title": "Kies de optie voor bestanden op de Nebulis-computer.",
+    "step2Title": "Klik op \"Gegevens koppelen\".",
     "step2Body": "Daarmee open je een mapkiezer op de server. Kies een beschikbare schijf of voer direct een pad in. Er wordt niets geüpload: de server leest de bestanden op hun bestaande locatie. Zo hoeft zelfs een grote back-up niet eerst via je browser te worden verzonden.",
     "step2Alt": "De mapkiezer op de server met gedetecteerde schijven, een veld om een pad in te voeren en voorbeelden van een UNC-pad en een pad met stationsletter",
-    "step2Caption": "Bestanden uploaden → Ter plekke importeren",
+    "step2Caption": "Gegevens koppelen → Kies een map",
     "step3Title": "Voer voor een NAS of netwerkmap het UNC-pad in.",
     "step3Body": "Een netwerkshare verschijnt niet in de schijvenlijst. Een gekoppelde stationsletter, zoals <1>Z:</1>, werkt ook niet: die koppelingen horen bij je eigen aanmeldsessie, terwijl Nebulis als achtergrondservice draait. Voer het volledige UNC-pad in, bijvoorbeeld <3>\\\\NAS-OBSERVATORY\\Astrophotography</3>. Nebulis kan de share dan net als een lokale schijf doorzoeken.",
     "step3Alt": "De mapkiezer met een geopend UNC-pad, waarin de submappen SeeStar S50, Dwarf 3 en _archive worden weergegeven",
-    "step3Caption": "Bestanden uploaden → Ter plaatse importeren → UNC-pad",
+    "step3Caption": "Gegevens koppelen → Kies een map → UNC-pad",
     "step4Title": "Controleer en importeer vervolgens.",
     "step4Body": "Net als bij andere imports toont Nebulis eerst alle gevonden objecten, sessies en bestanden. Pas na je controle worden ze aan de bibliotheek toegevoegd.",
     "note": "Krijg je bij het invoeren van het UNC-pad een fout over toegangsrechten of een onleesbare map? Dan is de share bereikbaar, maar heeft Nebulis nog geen toegang. Zie hieronder."
@@ -832,6 +841,20 @@
     "step3Title": "Bevestig eventuele vervangingen.",
     "step3Body": "Verschilt een archiefbestand van de kopie in je bibliotheek? Nebulis toont de betreffende bestanden en vraagt om bevestiging voordat ze worden vervangen. Bestanden worden hersteld met hun grootte, opnamedatum en telescoop. Een waarneemnacht die je handmatig naar een andere datum hebt verplaatst, krijgt weer de datum uit de bestandsnaam."
   },
+  "backup": {
+    "title": "Back-up maken, herstellen en bijwerken",
+    "lead": "Bewaar een kopie waarmee je alles terugkrijgt: beelden, notities, accounts en instellingen.",
+    "foldersLabel": "Waar de gegevensmap staat",
+    "step1Title": "Weten wat je moet kopiëren.",
+    "step1Body": "De gegevensmap bevat de database, met je notities, favorieten, plannen, accounts en instellingen. De bibliotheekmap bevat je beelden. Die staat in de gegevensmap, tenzij je hem hebt verplaatst. Instellingen → Opslag → Locatie laat zien waar beide staan.",
+    "step2Title": "Maak een volledige kopie.",
+    "step2Body": "Stop Nebulis eerst. Kies op een Mac of in Windows Stop Service via het pictogram in de menubalk of het systeemvak; Quit sluit alleen het pictogram. Voer bij Docker docker compose down uit. Kopieer de hele gegevensmap naar een andere schijf, ook de verborgen bestanden. Staat de bibliotheek ergens anders, kopieer die map dan ook. Start Nebulis daarna weer.",
+    "step3Title": "Herstellen, of verhuizen naar een nieuwe computer.",
+    "step3Body": "Installeer op de nieuwe computer dezelfde of een nieuwere versie en stop die. Zet je kopie op de plaats van de gegevensmap, zet de bibliotheekmap terug als die ergens anders stond en start Nebulis. Meldt het dat de bibliotheek niet beschikbaar is, open dan Instellingen → Opslag → Locatie, kies de map en vink Een bestaande bibliotheek gebruiken aan. Laat niet beide kopieën draaien.",
+    "step4Title": "Bijwerken.",
+    "step4Body": "Voer bij Docker docker compose pull uit en daarna docker compose up -d. Installeer op een Mac of in Windows de nieuwe versie via Instellingen → Updates, of voer het installatieprogramma uit over de oude versie. Nebulis bewaart eerst de database. Bewaar je huidige installatieprogramma voor het geval je terug wilt.",
+    "note": "Het archief kopieert alleen beelden, zonder notities, accounts of instellingen. Databaseback-ups bevatten die zonder de beelden en staan op dezelfde schijf. Download er een om hem veilig te bewaren."
+  },
   "serviceAccountTabs": {
     "windows": "Windows",
     "macos": "macOS",
@@ -860,16 +883,16 @@
     "step1Body": "iPhone, iPad en Apple TV gebruiken dezelfde app uit de App Store. Android heeft een eigen app op Google Play. Elke app kost eenmalig $ 4,99, terwijl de Nebulis-server zelf gratis blijft. Beide verbinden met dezelfde server. Alles wat je via de webapp vastlegt, als favoriet markeert of bewerkt, verschijnt daar ook.",
     "appStoreLink": "Downloaden in de App Store",
     "googlePlayLink": "Downloaden via Google Play",
-    "step1Alt": "Het Mobiel-menu wordt geopend in de bovenste balk en toont QR-code scannen, code invoeren en downloadlinks voor iPhone/iPad/Apple TV en Android",
-    "step1Caption": "Bovenbalk → Mobiel",
+    "step1Alt": "Het geopende profielmenu rechtsboven, met Je apparaat verbinden: QR-code scannen, Code invoeren en downloadlinks voor iPhone, iPad, Apple TV en Android",
+    "step1Caption": "Profielmenu → Je apparaat verbinden",
     "step2Title": "Verbind een telefoon of tablet met een QR-code",
-    "step2Body": "Klik op <1>Mobiel</1> in de bovenbalk en kies <3>QR-code scannen</3>. Open Nebulis op je telefoon, tik op QR-code scannen en scan de code op je scherm. Je telefoon maakt verbinding en meldt zich aan, zonder dat je een IP-adres hoeft in te voeren. De code wordt automatisch vernieuwd en vervalt na tien minuten als je die niet gebruikt.",
+    "step2Body": "Open rechtsboven je profielmenu. Kies onder <1>Je apparaat verbinden</1> voor <3>QR-code scannen</3>. Open Nebulis op je telefoon, tik op QR-code scannen en scan de code op je scherm. Je telefoon maakt verbinding en meldt zich aan, zonder dat je een IP-adres hoeft in te voeren. De code wordt automatisch vernieuwd en vervalt na tien minuten als je die niet gebruikt.",
     "step2Alt": "Het venster Apparaat verbinden met een QR-code voor de Nebulis-telefoonapp en een adres voor handmatige invoer",
-    "step2Caption": "Mobiel → QR-code scannen",
+    "step2Caption": "Je apparaat verbinden → QR-code scannen",
     "step3Title": "Koppel een Apple TV met een korte code",
-    "step3Body": "Een tv heeft geen camera, dus koppelen werkt andersom. Open Nebulis op de Apple TV: er verschijnt een code van vier tekens. Kies in de webapp <1>Mobiel</1> → <3>Code invoeren</3>, voer de code in en bevestig de getoonde tv-naam.",
+    "step3Body": "Een tv heeft geen camera, dus koppelen werkt andersom. Open Nebulis op de Apple TV: er verschijnt een code van vier tekens. Open in de webapp je profielmenu, kies onder <1>Je apparaat verbinden</1> voor <3>Code invoeren</3>, voer de code in en bevestig de getoonde tv-naam.",
     "step3Alt": "Het venster Apple TV koppelen met een invoerveld voor een code van vier tekens",
-    "step3Caption": "Mobiel → Code invoeren",
+    "step3Caption": "Je apparaat verbinden → Code invoeren",
     "step4Title": "Beheer gekoppelde apparaten of trek hun toegang in",
     "step4Body": "Gekoppelde telefoons, tablets en tv's staan bij Instellingen → Account → Apparaten. Elk apparaat heeft een eigen aanmeldtoken. Als je de toegang intrekt, wordt die direct beëindigd zonder andere apparaten te beïnvloeden.",
     "step4Alt": "Instellingen → Account → Apparaten met de knop Apparaat verbinden en een lege apparatenlijst",
@@ -930,7 +953,7 @@
     "step2Title": "De Nebulis-repository toevoegen in PixInsight",
     "step2Body": "Kies in PixInsight Resources → Updates → Manage Repositories → Add en plak de repository-URL die onder de schakelaar staat (met de slash aan het eind). Voer daarna Check for Updates uit en start opnieuw. Herhaal die controle na een Nebulis-upgrade.",
     "step3Title": "Een API-sleutel maken",
-    "step3Body": "Open Instellingen → API-sleutels, maak een sleutel voor je computer en kopieer hem. Hij wordt maar één keer getoond. Een beheerderssleutel kan ook publiceren en uploaden; een kijkersleutel alleen bekijken en downloaden.",
+    "step3Body": "Open Instellingen → Account → API-sleutels, maak een sleutel voor je computer en kopieer hem. Hij wordt maar één keer getoond. Een beheerderssleutel kan ook publiceren en uploaden; een kijkersleutel alleen bekijken en downloaden.",
     "step4Title": "Koppelen",
     "step4Body": "Open in PixInsight Script → Nebulis → Nebulis Connector en klik op Settings. Druk op Find of typ het serveradres, plak de sleutel en test de verbinding.",
     "useLabel": "Wat je kunt doen",
@@ -1197,9 +1220,13 @@
     "step4Alt": "Een object afgedrukt als pagina, met de foto, de gegevens en de nachten",
     "step4Caption": "Objectpagina → Delen → Afdrukken als pagina",
     "step5Title": "Een boek met objecten",
-    "step5Body": "Onder Bibliotheek -> Albums -> Boeken kun je meerdere objecten samenbrengen in een boek: een omslag met afbeelding, de inhoud met paginanummers, een optionele inleiding, een hoofdstuk per object en een index op sterrenbeeld of catalogus. Voeg objecten één voor één toe, of een hele catalogus, een jaar of alles wat je fotografeerde, en houd je volgorde of sorteer op catalogusnummer, eerste nacht of sterrenbeeld. Een boek wordt opgeslagen, dus je kunt het na nieuwe nachten opnieuw afdrukken. Voor een drukker of fotoboekdienst voegen de opties boven het gedrukte boek snijranden en snijtekens toe, maken het aantal pagina's even of drukken de omslag apart, en tonen afbeeldingen onder 300 dpi. Een boek kun je ook starten vanaf een catalogusbord (Boek maken, met de objecten die je eruit fotografeerde), het Deelmenu van een object (Boek maken…, met dat object op de omslag) of het Deelmenu van een album (Boek maken…, met de afbeeldingen van het album). Kies hoeveel afbeeldingen elk object krijgt: één, tot een aantal of alle.",
+    "step5Body": "Onder Bibliotheek -> Albums -> Boeken kun je meerdere objecten samenbrengen in een boek: een omslag met afbeelding, de inhoud met paginanummers, een optionele inleiding, een hoofdstuk per object en een index op sterrenbeeld of catalogus. Voeg objecten één voor één toe, of een hele catalogus, een jaar of alles wat je fotografeerde, en houd je volgorde of sorteer op catalogusnummer, eerste nacht of sterrenbeeld. Een boek wordt opgeslagen, dus je kunt het na nieuwe nachten opnieuw afdrukken. Voor een drukker of fotoboekdienst voegen de opties boven het gedrukte boek snijranden en snijtekens toe, maken het aantal pagina's even of drukken de omslag apart, en tonen afbeeldingen onder 150 dpi. Een boek kun je ook starten vanaf een catalogusbord (Boek maken, met de objecten die je eruit fotografeerde), het Deelmenu van een object (Boek maken…, met dat object op de omslag) of het Deelmenu van een album (Boek maken…, met de afbeeldingen van het album).",
     "step5Alt": "Een boek met objecten: omslag, inhoudsopgave en een hoofdstuk",
-    "step5Caption": "Bibliotheek → Albums → Boeken"
+    "step5Caption": "Bibliotheek → Albums → Boeken",
+    "step6Title": "Geef het boek je eigen stijl",
+    "step6Body": "Elk boek begint met een stijl: Fotoboek (één foto per pagina), Waarneemboek (foto’s met elke nacht) of Eenvoudig album (meerdere foto’s per pagina). Daarna kun je alles aanpassen. 'Hele boek' geldt voor alle pagina's: de omslag, de indeling, hoeveel foto's elk object krijgt, het verhaal, de gegevens, notities en nachten, de pagina's voorin en achterin, en delen met een eigen pagina. 'Deze pagina' verandert één object: indeling, foto's, uitsnede, draaiing, bijschriften, een voor en na en de openingszin. 'Zoals het boek' maakt een wijziging op één pagina ongedaan. De drukcontrole toont waar je naar moet kijken voor je bestelt, zoals foto's die onscherp worden gedrukt. Oudere boeken houden hun uiterlijk tot je een stijl kiest.",
+    "step6Alt": "De boekeditor met Hele boek en Deze pagina, de stijlen en het paginavoorbeeld",
+    "step6Caption": "Bibliotheek → Albums → Boeken"
   },
   "albums": {
     "title": "Albums",
@@ -1212,10 +1239,10 @@
   "plugins": {
     "title": "Uitbreidingen",
     "lead": "Laat een hulpmiddel dat op zichzelf draait Nebulis lezen: een agent die je nachten nakijkt, een bewaker, een brug naar een andere app. Het krijgt een eigen sleutel, beperkt tot wat je goedkeurt.",
-    "step1Title": "Haal het adres van het manifest",
-    "step1Body": "Een uitbreiding beschrijft zichzelf in een klein JSON-bestand, het manifest, op een adres dat de maker je geeft. Start eerst de uitbreiding, zoals de eigen instructies zeggen.",
+    "step1Title": "Haal het manifest op",
+    "step1Body": "Een uitbreiding beschrijft zichzelf in een klein JSON-bestand, het manifest. De maker geeft je het adres, of de tekst zelf. Start eerst de uitbreiding, zoals de eigen instructies zeggen. Een hulpmiddel dat Nebulis alleen leest met zijn sleutel, zoals een script, hoef je niet te starten: een manifest van enkele regels is genoeg.",
     "step2Title": "Lees wat hij vraagt",
-    "step2Body": "Open Instellingen → Uitbreidingen, klik op Uitbreiding toevoegen, plak het adres en klik op Manifest lezen. Nebulis toont naam, maker, versie en alles wat hij wil lezen, met de reden. Vink uit wat je niet wilt geven.",
+    "step2Body": "Open Instellingen → Uitbreidingen, klik op Uitbreiding toevoegen, plak het adres, of kies Manifest plakken en plak de tekst, en klik daarna op Manifest lezen. Nebulis toont naam, maker, versie en alles wat hij wil lezen, met de reden. Vink uit wat je niet wilt geven.",
     "step3Title": "Installeer en kopieer de sleutel",
     "step3Body": "Klik op Installeren. Nebulis toont de sleutel van de uitbreiding één keer: kopieer hem in de uitbreiding. De sleutel leest alleen, en alleen wat je hebt goedgekeurd.",
     "step4Title": "Houd hem in de gaten",
@@ -1246,7 +1273,7 @@
     "step2Body": "Druk op Dashboard bewerken om widgets toe te voegen, te verwijderen, te verplaatsen en te schalen, en sleep Tegelgrootte. Widget toevoegen toont optionele widgets zoals Doelen voor vannacht met Schudden, Weer per uur en Lichtvervuiling. Het dashboardmenu naast de titel heeft drie kant-en-klare borden: Vannacht, Galerij en Telescoop; Opslaan als bewaart je eigen borden, tot tien.",
     "step2Alt": "Modus Dashboard bewerken met widgetgrepen en de schuif Tegelgrootte",
     "step2Caption": "Start -> Dashboard bewerken",
-    "note": "De Bibliotheek staat nu onder Bibliotheek in het menu. Gebruik die voor Objecten, Galerij en Albums."
+    "note": "Objecten, Galerij en Albums staan allemaal onder Bibliotheek in het menu."
   },
   "projects": {
     "title": "Projecten",
@@ -1269,7 +1296,7 @@
     "step1Alt": "Dokaweergave met vergelijkingslijn, stappenlijst, histogram en loep",
     "step1Caption": "Een beeld bewerken",
     "step2Title": "Vorm het beeld en sla het op",
-    "step2Body": "Ga door Uitsnede, Achtergrond, Kleur, Ruis verwijderen, Strekken en Aanpassen, of druk op Automatisch bewerken voor de aanbevolen stappen. GraXpert kan achtergrond en ruis verwijderen als het op de Nebulis-machine is geïnstalleerd; Instellingen -> Bibliotheek -> Verwerking toont de gevonden tools. Sla een JPEG of 16-bits TIFF naast de stack op; de stack verandert niet. Alleen beheerders, alleen web.",
+    "step2Body": "Ga door Uitsnede, Achtergrond, Kleur, Ruis verwijderen, Strekken en Aanpassen, of druk op Automatisch bewerken voor de aanbevolen stappen. GraXpert kan achtergrond en ruis verwijderen als het op de Nebulis-machine is geïnstalleerd; Instellingen -> Bibliotheek -> Verwerking toont de gevonden tools. StarNet kan, als het is geïnstalleerd, bij Sterren verkleinen de sterren helemaal verwijderen. Sla een JPEG of 16-bits TIFF naast de stack op; de stack verandert niet. Alleen beheerders, alleen web. Verscherpen gaat vóór Ruis verminderen, met een knop voor de nevel of het sterrenstelsel en een voor de sterren, elk met een eigen hoeveelheid. Kleur kan worden afgestemd op de Gaia-sterrencatalogus: de afbeelding wordt opgelost, de echte kleuren van de sterren worden online opgezocht (alleen de positie aan de hemel en de grootte van het veld worden verstuurd; uitzetten kan in Instellingen → Bibliotheek → Verwerking) en daarop afgestemd. Met StarNet rekt Sterren apart rekken (Aanpassen) het beeld zonder sterren en zet de sterren terug na hun eigen rekking. Kies een stijl voor automatisch bewerken: Natuurlijk, of Levendig, met rijkere kleuren en een donkerdere hemel, afgestemd op een sterrenstelsel, nevel of sterrenhoop. Levendig gebruikt de ingebouwde ruisverwijdering tenzij je GraXpert kiest, en elke instelling kun je daarna aanpassen: Heldere kern beschermen (Stretch), Hemel donkerder maken en Sterkleuren corrigeren (Aanpassen) en Al het groen verwijderen (Kleur).",
     "step2Alt": "Instellingen, Bibliotheek, Verwerking met GraXpert, StarNet2 en ASTAP",
     "step2Caption": "Instellingen -> Bibliotheek -> Verwerking",
     "note": "Het beeld wordt op de server getekend, dus wat je ziet is wat er wordt opgeslagen."

@@ -197,7 +197,9 @@ router.get('/drives', requireAdmin, async (_req: Request, res: Response) => {
 // flow before profile creation: if the device already has a deviceId and a
 // matching profile exists, the UI offers to attach this transport to that
 // profile instead of creating a duplicate. When no identity is present and
-// the transport is writable, the call seeds a fresh `.nebulis.dat`.
+// network storage is writable, the call seeds a fresh `.nebulis.dat`. A USB
+// drive is only read: creating the telescope checks the drive and marks it, so
+// one that is refused or never saved keeps nothing of ours.
 router.post('/probe-identity', requireAdmin, async (req: Request, res: Response) => {
   const parsed = ProbeIdentityBodySchema.safeParse(req.body);
   if (!parsed.success) {
@@ -235,7 +237,7 @@ router.post('/probe-identity', requireAdmin, async (req: Request, res: Response)
       });
       return;
     }
-    if (parsed.data.trackDeviceIdentity === false) {
+    if (parsed.data.trackDeviceIdentity === false || probe.kind === 'local') {
       res.apiSuccess({ deviceId: '', alreadyKnownProfileId: null, alreadyKnownProfileName: null, wrote: false, readonly: false });
       return;
     }

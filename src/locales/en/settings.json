@@ -59,7 +59,8 @@
     "sectionAdvanced": "Advanced",
     "sso": "Single sign-on",
     "planner": "Planner",
-    "plugins": "Plugins"
+    "plugins": "Plugins",
+    "allSettings": "All settings"
   },
   "page": {
     "viewOnlyBanner": "View-only mode. Contact an admin to make changes.",
@@ -83,14 +84,18 @@
   },
   "appearance": {
     "title": "Appearance",
-    "description": "How Nebulis looks. Night mode keeps your eyes adapted at the telescope. Saved in this browser and applied right away.",
+    "description": "How Nebulis looks. Night mode keeps your eyes adapted at the telescope. Saved with your account and applied right away.",
     "light": {
       "label": "Light",
       "description": "Bright, for daytime"
     },
     "dark": {
       "label": "Dark",
-      "description": "Dim navy, for indoor use"
+      "description": "Dark gray, for indoor use"
+    },
+    "darkClassic": {
+      "label": "Dark (classic)",
+      "description": "The original navy blue"
     },
     "space": {
       "label": "Space",
@@ -102,7 +107,7 @@
     },
     "nebulaBackdrop": {
       "label": "Nebula backdrop",
-      "description": "Sets a faint deep-sky image and starfield behind the app, showing through the gaps between panels. Works with the Dark theme; the Space theme already has its own."
+      "description": "Sets a faint deep-sky image and starfield behind the app, showing through the gaps between panels. Works with both Dark themes; the Space theme already has its own."
     },
     "uiScale": {
       "label": "Interface size",
@@ -112,7 +117,7 @@
   },
   "navigation": {
     "title": "Navigation bar",
-    "description": "Which items appear in the top menu, and in what order. Drag a row's handle to reorder it. Saved in this browser.",
+    "description": "Which items appear in the top menu, and in what order. Tabs that don't fit go under More. Drag a row's handle to reorder it. Saved with your account.",
     "reorder": "Reorder {{item}}. Drag, or use the up and down arrow keys."
   },
   "units": {
@@ -150,6 +155,8 @@
     "confirmClear": "Confirm clear",
     "clearLog": "Clear log",
     "searchPlaceholder": "Search messages, users, events…",
+    "categoryFilter": "Category",
+    "levelFilter": "Level",
     "allCategories": "All categories",
     "allLevels": "All levels",
     "noResultsFiltered": "No log entries match these filters.",
@@ -598,6 +605,7 @@
     }
   },
   "siteManager": {
+    "actionsFor": "More actions for {{name}}",
     "genericSaveError": "That site could not be saved. Try again, and check the system log if it keeps failing.",
     "deleteSiteTitle": "Delete observing site",
     "deleteSiteConfirm": "Delete \"{{name}}\"? Sessions tagged to it will show under your default site instead; nothing on disk is affected.",
@@ -800,6 +808,17 @@
     }
   },
   "connectionSection": {
+    "menu": {
+      "actionsFor": "More actions for {{name}}",
+      "control": "Control",
+      "trends": "Trends",
+      "calibration": "Calibration",
+      "edit": "Edit",
+      "sync": "Sync",
+      "reassign": "Reassign",
+      "archive": "Archive",
+      "restore": "Restore"
+    },
     "title": "Telescopes",
     "description": "Each telescope imports independently. Click a card to edit its connection, color, or auto-import setting.",
     "confirmTitle": "Confirm",
@@ -1193,6 +1212,7 @@
     "moveExplanationWithCount_other": "Move every session captured by <1>{{name}}</1> ({{count}} sessions) to another telescope. Existing local files stay where they are; only the attribution changes, so future re-syncs will hit the new telescope.",
     "moveExplanationNoCount": "Move every session captured by <1>{{name}}</1> to another telescope. Existing local files stay where they are; only the attribution changes, so future re-syncs will hit the new telescope.",
     "noOtherTelescope": "No other active telescope",
+    "moveTo": "Telescope to move the sessions to",
     "done": "Done",
     "cancel": "Cancel",
     "moving": "Moving…",
@@ -1234,7 +1254,7 @@
   "linkDevicePage": {
     "signInFirst": "Sign in to your Nebulis account, then return here to link your TV.",
     "linkedTitle": "{{name}} linked",
-    "linkedBody": "Look at your TV. It should sign in within a few seconds. You can disconnect this device anytime from <1>Settings → Devices</1>.",
+    "linkedBody": "Look at your TV. It should sign in within a few seconds. You can disconnect this device anytime from <1>Settings → Account → Devices</1>.",
     "backToLibrary": "Back to library",
     "title": "Link an Apple TV",
     "subtitle": "Enter the code shown on your TV.",
@@ -1946,6 +1966,7 @@
       "edit": "Choose alerts",
       "editLabel": "Choose alerts for {{name}}",
       "editTitle": "Alerts for {{name}}",
+      "android": "Android",
       "kind": "iPhone"
     },
     "detail": {
@@ -1993,10 +2014,9 @@
   "telescopeControl": {
     "intro": {
       "title": "About Control",
-      "beta": "BETA",
       "close": "Close",
       "gotIt": "Got it",
-      "verified": "Verified on a Seestar S50 Pro. It should work on any Seestar model with firmware 7.18 or later.",
+      "works": "Works with every Seestar model on firmware 7.18 or later.",
       "canTitle": "What you can do",
       "canImage": "Pick an object. The telescope goes to it, centers it and starts stacking.",
       "canPlan": "Send tonight's plan from the Planner to the telescope.",
@@ -2250,6 +2270,7 @@
       "state": {
         "live": "Live",
         "stale": "No new frame since {{time}}",
+        "last": "Last frame {{time}}",
         "unknown": "Old frame, time unknown",
         "unknownHint": "The telescope was already holding this frame, and it does not say when it was taken."
       },
@@ -2290,11 +2311,11 @@
     "target": {
       "figures": {
         "dropped": "Dropped",
-        "droppedValue": "{{dropped}} of {{total}} ({{percent}}%)",
+        "droppedValue": "{{percent}}%",
         "droppedHint": "Frames the telescope threw away, for example when stars trailed or clouds passed.",
         "battery": "Battery",
         "batteryCharging": "Charging",
-        "batteryLasts": "Lasts the run",
+        "batteryPercent": "{{percent}}%",
         "batteryShort": "Out at {{time}}",
         "batteryShortHint": "The battery runs out about {{minutes}} min before the run has to end (the target sets or dawn comes).",
         "goal": "Goal",
@@ -2327,7 +2348,7 @@
       "focusing": "Focusing",
       "darks": "Taking darks",
       "parked": "Parked",
-      "capturing": "Capturing {{target}}",
+      "capturing": "Capturing",
       "exposing": "Exposing",
       "tracking": "Tracking",
       "idle": "Idle",
@@ -2354,11 +2375,22 @@
         "focus": "Stars are {{percent}}% larger than at the start of the night while their number holds. The focus may have drifted, so consider refocusing.",
         "clouds": "{{percent}}% fewer stars than at the start of the night. Cloud or haze is likely.",
         "trails": "Stars are stretched (ratio {{value}}). Check for wind, tracking or the mount's level.",
-        "noStars": "The latest frames show almost no stars."
+        "noStars": "The latest frames show almost no stars.",
+        "dawn": "The stars are fading because the sky is getting light."
+      },
+      "run": {
+        "clouds": "Clouds or haze thinned the stars for {{percent}}% of the run.",
+        "focus": "Stars were larger than at the start for {{percent}}% of the run. The focus may have drifted.",
+        "trails": "Stars were stretched for {{percent}}% of the run. Wind, tracking or the mount's level can do this.",
+        "dawn": "The stars faded as dawn came, from {{time}}. Later frames are not part of the grade."
       }
     },
     "conditions": {
       "seeingNote": "A rough estimate from 7Timer's weather model. Treat it as a guide, not a measurement.",
+      "darkUntil": "Dark until",
+      "darkUntilTip": "When tonight's dark ends, by your site's imaging window. The Best now list looks up to this time.",
+      "darkEnded": "Dark ended",
+      "darkEndedTip": "When last night's dark ended, by your site's imaging window.",
       "title": "Sky now",
       "clouds": "Clouds",
       "cloudsTip": "Forecast for this hour. The chart below averages the hours left tonight.",
@@ -2558,6 +2590,8 @@
         "verdict": "Frame quality"
       },
       "verdict": {
+        "kept": "{{percent}}% kept",
+        "storage": "Storage full",
         "unknown": "Too few to judge",
         "good": "Looking good",
         "watch": "Worth a look",
@@ -2576,7 +2610,7 @@
         "title": "Seestar connection key",
         "landing": {
           "title": "Get connected to your Seestar",
-          "lead": "Nebulis needs a key from ZWO’s Seestar app before it can control your telescope. Two steps, and you only do it once.",
+          "lead": "Your Seestar only takes commands signed with a key that ZWO ships inside its own app, so Nebulis needs to read it from there. Two steps, and you only do it once.",
           "downloadTitle": "Download",
           "stepLabel": "Step {{n}}",
           "downloadBody": "Get the Seestar app file from ZWO.",
@@ -2585,7 +2619,10 @@
           "whyText": "Your Seestar only accepts some commands, like moving the arm or polar alignment, when they are signed with a key. ZWO builds that key into its Seestar app, so Nebulis reads it from the app file. Only the key is kept, nothing else from the app.",
           "downloadButton": "Open ZWO’s download page",
           "uploadTitle": "Upload",
-          "uploadBody": "Choose the file you saved. Nebulis keeps only the key."
+          "uploadBody": "Choose the file you saved, or drop it here. Nebulis keeps only the key.",
+          "found": "Found {{name}} in your Downloads folder.",
+          "useFound": "Use this file",
+          "looking": "Watching your Downloads folder. The file shows up here when it has arrived."
         },
         "explain": "Connectivity to the Seestar requires a key that ZWO builds into its Seestar app. Download the app below and import it. After it is imported, you can delete the file you downloaded.",
         "steps": {
@@ -2680,7 +2717,7 @@
       "strip": {
         "short": {
           "battery": "Battery",
-          "temperature": "Electronics temp",
+          "temperature": "Temp",
           "wifi": "Wi-Fi",
           "storage": "Storage",
           "readiness": "Ready",
@@ -3242,9 +3279,6 @@
       "title": "Imaging mission",
       "mode": {
         "label": "Mode",
-        "target": "One target",
-        "plan": "Tonight's plan",
-        "best": "Best right now",
         "sky": "Sky",
         "short": {
           "target": "Target",
@@ -3385,6 +3419,7 @@
         "watch": {
           "moved": "The mount points {{offset}} from the target.",
           "dropping": "The stack is dropping frames and not adding any. The telescope may have been bumped, or clouds are passing.",
+          "droppingDawn": "The sky is getting light, so the stack is dropping frames and not adding any. You can stop the run.",
           "stackEnded": "The telescope's stack is no longer running.",
           "trackingRestored": "Tracking had stopped. It was turned back on."
         },
@@ -3493,17 +3528,18 @@
       },
       "altitudeLabel": "Altitude {{now}} degrees now, highest tonight {{peak}} degrees",
       "phase": {
-        "rising": "Still rising. Peaks at {{peak}}° around {{peakTime}}.",
-        "setting": "Past its peak, setting at {{setTime}}.",
-        "upAtDawn": "Past its peak, still up when darkness ends at {{darkEnd}}.",
-        "climbingAtDawn": "Still climbing when darkness ends at {{darkEnd}}.",
-        "peaking": "At its peak, {{peak}}° around {{peakTime}}."
+        "rising": "Rising · peaks {{peak}}° at {{peakTime}}",
+        "setting": "Past peak · sets {{setTime}}",
+        "upAtDawn": "Past peak · up until dawn",
+        "climbingAtDawn": "Still climbing at dawn",
+        "peaking": "At its peak · {{peak}}°"
       },
-      "imageHint": "Goes to it, centers, focuses and starts stacking",
-      "goHint": "Goes to it with the mount",
       "image": "Image",
       "imageTarget": "Image {{name}}",
-      "goTo": "Go to",
+      "slewingIn": "Slewing in {{count}} s",
+      "slewingTo": "Slewing to {{name}} in {{count}} s",
+      "undo": "Undo",
+      "undoTarget": "Undo, do not image {{name}}",
       "notReady": "Connect the telescope and open its arm to use these.",
       "parked": "The arm is closed. Open it to image.",
       "busy": "The telescope is already imaging. Stop that run first to image something else.",
@@ -3538,7 +3574,7 @@
         "restOfNight": "Rest of night",
         "notTonight": "Not tonight",
         "inTime": "in {{time}}",
-        "nightEnds": "Night ends",
+        "nightEnds": "Sunrise",
         "limitHint": "Below {{alt}}° the air is thick and the horizon is often in the way.",
         "now": "{{alt}}° now"
       },
@@ -3819,16 +3855,24 @@
     "copy": "Copy",
     "urlLabel": "Address of the plugin's manifest",
     "urlPlaceholder": "https://example.dev/nebulis-plugin.json",
+    "sourceLabel": "Where the manifest comes from",
+    "sourceUrl": "Address",
+    "sourcePaste": "Paste the manifest",
+    "pasteLabel": "The plugin's manifest (JSON)",
+    "pasteHint": "A tool that only reads Nebulis with its key needs just an ID, a name, a version and scopes. If Nebulis has to call the plugin, add its baseUrl.",
+    "keyOnly": "Only reads, Nebulis never calls it",
+    "pasteUpdate": "Paste a new version",
+    "pasteApply": "Read this version",
     "localLabel": "Allow the local network",
     "localHint": "Lets Nebulis call a plugin on this machine or your home network. Leave it off for a plugin on the internet.",
     "read": "Read the manifest",
     "cancel": "Cancel",
     "asks": "It asks to read:",
-    "consentNote": "Untick what you do not want to give. You can pause the plugin, make a new key or remove it at any time.",
+    "consentNote": "Uncheck what you do not want to give. You can pause the plugin, make a new key or remove it at any time.",
     "install": "Install",
     "loading": "Loading…",
     "none": "No plugin yet",
-    "noneHint": "Paste the address of a plugin's manifest to add one.",
+    "noneHint": "Paste a plugin's manifest, or its address, to add one.",
     "removeTitle": "Remove {{name}}?",
     "removeMessage": "Its key stops working at once, and its activity log is deleted.",
     "remove": "Remove",
@@ -3871,8 +3915,10 @@
     "notFound": "Not found",
     "found": "Found, version {{version}}",
     "graxpertUses": "Better background removal.",
-    "starnetUses": "Star removal. Used in a later version.",
+    "starnetUses": "Star removal for Reduce stars when processing a picture. Install it yourself; Nebulis does not include it.",
     "astapUses": "Plate solving. Nebulis installs this itself.",
+    "starColors": "Look up star colors online",
+    "starColorsUses": "Matching colors to the Gaia catalog asks ESA's Gaia archive for the stars in a picture's field. It sends the field's sky position and size, nothing else. Off keeps the usual star balance.",
     "pathLabel": "Path to {{name}}",
     "pathPlaceholder": "Full path to the program, if Nebulis cannot find it",
     "save": "Save path",

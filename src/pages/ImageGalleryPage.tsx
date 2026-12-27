@@ -7,7 +7,7 @@ import {
   Star, Images, Search, Filter, Sparkles, X, LayoutGrid, LayoutDashboard, SlidersHorizontal, SquareCheck, Plus,
 } from 'lucide-react';
 import {
-  getAllLibraryImages, toggleImageFavorite, getLibraryObjectFilters, type LibraryImage,
+  getAllLibraryImages, getLibraryObjects, toggleImageFavorite, getLibraryObjectFilters, type LibraryImage,
 } from '../lib/api/library';
 import { getSettings } from '../lib/api/settings';
 import { normalizeSearch } from '../lib/dsoSearch';
@@ -15,6 +15,7 @@ import { useTheme } from '../hooks/useTheme';
 import { SlideshowMode } from '../components/gallery/SlideshowMode';
 import { GalleryHeader } from '../components/gallery/GalleryHeader';
 import { summarizeGallery } from '../components/gallery/galleryUtils';
+import { baseIdLookup } from '../lib/variantFamily';
 import { LoadFailure } from '../components/library/LoadFailure';
 import { ImageViewer } from '../components/gallery/ImageViewer';
 import { ObjectImageEditor } from '../components/objectDetail/ObjectImageEditor';
@@ -254,7 +255,10 @@ export function ImageGalleryPage() {
   useClickOutside(viewRef, () => setViewOpen(false), { enabled: viewOpen, closeOnEscape: true });
 
   // Totals for the header and the two quick-filter chips: the whole gallery, not the filtered grid.
-  const summary = useMemo(() => summarizeGallery(images ?? []), [images]);
+  // Folds mosaics into their object, so "objects" is the number the Library shows.
+  const { data: libraryObjects } = useQuery({ queryKey: ['library-objects'], queryFn: getLibraryObjects, staleTime: 5 * 60 * 1000 });
+  const baseId = useMemo(() => baseIdLookup(libraryObjects), [libraryObjects]);
+  const summary = useMemo(() => summarizeGallery(images ?? [], baseId), [images, baseId]);
 
   // Processed and Favorites have their own chips in the toolbar, so the Filters button only counts the type.
   const typeActive = effectiveFilterId !== ALL_FILTER_ID;
@@ -342,7 +346,7 @@ export function ImageGalleryPage() {
           <Search className={`absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 ${isDark ? 'text-slate-500' : 'text-slate-400'}`} />
           <input
             type="text"
-            placeholder={t('galleryPage.searchPlaceholder')}
+            placeholder={t('galleryPage.searchPlaceholder')} aria-label={t('galleryPage.searchPlaceholder')}
             value={search}
             onChange={e => setSearch(e.target.value)}
             className={`w-full pl-10 pr-4 py-2.5 rounded-xl text-sm ring-1 ring-inset transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/50 ${

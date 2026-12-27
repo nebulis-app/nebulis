@@ -34,13 +34,17 @@ export interface AlertChannel {
   lastError: string | null;
 }
 
-/** An iPhone that gets alerts as push notifications, through the Nebulis push relay. */
+export const ALERT_DEVICE_PLATFORMS = ['ios', 'android'] as const;
+export type AlertDevicePlatform = (typeof ALERT_DEVICE_PLATFORMS)[number];
+
+/** A phone (iPhone or Android) that gets alerts as push notifications, through the Nebulis push relay. */
 export interface AlertDevice {
   /** Derived from the device token, so a phone registering again is the same row. */
   id: string;
   name: string;
+  platform: AlertDevicePlatform;
   apnsEnv: 'production' | 'sandbox';
-  /** Apple's device token, and the credential the relay gave for it. Never sent to a browser. */
+  /** The device token (APNs or FCM), and the credential the relay gave for it. Never sent to a browser. */
   token: string;
   credential: string;
   /** Language of its messages; null follows the alert options. */
@@ -160,6 +164,8 @@ export interface FramesDroppingAlertData {
   dropped: number;
   total: number;
   percent: number;
+  /** Dawn has come, which is why: nothing is wrong with the telescope. */
+  dawn: boolean;
 }
 
 /** The forecast for the site turns cloudy soon while the telescope is imaging. */

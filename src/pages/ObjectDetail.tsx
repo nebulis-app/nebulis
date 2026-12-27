@@ -27,7 +27,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import { AlertTriangle, ArrowLeft, RotateCcw, RotateCw } from 'lucide-react';
 import {
   getLibrarySessions, requestObjectDownloadUrl, deleteLibraryObject, deleteLibrarySession,
-  getIntegrationByFilter,
+  getIntegrationByFilter, getObjectMedia,
   getGalleryImage, getLibraryFileUrl, getLibraryObjectThumbnailUrl, getLibraryObjects, getObjectCapture, toggleFavorite,
   getDeletedObjects, getDeletedSessions, restoreLibraryObject, restoreLibrarySession,
   setProcessingStatus,
@@ -40,7 +40,10 @@ import { getSettings } from '../lib/api/settings';
 import { getCatalogThumbnailUrl, getCatalogSourceThumbnailUrl, parseSourceSentinel, parseBuiltinSentinel } from '../lib/catalogImage';
 import { parseRaHours, parseDecDegrees } from '../lib/observationDisplay';
 import { formatDate } from '../lib/formatLocale';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useTheme } from '../hooks/useTheme';
+import { QueryFailure } from '../components/ui/QueryFailure';
+import { failedQueries, isNotFound } from '../lib/failedQuery';
 import { useAuth } from '../contexts/AuthContext';
 import { useSyncSubframes } from '../contexts/SyncSubframesContext';
 import { GalleryImageModal } from '../components/GalleryImageModal';
@@ -75,6 +78,7 @@ import { ObjectProjectArchivesSection } from '../components/objectDetail/ObjectP
 import { ObjectIntegrationSection } from '../components/objectDetail/ObjectIntegrationSection';
 import type { SuggestionTarget } from '../components/objectDetail/IntegrationSuggestionPanel';
 import { ObjectMediaView } from '../components/objectMedia/ObjectMediaView';
+import { PHONE_TABS } from '../components/objectMedia/useObjectMedia';
 import { TourAnchor } from '../components/tour/TourAnchor';
 import { DWARF_STARTRAILS_OBJECT_TYPE, DWARF_STARTRAILS_PLACEHOLDER_IMAGE } from '../lib/dwarfStartrails';
 import { DWARF_VIDEOS_OBJECT_TYPE } from '../lib/dwarfVideos';
@@ -118,8 +122,8 @@ export function ObjectDetail() {
 
   // The hero is night-side in every theme, so it takes the bright accent hex
   // rather than the light-mode-darkened token. Same rule as every other hero.
-  // The brand amber on a dark panel, the burnt amber (accent-500 in the light theme) on a pale one, so the banner matches the page's buttons.
-  const accent = isNight ? '#f87171' : isSpace ? '#a78bfa' : isDark ? '#fbbf24' : '#b45309';
+  // The brand amber on a dark panel, the dark amber (accent-500 in the light theme) on a pale one.
+  const accent = isNight ? '#ee4242' : isSpace ? '#a78bfa' : isDark ? '#fbbf24' : '#9a5b00';
 
   const [deleteObjectConfirm, setDeleteObjectConfirm] = useState(false);
   const [deleteLinkedFiles, setDeleteLinkedFiles] = useState(false);
@@ -157,11 +161,13 @@ export function ObjectDetail() {
   // Find variants by looking up the grouped library objects list. Cached from
   // the Library grid, so it is free when navigating normally; on a direct load
   // it fetches once.
-  const { data: allObjects, isPending: objectsPending } = useQuery({
+  const objectsQuery = useQuery({
     queryKey: ['library-objects'],
     queryFn: getLibraryObjects,
     staleTime: 5 * 60 * 1000,
   });
+
+  const { data: allObjects, isPending: objectsPending } = objectsQuery;
 
   // The current object may itself be a variant (e.g. IC434_Mosaic). Find the
   // base entry that owns it: either the object is the base, or it is listed in
@@ -604,9 +610,32 @@ export function ObjectDetail() {
   const bannerIntegrationSec = (integrationByFilter?.totalExposureSec ?? 0) > 0
     ? integrationByFilter?.totalExposureSec ?? null
     : totals.integrationSec;
+  // The banner's Processed is the Processed tab's number: the sessions' own count also holds the stacks Nebulis made,
+  // which the tab lists as images. Shared cache with the nights beside the pictures. Left out until it is known.
+  const { data: mediaTotals, isPending: mediaTotalsPending } = useQuery({
+    queryKey: ['object-media-night-groups', activeObjectId],
+    queryFn: () => getObjectMedia(activeObjectId, { kind: 'all', group: 'night', sort: 'newest', limit: 1 }),
+    enabled: !!activeObjectId,
+    staleTime: 15_000,
+  });
+  const bannerProcessed = mediaTotalsPending ? null : (mediaTotals?.totals ?? mediaTotals?.counts)?.processed ?? totals.processed;
+  // A phone's tab row has no room for an empty Processing files tab (see MediaTabs), so the ⋯ menu opens it there.
+  const phoneTabs = useMediaQuery(PHONE_TABS);
+  const mediaRef = useRef<HTMLDivElement>(null);
+  const openProcessingFiles = useCallback(() => {
+    setSearchParams(prev => {
+      const next = new URLSearchParams(prev);
+      next.set('tab', 'project');
+      next.delete('night');
+      return next;
+    }, { replace: true });
+    requestAnimationFrame(() => mediaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  }, [setSearchParams]);
+  const offerProcessingFiles = isAdmin && phoneTabs && layout === 'media' && !!mediaTotals
+    && (mediaTotals.totals ?? mediaTotals.counts).project === 0 && searchParams.get('tab') !== 'project';
   const metrics = useMemo(
-    () => (sessionsPending ? [] : buildObjectMetrics({ ...totals, integrationSec: bannerIntegrationSec }, t, { integration: !disc })),
-    [sessionsPending, totals, bannerIntegrationSec, t, disc],
+    () => (sessionsPending ? [] : buildObjectMetrics({ ...totals, integrationSec: bannerIntegrationSec, processed: bannerProcessed }, t, { integration: !disc })),
+    [sessionsPending, totals, bannerIntegrationSec, bannerProcessed, t, disc],
   );
 
   // Filter guidance for the catalog type, shown inside the hero. Star Trails
@@ -773,6 +802,26 @@ export function ObjectDetail() {
     );
   }
 
+  // Without the library list or one of its nights, every count on the page would be wrong and read as a fact. An object
+  // the library does not have (a catalog page) answers 404, which is no failure.
+  const needs = [objectsQuery, ...sessionQueries.filter(q => !isNotFound(q.error))];
+  if (failedQueries(needs).length > 0) {
+    return (
+      <div className="space-y-6">
+        <Link
+          to="/library"
+          className={`inline-flex items-center gap-2 text-sm font-medium transition ${
+            isDark ? 'text-slate-400 hover:text-accent-400' : 'text-slate-500 hover:text-accent-600'
+          }`}
+        >
+          <ArrowLeft className="h-4 w-4" />
+          {t('objectDetail.backToLibrary')}
+        </Link>
+        <QueryFailure queries={needs} />
+      </div>
+    );
+  }
+
   const heroFacts: { label: string; value: string }[] = [];
   if (typeof catalogEntry?.magnitude === 'number') {
     heroFacts.push({ label: tObs('observationDetail.objectPanel.magnitude'), value: catalogEntry.magnitude.toFixed(2) });
@@ -889,6 +938,7 @@ export function ObjectDetail() {
         onPlan={catalogEntry?.id
           ? () => navigate('/planner', { state: { searchQuery: catalogEntry.id } })
           : null}
+        onProcessingFiles={offerProcessingFiles ? openProcessingFiles : null}
         onEditDetails={isAdmin ? () => setEditObjectOpen(true) : null}
         onReclassify={isAdmin ? () => setReclassifyOpen(true) : null}
         onDelete={isAdmin ? () => setDeleteObjectConfirm(true) : null}
@@ -911,6 +961,7 @@ export function ObjectDetail() {
 
       {layout === 'media' ? (
         <>
+          <div ref={mediaRef} className="scroll-mt-20">
           <ObjectMediaView
             objectId={activeObjectId}
             objectName={displayName}
@@ -944,6 +995,7 @@ export function ObjectDetail() {
             reviewNight={reviewNight}
             onReviewStarted={clearReviewNight}
           />
+          </div>
           {aboutPanels}
         </>
       ) : (

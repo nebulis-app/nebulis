@@ -204,6 +204,24 @@ describe('POST /planner/verdict — filter band', () => {
     expect(await verdict(null)).toMatchObject({ verdict: 'warning', band: 'broadband' });
   });
 
+  it('judges a block with no filter by the one its object is usually shot through, when that can be shot', async () => {
+    const judged = async (extra: Record<string, unknown>, body: Record<string, unknown> = { narrowbandCapable: true }) => {
+      const res = await fetch(`${baseUrl}/planner/verdict`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items: [{ ...item, band: null, ...extra }], observerLat: 40.7128, observerLon: -74.006, moonIllumination: 60, timeZone: 'UTC', ...body }),
+      });
+      expect(res.status).toBe(200);
+      return (await res.json()).data[0].moon;
+    };
+    expect(await judged({ objectId: 'NGC7380' })).toMatchObject({ verdict: 'ok', band: 'narrowband' });
+    expect(await judged({ objectId: 'M31' })).toMatchObject({ verdict: 'warning', band: 'broadband' });
+    expect(await judged({ objectId: 'NGC7380', band: 'broadband' })).toMatchObject({ verdict: 'warning', band: 'broadband' });
+    expect(await judged({ objectId: 'NGC7380' }, { narrowbandCapable: false })).toMatchObject({ band: 'broadband' });
+    // No Gear and no telescope that shoots narrowband: nothing is assumed.
+    expect(await judged({ objectId: 'NGC7380' }, {})).toMatchObject({ band: 'broadband' });
+  });
+
   it('checks a narrowband block against the narrowband tolerance', async () => {
     expect(await verdict('narrowband')).toMatchObject({ verdict: 'ok', band: 'narrowband', threshold: 30 });
   });

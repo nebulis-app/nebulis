@@ -60,6 +60,13 @@ afterAll(() => {
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true });
 });
 
+/** An import only runs from a drive with a Dwarf's own folders. */
+function dwarfDrive(): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'scoped-cancel-device-'));
+  fs.mkdirSync(path.join(dir, 'Astronomy'));
+  return dir;
+}
+
 async function waitForGate(): Promise<void> {
   const deadline = Date.now() + 2000;
   while (!gateReached) {
@@ -84,7 +91,7 @@ describe('cancelImport — scoped to a runId', () => {
       name: 'Scoped Cancel Test 1',
       kind: 'dwarf-3',
       connectionType: 'local',
-      localPath: fs.mkdtempSync(path.join(os.tmpdir(), 'scoped-cancel-device-')),
+      localPath: dwarfDrive(),
     });
 
     expect(claimImportLock()).toBe(true);
@@ -108,7 +115,7 @@ describe('cancelImport — scoped to a runId', () => {
       name: 'Scoped Cancel Test 2',
       kind: 'dwarf-3',
       connectionType: 'local',
-      localPath: fs.mkdtempSync(path.join(os.tmpdir(), 'scoped-cancel-device-')),
+      localPath: dwarfDrive(),
     });
 
     expect(claimImportLock()).toBe(true);

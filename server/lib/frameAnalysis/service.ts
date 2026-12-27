@@ -13,7 +13,7 @@ import { parseDecToDegs, parseRaToDegs } from '../fitsWcs.js';
 import { getLibraryObjectNames } from '../library/objects.js';
 import { getLibraryFileRow, getLibraryFilesForObject, sessionDateForRow } from '../library/libraryFiles.js';
 import { opticalConfigsByProfile, resolveFrameOptics, sessionTrainKey, type FrameOpticsHint } from '../library/sessionOptics.js';
-import { normalizeCatalogId, parseFilename } from '../telescopeFiles.js';
+import { isTelescopeRejectedFrame, normalizeCatalogId, parseFilename } from '../telescopeFiles.js';
 import { FRAME_METRICS_VERSION, FrameDecodeError, type FrameMetrics, type FrameOptics, type FrameSky, type TargetSpec } from './measure.js';
 import { coerceMetrics } from './metricsRecord.js';
 import { bumpFrameAnalysisCache, forgetFrameRows, frameAnalysisGeneration } from './cache.js';
@@ -355,7 +355,9 @@ export interface FrameAnalysisRow {
   panel: string | null;
   /** The user's own call, or null to follow the grade. */
   review: FrameReview | null;
-  /** Whether the frame belongs in a stack: the review if there is one, else not graded bad. */
+  /** The telescope would not stack this frame, and named it so. Out of a stack unless the user keeps it. */
+  telescopeRejected: boolean;
+  /** Whether the frame belongs in a stack: the review if there is one, else neither refused by the telescope nor graded bad. */
   kept: boolean;
   /** Camera angle on a rotator, when the frame says: its saved header's ROTATOR, else the ASIAIR name's angle. */
   cameraAngleDeg: number | null;
@@ -601,7 +603,7 @@ export function buildSessionReport(objectIds: string[], date: string): FrameAnal
   const reviews = readReviews(core.frames.map(r => r.path));
   const frames = core.frames.map(row => {
     const review = reviews.get(row.path) ?? null;
-    return { ...row, review, kept: isFrameKept(review, row.verdict) };
+    return { ...row, review, kept: isFrameKept(review, row.verdict, row.telescopeRejected) };
   });
   return { objectId: objectIds[0] ?? '', objectIds: core.objectIds, date, frames, reference: core.reference, sky: core.sky, measured: core.measured, total: core.total, graded: core.graded };
 }
@@ -610,6 +612,7 @@ export function buildSessionReport(objectIds: string[], date: string): FrameAnal
 export interface NightQueueFrame {
   path: string;
   review: FrameReview | null;
+  telescopeRejected: boolean;
   verdict: Pick<FrameVerdict, 'grade' | 'flags'> | null;
 }
 
@@ -638,6 +641,7 @@ export function buildNightQueues(objectIds: string[], dates: readonly string[]):
       frames: report.frames.map(f => ({
         path: f.path,
         review: f.review,
+        telescopeRejected: f.telescopeRejected,
         verdict: f.verdict ? { grade: f.verdict.grade, flags: f.verdict.flags } : null,
       })),
     };
@@ -673,7 +677,7 @@ function buildReportCore(objectIds: string[], date: string): ReportCore {
         // A file that cannot be read has nothing to show; it stays unmeasured and the measure call explains why.
       }
     }
-    return { path: f.path, name: f.name, timestamp: f.timestamp, thumbUrl: f.thumbUrl ?? null, downloadUrl: f.downloadUrl, file: f, metrics, verdict: null, comparisonSet: null, panel: framePanel(objectOfFile.get(f.path), f.name), review: null, kept: true, cameraAngleDeg: frameCameraAngle(f.path, f.name) };
+    return { path: f.path, name: f.name, timestamp: f.timestamp, thumbUrl: f.thumbUrl ?? null, downloadUrl: f.downloadUrl, file: f, metrics, verdict: null, comparisonSet: null, panel: framePanel(objectOfFile.get(f.path), f.name), review: null, telescopeRejected: isTelescopeRejectedFrame(f.name), kept: true, cameraAngleDeg: frameCameraAngle(f.path, f.name) };
   });
 
   const measuredRows = frames.filter(r => r.metrics !== null);

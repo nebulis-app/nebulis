@@ -1,9 +1,13 @@
+import { QueryFailure } from '../components/ui/QueryFailure';
+import { failedQueries, heldFailure } from '../lib/failedQuery';
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useState, useMemo, useRef, useEffect, Suspense } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Map as MapIcon, MapPin, Clock, Calendar } from 'lucide-react';
 import { getObservations, getObservationLocations, type ObservationSummary } from '../lib/api/observations';
+import { getLibraryObjects } from '../lib/api/library';
+import { baseIdLookup } from '../lib/variantFamily';
 import { lazyRoute } from '../lib/chunkReload';
 import { CalendarShareModal } from '../components/calendar/CalendarShareModal';
 import { MonthGrid, type CalendarDay } from '../components/calendar/MonthGrid';
@@ -132,11 +136,14 @@ export function ObservationsCalendar() {
   // Tear down timers on unmount.
   useEffect(() => () => clearHoverTimers(), []);
 
-  const { data: observations, isLoading, isError } = useQuery({
+  const observationsQuery = useQuery({
     queryKey: ['observations'],
     queryFn: getObservations,
     staleTime: 5 * 60 * 1000,
   });
+  const { data: observations, isLoading } = observationsQuery;
+  // A failed refresh keeps the nights already on screen.
+  const loadFailed = failedQueries([heldFailure(observationsQuery)]).length > 0;
   const { data: telescopes = [] } = useQuery({
     queryKey: ['telescopes'],
     queryFn: listTelescopes,
@@ -148,12 +155,14 @@ export function ObservationsCalendar() {
   const [telescopeFilter, setTelescopeFilter] = useState<string>(ALL_TELESCOPES_FILTER);
 
   // Observation-site coordinates power the map view; fetched lazily on first open.
-  const { data: locations = [], isLoading: locationsLoading } = useQuery({
+  const locationsQuery = useQuery({
     queryKey: ['observation-locations'],
     queryFn: getObservationLocations,
     staleTime: 5 * 60 * 1000,
     enabled: view === 'map',
   });
+  const { data: locations = [], isLoading: locationsLoading } = locationsQuery;
+  const locationsFailed = failedQueries([heldFailure(locationsQuery)]).length > 0;
   const telescopeById = useMemo(() => {
     const map = new Map<string, TelescopeProfile>();
     for (const scope of telescopes) map.set(scope.id, scope);
@@ -366,7 +375,10 @@ export function ObservationsCalendar() {
 
   // Stats reflect the telescope filter, so the hero's numbers always describe
   // the same set of nights the grid is drawing.
-  const totals = useMemo(() => summarize(filteredObservations), [filteredObservations]);
+  // Folds mosaics into their object, so "objects" is the number the Library shows.
+  const { data: libraryObjects } = useQuery({ queryKey: ['library-objects'], queryFn: getLibraryObjects, staleTime: 5 * 60 * 1000 });
+  const baseId = useMemo(() => baseIdLookup(libraryObjects), [libraryObjects]);
+  const totals = useMemo(() => summarize(filteredObservations, baseId), [filteredObservations, baseId]);
   const totalObservations = totals.sessions;
   const uniqueObjects = totals.objects;
 
@@ -460,7 +472,7 @@ export function ObservationsCalendar() {
       <LibraryIndexNotice isDark={isDark} />
       <TourAnchor id="observations" className="mb-4 block">
       <ObservationsHeader
-        pending={isLoading || isError}
+        pending={isLoading || loadFailed}
         totals={totals}
         isDark={isDark}
         filteredLabel={
@@ -504,7 +516,7 @@ export function ObservationsCalendar() {
       />
 
       {/* The list view must wait for the data too: an empty array here reads as "no observations yet". */}
-      {view === 'list' && !isLoading && !isError ? (
+      {view === 'list' && !isLoading && !loadFailed ? (
         <ObservationsList
           observations={filteredObservations}
           telescopeById={telescopeById}
@@ -512,7 +524,7 @@ export function ObservationsCalendar() {
           isDark={isDark}
           onSortedRowsChange={handleListSortedRowsChange}
         />
-      ) : view === 'map' ? (
+      ) : view === 'map' && !loadFailed ? (
         <div className="overflow-hidden">
           <div className="relative w-full h-[70vh] min-h-[420px]">
             {locationsLoading ? (
@@ -520,6 +532,8 @@ export function ObservationsCalendar() {
                 <MapIcon className={`w-8 h-8 animate-pulse ${isDark ? 'text-slate-700' : 'text-slate-300'}`} />
                 <p className={isDark ? 'text-slate-600' : 'text-slate-400'}>{t('calendarPage.loadingLocations')}</p>
               </div>
+            ) : locationsFailed ? (
+              <div className="p-10"><QueryFailure queries={[heldFailure(locationsQuery)]} /></div>
             ) : filteredLocations.length === 0 ? (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-6 text-center">
                 <MapPin className={`w-8 h-8 ${isDark ? 'text-slate-700' : 'text-slate-300'}`} />
@@ -554,11 +568,9 @@ export function ObservationsCalendar() {
             <p className={isDark ? 'text-slate-600' : 'text-slate-400'}>{t('calendarPage.loadingObservations')}</p>
           </div>
         </div>
-      ) : isError ? (
-        <div role="alert" className="flex flex-col items-center gap-2 p-10 text-center">
-          <Calendar className={`h-8 w-8 ${isDark ? 'text-slate-700' : 'text-slate-300'}`} />
-          <p className={`font-medium ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>{t('calendarPage.loadError')}</p>
-          <p className={`text-sm ${isDark ? 'text-slate-600' : 'text-slate-400'}`}>{t('calendarPage.loadErrorHint')}</p>
+      ) : loadFailed ? (
+        <div className="p-6">
+          <QueryFailure queries={[heldFailure(observationsQuery)]} />
         </div>
       ) : (
         <MonthGrid

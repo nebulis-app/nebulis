@@ -10,7 +10,7 @@ beforeAll(async () => { await i18n.changeLanguage('en'); });
 let root: Root | null = null;
 afterEach(() => { act(() => root?.unmount()); document.body.innerHTML = ''; });
 
-const site = { name: 'Franklin', latitude: 35.925, longitude: -86.869, timezone: 'America/Chicago' };
+const site = { name: 'Prairie View', latitude: 36.1, longitude: -97.9, timezone: 'America/Chicago' };
 const scope = { ra: 14.35, dec: 2.9, fovW: 1.28, fovH: 0.73, portrait: true };
 
 function click(label: string) {

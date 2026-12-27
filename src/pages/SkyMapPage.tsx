@@ -23,6 +23,7 @@ import { Select } from '../components/ui/Select';
 import { buttonClass } from '../components/ui/buttonClass';
 import { Pill } from '../components/filters/toolbarParts';
 import { LocationPrompt } from '../components/LocationPrompt';
+import { QueryFailure } from '../components/ui/QueryFailure';
 import type { UniverseObject } from '../components/skyMap/UniverseCanvas';
 import { DistanceStrip, UniverseMinimap, UniverseView } from '../components/skyMap/UniverseView';
 import { StellariumSky, type StellariumCenterRequest, type StellariumLayers, type StellariumRig, type StellariumSelection } from '../components/skyMap/StellariumSky';
@@ -150,7 +151,7 @@ function backTarget(from: string | undefined): { path: string; pageKey: string |
 export function SkyMapPage() {
   const { t } = useTranslation('planner');
   const { isDark, isNight, isSpace } = useTheme();
-  const { site, loading: siteLoading } = useActiveSite();
+  const { site, loading: siteLoading, failed: siteFailed, queries: siteQueries } = useActiveSite();
   // The rig is the app-wide framing pick (Settings → Telescopes, or the Framing window), so a change here is the same one the
   // Planner's fit badges read.
   const { data: telescopes } = useQuery({ queryKey: ['telescopes'], queryFn: listTelescopes, staleTime: 60_000 });
@@ -539,7 +540,8 @@ export function SkyMapPage() {
       {!hasLocation && (
         <PageHeader title={t('skyMap.title')} icon={MapIcon} subtitle={site?.name ? t('skyMap.subtitle', { site: site.name }) : t('skyMap.subtitleNoSite')} />
       )}
-      {!hasLocation && !siteLoading && (
+      {!hasLocation && siteFailed && <QueryFailure queries={siteQueries} />}
+      {!hasLocation && !siteLoading && !siteFailed && (
         <LocationPrompt
           isDark={isDark}
           isNight={isNight}

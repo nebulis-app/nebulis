@@ -60,7 +60,7 @@ import { cameraOwner, resetCameraClaims } from '../../server/lib/seestar/cameraG
 import { getScopeLink } from '../../server/lib/seestar/scopeLink';
 import { adoptRunningStack, resetNativeImaging } from '../../server/lib/seestar/native/imagingService';
 import { resetNativeCentering } from '../../server/lib/seestar/native/centringJob';
-import { watchTiming } from '../../server/lib/seestar/native/watchdog';
+import { stackMonitorTiming, watchTiming } from '../../server/lib/seestar/native/watchdog';
 import { viewStartTiming } from '../../server/lib/seestar/native/autofocusService';
 import { markNativeDisconnected, resetNativeConnections } from '../../server/lib/seestar/native/connection';
 import { trackNativeStop, resetNativeStops } from '../../server/lib/seestar/native/inflight';
@@ -1047,6 +1047,22 @@ describe('watching a telescope run', () => {
     await settle(80);
     expect(await watchOf()).toMatchObject({ dropping: true, droppedFrames: 4, stackedFrames: 5 });
     await call('POST', '/native/imaging/stop');
+  });
+
+  it('keeps the run\'s frame counts once the stack is gone, so a stopped run can say what it made', async () => {
+    const timing = { ...stackMonitorTiming };
+    Object.assign(stackMonitorTiming, { intervalMs: 25, endedAfterChecks: 1000 });
+    try {
+      await start();
+      behavior.stackJob = { state: 'working', dropped_frame: 4, stacked_frame: 25 };
+      await settle(120);
+      behavior.stackJob = null;
+      await settle(120);
+      await call('POST', '/native/imaging/stop');
+      expect((await call('GET', '/native/imaging')).json.data).toMatchObject({ phase: 'stopped', exposureS: 10, stack: { stacked: 25, dropped: 4 } });
+    } finally {
+      Object.assign(stackMonitorTiming, timing);
+    }
   });
 
   it('reports a stack that has ended, and stops checking when the run is stopped', async () => {

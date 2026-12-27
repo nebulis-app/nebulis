@@ -9,7 +9,6 @@ import { mockAllRoutes } from './fixtures/mocks';
  */
 test.describe('Guided tour', () => {
   test.beforeEach(async ({ page }) => {
-    await page.addInitScript(() => localStorage.removeItem('nebulis-tour-seen-v1'));
     await mockAllRoutes(page);
   });
 
@@ -42,11 +41,9 @@ test.describe('Guided tour', () => {
     await expect(page).toHaveURL(/\/settings/);
     await expect(page.getByText('Point it at your telescope')).toBeVisible();
 
-    // Skip tour closes the overlay and remembers completion.
+    // Skip tour closes the overlay.
     await page.getByRole('button', { name: 'Skip tour' }).click();
     await expect(page.locator('.nbl-tour')).toHaveCount(0);
-    const seen = await page.evaluate(() => localStorage.getItem('nebulis-tour-seen-v1'));
-    expect(seen).toBe('1');
   });
 
   test('welcome card can be dismissed with Not now', async ({ page }) => {

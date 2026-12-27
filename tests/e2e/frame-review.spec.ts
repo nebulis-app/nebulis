@@ -128,7 +128,8 @@ test.describe('Sub-frames review: the queue', () => {
     await mockFrames(page);
     await openSubframes(page);
     await expect(page.getByRole('button', { name: /^To decide\s*1$/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: /^Bad\s*1$/ })).toBeVisible();
+    // Flagged holds the bad frames, so there is no Bad button of its own; Select still offers it.
+    await expect(page.getByRole('button', { name: /^Bad\s*1$/ })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /^Flagged\s*1$/ })).toBeVisible();
     await expect(page.getByRole('button', { name: /^Kept\s*0$/ })).toBeVisible();
     await expect(page.getByRole('button', { name: /^Rejected\s*1$/ })).toBeVisible();

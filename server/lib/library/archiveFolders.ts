@@ -405,6 +405,8 @@ export async function copyToArchive(
      *  archives into the library root while its sources live under that root
      *  (see resolveArchiveDestination). */
     selfNestingGuardDir?: string;
+    /** Told about each file that could not be copied. */
+    onError?: (candidate: ArchiveCandidate, reason: string) => void;
   } = {},
 ): Promise<ArchiveCopyResult> {
   const result: ArchiveCopyResult = { copied: 0, alreadyPresent: 0, failed: 0, bytesCopied: 0 };
@@ -450,8 +452,9 @@ export async function copyToArchive(
         try { await fs.promises.unlink(candidate.absPath); } catch { /* swept later */ }
       }
       opts.onFile?.(candidate.size);
-    } catch {
+    } catch (err) {
       result.failed++;
+      opts.onError?.(candidate, err instanceof Error ? err.message : 'copy failed');
       opts.onFile?.(candidate.size);
     }
   }

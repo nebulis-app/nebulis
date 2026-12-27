@@ -18,7 +18,7 @@ import { ProjectReviewBar } from './ProjectReviewBar';
 import { Button } from '../ui/Button';
 import { Checkbox } from '../ui/Checkbox';
 import { Modal } from '../ui/Modal';
-import { FrameMoreMenu } from '../frameReview/FrameMoreMenu';
+import { FrameMoreMenu, type FrameMoreItem } from '../frameReview/FrameMoreMenu';
 
 interface Props {
   project: ProjectDetail;
@@ -41,6 +41,12 @@ export function ProjectNightsTab({ project, isAdmin, pending, onSetNights, onInc
   // A night the review bar asked for: its viewer opens once its frames are in.
   const [reviewDate, setReviewDate] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  // Each night's heading, where its open frame review draws Review, Reject and its menu, so a night has one row of controls.
+  const [slots, setSlots] = useState<Record<string, HTMLElement | null>>({});
+  // Kept when the heading closes: a closed night draws nothing into it, and opening makes a new one.
+  const slotRef = (date: string) => (el: HTMLElement | null) => {
+    if (el) setSlots(now => (now[date] === el ? now : { ...now, [date]: el }));
+  };
   const [picked, setPicked] = useState<Set<string>>(new Set());
 
   // What the telescope stacked each night, for a small picture on its row.
@@ -86,6 +92,13 @@ export function ProjectNightsTab({ project, isAdmin, pending, onSetNights, onInc
           <Checkbox checked={project.includeNewNights} disabled={pending} onChange={onIncludeNewNights}>
             <span>{t('form.includeNew')}</span>
           </Checkbox>
+          {/* Nights the server does not have, on the row of the other ways to change which nights the project holds. */}
+          {withSubs.length > 0 && missing > 0 && (
+            <div className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-2">
+              <p className={`text-sm ${quiet}`}>{t('detail.missingFrames', { count: missing })}</p>
+              <Button variant="secondary" size="sm" onClick={() => openObjectSync(project.objectId)}>{t('detail.fromTelescope')}</Button>
+            </div>
+          )}
         </div>
       )}
 
@@ -100,19 +113,19 @@ export function ProjectNightsTab({ project, isAdmin, pending, onSetNights, onInc
         onReview={review}
       />
 
-      {isAdmin && withSubs.length > 0 && missing > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className={`text-sm ${quiet}`}>{t('detail.missingFrames', { count: missing })}</p>
-          <Button variant="secondary" size="sm" onClick={() => openObjectSync(project.objectId)}>{t('detail.fromTelescope')}</Button>
-        </div>
-      )}
-
       {included.length === 0 && <p className={`text-sm ${quiet}`}>{t('detail.noNights')}</p>}
       <ul className="space-y-2">
         {included.map(n => {
           const open = openDate === n.date;
           const toDecide = queues.get(n.date)?.toDecide ?? 0;
           const nextDate = reviewDates.find(d => d !== n.date && (queues.get(d)?.toDecide ?? 0) > 0);
+          const leaveOut: FrameMoreItem = {
+            id: 'leave-out',
+            label: t('detail.leaveOutLabel', { date: nightLabel(n.date) }),
+            icon: EyeOff,
+            disabled: pending,
+            onSelect: () => onSetNights([n.date], false),
+          };
           return (
             <li key={n.date} className={surface} data-testid={`project-night-${n.date}`}>
               <div className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:gap-3">
@@ -124,7 +137,17 @@ export function ProjectNightsTab({ project, isAdmin, pending, onSetNights, onInc
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium tabular-nums">{nightLabel(n.date)}</p>
-                    <p className={`text-xs tabular-nums ${quiet}`}>{facts(n)}</p>
+                    <p className={`text-xs tabular-nums ${quiet}`}>
+                      {facts(n)}
+                      {(n.subFrames > 0 || n.pictured) && (
+                        <>
+                          {' · '}
+                          <span className={n.pictured ? (isDark ? 'text-emerald-400' : 'text-emerald-700') : ''}>
+                            {n.pictured ? t('detail.stacked') : t('detail.notStacked')}
+                          </span>
+                        </>
+                      )}
+                    </p>
                     <p className={`flex items-center gap-1 text-xs tabular-nums ${quiet}`}>
                       <Moon className="h-3 w-3" aria-hidden="true" />
                       {t('detail.moon', { percent: moonOf(n.date) })}
@@ -132,14 +155,12 @@ export function ProjectNightsTab({ project, isAdmin, pending, onSetNights, onInc
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  {toDecide > 0 && (
+                  {/* Open, the night's frame review draws its buttons here, in the heading, so the night has one row of controls. */}
+                  {open && <div ref={slotRef(n.date)} />}
+                  {/* Open, the card's own Review button and the filter above the list carry the count. */}
+                  {toDecide > 0 && !open && (
                     <span className={`text-xs font-medium tabular-nums ${isDark ? 'text-slate-200' : 'text-slate-700'}`}>
                       {t('detail.reviewAll.toDecide', { count: toDecide })}
-                    </span>
-                  )}
-                  {(n.subFrames > 0 || n.pictured) && (
-                    <span className={`text-xs ${n.pictured ? (isDark ? 'text-emerald-400' : 'text-emerald-700') : quiet}`}>
-                      {n.pictured ? t('detail.stacked') : t('detail.notStacked')}
                     </span>
                   )}
                   {n.subFrames > 0 ? (
@@ -151,17 +172,9 @@ export function ProjectNightsTab({ project, isAdmin, pending, onSetNights, onInc
                     // With no night on the server the bar above is not shown, so each row still offers the way in.
                     <Button variant="secondary" size="sm" onClick={() => openObjectSync(project.objectId)}>{t('detail.fromTelescope')}</Button>
                   )}
-                  {isAdmin && (
-                    <FrameMoreMenu
-                      label={t('detail.nightMenu', { date: nightLabel(n.date) })}
-                      items={[{
-                        id: 'leave-out',
-                        label: t('detail.leaveOutLabel', { date: nightLabel(n.date) }),
-                        icon: EyeOff,
-                        disabled: pending,
-                        onSelect: () => onSetNights([n.date], false),
-                      }]}
-                    />
+                  {/* Open, the frame review's own menu holds this entry too. */}
+                  {isAdmin && !open && (
+                    <FrameMoreMenu label={t('detail.nightMenu', { date: nightLabel(n.date) })} items={[leaveOut]} />
                   )}
                 </div>
               </div>
@@ -172,6 +185,8 @@ export function ProjectNightsTab({ project, isAdmin, pending, onSetNights, onInc
                     objectName={project.objectName}
                     date={n.date}
                     inProject
+                    headerSlot={slots[n.date] ?? null}
+                    extraMenuItems={isAdmin ? [leaveOut] : []}
                     autoReview={reviewDate === n.date}
                     onAutoReviewStarted={() => setReviewDate(null)}
                     nextNight={nextDate ? { date: nextDate, toDecide: queues.get(nextDate)!.toDecide, onGo: () => review(nextDate) } : undefined}

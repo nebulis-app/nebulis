@@ -75,7 +75,7 @@ describe('moving a night that lives in a linked folder', () => {
     expect(filesOf(COMET)).toHaveLength(4);
     expect(nights(COMET)).toEqual(['2025-10-26']);
     expect(nights(STAR)).toEqual(['2025-10-28']);
-    expect(nameOf(COMET)).toBe('C 2025 A6 Lemmon');
+    expect(nameOf(COMET)).toBe('C/2025 A6 (Lemmon)');
     expect(tree(root)).toEqual(before);
     // Nothing was copied, so the managed library gets no folder for either object.
     expect(fs.readdirSync(LIBRARY_DIR).filter(n => !n.startsWith('.') && n !== '_archive')).toEqual([]);

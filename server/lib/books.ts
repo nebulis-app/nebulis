@@ -5,6 +5,7 @@
  */
 import { randomUUID } from 'crypto';
 import db from './db.js';
+import { BookDesignSchema, type BookDesign } from './bookDesign.js';
 import {
   BOOK_INDEXES, BOOK_ORDERS, BOOK_PAPERS, BOOK_PARTS, BOOK_PICTURE_LAYOUTS, BOOK_TONES, BOOK_CHAPTER_LAYOUTS,
   type BookPatchBody, type BookPostBody,
@@ -46,6 +47,8 @@ export interface Book {
   chapterLayout: BookChapterLayout;
   /** Object id to the pictures its chapter may print, in order. No entry: all of the object's pictures. */
   objectPictureIds: Record<string, string[]>;
+  /** How the book looks, page by page. Null for a book saved before designs: it prints from the fields above. */
+  design: BookDesign | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -82,6 +85,7 @@ interface Row {
   pictureLayout: string;
   chapterLayout: string;
   objectPictureIds: string;
+  design: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -90,15 +94,15 @@ const stmts = {
   all: db.prepare<[], Row>('SELECT * FROM books ORDER BY updatedAt DESC'),
   byId: db.prepare<[string], Row>('SELECT * FROM books WHERE id = ?'),
   upsert: db.prepare(
-    `INSERT INTO books (id, title, subtitle, introduction, coverObjectId, coverImageId, objectIds, orderBy, indexBy, paper, tone, parts, albumId, objectImageIds, picturesPerObject, pictureLayout, chapterLayout, objectPictureIds, createdAt, updatedAt)
-     VALUES (@id, @title, @subtitle, @introduction, @coverObjectId, @coverImageId, @objectIds, @orderBy, @indexBy, @paper, @tone, @parts, @albumId, @objectImageIds, @picturesPerObject, @pictureLayout, @chapterLayout, @objectPictureIds, @createdAt, @updatedAt)
+    `INSERT INTO books (id, title, subtitle, introduction, coverObjectId, coverImageId, objectIds, orderBy, indexBy, paper, tone, parts, albumId, objectImageIds, picturesPerObject, pictureLayout, chapterLayout, objectPictureIds, design, createdAt, updatedAt)
+     VALUES (@id, @title, @subtitle, @introduction, @coverObjectId, @coverImageId, @objectIds, @orderBy, @indexBy, @paper, @tone, @parts, @albumId, @objectImageIds, @picturesPerObject, @pictureLayout, @chapterLayout, @objectPictureIds, @design, @createdAt, @updatedAt)
      ON CONFLICT(id) DO UPDATE SET
        title = excluded.title, subtitle = excluded.subtitle, introduction = excluded.introduction,
        coverObjectId = excluded.coverObjectId, coverImageId = excluded.coverImageId,
        objectIds = excluded.objectIds, orderBy = excluded.orderBy, indexBy = excluded.indexBy,
        paper = excluded.paper, tone = excluded.tone, parts = excluded.parts,
        albumId = excluded.albumId, objectImageIds = excluded.objectImageIds,
-       picturesPerObject = excluded.picturesPerObject, pictureLayout = excluded.pictureLayout, chapterLayout = excluded.chapterLayout, objectPictureIds = excluded.objectPictureIds, updatedAt = excluded.updatedAt`,
+       picturesPerObject = excluded.picturesPerObject, pictureLayout = excluded.pictureLayout, chapterLayout = excluded.chapterLayout, objectPictureIds = excluded.objectPictureIds, design = excluded.design, updatedAt = excluded.updatedAt`,
   ),
   remove: db.prepare('DELETE FROM books WHERE id = ?'),
 };
@@ -138,6 +142,21 @@ function parseLists(raw: string): Record<string, string[]> {
   }
 }
 
+/** A design this server cannot read (a newer one wrote it) counts as none, so the book still prints. */
+function parseDesign(raw: string | null): BookDesign | null {
+  if (!raw) return null;
+  try {
+    return BookDesignSchema.safeParse(JSON.parse(raw)).data ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** What was changed for an object that has left the book goes with it. */
+function designFor(objectIds: string[], design: BookDesign | null): BookDesign | null {
+  return design && { ...design, objects: picturesFor(objectIds, design.objects) };
+}
+
 /** A picture picked for an object that has left the book goes with it. */
 function picturesFor<T>(objectIds: string[], pictures: Record<string, T>): Record<string, T> {
   return Object.fromEntries(Object.entries(pictures).filter(([id]) => objectIds.includes(id)));
@@ -164,6 +183,7 @@ function fromRow(r: Row): Book {
     pictureLayout: oneOf(r.pictureLayout, BOOK_PICTURE_LAYOUTS, BOOK_DEFAULTS.pictureLayout),
     chapterLayout: oneOf(r.chapterLayout, BOOK_CHAPTER_LAYOUTS, BOOK_DEFAULTS.chapterLayout),
     objectPictureIds: parseLists(r.objectPictureIds),
+    design: parseDesign(r.design),
     createdAt: r.createdAt,
     updatedAt: r.updatedAt,
   };
@@ -189,6 +209,7 @@ function save(b: Book): void {
     pictureLayout: b.pictureLayout,
     chapterLayout: b.chapterLayout,
     objectPictureIds: JSON.stringify(b.objectPictureIds),
+    design: b.design ? JSON.stringify(b.design) : null,
     createdAt: b.createdAt,
     updatedAt: b.updatedAt,
   });
@@ -235,6 +256,7 @@ export function createBook(body: BookPostBody, now = new Date()): Book {
     pictureLayout: body.pictureLayout ?? BOOK_DEFAULTS.pictureLayout,
     chapterLayout: body.chapterLayout ?? BOOK_DEFAULTS.chapterLayout,
     objectPictureIds: picturesFor(body.objectIds ?? [], body.objectPictureIds ?? {}),
+    design: designFor(body.objectIds ?? [], body.design ?? null),
     createdAt: at,
     updatedAt: at,
   };
@@ -272,6 +294,7 @@ export function updateBook(id: string, body: BookPatchBody, now = new Date()): B
     pictureLayout: pick('pictureLayout', old.pictureLayout, BOOK_DEFAULTS.pictureLayout, v => v),
     chapterLayout: pick('chapterLayout', old.chapterLayout, BOOK_DEFAULTS.chapterLayout, v => v),
     objectPictureIds: picturesFor(objectIds, pick('objectPictureIds', old.objectPictureIds, {}, v => v)),
+    design: designFor(objectIds, pick('design', old.design, null, v => v)),
     order: pick('order', old.order, BOOK_DEFAULTS.order, v => v),
     index: pick('index', old.index, BOOK_DEFAULTS.index, v => v),
     paper: pick('paper', old.paper, BOOK_DEFAULTS.paper, v => v),

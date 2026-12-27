@@ -49,7 +49,7 @@ test.describe('Viewer — Gallery page', () => {
     // Syncing writes to the library server-side (POST /api/library/import is
     // requireAdmin), so the triggers are admin-only. The pill itself stays
     // visible so a viewer can still see which scopes are online.
-    await page.getByRole('button', { name: /\d+\/\d+ online/i }).click();
+    await page.getByRole('button', { name: /\d+ of \d+ telescopes? online/i }).click();
     await expect(page.getByRole('button', { name: /^sync all$/i })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /^sync seestar s50$/i })).toHaveCount(0);
   });

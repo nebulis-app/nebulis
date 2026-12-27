@@ -44,3 +44,17 @@ describe('preflight storage check against what the plan needs', () => {
     expect(run(500, 100).items.find(i => i.code === 'noSpace')?.level).toBe('block');
   });
 });
+
+describe('preflight Moon check', () => {
+  // The Moon was full on 2026-11-24. The target sits about 50 degrees from it, up in a Chicago evening.
+  const at = Date.parse('2026-11-25T04:00:00Z');
+  const run = (lightPollutionFilter: boolean) => evaluatePreflight(
+    { ...env(72000), now: at, site: { latitude: 41.9, longitude: -87.6, minAlt: 0, timezone: 'America/Chicago' } },
+    [{ sessionId: 1, objectId: 'x', objectName: 'x', raHours: 0.9, decDeg: 22, startMs: at, endMs: at + 600_000, filter: null, band: null, framingSetup: null, lightPollutionFilter }],
+    { center: false },
+  ).items.filter(i => i.code === 'blockMoon').length;
+  it('judges by the filter the telescope will put in, not by whether one was picked', () => {
+    expect(run(false)).toBe(1);
+    expect(run(true)).toBe(0);
+  });
+});

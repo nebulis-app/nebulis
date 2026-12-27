@@ -134,11 +134,12 @@ describe('POST /telescopes/probe-identity', () => {
   const probe = (localPath: string, extra: Record<string, unknown> = {}) =>
     post('/probe-identity', { transport: { kind: 'local', localPath }, model: 'SeeStar S50', ...extra });
 
-  it('marks an unmarked drive by default', async () => {
+  it('only reads a USB drive, so one that is refused or never saved is left as it was', async () => {
     const drive = makeDrive();
-    const { body } = await probe(drive);
-    expect(body.data?.wrote).toBe(true);
-    expect(fs.existsSync(path.join(drive, '.nebulis.dat'))).toBe(true);
+    const { status, body } = await probe(drive);
+    expect(status).toBe(200);
+    expect(body.data?.wrote).toBe(false);
+    expect(fs.existsSync(path.join(drive, '.nebulis.dat'))).toBe(false);
   });
 
   it('writes nothing when identity tracking is off', async () => {

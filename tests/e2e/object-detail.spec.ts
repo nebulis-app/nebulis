@@ -239,7 +239,7 @@ test.describe('Object Detail — banner description', () => {
     await page.goto('/object/M42');
     // First: a hidden copy of the text sits beside it to measure whether it fits.
     await expect(page.getByText('The Orion Nebula is the nearest region of massive star formation.').first()).toBeVisible();
-    await expect(page.getByRole('button', { name: 'More', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('main').getByRole('button', { name: 'More', exact: true })).toHaveCount(0);
   });
 
   test('a long description is clamped and More opens the About section', async ({ page }) => {
@@ -249,7 +249,7 @@ test.describe('Object Detail — banner description', () => {
     await mockRoute(page, '**/api/catalog/M42', { ...MOCK.catalogEntry, description: LONG });
     await page.goto('/object/M42');
 
-    const more = page.getByRole('button', { name: 'More', exact: true });
+    const more = page.getByRole('main').getByRole('button', { name: 'More', exact: true });
     await expect(more).toBeVisible();
     // Collapsed by default: the last sentence is cut off and no About body shows.
     await expect(page.getByText('05h 35m 17s')).toHaveCount(0);

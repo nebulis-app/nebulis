@@ -48,12 +48,13 @@ describe('computeBestImagingWindow', () => {
     }
   });
 
-  it('reports M42\'s season as Sep through Mar from 40°N', () => {
+  it('reports M42\'s season as Oct through Feb from 40°N', () => {
     // M42 clears the default 20° floor Jan–Mar and Sep–Dec (Apr–Aug it is a
-    // daytime object), so the wrapped window is Sep → Mar.
+    // daytime object). September and March have it for less than half
+    // as long as its best month, so the wrapped window is Oct → Feb.
     const w = computeBestImagingWindow(M42_RA, M42_DEC, LAT, LON, 20, undefined, DEFAULT_WINDOW_PREFS);
-    expect(w.windowStart).toBe('Sep');
-    expect(w.windowEnd).toBe('Mar');
+    expect(w.windowStart).toBe('Oct');
+    expect(w.windowEnd).toBe('Feb');
     expect(w.months.filter(m => m.aboveMinAlt).map(m => m.label))
       .toEqual(['Jan', 'Feb', 'Mar', 'Sep', 'Oct', 'Nov', 'Dec']);
   });
@@ -71,7 +72,7 @@ describe('computeBestImagingWindow', () => {
     // The reported window must span the whole season, not be truncated to the
     // longer half.
     const w = computeBestImagingWindow(M42_RA, M42_DEC, LAT, LON, 20, undefined, DEFAULT_WINDOW_PREFS);
-    const visibleLabels = w.months.filter(m => m.aboveMinAlt).map(m => m.label);
+    const visibleLabels = w.months.filter(m => m.best).map(m => m.label);
     // The contiguous window must cover every visible month.
     const labels = w.months.map(m => m.label);
     const startIdx = labels.indexOf(w.windowStart!);

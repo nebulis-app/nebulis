@@ -16,12 +16,12 @@ describe('ensemble outlook fixture', () => {
   it('exercises partial coverage, several sites and a window with offsets', () => {
     const { cases } = buildFixture();
     expect(cases).toHaveLength(3);
-    const franklin = cases[0]!.expected;
-    expect(franklin).toHaveLength(15);
-    expect(franklin[0]!.date).toBe('2026-12-04');
+    const prairieView = cases[0]!.expected;
+    expect(prairieView).toHaveLength(15);
+    expect(prairieView[0]!.date).toBe('2026-12-04');
     // GEM ends at day 10, so a late night has fewer members than an early one.
-    expect(franklin[14]!.members).toBeLessThan(franklin[0]!.members);
-    expect(franklin.some(n => n.clearProbability !== null && n.clearProbability > 0 && n.clearProbability < 1)).toBe(true);
+    expect(prairieView[14]!.members).toBeLessThan(prairieView[0]!.members);
+    expect(prairieView.some(n => n.clearProbability !== null && n.clearProbability > 0 && n.clearProbability < 1)).toBe(true);
   });
 
   it('is byte-identical in the Mac project when it is checked out beside this one', () => {

@@ -30,7 +30,7 @@ interface Props {
 export function BestImagingChart({ months, windowStart, windowEnd, minAlt, isDark, isNight, isSpace, compact = false }: Props) {
   const { t } = useTranslation('catalogs');
   const [hovered, setHovered] = useState<number | null>(null);
-  const accentColor = isNight ? '#f87171' : isSpace ? '#a78bfa' : '#fbbf24';
+  const accentColor = isNight ? '#ee4242' : isSpace ? '#a78bfa' : '#fbbf24';
 
   const peakAlt = Math.max(...months.map(m => m.maxAlt));
   // The first month at the peak, so a tie (two months within a degree) still highlights one.
@@ -95,7 +95,7 @@ export function BestImagingChart({ months, windowStart, windowEnd, minAlt, isDar
                   strokeWidth="0.5"
                   strokeDasharray="3,3"
                 />
-                <text x={PAD.left - 5} y={y + 4} textAnchor="end" fontSize="10" fill={isNight ? '#661a1a' : isDark ? '#64748b' : '#94a3b8'}>
+                <text x={PAD.left - 5} y={y + 4} textAnchor="end" fontSize="10" fill={isNight ? '#cc3434' : isDark ? '#64748b' : '#94a3b8'}>
                   {alt}°
                 </text>
               </g>
@@ -111,7 +111,7 @@ export function BestImagingChart({ months, windowStart, windowEnd, minAlt, isDar
             opacity="0.7"
           />
           {!compact && (
-            <text x={W - PAD.right + 4} y={minAltY + 3.5} fontSize="10" fill={isNight ? '#882222' : isDark ? '#94a3b8' : '#64748b'}>
+            <text x={W - PAD.right + 4} y={minAltY + 3.5} fontSize="10" fill={isNight ? '#cc3434' : isDark ? '#94a3b8' : '#64748b'}>
               {t('catalogObjectModal.minAltLabel', { deg: minAlt })}
             </text>
           )}
@@ -135,9 +135,10 @@ export function BestImagingChart({ months, windowStart, windowEnd, minAlt, isDar
             const fillColor = m.aboveMinAlt ? accentColor : belowColor;
             const belowOpacity = compact ? 0.55 : 0.3;
             // The peak month carries the full color and the rest sit back, so the
-            // chart points at one answer instead of a wall of mustard.
+            // chart points at one answer instead of a wall of mustard. A month that only just
+            // clears the floor, so is not one of the best, is fainter still.
             const isPeak = !compact && i === peakIndex;
-            const opacity = m.aboveMinAlt ? (isHovered || isPeak ? 1 : compact ? 0.8 : 0.5) : (isHovered ? 0.5 : belowOpacity);
+            const opacity = m.aboveMinAlt ? (isHovered || isPeak ? 1 : m.best ? (compact ? 0.85 : 0.6) : (compact ? 0.4 : 0.25)) : (isHovered ? 0.5 : belowOpacity);
             const monthValue = m.maxAlt > 0
               ? t('catalogObjectModal.monthAltitude', { label: m.label, deg: m.maxAlt })
               : t('catalogObjectModal.monthBelowHorizon', { label: m.label });
@@ -164,7 +165,7 @@ export function BestImagingChart({ months, windowStart, windowEnd, minAlt, isDar
                     y={H - 5}
                     textAnchor="middle"
                     fontSize={10}
-                    fill={isNight ? '#661a1a' : isDark ? '#64748b' : '#94a3b8'}
+                    fill={isNight ? '#cc3434' : isDark ? '#64748b' : '#94a3b8'}
                   >
                     {m.label}
                   </text>

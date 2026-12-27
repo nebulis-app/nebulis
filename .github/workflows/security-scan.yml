@@ -21,6 +21,9 @@ permissions:
 
 jobs:
   trivy:
+    # Only where it can report: code scanning is not available on the source repository, where every run failed. A release
+    # scans the image there itself.
+    if: github.repository == 'nebulis-app/nebulis'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:

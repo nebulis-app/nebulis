@@ -1,23 +1,22 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Crosshair, Loader2, Play, Telescope } from 'lucide-react';
+import { Loader2, Play, Telescope, Undo2 } from 'lucide-react';
 import { getPlannerTargets } from '../../lib/api/planner';
 import { getActiveSite } from '../../lib/api/sites';
-import { slewSeestar } from '../../lib/api/seestarControl';
 import { BEST_NOW_MIN_ALT, selectBestNow, type BestNowKind } from '../../lib/bestNow';
 import { useIntegrationProgress } from '../../hooks/useIntegrationProgress';
 import { getCatalogThumbnailUrl } from '../../lib/catalogImage';
 import { formatHm } from '../../lib/timeFormat';
 import { NATIVE_IMAGING_KEY } from './ops/helpers';
 import { imageTargetNow } from './imageTargetNow';
-import type { GoToTarget, RunCommand } from './MountPanel';
-import { buttonClasses } from './styles';
+import type { GoToTarget } from './MountPanel';
 import { OpenArmButton } from './OpenArmButton';
 import { Tip } from '../ui/Tip';
 import { ControlObjectModal, type ImageNowMosaic } from './ControlObjectModal';
 import type { PlannerTarget } from '../../lib/api/planner';
-import { FILTER_ON } from '../filters/selection';
+import { choiceSelected } from '../filters/selection';
+import { buttonClass } from '../ui/buttonClass';
 import { setUiSetting } from '../../lib/uiSettings';
 
 interface Props {
@@ -32,8 +31,6 @@ interface Props {
   openArmDisabled?: boolean;
   /** Long side of this telescope's field in degrees. Objects far smaller or larger than it rank lower. Absent means a Seestar S50's. */
   fovLongDeg?: number;
-  /** Runs a command on the telescope and refreshes the status (the page's `run`). */
-  run: RunCommand;
   /** Puts the object in the Aim step, so it is the one the page names and images. */
   onPick: (target: GoToTarget) => void;
   /** The pick is made: the card goes back to its One target view. */
@@ -43,6 +40,11 @@ interface Props {
   /** Asked before a run replaces one that is already going. */
   onBeforeStart?: (next?: { id: string; name: string }) => Promise<boolean>;
 }
+
+/** How long Undo is offered before the telescope moves. */
+const UNDO_SECONDS = 3;
+
+const sameName = (name: string, id: string): boolean => name.replace(/\s+/g, '').toLowerCase() === id.replace(/\s+/g, '').toLowerCase();
 
 const FILTERS_KEY = 'nebulis_control_best_filters';
 const KIND_CHOICES: readonly BestNowKind[] = ['galaxy', 'nebula', 'cluster'];
@@ -63,17 +65,18 @@ function writeStored(value: { kinds: BestNowKind[]; hideImaged: boolean }): void
 
 /**
  * What is worth pointing at right now: the Planner's "Best tonight" order narrowed to what is high enough this minute, each with its picture,
- * how high it is and when it peaks and sets, and one Image button (the telescope goes to the object, centers, focuses and stacks).
+ * how high it is and when it peaks and sets, and one Image button (the telescope goes to the object, centers, focuses and stacks). The
+ * telescope moves three seconds after the press, so a slip can be undone; leaving the list or losing the telescope undoes it too.
  * The object also lands in the Aim step. A few toggles narrow it by kind and hide what is imaged; wishlist objects and ones with
  * goal time left are listed before the rest.
  */
-export function BestNowList({ isDark, id, usable, parked = false, onOpenArm, openArmDisabled = false, fovLongDeg, run, onPick, onDone, busy, onBeforeStart }: Props) {
+export function BestNowList({ isDark, id, usable, parked = false, onOpenArm, openArmDisabled = false, fovLongDeg, onPick, onDone, busy, onBeforeStart }: Props) {
   const { t } = useTranslation('settings');
   const queryClient = useQueryClient();
-  // The telescope does the imaging now; a Best pick starts its own run straight away.
-  const imaging = true;
   const [error, setError] = useState<string | null>(null);
   const [workingOn, setWorkingOn] = useState<string | null>(null);
+  const [counting, setCounting] = useState<{ target: PlannerTarget; left: number } | null>(null);
+  const [asking, setAsking] = useState(false);
   const [inspected, setInspected] = useState<PlannerTarget | null>(null);
   const m = (key: string, values?: Record<string, unknown>) => t(`telescopeControl.best.${key}`, values);
 
@@ -115,16 +118,15 @@ export function BestNowList({ isDark, id, usable, parked = false, onOpenArm, ope
   );
   const timeZone = planner.data?.observerTimezone ?? undefined;
 
+  const nameOf = (target: PlannerTarget) => target.commonNames[0] ?? target.name;
+  const mayStart = async (target: PlannerTarget) => !onBeforeStart || onBeforeStart({ id: target.id, name: nameOf(target) });
+
   const go = useMutation({
-    mutationFn: async ({ target, mosaic }: { target: PlannerTarget; mosaic?: ImageNowMosaic }): Promise<GoToTarget | null> => {
-      if (onBeforeStart && !(await onBeforeStart({ id: target.id, name: target.commonNames[0] ?? target.name }))) return null;
-      const goTo: GoToTarget = { ra: target.ra, dec: target.dec, name: target.id };
-      if (imaging) {
-        queryClient.setQueryData(NATIVE_IMAGING_KEY(id), await imageTargetNow(id, target, mosaic));
-      } else {
-        run(() => slewSeestar(id, target.ra, target.dec, target.id), 'slew');
-      }
-      return goTo;
+    // `asked` says the page's questions were already answered, before the countdown.
+    mutationFn: async ({ target, mosaic, asked = false }: { target: PlannerTarget; mosaic?: ImageNowMosaic; asked?: boolean }): Promise<GoToTarget | null> => {
+      if (!asked && !(await mayStart(target))) return null;
+      queryClient.setQueryData(NATIVE_IMAGING_KEY(id), await imageTargetNow(id, target, mosaic));
+      return { ra: target.ra, dec: target.dec, name: target.id };
     },
     onMutate: ({ target }) => { setError(null); setWorkingOn(target.id); },
     onSuccess: goTo => { if (goTo) { onPick(goTo); onDone(); } },
@@ -132,14 +134,38 @@ export function BestNowList({ isDark, id, usable, parked = false, onOpenArm, ope
     onSettled: () => setWorkingOn(null),
   });
 
+  // The questions first, then the countdown: nothing is asked once the telescope is about to move.
+  const image = async (target: PlannerTarget) => {
+    setError(null);
+    setAsking(true);
+    try {
+      if (await mayStart(target)) setCounting({ target, left: UNDO_SECONDS });
+    } finally {
+      setAsking(false);
+    }
+  };
+  // The telescope must still be free, and the row with its Undo still on screen, when the time is up.
+  const canCount = !!counting && usable && !busy && rows.some(r => r.target.id === counting.target.id);
+  if (counting && !canCount) setCounting(null);
+  const start = go.mutate;
+  useEffect(() => {
+    if (!counting) return;
+    const timer = setTimeout(() => {
+      if (counting.left > 1) { setCounting({ ...counting, left: counting.left - 1 }); return; }
+      setCounting(null);
+      start({ target: counting.target, asked: true });
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [counting, start]);
+
   const muted = isDark ? 'text-slate-400' : 'text-slate-500';
   const line = isDark ? 'border-slate-800' : 'border-slate-200';
   const blockedReason = usable ? (busy ? m('busy') : null) : parked ? m('parked') : m('notReady');
   const time = (iso: string | null): string => (iso ? formatHm(new Date(iso), timeZone) : '-');
 
   const chip = (on: boolean) => `rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors ${on
-    ? `border-transparent ${FILTER_ON}`
-    : isDark ? 'border-slate-700 text-slate-400 hover:text-slate-200' : 'border-slate-300 text-slate-500 hover:text-slate-800'}`;
+    ? `border-transparent ${choiceSelected(isDark)}`
+    : isDark ? 'border-transparent bg-slate-800 text-slate-300 hover:text-slate-100' : 'border-slate-300 text-slate-500 hover:text-slate-800'}`;
 
   if (planner.isPending) {
     return <p className={`flex items-center gap-2 p-4 text-sm ${muted}`}><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />{m('loading')}</p>;
@@ -173,6 +199,7 @@ export function BestNowList({ isDark, id, usable, parked = false, onOpenArm, ope
           {rows.map(row => {
             const { target } = row;
             const working = workingOn === target.id;
+            const undoable = counting?.target.id === target.id;
             const altPct = Math.max(0, Math.min(100, (target.altNow / 90) * 100));
             const peakPct = Math.max(0, Math.min(100, (target.maxAlt / 90) * 100));
             return (
@@ -184,15 +211,15 @@ export function BestNowList({ isDark, id, usable, parked = false, onOpenArm, ope
                   className={`h-14 w-14 shrink-0 rounded-lg object-cover ${isDark ? 'bg-slate-800' : 'bg-slate-200'}`}
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="flex items-baseline gap-2 text-sm font-semibold">
+                  <p className="flex items-baseline gap-2 font-display text-sm font-semibold">
                     <button type="button" onClick={() => setInspected(target)} className="min-w-0 truncate text-left hover:text-accent-500 hover:underline focus-visible:outline-2 focus-visible:outline-accent-500">
-                      {target.commonNames[0] ?? target.name}
+                      {nameOf(target)}
                     </button>
-                    {target.isAlreadyImaged && <span className={`shrink-0 rounded-full px-1.5 py-px text-xs font-medium ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-600'}`}>{m('imaged')}</span>}
-                    <span className={`shrink-0 text-xs font-normal ${muted}`}>{target.id}</span>
+                    {/* Many objects are named by their id ("M106"); say it once. */}
+                    {sameName(nameOf(target), target.id) ? null : <span className={`shrink-0 font-display text-xs font-normal ${muted}`}>{target.id}</span>}
                   </p>
                   <p className={`truncate text-xs ${muted}`}>
-                    {[target.type, target.magnitude !== null ? `mag ${target.magnitude.toFixed(1)}` : null].filter(Boolean).join(' · ')}
+                    {[target.type, target.magnitude !== null ? `mag ${target.magnitude.toFixed(1)}` : null, target.isAlreadyImaged ? m('imaged').toLowerCase() : null].filter(Boolean).join(' · ')}
                   </p>
                   {/* Altitude now against the 90 degree sky, with a tick where tonight's highest point is. */}
                   <div className="mt-1.5 flex items-center gap-2">
@@ -204,23 +231,30 @@ export function BestNowList({ isDark, id, usable, parked = false, onOpenArm, ope
                       <div className={`absolute inset-y-0 left-0 rounded-full ${isDark ? 'bg-slate-400' : 'bg-slate-500'}`} style={{ width: `${altPct}%` }} />
                       <div className={`absolute -top-0.5 h-2.5 w-0.5 ${isDark ? 'bg-slate-300' : 'bg-slate-600'}`} style={{ left: `${peakPct}%` }} />
                     </div>
-                    <span className="w-9 shrink-0 text-right font-mono text-xs">{Math.round(target.altNow)}°</span>
+                    <span className="w-9 shrink-0 text-right font-display text-[0.8125rem] font-medium tabular-nums">{Math.round(target.altNow)}°</span>
                   </div>
-                  <p className={`mt-0.5 text-xs ${muted}`}>
-                    {m(`phase.${row.phase}`, { peak: Math.round(target.maxAlt), peakTime: time(target.maxAltTime), setTime: time(target.setsAt), darkEnd: time(darkEnd) })}
-                  </p>
+                  {undoable ? (
+                    <p className="mt-0.5 truncate text-xs font-medium text-accent-500">
+                      <span aria-hidden="true">{m('slewingIn', { count: counting.left })}</span>
+                      <span role="status" className="sr-only">{m('slewingTo', { name: nameOf(target), count: UNDO_SECONDS })}</span>
+                    </p>
+                  ) : (
+                    <p className={`mt-0.5 truncate text-xs ${muted}`}>
+                      {m(`phase.${row.phase}`, { peak: Math.round(target.maxAlt), peakTime: time(target.maxAltTime), setTime: time(target.setsAt) })}
+                    </p>
+                  )}
                 </div>
-                <Tip text={blockedReason ?? (imaging ? m('imageHint') : m('goHint'))} describe={false} className="inline-flex shrink-0">
+                <Tip text={blockedReason} describe={false} className="inline-flex shrink-0">
                   <button
                     type="button"
-                    disabled={!usable || busy || go.isPending}
-                    className={`${buttonClasses(isDark, 'quiet')} h-10 shrink-0 !gap-1.5 !px-3`}
-                    onClick={() => go.mutate({ target })}
-                    aria-label={imaging ? m('imageTarget', { name: target.commonNames[0] ?? target.name }) : m('goTo')}
+                    disabled={!usable || busy || go.isPending || asking || (!!counting && !undoable)}
+                    className={buttonClass('secondary', 'sm', isDark, `ring-1 ring-inset ${isDark ? 'ring-slate-700' : 'ring-slate-200'}`)}
+                    // The second click of a double click lands on Undo, and is not one.
+                    onClick={e => { if (!undoable) void image(target); else if (e.detail < 2) setCounting(null); }}
+                    aria-label={m(undoable ? 'undoTarget' : 'imageTarget', { name: nameOf(target) })}
                   >
-                    {working ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : imaging ? <Play className="h-4 w-4" aria-hidden="true" /> : <Crosshair className="h-4 w-4" aria-hidden="true" />}
-                    {/* The word, so the button says whether it only goes there or also starts imaging; the tooltip says the rest. */}
-                    <span className="text-xs font-medium">{imaging ? m('image') : m('goTo')}</span>
+                    {working ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : undoable ? <Undo2 className="h-4 w-4" aria-hidden="true" /> : <Play className="h-4 w-4" aria-hidden="true" />}
+                    <span>{undoable ? m('undo') : m('image')}</span>
                   </button>
                 </Tip>
               </li>

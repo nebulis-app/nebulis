@@ -10,7 +10,7 @@
  */
 
 import SunCalc from 'suncalc';
-import { moonTimesForNight } from './moonTimes.js';
+import { moonTimesForNight, withMoonUp } from './moonTimes.js';
 import { getActiveSite } from './observingSites.js';
 import { getSettingsData } from './telescopes.js';
 import { addDaysToDateKey, localDateKey, timeZoneOrLocal, zonedDateTimeToUtc } from './timezone.js';
@@ -36,6 +36,7 @@ export interface ForecastHour {
   precipProb: number;
   jetStream: number | null;  // 500hPa wind speed km/h — primary seeing predictor
   cape: number | null;       // Convective Available Potential Energy J/kg — atmospheric instability
+  moonUp?: boolean;          // Moon above the horizon as the hour starts; absent on hours stored before 2.4.0, which count it as up
 }
 
 export interface AstroConditions {
@@ -275,7 +276,7 @@ export async function buildForecast(lat: number, lon: number) {
   );
 
   // Build hourly forecast from Open-Meteo (primary)
-  const hours: ForecastHour[] = [];
+  let hours: ForecastHour[] = [];
   // Cloud cover is the one field 7Timer is allowed to fill in below, and only
   // when Open-Meteo had nothing for that hour. Tracked separately because
   // `cloudCover === 0` cannot tell "clear sky" from the `?? 0` missing default.
@@ -335,6 +336,7 @@ export async function buildForecast(lat: number, lon: number) {
   // Without this, hours lacking a 7Timer hit default to null → "Average" in the UI,
   // creating artificial score swings every 3 hours.
   interpolateSeeingTransparency(hours);
+  hours = withMoonUp(hours, lat, lon);
 
   // SunCalc returns Invalid Date (not null/undefined) when an event doesn't
   // occur (e.g. astronomical dark in a UK summer). Invalid Date is truthy so
@@ -354,7 +356,7 @@ export async function buildForecast(lat: number, lon: number) {
 
   const sunset = validDate(sunTimes.sunset) ?? validDate(sunTimes.dusk);
   const sunrise = validDate(tomorrowSunTimes.sunrise) ?? validDate(tomorrowSunTimes.dawn);
-  const moonTimes = moonTimesForNight(sunset ?? tonight, lat, lon);
+  const moonTimes = moonTimesForNight(sunset ?? tonight, sunrise ?? new Date(tonight.getTime() + 12 * 3600000), lat, lon);
   const astroEnd = validDate(sunTimes.night);
   const astroStart = validDate(tomorrowSunTimes.nightEnd);
   const nauticalEnd = validDate(sunTimes.nauticalDusk);

@@ -1,5 +1,5 @@
 /**
- * "About Control": what the page is, how far to trust it, and where to send bugs. It opens by itself on a user's first visit, once on any
+ * "About Control": what the page does, what it needs, and where to send bugs. It opens by itself on a user's first visit, once on any
  * browser (the server keeps the record), and the button it renders in the control bar opens it again.
  */
 import { useState } from 'react';
@@ -61,9 +61,6 @@ export function ControlIntro() {
           <div className={`flex items-center gap-3 border-b px-5 py-4 ${divider}`}>
             <Telescope className={`h-5 w-5 shrink-0 ${link}`} aria-hidden="true" />
             <h2 className={`min-w-0 text-lg font-bold ${heading}`}>{t('telescopeControl.intro.title')}</h2>
-            <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${isDark ? 'bg-accent-500/15 text-accent-300' : 'bg-accent-100 text-accent-700'}`}>
-              {t('telescopeControl.intro.beta')}
-            </span>
             <button
               type="button"
               onClick={close}
@@ -74,7 +71,7 @@ export function ControlIntro() {
             </button>
           </div>
           <div className="space-y-4 overflow-y-auto px-5 py-4">
-            <p className={`text-sm font-medium leading-relaxed ${heading}`}>{t('telescopeControl.intro.verified')}</p>
+            <p className={`text-sm font-medium leading-relaxed ${heading}`}>{t('telescopeControl.intro.works')}</p>
             <div className="space-y-1.5">
               <h3 className={section}>{t('telescopeControl.intro.canTitle')}</h3>
               <ul className={`list-disc space-y-1 pl-5 ${text}`}>

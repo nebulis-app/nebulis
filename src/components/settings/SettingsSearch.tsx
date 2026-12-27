@@ -1,8 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Search, X } from 'lucide-react';
-import { SETTINGS_SEARCH_INDEX } from './settingsSearchIndex';
-import { visibleSettingsNav } from './settingsNavItems';
+import { foldText } from '../../lib/goTo';
+import { useSettingsSearchEntries } from './useSettingsSearchEntries';
 
 export interface SettingsSearchTarget {
   group: string;
@@ -18,11 +18,6 @@ interface Result extends SettingsSearchTarget {
 
 const MAX_RESULTS = 8;
 
-/** Lowercase and strip accents so "elevation" finds "Élévation". */
-function normalize(s: string): string {
-  return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-}
-
 interface Props {
   isDark: boolean;
   isAdmin: boolean;
@@ -35,7 +30,6 @@ interface Props {
  *  whichever instance is actually on screen. */
 export function SettingsSearch({ isDark, isAdmin, onSelect }: Props) {
   const { t } = useTranslation('settings');
-  const { t: tCommon } = useTranslation('common');
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const [cursor, setCursor] = useState(0);
@@ -43,32 +37,10 @@ export function SettingsSearch({ isDark, isAdmin, onSelect }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
   const listId = useId();
 
-  // Built per render of the language/role, not per keystroke.
-  const entries = useMemo(() => {
-    const nav = visibleSettingsNav(isAdmin);
-    return SETTINGS_SEARCH_INDEX.flatMap(e => {
-      const group = nav.find(g => g.id === e.group);
-      if (!group) return [];
-      const item = e.section ? group.items?.find(i => i.id === e.section) : undefined;
-      // A section filtered out for this role (e.g. Users for a non-admin) hides its entries.
-      if (e.section && group.items && !item) return [];
-      const label = e.ns === 'common' ? tCommon(e.labelKey) : t(e.labelKey);
-      const groupLabel = t(group.labelKey);
-      const trail = item && group.items!.length > 1 ? `${groupLabel} › ${t(item.labelKey)}` : groupLabel;
-      return [{
-        key: `${e.group}/${e.section ?? ''}/${e.labelKey}`,
-        group: e.group,
-        section: e.section,
-        label,
-        trail,
-        haystack: normalize(`${label} ${trail} ${e.keywords ?? ''}`),
-        normLabel: normalize(label),
-      }];
-    });
-  }, [isAdmin, t, tCommon]);
+  const entries = useSettingsSearchEntries(isAdmin);
 
   const results: Result[] = useMemo(() => {
-    const tokens = normalize(query).split(/\s+/).filter(Boolean);
+    const tokens = foldText(query).split(/\s+/).filter(Boolean);
     if (tokens.length === 0) return [];
     return entries
       .filter(e => tokens.every(tok => e.haystack.includes(tok)))

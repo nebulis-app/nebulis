@@ -145,7 +145,7 @@ describe('GET /objects/:objectId/frame-analysis/nights', () => {
     expect(night).toMatchObject({ date: NIGHT, total: 2, measured: 1, pending: 0, failures: {} });
     expect(night.frames.map(f => f.path)).toEqual(FRAMES);
     // Only what the queue needs: no metrics, no file record.
-    expect(Object.keys(night.frames[0]).sort()).toEqual(['path', 'review', 'verdict']);
+    expect(Object.keys(night.frames[0]).sort()).toEqual(['path', 'review', 'telescopeRejected', 'verdict']);
     expect(night.frames[1]).toMatchObject({ review: 'reject' });
     expect(empty).toMatchObject({ date: '2026-11-19', total: 0, frames: [] });
   });

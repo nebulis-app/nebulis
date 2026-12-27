@@ -103,7 +103,8 @@
       "visible": "{{count}} zichtbaar",
       "empty": "Vanavond geen zichtbare doelen.",
       "open": "Planner openen",
-      "progress": "{{hours}} u van {{goal}} u"
+      "progress": "{{hours}} u van {{goal}} u",
+      "lateEmpty": "Vannacht blijft niets meer een uur zichtbaar."
     },
     "weather": {
       "title": "Weer vanavond",
@@ -302,6 +303,34 @@
       "lastService": "{{kind}}, {{when}}",
       "noService": "Geen onderhoud genoteerd",
       "unavailable": "Deze opstelling kon niet worden geladen"
+    },
+    "upUntil": "zichtbaar tot {{time}}"
+  },
+  "setup": {
+    "title": "Nebulis instellen",
+    "progress": "{{done}} van {{total}} klaar",
+    "hide": "Verbergen",
+    "done": "Klaar",
+    "location": {
+      "title": "Voeg je locatie toe",
+      "body": "Voor de verwachting, de maan en wat er vannacht te zien is.",
+      "detect": "Mijn locatie gebruiken",
+      "manual": "Zelf invoeren",
+      "add": "Locatie toevoegen"
+    },
+    "source": {
+      "title": "Verbind een telescoop of map",
+      "body": "Nebulis kopieert je foto's en laat de originelen staan waar ze zijn.",
+      "telescope": "Telescoop verbinden",
+      "folder": "Een map gebruiken"
+    },
+    "tour": {
+      "lead": "Nieuw hier?",
+      "link": "Volg de rondleiding, die duurt een paar minuten"
     }
+  },
+  "noLocation": {
+    "title": "Hier verschijnt de hemel van vannacht",
+    "body": "De verwachting, de maan en de doelen van vannacht hangen af van waar je waarneemt."
   }
 }

@@ -1,4 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Button } from '../ui/Button';
 import { Tip } from '../ui/Tip';
 import { useTranslation } from 'react-i18next';
 import { useSunWording } from './solarObjectContext';
@@ -10,9 +11,9 @@ import { formatDate } from '../../lib/formatLocale';
 import type { MediaGroup as MediaGroupModel, MediaGroupBy, MediaItem, MediaTabId, MediaTelescope } from '../../lib/api/library';
 import { MediaTile, ProjectCard } from './MediaTile';
 import { NightFrameReview } from '../frameReview/NightFrameReview';
-import { TILE_COMPACT, type TileSize } from './tileSizing';
+import { gridColumns, MORE_PICTURES, TILE_COMPACT, type TileSize } from './tileSizing';
 import { NightDetailsPanel } from './NightDetailsPanel';
-import { isCompactNight, isTelescopeFits } from './nightLayout';
+import { isCompactNight, isMosaicPanelStack, isTelescopeFits } from './nightLayout';
 
 interface Props {
   group: MediaGroupModel;
@@ -30,6 +31,11 @@ interface Props {
   /** The FITS files block folds to its heading when hidden; the choice belongs to the viewer, so the page keeps it. */
   fitsHidden?: boolean;
   onToggleFits?: () => void;
+  /** Folds the stacks of single mosaic panels under a heading of their own, below the pictures. */
+  foldPanels?: boolean;
+  /** Draws only this many pictures, with a button for more. Left out, the group draws all it has. */
+  pictureLimit?: number;
+  onShowMore?: () => void;
   /** Switch to the Sub-frames tab, scoped to this night. */
   onShowAllSubs: (date: string) => void;
   /** When set, a night's sub-frames render as the analysis list instead of tiles. */
@@ -58,14 +64,15 @@ interface Props {
 const COMPACT_THUMB = 100;
 
 function gridStyle(size: TileSize): React.CSSProperties {
-  return { gridTemplateColumns: `repeat(auto-fill, minmax(${size}px, 1fr))` };
+  return { gridTemplateColumns: gridColumns(size) };
 }
 
 export const MediaGroupSection = memo(function MediaGroupSection({
-  group, items, groupBy, tab, size, showHeader, onOpen, onToggleFavorite, onMarkProcessed, onMarkUnprocessed, onDelete, fitsHidden = false, onToggleFits, onShowAllSubs, list,
+  group, items, groupBy, tab, size, showHeader, onOpen, onToggleFavorite, onMarkProcessed, onMarkUnprocessed, onDelete, fitsHidden = false, onToggleFits, foldPanels = false, pictureLimit, onShowMore, onShowAllSubs, list,
   headerLead, isAdmin = false, fileCount, showIntegration = true,
 }: Props) {
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [panelsOpen, setPanelsOpen] = useState(false);
   // The heading pins under the nav; whatever pins next (a night's filter strip) pins under the heading, so the heading's
   // height is handed down as a variable rather than guessed (it grows when the telescope names and totals wrap).
   const headerRef = useRef<HTMLElement>(null);
@@ -76,19 +83,26 @@ export const MediaGroupSection = memo(function MediaGroupSection({
   const sun = useSunWording();
   const { isDark, isNight } = useTheme();
 
-  const { pictures, fitsFiles, subs, projects, telescopes } = useMemo(() => {
+  const { pictures, panels, fitsFiles, subs, projects, telescopes } = useMemo(() => {
     const seen = new Map<string, MediaTelescope>();
     for (const i of items) if (i.telescope) seen.set(i.telescope.id, i.telescope);
+    const isPicture = (i: MediaItem) => i.kind !== 'sub' && i.kind !== 'project' && !(tab === 'all' && isTelescopeFits(i));
+    // A night that shot nothing but panels shows them: folding them would leave its heading over nothing.
+    const fold = foldPanels && (groupBy === 'none' || items.some(i => isPicture(i) && !isMosaicPanelStack(i)));
+    const isPanel = (i: MediaItem) => fold && isMosaicPanelStack(i);
     return {
       // On the All tab the telescope's FITS files sit apart from the pictures: they are tall, dark
       // data files that would otherwise fill the grid. The Telescope tab keeps them together.
-      pictures: items.filter(i => i.kind !== 'sub' && i.kind !== 'project' && !(tab === 'all' && isTelescopeFits(i))),
+      pictures: items.filter(i => isPicture(i) && !isPanel(i)),
+      panels: items.filter(i => isPicture(i) && isPanel(i)),
       fitsFiles: tab === 'all' ? items.filter(isTelescopeFits) : [],
       subs: items.filter(i => i.kind === 'sub'),
       projects: items.filter(i => i.kind === 'project'),
       telescopes: [...seen.values()],
     };
-  }, [items, tab]);
+  }, [items, tab, foldPanels, groupBy]);
+  const shownPictures = pictureLimit === undefined ? pictures : pictures.slice(0, pictureLimit);
+  const nextPictures = Math.min(MORE_PICTURES, pictures.length - shownPictures.length);
 
   useEffect(() => {
     const el = headerRef.current;
@@ -179,18 +193,7 @@ export const MediaGroupSection = memo(function MediaGroupSection({
 
   const fitsToggle = fitsFiles.length > 0 && !fitsAsChip ? (
     onToggleFits ? (
-      <button
-        type="button"
-        onClick={onToggleFits}
-        aria-expanded={!fitsHidden}
-        className="inline-flex items-center gap-1 rounded-lg hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
-      >
-        {fitsHidden ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-        {t('objectMedia.group.fitsFiles')} · {fitsFiles.length}
-        <span className={`ml-1 normal-case tracking-normal ${isDark ? 'text-accent-400' : 'text-accent-600'}`}>
-          {fitsHidden ? t('objectMedia.group.showFitsShort') : t('objectMedia.group.hideFitsShort')}
-        </span>
-      </button>
+      <FoldToggle label={`${t('objectMedia.group.fitsFiles')} · ${fitsFiles.length}`} open={!fitsHidden} onToggle={onToggleFits} />
     ) : (
       <>{t('objectMedia.group.fitsFiles')} · {fitsFiles.length}</>
     )
@@ -277,9 +280,30 @@ export const MediaGroupSection = memo(function MediaGroupSection({
 
         {pictures.length > 0 && (
           <div className="grid gap-2" style={gridStyle(size)}>
-            {pictures.map(i => (
+            {shownPictures.map(i => (
               <MediaTile key={i.id} item={i} size={size} onOpen={onOpen} onToggleFavorite={onToggleFavorite} onMarkProcessed={onMarkProcessed} onMarkUnprocessed={onMarkUnprocessed} onDelete={onDelete} />
             ))}
+          </div>
+        )}
+
+        {nextPictures > 0 && onShowMore && (
+          <div className="flex justify-center">
+            <Button variant="quiet" type="button" onClick={onShowMore}>{t('objectMedia.group.showMore', { n: nextPictures })}</Button>
+          </div>
+        )}
+
+        {panels.length > 0 && (
+          <div className="space-y-2">
+            <h4 className={`text-xs font-medium ${muted}`}>
+              <FoldToggle label={`${t('objectMedia.group.mosaicPanels')} · ${panels.length}`} open={panelsOpen} onToggle={() => setPanelsOpen(o => !o)} />
+            </h4>
+            {panelsOpen && (
+              <div className="grid gap-2" style={gridStyle(TILE_COMPACT)}>
+                {panels.map(i => (
+                  <MediaTile key={i.id} item={i} size={TILE_COMPACT} onOpen={onOpen} onToggleFavorite={onToggleFavorite} onMarkProcessed={onMarkProcessed} />
+                ))}
+              </div>
+            )}
           </div>
         )}
 
@@ -337,6 +361,27 @@ export const MediaGroupSection = memo(function MediaGroupSection({
     </section>
   );
 });
+
+/** The heading of a block that folds: what is in it, how many, and Show or Hide. */
+function FoldToggle({ label, open, onToggle }: { label: string; open: boolean; onToggle: () => void }) {
+  const { t } = useTranslation('library');
+  const { isDark } = useTheme();
+  return (
+    // The pseudo-element gives a finger more to hit than the line of small text.
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-expanded={open}
+      className="relative inline-flex items-center gap-1 rounded-lg before:absolute before:-inset-x-1 before:-inset-y-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
+    >
+      {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+      {label}
+      <span className={`ml-1 normal-case tracking-normal ${isDark ? 'text-accent-400' : 'text-accent-600'}`}>
+        {open ? t('objectMedia.group.hideFitsShort') : t('objectMedia.group.showFitsShort')}
+      </span>
+    </button>
+  );
+}
 
 type TFn = (key: string, opts?: Record<string, unknown>) => string;
 

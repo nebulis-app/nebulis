@@ -93,8 +93,10 @@ export function AlertPhoneRows({ isDark, devices, onChanged }: { isDark: boolean
               <div className="min-w-0 flex-1">
                 <p className={`text-[0.8125rem] font-medium ${strong}`}>
                   {d.name}
-                  {!/iphone/i.test(d.name) && <span className={`ml-2 text-[0.6875rem] font-normal ${faint}`}>{t('alerts.phones.kind')}</span>}
-                  {d.apnsEnv === 'sandbox' && (
+                  {d.platform === 'android'
+                    ? !/android/i.test(d.name) && <span className={`ml-2 text-[0.6875rem] font-normal ${faint}`}>{t('alerts.phones.android')}</span>
+                    : !/iphone/i.test(d.name) && <span className={`ml-2 text-[0.6875rem] font-normal ${faint}`}>{t('alerts.phones.kind')}</span>}
+                  {d.platform !== 'android' && d.apnsEnv === 'sandbox' && (
                     <span className={`ml-2 rounded-full px-2 py-0.5 text-[0.6875rem] font-medium ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-600'}`}>
                       {t('alerts.phones.testBuild')}
                     </span>

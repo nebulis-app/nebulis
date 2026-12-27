@@ -2,9 +2,10 @@ import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { getObservations } from '../../lib/api/observations';
-import { getIntegrationByFilter, getStackingPlan } from '../../lib/api/library';
+import { getIntegrationByFilter, getLibraryObjects, getStackingPlan } from '../../lib/api/library';
 import { getFrameNights, type NightQueueReport } from '../../lib/api/frameAnalysis';
 import { listJournal } from '../../lib/api/journal';
+import { familyIds } from '../../lib/variantFamily';
 import { entriesFor } from '../../lib/logbook';
 import { dateFromKey } from '../../lib/nightWindow';
 import { formatDuration } from '../../lib/captureMetrics';
@@ -24,18 +25,21 @@ export function ObjectReport() {
   const { t } = useTranslation('observations');
   const observations = useQuery({ queryKey: ['observations'], queryFn: getObservations, staleTime: 5 * 60 * 1000 });
   const integration = useQuery({ queryKey: ['integration-filters', objectId], queryFn: () => getIntegrationByFilter(objectId) });
-  const own = (observations.data ?? []).filter(o => o.objectId === objectId);
+  const objects = useQuery({ queryKey: ['library-objects'], queryFn: getLibraryObjects, staleTime: 5 * 60 * 1000 });
+  // The object and its mosaics, as on its page: the integration below is the total of them all.
+  const ids = familyIds(objects.data, objectId);
+  const own = (observations.data ?? []).filter(o => ids.includes(o.objectId));
   const nights = [...new Set(own.map(o => o.date))].sort().reverse();
   const withSubs = nights.filter(d => own.some(o => o.date === d && o.subFrameCount > 0));
   const frames = useQuery({
     queryKey: ['frame-analysis', objectId, 'nights', withSubs],
     queryFn: () => getFrameNights(objectId, withSubs, { includeVariants: true }),
-    enabled: withSubs.length > 0,
+    enabled: withSubs.length > 0 && !objects.isLoading,
   });
   const plan = useQuery({
     queryKey: ['night-calibration', objectId, withSubs.join(',')],
     queryFn: () => getStackingPlan(objectId, withSubs, false),
-    enabled: withSubs.length > 0,
+    enabled: withSubs.length > 0 && !objects.isLoading,
     retry: false,
   });
   const journal = useQuery({
@@ -44,12 +48,14 @@ export function ObjectReport() {
     enabled: nights.length > 0,
   });
 
-  const first = own[0];
+  const first = own.find(o => o.objectId === ids[0]) ?? own[0];
   const total = integration.data;
 
   return (
     <PrintDocument
-      loading={observations.isLoading}
+      loading={observations.isLoading || objects.isLoading}
+      waiting={[integration, frames, plan, journal].some(q => q.isLoading)}
+      needs={[observations, objects, integration, journal]}
       title={first?.objectName ?? objectId}
       subtitle={[t('printReport.object.kind'), first?.catalogId, first?.type, first?.constellation].filter(Boolean).join(' · ')}
     >
@@ -83,7 +89,7 @@ export function ObjectReport() {
             const queue = frames.data?.nights.find((n): n is NightQueueReport => !('error' in n) && n.date === date);
             const q = queue ? nightQuality(queue) : null;
             const groups = (plan.data?.groups ?? []).filter(g => g.night === date);
-            const logged = entriesFor((journal.data ?? []).filter(e => e.night === date), [objectId]);
+            const logged = entriesFor((journal.data ?? []).filter(e => e.night === date), ids);
             const problems = logged.filter(e => e.kind === 'problem').length;
             return [
               nightLabel(date),

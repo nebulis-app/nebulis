@@ -46,6 +46,12 @@ test.describe('Gallery', () => {
     await expect(page.getByText('Orion Nebula')).not.toBeVisible();
   });
 
+  test('search finds a catalog number written with a space', async ({ page }) => {
+    await page.getByPlaceholder(/search/i).fill('M 31');
+    await expect(page.getByText('Orion Nebula')).not.toBeVisible();
+    await expect(page.getByText('Andromeda Galaxy')).toBeVisible();
+  });
+
   test('search filters by constellation', async ({ page }) => {
     const searchInput = page.getByPlaceholder(/search/i);
     await searchInput.fill('Cygnus');
@@ -190,7 +196,7 @@ test.describe('Gallery', () => {
     // Import status moved off the Library page: triggering a sync and reporting
     // its progress both live in the telescope pill's dropdown in the top nav
     // (Layout.tsx). Idle, the pill reports how many scopes are online.
-    await expect(page.getByRole('button', { name: /\d+\/\d+ online/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /\d+ of \d+ telescopes? online/i })).toBeVisible();
   });
 
   test('import button triggers import and shows progress', async ({ page }) => {
@@ -215,7 +221,7 @@ test.describe('Gallery', () => {
     });
 
     // Open the telescope status pill and sync the configured scope.
-    await page.getByRole('button', { name: /\d+\/\d+ online/i }).click();
+    await page.getByRole('button', { name: /\d+ of \d+ telescopes? online/i }).click();
     await page.getByRole('button', { name: /^sync seestar s50$/i }).click();
 
     // Progress indicator appears: the pill switches to its syncing label.

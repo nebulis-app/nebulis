@@ -21,6 +21,7 @@ import { getLibraryDir } from '../../server/lib/libraryPath';
 import { apiEnvelope } from '../../server/middleware/apiEnvelope';
 import { booksRouter } from '../../server/routes/books';
 import db from '../../server/lib/db';
+import { newDesign, withObject } from '../../src/lib/bookDesign';
 
 let server: http.Server;
 let baseUrl: string;
@@ -176,6 +177,19 @@ describe('books routes', () => {
 
   it('refuses more than 12 as a number of pictures', async () => {
     expect((await call('POST', '/', { title: 'x', picturesPerObject: 13 })).status).toBe(422);
+  });
+
+  it('keeps a design, drops what it sets for objects not in the book, and has none for a book saved without', async () => {
+    const plain = (await call('POST', '/', { title: 'Old' })).body.data;
+    expect(plain.design).toBeNull();
+    const design = withObject(withObject(newDesign('photo'), 'M31', { layout: 'grid', frames: { p: { x: 10, y: 20, zoom: 2, turn: 90 } } }), 'gone', { name: 'x' });
+    const made = (await call('POST', '/', { title: 'New', objectIds: ['M31'], design })).body.data;
+    expect(made.design).toEqual({ ...design, objects: { M31: design.objects.M31 } });
+    const renamed = (await call('PATCH', `/${made.id}`, { title: 'Newer' })).body.data;
+    expect(renamed.design).toEqual(made.design);
+    const emptied = (await call('PATCH', `/${made.id}`, { objectIds: ['M42'] })).body.data;
+    expect(emptied.design.objects).toEqual({});
+    expect((await call('PATCH', `/${made.id}`, { design: { ...design, style: 'poster' } })).status).toBe(422);
   });
 
   it('keeps writes for admins', async () => {

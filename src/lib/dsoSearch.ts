@@ -118,6 +118,27 @@ export function matchesSearch(entry: SearchableEntry, query: string): boolean {
   return false;
 }
 
+/** `matchesSearch` for an object in the library, whose fields are named differently. */
+export function matchesObject(
+  object: { id?: string; name: string; catalogId?: string | null; constellation?: string | null; aliases?: string[] | null; nicknames?: string[] | null },
+  query: string,
+): boolean {
+  // A name the owner gave can hold a number anywhere ("Andromeda M31 wide").
+  const typed = query.trim().toLowerCase();
+  if (object.name.toLowerCase().includes(typed)) return true;
+  // The folder's own spelling, which the name may have tidied ("Skymosaic_mosaic").
+  if (object.id?.toLowerCase().startsWith(typed.replace(/\s+/g, ''))) return true;
+  const catalogId = object.catalogId ?? '';
+  return matchesSearch({
+    id: catalogId,
+    ngcName: catalogId,
+    name: object.name,
+    constellation: object.constellation ?? null,
+    commonNames: object.nicknames ?? [],
+    aliases: object.aliases ?? [],
+  }, query);
+}
+
 /**
  * A typed catalog name ("Caldwell", "sharpless", "cald", "Messier ") asks for
  * every object in that catalog, not for text. Returns the short designation

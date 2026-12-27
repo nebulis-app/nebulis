@@ -31,7 +31,8 @@
     "albums": "Albums",
     "libraryViews": "Weergaven van de bibliotheek",
     "nights": "Nachten",
-    "observationViews": "Weergaven van waarnemingen"
+    "observationViews": "Weergaven van waarnemingen",
+    "more": "Meer"
   },
   "confirmModal": {
     "cancel": "Annuleren",
@@ -103,7 +104,10 @@
     "themeHeading": "Thema",
     "signOut": "Uitloggen",
     "openNavMenu": "Navigatiemenu openen",
-    "closeNavMenu": "Navigatiemenu sluiten"
+    "closeNavMenu": "Navigatiemenu sluiten",
+    "supportNebulis": "Steun Nebulis",
+    "takeTour": "Rondleiding starten",
+    "whatsNew": "Wat is er nieuw?"
   },
   "moonPhase": {
     "newMoon": "Nieuwe maan",
@@ -126,10 +130,11 @@
     "excellent": "Uitstekend"
   },
   "scoreRecommendation": {
+    "partOfNight": "Fotograferen loont van {{start}} tot {{end}}. De rest van de nacht is slechter.",
     "overcast": "Blijf binnen - geheel bewolkt of zeer slechte omstandigheden.",
     "marginal": "Misschien zijn heldere planeten te zien tussen de wolken.",
     "partlyCloudy": "Gedeeltelijk bewolkt - probeer heldere objecten zoals de maan of planeten.",
-    "brightMoon": "Heldere maan - zeer geschikt voor planeten, details op de maan en sterrenhopen. Vermijd zwakke nevels.",
+    "brightMoon": "Heldere maan. Geschikt voor planeten, sterrenhopen en nevels met een smalbandfilter. Vermijd sterrenstelsels en andere zwakke objecten.",
     "darkSkies": "Donkere hemel - ideaal voor deepsky: sterrenstelsels, nevels en zwakke objecten.",
     "excellent": "Uitstekende omstandigheden voor alle objecten - deepskyobjecten, planeten en opnamen met een groot beeldveld.",
     "good": "Goed voor de meeste objecten - sterrenstelsels en helderdere nevels komen goed tot hun recht.",
@@ -166,6 +171,7 @@
     "alreadyAddedAs": "Al toegevoegd als {{name}}",
     "refreshDrives": "Gedetecteerde schijven vernieuwen",
     "customPathPlaceholder": "Of plak een ander pad...",
+    "pathLabel": "Mappad",
     "detected_one": "{{count}} volume van {{noun}} gevonden. Kies het volume of plak een ander pad.",
     "detected_other": "{{count}} volumes van {{noun}} gevonden. Kies een volume of plak een ander pad.",
     "plugIn": "Sluit de {{noun}} via USB aan op deze computer en tik op vernieuwen.",
@@ -388,7 +394,7 @@
     "close": "Sluiten",
     "freeNote": "Nebulis blijft altijd gratis te gebruiken. De enige uitzonderingen zijn mobiele apps die via appwinkels worden verspreid.",
     "salutation": "Heldere luchten!",
-    "onlyOnce": "Je ziet dit bericht maar één keer. Je vindt het altijd terug onder Instellingen → Over."
+    "onlyOnce": "Je ziet dit bericht maar één keer. Met Steun Nebulis in je profielmenu open je het opnieuw."
   },
   "errorBoundary": {
     "title": "Nebulis is op een onverwachte fout gestuit",
@@ -405,10 +411,36 @@
     "collapse": "Banner inklappen",
     "expand": "Banner uitklappen"
   },
+  "loadFailure": {
+    "title": "Dit kon niet worden geladen"
+  },
   "print": {
     "back": "Terug",
     "hint": "Kies \"Opslaan als PDF\" in het afdrukvenster voor een PDF.",
     "print": "Afdrukken / PDF",
     "footer": "Nebulis · afgedrukt op {{date}}"
+  },
+  "goTo": {
+    "title": "Zoeken",
+    "open": "Zoeken ({{shortcut}})",
+    "placeholder": "Zoek objecten, nachten, pagina’s en instellingen",
+    "close": "Zoeken sluiten",
+    "results": "Zoekresultaten",
+    "searching": "Zoeken…",
+    "nothing": "Niets gevonden voor ‘{{query}}’.",
+    "sections": {
+      "object": "Je objecten",
+      "night": "Nachten",
+      "page": "Pagina’s",
+      "action": "Acties",
+      "setting": "Instellingen",
+      "catalog": "Hemelcatalogus"
+    },
+    "actions": {
+      "syncAll": "Alle telescopen synchroniseren",
+      "addObservation": "Waarneming toevoegen",
+      "theme": "Thema: {{name}}",
+      "helpHere": "Help bij deze pagina"
+    }
   }
 }

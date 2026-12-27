@@ -25,7 +25,7 @@ import { _clearForecastCache, setForecastCacheEntry, type ForecastHour } from '.
 import { createSite, setActiveSite } from '../../server/lib/observingSites';
 import type { DewForecast } from '../../server/lib/alerts/types';
 
-const LAT = 35.9, LON = -86.9;
+const LAT = 36.1, LON = -97.9;
 /** The 20th's night in Chicago: dark from about 19:35 CDT, dew forecast from 02:00 CDT (07:00Z) on the 21st. */
 const ONSET = '2026-10-21T07:00:00Z';
 
@@ -85,7 +85,7 @@ beforeEach(() => {
   for (const d of listAlertDevices()) deleteAlertDevice(d.id);
   for (const c of listAlertChannels()) deleteAlertChannel(c.id);
   setAlertConfig({ language: 'en', clearNight: { minClearHours: 3, maxCloudCover: 30 } });
-  setActiveSite(createSite({ name: 'Franklin, TN', latitude: LAT, longitude: LON, timezone: 'America/Chicago' }).id);
+  setActiveSite(createSite({ name: 'Prairie View, OK', latitude: LAT, longitude: LON, timezone: 'America/Chicago' }).id);
   seed();
 });
 
@@ -125,7 +125,7 @@ describe('sending dew warnings', () => {
     expect(await runDewWarnings(new Date('2026-10-21T05:00:00Z'))).toBe(1);
     expect(pushedTo()).toEqual(['bb']);
     const sent = calls[0]!.body;
-    expect(String(sent.title)).toBe('Dew warning: Franklin, TN');
+    expect(String(sent.title)).toBe('Dew warning: Prairie View, OK');
     expect(sent.subtitle).toBe('Dew likely from 02:00');
     expect(sent.link).toBe('nebulis://sky');
 
@@ -174,7 +174,7 @@ describe('sending dew warnings', () => {
     expect(await runDewWarnings(new Date('2026-10-21T04:59:00Z'))).toBe(0);
     expect(await runDewWarnings(new Date('2026-10-21T05:00:00Z'))).toBe(1);
     const hook = calls.find(c => c.url === '/hook')!.body;
-    expect(hook).toMatchObject({ event: 'night.dew', title: 'Dew warning: Franklin, TN' });
+    expect(hook).toMatchObject({ event: 'night.dew', title: 'Dew warning: Prairie View, OK' });
     expect(String(hook.message)).toContain('Dew likely from 02:00');
     expect(getAlertState(`dew.sent.${channel.id}`)).toBe('2026-10-20');
   });

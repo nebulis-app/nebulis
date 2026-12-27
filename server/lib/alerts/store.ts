@@ -17,6 +17,7 @@ import {
   type AlertChannel,
   type AlertChannelKind,
   type AlertDevice,
+  type AlertDevicePlatform,
   type AlertLanguage,
   type AlertConfig,
   type AlertDetails,
@@ -241,6 +242,7 @@ export function recordDeliveryResult(id: string, ok: boolean, error: string | nu
 interface DeviceRow {
   id: string;
   name: string;
+  platform: string;
   apnsEnv: string;
   token: string;
   credential: string;
@@ -258,11 +260,11 @@ const deviceStmts = {
   all: db.prepare<[], DeviceRow>('SELECT * FROM alertDevices ORDER BY createdAt, id'),
   get: db.prepare<[string], DeviceRow>('SELECT * FROM alertDevices WHERE id = ?'),
   insert: db.prepare(
-    `INSERT INTO alertDevices (id, name, apnsEnv, token, credential, language, events, details, enabled, createdAt)
-     VALUES (@id, @name, @apnsEnv, @token, @credential, @language, @events, '{}', 1, @createdAt)`,
+    `INSERT INTO alertDevices (id, name, platform, apnsEnv, token, credential, language, events, details, enabled, createdAt)
+     VALUES (@id, @name, @platform, @apnsEnv, @token, @credential, @language, @events, '{}', 1, @createdAt)`,
   ),
   refresh: db.prepare(
-    'UPDATE alertDevices SET name = @name, apnsEnv = @apnsEnv, token = @token, credential = @credential, language = @language WHERE id = @id',
+    'UPDATE alertDevices SET name = @name, platform = @platform, apnsEnv = @apnsEnv, token = @token, credential = @credential, language = @language WHERE id = @id',
   ),
   update: db.prepare('UPDATE alertDevices SET name = @name, events = @events, details = @details, enabled = @enabled WHERE id = @id'),
   remove: db.prepare<[string]>('DELETE FROM alertDevices WHERE id = ?'),
@@ -282,6 +284,7 @@ function deviceFromRow(row: DeviceRow): AlertDevice | null {
   return {
     id: row.id,
     name: row.name,
+    platform: row.platform === 'android' ? 'android' : 'ios',
     apnsEnv: row.apnsEnv === 'sandbox' ? 'sandbox' : 'production',
     token,
     credential,
@@ -318,6 +321,7 @@ export function getAlertDevice(id: string): AlertDevice | null {
 
 export interface AlertDeviceRegistration {
   token: string;
+  platform?: AlertDevicePlatform;
   apnsEnv: 'production' | 'sandbox';
   credential: string;
   name: string;
@@ -325,17 +329,20 @@ export interface AlertDeviceRegistration {
 }
 
 /**
- * A phone registering (or registering again after Apple changed its token or the relay reissued its credential).
- * A new phone starts on the default events; a known one keeps the events and the on/off switch the admin set.
+ * A phone registering (or registering again after its push service changed its token or the relay reissued its
+ * credential). A new phone starts on the default events; a known one keeps the events and the on/off switch the admin set.
  */
 export function registerAlertDevice(input: AlertDeviceRegistration): { device: AlertDevice; created: boolean } {
   const id = deviceIdFor(input.token);
   const existing = deviceStmts.get.get(id);
+  const platform: AlertDevicePlatform = input.platform === 'android' ? 'android' : 'ios';
   const params = {
     id,
     name: input.name.trim(),
+    platform,
     apnsEnv: input.apnsEnv,
-    token: encrypt(input.token.toLowerCase()),
+    // FCM tokens are case-sensitive; iOS tokens are hex and lowercased for the same id as before.
+    token: encrypt(platform === 'android' ? input.token : input.token.toLowerCase()),
     credential: encrypt(input.credential),
     language: input.language ?? null,
   };

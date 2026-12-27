@@ -60,7 +60,8 @@ export interface StackRun extends StackIdentity {
   stage: StackStage | null;
   done: number;
   total: number;
-  error: { code: StackErrorCode; detail: string | null } | null;
+  /** `frames` comes with `tooFewFrames`, on runs made since it was added. */
+  error: { code: StackErrorCode; detail: string | null; frames?: { usable: number; unreadable: number; total: number } } | null;
   report: StackReport | null;
   processedId: string | null;
   createdAt: string;

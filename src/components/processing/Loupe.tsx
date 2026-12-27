@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import type { ImageEdit, Recipe } from '../../lib/api/imageEdits';
 import { BlobImage } from './BlobImage';
 import { regionAt, type Spot } from './region';
-import type { Before, Holding } from './compare';
+import { toolWork, type Before, type Holding } from './compare';
 import { useSharpTile } from './useSharpTile';
 
 /** Screen pixels for each of the picture's: from a wide look, for a large object, to single pixels. */
@@ -18,6 +18,8 @@ const KEY_STEP = 0.2;
 interface Props {
   edit: ImageEdit;
   recipe: Recipe;
+  /** Whether the processed picture may start GraXpert or StarNet. */
+  startTools: boolean;
   original: Before;
   without: Before | null;
   holding: Holding;
@@ -29,7 +31,7 @@ interface Props {
 }
 
 /** One spot of the finished picture up close, to judge grain and stars by. */
-export function Loupe({ edit, recipe, original, without, holding, focus, onFocus, level, onLevel }: Props) {
+export function Loupe({ edit, recipe, startTools, original, without, holding, focus, onFocus, level, onLevel }: Props) {
   const { t } = useTranslation('projects');
   const drag = useRef<{ x: number; y: number; from: Spot } | null>(null);
   // The square is as large as the room the panel has left for it.
@@ -51,9 +53,10 @@ export function Loupe({ edit, recipe, original, without, holding, focus, onFocus
   const snapped = { x: Math.round(center.x / view.width) * view.width, y: Math.round(center.y / view.height) * view.height };
   const tile = regionAt(snapped, (AROUND * side) / level, (AROUND * side) / level, width, height);
   const size = Math.round(Math.min(2400, Math.max(200, AROUND * side * 2)));
-  const after = useSharpTile(edit.imageId, recipe, tile, size, true);
-  const plain = useSharpTile(edit.imageId, original.recipe, tile, size, true);
-  const lacking = useSharpTile(edit.imageId, without?.recipe ?? recipe, without ? tile : undefined, size, true);
+  const after = useSharpTile(edit.imageId, recipe, tile, size, startTools, true);
+  const plain = useSharpTile(edit.imageId, original.recipe, tile, size, false, true);
+  const lackingRecipe = without?.recipe ?? recipe;
+  const lacking = useSharpTile(edit.imageId, lackingRecipe, without ? tile : undefined, size, startTools && toolWork(lackingRecipe) === toolWork(recipe), true);
   const held = holding === 'step' ? without : holding === 'original' ? original : null;
   const spot = holding === 'step' && without ? lacking : holding === 'original' ? plain : after;
 

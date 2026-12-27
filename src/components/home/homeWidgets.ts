@@ -330,8 +330,8 @@ export type BuiltInDashboardId = 'tonight' | 'photo' | 'imaging';
 export const BUILT_IN_DASHBOARD_LAYOUTS: Record<BuiltInDashboardId, PlacedHomeWidget[]> = {
   // Tonight: is tonight worth it and what to shoot. Sky and planning only, so it needs no telescope and no library.
   tonight: [
-    place('forecast', 6, 2),
-    place('bestWindow', 3, 2),
+    // Says when the next clear night is itself, so Next clear night is not placed beside it.
+    place('forecast', 9, 2),
     place('moon', 3, 2),
     place('timeline', 12, 1),
     place('shoot', 6, 3),
@@ -363,7 +363,32 @@ export const BUILT_IN_DASHBOARD_LAYOUTS: Record<BuiltInDashboardId, PlacedHomeWi
   ],
 };
 
+/** Tonight as it first shipped, with Next clear night in a card of its own. A board that still is exactly this follows the
+ *  built-in dashboard; one that anybody arranged is left alone. */
+const FIRST_TONIGHT_LAYOUT: PlacedHomeWidget[] = [
+  place('forecast', 6, 2),
+  place('bestWindow', 3, 2),
+  ...BUILT_IN_DASHBOARD_LAYOUTS.tonight.slice(1),
+];
+
+export function sameLayout(a: PlacedHomeWidget[], b: PlacedHomeWidget[]): boolean {
+  return a.length === b.length && a.every((w, i) => w.type === b[i].type && w.size.w === b[i].size.w && w.size.h === b[i].size.h);
+}
+
 export const HOME_DEFAULT_LAYOUT: PlacedHomeWidget[] = BUILT_IN_DASHBOARD_LAYOUTS.tonight;
+
+/** Widgets worked out for the observing location. Without one, Home shows a single panel in their place. */
+const NEEDS_LOCATION: ReadonlySet<HomeWidgetType> = new Set<HomeWidgetType>([
+  'forecast', 'bestWindow', 'timeline', 'shoot', 'weather', 'events', 'moon', 'suggested', 'iss', 'lightPollution', 'hourly', 'targetGrid',
+]);
+
+export function needsLocation(type: HomeWidgetType): boolean {
+  return NEEDS_LOCATION.has(type);
+}
+
+export function widgetsWithoutLocation(layout: PlacedHomeWidget[]): PlacedHomeWidget[] {
+  return layout.filter(w => !NEEDS_LOCATION.has(w.type));
+}
 
 export function cloneHomeLayout(layout: PlacedHomeWidget[]): PlacedHomeWidget[] {
   return layout.map(w => ({ ...w, size: { ...w.size } }));
@@ -396,7 +421,8 @@ export function loadHomeLayout(): PlacedHomeWidget[] {
     const raw = localStorage.getItem(HOME_LAYOUT_KEY);
     if (!raw) return cloneHomeLayout(HOME_DEFAULT_LAYOUT);
     const parsed: unknown = JSON.parse(raw);
-    return sanitizeHomeLayout(parsed) ?? cloneHomeLayout(HOME_DEFAULT_LAYOUT);
+    const layout = sanitizeHomeLayout(parsed);
+    return layout && !sameLayout(layout, FIRST_TONIGHT_LAYOUT) ? layout : cloneHomeLayout(HOME_DEFAULT_LAYOUT);
   } catch {
     return cloneHomeLayout(HOME_DEFAULT_LAYOUT);
   }
@@ -454,6 +480,26 @@ export function nextClearNight<T extends { date: string; score: number }>(tonigh
   return { kind: 'none', best, count: later.length };
 }
 
+/** A target with less time than this before it sets, or before dawn, is not worth setting up for. */
+const MIN_TIME_LEFT_MS = 60 * 60_000;
+
+/**
+ * Tonight's targets from here on. Before dark that is all of them. Once it is dark, what has set or is about to drops out,
+ * so after midnight the list is not led by what was best eight hours ago.
+ */
+export function targetsStillUp<T extends { setsAt: string | null }>(targets: T[], now: number, dark: { start: number; end: number } | null): T[] {
+  if (!dark || now < dark.start || now >= dark.end) return targets;
+  const need = Math.min(MIN_TIME_LEFT_MS, dark.end - now);
+  return targets.filter(target => !target.setsAt || Date.parse(target.setsAt) - now >= need);
+}
+
+/** When a target past its highest point stops being up, to say in place of a peak that is over. Null before the peak. */
+export function upUntil(target: { maxAltTime: string | null; setsAt: string | null }, now: number): Date | null {
+  if (!target.maxAltTime || !target.setsAt || Date.parse(target.maxAltTime) >= now) return null;
+  const sets = new Date(target.setsAt);
+  return sets.getTime() > now ? sets : null;
+}
+
 export type MoonInWindow = { kind: 'down' | 'up' } | { kind: 'rises' | 'sets'; at: number };
 
 /** What the Moon does while the sky is dark, from its altitude every few minutes. It rises or sets at most once a night. */
@@ -464,13 +510,6 @@ export function moonInWindow(altitudeAt: (ms: number) => number, start: number, 
     if (altitudeAt(at) > 0 !== startsUp) return { kind: startsUp ? 'sets' : 'rises', at };
   }
   return { kind: startsUp ? 'up' : 'down' };
-}
-
-export function clampBestWindow<T extends { start: Date; end: Date }>(best: T | null, dark: { start: number; end: number } | null): T | null {
-  if (!best || !dark) return best;
-  const start = Math.max(best.start.getTime(), dark.start);
-  if (start >= best.end.getTime()) return null;
-  return { ...best, start: new Date(start) };
 }
 
 export function isFlushWidget(type: HomeWidgetType): boolean {

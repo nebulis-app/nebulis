@@ -6,6 +6,7 @@ import { buttonClass } from '../ui/buttonClass';
 import type { AlbumSummary } from '../../lib/api/shares';
 import { formatShareExpiry, SHARE_DOT, type AlbumShare } from './shareState';
 import { AlbumMenu } from './AlbumMenu';
+import { CoverImage } from './CoverImage';
 
 interface Props {
   album: AlbumSummary;
@@ -55,9 +56,7 @@ export function AlbumCard({ album, share, sharing, copied, updating, onOpen, onS
               <span className="sr-only">{t('sharing.smart.badge')}</span>
             </span>
           )}
-          {album.coverUrl
-            ? <img src={album.coverUrl} alt="" loading="lazy" className="h-full w-full object-cover" />
-            : <Images className="h-8 w-8 text-slate-500" aria-hidden="true" />}
+          <CoverImage src={album.coverUrl ?? null} fallback={<Images className="h-8 w-8 text-slate-500" aria-hidden="true" />} />
         </span>
         <span className="block space-y-1 px-4 pt-3">
           <span className={`block truncate font-display text-lg font-semibold ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>{title}</span>

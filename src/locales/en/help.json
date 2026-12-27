@@ -10,7 +10,11 @@
     "controlHeading": "Telescopes and control",
     "observingHeading": "Observing and records",
     "chooseGuide": "Choose a guide",
-    "navLabel": "Help guides"
+    "navLabel": "Help guides",
+    "searchLabel": "Search Help",
+    "searchPlaceholder": "Search Help…",
+    "searchClear": "Clear search",
+    "searchNone": "No guide mentions that"
   },
   "rail": {
     "popular": "Popular guides",
@@ -43,6 +47,7 @@
     "manualImport": "Manual imports from a folder",
     "linkedFolders": "Linked folders",
     "archive": "External archive",
+    "backup": "Back up and upgrade",
     "mobileDevices": "Mobile devices",
     "alerts": "Alerts",
     "pixinsight": "PixInsight integration",
@@ -80,7 +85,7 @@
     "subtitle": "The things most people want to know first.",
     "sendImages": {
       "q": "Does Nebulis send my images anywhere?",
-      "a": "No. Nebulis runs on your own machine and your images stay there. Nothing leaves your network unless you turn on sharing or a feature that sends a small message, such as push alerts, and every outside service is listed under Settings -> Data Sources."
+      "a": "No. Nebulis runs on your own machine and your images stay there. Nothing leaves your network unless you turn on sharing or a feature that sends a small message, such as push alerts, and every outside service is listed under Settings -> About."
     },
     "whichTelescopes": {
       "q": "Which telescopes can I connect?",
@@ -130,11 +135,11 @@
     },
     "deleteCalibration": {
       "q": "How do I delete old calibration frames?",
-      "a": "Open Calibrations in the top menu and press the bin at the end of a set's row: bias, darks, flats or flat darks. The set's files are removed from the disk for good, after you confirm. Deleting flats also removes them from the objects they are attached to, and the dialog names those objects first. Frames read from a linked folder are never deleted, since they are your own files."
+      "a": "Open Calibrations (turn it on under Settings → General → Navigation bar if it is not in the menu) and press the bin at the end of a set's row: bias, darks, flats or flat darks. The set's files are removed from the disk for good, after you confirm. Deleting flats also removes them from the objects they are attached to, and the dialog names those objects first. Frames read from a linked folder are never deleted, since they are your own files."
     },
     "locationSharing": {
       "q": "Does Nebulis send my location anywhere?",
-      "a": "Only to fetch conditions for your sky. Your observing site's coordinates go to Open-Meteo and 7Timer for the forecast, to DarkSkySites for your light pollution class, and to OpenStreetMap Nominatim for the name of the place. Those are the coordinates of the site you set up in Settings, not your device's location, and nothing else about you is included. Every service Nebulis uses is listed under Settings, Data Sources."
+      "a": "Only to fetch conditions for your sky. Your observing site's coordinates go to Open-Meteo and 7Timer for the forecast, to DarkSkySites for your light pollution class, and to OpenStreetMap Nominatim for the name of the place. Those are the coordinates of the site you set up in Settings, not your device's location, and nothing else about you is included. Every service Nebulis uses is listed under Settings, About."
     },
     "projects": {
       "q": "What is a project?",
@@ -147,6 +152,10 @@
     "sharing": {
       "q": "How do I share my pictures?",
       "a": "Make an album under Library -> Albums and press Share, or use Share -> Share with a link on an object. Turn on sharing in Settings -> Sharing first; without a public address, links work on your network only. See Sharing albums and links."
+    },
+    "goAnywhere": {
+      "q": "How do I get somewhere quickly?",
+      "a": "Press ⌘K (Ctrl+K on Windows and Linux) or the magnifier in the top bar, on any page. Type an object, a date such as Nov 3, a page or a setting, and press Enter. It also runs actions, such as a sync or a change of theme."
     }
   },
   "gettingStarted": {
@@ -233,7 +242,7 @@
     "step1Alt": "Image Gallery page showing header stats and a grid of thumbnails, with Favorites, Processed only, and object-type filters",
     "step1Caption": "Gallery → Overview",
     "step2Title": "View images full-size",
-    "step2Body": "Click any thumbnail to open it in a full-screen viewer. Toggle between Fit and 1:1 to zoom in on detail, favorite or share the image, and download it. Tap the target button to Annotate the picture with rings and names for the objects in it. On a raw frame, press K to keep it or X to reject it. A filmstrip along the bottom lets you jump between every image for that object without closing the viewer.",
+    "step2Body": "Click any thumbnail to open it in a full-screen viewer. Toggle between Fit and 1:1 to zoom in on detail, favorite or share the image, and download it. Tap the target button to Annotate the picture with rings and names for the objects in it. On a raw frame, press K to keep it or X to reject it. A filmstrip along the bottom lets you jump between every image for that object without closing the viewer. Share opens a window with four layouts (Caption, Print, Details and Clean) and sizes for Instagram, AstroBin and paper. Tick the details to show and correct any that don't match the picture. The place where you shot it stays off unless you tick it.",
     "step2Alt": "Full-size image viewer for the Eagle Nebula with Fit, 1:1, favorite, share, and download controls, and a filmstrip of other images below",
     "step2Caption": "Gallery → Image Viewer",
     "step3Title": "Search, filter, and favorite",
@@ -276,7 +285,7 @@
     "step2Caption": "Forecast → The nights ahead",
     "step3Title": "Switch between your observing sites",
     "step3Body": "If you've set up more than one site under Settings → Sky, the location picker in the top right switches the whole forecast between them instantly. Handy for comparing home against a dark-sky spot before deciding where to drive.",
-    "step3Alt": "Location picker open showing Franklin Tennessee, Nashville - West, and Russia as selectable observing sites",
+    "step3Alt": "Location picker open showing Backyard, Dark-sky site, and Lake house as selectable observing sites",
     "step3Caption": "Forecast → Observing sites",
     "note": "Forecast data comes from open-meteo and 7Timer, combined into one score tuned for imaging rather than general weather."
   },
@@ -296,7 +305,7 @@
     "step3Alt": "Night schedule showing two targets both booked for 22:20 to 23:50, their blocks placed side by side to flag the overlap",
     "step3Caption": "Planner → Conflicts",
     "step4Title": "Check the moon and darkness for the night",
-    "step4Body": "The header sums up the night before you add anything: a Fair/Good/Excellent score, moon phase and illumination with its set time, and how many objects out of your whole catalog are visible tonight. The night strip has a legend for its bars, dots and Moon disks. The header also says which kind of filter suits tonight, broadband or narrowband, given the Moon.",
+    "step4Body": "The header sums up the night before you add anything: a score from Bad to Ideal, moon phase and illumination with its set time, and how many objects out of your whole catalog are visible tonight. The night strip has a legend for its bars, dots and Moon disks. The header also says which kind of filter suits tonight, broadband or narrowband, given the Moon.",
     "step4Alt": "Planner header showing a Fair score, Waxing Gibbous moon at 61% illuminated, and a Plan my night button",
     "step4Caption": "Planner → Conditions",
     "step5Title": "Let Plan my night fill the gaps",
@@ -399,9 +408,9 @@
     "step6Title": "Connect other devices and manage pairing",
     "step6Body": "Pair your iPad, iPhone, Apple TV, or web browsers to access your library remotely. Generate QR codes for quick pairing, view all connected devices, and revoke access from devices you no longer use. Each device gets its own authentication token for secure access.",
     "step6Alt": "Devices settings showing list of paired devices with revoke buttons",
-    "step6Caption": "Settings → Devices",
+    "step6Caption": "Settings → Account → Devices",
     "step7Title": "Advanced configuration and data management",
-    "step7Body": "Access advanced settings like enabling night mode (red-tinted interface for dark adaptation), adjusting satellite trail detection sensitivity, clearing cached data, resetting the app, and viewing logs. Export your data or import previously backed up libraries.",
+    "step7Body": "Advanced has one action, Delete all data. It removes imported pictures' records, observations, notes, wishlist items and favorites for good, and keeps your settings, accounts and telescopes.",
     "step7Alt": "Advanced settings showing theme options, data management, and expert controls",
     "step7Caption": "Settings → Advanced",
     "step8Title": "Tune how the Library works",
@@ -422,17 +431,17 @@
     "step1Alt": "A night's Sub-frames list with a score, grade and flags for each raw frame",
     "step1Caption": "Observation → Sub-frames",
     "step2Title": "Sort, scan and preview",
-    "step2Body": "Sort any column. Width is the stars' FWHM in pixels, Elong. how much longer than wide they are (1.00 is round), Signal how far the brightest stars rise above the noise, and Object how plainly the photographed object shows: its brighter part over the sky around it, in units of the sky's noise. Under 1 the object cannot be seen in a single frame, 1–3 barely, 3–10 clearly, over 10 plainly, and stacking N frames multiplies it by about √N. The strip above the list shows the whole night and names the longest gap. Turn on Flagged only to hide the good frames, and rest on a row for a larger preview with every reason in words.",
+    "step2Body": "Sort any column. Width is the stars' FWHM in pixels, Elong. how much longer than wide they are (1.00 is round), Signal how far the brightest stars rise above the noise, and Object how plainly the photographed object shows: its brighter part over the sky around it, in units of the sky's noise. Under 1 the object cannot be seen in a single frame, 1–3 barely, 3–10 clearly, over 10 plainly, and stacking N frames multiplies it by about √N. The strip above the list shows the whole night and names the longest gap. Choose Flagged to hide the good frames, and rest on a row for a larger preview with every reason in words.",
     "step2Alt": "The night strip above the Sub-frames list, with a preview open on a flagged frame",
     "step2Caption": "Sub-frames → Strip and preview",
     "step3Title": "Keep, reject or discard",
     "step3Body": "Mark a frame Keep, Reject, or back to following its grade. In the picture viewer, press K to keep and X to reject. Select bad frames and discard them to free space. A frame in a linked folder asks first. You can also export a night's numbers as a CSV with an accepted column, for PixInsight or Siril scripts. In the list, Shift+click a frame's box to tick every frame from the last one you clicked, and Select → Not rejected takes every frame you did not reject.",
-    "step3Alt": "The Sub-frames list with several frames selected and the Discard button showing",
+    "step3Alt": "The Sub-frames list with several frames selected and the Keep, Reject and Delete buttons showing",
     "step3Caption": "Sub-frames → Keep and reject",
     "step4Title": "Analyze a whole object",
-    "step4Body": "On an object page, Analyze Frames opens the same review with a night picker, so you can check a night without opening its observation. Administrators can run it.",
-    "step4Alt": "The Analyze Frames dialog with a night picker and the frame list",
-    "step4Caption": "Object page → Analyze Frames",
+    "step4Body": "When a night has frames you have not decided on, the object page shows a Review frames button with their number. It opens the night with the most of them, so you can start without looking for it. Only administrators see the button.",
+    "step4Alt": "An object page with the Review frames button, showing how many frames still need a decision",
+    "step4Caption": "Object page → Review frames",
     "step5Title": "Export for stacking",
     "step5Body": "Open the object's ... menu and choose Export for stacking. Pick the nights you want, and Nebulis builds a ZIP of the kept lights. It adds the matching darks, flats, flat darks and bias from your Calibration Library, laid out for PixInsight WBPP or Siril, and lists what is missing before you download. Combine subs can leave out rejected and bad frames as well. Flats are matched to the lights' camera angle. On a night with a meridian flip, the ASIAIR's angle turns by 180° while the camera stays put, so flats shot on either side calibrate the whole night. In the ZIP and in the PixInsight connector's downloads, each FITS frame's FILTER reads as Nebulis names the filter (a DWARF 3's old Duo-Band as HO, your aliases applied) and a frame without IMAGETYP gets one, so WBPP groups old and new nights together and matches a DWARF's flats. Only the copies change, never the files in your library. Darks whose exposure, gain or temperature the library does not know are used only when no known dark fits, with a warning. To have Nebulis combine the frames itself, an administrator can choose Stack in the same menu; see Stacking. Your files are not changed.",
     "step5Alt": "The Export for stacking dialog, with nights chosen, the matching calibration frames and a list of what is missing",
@@ -510,7 +519,7 @@
     "step1Caption": "Night page → Logbook",
     "step2Title": "Spot the nights with a problem",
     "step2Body": "On an object's Nights tab, a mark beside a night counts its entries, in red when one is a problem. Click it to open that night's Logbook tab.",
-    "step2Alt": "The Nights tab with red problem marks beside three nights",
+    "step2Alt": "The Nights tab with red problem marks beside two nights",
     "step2Caption": "Object page → Nights",
     "step3Title": "Read every night in one place",
     "step3Body": "The Logbook page lists every night's entries with the objects imaged that night. Filter by kind, search the text, or log something for any night. Its menu item is hidden at first: turn it on under Settings → General → Navigation bar.",
@@ -521,7 +530,7 @@
     "title": "Retrospective",
     "lead": "Look back on a year, or any stretch of your imaging: the hours, the nights against the weather, the objects and the pictures. Everything comes from your library; there is nothing to type in.",
     "step1Title": "Pick the period",
-    "step1Body": "Open Retrospective from the Observations page, beside the totals, or turn on its menu item under Settings → General → Navigation bar. Choose this year, last year or the last 12 months, or set your own dates: a season that runs from autumn to spring works too. Nights count by the evening's date. Above the charts are pictures of your most imaged objects, your favorite and your best night and its moments. Each total also says how it compares with the year or period before.",
+    "step1Body": "Open Retrospective from the Observations page: it is the second tab at the top. Choose this year, last year or the last 12 months, or set your own dates: a season that runs from autumn to spring works too. Nights count by the evening's date. Above the charts are pictures of your most imaged objects, your favorite and your best night and its moments. Each total also says how it compares with the year or period before.",
     "step1Alt": "The Retrospective page with its totals and the hours by month",
     "step1Caption": "Observations → Retrospective",
     "step2Title": "Read the hours and the weather",
@@ -579,8 +588,8 @@
   },
   "control": {
     "title": "Control center",
-    "lead": "Beta for Seestar controls. Runs a Seestar from Nebulis, shows an ASIAIR night read-only, and shows the plan stored on a DWARF 3.",
-    "beta": "Seestar controls are beta and tested on an S50 Pro. An ASIAIR night is read-only; a DWARF 3 page shows its stored plan.",
+    "lead": "Runs a Seestar from Nebulis, shows an ASIAIR night read-only, and shows the plan stored on a DWARF 3.",
+    "limits": "An ASIAIR night is read-only; a DWARF 3 page shows its stored plan.",
     "step1Title": "Open Control.",
     "step1Body": "Control joins the main menu once you have a Seestar, ASIAIR (administrators) or DWARF 3 profile under Settings, Telescopes. With more than one telescope, pick it at the top of the page. For a Seestar the telescope runs the session, not the page, so closing the tab does not stop a run. An ASIAIR night is covered in An ASIAIR night; a DWARF 3 page is covered in Planning for a DWARF 3.",
     "step2Title": "Connect.",
@@ -603,12 +612,12 @@
     "step10Body": "The Plan tab lists tonight's blocks from the Planner with a Send to telescope button, behind the same checks the Planner uses. While it runs, the card says which target it is on and what comes next. A plan cannot be paused: Stop ends it.",
     "step11Title": "Stop, and where the night goes.",
     "step11Body": "Stop ends the stack. Stop all ends the stack, a plan and a preview. The telescope keeps its pictures, so a session reaches History whether or not the page was open. The arm, the dew heater, auto refocus, sync and the session log are all on the Setup tab, covered in Control setup.",
-    "note": "Nebulis drives a Seestar; the telescope takes and stacks its pictures. Stacking and Process are separate library tools and do not run on the telescope. The readings on this page are verified on a Seestar. Its moving commands (go to, park, plan, stack) have not been through the hardware checklist yet. Two telescopes can share one page with Side by side: add ?with= and the second telescope's id to the address."
+    "note": "Nebulis drives a Seestar; the telescope takes and stacks its pictures. Stacking and Process are separate library tools and do not run on the telescope. The readings on this page are verified on a Seestar. Its moving commands (go to, park, plan, stack) have not been through the hardware checklist yet. Two telescopes can share one page: press Side by side next to their names."
   },
   "controlSetup": {
     "title": "Control setup, hardware and the log",
     "lead": "The Setup tab, the Instruments tab, and the History of what the telescope did.",
-    "beta": "This is part of Control, so the same limits apply: Seestar telescopes only, tested on an S50 Pro.",
+    "limits": "This is part of Control. It is for Seestar telescopes only.",
     "step1Title": "Open Setup.",
     "step1Body": "Setup is the third tab on Control. It holds four groups of cards: Telescope, Alignment and focus, Storage and settings, and Power. Most of them read from the telescope and stay empty until it is connected. The telescope's own settings are locked while it is capturing.",
     "step2Title": "Open the arm, and choose the mode.",
@@ -721,17 +730,17 @@
     "title": "Manual imports from a folder",
     "lead": "Point Nebulis at a folder that's already sitting somewhere, either on the computer running Nebulis or on a network share, instead of dragging files through the browser.",
     "step1Title": "Open Library → Add → Upload Files.",
-    "step1Body": "The same dialog used for a browser upload has a second path down at the bottom for files that are already somewhere Nebulis can reach.",
-    "step1Alt": "The Import to Library dialog's drop zone, with a link below it reading 'Files already on the computer running Nebulis? Import in place, no upload.'",
+    "step1Body": "The dialog offers two ways to import. Link Data is the one for files that are already somewhere Nebulis can reach. Nebulis copies nothing, so keep the files where they are.",
+    "step1Alt": "The Import to Library dialog with two choices, Link Data and Upload Data",
     "step1Caption": "Library → Add → Upload Files",
-    "step2Title": "Click \"Files already on the computer running Nebulis?\"",
+    "step2Title": "Click \"Link Data\".",
     "step2Body": "This switches to a server-side folder browser: pick a drive Nebulis can see, or type a path directly. Nothing uploads. The server reads the folder where it already sits, so even a huge backup imports in seconds instead of streaming through your browser.",
     "step2Alt": "The server-side folder picker, listing detected drives and an 'Or enter a path' field with a placeholder showing a UNC path and a drive letter path",
-    "step2Caption": "Upload Files → Import in place",
+    "step2Caption": "Link Data → Choose a folder",
     "step3Title": "For a NAS or network folder, type its UNC path.",
     "step3Body": "A network share never shows up in the drive list above, and a mapped drive letter (like <1>Z:</1>) won't work either. Both only exist inside your own sign-in session, and Nebulis runs as a background service that doesn't share it. Type or paste the share's full UNC path instead, for example <3>\\\\NAS-OBSERVATORY\\Astrophotography</3>, and Nebulis browses it the same way as a local drive.",
     "step3Alt": "The folder picker with a UNC path opened, showing its subfolders SeeStar S50, Dwarf 3, and _archive",
-    "step3Caption": "Upload Files → Import in place → UNC path",
+    "step3Caption": "Link Data → Choose a folder → UNC path",
     "step4Title": "Review, then import.",
     "step4Body": "Same review step as any other import: Nebulis shows every object, session, and file it found before anything is committed, so nothing lands in the library unreviewed.",
     "note": "If typing the UNC path fails with a permission or \"cannot read that folder\" error, the share itself is reachable but Nebulis isn't allowed onto it yet. See below."
@@ -832,6 +841,20 @@
     "step3Title": "Confirm any replacements.",
     "step3Body": "If a file on the disk differs from the copy already in your library, Nebulis lists those files and asks before replacing them. Restored files come back with their size, capture date, and telescope. A night you moved to another date by hand goes back to the date in the file name."
   },
+  "backup": {
+    "title": "Back up, restore and upgrade",
+    "lead": "Keep a copy that brings everything back: your pictures, notes, accounts and settings.",
+    "foldersLabel": "Where the data folder is",
+    "step1Title": "Know what to copy.",
+    "step1Body": "The data folder holds the database, with your notes, favorites, plans, accounts and settings. The library folder holds your pictures. It is inside the data folder unless you moved it. Settings → Storage → Location shows where both are.",
+    "step2Title": "Make a full copy.",
+    "step2Body": "Stop Nebulis first. On a Mac or Windows, choose Stop Service from its icon in the menu bar or system tray; Quit only closes the icon. With Docker, run docker compose down. Copy the whole data folder to another disk, hidden files included. If the library is somewhere else, copy that folder too. Then start Nebulis again.",
+    "step3Title": "Restore, or move to a new computer.",
+    "step3Body": "Install the same version or a newer one on the new computer, and stop it. Put your copy in place of its data folder, bring back the library folder if it was somewhere else, and start Nebulis. If it says the library is unavailable, open Settings → Storage → Location, choose the folder and tick Use an existing library. Do not leave both copies running.",
+    "step4Title": "Upgrade.",
+    "step4Body": "With Docker, run docker compose pull, then docker compose up -d. On a Mac or Windows, install the new version from Settings → Updates, or run its installer over the old one. Nebulis saves its database first. Keep the installer you have now, in case you want to go back.",
+    "note": "The archive copies pictures only, without notes, accounts or settings. DB Backups holds those without pictures, on the same disk, so download one to keep it safe."
+  },
   "serviceAccountTabs": {
     "windows": "Windows",
     "macos": "macOS",
@@ -860,16 +883,16 @@
     "step1Body": "iPhone, iPad, and Apple TV share one app on the App Store; Android has its own on Google Play. Each is a one-time $4.99 purchase, while the Nebulis server itself stays free. Both connect to this same server, so anything you capture, star, or process on the web shows up there too.",
     "appStoreLink": "Download on the App Store",
     "googlePlayLink": "Get it on Google Play",
-    "step1Alt": "The Mobile menu open in the top bar, showing Scan QR code, Enter code, and download links for iPhone/iPad/Apple TV and Android",
-    "step1Caption": "Top bar → Mobile",
+    "step1Alt": "The profile menu open at the top right, with Connect your device: Scan QR code, Enter code, and download links for iPhone, iPad, Apple TV and Android",
+    "step1Caption": "Profile menu → Connect your device",
     "step2Title": "Connect a phone or tablet with a QR code",
-    "step2Body": "Click the <1>Mobile</1> button in the top bar and choose <3>Scan QR code</3>. Open Nebulis on your phone, tap Scan QR, and point it at the code on screen. It connects and signs you in together, no typing an IP address. The code refreshes itself and expires after ten minutes if it isn't used.",
+    "step2Body": "Open your profile menu at the top right. Under <1>Connect your device</1>, choose <3>Scan QR code</3>. Open Nebulis on your phone, tap Scan QR, and point it at the code on screen. It connects and signs you in together, no typing an IP address. The code refreshes itself and expires after ten minutes if it isn't used.",
     "step2Alt": "The Connect a device dialog with a QR code to scan from the Nebulis phone app, plus a manual address fallback",
-    "step2Caption": "Mobile → Scan QR code",
+    "step2Caption": "Connect your device → Scan QR code",
     "step3Title": "Link an Apple TV with a short code",
-    "step3Body": "A TV has no camera, so pairing works the other way around: open Nebulis on the Apple TV and it displays a four-character code. Back on the web, click <1>Mobile</1> → <3>Enter code</3>, type what's on screen, and confirm the TV name that comes up.",
+    "step3Body": "A TV has no camera, so pairing works the other way around: open Nebulis on the Apple TV and it displays a four-character code. Back on the web, open your profile menu, find <1>Connect your device</1> and choose <3>Enter code</3>, type what's on screen, and confirm the TV name that comes up.",
     "step3Alt": "The Link an Apple TV dialog with a four-character code input field",
-    "step3Caption": "Mobile → Enter code",
+    "step3Caption": "Connect your device → Enter code",
     "step4Title": "Manage or revoke paired devices",
     "step4Body": "Every phone, tablet, and TV you've linked shows up under Settings → Account → Devices. Each one carries its own sign-in token, so revoking a device here cuts its access immediately without touching anyone else's.",
     "step4Alt": "Settings → Account → Devices, with a Connect a device button and an empty device list",
@@ -930,7 +953,7 @@
     "step2Title": "Add the Nebulis repository in PixInsight",
     "step2Body": "In PixInsight choose Resources → Updates → Manage Repositories → Add and paste the repository URL shown under the switch (keep the trailing slash). Then run Check for Updates and restart. Repeat that check after a Nebulis upgrade.",
     "step3Title": "Create an API key",
-    "step3Body": "Open Settings → API keys, create a key for your computer and copy it. It is shown only once. An admin key can also publish and upload; a viewer key can only browse and download.",
+    "step3Body": "Open Settings → Account → API keys, create a key for your computer and copy it. It is shown only once. An admin key can also publish and upload; a viewer key can only browse and download.",
     "step4Title": "Connect",
     "step4Body": "In PixInsight open Script → Nebulis → Nebulis Connector and click Settings. Press Find or type the server address, paste the key and test the connection.",
     "useLabel": "What you can do",
@@ -1029,7 +1052,7 @@
     "databaseBackup": {
       "title": "Automatic database backups",
       "lead": "Roll back a release safely.",
-      "description": "Nebulis snapshots its database automatically just before it applies a new version, so you can return to an earlier release without losing data. Make one yourself, or manage the rest, at Settings -> Storage -> Backups."
+      "description": "Nebulis snapshots its database automatically just before it applies a new version, so you can return to an earlier release without losing data. Make one yourself, or manage the rest, at Settings -> Storage -> DB Backups."
     },
     "viewFullSize": "View full size: {{title}}"
   },
@@ -1197,9 +1220,13 @@
     "step4Alt": "An object printed as a page, with its picture, its details and its nights",
     "step4Caption": "Object page → Share → Print as a page",
     "step5Title": "A book of objects",
-    "step5Body": "Under Library → Albums → Books you can put several objects together as a book: a cover with a picture, the contents with page numbers, an optional introduction, a chapter per object and an index by constellation or catalog. Add objects one by one, or a whole catalog, year or everything imaged at once, then keep your order or sort them by catalog number, first night or constellation. A book is saved, so you can print it again after new nights. For a print shop or a photo-book service, the options above the printed book add a bleed and crop marks, make the page count even, or print the cover apart, and list the pictures that would print under 300 dpi. A book can also be started from a catalog board (Make a book, with the objects you imaged in it), an object's Share menu (Make a book…, with that object on the cover) or an album's Share menu (Make a book…, with the album's pictures). Choose how many pictures each object gets: one, up to a number, or all.",
+    "step5Body": "Under Library → Albums → Books you can put several objects together as a book: a cover with a picture, the contents with page numbers, an optional introduction, a chapter per object and an index by constellation or catalog. Add objects one by one, or a whole catalog, year or everything imaged at once, then keep your order or sort them by catalog number, first night or constellation. A book is saved, so you can print it again after new nights. For a print shop or a photo-book service, the options above the printed book add a bleed and crop marks, make the page count even, or print the cover apart, and list the pictures that would print under 150 dpi. A book can also be started from a catalog board (Make a book, with the objects you imaged in it), an object's Share menu (Make a book…, with that object on the cover) or an album's Share menu (Make a book…, with the album's pictures).",
     "step5Alt": "A book of objects: its cover, contents and a chapter",
-    "step5Caption": "Library → Albums → Books"
+    "step5Caption": "Library → Albums → Books",
+    "step6Title": "Style the book your way",
+    "step6Body": "Every book starts from a style: Photo book (one picture to a page), Observing record (pictures with every night) or Simple album (several pictures to a page). Then change anything. Whole book sets every page at once: the cover, the picture layout, how many pictures each object gets, its story, facts, notes and nights, the opening and closing pages, and sections with a page of their own. This page changes one object only: its layout, which pictures, their crop, turn and captions, a before and after, and its own opening line. Use book default undoes a change to one page. The print check lists what to look at before you order, such as pictures that would print soft. Books made before the styles keep their look until you pick one.",
+    "step6Alt": "The book editor with Whole book and This page, the styles and the page preview",
+    "step6Caption": "Library → Albums → Books"
   },
   "albums": {
     "title": "Albums",
@@ -1212,10 +1239,10 @@
   "plugins": {
     "title": "Plugins",
     "lead": "Let a tool that runs on its own read Nebulis: an agent that reviews your nights, a watchdog, a bridge to another app. It gets its own key, limited to what you approve.",
-    "step1Title": "Get the plugin's manifest address",
-    "step1Body": "A plugin describes itself in a small JSON file, its manifest, served at an address its author gives you. Start the plugin first, as its own instructions say.",
+    "step1Title": "Get the plugin's manifest",
+    "step1Body": "A plugin describes itself in a small JSON file, its manifest. Its author gives you the address, or the text itself. Start the plugin first, as its own instructions say. A tool that only reads Nebulis with its key, such as a script, has nothing to start: a manifest of a few lines is enough.",
     "step2Title": "Read what it asks for",
-    "step2Body": "Open Settings → Plugins, click Add a plugin, paste the address and click Read the manifest. Nebulis shows the plugin's name, author, version, and each thing it asks to read with its reason. Untick what you do not want to give.",
+    "step2Body": "Open Settings → Plugins, click Add a plugin, paste the address, or choose Paste the manifest and paste the text, then click Read the manifest. Nebulis shows the plugin's name, author, version, and each thing it asks to read with its reason. Uncheck what you do not want to give.",
     "step3Title": "Install and copy its key",
     "step3Body": "Click Install. Nebulis shows the plugin's key once: copy it into the plugin. The key only reads, and only what you approved.",
     "step4Title": "Keep an eye on it",
@@ -1246,7 +1273,7 @@
     "step2Body": "Press Edit dashboard to add, remove, move and resize widgets, and drag Tile size to change how large they sit. Add widget shows optional widgets such as Tonight's targets with Shuffle, Hour by hour weather and Light pollution. The dashboard menu beside the title has three ready-made boards, Tonight, Gallery and Telescope; Save as keeps your own, up to ten.",
     "step2Alt": "Edit dashboard mode with widget handles and the Tile size slider",
     "step2Caption": "Home -> Edit dashboard",
-    "note": "The Library moved under Library in the menu. Use it for Objects, Gallery and Albums."
+    "note": "Objects, Gallery and Albums are all under Library in the menu."
   },
   "projects": {
     "title": "Projects",
@@ -1269,7 +1296,7 @@
     "step1Alt": "Process darkroom with the compare line, step list, histogram and magnifier",
     "step1Caption": "Process a picture",
     "step2Title": "Shape the picture and save it",
-    "step2Body": "Work through Crop, Background, Color, Denoise, Stretch and Adjust, or press Auto process for the recommended steps. GraXpert can remove background and noise when it is installed on the computer running Nebulis; Settings -> Library -> Processing shows the tools found. Save a JPEG or 16-bit TIFF next to the stack; the stack is not changed. Administrators only, web only.",
+    "step2Body": "Work through Crop, Background, Color, Denoise, Stretch and Adjust, or press Auto process for the recommended steps. GraXpert can remove background and noise when it is installed on the computer running Nebulis; Settings -> Library -> Processing shows the tools found. StarNet, if installed, can take the stars out completely for Reduce stars. Save a JPEG or 16-bit TIFF next to the stack; the stack is not changed. Administrators only, web only. Sharpen runs before Denoise, with one button for the nebula or galaxy and one for the stars, each with its own amount. Color can match the stars to the Gaia star catalog: it solves the picture, looks up the stars' real colors online (only the field's sky position and size are sent, and Settings -> Library -> Processing turns it off) and balances to them. With StarNet, Stretch stars on their own (Adjust) stretches the picture without its stars and puts the stars back after their own stretch. Choose a look for Auto process: Natural, or Vivid, which gives richer color and a darker sky and is tuned for a galaxy, a nebula or a star cluster. Vivid uses the built-in noise removal unless you choose GraXpert, and every setting it makes can be changed afterwards: Protect bright core (Stretch), Darken the sky and Fix star colors (Adjust), and Remove all green (Color).",
     "step2Alt": "Settings, Library, Processing showing GraXpert, StarNet2 and ASTAP",
     "step2Caption": "Settings -> Library -> Processing",
     "note": "The picture is drawn on the server, so what you see is what is saved."

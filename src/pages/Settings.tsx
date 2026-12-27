@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { RotateCw, CheckCircle2 } from 'lucide-react';
@@ -8,6 +8,8 @@ import { useTheme } from '../hooks/useTheme';
 import { useAuth } from '../contexts/AuthContext';
 import type { Settings as SettingsType } from '../types';
 import { SettingsNav } from '../components/settings/SettingsNav';
+import { SettingsMenu, SettingsPageBar } from '../components/settings/SettingsMenu';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 import { SETTINGS_NAV, normalizeSettingsSection, visibleSettingsNav } from '../components/settings/settingsNavItems';
 import { SettingsHeader } from '../components/settings/SettingsHeader';
 import { GeneralSection } from '../components/settings/GeneralSection';
@@ -57,25 +59,27 @@ export function SettingsPage() {
   // `isDirty` flip true (and Save post a stale snapshot) for edits another
   // admin / the iOS client made.
   const [syncedSettings, setSyncedSettings] = useState<Partial<SettingsType> | null>(null);
-  const [searchParams] = useSearchParams();
-  // Lets other parts of the app deep-link straight to a tab, e.g. the v1.5
-  // "What's New" popup linking to Settings -> Storage via /settings?tab=storage.
-  // Read once on mount (the route remounts on navigation into /settings from
-  // elsewhere); invalid ids are harmless since resolvedActive falls back to
-  // the first tab. `section` is the same idea one level down, for the two
-  // groups (Account, Storage) dense enough to carry sub-navigation.
+  // The address says which page is open: `tab` is the group, `section` its sub-page, and `find` a setting to scroll to and flash.
+  // So a link from anywhere lands on the right page, also from inside Settings, and Back returns to the page before.
+  // An id that names nothing falls back to the first page (resolvedGroup below).
   // `?tab=api-keys` predates API keys moving under Account; keep old links working.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
   const legacyApiKeys = searchParams.get('tab') === 'api-keys';
-  const [activeGroup, setActiveGroup] = useState(() => (legacyApiKeys ? 'account' : searchParams.get('tab')) || SETTINGS_NAV[0].id);
-  const [activeSection, setActiveSection] = useState(() => (legacyApiKeys ? 'api-keys' : normalizeSettingsSection(searchParams.get('section'))));
+  const activeGroup = (legacyApiKeys ? 'account' : searchParams.get('tab')) || SETTINGS_NAV[0].id;
+  const activeSection = legacyApiKeys ? 'api-keys' : normalizeSettingsSection(searchParams.get('section'));
+  const find = searchParams.get('find');
+  // Below `lg` there is no room for a sidebar: /settings is the list of every page, and a page takes the list's place.
+  const navigate = useNavigate();
+  const hasSidebar = useMediaQuery('(min-width: 1024px)');
+  const showMenu = !hasSidebar && !searchParams.get('tab');
   const [justSaved, setJustSaved] = useState(false);
-  const [searchHighlight, setSearchHighlight] = useState<SettingsSearchTarget | null>(null);
 
   // After a search jump, scroll to the matching row and flash it. Panes that
   // load data render their rows late, so poll briefly rather than look once.
   useEffect(() => {
-    if (!searchHighlight) return;
-    const wanted = searchHighlight.label.trim().toLowerCase();
+    if (!find || isLoading) return;
+    const wanted = find.trim().toLowerCase();
     let tries = 0;
     const timer = window.setInterval(() => {
       tries += 1;
@@ -91,7 +95,8 @@ export function SettingsPage() {
       }
     }, 100);
     return () => window.clearInterval(timer);
-  }, [searchHighlight]);
+    // The key, so choosing the same setting again finds it again.
+  }, [find, location.key, isLoading]);
 
   const visibleGroups = visibleSettingsNav(isAdmin);
   const resolvedGroup = visibleGroups.find(g => g.id === activeGroup) ? activeGroup : (visibleGroups[0]?.id ?? 'general');
@@ -143,28 +148,26 @@ export function SettingsPage() {
   function handleDiscard() {
     if (settings) setForm({ ...settings });
   }
+  function openPage(group: string, section?: string, label?: string) {
+    setSearchParams({ tab: group, ...(section ? { section } : {}), ...(label ? { find: label } : {}) }, { state: { fromMenu: showMenu } });
+  }
+  function backToMenu() {
+    // Going back finds the list where it was left. Someone who came by a link has no list behind them.
+    if ((location.state as { fromMenu?: boolean } | null)?.fromMenu) navigate(-1);
+    else navigate('/settings', { replace: true });
+  }
   function navigateGroup(id: string) {
     const group = SETTINGS_NAV.find(g => g.id === id);
     if (group?.adminOnly && !isAdmin) return;
-    setActiveGroup(id);
-    setActiveSection('');
+    openPage(id);
   }
   function handleSearchSelect(target: SettingsSearchTarget) {
-    setActiveGroup(target.group);
-    setActiveSection(target.section ?? '');
-    setSearchHighlight({ ...target });
+    openPage(target.group, target.section, target.label);
   }
   function navigateSection(id: string) {
-    // The sidebar now shows every group's sub-items at once (not just the
-    // active group's), so a click can target a section belonging to a group
-    // that isn't active yet. Switch groups too in that case, same guard as
-    // navigateGroup.
     const owningGroup = SETTINGS_NAV.find(g => g.items?.some(i => i.id === id));
-    if (owningGroup && owningGroup.id !== activeGroup) {
-      if (owningGroup.adminOnly && !isAdmin) return;
-      setActiveGroup(owningGroup.id);
-    }
-    setActiveSection(id);
+    if (!owningGroup || (owningGroup.adminOnly && !isAdmin)) return;
+    openPage(owningGroup.id, id);
   }
 
   if (isLoading) {
@@ -237,10 +240,14 @@ export function SettingsPage() {
           two-column form, so the heading belongs over it rather than stretched
           across the full frame like the banner it replaces. */}
       <div className="mx-auto max-w-[112.5rem] space-y-6 pt-8 pb-16">
-        <SettingsHeader
-          isDark={isDark}
-          isAdmin={isAdmin}
-        />
+        {(hasSidebar || showMenu) ? (
+          <SettingsHeader
+            isDark={isDark}
+            isAdmin={isAdmin}
+          />
+        ) : (
+          <SettingsPageBar group={activeMeta} sectionId={resolvedSection} isDark={isDark} onBack={backToMenu} />
+        )}
 
         {isViewer && (
           <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium ${
@@ -250,20 +257,26 @@ export function SettingsPage() {
           </div>
         )}
 
-        <div className="lg:flex lg:items-start lg:gap-10">
-          <SettingsNav
-            activeGroupId={resolvedGroup}
-            activeItemId={resolvedSection}
-            onNavigateGroup={navigateGroup}
-            onNavigateItem={navigateSection}
-            onSearchSelect={handleSearchSelect}
-            isDark={isDark}
-            isAdmin={isAdmin}
-          />
-          <div className="min-w-0 flex-1 pt-6 lg:pt-0">
-            {renderActive()}
+        {showMenu ? (
+          <SettingsMenu isDark={isDark} isAdmin={isAdmin} onOpen={openPage} onSearchSelect={handleSearchSelect} />
+        ) : (
+          <div className="lg:flex lg:items-start lg:gap-10">
+            {hasSidebar && (
+              <SettingsNav
+                activeGroupId={resolvedGroup}
+                activeItemId={resolvedSection}
+                onNavigateGroup={navigateGroup}
+                onNavigateItem={navigateSection}
+                onSearchSelect={handleSearchSelect}
+                isDark={isDark}
+                isAdmin={isAdmin}
+              />
+            )}
+            <div className="min-w-0 flex-1">
+              {renderActive()}
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       {/* Save bar (kept identical in behavior) */}

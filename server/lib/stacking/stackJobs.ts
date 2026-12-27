@@ -121,7 +121,7 @@ async function next(): Promise<void> {
       const failure = await realCause(asStackingError(err, signal));
       if (!signal.aborted && failure instanceof StackingError) {
         log.warn({ err: failure, run: job.id }, '[stacking] the stack failed');
-        finishRun(job.id, 'failed', { error: { code: failure.code, detail: shownDetail(failure) } });
+        finishRun(job.id, 'failed', { error: { code: failure.code, detail: shownDetail(failure), ...(failure.frames && { frames: failure.frames }) } });
       }
     } finally {
       await fs.promises.rm(work, { recursive: true, force: true }).catch(err => { log.warn({ err }, '[stacking] work folder not removed'); });

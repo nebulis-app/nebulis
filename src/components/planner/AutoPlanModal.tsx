@@ -33,11 +33,13 @@ import { Checkbox } from '../ui/Checkbox';
 import { FitBadge } from '../FitBadge';
 import { usePlannerTelescope } from '../../hooks/usePlannerTelescope';
 import { classifyFit, fitDisplayStrings, objectExtentArcmin, type FitAssessment } from '../../lib/telescopeFov';
+import { NARROWBAND_KEY, shootsNarrowband } from '../../lib/shootsNarrowband';
 import { setUiSetting } from '../../lib/uiSettings';
 import { useQueries } from '@tanstack/react-query';
 import { getObjectSignalToNoise } from '../../lib/api/library';
 import { usePlannerPreferences } from '../../hooks/usePlannerPreferences';
 import { plannerPreferencesForRequest, readPlanMyNightChoices, savePlanMyNightChoices } from '../../lib/plannerPreferences';
+import { CatalogPicture } from '../ui/CatalogPicture';
 
 const PLAN_FOCUSES: readonly AutoPlanFocus[] = ['all', 'galaxies', 'nebulas', 'clusters'];
 
@@ -73,11 +75,6 @@ type SplitMode = 'perObject' | 'count';
  *  server default. */
 const CLOUD_THRESHOLDS = [30, 45, 60, 75] as const;
 
-const NARROWBAND_KEY = 'planner.narrowbandCapable';
-
-function readNarrowband(): boolean {
-  try { return localStorage.getItem(NARROWBAND_KEY) === '1'; } catch { return false; }
-}
 
 /** 7Timer seeing 1-5 → label key. */
 function seeingKey(seeing: number): string {
@@ -176,7 +173,7 @@ export function AutoPlanModal({
   const [unimagedOnly, setUnimagedOnly] = useState(remembered?.unimagedOnly ?? false);
   const [avoidClouds, setAvoidClouds] = useState(remembered?.avoidClouds ?? true);
   const [maxCloudCover, setMaxCloudCover] = useState<number>(remembered?.maxCloudCover ?? 60);
-  const [narrowband, setNarrowband] = useState(readNarrowband);
+  const [narrowband, setNarrowband] = useState(shootsNarrowband);
   const [weather, setWeather] = useState<PlanWeatherSummary | null>(null);
   const [favorGoals, setFavorGoals] = useState(remembered?.favorGoals ?? true);
   const [goalsSummary, setGoalsSummary] = useState<PlanGoalsSummary | null>(null);
@@ -654,7 +651,7 @@ export function AutoPlanModal({
                         isDark ? 'border-slate-800 bg-slate-800/40' : 'border-slate-200 bg-slate-50'
                       }`}
                     >
-                      <img
+                      <CatalogPicture
                         src={getCatalogThumbnailUrl(b.target.id, b.target.majorAxisArcmin)}
                         alt=""
                         loading="lazy"

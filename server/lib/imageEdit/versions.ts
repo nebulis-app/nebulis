@@ -16,8 +16,8 @@ export function removeEdit(imageId: string): void {
 /** Removes the files of pictures that are gone, for instance after the library was reset. Each can be as large as a stack. */
 export function sweepEdits(): void {
   if (!fs.existsSync(ROOT)) return;
-  const known = db.prepare('SELECT 1 FROM sessionProcessedImages WHERE id = ?');
+  const known = db.prepare('SELECT 1 FROM sessionProcessedImages WHERE id = ? UNION SELECT 1 FROM imageEditSources WHERE id = ?');
   for (const entry of fs.readdirSync(ROOT, { withFileTypes: true })) {
-    if (entry.isDirectory() && !known.get(entry.name)) fs.rmSync(path.join(ROOT, entry.name), { recursive: true, force: true });
+    if (entry.isDirectory() && !known.get(entry.name, entry.name)) fs.rmSync(path.join(ROOT, entry.name), { recursive: true, force: true });
   }
 }

@@ -1,16 +1,16 @@
 import type { ImageEdit, Recipe } from '../../lib/api/imageEdits';
 
 /** The steps that can be left out on their own to see what they do. */
-export type ComparableStep = 'background' | 'color' | 'denoise' | 'stretch' | 'adjust';
+export type ComparableStep = 'background' | 'color' | 'sharpen' | 'denoise' | 'stretch' | 'adjust';
 
-const NEUTRAL: Recipe['adjust'] = { brightness: 0, contrast: 0, saturation: 1 };
+const NEUTRAL: Recipe['adjust'] = { brightness: 0, contrast: 0, saturation: 1, localContrast: 0, veil: 0, skyCut: 0, skyDark: 0, starColor: 0, gasColor: 0 };
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 /** The picture as it was before any step, cropped the same way so the two line up. */
 export function untouched(edit: ImageEdit, crop: Recipe['crop']): Recipe {
   return {
-    crop, background: null, color: null, denoise: null,
-    stretch: edit.linear ? { background: 0.12, blackSigma: 1.5, linked: false } : null,
+    crop, background: null, color: null, stars: null, sharpen: null, denoise: null,
+    stretch: edit.linear ? { background: 0.12, blackSigma: 1.5, linked: false, lift: 0, shoulder: 0, coreProtect: 0, coreCurve: true, coreDetail: 0 } : null,
     adjust: NEUTRAL,
   };
 }
@@ -23,10 +23,20 @@ export function withoutStep(recipe: Recipe, step: ComparableStep, auto: Recipe):
   switch (step) {
     case 'background': return recipe.background && { ...recipe, background: null };
     case 'color': return recipe.color && { ...recipe, color: null, stretch: recipe.stretch && { ...recipe.stretch, linked: false } };
+    case 'sharpen': return recipe.sharpen && { ...recipe, sharpen: null };
     case 'denoise': return recipe.denoise && { ...recipe, denoise: null };
     case 'stretch': return recipe.stretch && !same(recipe.stretch, auto.stretch) ? { ...recipe, stretch: auto.stretch } : null;
     case 'adjust': return same(recipe.adjust, NEUTRAL) ? null : { ...recipe, adjust: NEUTRAL };
   }
+}
+
+/** What a recipe asks of GraXpert and StarNet, with everything their results depend on. Null when it uses neither. */
+export function toolWork({ crop, background, color, denoise, stars }: Recipe): string | null {
+  const graxBackground = background?.method === 'graxpert';
+  const graxDenoise = denoise?.method === 'graxpert' && denoise.strength > 0;
+  const starnet = stars?.method === 'starnet' && (stars.reduce > 0 || stars.putBack !== null);
+  if (!graxBackground && !graxDenoise && !starnet) return null;
+  return JSON.stringify([crop, background, graxDenoise, starnet && color]);
 }
 
 /** A picture to see in place of the processed one, or beside it, and what to call it. */

@@ -12,7 +12,7 @@ import {
   type ImportSkipSummary,
   type SkipTally,
 } from './importFilter.js';
-import type { TouchedObject, TouchedSession } from './importTypes.js';
+import { isFailureCode, type FailedFile, type TouchedObject, type TouchedSession } from './importTypes.js';
 import type { ImportHistorySource } from './importHistory.js';
 
 const HISTORY_SOURCES: readonly ImportHistorySource[] = ['telescope', 'subframe', 'folder'];
@@ -55,6 +55,9 @@ export interface ImportHistoryEntry {
   sessionsTouched: TouchedSession[] | null;
   /** Which import path wrote the row. Null on rows written before this was recorded. */
   source: ImportHistorySource | null;
+  /** Files the run could not copy. 0 and null when none, and on older rows. */
+  filesErrored: number;
+  failedFiles: FailedFile[] | null;
 }
 
 export interface ImportHistoryOptions {
@@ -186,9 +189,28 @@ export function getImportHistory(
       return null;
     }
   };
+  const parseFailures = (raw: string | null): { filesErrored: number; failedFiles: FailedFile[] | null } => {
+    const none = { filesErrored: 0, failedFiles: null };
+    if (raw === null) return none;
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      if (!isRecord(parsed) || typeof parsed.count !== 'number' || !Array.isArray(parsed.files)) return none;
+      const files: FailedFile[] = [];
+      for (const entry of parsed.files) {
+        if (!isRecord(entry)) continue;
+        const { name, reason, code } = entry;
+        if (typeof name !== 'string' || typeof reason !== 'string') continue;
+        files.push({ name, reason, ...(isFailureCode(code) ? { code } : {}) });
+      }
+      return { filesErrored: parsed.count, failedFiles: files };
+    } catch {
+      return none;
+    }
+  };
   return {
-    entries: rows.map(r => ({
+    entries: rows.map(({ failures, ...r }) => ({
       ...r,
+      ...parseFailures(failures),
       files: parseFiles(r.files),
       skipped: parseSkipped(r.skipped),
       manual: r.manual === 1,

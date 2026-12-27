@@ -130,7 +130,7 @@ test.describe('Forecast Page', () => {
         body: JSON.stringify({ ok: false, error: { code: 'FORECAST_UNAVAILABLE', message: 'Service unavailable' } }),
       }));
     await page.goto('/forecast');
-    await expect(page.getByText(/error|unavailable|failed/i)).toBeVisible({ timeout: 5000 });
+    await expect(page.getByRole('alert').filter({ hasText: 'This could not be loaded' })).toBeVisible();
   });
 
   test('planner link is accessible from forecast page', async ({ page }) => {

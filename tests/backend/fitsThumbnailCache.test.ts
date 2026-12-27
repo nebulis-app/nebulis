@@ -2,6 +2,7 @@ import { describe, it, expect, afterAll, vi } from 'vitest';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import sharp from 'sharp';
 import {
   fitsThumbnailIsStale,
   generateFitsThumbnail,
@@ -135,6 +136,21 @@ describe('FITS thumbnail cache', () => {
 });
 
 /** A full disk or a crash during a render must not leave a broken picture that is then served forever. */
+describe('a FITS rendered for print', () => {
+  it('has a file of its own, larger than the preview, and goes stale with its source', async () => {
+    const dir = fs.mkdtempSync(path.join(root, 'print-'));
+    const fitsPath = path.join(dir, 'frame.fit');
+    fs.writeFileSync(fitsPath, fits(false, 2400));
+    await generateFitsThumbnail(fitsPath, 'preview');
+    await generateFitsThumbnail(fitsPath, 'print');
+    const side = async (tier: 'preview' | 'print') => (await sharp(fitsThumbnailPath(fitsPath, tier)).metadata()).width;
+    expect(await side('print')).toBe(2400);
+    expect(await side('preview')).toBeLessThan(2400);
+    fs.writeFileSync(fitsPath, fits(true, 2400));
+    expect(await fitsThumbnailIsStale(fitsPath, fitsThumbnailPath(fitsPath, 'print'))).toBe(true);
+  });
+});
+
 describe('a FITS thumbnail that failed to save', () => {
   it('redraws an empty render', async () => {
     const dir = fs.mkdtempSync(path.join(root, 'empty-'));

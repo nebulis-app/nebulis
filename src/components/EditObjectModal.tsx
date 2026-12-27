@@ -225,8 +225,8 @@ export function EditObjectModal({ objectId, current, onClose }: EditObjectModalP
 
         <div className="px-6 py-5 space-y-4">
           <div>
-            <label className={labelClass}>{t('editObjectModal.name')}</label>
-            <input
+            <label htmlFor="edit-object-modal-name" className={labelClass}>{t('editObjectModal.name')}</label>
+            <input id="edit-object-modal-name"
               type="text"
               value={form.name}
               onChange={e => set('name', e.target.value)}
@@ -237,11 +237,11 @@ export function EditObjectModal({ objectId, current, onClose }: EditObjectModalP
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className={labelClass}>{t('editObjectModal.type')}</label>
+              <label htmlFor="edit-object-modal-type" className={labelClass}>{t('editObjectModal.type')}</label>
               {/* A combo box, not a dropdown: the suggestions are the types
                   already in your library, but the field stays free text so a
                   type nothing in the catalogs uses can still be typed in. */}
-              <input
+              <input id="edit-object-modal-type"
                 type="text"
                 list={typeSuggestionsId}
                 value={form.type}
@@ -254,8 +254,8 @@ export function EditObjectModal({ objectId, current, onClose }: EditObjectModalP
               </datalist>
             </div>
             <div>
-              <label className={labelClass}>{t('editObjectModal.constellation')}</label>
-              <input
+              <label htmlFor="edit-object-modal-constellation" className={labelClass}>{t('editObjectModal.constellation')}</label>
+              <input id="edit-object-modal-constellation"
                 type="text"
                 value={form.constellation}
                 onChange={e => set('constellation', e.target.value)}
@@ -266,8 +266,8 @@ export function EditObjectModal({ objectId, current, onClose }: EditObjectModalP
           </div>
 
           <div>
-            <label className={labelClass}>{t('editObjectModal.description')}</label>
-            <textarea
+            <label htmlFor="edit-object-modal-description" className={labelClass}>{t('editObjectModal.description')}</label>
+            <textarea id="edit-object-modal-description"
               value={form.description}
               onChange={e => set('description', e.target.value)}
               placeholder={current.description ? current.description.slice(0, 120) : ''}
@@ -278,8 +278,8 @@ export function EditObjectModal({ objectId, current, onClose }: EditObjectModalP
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className={labelClass}>{t('editObjectModal.magnitude')}</label>
-              <input
+              <label htmlFor="edit-object-modal-magnitude" className={labelClass}>{t('editObjectModal.magnitude')}</label>
+              <input id="edit-object-modal-magnitude"
                 type="text"
                 inputMode="decimal"
                 value={form.magnitude}
@@ -289,8 +289,8 @@ export function EditObjectModal({ objectId, current, onClose }: EditObjectModalP
               />
             </div>
             <div>
-              <label className={labelClass}>{t('editObjectModal.distanceLy')}</label>
-              <input
+              <label htmlFor="edit-object-modal-distance-ly" className={labelClass}>{t('editObjectModal.distanceLy')}</label>
+              <input id="edit-object-modal-distance-ly"
                 type="text"
                 inputMode="numeric"
                 value={form.distanceLy}
@@ -303,8 +303,8 @@ export function EditObjectModal({ objectId, current, onClose }: EditObjectModalP
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className={labelClass}>{t('editObjectModal.ra')}</label>
-              <input
+              <label htmlFor="edit-object-modal-ra" className={labelClass}>{t('editObjectModal.ra')}</label>
+              <input id="edit-object-modal-ra"
                 type="text"
                 value={form.ra}
                 onChange={e => set('ra', e.target.value)}
@@ -313,8 +313,8 @@ export function EditObjectModal({ objectId, current, onClose }: EditObjectModalP
               />
             </div>
             <div>
-              <label className={labelClass}>{t('editObjectModal.dec')}</label>
-              <input
+              <label htmlFor="edit-object-modal-dec" className={labelClass}>{t('editObjectModal.dec')}</label>
+              <input id="edit-object-modal-dec"
                 type="text"
                 value={form.dec}
                 onChange={e => set('dec', e.target.value)}

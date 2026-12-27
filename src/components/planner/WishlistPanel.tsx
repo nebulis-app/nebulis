@@ -17,15 +17,22 @@ import { ExternalLink, Star, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { WishlistList, type WishlistListProps } from './WishlistList';
 import { BodyScrollLock } from '../ui/BodyScrollLock';
+import { QueryFailure } from '../ui/QueryFailure';
+import { failedQueries, type QueryLike } from '../../lib/failedQuery';
 
 interface Props extends WishlistListProps {
   onExpand: () => void;
   onClose: () => void;
+  /** The reads behind `items` and behind tonight's plan, so a failed one is said rather than shown as empty. */
+  listQuery: QueryLike;
+  planQuery: QueryLike;
 }
 
-export function WishlistPanel({ onExpand, onClose, ...listProps }: Props) {
+export function WishlistPanel({ onExpand, onClose, listQuery, planQuery, ...listProps }: Props) {
   const { t } = useTranslation('planner');
   const { items } = listProps;
+  const listFailed = failedQueries([listQuery]).length > 0;
+  const planUnknown = failedQueries([planQuery]).length > 0;
   const surface = listProps.isDark ? 'bg-slate-900 text-slate-100' : 'bg-white text-slate-900';
   const subtle = listProps.isDark ? 'text-slate-400' : 'text-slate-600';
   const border = listProps.isDark ? 'border-slate-800' : 'border-slate-200';
@@ -47,7 +54,7 @@ export function WishlistPanel({ onExpand, onClose, ...listProps }: Props) {
             <Star className="w-5 h-5 text-accent-500 fill-accent-500 shrink-0" />
             <div className="min-w-0">
               <h2 className="text-lg font-semibold">{t('wishlistPanel.title')}</h2>
-              <p className={`text-xs ${subtle}`}>{t('wishlistPanel.subtitle', { count: items.length })}</p>
+              {!listFailed && <p className={`text-xs ${subtle}`}>{t('wishlistPanel.subtitle', { count: items.length })}</p>}
             </div>
             <button
               onClick={onExpand}
@@ -69,7 +76,14 @@ export function WishlistPanel({ onExpand, onClose, ...listProps }: Props) {
 
         {/* Body */}
         <div className="min-h-0 flex-1 px-5 pb-3 overflow-y-auto">
-          <WishlistList {...listProps} />
+          {listFailed ? (
+            <div className="py-6"><QueryFailure queries={[listQuery]} /></div>
+          ) : (
+            <>
+              {planUnknown && <div className="py-3"><QueryFailure compact queries={[planQuery]} /></div>}
+              <WishlistList {...listProps} planUnknown={planUnknown} />
+            </>
+          )}
         </div>
       </div>
     </div>

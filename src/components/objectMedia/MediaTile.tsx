@@ -1,4 +1,5 @@
 import { memo, useState } from 'react';
+import { ProcessLink } from '../ui/ProcessLink';
 import { Tip } from '../ui/Tip';
 import { useTranslation } from 'react-i18next';
 import { Download, FileDown, Layers, Play, Sparkles, Star, Trash2, Undo2 } from 'lucide-react';
@@ -60,6 +61,8 @@ export const MediaTile = memo(function MediaTile({
   const showFormat = item.format === 'FITS' || item.format === 'TIFF';
   const canMarkProcessed = !!onMarkProcessed && canMarkAsProcessed(item);
   const canMarkUnprocessed = !!onMarkUnprocessed && canUnmarkAsProcessed(item);
+  // Both callbacks are only passed to an admin.
+  const canProcess = !!(onMarkProcessed || onMarkUnprocessed) && item.isFits && (item.kind === 'telescope' || (item.kind === 'processed' && !!item.recordId));
   const canDelete = !!onDelete && canDeleteFromTile(item);
   // A variant is its own object (`M31_mosaic`, `M16_Ha`), so its pictures are known by the owning object's id.
   const variant = variantLabelOf(item.objectId);
@@ -165,11 +168,13 @@ export const MediaTile = memo(function MediaTile({
       )}
 
       {item.processed?.source === 'nebulis-stack' && (
-        <StackBadge
-          image={item.processed}
-          iconOnly={size < TILE_DATE_FROM}
-          className={`absolute left-1.5 ${variant ? 'top-8' : 'top-1.5'} inline-flex max-w-[calc(100%-5rem)] items-center gap-1 rounded-full bg-black/55 px-2 py-1 text-[0.6875rem] font-medium text-white/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500`}
-        />
+        <Tip text={t('stacking.badge', { ns: 'observations' })} describe={false} className={`absolute left-1.5 ${variant ? 'top-8' : 'top-1.5'} inline-flex`}>
+          <StackBadge
+            image={item.processed}
+            iconOnly
+            className="inline-flex rounded-full bg-black/55 p-1.5 text-white/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
+          />
+        </Tip>
       )}
 
       {canMarkProcessed && (
@@ -183,6 +188,14 @@ export const MediaTile = memo(function MediaTile({
             <Sparkles className="h-3.5 w-3.5" />
           </button>
         </Tip>
+      )}
+
+      {canProcess && (
+        <ProcessLink
+          picture={item}
+          wrapClass={`absolute top-1.5 inline-flex ${canMarkProcessed || canMarkUnprocessed ? 'right-[66px]' : 'right-9'}`}
+          className="rounded-full bg-black/45 p-1.5 text-white opacity-0 transition-opacity hover:bg-black/70 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-accent-500 group-hover:opacity-100"
+        />
       )}
 
       {canMarkUnprocessed && (

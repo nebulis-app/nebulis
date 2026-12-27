@@ -41,6 +41,7 @@
 import fs from 'fs';
 import path from 'path';
 import db from '../db.js';
+import { joinNoteText } from '../notes.js';
 import { getLibraryDir } from '../libraryPath.js';
 import { writeObjectManifest, MANIFEST_NAME } from './libraryFiles.js';
 
@@ -72,6 +73,8 @@ export const OBJECT_ID_TABLES = [
   'processingRuns',
   'stackRuns',
   'imageEdits',
+  'imageEditSources',
+  'imageEditSnapshots',
   'projects',
   'plannedSessions',
   'objectIntegrationGoals',
@@ -108,6 +111,14 @@ function rekeyBooks(fromId: string, toId: string): void {
       // In a merge the target's own choice wins.
       savePictures.run(JSON.stringify(toId in rest ? rest : { ...rest, [toId]: moved }), book.id);
     }
+  }
+  const saveDesign = db.prepare('UPDATE books SET design = ? WHERE id = ?');
+  for (const book of db.prepare<[], { id: string; design: string }>('SELECT id, design FROM books WHERE design IS NOT NULL').all()) {
+    let design: { objects?: Record<string, unknown> } | null;
+    try { design = JSON.parse(book.design); } catch { continue; }
+    if (!design?.objects || typeof design.objects !== 'object' || !(fromId in design.objects)) continue;
+    const { [fromId]: moved, ...rest } = design.objects;
+    saveDesign.run(JSON.stringify({ ...design, objects: toId in rest ? rest : { ...rest, [toId]: moved } }), book.id);
   }
 }
 
@@ -183,8 +194,8 @@ export function rekeyLibraryObject(
           WHERE s.objectId = ?`,
       ).all(toId, fromId);
       for (const c of clashes) {
-        if (!c.srcText.trim() || c.dstText.includes(c.srcText)) continue;
-        db.prepare('UPDATE notes SET notes = ? WHERE id = ?').run(c.dstText.trim() ? `${c.dstText}\n\n${c.srcText}` : c.srcText, c.dstId);
+        const joined = joinNoteText(c.dstText, c.srcText);
+        if (joined !== c.dstText) db.prepare('UPDATE notes SET notes = ? WHERE id = ?').run(joined, c.dstId);
       }
     }
 

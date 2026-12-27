@@ -28,7 +28,9 @@ export function cropHandleAt(px: number, py: number, box: CropBox, width: number
   if (near(cx, y2)) return 's';
   if (near(x1, y2)) return 'sw';
   if (near(x1, cy)) return 'w';
-  return px >= x1 && px <= x2 && py >= y1 && py <= y2 ? 'move' : 'new';
+  // A box around the whole picture cannot move, and there is no outside to draw from, so a press inside it starts a new box.
+  const whole = x1 <= 0 && y1 <= 0 && x2 >= width && y2 >= height;
+  return !whole && px >= x1 && px <= x2 && py >= y1 && py <= y2 ? 'move' : 'new';
 }
 
 /** The box after dragging `handle` by (`dx`, `dy`) from where it was, `from`. A moved box keeps its size. */

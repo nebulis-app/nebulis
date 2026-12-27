@@ -1246,7 +1246,7 @@ export async function mockRoute(page: Page, pattern: string, data: unknown, stat
   await page.route(pattern, r => r.fulfill(json(ok(data), status)));
 }
 
-export async function mockRouteError(page: Page, pattern: string, message: string, status = 500) {
+export async function mockRouteError(page: Page, pattern: string | RegExp, message: string, status = 500) {
   await page.route(pattern, r =>
     r.fulfill({
       status,

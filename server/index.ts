@@ -15,7 +15,7 @@ import { fileURLToPath } from 'url';
 import { apiEnvelope } from './middleware/apiEnvelope.js';
 import { apiAuth } from './middleware/auth.js';
 import { correlationMiddleware } from './middleware/correlation.js';
-import { apiRateLimiter } from './middleware/rateLimit.js';
+import { apiRateLimiter, beforeAuthRateLimiter } from './middleware/rateLimit.js';
 import { telescopeRouter } from './routes/telescope.js';
 import { catalogRouter } from './routes/catalog.js';
 import { settingsRouter } from './routes/settings.js';
@@ -356,8 +356,9 @@ app.use((_req, res, next) => {
 const v1 = express.Router();
 
 v1.use(apiEnvelope);
-v1.use(apiRateLimiter);
+v1.use(beforeAuthRateLimiter);
 v1.use(apiAuth);
+v1.use(apiRateLimiter);
 // In a container, the port the web app is opened on is the host's published port, which
 // discovery has to hand out (server/lib/publishedPort.ts). Outside one, PORT is already right.
 if (IN_CONTAINER) v1.use(learnPublishedPort);
@@ -496,6 +497,11 @@ v1.use('/system-log', systemLogRouter);
 // Admin-only numbers behind the public /health: event-loop delay and memory (see lib/eventLoopMonitor.ts).
 v1.use('/health/details', healthDetailsRouter);
 v1.use('/alerts', alertsRouter);
+
+// Last, so it answers only what no router did. Without it an unknown address falls through to Express's own HTML page.
+v1.use((req, res) => {
+  res.apiError(404, 'NOT_FOUND', `There is no ${req.method} ${req.baseUrl}${req.path}.`);
+});
 
 // Mount the one route table at both prefixes. The web app calls /api and the
 // Android and Apple clients call /api/v1, so both are first-class and neither
@@ -668,6 +674,12 @@ function parseTxtRecords(records: readonly string[]): Record<string, string> {
   return txt;
 }
 
+/** What the body parser refuses, by its error's `type`, in words for whoever wrote the request. */
+const BODY_ERRORS: Record<string, { code: string; message: string } | undefined> = {
+  'entity.parse.failed': { code: 'INVALID_JSON', message: 'The request body is not valid JSON.' },
+  'entity.too.large': { code: 'BODY_TOO_LARGE', message: 'The request body is larger than 5 MB.' },
+};
+
 // Global error handler — must be registered after all routes and have exactly
 // four parameters so Express recognizes it as an error handler, not middleware.
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -717,8 +729,11 @@ app.use((err: unknown, req: express.Request, res: express.Response, _next: expre
     // fragments, or library internals. 4xx errors from upstream (e.g. archiver)
     // may surface a curated message if the status indicates a client mistake.
     const message = status < 500 && err instanceof Error ? err.message : 'An unexpected error occurred.';
-    // The envelope middleware is mounted on the API only; a static-file 404 reaches here without `apiError`.
+    // The envelope middleware is mounted on the API only; a static-file 404 reaches here without `apiError`. So does an API request
+    // whose body could not be read, since the body parser runs before the API: it gets the same shape written out.
+    const badBody = isRecord(err) && typeof err.type === 'string' ? BODY_ERRORS[err.type] : undefined;
     if (typeof res.apiError === 'function') res.apiError(status, 'INTERNAL_ERROR', message);
+    else if (/^\/api(\/|$)/.test(req.path)) res.status(status).json({ ok: false, data: null, error: badBody ?? { code: status < 500 ? 'BAD_REQUEST' : 'INTERNAL_ERROR', message } });
     else res.status(status).type('text/plain').send(message);
   }
 });

@@ -5,6 +5,15 @@ export function isTelescopeFits(i: MediaItem): boolean {
   return i.kind === 'telescope' && i.isFits;
 }
 
+/** A mosaic sent from Nebulis names each panel `<target> r<row>c<column>`; the server reads sub-frames the same way. */
+const PANEL_IN_NAME = / r[1-9]\d?c[1-9]\d?_\d+(?:\.\d+)?s_/;
+
+/** The telescope's own stack of one mosaic panel: a piece of the sky around the object, not a picture of it. One the
+ *  viewer starred is a picture they want to see, so it is left with the others. */
+export function isMosaicPanelStack(i: MediaItem): boolean {
+  return i.kind === 'telescope' && i.isImage && !i.isFits && !i.isFavorite && PANEL_IN_NAME.test(i.name);
+}
+
 /**
  * Whether the "Tile size" slider changes anything for this group. It drives the picture grid, and the sub-frame grid
  * outside the All tab. A one-row night has a fixed thumbnail, the All tab's sub-frames and FITS files have a fixed size,

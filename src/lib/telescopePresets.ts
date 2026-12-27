@@ -253,3 +253,13 @@ export function modelToKind(model: string): TelescopeKind {
     default:                return 'other';
   }
 }
+
+/** The model to use for a device a network scan found. A scan can tell a SeeStar from a Dwarf but not always which
+ *  model it is, so a model already chosen from the same family is kept. */
+export function kindForFound(chosen: TelescopeKind | '', found: string): TelescopeKind {
+  const kind = toTelescopeKind(found);
+  const sameFamily = chosen !== '' && (
+    (isSeestarKind(chosen) && isSeestarKind(kind)) || (isDwarfKind(chosen) && isDwarfKind(kind))
+  );
+  return sameFamily ? chosen : kind;
+}

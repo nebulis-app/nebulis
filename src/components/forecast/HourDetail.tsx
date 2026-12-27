@@ -134,7 +134,7 @@ export function HourDetail({
       <div className="relative mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
         <BreakdownBar isDark={isDark} label={t('hourDetail.clouds')} value={vis.breakdown.clouds} detail={t('hourDetail.coverPercent', { percent: hour.cloudCover })} />
         <BreakdownBar isDark={isDark} label={t('hourDetail.seeing')} value={vis.breakdown.seeing} detail={hour.seeing ? t(`hourDetail.seeingName.${SEEING_KEYS[hour.seeing] || 'average'}`) : t('hourDetail.noData')} />
-        <BreakdownBar isDark={isDark} label={t('hourDetail.moon')} value={vis.breakdown.moon} detail={t('hourDetail.litPercent', { percent: moonIllumination })} />
+        <BreakdownBar isDark={isDark} label={t('hourDetail.moon')} value={vis.breakdown.moon} detail={hour.moonUp === false ? t('hourDetail.moonDown') : t('hourDetail.litPercent', { percent: moonIllumination })} />
         <BreakdownBar isDark={isDark} label={t('hourDetail.transparency')} value={vis.breakdown.transparency} detail={t('hourDetail.humidityPercent', { percent: hour.humidity })} />
       </div>
 

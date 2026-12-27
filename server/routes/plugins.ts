@@ -2,7 +2,7 @@ import { Router, Request, Response } from 'express';
 import { requireAdmin } from '../middleware/auth.js';
 import { logEvent } from '../lib/systemLog.js';
 import {
-  installPluginSchema, pluginManifestSchema, previewPluginSchema, updatePluginSchema, type PluginManifest,
+  approvePluginSchema, checkPluginSchema, installPluginSchema, pluginManifestSchema, previewPluginSchema, updatePluginSchema, type PluginManifest,
 } from '../lib/plugins/manifest.js';
 import { fetchPluginJson, probePlugin, PluginFetchError } from '../lib/plugins/ssrf.js';
 import {
@@ -19,7 +19,25 @@ const router = Router();
 
 /** Fetches and checks a manifest, through the SSRF guard. */
 async function readManifest(url: string, allowLocalNetwork: boolean): Promise<PluginManifest> {
-  const json = await fetchPluginJson(url, { allowLocalNetwork });
+  return checkManifest(await fetchPluginJson(url, { allowLocalNetwork }));
+}
+
+function pastedManifest(text: string): PluginManifest {
+  let json: unknown;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    throw new ManifestError('The pasted manifest is not valid JSON.');
+  }
+  return checkManifest(json);
+}
+
+/** The manifest of an install or preview request. The schemas make sure it has exactly one source. */
+async function manifestOf(body: { manifestUrl?: string | null; manifestJson?: string | null }, allowLocalNetwork: boolean): Promise<PluginManifest> {
+  return body.manifestUrl ? readManifest(body.manifestUrl, allowLocalNetwork) : pastedManifest(body.manifestJson ?? '');
+}
+
+function checkManifest(json: unknown): PluginManifest {
   const parsed = pluginManifestSchema.safeParse(json);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
@@ -69,12 +87,12 @@ router.post('/preview', requireAdmin, async (req: Request, res: Response) => {
     return;
   }
   try {
-    const manifest = await readManifest(parsed.data.manifestUrl, parsed.data.allowLocalNetwork ?? false);
+    const manifest = await manifestOf(parsed.data, parsed.data.allowLocalNetwork ?? false);
     res.apiSuccess({ manifest, installed: getPlugin(manifest.id) !== null });
   } catch (err) { fail(res, err); }
 });
 
-// POST /api/v1/plugins: install. The manifest is read again, so what is installed is what the server sees now.
+// POST /api/v1/plugins: install. A manifest URL is read again, so what is installed is what the server sees now.
 router.post('/', requireAdmin, async (req: Request, res: Response) => {
   const parsed = installPluginSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -83,13 +101,13 @@ router.post('/', requireAdmin, async (req: Request, res: Response) => {
   }
   const allowLocalNetwork = parsed.data.allowLocalNetwork ?? false;
   try {
-    const manifest = await readManifest(parsed.data.manifestUrl, allowLocalNetwork);
+    const manifest = await manifestOf(parsed.data, allowLocalNetwork);
     const scopes = approvedScopes(manifest, parsed.data.scopes);
     if (!scopes.length) {
       res.apiError(422, 'VALIDATION_ERROR', 'Approve at least one scope.');
       return;
     }
-    const { plugin, apiKey } = installPlugin({ manifest, manifestUrl: parsed.data.manifestUrl, scopes, allowLocalNetwork });
+    const { plugin, apiKey } = installPlugin({ manifest, manifestUrl: parsed.data.manifestUrl ?? null, scopes, allowLocalNetwork });
     audit(req, 'plugin_installed', plugin, `Installed the plugin "${plugin.name}".`);
     res.status(201).apiSuccess({ plugin, apiKey });
   } catch (err) { fail(res, err); }
@@ -126,12 +144,25 @@ router.post('/:id/key', requireAdmin, (req: Request, res: Response) => {
   res.apiSuccess({ plugin: getPlugin(plugin.id), apiKey });
 });
 
-// POST /api/v1/plugins/:id/check: read the manifest again. A version that asks for more waits for approval.
+// POST /api/v1/plugins/:id/check: read the manifest again, or take the newer one pasted. A version that asks for more waits
+// for approval either way.
 router.post('/:id/check', requireAdmin, async (req: Request, res: Response) => {
+  const parsed = checkPluginSchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    res.apiError(422, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? 'Invalid request body');
+    return;
+  }
   const plugin = found(req, res);
   if (!plugin) return;
+  const pasted = parsed.data.manifestJson?.trim();
   try {
-    const next = await readManifest(plugin.manifestUrl, plugin.allowLocalNetwork);
+    let next: PluginManifest;
+    if (pasted) next = pastedManifest(pasted);
+    else if (plugin.manifestUrl) next = await readManifest(plugin.manifestUrl, plugin.allowLocalNetwork);
+    else {
+      res.apiError(422, 'VALIDATION_ERROR', 'This plugin was installed from a pasted manifest. Paste the newer one.');
+      return;
+    }
     if (next.id !== plugin.id) {
       res.apiError(422, 'PLUGIN_MANIFEST_INVALID', `The manifest now describes another plugin (${next.id}).`);
       return;
@@ -149,7 +180,7 @@ router.post('/:id/check', requireAdmin, async (req: Request, res: Response) => {
 // POST /api/v1/plugins/:id/approve: take the waiting manifest, with the scopes ticked. By default what it had plus what
 // it asks for the first time, so a scope refused earlier stays refused.
 router.post('/:id/approve', requireAdmin, (req: Request, res: Response) => {
-  const parsed = installPluginSchema.pick({ scopes: true }).safeParse(req.body ?? {});
+  const parsed = approvePluginSchema.safeParse(req.body ?? {});
   if (!parsed.success) {
     res.apiError(422, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? 'Invalid request body');
     return;
@@ -172,15 +203,15 @@ router.post('/:id/approve', requireAdmin, (req: Request, res: Response) => {
 router.get('/:id/health', requireAdmin, async (req: Request, res: Response) => {
   const plugin = found(req, res);
   if (!plugin) return;
-  const path = plugin.manifest.health;
-  if (!path) {
+  const { health: path, baseUrl } = plugin.manifest;
+  if (!path || !baseUrl) {
     res.apiSuccess({ ok: null, status: null, ms: null, message: 'The plugin has no health path.' });
     return;
   }
   try {
-    const url = new URL(path, plugin.manifest.baseUrl.endsWith('/') ? plugin.manifest.baseUrl : plugin.manifest.baseUrl + '/');
+    const url = new URL(path, baseUrl.endsWith('/') ? baseUrl : baseUrl + '/');
     // A path such as //other-host/x names another machine. Only the host the admin approved is called.
-    if (url.origin !== new URL(plugin.manifest.baseUrl).origin) {
+    if (url.origin !== new URL(baseUrl).origin) {
       res.apiSuccess({ ok: false, status: null, ms: null, message: 'The health path names another host.' });
       return;
     }

@@ -33,15 +33,20 @@ export type StackErrorCode =
   | 'invalidFits' | 'unsupported' | 'tooFewFrames' | 'frameGone' | 'frameChanged'
   | 'noSpace' | 'libraryUnreachable' | 'objectGone' | 'writeFailed' | 'internal';
 
+/** How a stack that ran out of frames got there. */
+export interface FrameCounts { usable: number; unreadable: number; total: number }
+
 /** `detail` is for the log and the report (a file name, a system message); the client words the code. */
 export class StackingError extends Error {
   readonly code: StackErrorCode;
   readonly detail: string | undefined;
-  constructor(code: StackErrorCode, detail?: string) {
+  readonly frames: FrameCounts | undefined;
+  constructor(code: StackErrorCode, detail?: string, frames?: FrameCounts) {
     super(detail ? `${code}: ${detail}` : code);
     this.name = 'StackingError';
     this.code = code;
     this.detail = detail;
+    this.frames = frames;
   }
 }
 

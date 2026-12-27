@@ -2,6 +2,8 @@
  * The header's "⋯" menu: what a night needs now and then (export, measure again, sync, scan, delete),
  * kept out of the row so the buttons that are left are the ones used on every visit.
  *
+ * The telescope and observing site rows in Settings use it too, on phones.
+ *
  * A portal for the same reason as the Select menu beside it: an absolutely positioned copy is painted
  * under the table's sticky header.
  */
@@ -28,7 +30,7 @@ export interface FrameMoreItem {
 
 const MENU_WIDTH = 240;
 
-export function FrameMoreMenu({ items, label, text, filled = false }: {
+export function FrameMoreMenu({ items, label, text, filled = false, overDialog = false, tip = true }: {
   items: FrameMoreItem[];
   /** The menu's accessible name, for a use other than a night's "⋯". */
   label?: string;
@@ -36,6 +38,10 @@ export function FrameMoreMenu({ items, label, text, filled = false }: {
   text?: string;
   /** Drawn as a secondary Button (40px, filled) so it sits in a row of them. */
   filled?: boolean;
+  /** The button can sit inside a Modal (z-90), so the menu has to be drawn above it. */
+  overDialog?: boolean;
+  /** False leaves the "⋯" without a tooltip: on a phone a tap pins the bubble over the row behind the menu. */
+  tip?: boolean;
 }) {
   const { t } = useTranslation('observations');
   const { isDark } = useTheme();
@@ -137,7 +143,7 @@ export function FrameMoreMenu({ items, label, text, filled = false }: {
           {text}<ChevronDown className="h-4 w-4" aria-hidden="true" />
         </button>
       ) : (
-        <Tip text={name} describe={false} className="inline-flex">
+        <Tip text={tip ? name : null} describe={false} className="inline-flex">
           <button
             ref={buttonRef}
             type="button"
@@ -146,7 +152,7 @@ export function FrameMoreMenu({ items, label, text, filled = false }: {
             aria-expanded={open}
             aria-label={name}
             className={filled
-              ? buttonClass('secondary', 'md', isDark, 'w-10 px-0')
+              ? buttonClass('secondary', 'md', isDark, 'w-10 !px-0')
               : `flex h-[1.875rem] w-[1.875rem] items-center justify-center rounded-lg border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${
                 isDark ? 'border-slate-700 text-slate-300 hover:bg-slate-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50'
               }`}
@@ -162,7 +168,7 @@ export function FrameMoreMenu({ items, label, text, filled = false }: {
           role="menu"
           aria-label={name}
           style={{ top: position.top, bottom: position.bottom, right: position.right, width: MENU_WIDTH, maxHeight: position.maxHeight }}
-          className={`fixed z-[80] overflow-y-auto rounded-xl border py-1 shadow-xl ${
+          className={`fixed ${overDialog ? 'z-[95]' : 'z-[80]'} overflow-y-auto rounded-xl border py-1 shadow-xl ${
             isDark ? 'border-slate-700 bg-slate-900' : 'border-slate-200 bg-white'
           }`}
         >

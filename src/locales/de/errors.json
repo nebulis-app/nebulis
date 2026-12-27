@@ -40,6 +40,7 @@
     "NO_TOKEN": "Anmeldung erforderlich.",
     "NO_UPDATE": "Kein Update zum Anwenden verfügbar.",
     "QR_FAILED": "QR-Code konnte nicht erstellt werden. Bitte erneut versuchen.",
+    "RATE_LIMITED": "Zu viele Anfragen auf einmal. Warte ein paar Minuten und versuche es erneut.",
     "REGISTRATION_CLOSED": "Die Registrierung ist geschlossen. Bitte einen Administrator, dein Konto zu erstellen.",
     "RENEST_RUNNING": "Eine Reorganisation läuft bereits.",
     "RESET_FAILED": "Das Zurücksetzen wurde nicht abgeschlossen. Den Grund findest du im Systemprotokoll. Führe es danach erneut aus.",

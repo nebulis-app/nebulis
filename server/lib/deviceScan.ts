@@ -12,6 +12,10 @@
  *     ZWO device: its reverse-DNS name, an answer to ZWO's UDP :4720
  *     "scan_iscope" broadcast, or its :4700 control port being open.
  *
+ * The SeeStar's own name, `seestar.local`, is tried as well. In a Docker bridge
+ * network the sweep only sees Docker's own addresses, but the name often still
+ * resolves to the telescope.
+ *
  * Nothing is written to a device and no credentials are sent beyond the
  * anonymous FTP login the Dwarf firmware documents.
  *
@@ -31,6 +35,8 @@ import { log } from './logger.js';
 
 const SEESTAR_CONTROL_PORT = 4700;
 const SEESTAR_DISCOVERY_PORT = 4720;
+const SEESTAR_HOSTNAME = 'seestar.local';
+const NAME_LOOKUP_MS = 2500;
 const PROBE_TIMEOUT_MS = 700;
 const CONCURRENCY = 128;
 const UDP_LISTEN_MS = 1500;
@@ -138,6 +144,22 @@ async function reverseName(ip: string): Promise<string | null> {
   }
 }
 
+/** The address behind `seestar.local`, when the name resolves and something there shares files over SMB. */
+async function findSeestarByName(): Promise<string | null> {
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    const { address } = await Promise.race([
+      dns.lookup(SEESTAR_HOSTNAME, { family: 4 }),
+      new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('timeout')), NAME_LOOKUP_MS); }),
+    ]);
+    return (await tcpProbe(address, SMB_PORT, PROBE_TIMEOUT_MS)) !== null ? address : null;
+  } catch {
+    return null;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 /** ZWO's UDP discovery: broadcast scan_iscope, collect the IPs that answer. */
 function udpSeestarScan(): Promise<Set<string>> {
   return new Promise(resolve => {
@@ -192,6 +214,7 @@ async function runScan(): Promise<ScanResult> {
   // probed blindly through the default gateway.
 
   const udpPromise = udpSeestarScan();
+  const namedPromise = findSeestarByName();
   const open = new Map<string, { smb: boolean; ftp: boolean; control: boolean }>();
 
   await pool([...hosts], CONCURRENCY, async host => {
@@ -225,6 +248,12 @@ async function runScan(): Promise<ScanResult> {
       devices.push({ host, kind: 'seestar-s50', label: 'ZWO SeeStar', protocol: 'smb', name });
     }
   });
+
+  // Found by name only: keep the name as the address, so a new IP from the router does not break the connection.
+  const named = await namedPromise;
+  if (named && !devices.some(d => d.host === named)) {
+    devices.push({ host: SEESTAR_HOSTNAME, kind: 'seestar-s50', label: 'ZWO SeeStar', protocol: 'smb', name: null });
+  }
 
   devices.sort((a, b) => a.host.localeCompare(b.host, undefined, { numeric: true }));
   log.info({ subnets: networks.length, found: devices.length }, '[scan] device scan finished');

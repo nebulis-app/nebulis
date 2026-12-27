@@ -137,7 +137,7 @@ export function nightsAgo(date: string, t: TFunc): string {
  * Capped at five cells: past that the rail wraps to two rows on a laptop and
  * stops reading as a rule under the picture.
  */
-export function buildObjectMetrics(totals: ObjectTotals, t: TFunc, { integration = true } = {}): CaptureMetric[] {
+export function buildObjectMetrics(totals: Omit<ObjectTotals, 'processed'> & { /** Null while it is not known yet. */ processed: number | null }, t: TFunc, { integration = true } = {}): CaptureMetric[] {
   const metrics: CaptureMetric[] = [];
 
   // Nights, not observations: a variant shot beside its base on one night used to count twice and read as a
@@ -174,12 +174,14 @@ export function buildObjectMetrics(totals: ObjectTotals, t: TFunc, { integration
     });
   }
 
-  metrics.push({
-    key: 'processed',
-    value: formatNumber(totals.processed),
-    label: t('objectDetail.captureStats.processed'),
-    hint: totals.processed === 0 && totals.stacked > 0 ? t('objectDetail.captureStats.stacksToProcess', { count: totals.stacked }) : undefined,
-  });
+  if (totals.processed !== null) {
+    metrics.push({
+      key: 'processed',
+      value: formatNumber(totals.processed),
+      label: t('objectDetail.captureStats.processed'),
+      hint: totals.processed === 0 && totals.stacked > 0 ? t('objectDetail.captureStats.stacksToProcess', { count: totals.stacked }) : undefined,
+    });
+  }
 
   return metrics.slice(0, 5);
 }

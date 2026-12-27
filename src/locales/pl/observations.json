@@ -673,6 +673,7 @@
       "searchLabel": "Szukaj obiektu docelowego",
       "searchPlaceholder": "np. M42, NGC 7000, Mgławica Oriona",
       "akaAlias": "inaczej {{alias}}",
+      "inLibrary": "W Twojej bibliotece",
       "movingTo": "Przenoszenie do: {{target}}",
       "moveFailed": "Przeniesienie nieudane"
     },

@@ -597,6 +597,7 @@
       "searchLabel": "Zoek naar doelobject",
       "searchPlaceholder": "bijv. M42, NGC 7000, Orionnevel",
       "akaAlias": "ook bekend als {{alias}}",
+      "inLibrary": "In je bibliotheek",
       "movingTo": "Verplaatsen naar: {{target}}",
       "moveFailed": "Verplaatsen mislukt"
     },

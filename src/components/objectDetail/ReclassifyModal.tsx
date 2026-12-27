@@ -6,12 +6,13 @@ import { useNavigate } from 'react-router-dom';
 import { Loader2, Search, X } from 'lucide-react';
 import { Modal } from '../ui/Modal';
 import { useTheme } from '../../hooks/useTheme';
-import { searchDsoCatalog, type DsoEntry } from '../../lib/api/planner';
+import { searchDsoCatalog } from '../../lib/api/planner';
 import { getLibraryObjects, reclassifyObject } from '../../lib/api/library';
+import { isMovingTarget, searchTargets, type SearchTarget } from '../../lib/targetSearch';
 
 /** Every other name this object goes by, split so each kind gets its own pill
  *  style: catalog designations (M/NGC/IC/Caldwell/Sharpless) and common names. */
-function otherNames(r: DsoEntry): { designations: string[]; common: string[] } {
+function otherNames(r: SearchTarget): { designations: string[]; common: string[] } {
   const seen = new Set([r.id.toLowerCase(), r.name.toLowerCase()]);
   const fresh = (n: string) => {
     const k = n.toLowerCase();
@@ -27,7 +28,7 @@ function otherNames(r: DsoEntry): { designations: string[]; common: string[] } {
 
 /** Title + pills for one catalog object. The id is a pill only when a common
  *  name takes the title, so a bare "NGC5980" is never printed twice. */
-function ObjectNames({ entry, isDark }: { entry: DsoEntry; isDark: boolean }) {
+function ObjectNames({ entry, isDark }: { entry: SearchTarget; isDark: boolean }) {
   const { designations, common } = otherNames(entry);
   const hasName = entry.name.toLowerCase() !== entry.id.toLowerCase();
   const pill = 'inline-flex items-center rounded-full px-2 py-0.5 text-[0.6875rem] font-medium leading-4';
@@ -83,8 +84,11 @@ export function ReclassifyModal({
   const [query, setQuery] = useState('');
   const [debounced, setDebounced] = useState('');
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [picked, setPicked] = useState<DsoEntry | null>(null);
-  const [remember, setRemember] = useState(true);
+  const [picked, setPicked] = useState<SearchTarget | null>(null);
+  // Null until the user sets it. On by default, except for a comet or asteroid: a comet passing M31 is often shot under
+  // the name M31, and remembering that would send every later M31 night to the comet.
+  const [rememberChoice, setRememberChoice] = useState<boolean | null>(null);
+  const remember = rememberChoice ?? !(picked && isMovingTarget(picked));
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -110,16 +114,17 @@ export function ReclassifyModal({
     enabled: debounced.length > 0,
     staleTime: 30_000,
   });
-  const results = (searchData?.results ?? []).filter(r => r.id !== objectId);
 
   // Shared with the Library grid / ObjectDetail's own variant lookup, so this
-  // is a cache read in the common case, not a second fetch — used only to
-  // tell the user up front whether picking a result will rename or merge.
+  // is a cache read in the common case, not a second fetch. Searched alongside
+  // the catalog, which has no comets or custom targets, and used to tell the
+  // user up front whether picking a result will rename or merge.
   const { data: libraryObjects } = useQuery({
     queryKey: ['library-objects'],
     queryFn: getLibraryObjects,
     staleTime: 5 * 60 * 1000,
   });
+  const results = searchTargets(debounced, objectId, searchData?.results ?? [], libraryObjects ?? []);
   const existingTarget = picked ? libraryObjects?.find(o => o.id === picked.id) ?? null : null;
 
   const mutation = useMutation({
@@ -215,6 +220,9 @@ export function ReclassifyModal({
                   }`}
                 >
                   <ObjectNames entry={r} isDark={isDark} />
+                  {libraryObjects?.some(o => o.id === r.id) && (
+                    <span className={`mt-0.5 block text-xs ${mutedText}`}>{t('reclassifyModal.inLibrary')}</span>
+                  )}
                 </button>
               ))}
             </div>
@@ -223,7 +231,7 @@ export function ReclassifyModal({
 
         <Checkbox
           checked={remember}
-          onChange={setRemember}
+          onChange={setRememberChoice}
           hint={<span className={mutedText}>{t('reclassifyModal.rememberHint', { designation: objectId })}</span>}
         >
           <span className={`block text-sm ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>

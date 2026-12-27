@@ -41,6 +41,15 @@ import { getSettingsData } from './telescopes.js';
 import { addDaysToDateKey, localDateKey, localParts, zonedDateTimeToUtc } from './timezone.js';
 import { dwarfFilterName } from './dwarfFilters.js';
 
+/**
+ * Whether the telescope itself would not stack this frame, by the marker in its name: a DWARF puts `failed_` in front,
+ * a Seestar puts `_failed` before the time. Anchored to those two places, so a user's own file with "failed" in its
+ * name (`M31_failed_stack_retry.fits`) is not taken for one.
+ */
+export function isTelescopeRejectedFrame(filename: string): boolean {
+  return /^failed_/i.test(filename) || /_failed_\d{8}-\d{6}\.[a-z]+$/i.test(filename);
+}
+
 export interface ParsedFilename {
   /** The name that was parsed. */
   fileName?: string;
@@ -336,11 +345,12 @@ function parseFilenameFormat(filename: string): ParsedFilename {
 
   // Try Light-frame pattern: Light_<id>_<exposure>_<filter>_<timestamp>
   // e.g. Light_10P_10.0s_IRCUT_20260407-043257.fit
+  // A frame the Seestar would not stack: Light_M106_10.0s_IRCUT_failed_20261222-035506.fit
   // Target is lazy (.+?) not \w+ because real object names carry spaces
   // ("M 16", "C 30"). With \w+ those names fell through to the generic
   // pattern and a Light_*.jpg was misclassified 'other' instead of 'sub'.
   const lightMatch = withoutCopySuffix.match(
-    new RegExp(`^Light_(.+?)_(${exposurePattern})_([A-Z0-9]+)_(\\d{8}-\\d{6})\\.`, 'i')
+    new RegExp(`^Light_(.+?)_(${exposurePattern})_([A-Z0-9]+)(?:_failed)?_(\\d{8}-\\d{6})\\.`, 'i')
   );
   if (lightMatch) {
     const ts = lightMatch[4];

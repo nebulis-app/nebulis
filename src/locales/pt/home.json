@@ -105,7 +105,8 @@
       "visible": "{{count}} visíveis",
       "empty": "Nenhum alvo visível esta noite.",
       "open": "Abrir planejador",
-      "progress": "{{hours}}h de {{goal}}h"
+      "progress": "{{hours}}h de {{goal}}h",
+      "lateEmpty": "Nada mais nesta noite fica visível por mais uma hora."
     },
     "weather": {
       "title": "Clima desta noite",
@@ -306,6 +307,34 @@
       "lastService": "{{kind}}, {{when}}",
       "noService": "Nenhuma manutenção registrada",
       "unavailable": "Não foi possível carregar este equipamento"
+    },
+    "upUntil": "visível até {{time}}"
+  },
+  "setup": {
+    "title": "Configure o Nebulis",
+    "progress": "{{done}} de {{total}} concluídos",
+    "hide": "Ocultar",
+    "done": "Concluído",
+    "location": {
+      "title": "Adicione sua localização",
+      "body": "Para a previsão, a Lua e o que está visível hoje à noite.",
+      "detect": "Usar minha localização",
+      "manual": "Digitar manualmente",
+      "add": "Adicionar sua localização"
+    },
+    "source": {
+      "title": "Conecte um telescópio ou uma pasta",
+      "body": "O Nebulis copia suas imagens e deixa os originais onde estão.",
+      "telescope": "Conectar telescópio",
+      "folder": "Usar uma pasta"
+    },
+    "tour": {
+      "lead": "Primeira vez aqui?",
+      "link": "Faça o tour, leva alguns minutos"
     }
+  },
+  "noLocation": {
+    "title": "O céu de hoje à noite aparece aqui",
+    "body": "A previsão, a Lua e os alvos de hoje à noite dependem de onde você observa."
   }
 }

@@ -38,10 +38,10 @@ const dialog = () => document.body.querySelector('[role="dialog"]');
 const button = (name: string) => [...document.body.querySelectorAll('button')].find(b => b.textContent === name || b.getAttribute('aria-label') === name)!;
 
 describe('ControlIntro', () => {
-  it('opens on a first visit and says what has been verified and where to send bugs', async () => {
+  it('opens on a first visit and says what it works with and where to send bugs', async () => {
     await mount();
     const text = dialog()?.textContent ?? '';
-    expect(text).toContain('Seestar S50 Pro');
+    expect(text).toContain('every Seestar model');
     expect(text).toContain('firmware 7.18 or later');
     expect(text).toContain('native controls');
     expect(document.body.querySelector('a[href="mailto:support@nebulis.app"]')).not.toBeNull();

@@ -6,6 +6,11 @@ import { apiEnvelope } from '../../server/middleware/apiEnvelope';
 import { authRouter } from '../../server/routes/auth';
 import { registerUser, updateUserPassword, createApiKeyForUser } from '../../server/lib/auth';
 import db from '../../server/lib/db';
+import fs from 'node:fs';
+import path from 'node:path';
+import jwt from 'jsonwebtoken';
+import { DATA_DIR } from '../../server/lib/paths';
+import { generateDeviceToken, getUserById, loginUser, verifyToken } from '../../server/lib/auth';
 
 // /auth/me used to only verify the JWT signature/expiry — a token issued
 // before a password change (which bumps tokenVersion) still passed this
@@ -82,6 +87,29 @@ describe('GET /auth/me', () => {
     const out = await fetch(`${baseUrl}/logout`, { method: 'POST', headers: { cookie } });
     expect(out.status).toBe(200);
     expect(out.headers.get('set-cookie') ?? '').toMatch(/nebulis_session=;/);
+    // A copy of the cookie made before signing out is no use either.
+    expect((await fetch(`${baseUrl}/me`, { headers: { cookie } })).status).toBe(401);
+  });
+
+  it('signing out ends that sign-in and no other', async () => {
+    const { token } = await registerUser('twodevices', 'password123');
+    const other = await loginUser('twodevices', 'password123');
+    await fetch(`${baseUrl}/logout`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+    expect(() => verifyToken(token)).toThrow();
+    expect((await getMe(token)).status).toBe(401);
+    expect((await getMe(other.token)).status).toBe(200);
+  });
+
+  it('ends a token from before sign-ins had an id, and leaves a paired device connected', async () => {
+    const { user } = await registerUser('olduser', 'password123');
+    // A login token without its `sid`, as every one was before.
+    const secret = process.env.JWT_SECRET || fs.readFileSync(path.join(DATA_DIR, '.jwt-secret'), 'utf8').trim();
+    const old = jwt.sign({ userId: user.id, username: user.username, role: 'admin', tokenVersion: 0 }, secret, { expiresIn: '30d' });
+    const device = generateDeviceToken(getUserById(user.id)!, 'device-1');
+    expect(verifyToken(old).userId).toBe(user.id);
+    for (const t of [old, device]) await fetch(`${baseUrl}/logout`, { method: 'POST', headers: { Authorization: `Bearer ${t}` } });
+    expect(() => verifyToken(old)).toThrow();
+    expect(verifyToken(device).jti).toBe('device-1');
   });
 
   it('rejects a request with no token', async () => {

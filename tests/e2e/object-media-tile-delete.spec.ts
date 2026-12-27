@@ -22,7 +22,7 @@ async function open(page: Page, theme: string, width: number, admin = true) {
   await mockAllRoutes(page);
   // After mockAllRoutes, which also answers /api/auth/me.
   await (admin ? mockAdminAuth(page) : mockViewerAuth(page));
-  await page.addInitScript(t => localStorage.setItem('nebulis-theme', t), theme);
+  await page.addInitScript(t => localStorage.setItem('nebulis-theme', t), theme === 'dark' ? 'dark-neutral' : theme);
   let deleted = false;
   await page.route('**/api/library/objects/*/processed-images/p1', r => {
     if (r.request().method() !== 'DELETE') return r.fallback();

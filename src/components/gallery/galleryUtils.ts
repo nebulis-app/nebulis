@@ -82,15 +82,18 @@ export interface GallerySummary {
 }
 
 /** Counts for the gallery header and its quick filters. Taken over the whole image set, so they do not move as the
- *  grid is narrowed. */
-export function summarizeGallery(images: readonly { objectId?: string | null; isProcessed?: boolean; isFavorite?: boolean; date?: string | null }[]): GallerySummary {
+ *  grid is narrowed. `baseId` folds a mosaic folder into its object (lib/variantFamily.ts), so the count agrees with the Library. */
+export function summarizeGallery(
+  images: readonly { objectId?: string | null; isProcessed?: boolean; isFavorite?: boolean; date?: string | null }[],
+  baseId: (id: string) => string = id => id,
+): GallerySummary {
   const objectIds = new Set<string>();
   let processed = 0;
   let favorites = 0;
   let firstDate: string | null = null;
   let lastDate: string | null = null;
   for (const img of images) {
-    if (img.objectId) objectIds.add(img.objectId);
+    if (img.objectId) objectIds.add(baseId(img.objectId));
     if (img.isProcessed) processed += 1;
     if (img.isFavorite) favorites += 1;
     if (img.date) {

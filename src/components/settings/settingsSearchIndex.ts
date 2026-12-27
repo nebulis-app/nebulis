@@ -18,7 +18,7 @@ export interface SettingsSearchEntry {
 export const SETTINGS_SEARCH_INDEX: SettingsSearchEntry[] = [
   // General
   { group: 'general', labelKey: 'settings.language.label', ns: 'common', keywords: 'language locale translation' },
-  { group: 'general', labelKey: 'appearance.title', keywords: 'theme dark light night red space mode' },
+  { group: 'general', labelKey: 'appearance.title', keywords: 'theme dark light night red space mode classic navy blue' },
   { group: 'general', labelKey: 'appearance.nebulaBackdrop.label', keywords: 'background animation' },
   { group: 'general', labelKey: 'appearance.uiScale.label', keywords: 'zoom scale size text bigger smaller larger font display' },
   { group: 'general', labelKey: 'navigation.title', keywords: 'tabs menu order reorder hide' },

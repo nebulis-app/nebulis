@@ -7,28 +7,46 @@ export interface LocalDateTimeParts {
   second?: number;
 }
 
-export function timeZoneOrLocal(timeZone?: string | null): string {
-  const fallback = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  if (!timeZone) return fallback;
+// Building an Intl.DateTimeFormat costs far more than using one, and a month of plans asks for local parts tens of
+// thousands of times: one new formatter per call blocked the whole server for seconds. So keep one per zone.
+const formatters = new Map<string, Intl.DateTimeFormat>();
+// Zone names come from clients and are case-insensitive, so the map must not grow without end.
+const MAX_FORMATTERS = 200;
+
+/** The formatter for `timeZone`, or null for a name that is not a zone. */
+function formatterFor(timeZone: string): Intl.DateTimeFormat | null {
+  const known = formatters.get(timeZone);
+  if (known) return known;
   try {
-    new Intl.DateTimeFormat('en-US', { timeZone }).format(new Date(0));
-    return timeZone;
+    const formatter = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hourCycle: 'h23',
+    });
+    if (formatters.size >= MAX_FORMATTERS) formatters.clear();
+    formatters.set(timeZone, formatter);
+    return formatter;
   } catch {
-    return fallback;
+    return null;
   }
 }
 
+export function timeZoneOrLocal(timeZone?: string | null): string {
+  if (timeZone && formatterFor(timeZone)) return timeZone;
+  // Read afresh, since the server's zone can change while it runs.
+  return Intl.DateTimeFormat().resolvedOptions().timeZone;
+}
+
 export function localParts(date: Date, timeZone?: string | null): Required<LocalDateTimeParts> {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: timeZoneOrLocal(timeZone),
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(date);
+  const zone = timeZoneOrLocal(timeZone);
+  const formatter = formatterFor(zone);
+  if (!formatter) throw new RangeError(`Unknown time zone: ${zone}`);
+  const parts = formatter.formatToParts(date);
 
   const get = (type: string) => parts.find(p => p.type === type)?.value ?? '0';
   return {

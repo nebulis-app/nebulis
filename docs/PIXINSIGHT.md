@@ -12,7 +12,7 @@ The Nebulis Connector is a PixInsight script that talks to your Nebulis server. 
 
 1. **Turn it on.** Settings → Integrations → PixInsight integration, then save. It is off by default; while off, `/plugins/pixinsight/` answers 404.
 2. **Add the repository in PixInsight.** Resources → Updates → Manage Repositories → Add, and paste the URL shown under the switch (`http://<server>:<port>/plugins/pixinsight/`, keep the trailing slash). Then Resources → Updates → Check for Updates, apply, and restart PixInsight. The connector is versioned with Nebulis, so a Nebulis upgrade offers a matching connector.
-3. **Create an API key.** Settings → API keys → New key. Copy it; it is shown once.
+3. **Create an API key.** Settings → Account → API keys → New key. Copy it; it is shown once.
 4. **Connect.** In PixInsight: Script → Nebulis → Nebulis Connector → Settings. **Find** looks for Nebulis servers on your network and fills in the address (or type it: `http://<server>:<port>`, not the repository URL). Paste the key and test the connection.
 
 No repository? You can also download `NebulisConnector.js` and `NebulisCore.js` from `/plugins/pixinsight/`, put both in the same folder (the first includes the second), and add that folder through Script → Feature Scripts.
@@ -102,7 +102,7 @@ Every function takes plain arguments and returns plain JSON. An object (`ref`) i
 
 - `metrics`: stars, `fwhm`, `elongation`, `background`, `noise`, `gradient`, `peakSNR`, `signal`, `streak`…; null until the frame is measured.
 - `verdict`: `{ score, grade, flags, reasons }`, `grade` being `good`, `fair` or `bad` and `flags` what was seen (clouds, trails, soft focus, a streak, noise); null until measured.
-- `review`: the user's own call, `"keep"`, `"reject"` or null; `kept`: whether a stack takes the frame (the review, else not graded bad).
+- `review`: the user's own call, `"keep"`, `"reject"` or null; `kept`: whether a stack takes the frame (the review, else neither refused by the telescope nor graded bad).
 - `localPath`: where `download()` puts it, so a script can match a frame it has on disk. Pass the same `dest` as the download when it went elsewhere than the default folder.
 
 It takes `isCancelled()` (asked between nights) and `onProgress({ done, total, night })`.
@@ -172,7 +172,7 @@ A later download updates it instead of starting over: the groups of the nights a
 
 - A key acts as its owner, with the owner's role. Demoting a user demotes their keys; deleting a user deletes them.
 - Keys cannot create or revoke keys. Use a signed-in browser session for that.
-- Revoke a key in Settings → API keys. Admins can see and revoke everyone's.
+- Revoke a key in Settings → Account → API keys. Admins can see and revoke everyone's.
 - Send a key as `X-API-Key: neb-…` (or `Authorization: Bearer neb-…`) to use the HTTP API from your own scripts.
 
 ## For maintainers

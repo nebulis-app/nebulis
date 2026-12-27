@@ -1,7 +1,7 @@
-import { useState, useMemo, useRef, useEffect, type MutableRefObject } from 'react';
+import { useId, useState, useMemo, useRef, useEffect, type MutableRefObject } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { X, RotateCw, HelpCircle, Telescope as TelescopeIcon, Check, Wifi, WifiOff, Usb, Network, Settings2, ChevronDown, Frame, Radar, Pin, Pencil, Trash2, Plus, ArrowLeft, ArrowRight, Compass } from 'lucide-react';
+import { X, RotateCw, HelpCircle, Telescope as TelescopeIcon, Check, Wifi, WifiOff, Usb, Network, Settings2, ChevronDown, Frame, Pin, Pencil, Trash2, Plus, ArrowLeft, ArrowRight, Compass } from 'lucide-react';
 import { HelpBlockText } from '../ui/HelpBlockText';
 import { Tip } from '../ui/Tip';
 import {
@@ -23,6 +23,7 @@ import {
   type DetectedDrive,
   type ConnectionType,
 } from '../../lib/api/telescopes';
+import { FindDeviceButton, FindDeviceResults } from './FindDevice';
 import { DwarfLocalPathPicker } from '../ui/DwarfLocalPathPicker';
 import { LocalPathPicker } from '../ui/LocalPathPicker';
 import {
@@ -31,6 +32,7 @@ import {
   DEFAULT_COLOR_BY_KIND,
   TELESCOPE_COLOR_PALETTE,
   modelToKind,
+  kindForFound,
   toTelescopeKind,
   isDwarfKind as isDwarfTelescopeKind,
   isSeestarKind as isSeestarTelescopeKind,
@@ -169,7 +171,7 @@ export function AddTelescopeModal({
   const scanMutation = useMutation({ mutationFn: scanForDevices });
   const pickFound = (d: FoundDevice) => {
     setHostname(d.host);
-    if (!isEdit) setKind(toTelescopeKind(d.kind));
+    if (!isEdit) setKind(kindForFound(kind, d.kind));
   };
   const [mergeCandidate, setMergeCandidate] = useState<{ profileId: string; profileName: string } | null>(null);
 
@@ -515,8 +517,8 @@ export function AddTelescopeModal({
 
           {/* Telescope kind */}
           <div>
-            <label className={labelClass}>{t('addTelescopeModal.telescopeType')}</label>
-            <Select
+            <label htmlFor="add-telescope-modal-telescope-type" className={labelClass}>{t('addTelescopeModal.telescopeType')}</label>
+            <Select id="add-telescope-modal-telescope-type"
               value={kind}
               onChange={e => setKind(toTelescopeKind(e.target.value))}
               isDark={isDark}
@@ -530,8 +532,8 @@ export function AddTelescopeModal({
 
           {/* Friendly name (optional) */}
           <div>
-            <label className={labelClass}>{t('addTelescopeModal.displayName')} <span className="opacity-60">{t('addTelescopeModal.optional')}</span></label>
-            <input
+            <label htmlFor="add-telescope-modal-display-name" className={labelClass}>{t('addTelescopeModal.displayName')} <span className="opacity-60">{t('addTelescopeModal.optional')}</span></label>
+            <input id="add-telescope-modal-display-name"
               type="text"
               placeholder={preset.label}
               value={name}
@@ -665,9 +667,9 @@ export function AddTelescopeModal({
           {!isLocalKind && (
           <>
           <div>
-            <label className={labelClass}>{t('addTelescopeModal.hostnameLabel')}</label>
+            <label htmlFor="add-telescope-modal-hostname" className={labelClass}>{t('addTelescopeModal.hostnameLabel')}</label>
             <div className="flex gap-2">
-              <input
+              <input id="add-telescope-modal-hostname"
                 type="text"
                 placeholder={preset.defaultHostname || '192.168.1.100'}
                 value={hostname}
@@ -676,48 +678,9 @@ export function AddTelescopeModal({
                 autoFocus={!isEdit}
                 aria-invalid={!!hostError}
               />
-              <button
-                type="button"
-                onClick={() => scanMutation.mutate()}
-                disabled={scanMutation.isPending}
-                className={`shrink-0 inline-flex items-center gap-2 px-3 rounded-lg border text-sm font-medium disabled:opacity-60 ${
-                  isDark ? 'border-slate-700 text-slate-200 hover:bg-slate-800' : 'border-slate-300 text-slate-700 hover:bg-slate-100'
-                }`}
-              >
-                <Radar className={`w-4 h-4 ${scanMutation.isPending ? 'animate-pulse' : ''}`} />
-                {scanMutation.isPending ? t('addTelescopeModal.findDeviceScanning') : t('addTelescopeModal.findDevice')}
-              </button>
+              <FindDeviceButton scan={scanMutation} />
             </div>
-            {scanMutation.isError && (
-              <p className={`text-xs mt-1 ${isDark ? 'text-red-400' : 'text-red-600'}`}>{t('addTelescopeModal.findDeviceFailed')}</p>
-            )}
-            {scanMutation.data && scanMutation.data.devices.length === 0 && (
-              <p className={helperClass}>
-                {scanMutation.data.subnets.length === 0
-                  ? t('addTelescopeModal.findDeviceNoNetwork')
-                  : t('addTelescopeModal.findDeviceNone', { subnets: scanMutation.data.subnets.join(', ') })}
-              </p>
-            )}
-            {scanMutation.data && scanMutation.data.devices.length > 0 && (
-              <div className="mt-2 space-y-1">
-                <p className={helperClass}>{t('addTelescopeModal.findDevicePick', { count: scanMutation.data.devices.length })}</p>
-                {scanMutation.data.devices.map(d => (
-                  <button
-                    key={d.host}
-                    type="button"
-                    onClick={() => pickFound(d)}
-                    className={`w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg border text-sm text-left ${
-                      hostname.trim() === d.host
-                        ? (isDark ? 'border-sky-500 bg-sky-500/10 text-white' : 'border-sky-500 bg-sky-50 text-slate-900')
-                        : (isDark ? 'border-slate-700 text-slate-200 hover:bg-slate-800' : 'border-slate-300 text-slate-700 hover:bg-slate-100')
-                    }`}
-                  >
-                    <span className="font-medium">{d.label}</span>
-                    <span className="opacity-70 tabular-nums">{d.name ?? d.host}{d.name ? ` · ${d.host}` : ''}</span>
-                  </button>
-                ))}
-              </div>
-            )}
+            <FindDeviceResults scan={scanMutation} address={hostname} onPick={pickFound} helperClass={helperClass} isDark={isDark} />
             {hostError
               ? <p className={`text-xs mt-1 ${isDark ? 'text-red-400' : 'text-red-600'}`}>{hostError}</p>
               : (
@@ -760,8 +723,8 @@ export function AddTelescopeModal({
                     detected automatically, so there is nothing to fill in. */}
                 {!isFtpMode && (
                   <div>
-                    <label className={labelClass}>{t('addTelescopeModal.smbShareName')}</label>
-                    <input
+                    <label htmlFor="add-telescope-modal-smb-share-name" className={labelClass}>{t('addTelescopeModal.smbShareName')}</label>
+                    <input id="add-telescope-modal-smb-share-name"
                       type="text"
                       placeholder={kind === 'other' ? t('addTelescopeModal.sharePlaceholderOther') : preset.shareName}
                       value={shareName}
@@ -776,8 +739,8 @@ export function AddTelescopeModal({
                 )}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className={labelClass}>{t('addTelescopeModal.username')}</label>
-                    <input
+                    <label htmlFor="add-telescope-modal-username" className={labelClass}>{t('addTelescopeModal.username')}</label>
+                    <input id="add-telescope-modal-username"
                       type="text"
                       placeholder={isFtpMode ? t('addTelescopeModal.usernamePlaceholderFtp') : (preset.username || t('addTelescopeModal.usernamePlaceholderDefault'))}
                       value={username}
@@ -786,8 +749,8 @@ export function AddTelescopeModal({
                     />
                   </div>
                   <div>
-                    <label className={labelClass}>{t('addTelescopeModal.password')}</label>
-                    <input
+                    <label htmlFor="add-telescope-modal-password" className={labelClass}>{t('addTelescopeModal.password')}</label>
+                    <input id="add-telescope-modal-password"
                       type="password"
                       placeholder={isEdit ? t('addTelescopeModal.passwordPlaceholderEdit') : t('addTelescopeModal.passwordPlaceholderCreate')}
                       value={password}
@@ -948,10 +911,10 @@ export function AddTelescopeModal({
               </p>
               {autoImportEnabled && (
                 <div className="mt-2.5 flex items-center gap-2">
-                  <label className={`text-xs whitespace-nowrap ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                  <label htmlFor="add-telescope-modal-check-every" className={`text-xs whitespace-nowrap ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                     {t('addTelescopeModal.checkEvery')}
                   </label>
-                  <Select
+                  <Select id="add-telescope-modal-check-every"
                     value={autoImportInterval}
                     onChange={e => setAutoImportInterval(Number(e.target.value))}
                     isDark={isDark} size="sm" className="w-auto"
@@ -1708,12 +1671,13 @@ function OpticalConfigForm({
   submitting: boolean;
   submitLabel: string;
 }) {
+  const uid = useId();
   const { t } = useTranslation('settings');
   return (
     <div className={`px-3 py-3 space-y-3 ${isDark ? 'bg-slate-900' : 'bg-white'}`}>
       <div>
-        <label className={labelClass}>{t('addTelescopeModal.configNameLabel')}</label>
-        <input
+        <label htmlFor={`${uid}-config-name`} className={labelClass}>{t('addTelescopeModal.configNameLabel')}</label>
+        <input id={`${uid}-config-name`}
           type="text"
           placeholder={t('addTelescopeModal.configNamePlaceholder')}
           value={form.name}
@@ -1723,8 +1687,8 @@ function OpticalConfigForm({
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className={labelClass}>{t('addTelescopeModal.focalLengthLabel')}</label>
-          <input
+          <label htmlFor={`${uid}-focal-length`} className={labelClass}>{t('addTelescopeModal.focalLengthLabel')}</label>
+          <input id={`${uid}-focal-length`}
             type="number"
             min={1}
             placeholder={t('addTelescopeModal.focalLengthPlaceholder')}
@@ -1734,8 +1698,8 @@ function OpticalConfigForm({
           />
         </div>
         <div>
-          <label className={labelClass}>{t('addTelescopeModal.pixelSizeLabel')} <span className="opacity-60">{t('addTelescopeModal.optional')}</span></label>
-          <input
+          <label htmlFor={`${uid}-pixel-size`} className={labelClass}>{t('addTelescopeModal.pixelSizeLabel')} <span className="opacity-60">{t('addTelescopeModal.optional')}</span></label>
+          <input id={`${uid}-pixel-size`}
             type="number"
             min={0}
             step={0.01}
@@ -1746,8 +1710,8 @@ function OpticalConfigForm({
           />
         </div>
         <div>
-          <label className={labelClass}>{t('addTelescopeModal.sensorWidthLabel')}</label>
-          <input
+          <label htmlFor={`${uid}-sensor-width`} className={labelClass}>{t('addTelescopeModal.sensorWidthLabel')}</label>
+          <input id={`${uid}-sensor-width`}
             type="number"
             min={0.1}
             step={0.1}
@@ -1758,8 +1722,8 @@ function OpticalConfigForm({
           />
         </div>
         <div>
-          <label className={labelClass}>{t('addTelescopeModal.sensorHeightLabel')}</label>
-          <input
+          <label htmlFor={`${uid}-sensor-height`} className={labelClass}>{t('addTelescopeModal.sensorHeightLabel')}</label>
+          <input id={`${uid}-sensor-height`}
             type="number"
             min={0.1}
             step={0.1}

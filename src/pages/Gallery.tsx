@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useRef, useCallback, useDeferredValue } from 'react';
+import { matchesObject } from '../lib/dsoSearch';
 import { DriveMismatchAction } from '../components/DriveMismatchAction';
 import { useQuery, useMutation, useMutationState, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
@@ -15,6 +16,7 @@ import { mosaicScore } from '../lib/mosaic/mosaicPacker';
 import { PROCESSING_STATUS_ORDER, processingStatusLabel } from '../lib/processingStatus';
 import type { ProcessingStatus } from '../types';
 import { LibraryHeader } from '../components/library/LibraryHeader';
+import { FirstImport, FirstImportDone } from '../components/library/FirstImport';
 import { summarizeLibrary } from '../lib/librarySummary';
 import { formatNumber } from '../lib/formatLocale';
 import { LoadFailure } from '../components/library/LoadFailure';
@@ -40,6 +42,7 @@ import { getSettings } from '../lib/api/settings';
 import { DEFAULT_LIBRARY_NEW_DAYS, isNewObject } from '../lib/newObjects';
 import { useLocalToday } from '../hooks/useLocalToday';
 import { usePopupKeys } from '../hooks/usePopupKeys';
+import { isSameName } from '../lib/sameName';
 
 type SortKey = 'catalog-asc' | 'name-asc' | 'name-desc' | 'session-date-desc' | 'session-date-asc' | 'first-night-desc' | 'session-count-desc' | 'import-desc';
 
@@ -134,16 +137,6 @@ const NO_OBJECTS: never[] = [];
 // 2 columns on phones; from sm up the slider's --lib-cols takes over.
 const GRID_CLASS = 'grid grid-cols-2 sm:[grid-template-columns:repeat(var(--lib-cols),minmax(0,1fr))] gap-3 sm:gap-6';
 const ALL_PROCESSING_FILTER = '__all__';
-
-// Catalog "family" keywords. Searching a bare family name (e.g. "Messier")
-// surfaces every object in that catalog by testing its catalogId + aliases,
-// so M81 ("Bode's Galaxy") shows up even though its name has no "Messier".
-// `numbered` turns "messier 81" → "m81", "caldwell 20" → "c20", etc.
-const CATALOG_FAMILIES: { name: string; prefix: string; test: (id: string) => boolean }[] = [
-  { name: 'messier',   prefix: 'm',     test: id => /^M\d{1,3}$/i.test(id) },
-  { name: 'caldwell',  prefix: 'c',     test: id => /^C\d{1,3}$/i.test(id) },
-  { name: 'sharpless', prefix: 'sh2-',  test: id => /^SH2-\d+$/i.test(id) },
-];
 
 export function Gallery() {
   const { t } = useTranslation('library');
@@ -413,32 +406,7 @@ export function Gallery() {
   // Deferred so typing stays responsive while the object list re-filters + re-sorts.
   const deferredSearch = useDeferredValue(search);
   const filtered = useMemo(() => {
-    const s = deferredSearch.toLowerCase().trim();
-    // "messier 81" → "m81", "caldwell 20" → "c20", "sharpless 298" → "sh2-298"
-    const numbered = s.match(/^(messier|caldwell|sharpless)\s*(\d+)$/);
-    // The regex alternation is exactly the family names, so this always hits.
-    const numberedFamily = numbered ? CATALOG_FAMILIES.find(f => f.name === numbered[1]) : undefined;
-    const effectiveTerm = numbered && numberedFamily
-      ? `${numberedFamily.prefix}${numbered[2]}`
-      : s;
-    // Bare family keyword (≥3 chars, no number) → show the whole catalog.
-    const family = !numbered && s.length >= 3
-      ? CATALOG_FAMILIES.find(f => f.name.startsWith(s))
-      : undefined;
-
     const list = objectsWithPendingFavorites?.filter(obj => {
-      const matchesFamily = family
-        ? [obj.catalogId, ...(obj.aliases ?? [])].some(id => family.test(id))
-        : false;
-      const matchesSearch =
-        !s ||
-        matchesFamily ||
-        obj.name.toLowerCase().includes(effectiveTerm) ||
-        obj.catalogId.toLowerCase().includes(effectiveTerm) ||
-        obj.constellation.toLowerCase().includes(effectiveTerm) ||
-        (obj.aliases ?? []).some(a => a.toLowerCase().startsWith(effectiveTerm)) ||
-        (obj.nicknames ?? []).some(n => n.toLowerCase().includes(effectiveTerm));
-
       const matchesType = matchesFilter(
         effectiveFilterId,
         { objectType: obj.type, filterTags: obj.filterTags, isFavorite: obj.isFavorite },
@@ -456,7 +424,7 @@ export function Gallery() {
       const matchesFavorites = !favoritesOnly || Boolean(obj.isFavorite);
       const matchesNew = !newOnly || isNewObject(obj.firstSessionDate, newDays, today);
 
-      return matchesSearch && matchesType && matchesFavorites && matchesNew && matchesTelescope && matchesProcessing;
+      return matchesObject(obj, deferredSearch) && matchesType && matchesFavorites && matchesNew && matchesTelescope && matchesProcessing;
     });
 
     if (!list) return list;
@@ -562,7 +530,7 @@ export function Gallery() {
       if (stacks > 0) parts.push(t('mosaic.stacks', { count: stacks }));
       if (subs > 0) parts.push(t('mosaic.subs', { count: subs }));
       const title = obj.name || obj.catalogId || obj.id;
-      const subtitle = obj.catalogId && obj.catalogId.toLowerCase() !== title.toLowerCase() ? obj.catalogId : undefined;
+      const subtitle = obj.catalogId && !isSameName(obj.catalogId, title) ? obj.catalogId : undefined;
       const picture = best?.path;
       // With the totals loaded, an object that has no picture of its own would be a blank hole on the wall.
       if (!picture && !clusterFailed && clusterStats) continue;
@@ -611,6 +579,11 @@ export function Gallery() {
   );
 
   const isImporting = importStatus?.running ?? false;
+  // An import into a library with nothing in it: its progress takes the place of the empty message, and its end is said once.
+  const firstImport = isImporting && objects?.length === 0;
+  const [sawFirstImport, setSawFirstImport] = useState(false);
+  if (firstImport && !sawFirstImport) setSawFirstImport(true);
+  const firstImportDone = sawFirstImport && !isImporting && !importStatus?.error && (objects?.length ?? 0) > 0;
 
   // Favorites is its own toggle in the toolbar, so it isn't counted here.
   const activeChips: { key: string; label: string; clear: () => void }[] = [];
@@ -643,7 +616,9 @@ export function Gallery() {
   return (
     <div className="space-y-6">
       <TourAnchor id="library" className="block space-y-6">
-        <LibraryHeader summary={summary} isDark={isDark} filteredLabel={heroFilteredLabel} pending={isLoading || !!error} />
+        <LibraryHeader summary={summary} isDark={isDark} filteredLabel={heroFilteredLabel} pending={isLoading || !!error || firstImport} />
+
+      {firstImportDone && <FirstImportDone isDark={isDark} onDismiss={() => setSawFirstImport(false)} />}
 
       {/* Import failure, either a synchronous rejection (e.g. lock conflict)
           or a backend-reported error from a run that already finished. A
@@ -677,7 +652,7 @@ export function Gallery() {
           }`} />
           <input
             type="text"
-            placeholder={t('gallery.searchPlaceholder')}
+            placeholder={t('gallery.searchPlaceholder')} aria-label={t('gallery.searchPlaceholder')}
             value={search}
             onChange={e => updateSearch(e.target.value)}
             className={`w-full pl-11 pr-4 py-2.5 rounded-xl text-sm ring-1 ring-inset transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/50 ${
@@ -1006,6 +981,8 @@ export function Gallery() {
             </>
           )}
         </>
+      ) : firstImport && importStatus ? (
+        <FirstImport status={importStatus} isDark={isDark} />
       ) : (
         <div className={`text-center py-20 space-y-6 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
           <div className={`inline-flex p-6 rounded-full ${isDark ? 'bg-slate-900' : 'bg-slate-100'}`}>

@@ -23,9 +23,11 @@ import { zoomControlsFromPan, useFitsZoomControls } from './lightbox/zoomControl
 import { useLightboxKeys } from './lightbox/useLightboxKeys';
 import { useAdjacentPreload } from './lightbox/useAdjacentPreload';
 import { prefetchFits, fitsFrameSizeQuery } from './lightbox/prefetchFits';
-import { shareImage, shareOutcomeMessage, warmShareImage } from './lightbox/shareImage';
+import { ShareDialog } from './lightbox/ShareDialog';
+import { burnSources } from '../lib/annotateBurn';
 import { useAnnotatedExport } from './lightbox/useAnnotatedExport';
 import { useViewerMark, type ViewerMarkAction } from './lightbox/useViewerMark';
+import { useProcessItem } from './lightbox/useProcessItem';
 import { sessionFileMeta, processedImageMeta, formatTimestamp } from './lightbox/itemMeta';
 import { AnnotationOverlay } from './lightbox/AnnotationOverlay';
 import { AnnotateToggle, FavoriteButton, ReviewActions, ShareButton } from './lightbox/LightboxActions';
@@ -197,7 +199,8 @@ export function GalleryModal({
   // Synchronous re-entry guard for confirmDelete: two clicks in one tick land
   // before the `deleting` state commits, but a ref updates immediately.
   const deletingRef = useRef(false);
-  const [sharing, setSharing] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  if (!isOpen && shareOpen) setShareOpen(false);
   const [status, setStatus] = useState<string | null>(null);
   // AstroBin-style fullscreen. Left on across navigation (paging through a
   // session while fullscreen should stay fullscreen), reset only when the
@@ -378,19 +381,7 @@ export function GalleryModal({
     ? (item.kind === 'file' ? item.file.downloadUrl : item.img.url)
     : '';
 
-  const handleShare = useCallback(async () => {
-    if (!src) return;
-    setSharing(true);
-    try {
-      flash(shareOutcomeMessage(await shareImage(src, fileName, meta.title), {
-        copiedImage: t('imageViewer.copiedImage'),
-        copiedLink: t('imageViewer.copiedLink'),
-        failed: t('imageViewer.shareFailed'),
-      }));
-    } finally {
-      setSharing(false);
-    }
-  }, [src, fileName, meta.title, flash, t]);
+  const openShare = useCallback(() => setShareOpen(true), []);
 
   const handleDownload = useCallback(() => {
     if (!downloadUrl) return;
@@ -406,7 +397,7 @@ export function GalleryModal({
     previewUrl: src,
     title: meta.title,
     plainDownload: handleDownload,
-    plainShare: handleShare,
+    plainShare: openShare,
     flash,
   });
 
@@ -470,19 +461,51 @@ export function GalleryModal({
    * One decision, then on to the next frame unless the person asked to stay. The step happens here
    * rather than in the list so the viewer keeps its own place: it holds the index, the list only
    * holds the rows.
+   *
+   * Only one decision runs at a time. A second key press while the first is still being saved would
+   * otherwise hit the same frame and then step forward again, skipping the next frame unmarked. A press
+   * made meanwhile waits and lands on the frame that comes up, so quick work is not lost.
    */
+  const deciding = useRef(false);
+  type Press = { which: 'keep' | 'reject'; stay: boolean };
+  const waiting = useRef<Press[]>([]);
   const decide = useCallback(async (which: 'keep' | 'reject', stay: boolean) => {
     if (!reviewPath || !frameReview) return;
-    const saved = await frameReview.decide(reviewPath, which);
-    if (!saved) {
-      // Stay, so the frame on screen is the one that failed.
-      flash(t('galleryModal.decisionFailed'));
-      return;
+    if (deciding.current) { waiting.current.push({ which, stay }); return; }
+    deciding.current = true;
+    try {
+      let press: Press | undefined = { which, stay };
+      while (press) {
+        const saved = await frameReview.decide(reviewPath, press.which);
+        if (!saved) {
+          // Stay, so the frame on screen is the one that failed.
+          waiting.current = [];
+          flash(t('galleryModal.decisionFailed'));
+          return;
+        }
+        // Moving on: what was pressed meanwhile belongs to the frame that comes up, and the effect below gives it.
+        if (!press.stay && index < shownItems.length - 1) { navigate(1); return; }
+        // Staying: the next press belongs to this frame, so it goes now, in the order it was made.
+        press = waiting.current.shift();
+      }
+    } finally {
+      deciding.current = false;
     }
-    if (!stay && index < shownItems.length - 1) navigate(1);
   }, [reviewPath, frameReview, index, shownItems.length, navigate, flash, t]);
+  // The frame that comes up takes the first press made while the last one was being saved, and the rest follow it.
+  useEffect(() => {
+    const [next, ...rest] = waiting.current;
+    waiting.current = rest;
+    if (!next || !reviewPath) { waiting.current = []; return; }
+    void decide(next.which, next.stay);
+    // Only a new frame on screen releases a waiting press.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reviewPath]);
   const mark = useViewerMark(
     item && markActionFor ? markActionFor(item.kind === 'file' ? item.file.path : item.img.path) : null, flash);
+  const processItem = useProcessItem(!isAdmin || !item ? null
+    : item.kind === 'processed' ? { name: item.img.originalName, recordId: item.img.id, path: item.img.path }
+      : item.file.fileType === 'sub' ? null : { name: item.file.name, path: item.file.path });
   const canDelete = isAdmin && !!item;
   const busyDelete = deleting || (item?.kind === 'processed' && deletingProcessedId === item.img.id);
 
@@ -544,7 +567,7 @@ export function GalleryModal({
     onToggleFavorite: heart?.onToggle,
     // Escape must reach the confirmation dialog, not tear down the viewer
     // underneath it.
-    suspended: !!pendingDelete || exporter.asking || mark.asking,
+    suspended: !!pendingDelete || exporter.asking || shareOpen || mark.asking,
   }, isOpen);
 
   const thumbs = useMemo<ThumbEntry[]>(() => shownItems.map(entry => {
@@ -634,6 +657,7 @@ export function GalleryModal({
         onSelect: () => openAddToAlbum(forAlbum),
       }]
       : []),
+    ...processItem,
     ...mark.menuItems,
     ...(hasHistory
       ? [{
@@ -700,7 +724,7 @@ export function GalleryModal({
         </Tip>
       )}
       {shareable && !isFits && (
-        <ShareButton busy={sharing} onShare={exporter.share} onWarm={() => { if (src) warmShareImage(src); }} />
+        <ShareButton onShare={exporter.share} />
       )}
       <DetailsButton open={infoOpen} onToggle={() => setInfoOpen(o => !o)} />
       <LightboxMenu
@@ -950,6 +974,21 @@ export function GalleryModal({
       </LightboxFrame>
 
       {exporter.dialog}
+      {shareOpen && item && (
+        <ShareDialog
+          picture={{
+            path: item.kind === 'file' ? item.file.path : item.img.path,
+            fileName,
+            originalUrl: downloadUrl,
+            sources: burnSources({ url: downloadUrl, name: fileName }, src),
+            objectId: objectId || null,
+            objectName: objectName ?? '',
+            date: (item.kind === 'file' ? item.file.date : item.img.date) || date || null,
+            isProcessed: item.kind === 'processed',
+          }}
+          onClose={() => setShareOpen(false)}
+        />
+      )}
       {mark.dialog}
 
       {historyOpen && (

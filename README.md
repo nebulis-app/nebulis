@@ -51,13 +51,13 @@ services:
     restart: unless-stopped
     ports:
       - "8080:8080"         # web app and API
-      - "47890:47890/udp"   # lets the phone apps find the server (optional)
+      - "47890:47890/udp"   # optional, lets the iPhone, iPad and Apple TV apps find the server
     volumes:
       - nebulis-data:/app/data
       # Optional: let Nebulis see a DWARF plugged in by USB.
       # Linux: /media:/media:ro  ·  macOS: /Volumes:/media:ro
-    environment:
-      - ADVERTISED_HOST=192.168.1.50   # your server's LAN IP, for the phone apps
+      # Optional: a folder of images you want to link.
+      # - /path/to/your/images:/images:ro
 
 volumes:
   nebulis-data:
@@ -79,7 +79,7 @@ A short setup walks you through it:
 4. Finish. A guided tour shows you around.
 
 You can add more telescopes later in **Settings -> Telescopes**, where **Find device** looks for them on
-your network. To connect a phone app, scan the QR code in **Settings -> Devices**.
+your network. To connect a phone app, scan the QR code in **Settings -> Account -> Devices**.
 
 ### Updating
 
@@ -90,6 +90,8 @@ docker compose pull && docker compose up -d
 Your library, settings and logins are in `/app/data` and carry over. Nebulis copies its database before
 an upgrade, so you can [roll back](docs/DOWNGRADE.md) if you need to. The macOS and Windows versions
 tell you when there's an update.
+
+To make a full copy, or to move to another computer, see [Back up, restore and upgrade](docs/BACKUP.md).
 
 ## Screenshots
 
@@ -158,8 +160,8 @@ Newer Seestar firmware needs a key from ZWO's Seestar app, and the Control page 
 
 ## Phone and TV apps
 
-There are apps for iPhone, iPad, Apple TV and Android that connect to your Nebulis server. The iPhone
-and iPad app also has a standalone mode that talks directly to a Seestar, DWARF or ASIAIR with no server.
+There are apps for iPhone, iPad, Apple TV and Android that connect to your Nebulis server. The iPhone,
+iPad and Android apps can also connect straight to a telescope, with no server.
 On Apple TV your library plays as a slideshow.
 
 <p align="center"><img src="docs/readme/phones.webp" width="100%" alt="Four iPhone screens: Library, Orion Nebula object page, Annotate and My Messier catalog"></p>
@@ -211,7 +213,7 @@ and development costs. Everything they do can also be done for free in the brows
 - Framing and mosaic preview for your telescope's sensor
 - Night score, seeing, dew risk, Bortle class and a 15-night outlook
 - Warnings when the Moon gets too close to a target
-- Wishlist and seven observing catalogs
+- Wishlist and twelve observing catalogs
 
 **Seestar control (beta)**
 
@@ -241,7 +243,7 @@ and development costs. Everything they do can also be done for free in the brows
 
 | Brand | Models | Connection |
 | --- | --- | --- |
-| ZWO Seestar | S50, S50 Pro, S30, S30 Pro | Wi-Fi (SMB) or USB. Browser control is in beta |
+| ZWO Seestar | S50, S50 Pro, S30, S30 Pro | Wi-Fi (SMB) or USB. Browser control |
 | DWARFLAB | DWARF 3, DWARF II, DWARF mini | Wi-Fi (FTP) or USB |
 | ZWO ASIAIR | All models (beta) | Network share or USB stick |
 | Other | Anything with an SMB share | Pick **Other** and enter the share |
@@ -253,7 +255,7 @@ and development costs. Everything they do can also be done for free in the brows
 | Variable | Default | What it does |
 | --- | --- | --- |
 | `PORT` | `8080` | Port the server listens on inside the container. If you change it, change the container side of the port mapping too |
-| `ADVERTISED_HOST` | auto | LAN IP the phone apps are told to connect to. Set it in Docker, where the container can't see your network's address |
+| `ADVERTISED_HOST` | auto | Optional. Names a specific LAN IP or hostname for the apps to connect to. Without it, they use the address the server answers from |
 | `LIBRARY_DIR` | `/app/data/library` | Keep the picture library on another disk. Must be a path you mount into the container |
 | `LOG_LEVEL` | `info` | `trace`, `debug`, `info`, `warn` or `error` |
 | `TRUST_PROXY` | off | Set to `1` behind a reverse proxy, so sign-in limits see the real client address |
@@ -266,7 +268,7 @@ and development costs. Everything they do can also be done for free in the brows
 | Port or path | What it's for |
 | --- | --- |
 | `8080/tcp` | Web app and API, over HTTP. Put a reverse proxy in front for HTTPS |
-| `47890/udp` | LAN discovery, so the phone apps can find the server |
+| `47890/udp` | LAN discovery, so the iPhone, iPad and Apple TV apps can find the server. On Android, scan the QR code or type the address |
 | `/app/data` | Database, settings, secrets, thumbnails and, by default, the library. Keep it on a persistent volume |
 | `/media` (read-only) | Optional. Where a DWARF's USB drive appears |
 
@@ -284,6 +286,7 @@ It prints a new password. The macOS and Windows commands are in [docs/ACCOUNT_RE
 ## Documentation
 
 - [User guide](docs/USER_GUIDE.md). The app also has a built-in Help page
+- [Back up, restore and upgrade](docs/BACKUP.md)
 - [PixInsight connector](docs/PIXINSIGHT.md)
 - [Account recovery](docs/ACCOUNT_RECOVERY.md) and [downgrading](docs/DOWNGRADE.md)
 - [Changelog](CHANGELOG.md)

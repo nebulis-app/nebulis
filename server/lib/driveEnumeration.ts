@@ -92,21 +92,38 @@ function familyOfKind(kind: TelescopeKind): DriveFamily | null {
   return isAsiairKind(kind) ? 'ASIAIR' : null;
 }
 
+export interface DriveContents {
+  /** Whether the drive has this kind of telescope's folders. Null when that cannot be said: the drive cannot be read, or
+   *  the telescope ('other') has no fixed layout. Only `true` is reason enough to write to a drive nobody picked. */
+  hasOwnFolders: boolean | null;
+  /** The other family whose folders are there instead. */
+  looksLike: DriveFamily | null;
+}
+
+/**
+ * What the drive at a telescope's saved path holds. A path is not an identity: a drive letter goes to the next thing
+ * plugged in, be it another telescope or a blank memory card, and an unmounted drive can leave an empty folder behind.
+ */
+export async function inspectDriveFor(localPath: string, kind: TelescopeKind): Promise<DriveContents> {
+  const own = familyOfKind(kind);
+  if (!own || !localPath) return { hasOwnFolders: null, looksLike: null };
+  const roots = [...new Set([localPath, identityRootOf(localPath)])];
+  const listings = await Promise.all(roots.map(r => fs.readdir(r).catch(() => null)));
+  if (listings[0] === null) return { hasOwnFolders: null, looksLike: null };
+  const entries = listings.flatMap(l => l ?? []);
+  const names = new Set(entries.map(e => e.toLowerCase()));
+  const has = (family: DriveFamily) => FAMILY_FOLDERS[family].some(folder => names.has(folder.toLowerCase()));
+  if (has(own)) return { hasOwnFolders: true, looksLike: null };
+  const families: DriveFamily[] = ['Seestar', 'DWARF', 'ASIAIR'];
+  return { hasOwnFolders: false, looksLike: families.find(has) ?? null };
+}
+
 /**
  * The family a drive plainly belongs to when that is not `kind`'s: it has another family's folders and none of its own.
- * Two telescopes are often given the same drive letter in turn, so a saved path alone says nothing about what is there.
  * Null when the drive could be this telescope's, including an empty or unreadable one and a telescope of no fixed layout.
  */
 export async function foreignDriveFamily(localPath: string, kind: TelescopeKind): Promise<DriveFamily | null> {
-  const own = familyOfKind(kind);
-  if (!own || !localPath) return null;
-  const roots = [...new Set([localPath, identityRootOf(localPath)])];
-  const entries = (await Promise.all(roots.map(r => fs.readdir(r).catch((): string[] => [])))).flat();
-  const names = new Set(entries.map(e => e.toLowerCase()));
-  const has = (family: DriveFamily) => FAMILY_FOLDERS[family].some(folder => names.has(folder.toLowerCase()));
-  if (has(own)) return null;
-  const families: DriveFamily[] = ['Seestar', 'DWARF', 'ASIAIR'];
-  return families.find(has) ?? null;
+  return (await inspectDriveFor(localPath, kind)).looksLike;
 }
 
 /** The id on the drive a telescope's path points at, wherever in it the file sits (see `identityRootOf`). */

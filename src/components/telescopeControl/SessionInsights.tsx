@@ -8,7 +8,7 @@ import { useMemo, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Cloud, Compass, Info, ListOrdered, type LucideIcon } from 'lucide-react';
-import { getForecastForSite, getPlannerCurve, getPlannerTargets } from '../../lib/api/planner';
+import { getRawForecastForSite, getPlannerCurve, getPlannerTargets } from '../../lib/api/planner';
 import type { ScopeTelemetry } from '../../lib/api/seestarScope';
 import { BEST_NOW_MIN_ALT, selectBestNow } from '../../lib/bestNow';
 import { getCatalogThumbnailUrl } from '../../lib/catalogImage';
@@ -57,7 +57,7 @@ function Card({ isDark, title, icon: Icon, aside, className, fit, children }: { 
       <div className="mb-1.5 flex items-center gap-2">
         <Icon className="h-3.5 w-3.5 shrink-0 text-accent-500" aria-hidden="true" />
         <h2 className="min-w-0 truncate font-display text-[0.8125rem] font-semibold">{title}</h2>
-        {aside && <span className="ml-auto shrink-0 font-mono text-xs tabular-nums opacity-80">{aside}</span>}
+        {aside && <span className="ml-auto shrink-0 font-display tabular-nums text-xs tabular-nums opacity-80">{aside}</span>}
       </div>
       {children}
     </section>
@@ -91,9 +91,9 @@ function AltitudeCurve({ points, nowMs, label, startLabel, endLabel }: { points:
           {inNight && <line x1={x(nowMs)} x2={x(nowMs)} y1="0" y2={CHART.height} stroke="currentColor" strokeOpacity="0.7" vectorEffect="non-scaling-stroke" />}
         </svg>
         {/* The limit's number sits in HTML: text inside the stretched SVG would be squashed. */}
-        <span aria-hidden="true" className="absolute left-0 -translate-y-full pb-px font-mono text-[0.625rem] tabular-nums opacity-50" style={{ top: `${limitPct}%` }}>{BEST_NOW_MIN_ALT}°</span>
+        <span aria-hidden="true" className="absolute left-0 -translate-y-full pb-px font-display tabular-nums text-[0.625rem] tabular-nums opacity-50" style={{ top: `${limitPct}%` }}>{BEST_NOW_MIN_ALT}°</span>
       </div>
-      <div aria-hidden="true" className="mt-0.5 flex justify-between font-mono text-[0.6875rem] tabular-nums opacity-60">
+      <div aria-hidden="true" className="mt-0.5 flex justify-between font-display tabular-nums text-[0.6875rem] tabular-nums opacity-60">
         <span>{startLabel}</span>
         <span>{endLabel}</span>
       </div>
@@ -151,7 +151,7 @@ export function SessionInsights({ isDark, parts, objectId, telemetry, siteId, im
 
   const forecast = useQuery({
     queryKey: ['control-sky-forecast', siteId],
-    queryFn: () => getForecastForSite(siteId ?? ''),
+    queryFn: () => getRawForecastForSite(siteId ?? ''),
     enabled: siteId !== null && parts.includes('sky'),
     refetchInterval: 15 * 60_000,
     staleTime: 10 * 60_000,
@@ -207,7 +207,7 @@ export function SessionInsights({ isDark, parts, objectId, telemetry, siteId, im
                   );
                 })}
               </ol>
-              <div className="mt-1 flex justify-between font-mono text-[0.6875rem] tabular-nums opacity-60">
+              <div className="mt-1 flex justify-between font-display tabular-nums text-[0.6875rem] tabular-nums opacity-60">
                 <span>{time(Date.parse(skyHours[0].time))}</span>
                 <span>{time(Date.parse(skyHours[skyHours.length - 1].time))}</span>
               </div>
@@ -274,7 +274,7 @@ export function SessionInsights({ isDark, parts, objectId, telemetry, siteId, im
                   >
                     <img src={getCatalogThumbnailUrl(target.id, target.majorAxisArcmin)} alt="" loading="lazy" className="h-6 w-6 shrink-0 rounded-lg bg-slate-950 object-cover" />
                     <span className="min-w-0 flex-1 truncate font-medium">{target.name || target.id}</span>
-                    <span className="shrink-0 font-mono tabular-nums opacity-70">{Math.round(target.altNow)}°</span>
+                    <span className="shrink-0 font-display tabular-nums opacity-70">{Math.round(target.altNow)}°</span>
                   </button>
                 </Tip>
               </li>

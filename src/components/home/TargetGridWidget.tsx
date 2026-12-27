@@ -13,6 +13,7 @@ import { mixTargets, seededRandom, targetFamily, type TargetFamily } from './tar
 import { TargetActions } from './TargetActions';
 import { LoadError } from './LoadError';
 import type { HomeData } from './useHomeData';
+import { CatalogPicture } from '../ui/CatalogPicture';
 
 const COUNT = 10;
 
@@ -38,7 +39,7 @@ function Tile({ data, target, timeZone }: { data: HomeData; target: PlannerTarge
   ];
   return (
     <li className="relative min-h-0 min-w-0 overflow-hidden rounded-xl border border-slate-800 bg-slate-950" data-home-target={target.id}>
-      <img src={getCatalogThumbnailUrl(target.id, target.majorAxisArcmin)} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+      <CatalogPicture src={getCatalogThumbnailUrl(target.id, target.majorAxisArcmin)} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
       <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent" />
       <Link
         to={target.libraryObjectId ? `/object/${encodeURIComponent(target.libraryObjectId)}` : '/planner'}
@@ -84,7 +85,7 @@ export function TargetGridWidget({ data, timeZone }: { data: HomeData; timeZone?
   if (!targets.length) {
     return (
       <div className="flex h-full flex-col items-start justify-center gap-2 text-[0.6875rem] text-slate-500">
-        <span>{t('widgets.shoot.empty')}</span>
+        <span>{t(data.planner?.targets.length ? 'widgets.shoot.lateEmpty' : 'widgets.shoot.empty')}</span>
         <Link to="/planner" className="font-medium text-accent-500 hover:text-accent-400">{t('widgets.shoot.open')}</Link>
       </div>
     );

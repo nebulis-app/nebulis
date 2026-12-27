@@ -128,11 +128,12 @@ export function SystemLogSection({ isDark }: { isDark: boolean }) {
               type="text"
               value={search}
               onChange={e => updateFilter(() => setSearch(e.target.value))}
-              placeholder={t('systemLog.searchPlaceholder')}
+              placeholder={t('systemLog.searchPlaceholder')} aria-label={t('systemLog.searchPlaceholder')}
               className={`${inputClass} !py-2 !pl-9 text-[0.8125rem]`}
             />
           </div>
           <Select
+            aria-label={t('systemLog.categoryFilter')}
             value={category}
             onChange={e => {
               // '' is the "All categories" option, and anything the guard
@@ -148,6 +149,7 @@ export function SystemLogSection({ isDark }: { isDark: boolean }) {
             ))}
           </Select>
           <Select
+            aria-label={t('systemLog.levelFilter')}
             value={level}
             onChange={e => {
               const v = e.target.value;

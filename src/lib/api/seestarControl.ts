@@ -162,6 +162,12 @@ export type HealthReason =
   | { code: 'trails'; elongation: number }
   | { code: 'noStars' };
 
+/** What went wrong in part of a finished run, and how much of the run it was. */
+export interface RunReason {
+  code: 'focus' | 'clouds' | 'trails';
+  percentOfRun: number;
+}
+
 export interface SessionHealth {
   target: string | null;
   frames: HealthFrame[];
@@ -172,6 +178,14 @@ export interface SessionHealth {
     reasons: HealthReason[];
     baseline: { fwhm: number | null; stars: number } | null;
     recent: { fwhm: number | null; stars: number } | null;
+  };
+  /** How the whole run went, for once it is over. Mirrors RunAssessment on the server; absent from an older one. */
+  run?: {
+    status: 'unknown' | 'good' | 'watch' | 'poor';
+    reasons: RunReason[];
+    baseline: { fwhm: number | null; stars: number } | null;
+    /** When dawn came, if the run went on into it and the stars faded. Later frames are not graded. */
+    dawnAt: string | null;
   };
   error: string | null;
 }
@@ -198,6 +212,9 @@ export interface SkyConditions {
     verdict: 'ok' | 'caution' | 'warning' | null;
   };
   units: { temperature: string; wind: string };
+  /** When tonight's imaging dark ends. Null on a night with no dark, or from a server older than this field. */
+  darkEnd?: string | null;
+  timezone?: string | null;
 }
 
 export const getSeestarConditions = (id: string) => fetchJSON<SkyConditions | null>(`${base(id)}/conditions`);
@@ -250,6 +267,8 @@ export interface NativeRunWatch {
   offsetArcmin: number | null;
   moved: boolean;
   dropping: boolean;
+  /** Dawn has come, which is why frames are dropped. Absent from an older server. */
+  dawn?: boolean;
   stackEnded: boolean;
   trackingRestored: boolean;
   droppedFrames: number | null;

@@ -107,7 +107,9 @@ router.post('/settings/test', requireAdmin, async (_req: Request, res: Response)
 
 // GET /api/v1/shares
 router.get('/', async (req: Request, res: Response) => {
-  const links = listShareLinks();
+  // Anyone holding an address can open the album, so only those who may hand it out are told. An empty list, not a refusal:
+  // the apps read this with the albums, which a viewer does see.
+  const links = req.userRole === 'admin' ? listShareLinks() : [];
   // Read once per album: a smart album is worked out when it is read.
   const albums = new Map([...new Set(links.map(link => link.albumId))].map(id => [id, getAlbum(id)]));
   res.apiSuccess(await Promise.all(links.map(link => publicShare(link, req, albums.get(link.albumId) ?? null))));

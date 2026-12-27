@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import i18n from '../../src/i18n';
 import { ThemeProvider } from '../../src/hooks/useTheme';
@@ -40,5 +42,28 @@ describe('picture tile hover', () => {
     const shown = text(170).textContent ?? '';
     expect(shown).toContain('Oct 23, 2026 · IRCUT');
     expect(shown).not.toMatch(/30\.0s|MB|JPG/);
+  });
+});
+
+describe('Process on a tile', () => {
+  const link = (over: Partial<MediaItem>, admin = true) => {
+    const host = document.body.appendChild(document.createElement('div'));
+    const tile = { ...item, isFits: true, isImage: false, name: 'Stacked M45.fit', path: 'M 45/Stacked M45.fit', ...over } as MediaItem;
+    act(() => {
+      createRoot(host).render(
+        <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { enabled: false } } })}><MemoryRouter><ThemeProvider><MediaTile item={tile} size={240} onOpen={vi.fn()} onToggleFavorite={vi.fn()} onMarkProcessed={admin ? vi.fn() : undefined} /></ThemeProvider></MemoryRouter></QueryClientProvider>,
+      );
+    });
+    return host.querySelector('a[aria-label="Process"]')?.getAttribute('href');
+  };
+
+  it('opens a telescope stack by its path and a processed picture by its id', () => {
+    expect(link({})).toBe('/edit/file?path=M%2045%2FStacked%20M45.fit');
+    expect(link({ kind: 'processed', recordId: 'p1' })).toBe('/edit/p1');
+  });
+
+  it('is not there for a JPEG or for someone who is not an administrator', () => {
+    expect(link({ isFits: false, name: 'a.jpg' })).toBeUndefined();
+    expect(link({}, false)).toBeUndefined();
   });
 });

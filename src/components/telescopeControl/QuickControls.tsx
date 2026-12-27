@@ -109,7 +109,7 @@ export function QuickControls({ isDark, id, status, telemetry, disabled, run, ba
         {camera.connected && (
           <div className={item}>
             <span className={label}>{t('telescopeControl.quick.gain')}</span>
-            <b className="font-mono">{camera.gain ?? '-'}</b>
+            <b className="font-display tabular-nums">{camera.gain ?? '-'}</b>
           </div>
         )}
         {heaterOn !== null && (

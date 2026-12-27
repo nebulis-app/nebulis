@@ -31,6 +31,8 @@ router.get('/', burstyRateLimiter, async (req: Request, res: Response) => {
   let resolvedLat: number | null = null;
   let resolvedLon: number | null = null;
   let site: ObservingSite | null = null;
+  // The web app asks for smoothed hours; the native apps smooth on the device (see lib/forecastForSite.ts).
+  const view = { smooth: req.query.smooth === '1' };
   try {
     // siteId wins; otherwise explicit lat/lon (existing clients that read
     // settings.latitude/longitude directly); otherwise the active/default
@@ -82,7 +84,7 @@ router.get('/', burstyRateLimiter, async (req: Request, res: Response) => {
     // cached empty forecast is never served: re-fetch instead so a bad entry
     // recovers on the next request rather than sticking for the full TTL.
     if (!forceRefresh && cached && cacheAge < CACHE_TTL_MS && cachedUsable) {
-      res.apiSuccess(forecastForSite(cached.data, site));
+      res.apiSuccess(forecastForSite(cached.data, site, view));
       return;
     }
 
@@ -91,7 +93,7 @@ router.get('/', burstyRateLimiter, async (req: Request, res: Response) => {
     if (isUsableForecast(data)) {
       setForecastCacheEntry({ data, fetchedAt: now, lat: resolvedLat, lon: resolvedLon, lastRequestedAt: now });
       snapshotNightConditions(data, resolvedLat, resolvedLon);
-      res.apiSuccess(forecastForSite(data, site));
+      res.apiSuccess(forecastForSite(data, site, view));
       return;
     }
 
@@ -100,7 +102,7 @@ router.get('/', burstyRateLimiter, async (req: Request, res: Response) => {
     // stale; otherwise hand the empty payload back for the client to show its
     // own retryable "forecast unavailable" state.
     if (cached && cachedUsable) {
-      res.apiSuccess(forecastForSite(cached.data, site));
+      res.apiSuccess(forecastForSite(cached.data, site, view));
       return;
     }
     res.apiSuccess(data);
@@ -110,7 +112,7 @@ router.get('/', burstyRateLimiter, async (req: Request, res: Response) => {
       ? getForecastCacheEntry(resolvedLat, resolvedLon)
       : null;
     if (stale) {
-      res.apiSuccess(site ? forecastForSite(stale.data, site) : stale.data);
+      res.apiSuccess(site ? forecastForSite(stale.data, site, view) : stale.data);
       return;
     }
     const message = err instanceof Error ? err.message : 'Forecast fetch failed';

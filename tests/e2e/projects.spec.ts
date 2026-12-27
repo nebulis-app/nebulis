@@ -191,8 +191,8 @@ test.describe('Projects', () => {
     const stack = { id: 'proc1', originalName: 'M42 stack.fit', title: '', date: '2026-10-09', runDates: null, uploadedAt: '2026-10-10T04:00:00.000Z', url: '/x', thumbUrl: null, previewUrl: null };
     await mockProjects(page);
     await page.route(/\/api\/projects\/p1$/, route => route.fulfill(json({ ...project, pictures: [stack] })));
-    const recipe = { crop: null, background: null, color: null, denoise: null, stretch: { background: 0.12, blackSigma: 1.5, linked: false }, adjust: { brightness: 0, contrast: 0, saturation: 1 } };
-    const auto = { ...recipe, denoise: { method: 'native', strength: 0.5 } };
+    const recipe = { crop: null, background: null, color: null, denoise: null, stretch: { background: 0.12, blackSigma: 1.5, linked: false, lift: 0, shoulder: 0, coreProtect: 0, coreCurve: true, coreDetail: 0 }, adjust: { brightness: 0, contrast: 0, saturation: 1, localContrast: 0, veil: 0, skyCut: 0, skyDark: 0, starColor: 0, gasColor: 0 } };
+    const auto = { ...recipe, denoise: { method: 'native', strength: 0.5, sky: 0 } };
     let exported: unknown;
     let saved: unknown;
     await page.route(/\/api\/image-edits\//, async route => {
@@ -200,22 +200,24 @@ test.describe('Projects', () => {
       // A bitmap, since Adjust's Auto reads the pixels: two of dark gray.
       if (url.endsWith('/preview')) return route.fulfill({ status: 200, contentType: 'image/bmp', body: Buffer.from('Qk0+AAAAAAAAADYAAAAoAAAAAgAAAAEAAAABABgAAAAAAAgAAAATCwAAEwsAAAAAAAAAAAAAGRkZGRkZAAA=', 'base64') });
       if (url.endsWith('/stages')) return route.fulfill(json({}));
+      if (url.endsWith('/snapshots')) return route.fulfill(json([]));
       if (url.endsWith('/export')) { exported = route.request().postDataJSON(); return route.fulfill(json({ id: 'proc2', originalName: 'M42 stack edit.jpg' })); }
       if (route.request().method() === 'PUT') { saved = route.request().postDataJSON(); return route.fulfill(json({ saved: true })); }
-      return route.fulfill(json({ imageId: 'proc1', objectId: 'M42', objectName: 'Orion Nebula', name: 'M42 stack.fit', width: 100, height: 100, color: true, linear: true, graxpert: false, stack: null, recipe, autoRecipe: auto }));
+      return route.fulfill(json({ imageId: 'proc1', objectId: 'M42', objectName: 'Orion Nebula', name: 'M42 stack.fit', width: 100, height: 100, color: true, linear: true, graxpert: false, stack: null, recipe, autoRecipe: auto, vividRecipe: auto, profiles: Object.fromEntries(['standard', 'galaxy', 'faintNebula', 'brightNebula', 'cluster'].map(id => [id, { background: 0.12, blackSigma: 1.5, lift: 0, shoulder: 0 }])), profile: 'standard' }));
     });
 
     await page.goto('/projects/p1');
     await page.getByRole('link', { name: 'Process', exact: true }).click();
     await expect(page).toHaveURL(/\/edit\/proc1$/);
-    await page.getByRole('button', { name: 'Auto process' }).click();
+    await page.getByRole('button', { name: 'Auto process', exact: true }).click();
     await page.getByRole('navigation', { name: 'Processing steps' }).getByRole('button', { name: 'Denoise' }).click();
-    await expect(page.getByRole('checkbox', { name: 'Remove noise' })).toBeChecked();
+    await expect(page.getByText('Noise removed')).toBeVisible();
     await page.getByRole('button', { name: 'Export', exact: true }).click();
     await page.getByRole('button', { name: 'Save JPEG' }).click();
 
     await expect(page.getByText('Saved as M42 stack edit.jpg')).toBeVisible();
-    expect(exported).toEqual({ recipe: auto, format: 'jpeg' });
+    // Auto process plans its own noise strength for the built-in method, stronger than GraXpert's.
+    expect(exported).toEqual({ recipe: { ...auto, denoise: { method: 'native', strength: 0.6, sky: 0 }, sharpen: null, stars: null }, format: 'jpeg' });
 
     // Adjust has an Auto of its own, measured on the picture.
     await page.getByRole('navigation', { name: 'Processing steps' }).getByRole('button', { name: 'Adjust' }).click();
@@ -283,15 +285,15 @@ test.describe('Projects', () => {
     await page.getByRole('navigation', { name: 'Processing steps' }).getByRole('button', { name: 'Crop' }).click();
     const area = page.getByRole('application', { name: /^Crop area/ });
     const at = (await area.boundingBox())!;
-    // The box starts as the whole picture, so pull its corners in.
+    // The picture opens with no box: draw one, then pull its bottom right corner in.
     const drag = async (from: [number, number], to: [number, number]) => {
       await page.mouse.move(at.x + at.width * from[0], at.y + at.height * from[1]);
       await page.mouse.down();
       await page.mouse.move(at.x + at.width * to[0], at.y + at.height * to[1], { steps: 4 });
       await page.mouse.up();
     };
-    await drag([0.005, 0.005], [0.2, 0.25]);
-    await drag([0.995, 0.995], [0.9, 0.75]);
+    await drag([0.2, 0.25], [0.95, 0.9]);
+    await drag([0.95, 0.9], [0.9, 0.75]);
     await page.getByRole('button', { name: 'Apply' }).click();
     await expect.poll(() => (saved as { recipe: { crop: Record<string, number> } }).recipe.crop?.left).toBeCloseTo(0.2, 1);
     const cut = (saved as { recipe: { crop: Record<string, number> } }).recipe.crop;

@@ -129,15 +129,19 @@ export function ImagingWindow({
   // an empty span list cannot distinguish "down all night" from "unknown".
   const moonKnown = tonight.moonRise != null || tonight.moonSet != null;
   const moonSpans = moonUpSpans(win.startMs, win.endMs, tonight.moonRise, tonight.moonSet);
-  // Closed at both ends: a span clipped to the window's own bounds would
-  // otherwise mark the first and last rows as moonless, including the last row
-  // of a night the Moon is up for in its entirety.
-  const moonUpAt = (ms: number) => moonSpans.some(([a, b]) => ms >= a && ms <= b);
+  // The table starts with the hour darkness falls in, which begins before the window does, so the rows are checked
+  // against the spans of the whole table. Closed at both ends, or the first and last rows of a night the Moon is up for
+  // in its entirety would read as moonless.
+  const rowTimes = windowHours.map(h => new Date(h.time).getTime());
+  const rowSpans = moonUpSpans(
+    Math.min(win.startMs, rowTimes[0]), Math.max(win.endMs, rowTimes[rowTimes.length - 1]), tonight.moonRise, tonight.moonSet,
+  );
+  const moonUpAt = (ms: number) => rowSpans.some(([a, b]) => ms >= a && ms <= b);
   const moonUpSomeTime = moonSpans.length > 0;
   const moonIsBright = tonight.moonIllumination > 70;
   // A Moon that is down for the whole window says nothing in a column of identical "Down" cells; the note under the table
   // already says so once. The column returns when the Moon is up for any of the window.
-  const showMoonCol = !(moonKnown && !moonUpSomeTime);
+  const showMoonCol = !(moonKnown && !moonUpSomeTime && !rowTimes.some(moonUpAt));
   // A single run reads as one range; the two-run case (up at dusk, sets, rises
   // again before dawn) must not be flattened into "up from X to Y", which is
   // the same over-claim in the summary that the column had per row.

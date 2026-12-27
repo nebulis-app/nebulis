@@ -14,7 +14,11 @@ export interface ShareMenuItem {
 }
 
 /** The object hero's ways out of the app: a link, a print, a book. A new kind of output is a new item here. */
-export function HeroShareMenu({ items }: { items: ShareMenuItem[] }) {
+export function HeroShareMenu({ items, iconOnly = false }: {
+  items: ShareMenuItem[];
+  /** Leaves the word out when the row has no room for it; the button keeps its name for a screen reader. */
+  iconOnly?: boolean;
+}) {
   const { t } = useTranslation('library');
   const [open, setOpen] = useState(false);
   const [menuPos, setMenuPos] = useState<{ top: number; right: number } | null>(null);
@@ -82,12 +86,13 @@ export function HeroShareMenu({ items }: { items: ShareMenuItem[] }) {
         onClick={() => setOpen(o => !o)}
         aria-haspopup="menu"
         aria-expanded={open}
+        aria-label={iconOnly ? t('sharing.share') : undefined}
         className="inline-flex items-center gap-2 rounded-xl bg-white/[0.07] px-3 py-2 text-[0.8125rem] font-medium
           text-white/90 ring-1 ring-inset ring-white/15 transition-colors hover:bg-white/15
           hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
       >
         <Share2 className="h-4 w-4" aria-hidden="true" />
-        {t('sharing.share')}
+        {!iconOnly && t('sharing.share')}
         <ChevronDown className="h-3.5 w-3.5 opacity-70" aria-hidden="true" />
       </button>
       {open && menuPos && createPortal(

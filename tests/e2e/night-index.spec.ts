@@ -166,6 +166,22 @@ const indexStatus = (page: Page) => page.getByRole('main').getByRole('status');
 const openNight = (page: Page) => row(page, 'November 20').getByRole('button').first().click();
 
 test.describe('Object page: the nights are the queue', () => {
+  test('on a phone the banner keeps the next step on one row and puts Add observation in the menu', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openIndex(page);
+    const banner = page.getByRole('main');
+    const more = banner.getByRole('button', { name: 'More actions' }).first();
+    await expect(reviewButton(page)).toBeVisible();
+    await expect(banner.getByRole('button', { name: 'Add observation', exact: true })).toHaveCount(0);
+    const centers = await Promise.all([reviewButton(page), banner.getByRole('button', { name: 'Share', exact: true }), more].map(async b => {
+      const box = (await b.boundingBox())!;
+      return box.y + box.height / 2;
+    }));
+    expect(Math.max(...centers) - Math.min(...centers)).toBeLessThanOrEqual(2);
+    await more.click();
+    await expect(page.getByRole('menuitem', { name: 'Add observation', exact: true })).toBeVisible();
+  });
+
   test('says how much each night has left, and where to start', async ({ page }) => {
     await openIndex(page);
     const header = indexStatus(page);

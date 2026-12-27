@@ -138,3 +138,22 @@ describe('a night with no picture', () => {
   });
 });
 
+describe('a night whose sub-frames are longer than its stack', () => {
+  it('takes frames and time from the same record, and counts the frames a Seestar rejected', () => {
+    db.prepare('DELETE FROM libraryFiles WHERE objectId = ?').run(OBJECT_ID);
+    db.prepare('DELETE FROM librarySessions WHERE objectId = ?').run(OBJECT_ID);
+    db.prepare('DELETE FROM captureInfo WHERE objectId = ?').run(OBJECT_ID);
+    fs.rmSync(path.join(LIBRARY_DIR, OBJECT_ID), { recursive: true, force: true });
+    fs.mkdirSync(path.join(LIBRARY_DIR, OBJECT_ID), { recursive: true });
+    seedStack('Stacked_2_M31_30.0s_IRCUT_20261005-220500.jpg', '2026-10-05', '220500');
+    for (const name of ['Light_M31_30.0s_IRCUT_20261005-220000.fit', 'Light_M31_30.0s_IRCUT_20261005-220100.fit', 'Light_M31_30.0s_IRCUT_failed_20261005-220200.fit']) {
+      fs.writeFileSync(path.join(LIBRARY_DIR, OBJECT_ID, name), 'x'.repeat(64));
+      recordLibraryFile({
+        objectId: OBJECT_ID, folderName: OBJECT_ID, sessionFolder: null, fileName: name, originalName: name,
+        role: 'sub', captureDate: '2026-10-05', captureTime: '220000', bytes: 64,
+      });
+    }
+    const [night] = getLocalSessions(OBJECT_ID);
+    expect(night).toMatchObject({ integrationSec: 90, framesStacked: 3 });
+  });
+});

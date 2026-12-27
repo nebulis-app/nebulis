@@ -10,13 +10,13 @@ export const SHARE_CSS = `/* Fonts are the app's own files, uploaded beside this
 
 :root {
   color-scheme: dark;
-  --bg: #0a0e17;
-  --panel: #101524;
-  --line: #1e2638;
-  --pill: #2a3347;
-  --text: #f1f4f9;
-  --soft: #b4c0d3;
-  --muted: #7f8ca3;
+  --bg: #0e0f11;
+  --panel: #191a1d;
+  --line: #27282d;
+  --pill: #3a3b42;
+  --text: #f2f2f4;
+  --soft: #c3c5cb;
+  --muted: #8b8d96;
   --accent: #f59e0b;
   --display: 'Space Grotesk', system-ui, sans-serif;
 }
@@ -60,7 +60,7 @@ h1 { font-size: clamp(28px, 5vw, 42px); line-height: 1.15; margin: 0; }
   background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
 }
 .tile:hover { border-color: var(--pill); }
-.tile img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; display: block; background: #05080f; margin-bottom: 11px; }
+.tile img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; display: block; background: #08090a; margin-bottom: 11px; }
 .tile span { padding: 0 14px; }
 .tile-title { font-size: 16px; }
 .tile-object { color: var(--muted); font-size: 13px; margin-top: 3px; }

@@ -59,7 +59,8 @@
     "sectionAdvanced": "Erweitert",
     "sso": "Single Sign-on",
     "planner": "Planer",
-    "plugins": "Erweiterungen"
+    "plugins": "Erweiterungen",
+    "allSettings": "Alle Einstellungen"
   },
   "page": {
     "viewOnlyBanner": "Nur-Lese-Modus. Wende dich an einen Admin, um Änderungen vorzunehmen.",
@@ -83,14 +84,18 @@
   },
   "appearance": {
     "title": "Erscheinungsbild",
-    "description": "Wie Nebulis aussieht. Der Nachtmodus schont deine Nachtsicht am Teleskop. Wird in diesem Browser gespeichert und gilt sofort.",
+    "description": "Wie Nebulis aussieht. Der Nachtmodus schont deine Nachtsicht am Teleskop. Wird im Konto gespeichert und gilt sofort.",
     "light": {
       "label": "Hell",
       "description": "Hell, für tagsüber"
     },
     "dark": {
       "label": "Dunkel",
-      "description": "Gedecktes Marineblau, für drinnen"
+      "description": "Dunkelgrau, für drinnen"
+    },
+    "darkClassic": {
+      "label": "Dunkel (klassisch)",
+      "description": "Das ursprüngliche Marineblau"
     },
     "space": {
       "label": "Weltraum",
@@ -102,7 +107,7 @@
     },
     "nebulaBackdrop": {
       "label": "Nebel-Hintergrund",
-      "description": "Legt ein schwaches Deep-Sky-Bild und Sternenfeld hinter die App, sichtbar durch die Lücken zwischen den Bereichen. Funktioniert mit dem dunklen Design; das Weltraum-Design hat bereits sein eigenes."
+      "description": "Legt ein schwaches Deep-Sky-Bild und Sternenfeld hinter die App, sichtbar durch die Lücken zwischen den Bereichen. Funktioniert mit beiden dunklen Designs; das Weltraum-Design hat bereits sein eigenes."
     },
     "uiScale": {
       "label": "Oberflächengröße",
@@ -112,7 +117,7 @@
   },
   "navigation": {
     "title": "Navigationsleiste",
-    "description": "Welche Einträge im oberen Menü erscheinen und in welcher Reihenfolge. Ziehen Sie den Griff einer Zeile, um sie neu anzuordnen. Wird in diesem Browser gespeichert.",
+    "description": "Welche Einträge im oberen Menü erscheinen und in welcher Reihenfolge. Tabs, die keinen Platz haben, stehen unter „Mehr“. Ziehen Sie den Griff einer Zeile, um sie neu anzuordnen. Wird im Konto gespeichert.",
     "reorder": "{{item}} neu anordnen. Ziehen oder die Pfeiltasten nach oben und unten verwenden."
   },
   "units": {
@@ -150,6 +155,8 @@
     "confirmClear": "Löschen bestätigen",
     "clearLog": "Protokoll löschen",
     "searchPlaceholder": "Nachrichten, Benutzer, Ereignisse durchsuchen…",
+    "categoryFilter": "Kategorie",
+    "levelFilter": "Stufe",
     "allCategories": "Alle Kategorien",
     "allLevels": "Alle Stufen",
     "noResultsFiltered": "Keine Protokolleinträge entsprechen diesen Filtern.",
@@ -598,6 +605,7 @@
     }
   },
   "siteManager": {
+    "actionsFor": "Weitere Aktionen für {{name}}",
     "genericSaveError": "Dieser Standort konnte nicht gespeichert werden. Versuche es erneut und prüfe das Systemprotokoll, falls es weiterhin fehlschlägt.",
     "deleteSiteTitle": "Beobachtungsort löschen",
     "deleteSiteConfirm": "\"{{name}}\" löschen? Zugeordnete Sitzungen werden stattdessen unter deinem Standardort angezeigt; auf der Festplatte ändert sich nichts.",
@@ -800,6 +808,17 @@
     }
   },
   "connectionSection": {
+    "menu": {
+      "actionsFor": "Weitere Aktionen für {{name}}",
+      "control": "Steuern",
+      "trends": "Verlauf",
+      "calibration": "Kalibrierung",
+      "edit": "Bearbeiten",
+      "sync": "Synchronisieren",
+      "reassign": "Neu zuordnen",
+      "archive": "Archivieren",
+      "restore": "Wiederherstellen"
+    },
     "title": "Teleskope",
     "description": "Jedes Teleskop importiert unabhängig. Klicke auf eine Karte, um Verbindung, Farbe oder Auto-Import-Einstellung zu bearbeiten.",
     "confirmTitle": "Bestätigen",
@@ -1193,6 +1212,7 @@
     "moveExplanationWithCount_other": "Jede von <1>{{name}}</1> aufgenommene Sitzung ({{count}} Sitzungen) auf ein anderes Teleskop verschieben. Vorhandene lokale Dateien bleiben, wo sie sind; nur die Zuordnung ändert sich, sodass künftige Re-Syncs das neue Teleskop treffen.",
     "moveExplanationNoCount": "Jede von <1>{{name}}</1> aufgenommene Sitzung auf ein anderes Teleskop verschieben. Vorhandene lokale Dateien bleiben, wo sie sind; nur die Zuordnung ändert sich, sodass künftige Re-Syncs das neue Teleskop treffen.",
     "noOtherTelescope": "Kein anderes aktives Teleskop",
+    "moveTo": "Teleskop, dem die Sitzungen zugeordnet werden",
     "done": "Fertig",
     "cancel": "Abbrechen",
     "moving": "Wird verschoben…",
@@ -1234,7 +1254,7 @@
   "linkDevicePage": {
     "signInFirst": "Melde dich bei deinem Nebulis-Konto an und komm dann hierher zurück, um dein Fernsehgerät zu verknüpfen.",
     "linkedTitle": "{{name}} verknüpft",
-    "linkedBody": "Schau auf dein Fernsehgerät. Es sollte sich innerhalb weniger Sekunden anmelden. Du kannst dieses Gerät jederzeit unter <1>Einstellungen → Geräte</1> trennen.",
+    "linkedBody": "Schau auf dein Fernsehgerät. Es sollte sich innerhalb weniger Sekunden anmelden. Du kannst dieses Gerät jederzeit unter <1>Einstellungen → Konto → Geräte</1> trennen.",
     "backToLibrary": "Zurück zur Bibliothek",
     "title": "Apple TV verknüpfen",
     "subtitle": "Gib den auf deinem Fernsehgerät angezeigten Code ein.",
@@ -1946,6 +1966,7 @@
       "edit": "Alarme wählen",
       "editLabel": "Alarme für {{name}} wählen",
       "editTitle": "Alarme für {{name}}",
+      "android": "Android",
       "kind": "iPhone"
     },
     "detail": {
@@ -1993,10 +2014,9 @@
   "telescopeControl": {
     "intro": {
       "title": "Über die Steuerung",
-      "beta": "BETA",
       "close": "Schließen",
       "gotIt": "Verstanden",
-      "verified": "Getestet mit einem Seestar S50 Pro. Sie sollte mit jedem Seestar-Modell ab Firmware 7.18 funktionieren.",
+      "works": "Funktioniert mit jedem Seestar-Modell ab Firmware 7.18.",
       "canTitle": "Das ist möglich",
       "canImage": "Wählen Sie ein Objekt. Das Teleskop fährt es an, zentriert es und beginnt zu stacken.",
       "canPlan": "Senden Sie den Plan für heute Nacht aus dem Planer an das Teleskop.",
@@ -2181,6 +2201,7 @@
       "state": {
         "live": "Live",
         "stale": "Kein neues Bild seit {{time}}",
+        "last": "Letztes Bild {{time}}",
         "unknown": "Älteres Bild, Zeit unbekannt",
         "unknownHint": "Das Teleskop hatte dieses Bild bereits gespeichert und gibt nicht an, wann es aufgenommen wurde."
       },
@@ -2221,11 +2242,11 @@
     "target": {
       "figures": {
         "dropped": "Verworfen",
-        "droppedValue": "{{dropped}} von {{total}} ({{percent}}%)",
+        "droppedValue": "{{percent}}%",
         "droppedHint": "Bilder, die das Teleskop verworfen hat, etwa bei Strichspuren oder durchziehenden Wolken.",
         "battery": "Akku",
         "batteryCharging": "Lädt",
-        "batteryLasts": "Reicht für den Lauf",
+        "batteryPercent": "{{percent}}%",
         "batteryShort": "Leer um {{time}}",
         "batteryShortHint": "Der Akku ist etwa {{minutes}} Min. vor dem Ende des Laufs leer (das Ziel geht unter oder es dämmert).",
         "goal": "Ziel",
@@ -2258,7 +2279,7 @@
       "focusing": "Fokussiert",
       "darks": "Nimmt Darks auf",
       "parked": "Geparkt",
-      "capturing": "Nimmt auf: {{target}}",
+      "capturing": "Nimmt auf",
       "exposing": "Belichtet",
       "tracking": "Folgt",
       "idle": "Ruhig",
@@ -2285,11 +2306,22 @@
         "focus": "Die Sterne sind {{percent}}% größer als zu Nachtbeginn, ihre Zahl bleibt aber gleich. Der Fokus ist möglicherweise gewandert, erwäge neu zu fokussieren.",
         "clouds": "{{percent}}% weniger Sterne als zu Nachtbeginn. Wolken oder Dunst sind wahrscheinlich.",
         "trails": "Die Sterne sind gestreckt (Verhältnis {{value}}). Prüfe Wind, Nachführung oder die Ausrichtung der Montierung.",
-        "noStars": "Die letzten Bilder zeigen fast keine Sterne."
+        "noStars": "Die letzten Bilder zeigen fast keine Sterne.",
+        "dawn": "Die Sterne verblassen, weil es hell wird."
+      },
+      "run": {
+        "clouds": "Wolken oder Dunst haben während {{percent}}% der Aufnahmezeit Sterne verdeckt.",
+        "focus": "Während {{percent}}% der Aufnahmezeit waren die Sterne größer als zu Beginn. Der Fokus ist möglicherweise gewandert.",
+        "trails": "Während {{percent}}% der Aufnahmezeit waren die Sterne gestreckt. Das kann an Wind, Nachführung oder der Ausrichtung der Montierung liegen.",
+        "dawn": "Ab {{time}} verblassten die Sterne in der Morgendämmerung. Spätere Bilder zählen nicht zur Bewertung."
       }
     },
     "conditions": {
       "seeingNote": "Eine grobe Schätzung des Wettermodells von 7Timer. Nimm sie als Richtwert, nicht als Messung.",
+      "darkUntil": "Dunkel bis",
+      "darkUntilTip": "Wann die Dunkelheit heute Nacht endet, nach dem Aufnahmefenster deines Standorts. Die Liste „Jetzt am besten“ schaut bis zu dieser Zeit.",
+      "darkEnded": "Dunkelheit endete",
+      "darkEndedTip": "Wann die Dunkelheit letzte Nacht endete, nach dem Aufnahmefenster deines Standorts.",
       "title": "Himmel jetzt",
       "clouds": "Wolken",
       "cloudsTip": "Vorhersage für diese Stunde. Das Diagramm darunter mittelt die restlichen Stunden der Nacht.",
@@ -2489,6 +2521,8 @@
         "verdict": "Bildqualität"
       },
       "verdict": {
+        "kept": "{{percent}} % behalten",
+        "storage": "Speicher voll",
         "unknown": "Zu wenige zum Beurteilen",
         "good": "Sieht gut aus",
         "watch": "Einen Blick wert",
@@ -2507,7 +2541,7 @@
         "title": "Seestar-Verbindungsschlüssel",
         "landing": {
           "title": "Mit dem Seestar verbinden",
-          "lead": "Nebulis braucht einen Schlüssel aus der Seestar-App von ZWO, bevor es dein Teleskop steuern kann. Zwei Schritte, und du machst das nur einmal.",
+          "lead": "Dein Seestar nimmt nur Befehle an, die mit einem Schlüssel aus der ZWO-App signiert sind, deshalb muss Nebulis ihn dort auslesen. Zwei Schritte, und du machst das nur einmal.",
           "downloadTitle": "Herunterladen",
           "stepLabel": "Schritt {{n}}",
           "downloadBody": "Hole die Seestar-App-Datei von ZWO.",
@@ -2516,7 +2550,10 @@
           "whyText": "Dein Seestar nimmt manche Befehle, etwa das Bewegen des Arms oder die Polausrichtung, nur an, wenn sie mit einem Schlüssel signiert sind. ZWO baut diesen Schlüssel in seine Seestar-App ein, deshalb liest Nebulis ihn aus der App-Datei. Nur der Schlüssel wird behalten, sonst nichts aus der App.",
           "downloadButton": "ZWO-Downloadseite öffnen",
           "uploadTitle": "Hochladen",
-          "uploadBody": "Wähle die gespeicherte Datei. Nebulis behält nur den Schlüssel."
+          "uploadBody": "Wähle die gespeicherte Datei oder zieh sie hierher. Nebulis behält nur den Schlüssel.",
+          "found": "{{name}} in deinem Downloads-Ordner gefunden.",
+          "useFound": "Diese Datei verwenden",
+          "looking": "Dein Downloads-Ordner wird beobachtet. Die Datei erscheint hier, sobald sie da ist."
         },
         "explain": "Für die Verbindung zum Seestar ist ein Schlüssel nötig, den ZWO in seine Seestar-App einbaut. Lade die App unten herunter und importiere sie. Nach dem Import kannst du die heruntergeladene Datei löschen.",
         "steps": {
@@ -3173,9 +3210,6 @@
       "title": "Aufnahmemission",
       "mode": {
         "label": "Modus",
-        "target": "Ein Objekt",
-        "plan": "Plan für heute Nacht",
-        "best": "Jetzt am besten",
         "sky": "Himmel",
         "short": {
           "target": "Objekt",
@@ -3316,6 +3350,7 @@
         "watch": {
           "moved": "Die Montierung zeigt {{offset}} vom Ziel entfernt hin.",
           "dropping": "Der Stack verwirft Bilder und nimmt keine neuen an. Das Teleskop wurde vielleicht angestoßen, oder es ziehen Wolken durch.",
+          "droppingDawn": "Es wird hell, daher verwirft der Stack Bilder und nimmt keine neuen an. Du kannst die Aufnahme stoppen.",
           "stackEnded": "Der Stack des Teleskops läuft nicht mehr.",
           "trackingRestored": "Die Nachführung war gestoppt und wurde wieder eingeschaltet."
         },
@@ -3424,17 +3459,18 @@
       },
       "altitudeLabel": "Höhe jetzt {{now}} Grad, höchster Stand heute Nacht {{peak}} Grad",
       "phase": {
-        "rising": "Steigt noch. Höchster Stand {{peak}}° gegen {{peakTime}}.",
-        "setting": "Hat den höchsten Stand überschritten, geht um {{setTime}} unter.",
-        "upAtDawn": "Höchststand vorbei, noch oben, wenn die Dunkelheit um {{darkEnd}} endet.",
-        "climbingAtDawn": "Steigt noch, wenn die Dunkelheit um {{darkEnd}} endet.",
-        "peaking": "Am höchsten Punkt, {{peak}}° gegen {{peakTime}}."
+        "rising": "Steigt · Höchststand {{peak}}° um {{peakTime}}",
+        "setting": "Höchststand vorbei · Untergang {{setTime}}",
+        "upAtDawn": "Höchststand vorbei · bis zum Morgen oben",
+        "climbingAtDawn": "Steigt noch bei Morgendämmerung",
+        "peaking": "Am höchsten Punkt · {{peak}}°"
       },
-      "imageHint": "Fährt hin, zentriert, fokussiert und beginnt zu stapeln",
-      "goHint": "Fährt mit der Montierung hin",
       "image": "Aufnehmen",
       "imageTarget": "{{name}} aufnehmen",
-      "goTo": "Anfahren",
+      "slewingIn": "Schwenk in {{count}} s",
+      "slewingTo": "Schwenk zu {{name}} in {{count}} s",
+      "undo": "Rückgängig",
+      "undoTarget": "Rückgängig, {{name}} nicht aufnehmen",
       "notReady": "Verbinde das Teleskop und öffne seinen Arm, um dies zu nutzen.",
       "parked": "Der Arm ist geschlossen. Öffne ihn, um aufzunehmen.",
       "busy": "Das Teleskop nimmt bereits auf. Stoppe zuerst diesen Lauf, um etwas anderes aufzunehmen.",
@@ -3469,7 +3505,7 @@
         "restOfNight": "Restliche Nacht",
         "notTonight": "Heute nicht",
         "inTime": "in {{time}}",
-        "nightEnds": "Nachtende",
+        "nightEnds": "Sonnenaufgang",
         "limitHint": "Unter {{alt}}° ist die Luft dick und der Horizont stört oft.",
         "now": "jetzt {{alt}}°"
       },
@@ -3819,6 +3855,14 @@
     "copy": "Kopieren",
     "urlLabel": "Adresse des Manifests der Erweiterung",
     "urlPlaceholder": "https://beispiel.dev/nebulis-plugin.json",
+    "sourceLabel": "Woher das Manifest kommt",
+    "sourceUrl": "Adresse",
+    "sourcePaste": "Manifest einfügen",
+    "pasteLabel": "Das Manifest der Erweiterung (JSON)",
+    "pasteHint": "Ein Werkzeug, das Nebulis nur mit seinem Schlüssel liest, braucht nur ID, Name, Version und Zugriffe (scopes). Soll Nebulis die Erweiterung aufrufen, ergänzen Sie ihre baseUrl.",
+    "keyOnly": "Liest nur, Nebulis ruft sie nie auf",
+    "pasteUpdate": "Neue Version einfügen",
+    "pasteApply": "Diese Version lesen",
     "localLabel": "Lokales Netzwerk erlauben",
     "localHint": "Erlaubt Nebulis, eine Erweiterung auf diesem Rechner oder in Ihrem Heimnetz aufzurufen. Lassen Sie es für eine Erweiterung im Internet aus.",
     "read": "Manifest lesen",
@@ -3828,7 +3872,7 @@
     "install": "Installieren",
     "loading": "Wird geladen…",
     "none": "Noch keine Erweiterung",
-    "noneHint": "Fügen Sie die Adresse des Manifests einer Erweiterung ein, um sie hinzuzufügen.",
+    "noneHint": "Fügen Sie das Manifest einer Erweiterung oder dessen Adresse ein, um sie hinzuzufügen.",
     "removeTitle": "{{name}} entfernen?",
     "removeMessage": "Ihr Schlüssel funktioniert sofort nicht mehr, und ihr Aktivitätsprotokoll wird gelöscht.",
     "remove": "Entfernen",
@@ -3871,8 +3915,10 @@
     "notFound": "Nicht gefunden",
     "found": "Gefunden, Version {{version}}",
     "graxpertUses": "Bessere Hintergrundentfernung.",
-    "starnetUses": "Sternentfernung. Wird in einer späteren Version verwendet.",
+    "starnetUses": "Sternentfernung für Sterne verkleinern beim Bearbeiten eines Bildes. Selbst installieren; Nebulis liefert es nicht mit.",
     "astapUses": "Plate Solving. Nebulis installiert dies selbst.",
+    "starColors": "Sternfarben online nachschlagen",
+    "starColorsUses": "Für den Farbabgleich mit dem Gaia-Katalog werden die Sterne des Bildfeldes im Gaia-Archiv der ESA abgefragt. Gesendet werden nur Himmelsposition und Größe des Feldes. Ausgeschaltet bleibt es beim üblichen Sternabgleich.",
     "pathLabel": "Pfad zu {{name}}",
     "pathPlaceholder": "Vollständiger Pfad zum Programm, falls Nebulis es nicht findet",
     "save": "Pfad speichern",

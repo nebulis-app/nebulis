@@ -25,11 +25,12 @@ import { renderOffThread } from './stacking/renderOffThread.js';
 //     replaced picks up the fix by opening the page, without anyone deleting a
 //     folder by hand.
 //
-// Two size tiers share the same pipeline:
+// Three size tiers share the same pipeline:
 //   - 'thumb'   256px, for grid/list previews (generated eagerly on import).
 //   - 'preview' 1024px, for a full-screen preview that still avoids shipping
 //     the multi-MB FITS to a phone. Generated lazily on first request.
-export type FitsThumbnailTier = 'thumb' | 'preview';
+//   - 'print'   up to 4096px, for a page of a printed book. Generated when a book first prints the picture.
+export type FitsThumbnailTier = 'thumb' | 'preview' | 'print';
 
 // Exposed so route handlers can put it in the URL's query string. The
 // `/fits-thumbnail` route is served with a long-lived `Cache-Control`, so a
@@ -41,9 +42,13 @@ export const FITS_THUMBNAIL_PIPELINE_VERSION = 'v6';
 /** Bytes. A smaller file is drawn sooner than a worker starts. */
 const WORTH_A_WORKER = 8 * 1024 * 1024;
 
+/** The longest side of a picture rendered for print: about 350 dpi over the height of a Letter page. */
+export const PRINT_RENDER_PX = 4096;
+
 const TIERS: Record<FitsThumbnailTier, { size: number; suffix: string }> = {
   thumb: { size: 256, suffix: `.${FITS_THUMBNAIL_PIPELINE_VERSION}.jpg` },
   preview: { size: 1024, suffix: `.preview.${FITS_THUMBNAIL_PIPELINE_VERSION}.jpg` },
+  print: { size: PRINT_RENDER_PX, suffix: `.print.${FITS_THUMBNAIL_PIPELINE_VERSION}.jpg` },
 };
 
 /** Thumbnail path for a FITS file (in the `.thumbs/` dir next to it). */
@@ -59,7 +64,7 @@ export function fitsThumbnailRelName(fileName: string, tier: FitsThumbnailTier =
 /**
  * Remove the thumbnails of a FITS file that an older pipeline version left in its `.thumbs/` folder. A version
  * bump changes the file name, so the old renders are never read again and would otherwise stay forever. Only this
- * file's own `.v<N>.jpg` / `.preview.v<N>.jpg` renders of another version are touched. Best-effort: a thumbnail
+ * file's own `.v<N>.jpg` / `.preview.v<N>.jpg` / `.print.v<N>.jpg` renders of another version are touched. Best-effort: a thumbnail
  * that cannot be removed is a few kilobytes, never a reason to fail the render that just succeeded.
  */
 export function purgeStaleFitsThumbnails(fitsPath: string): number {
@@ -75,7 +80,7 @@ export function purgeStaleFitsThumbnails(fitsPath: string): number {
   const prefix = `${base}.`;
   for (const name of entries) {
     if (!name.startsWith(prefix)) continue;
-    const m = /^(?:preview\.)?v(\d+)\.jpg$/.exec(name.slice(prefix.length));
+    const m = /^(?:(?:preview|print)\.)?v(\d+)\.jpg$/.exec(name.slice(prefix.length));
     if (!m || `v${m[1]}` === FITS_THUMBNAIL_PIPELINE_VERSION) continue;
     try {
       fs.unlinkSync(path.join(dir, name));
@@ -144,10 +149,10 @@ export function hasFitsRender(thumbPath: string): boolean {
  * disk or a crash never leaves a broken one under the name that is served. The temporary name is short and unrelated
  * to the frame's, so a long file name cannot push it past the filesystem's limit.
  */
-async function saveRender(rgb: Buffer, width: number, height: number, thumbPath: string): Promise<void> {
+async function saveRender(rgb: Buffer, width: number, height: number, thumbPath: string, quality: number): Promise<void> {
   const partial = path.join(path.dirname(thumbPath), `.${crypto.randomUUID()}.tmp`);
   try {
-    await sharp(rgb, { raw: { width, height, channels: 3 } }).jpeg({ quality: 85 }).toFile(partial);
+    await sharp(rgb, { raw: { width, height, channels: 3 } }).jpeg({ quality, ...(quality > 90 ? { chromaSubsampling: '4:4:4' } : {}) }).toFile(partial);
     await fs.promises.rename(partial, thumbPath);
   } catch (err) {
     await fs.promises.rm(partial, { force: true });
@@ -230,13 +235,13 @@ export async function generateFitsThumbnail(
 
   // A file whose name says "stack" is looked at, so it is averaged in full; anything else is a raw sub-frame and
   // is read sparsely.
-  const sparse = !/stack/i.test(path.basename(fitsPath));
+  const sparse = tier !== 'print' && !/stack/i.test(path.basename(fitsPath));
   // Reading every pixel of a large stack takes seconds, so a worker does it. The read itself is async: a synchronous read of a
   // 50 MB frame (or any frame on a network or USB volume) held the event loop, and with it every other request.
   const { rgb, width, height } = (!sparse && sourceStat.size >= WORTH_A_WORKER ? await renderOffThread(fitsPath, size) : null)
     ?? renderFits(await fs.promises.readFile(fitsPath), size, sparse);
 
-  await saveRender(rgb, width, height, thumbPath);
+  await saveRender(rgb, width, height, thumbPath, tier === 'print' ? 94 : 85);
   await writeRenderStamp(thumbPath, sourceStat);
   if (!thumbPathOverride) purgeStaleFitsThumbnails(fitsPath);
 }

@@ -67,26 +67,3 @@ export function formatObjectName(id: string, name: string): string {
   if (messierMatch && id.toUpperCase() === `M${messierMatch[1]}`) return id;
   return `${id} - ${trimmed}`;
 }
-
-
-/**
- * Ink for text sitting on a solid, caller-supplied accent fill.
- *
- * Hero actions take the theme's accent as an inline hex, so the same button
- * is dark ink on bright amber in the dark theme and light ink on burnt amber
- * in the light theme. Hardcoding `text-slate-950` made the light-theme label
- * fail contrast (3.84:1 on `#b45309`); this picks whichever of the two reads.
- * The threshold sits between the two accents the app actually uses, not at a
- * theoretical midpoint.
- */
-export function inkOnFill(hex: string): '#0a0e17' | '#ffffff' {
-  const match = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
-  if (!match) return '#0a0e17';
-  const value = parseInt(match[1], 16);
-  const channel = (shift: number) => {
-    const v = ((value >> shift) & 0xff) / 255;
-    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-  };
-  const luminance = 0.2126 * channel(16) + 0.7152 * channel(8) + 0.0722 * channel(0);
-  return luminance > 0.22 ? '#0a0e17' : '#ffffff';
-}

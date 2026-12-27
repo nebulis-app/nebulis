@@ -91,3 +91,31 @@ describe('a sky map saved on the default site', () => {
   });
 });
 
+// An impossible latitude used to answer 200, then be stored as "no location", and blank the default site's name.
+describe('a location that cannot be right', () => {
+  const settings = async () => (await (await fetch(`${baseUrl}/`)).json()).data;
+
+  it.each([{ latitude: 999 }, { latitude: -90.1 }, { longitude: 180.5 }])('refuses %o and keeps the default site', async bad => {
+    updateSite(getDefaultSite().id, { name: 'Backyard', latitude: 48.85, longitude: 2.35 });
+    expect((await put({ latitude: 48.85, longitude: 2.35, ...bad })).status).toBe(422);
+    expect(getDefaultSite()).toMatchObject({ name: 'Backyard', latitude: 48.85, longitude: 2.35 });
+  });
+
+  it('refuses a time zone that does not exist', async () => {
+    updateSite(getDefaultSite().id, { timezone: 'Europe/Paris' });
+    expect((await put({ timezone: 'Mars/Base' })).status).toBe(422);
+    expect(getDefaultSite().timezone).toBe('Europe/Paris');
+  });
+
+  it('still saves other settings while an old invalid time zone is stored, and lets it be cleared', async () => {
+    updateSite(getDefaultSite().id, { timezone: 'Mars/Base' });
+    expect((await put({ ...(await settings()), minAlt: 25 })).status).toBe(200);
+    expect((await put({ timezone: '' })).status).toBe(200);
+    expect(getDefaultSite().timezone).toBe('');
+  });
+
+  it('accepts the edges of the map and clearing the location', async () => {
+    expect((await put({ latitude: -90, longitude: 180, locationName: 'Pole' })).status).toBe(200);
+    expect((await put({ latitude: null, longitude: null })).status).toBe(200);
+  });
+});

@@ -247,6 +247,13 @@
     "noSearchMatches": "No objects match your search",
     "libraryEmpty": "Your library is empty",
     "libraryEmptyHint": "Pictures appear here once you import from a connected telescope or upload an observation.",
+    "firstImportTitle": "Copying your pictures",
+    "firstImportTitleFrom": "Copying your pictures from {{name}}",
+    "firstImportObjects": "{{done}} of {{total}} objects",
+    "firstImportLooking": "Looking for pictures…",
+    "firstImportHint": "Your library appears here when this is done. You can use the rest of Nebulis meanwhile.",
+    "firstImportDone": "Done. Your pictures are in the library.",
+    "firstImportDismiss": "Dismiss",
     "importFromAllTelescopes_one": "Import from all {{count}} telescope",
     "importFromAllTelescopes_other": "Import from all {{count}} telescopes",
     "importFromTelescope": "Import from Telescope",
@@ -294,7 +301,8 @@
     "observationCount_one": "{{count}} observation",
     "observationCount_other": "{{count}} observations",
     "projectArchiveCount_one": "{{count}} processing file",
-    "projectArchiveCount_other": "{{count}} processing files"
+    "projectArchiveCount_other": "{{count}} processing files",
+    "mosaic": "Mosaic"
   },
   "libraryHero": {
     "title": "Library",
@@ -467,9 +475,9 @@
       "monthsRange": "{{start}} to {{end}}",
       "neverWellPlaced": "Never well placed",
       "unknown": "Unknown",
-      "bestMonthsHint": "The run of months where this object clears your minimum altitude during darkness.",
+      "bestMonthsHint": "The months when this object stays above your minimum altitude in the dark at least half as long as in its best month.",
       "mostOfYear": "Most of the year",
-      "mostOfYearHint": "Clears your minimum altitude during darkness in every month except {{months}}."
+      "mostOfYearHint": "Up long enough after dark in every month except {{months}}."
     },
     "trashModal": {
       "dateUnknown": "Date unknown",
@@ -808,9 +816,57 @@
     "goTo": "Go to {{name}}",
     "dialogTitle": "Image viewer: {{name}}",
     "copiedImage": "Image copied to clipboard",
-    "copiedLink": "Link copied. It only works on this network.",
     "shareFailed": "Could not share this image",
     "addToAlbum": "Add to album…"
+  },
+  "shareDialog": {
+    "title": "Share picture",
+    "close": "Close",
+    "layout": "Layout",
+    "layouts": {
+      "caption": "Caption",
+      "print": "Print",
+      "details": "Details",
+      "clean": "Clean"
+    },
+    "size": "Size",
+    "sizes": {
+      "original": "AstroBin, full size",
+      "post": "Instagram post, 4:5",
+      "story": "Story, 9:16",
+      "square": "Square",
+      "tenByEight": "Print, 10 × 8 in",
+      "a4": "Print, A4",
+      "a3": "Print, A3"
+    },
+    "pixels": "{{width}} × {{height}} pixels.",
+    "enlarged": "Your picture is smaller than this, so it is enlarged and may look soft.",
+    "position": "Position",
+    "cleanNote": "The picture goes out with nothing on it. Copy details gives you the facts for the description.",
+    "titleField": "Title",
+    "details": "Details",
+    "subtitleField": "Subtitle",
+    "facts": {
+      "integration": "Integration",
+      "frames": "Frames",
+      "filter": "Filter",
+      "telescope": "Telescope",
+      "date": "Date",
+      "place": "Place",
+      "author": "Your name"
+    },
+    "by": "By",
+    "brand": "Nebulis name",
+    "checkNote": "These come from your library. Check them against what went into this picture. The place is off each time you open this.",
+    "kindInPlace": "{{kind}} in {{place}}",
+    "previewAlt": "Preview of the shared picture",
+    "preparing": "Preparing…",
+    "cannotOpen": "The picture couldn't be opened. Close this and try again.",
+    "copyDetails": "Copy details",
+    "detailsCopied": "Details copied.",
+    "copy": "Copy",
+    "copyFailed": "Your browser didn't allow copying.",
+    "failed": "The picture couldn't be made. Try a smaller size."
   },
   "imageHistoryPanel": {
     "close": "Close",
@@ -1037,7 +1093,16 @@
     "importingProgress": "Importing...",
     "progressOf": "{{done}} of {{total}}",
     "progressObject": " · object {{current}} of {{total}}",
-    "finishingProgress": "Finishing up. Adding catalog details and preparing thumbnails..."
+    "finishingProgress": "Finishing up. Adding catalog details and preparing thumbnails...",
+    "someFailedTitle": "Some files could not be copied",
+    "resultImported_one": "{{count}} file imported",
+    "resultImported_other": "{{count}} files imported",
+    "resultFailed_one": "{{count}} could not be copied",
+    "resultFailed_other": "{{count}} could not be copied",
+    "resultSummary": "{{imported}}, {{failed}}.",
+    "alreadyThere_one": "{{count}} file was already in your library.",
+    "alreadyThere_other": "{{count}} files were already in your library.",
+    "retryHint": "Fix the cause, such as a file's permissions or a full disk, then try again. Files already in your library are not copied twice."
   },
   "objectReviewCard": {
     "sourceFits": "from FITS header",
@@ -1759,7 +1824,9 @@
       "frames_one": "{{count}} frame",
       "frames_other": "{{count}} frames",
       "framesExposure": "{{count}} × {{exposure}}",
-      "integration": "{{time}} integration"
+      "integration": "{{time}} integration",
+      "mosaicPanels": "Mosaic panels",
+      "showMore": "Show {{n}} more"
     },
     "tile": {
       "markUnprocessed": "Mark as unprocessed",
@@ -2164,6 +2231,18 @@
         "ic": "IC",
         "sharpless": "Sharpless"
       }
+    }
+  },
+  "failedFiles": {
+    "count_one": "{{count}} file could not be copied",
+    "count_other": "{{count}} files could not be copied",
+    "andMore_one": "and {{count}} more",
+    "andMore_other": "and {{count}} more",
+    "reason": {
+      "permission": "Permission denied",
+      "missing": "File not found",
+      "diskFull": "The disk is full",
+      "readError": "The disk reported a read or write error"
     }
   }
 }

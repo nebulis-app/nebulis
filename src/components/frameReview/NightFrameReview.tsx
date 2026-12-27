@@ -55,11 +55,13 @@ interface Props {
   nextNight?: { date: string; toDecide: number; onGo: () => void };
   /** Already drawn inside a project, so "Add to project" is left out of its menu. */
   inProject?: boolean;
+  /** Items the page adds to the "⋯" menu, last: the page's own row menu folds into it while the frames are open. */
+  extraMenuItems?: FrameMoreItem[];
 }
 
 export function NightFrameReview({
   objectId, objectName, date, includeVariants = false, isAdmin, onFramesDeleted, variant = 'embedded', onExportForStacking, onStack, status, headerSlot,
-  autoReview, onAutoReviewStarted, nextNight, inProject = false,
+  autoReview, onAutoReviewStarted, nextNight, inProject = false, extraMenuItems = [],
 }: Props) {
   const { t } = useTranslation('observations');
   const { isDark } = useTheme();
@@ -230,6 +232,7 @@ export function NightFrameReview({
       danger: true,
       onSelect: () => { setDeleteError(null); setConfirmDeleteAll(true); },
     }] : []),
+    ...extraMenuItems,
   ];
 
   const deleteAll = useCallback(async () => {

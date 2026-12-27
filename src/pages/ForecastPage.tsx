@@ -11,14 +11,14 @@
  */
 import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient, skipToken } from '@tanstack/react-query';
-import { AlertCircle, RefreshCw, RotateCw } from 'lucide-react';
+import { RefreshCw, RotateCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { getForecastForSite, type ForecastHour } from '../lib/api/planner';
 import { getSettings } from '../lib/api/settings';
 import { useTheme } from '../hooks/useTheme';
 import { useActiveSite } from '../hooks/useActiveSite';
 import { LocationPrompt } from '../components/LocationPrompt';
-import { smoothHours, type DarkWindow } from '../lib/forecastScore';
+import { type DarkWindow } from '../lib/forecastScore';
 import { TonightHero } from '../components/forecast/TonightHero';
 import { ForecastHeader } from '../components/forecast/ForecastHeader';
 import { HourDetail } from '../components/forecast/HourDetail';
@@ -28,6 +28,8 @@ import { NightOutlookCard } from '../components/forecast/NightOutlookCard';
 import { EnsembleOutlook } from '../components/forecast/EnsembleOutlook';
 import { IssPasses } from '../components/forecast/IssPasses';
 import { IssTransits } from '../components/forecast/IssTransits';
+import { QueryFailure } from '../components/ui/QueryFailure';
+import { failedQueries } from '../lib/failedQuery';
 import { RatingLegend } from '../components/ui/RatingLegend';
 import { hoursForNight, resolveImagingWindow } from '../lib/forecastNights';
 
@@ -35,7 +37,7 @@ export function ForecastPage() {
   const { t } = useTranslation('forecast');
   const { isDark, isNight, isSpace } = useTheme();
   // The ensemble outlook draws with the bright accent hex: the brand amber on a dark surface, the burnt amber on a pale one.
-  const accent = isNight ? '#f87171' : isSpace ? '#a78bfa' : isDark ? '#fbbf24' : '#b45309';
+  const accent = isNight ? '#ee4242' : isSpace ? '#a78bfa' : isDark ? '#fbbf24' : '#9a5b00';
   const subText = isDark ? 'text-slate-400' : 'text-slate-500';
   const queryClient = useQueryClient();
   const [selectedHour, setSelectedHour] = useState<ForecastHour | null>(null);
@@ -54,6 +56,7 @@ export function ForecastPage() {
     site: currentSite,
     siteId: effectiveSiteId,
     loading: sitesLoading,
+    queries: siteQueries,
   } = useActiveSite({ staleTime: 0, refetchInterval: 60_000 });
 
   const lat = currentSite?.latitude ?? null;
@@ -69,7 +72,7 @@ export function ForecastPage() {
     setSelectedHour(null);
   }
 
-  const { data: forecast, isLoading, error } = useQuery({
+  const forecastQuery = useQuery({
     queryKey: ['forecast', effectiveSiteId],
     // skipToken (rather than `enabled` + a non-null assertion) disables the
     // query until a site with coordinates exists, with the id already narrowed.
@@ -78,6 +81,8 @@ export function ForecastPage() {
       : skipToken,
     staleTime: 600_000,
   });
+
+  const { data: forecast, isLoading } = forecastQuery;
 
   const tz = forecast?.timezone || currentSite?.timezone || undefined;
 
@@ -105,11 +110,11 @@ export function ForecastPage() {
 
   // Filter the hourly data to the usable night window with a 1-hour buffer.
   const tonightHours = useMemo(
-    () => smoothHours((forecast?.hourly || []).filter(h => {
+    () => (forecast?.hourly || []).filter(h => {
       if (!hourlyWindow) return false;
       const t = new Date(h.time).getTime();
       return t >= hourlyWindow.start - 3600000 && t <= hourlyWindow.end + 3600000;
-    })),
+    }),
     [forecast, hourlyWindow],
   );
 
@@ -172,7 +177,7 @@ export function ForecastPage() {
       {/* Location not set — same empty state as Planner; persists to the default
           site. Gated on the site queries having resolved so this doesn't flash
           before the sites list loads. */}
-      {!locationSet && !sitesLoading && (
+      {!locationSet && !sitesLoading && failedQueries(siteQueries).length === 0 && (
         <LocationPrompt
           isDark={isDark}
           isNight={isNight}
@@ -189,17 +194,8 @@ export function ForecastPage() {
         </div>
       )}
 
-      {error && (
-        <div className={`text-center py-12 rounded-2xl border ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'}`}>
-          <AlertCircle className="w-10 h-10 mx-auto mb-3 text-danger-500/50" />
-          <p className={isDark ? 'text-slate-400' : 'text-slate-500'}>
-            {error instanceof Error ? error.message : t('forecastPage.loadFailed')}
-          </p>
-          <p className={`mt-2 text-sm ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
-            {t('forecastPage.setLocationHint')}
-          </p>
-        </div>
-      )}
+      {/* The location only when it could not be read; otherwise the forecast itself. */}
+      <QueryFailure queries={[...siteQueries, forecastQuery]} />
 
       {forecast && (
         <>

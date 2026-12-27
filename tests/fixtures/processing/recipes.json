@@ -1,5 +1,5 @@
 {
- "version": 1,
+ "version": 9,
  "cases": [
   {
    "name": "linked",
@@ -7,16 +7,29 @@
     "crop": null,
     "background": null,
     "color": null,
+    "stars": null,
+    "sharpen": null,
     "denoise": null,
     "stretch": {
      "background": 0.12,
      "blackSigma": 1.5,
-     "linked": true
+     "linked": true,
+     "lift": 0,
+     "shoulder": 0,
+     "coreProtect": 0,
+     "coreCurve": false,
+     "coreDetail": 0
     },
     "adjust": {
      "brightness": 0,
      "contrast": 0,
-     "saturation": 1
+     "saturation": 1,
+     "localContrast": 0,
+     "veil": 0,
+     "skyCut": 0,
+     "skyDark": 0,
+     "starColor": 0,
+     "gasColor": 0
     }
    },
    "longSide": null,
@@ -30,16 +43,29 @@
     "crop": null,
     "background": null,
     "color": null,
+    "stars": null,
+    "sharpen": null,
     "denoise": null,
     "stretch": {
      "background": 0.12,
      "blackSigma": 1.5,
-     "linked": false
+     "linked": false,
+     "lift": 0,
+     "shoulder": 0,
+     "coreProtect": 0,
+     "coreCurve": false,
+     "coreDetail": 0
     },
     "adjust": {
      "brightness": 0,
      "contrast": 0,
-     "saturation": 1
+     "saturation": 1,
+     "localContrast": 0,
+     "veil": 0,
+     "skyCut": 0,
+     "skyDark": 0,
+     "starColor": 0,
+     "gasColor": 0
     }
    },
    "longSide": null,
@@ -62,21 +88,38 @@
     },
     "color": {
      "neutralSky": true,
-     "starBalance": true
+     "starBalance": true,
+     "greenCast": false,
+     "greenFull": false,
+     "catalog": null
     },
+    "stars": null,
+    "sharpen": null,
     "denoise": {
      "method": "native",
-     "strength": 0.6
+     "strength": 0.6,
+     "sky": 0
     },
     "stretch": {
      "background": 0.12,
      "blackSigma": 1.5,
-     "linked": true
+     "linked": true,
+     "lift": 0,
+     "shoulder": 0,
+     "coreProtect": 0,
+     "coreCurve": false,
+     "coreDetail": 0
     },
     "adjust": {
      "brightness": 0.2,
      "contrast": 0.3,
-     "saturation": 1.2
+     "saturation": 1.2,
+     "localContrast": 0,
+     "veil": 0,
+     "skyCut": 0,
+     "skyDark": 0,
+     "starColor": 0,
+     "gasColor": 0
     }
    },
    "longSide": null,
@@ -91,21 +134,38 @@
     "background": null,
     "color": {
      "neutralSky": true,
-     "starBalance": false
+     "starBalance": false,
+     "greenCast": false,
+     "greenFull": false,
+     "catalog": null
     },
+    "stars": null,
+    "sharpen": null,
     "denoise": {
      "method": "native",
-     "strength": 1
+     "strength": 1,
+     "sky": 0
     },
     "stretch": {
      "background": 0.2,
      "blackSigma": 2,
-     "linked": false
+     "linked": false,
+     "lift": 0,
+     "shoulder": 0,
+     "coreProtect": 0,
+     "coreCurve": false,
+     "coreDetail": 0
     },
     "adjust": {
      "brightness": 0,
      "contrast": 0,
-     "saturation": 1
+     "saturation": 1,
+     "localContrast": 0,
+     "veil": 0,
+     "skyCut": 0,
+     "skyDark": 0,
+     "starColor": 0,
+     "gasColor": 0
     }
    },
    "longSide": null,
@@ -119,16 +179,29 @@
     "crop": null,
     "background": null,
     "color": null,
+    "stars": null,
+    "sharpen": null,
     "denoise": null,
     "stretch": {
      "background": 0.12,
      "blackSigma": 1.5,
-     "linked": true
+     "linked": true,
+     "lift": 0,
+     "shoulder": 0,
+     "coreProtect": 0,
+     "coreCurve": false,
+     "coreDetail": 0
     },
     "adjust": {
      "brightness": -0.1,
      "contrast": 0.1,
-     "saturation": 0.8
+     "saturation": 0.8,
+     "localContrast": 0,
+     "veil": 0,
+     "skyCut": 0,
+     "skyDark": 0,
+     "starColor": 0,
+     "gasColor": 0
     }
    },
    "longSide": 80,
@@ -142,16 +215,29 @@
     "crop": null,
     "background": null,
     "color": null,
+    "stars": null,
+    "sharpen": null,
     "denoise": null,
     "stretch": {
      "background": 0.12,
      "blackSigma": 1.5,
-     "linked": true
+     "linked": true,
+     "lift": 0,
+     "shoulder": 0,
+     "coreProtect": 0,
+     "coreCurve": false,
+     "coreDetail": 0
     },
     "adjust": {
      "brightness": 0,
      "contrast": 0,
-     "saturation": 1
+     "saturation": 1,
+     "localContrast": 0,
+     "veil": 0,
+     "skyCut": 0,
+     "skyDark": 0,
+     "starColor": 0,
+     "gasColor": 0
     }
    },
    "longSide": null,
@@ -163,6 +249,1457 @@
    },
    "width": 80,
    "height": 48
+  },
+  {
+   "name": "shaped",
+   "recipe": {
+    "crop": null,
+    "background": null,
+    "color": null,
+    "stars": null,
+    "sharpen": null,
+    "denoise": null,
+    "stretch": {
+     "background": 0.12,
+     "blackSigma": 1.5,
+     "linked": true,
+     "lift": 0.6,
+     "shoulder": 0.45,
+     "coreProtect": 0,
+     "coreCurve": false,
+     "coreDetail": 0
+    },
+    "adjust": {
+     "brightness": 0,
+     "contrast": 0,
+     "saturation": 1,
+     "localContrast": 0,
+     "veil": 0,
+     "skyCut": 0,
+     "skyDark": 0,
+     "starColor": 0,
+     "gasColor": 0
+    }
+   },
+   "longSide": null,
+   "region": null,
+   "width": 160,
+   "height": 120
+  },
+  {
+   "name": "shaped-unlinked",
+   "recipe": {
+    "crop": null,
+    "background": null,
+    "color": null,
+    "stars": null,
+    "sharpen": null,
+    "denoise": null,
+    "stretch": {
+     "background": 0.12,
+     "blackSigma": 1.5,
+     "linked": false,
+     "lift": 0.3,
+     "shoulder": 0.55,
+     "coreProtect": 0,
+     "coreCurve": false,
+     "coreDetail": 0
+    },
+    "adjust": {
+     "brightness": 0,
+     "contrast": 0,
+     "saturation": 1,
+     "localContrast": 0,
+     "veil": 0,
+     "skyCut": 0,
+     "skyDark": 0,
+     "starColor": 0,
+     "gasColor": 0
+    }
+   },
+   "longSide": null,
+   "region": null,
+   "width": 160,
+   "height": 120
+  },
+  {
+   "name": "green",
+   "recipe": {
+    "crop": null,
+    "background": null,
+    "color": {
+     "neutralSky": true,
+     "starBalance": true,
+     "greenCast": true,
+     "greenFull": false,
+     "catalog": null
+    },
+    "stars": null,
+    "sharpen": null,
+    "denoise": null,
+    "stretch": {
+     "background": 0.12,
+     "blackSigma": 1.5,
+     "linked": true,
+     "lift": 0,
+     "shoulder": 0,
+     "coreProtect": 0,
+     "coreCurve": false,
+     "coreDetail": 0
+    },
+    "adjust": {
+     "brightness": 0,
+     "contrast": 0,
+     "saturation": 1,
+     "localContrast": 0,
+     "veil": 0,
+     "skyCut": 0,
+     "skyDark": 0,
+     "starColor": 0,
+     "gasColor": 0
+    }
+   },
+   "longSide": null,
+   "region": null,
+   "width": 160,
+   "height": 120
+  },
+  {
+   "name": "color-catalog",
+   "recipe": {
+    "crop": null,
+    "background": null,
+    "color": {
+     "neutralSky": true,
+     "starBalance": true,
+     "greenCast": false,
+     "greenFull": false,
+     "catalog": [
+      1.25,
+      1,
+      0.8
+     ]
+    },
+    "stars": null,
+    "sharpen": null,
+    "denoise": null,
+    "stretch": {
+     "background": 0.12,
+     "blackSigma": 1.5,
+     "linked": true,
+     "lift": 0,
+     "shoulder": 0,
+     "coreProtect": 0,
+     "coreCurve": false,
+     "coreDetail": 0
+    },
+    "adjust": {
+     "brightness": 0,
+     "contrast": 0,
+     "saturation": 1,
+     "localContrast": 0,
+     "veil": 0,
+     "skyCut": 0,
+     "skyDark": 0,
+     "starColor": 0,
+     "gasColor": 0
+    }
+   },
+   "longSide": null,
+   "region": null,
+   "width": 160,
+   "height": 120
+  },
+  {
+   "name": "finish",
+   "recipe": {
+    "crop": null,
+    "background": null,
+    "color": null,
+    "stars": null,
+    "sharpen": null,
+    "denoise": null,
+    "stretch": {
+     "background": 0.12,
+     "blackSigma": 1.5,
+     "linked": true,
+     "lift": 0,
+     "shoulder": 0,
+     "coreProtect": 0,
+     "coreCurve": false,
+     "coreDetail": 0
+    },
+    "adjust": {
+     "brightness": 0,
+     "contrast": 0,
+     "saturation": 1,
+     "localContrast": 0.6,
+     "veil": 0.5,
+     "skyCut": 0,
+     "skyDark": 0,
+     "starColor": 0,
+     "gasColor": 0
+    }
+   },
+   "longSide": null,
+   "region": null,
+   "width": 160,
+   "height": 120
+  },
+  {
+   "name": "finish-region",
+   "recipe": {
+    "crop": null,
+    "background": null,
+    "color": null,
+    "stars": null,
+    "sharpen": null,
+    "denoise": null,
+    "stretch": {
+     "background": 0.12,
+     "blackSigma": 1.5,
+     "linked": true,
+     "lift": 0,
+     "shoulder": 0,
+     "coreProtect": 0,
+     "coreCurve": false,
+     "coreDetail": 0
+    },
+    "adjust": {
+     "brightness": 0,
+     "contrast": 0,
+     "saturation": 1,
+     "localContrast": 0.8,
+     "veil": 0.3,
+     "skyCut": 0,
+     "skyDark": 0,
+     "starColor": 0,
+     "gasColor": 0
+    }
+   },
+   "longSide": null,
+   "region": {
+    "x": 0.3,
+    "y": 0.2,
+    "width": 0.5,
+    "height": 0.5
+   },
+   "width": 80,
+   "height": 60
+  },
+  {
+   "name": "finish-stretched",
+   "recipe": {
+    "crop": null,
+    "background": null,
+    "color": null,
+    "stars": null,
+    "sharpen": null,
+    "denoise": null,
+    "stretch": null,
+    "adjust": {
+     "brightness": 0,
+     "contrast": 0,
+     "saturation": 1,
+     "localContrast": 0.6,
+     "veil": 0.5,
+     "skyCut": 0,
+     "skyDark": 0,
+     "starColor": 0,
+     "gasColor": 0
+    }
+   },
+   "longSide": null,
+   "region": null,
+   "width": 160,
+   "height": 120
+  },
+  {
+   "name": "sharpen-both",
+   "recipe": {
+    "crop": null,
+    "background": null,
+    "color": null,
+    "stars": null,
+    "sharpen": {
+     "objects": 0.7,
+     "stars": 0.7
+    },
+    "denoise": null,
+    "stretch": {
+     "background": 0.12,
+     "blackSigma": 1.5,
+     "linked": true,
+     "lift": 0,
+     "shoulder": 0,
+     "coreProtect": 0,
+     "coreCurve": false,
+     "coreDetail": 0
+    },
+    "adjust": {
+     "brightness": 0,
+     "contrast": 0,
+     "saturation": 1,
+     "localContrast": 0,
+     "veil": 0,
+     "skyCut": 0,
+     "skyDark": 0,
+     "starColor": 0,
+     "gasColor": 0
+    }
+   },
+   "longSide": null,
+   "region": null,
+   "width": 160,
+   "height": 120
+  },
+  {
+   "name": "sharpen-objects",
+   "recipe": {
+    "crop": null,
+    "background": null,
+    "color": null,
+    "stars": null,
+    "sharpen": {
+     "objects": 1,
+     "stars": 0
+    },
+    "denoise": null,
+    "stretch": {
+     "background": 0.12,
+     "blackSigma": 1.5,
+     "linked": true,
+     "lift": 0,
+     "shoulder": 0,
+     "coreProtect": 0,
+     "coreCurve": false,
+     "coreDetail": 0
+    },
+    "adjust": {
+     "brightness": 0,
+     "contrast": 0,
+     "saturation": 1,
+     "localContrast": 0,
+     "veil": 0,
+     "skyCut": 0,
+     "skyDark": 0,
+     "starColor": 0,
+     "gasColor": 0
+    }
+   },
+   "longSide": null,
+   "region": null,
+   "width": 160,
+   "height": 120
+  },
+  {
+   "name": "sharpen-natural",
+   "recipe": {
+    "crop": null,
+    "background": null,
+    "color": null,
+    "stars": null,
+    "sharpen": {
+     "objects": 0.5,
+     "stars": 0.5
+    },
+    "denoise": {
+     "method": "native",
+     "strength": 0.6,
+     "sky": 0
+    },
+    "stretch": {
+     "background": 0.12,
+     "blackSigma": 1.5,
+     "linked": true,
+     "lift": 0,
+     "shoulder": 0,
+     "coreProtect": 0,
+     "coreCurve": false,
+     "coreDetail": 0
+    },
+    "adjust": {
+     "brightness": 0,
+     "contrast": 0,
+     "saturation": 1,
+     "localContrast": 0,
+     "veil": 0,
+     "skyCut": 0,
+     "skyDark": 0,
+     "starColor": 0,
+     "gasColor": 0
+    }
+   },
+   "longSide": null,
+   "region": null,
+   "width": 160,
+   "height": 120
+  },
+  {
+   "name": "sharpen-stars-denoise",
+   "recipe": {
+    "crop": null,
+    "background": null,
+    "color": null,
+    "stars": null,
+    "sharpen": {
+     "objects": 0,
+     "stars": 0.9
+    },
+    "denoise": {
+     "method": "native",
+     "strength": 0.5,
+     "sky": 0
+    },
+    "stretch": {
+     "background": 0.12,
+     "blackSigma": 1.5,
+     "linked": true,
+     "lift": 0,
+     "shoulder": 0,
+     "coreProtect": 0,
+     "coreCurve": false,
+     "coreDetail": 0
+    },
+    "adjust": {
+     "brightness": 0,
+     "contrast": 0,
+     "saturation": 1,
+     "localContrast": 0,
+     "veil": 0,
+     "skyCut": 0,
+     "skyDark": 0,
+     "starColor": 0,
+     "gasColor": 0
+    }
+   },
+   "longSide": null,
+   "region": null,
+   "width": 160,
+   "height": 120
+  },
+  {
+   "name": "green-full",
+   "recipe": {
+    "crop": null,
+    "background": null,
+    "color": {
+     "neutralSky": true,
+     "starBalance": true,
+     "greenCast": true,
+     "greenFull": true,
+     "catalog": null
+    },
+    "stars": null,
+    "sharpen": null,
+    "denoise": null,
+    "stretch": {
+     "background": 0.12,
+     "blackSigma": 1.5,
+     "linked": true,
+     "lift": 0,
+     "shoulder": 0,
+     "coreProtect": 0,
+     "coreCurve": false,
+     "coreDetail": 0
+    },
+    "adjust": {
+     "brightness": 0,
+     "contrast": 0,
+     "saturation": 1,
+     "localContrast": 0,
+     "veil": 0,
+     "skyCut": 0,
+     "skyDark": 0,
+     "starColor": 0,
+     "gasColor": 0
+    }
+   },
+   "longSide": null,
+   "region": null,
+   "width": 160,
+   "height": 120
+  },
+  {
+   "name": "core-protect",
+   "recipe": {
+    "crop": null,
+    "background": null,
+    "color": null,
+    "stars": null,
+    "sharpen": null,
+    "denoise": null,
+    "stretch": {
+     "background": 0.3,
+     "blackSigma": 1.5,
+     "linked": true,
+     "lift": 0.6,
+     "shoulder": 0,
+     "coreProtect": 0.85,
+     "coreCurve": false,
+     "coreDetail": 0
+    },
+    "adjust": {
+     "brightness": 0,
+     "contrast": 0,
+     "saturation": 1,
+     "localContrast": 0,
+     "veil": 0,
+     "skyCut": 0,
+     "skyDark": 0,
+     "starColor": 0,
+     "gasColor": 0
+    }
+   },
+   "longSide": null,
+   "region": null,
+   "width": 160,
+   "height": 120
+  },
+  {
+   "name": "core-protect-region",
+   "recipe": {
+    "crop": null,
+    "background": null,
+    "color": null,
+    "stars": null,
+    "sharpen": null,
+    "denoise": null,
+    "stretch": {
+     "background": 0.3,
+     "blackSigma": 1.5,
+     "linked": true,
+     "lift": 0.6,
+     "shoulder": 0,
+     "coreProtect": 1,
+     "coreCurve": false,
+     "coreDetail": 0
+    },
+    "adjust": {
+     "brightness": 0,
+     "contrast": 0,
+     "saturation": 1,
+     "localContrast": 0,
+     "veil": 0,
+     "skyCut": 0,
+     "skyDark": 0,
+     "starColor": 0,
+     "gasColor": 0
+    }
+   },
+   "longSide": null,
+   "region": {
+    "x": 0.4,
+    "y": 0.2,
+    "width": 0.5,
+    "height": 0.5
+   },
+   "width": 80,
+   "height": 60
+  },
+  {
+   "name": "sky-cut",
+   "recipe": {
+    "crop": null,
+    "background": null,
+    "color": null,
+    "stars": null,
+    "sharpen": null,
+    "denoise": null,
+    "stretch": {
+     "background": 0.12,
+     "blackSigma": 1.5,
+     "linked": true,
+     "lift": 0,
+     "shoulder": 0,
+     "coreProtect": 0,
+     "coreCurve": false,
+     "coreDetail": 0
+    },
+    "adjust": {
+     "brightness": 0.1,
+     "contrast": 0.2,
+     "saturation": 1,
+     "localContrast": 0,
+     "veil": 0,
+     "skyCut": 1.2,
+     "skyDark": 0,
+     "starColor": 0,
+     "gasColor": 0
+    }
+   },
+   "longSide": null,
+   "region": null,
+   "width": 160,
+   "height": 120
+  },
+  {
+   "name": "sky-cut-small",
+   "recipe": {
+    "crop": null,
+    "background": null,
+    "color": null,
+    "stars": null,
+    "sharpen": null,
+    "denoise": null,
+    "stretch": {
+     "background": 0.12,
+     "blackSigma": 1.5,
+     "linked": false,
+     "lift": 0,
+     "shoulder": 0,
+     "coreProtect": 0,
+     "coreCurve": false,
+     "coreDetail": 0
+    },
+    "adjust": {
+     "brightness": 0,
+     "contrast": 0,
+     "saturation": 1,
+     "localContrast": 0,
+     "veil": 0,
+     "skyCut": 0.5,
+     "skyDark": 0,
+     "starColor": 0,
+     "gasColor": 0
+    }
+   },
+   "longSide": 80,
+   "region": null,
+   "width": 80,
+   "height": 60
+  },
+  {
+   "name": "sky-cut-stretched",
+   "recipe": {
+    "crop": null,
+    "background": null,
+    "color": null,
+    "stars": null,
+    "sharpen": null,
+    "denoise": null,
+    "stretch": null,
+    "adjust": {
+     "brightness": 0,
+     "contrast": 0,
+     "saturation": 1,
+     "localContrast": 0,
+     "veil": 0,
+     "skyCut": 0.9,
+     "skyDark": 0,
+     "starColor": 0,
+     "gasColor": 0
+    }
+   },
+   "longSide": null,
+   "region": null,
+   "width": 160,
+   "height": 120
+  },
+  {
+   "name": "core-curve",
+   "recipe": {
+    "crop": null,
+    "background": null,
+    "color": null,
+    "stars": null,
+    "sharpen": null,
+    "denoise": null,
+    "stretch": {
+     "background": 0.3,
+     "blackSigma": 1.5,
+     "linked": true,
+     "lift": 0.6,
+     "shoulder": 0,
+     "coreProtect": 0.85,
+     "coreCurve": true,
+     "coreDetail": 0
+    },
+    "adjust": {
+     "brightness": 0,
+     "contrast": 0,
+     "saturation": 1,
+     "localContrast": 0,
+     "veil": 0,
+     "skyCut": 0,
+     "skyDark": 0,
+     "starColor": 0,
+     "gasColor": 0
+    }
+   },
+   "longSide": null,
+   "region": null,
+   "width": 160,
+   "height": 120
+  },
+  {
+   "name": "core-curve-region",
+   "recipe": {
+    "crop": null,
+    "background": null,
+    "color": null,
+    "stars": null,
+    "sharpen": null,
+    "denoise": null,
+    "stretch": {
+     "background": 0.3,
+     "blackSigma": 1.5,
+     "linked": false,
+     "lift": 0.6,
+     "shoulder": 0,
+     "coreProtect": 0.5,
+     "coreCurve": true,
+     "coreDetail": 0
+    },
+    "adjust": {
+     "brightness": 0,
+     "contrast": 0,
+     "saturation": 1.4,
+     "localContrast": 0,
+     "veil": 0,
+     "skyCut": 0,
+     "skyDark": 0,
+     "starColor": 0,
+     "gasColor": 0
+    }
+   },
+   "longSide": 60,
+   "region": {
+    "x": 0.4,
+    "y": 0.2,
+    "width": 0.5,
+    "height": 0.5
+   },
+   "width": 60,
+   "height": 45
+  },
+  {
+   "name": "sky-dark",
+   "recipe": {
+    "crop": null,
+    "background": null,
+    "color": null,
+    "stars": null,
+    "sharpen": null,
+    "denoise": null,
+    "stretch": {
+     "background": 0.12,
+     "blackSigma": 1.5,
+     "linked": true,
+     "lift": 0,
+     "shoulder": 0,
+     "coreProtect": 0,
+     "coreCurve": false,
+     "coreDetail": 0
+    },
+    "adjust": {
+     "brightness": 0.1,
+     "contrast": 0.2,
+     "saturation": 1,
+     "localContrast": 0,
+     "veil": 0,
+     "skyCut": 0,
+     "skyDark": 1,
+     "starColor": 0,
+     "gasColor": 0
+    }
+   },
+   "longSide": null,
+   "region": null,
+   "width": 160,
+   "height": 120
+  },
+  {
+   "name": "sky-dark-small",
+   "recipe": {
+    "crop": null,
+    "background": null,
+    "color": null,
+    "stars": null,
+    "sharpen": null,
+    "denoise": null,
+    "stretch": {
+     "background": 0.12,
+     "blackSigma": 1.5,
+     "linked": false,
+     "lift": 0,
+     "shoulder": 0,
+     "coreProtect": 0,
+     "coreCurve": false,
+     "coreDetail": 0
+    },
+    "adjust": {
+     "brightness": 0,
+     "contrast": 0,
+     "saturation": 1,
+     "localContrast": 0,
+     "veil": 0,
+     "skyCut": 0,
+     "skyDark": 0.5,
+     "starColor": 0,
+     "gasColor": 0
+    }
+   },
+   "longSide": 80,
+   "region": null,
+   "width": 80,
+   "height": 60
+  },
+  {
+   "name": "sky-dark-stretched",
+   "recipe": {
+    "crop": null,
+    "background": null,
+    "color": null,
+    "stars": null,
+    "sharpen": null,
+    "denoise": null,
+    "stretch": null,
+    "adjust": {
+     "brightness": 0,
+     "contrast": 0,
+     "saturation": 1,
+     "localContrast": 0,
+     "veil": 0,
+     "skyCut": 0,
+     "skyDark": 0.8,
+     "starColor": 0,
+     "gasColor": 0
+    }
+   },
+   "longSide": null,
+   "region": null,
+   "width": 160,
+   "height": 120
+  },
+  {
+   "name": "denoise-sky",
+   "recipe": {
+    "crop": null,
+    "background": null,
+    "color": {
+     "neutralSky": true,
+     "starBalance": true,
+     "greenCast": false,
+     "greenFull": false,
+     "catalog": null
+    },
+    "stars": null,
+    "sharpen": null,
+    "denoise": {
+     "method": "native",
+     "strength": 0.55,
+     "sky": 0.92
+    },
+    "stretch": {
+     "background": 0.12,
+     "blackSigma": 1.5,
+     "linked": true,
+     "lift": 0,
+     "shoulder": 0,
+     "coreProtect": 0,
+     "coreCurve": false,
+     "coreDetail": 0
+    },
+    "adjust": {
+     "brightness": 0,
+     "contrast": 0,
+     "saturation": 1,
+     "localContrast": 0,
+     "veil": 0,
+     "skyCut": 0,
+     "skyDark": 0,
+     "starColor": 0,
+     "gasColor": 0
+    }
+   },
+   "longSide": null,
+   "region": null,
+   "width": 160,
+   "height": 120
+  },
+  {
+   "name": "denoise-weak",
+   "recipe": {
+    "crop": null,
+    "background": null,
+    "color": null,
+    "stars": null,
+    "sharpen": null,
+    "denoise": {
+     "method": "native",
+     "strength": 0.2,
+     "sky": 0.9
+    },
+    "stretch": {
+     "background": 0.12,
+     "blackSigma": 1.5,
+     "linked": true,
+     "lift": 0,
+     "shoulder": 0,
+     "coreProtect": 0,
+     "coreCurve": false,
+     "coreDetail": 0
+    },
+    "adjust": {
+     "brightness": 0,
+     "contrast": 0,
+     "saturation": 1,
+     "localContrast": 0,
+     "veil": 0,
+     "skyCut": 0,
+     "skyDark": 0,
+     "starColor": 0,
+     "gasColor": 0
+    }
+   },
+   "longSide": null,
+   "region": null,
+   "width": 160,
+   "height": 120
+  },
+  {
+   "name": "star-color",
+   "recipe": {
+    "crop": null,
+    "background": null,
+    "color": null,
+    "stars": null,
+    "sharpen": null,
+    "denoise": null,
+    "stretch": {
+     "background": 0.12,
+     "blackSigma": 1.5,
+     "linked": false,
+     "lift": 0,
+     "shoulder": 0,
+     "coreProtect": 0,
+     "coreCurve": false,
+     "coreDetail": 0
+    },
+    "adjust": {
+     "brightness": 0,
+     "contrast": 0,
+     "saturation": 1,
+     "localContrast": 0,
+     "veil": 0,
+     "skyCut": 0,
+     "skyDark": 0,
+     "starColor": 1,
+     "gasColor": 0
+    }
+   },
+   "longSide": null,
+   "region": null,
+   "width": 160,
+   "height": 120
+  },
+  {
+   "name": "star-color-small",
+   "recipe": {
+    "crop": null,
+    "background": null,
+    "color": null,
+    "stars": null,
+    "sharpen": null,
+    "denoise": null,
+    "stretch": {
+     "background": 0.12,
+     "blackSigma": 1.5,
+     "linked": true,
+     "lift": 0,
+     "shoulder": 0,
+     "coreProtect": 0,
+     "coreCurve": false,
+     "coreDetail": 0
+    },
+    "adjust": {
+     "brightness": 0,
+     "contrast": 0,
+     "saturation": 1,
+     "localContrast": 0,
+     "veil": 0,
+     "skyCut": 0,
+     "skyDark": 0,
+     "starColor": 0.7,
+     "gasColor": 0
+    }
+   },
+   "longSide": 80,
+   "region": null,
+   "width": 80,
+   "height": 60
+  },
+  {
+   "name": "star-glow",
+   "recipe": {
+    "crop": null,
+    "background": null,
+    "color": null,
+    "stars": null,
+    "sharpen": null,
+    "denoise": null,
+    "stretch": {
+     "background": 0.12,
+     "blackSigma": 1.5,
+     "linked": true,
+     "lift": 0,
+     "shoulder": 0,
+     "coreProtect": 0,
+     "coreCurve": false,
+     "coreDetail": 0
+    },
+    "adjust": {
+     "brightness": 0,
+     "contrast": 0,
+     "saturation": 1,
+     "localContrast": 0,
+     "veil": 0,
+     "skyCut": 0,
+     "skyDark": 0,
+     "starColor": 1,
+     "gasColor": 0
+    }
+   },
+   "longSide": null,
+   "region": null,
+   "input": "large-stars.fit",
+   "width": 200,
+   "height": 150
+  },
+  {
+   "name": "star-glow-small",
+   "recipe": {
+    "crop": null,
+    "background": null,
+    "color": null,
+    "stars": null,
+    "sharpen": null,
+    "denoise": null,
+    "stretch": {
+     "background": 0.12,
+     "blackSigma": 1.5,
+     "linked": true,
+     "lift": 0,
+     "shoulder": 0,
+     "coreProtect": 0,
+     "coreCurve": false,
+     "coreDetail": 0
+    },
+    "adjust": {
+     "brightness": 0,
+     "contrast": 0,
+     "saturation": 1,
+     "localContrast": 0,
+     "veil": 0,
+     "skyCut": 0,
+     "skyDark": 0,
+     "starColor": 0.6,
+     "gasColor": 0
+    }
+   },
+   "longSide": 90,
+   "region": null,
+   "input": "large-stars.fit",
+   "width": 90,
+   "height": 68
+  },
+  {
+   "name": "star-glow-region",
+   "recipe": {
+    "crop": null,
+    "background": null,
+    "color": null,
+    "stars": null,
+    "sharpen": null,
+    "denoise": null,
+    "stretch": {
+     "background": 0.12,
+     "blackSigma": 1.5,
+     "linked": true,
+     "lift": 0,
+     "shoulder": 0,
+     "coreProtect": 0,
+     "coreCurve": false,
+     "coreDetail": 0
+    },
+    "adjust": {
+     "brightness": 0,
+     "contrast": 0,
+     "saturation": 1,
+     "localContrast": 0,
+     "veil": 0,
+     "skyCut": 0,
+     "skyDark": 0,
+     "starColor": 1,
+     "gasColor": 0
+    }
+   },
+   "longSide": null,
+   "region": {
+    "x": 0.36,
+    "y": 0.2,
+    "width": 0.4,
+    "height": 0.6
+   },
+   "input": "large-stars.fit",
+   "width": 80,
+   "height": 90
+  },
+  {
+   "name": "gas-color",
+   "recipe": {
+    "crop": null,
+    "background": null,
+    "color": null,
+    "stars": null,
+    "sharpen": null,
+    "denoise": null,
+    "stretch": {
+     "background": 0.12,
+     "blackSigma": 1.5,
+     "linked": true,
+     "lift": 0,
+     "shoulder": 0,
+     "coreProtect": 0,
+     "coreCurve": false,
+     "coreDetail": 0
+    },
+    "adjust": {
+     "brightness": 0,
+     "contrast": 0,
+     "saturation": 1,
+     "localContrast": 0,
+     "veil": 0,
+     "skyCut": 0,
+     "skyDark": 0,
+     "starColor": 0,
+     "gasColor": 1
+    }
+   },
+   "longSide": null,
+   "region": null,
+   "input": "faint-gas.fit",
+   "width": 240,
+   "height": 180
+  },
+  {
+   "name": "gas-color-small",
+   "recipe": {
+    "crop": null,
+    "background": null,
+    "color": null,
+    "stars": null,
+    "sharpen": null,
+    "denoise": null,
+    "stretch": {
+     "background": 0.12,
+     "blackSigma": 1.5,
+     "linked": true,
+     "lift": 0,
+     "shoulder": 0,
+     "coreProtect": 0,
+     "coreCurve": false,
+     "coreDetail": 0
+    },
+    "adjust": {
+     "brightness": 0.1,
+     "contrast": 0.1,
+     "saturation": 1.1,
+     "localContrast": 0,
+     "veil": 0,
+     "skyCut": 0,
+     "skyDark": 0.5,
+     "starColor": 0,
+     "gasColor": 0.6
+    }
+   },
+   "longSide": 90,
+   "region": null,
+   "input": "faint-gas.fit",
+   "width": 90,
+   "height": 68
+  },
+  {
+   "name": "gas-color-region",
+   "recipe": {
+    "crop": null,
+    "background": null,
+    "color": null,
+    "stars": null,
+    "sharpen": null,
+    "denoise": null,
+    "stretch": {
+     "background": 0.12,
+     "blackSigma": 1.5,
+     "linked": true,
+     "lift": 0,
+     "shoulder": 0,
+     "coreProtect": 0,
+     "coreCurve": false,
+     "coreDetail": 0
+    },
+    "adjust": {
+     "brightness": 0,
+     "contrast": 0,
+     "saturation": 1,
+     "localContrast": 0,
+     "veil": 0,
+     "skyCut": 0,
+     "skyDark": 0,
+     "starColor": 0,
+     "gasColor": 1
+    }
+   },
+   "longSide": null,
+   "region": {
+    "x": 0.1,
+    "y": 0.2,
+    "width": 0.4,
+    "height": 0.5
+   },
+   "input": "faint-gas.fit",
+   "width": 96,
+   "height": 90
+  },
+  {
+   "name": "core-detail",
+   "recipe": {
+    "crop": null,
+    "background": null,
+    "color": null,
+    "stars": null,
+    "sharpen": null,
+    "denoise": null,
+    "stretch": {
+     "background": 0.12,
+     "blackSigma": 1.5,
+     "linked": true,
+     "lift": 0.2,
+     "shoulder": 0.45,
+     "coreProtect": 0,
+     "coreCurve": false,
+     "coreDetail": 1
+    },
+    "adjust": {
+     "brightness": 0,
+     "contrast": 0,
+     "saturation": 1,
+     "localContrast": 0,
+     "veil": 0,
+     "skyCut": 0,
+     "skyDark": 0,
+     "starColor": 0,
+     "gasColor": 0
+    }
+   },
+   "longSide": null,
+   "region": null,
+   "input": "bright-core.fit",
+   "width": 240,
+   "height": 180
+  },
+  {
+   "name": "core-detail-region",
+   "recipe": {
+    "crop": null,
+    "background": null,
+    "color": null,
+    "stars": null,
+    "sharpen": null,
+    "denoise": null,
+    "stretch": {
+     "background": 0.12,
+     "blackSigma": 1.5,
+     "linked": false,
+     "lift": 0,
+     "shoulder": 0,
+     "coreProtect": 0.85,
+     "coreCurve": true,
+     "coreDetail": 0.5
+    },
+    "adjust": {
+     "brightness": 0,
+     "contrast": 0,
+     "saturation": 1,
+     "localContrast": 0.3,
+     "veil": 0,
+     "skyCut": 0,
+     "skyDark": 0,
+     "starColor": 0,
+     "gasColor": 0
+    }
+   },
+   "longSide": 90,
+   "region": {
+    "x": 0.2,
+    "y": 0.2,
+    "width": 0.4,
+    "height": 0.5
+   },
+   "input": "bright-core.fit",
+   "width": 90,
+   "height": 84
+  },
+  {
+   "name": "core-detail-mask",
+   "recipe": {
+    "crop": null,
+    "background": null,
+    "color": null,
+    "stars": null,
+    "sharpen": null,
+    "denoise": null,
+    "stretch": {
+     "background": 0.12,
+     "blackSigma": 1.5,
+     "linked": true,
+     "lift": 0,
+     "shoulder": 0,
+     "coreProtect": 0.85,
+     "coreCurve": false,
+     "coreDetail": 0.5
+    },
+    "adjust": {
+     "brightness": 0,
+     "contrast": 0,
+     "saturation": 1,
+     "localContrast": 0.4,
+     "veil": 0,
+     "skyCut": 0,
+     "skyDark": 0.5,
+     "starColor": 1,
+     "gasColor": 1
+    }
+   },
+   "longSide": null,
+   "region": null,
+   "input": "bright-core.fit",
+   "width": 240,
+   "height": 180
+  },
+  {
+   "name": "stars-put-back",
+   "recipe": {
+    "crop": null,
+    "background": null,
+    "color": null,
+    "stars": {
+     "reduce": 0.25,
+     "method": "starnet",
+     "putBack": 0.6
+    },
+    "sharpen": null,
+    "denoise": null,
+    "stretch": {
+     "background": 0.12,
+     "blackSigma": 1.5,
+     "linked": true,
+     "lift": 0,
+     "shoulder": 0,
+     "coreProtect": 0,
+     "coreCurve": false,
+     "coreDetail": 0
+    },
+    "adjust": {
+     "brightness": 0,
+     "contrast": 0,
+     "saturation": 1,
+     "localContrast": 0,
+     "veil": 0,
+     "skyCut": 0,
+     "skyDark": 0,
+     "starColor": 0,
+     "gasColor": 0
+    }
+   },
+   "longSide": null,
+   "region": null,
+   "width": 160,
+   "height": 120
+  },
+  {
+   "name": "stars-put-back-small",
+   "recipe": {
+    "crop": null,
+    "background": null,
+    "color": null,
+    "stars": {
+     "reduce": 0,
+     "method": "starnet",
+     "putBack": 1
+    },
+    "sharpen": null,
+    "denoise": null,
+    "stretch": {
+     "background": 0.12,
+     "blackSigma": 1.5,
+     "linked": false,
+     "lift": 0,
+     "shoulder": 0,
+     "coreProtect": 0,
+     "coreCurve": false,
+     "coreDetail": 0
+    },
+    "adjust": {
+     "brightness": 0,
+     "contrast": 0,
+     "saturation": 1,
+     "localContrast": 0,
+     "veil": 0,
+     "skyCut": 0,
+     "skyDark": 0,
+     "starColor": 0,
+     "gasColor": 0
+    }
+   },
+   "longSide": 80,
+   "region": null,
+   "width": 80,
+   "height": 60
+  },
+  {
+   "name": "stars",
+   "recipe": {
+    "crop": null,
+    "background": {
+     "method": "native",
+     "smoothing": 0
+    },
+    "color": null,
+    "stars": {
+     "reduce": 0.8,
+     "method": "native",
+     "putBack": null
+    },
+    "sharpen": null,
+    "denoise": null,
+    "stretch": {
+     "background": 0.12,
+     "blackSigma": 1.5,
+     "linked": true,
+     "lift": 0,
+     "shoulder": 0,
+     "coreProtect": 0,
+     "coreCurve": false,
+     "coreDetail": 0
+    },
+    "adjust": {
+     "brightness": 0,
+     "contrast": 0,
+     "saturation": 1,
+     "localContrast": 0,
+     "veil": 0,
+     "skyCut": 0,
+     "skyDark": 0,
+     "starColor": 0,
+     "gasColor": 0
+    }
+   },
+   "longSide": null,
+   "region": null,
+   "width": 160,
+   "height": 120
   }
  ]
 }

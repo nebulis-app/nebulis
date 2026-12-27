@@ -21,12 +21,12 @@ import { setObjectLayout } from '../../server/lib/library/libraryLayout';
 import { recordLibraryFile } from '../../server/lib/library/libraryFiles';
 import { createSite, deleteSite, setActiveSite } from '../../server/lib/observingSites';
 
-/** The observing site recorded in the FITS header: Destin, FL. */
-const FITS_LAT = 30.3774;
-const FITS_LON = -86.38;
-/** The default site, deliberately somewhere else: Franklin, TN. */
-const SITE_LAT = 35.9045;
-const SITE_LON = -86.8317;
+/** The observing site recorded in the FITS header: a second made-up site in Louisiana. */
+const FITS_LAT = 30.1774;
+const FITS_LON = -92.38;
+/** The default site, deliberately somewhere else: Prairie View, OK. */
+const SITE_LAT = 36.1;
+const SITE_LON = -97.9;
 
 const OBJECT_ID = 'IC353';
 const DATE = '2024-10-08';
@@ -84,7 +84,7 @@ describe('observation coordinates for a nested-layout object', () => {
     db.prepare('DELETE FROM observingSites').run();
     fs.rmSync(path.join(LIBRARY_DIR, OBJECT_ID), { recursive: true, force: true });
 
-    createSite({ name: 'Franklin, Tennessee', latitude: SITE_LAT, longitude: SITE_LON, isDefault: true });
+    createSite({ name: 'Prairie View, Oklahoma', latitude: SITE_LAT, longitude: SITE_LON, isDefault: true });
     seedNestedSession();
   });
 
@@ -132,7 +132,7 @@ describe('sessionLocation precedence', () => {
     db.prepare('DELETE FROM observingSites').run();
     fs.rmSync(path.join(LIBRARY_DIR, OBJECT_ID), { recursive: true, force: true });
 
-    createSite({ name: 'Franklin, Tennessee', latitude: SITE_LAT, longitude: SITE_LON, isDefault: true });
+    createSite({ name: 'Prairie View, Oklahoma', latitude: SITE_LAT, longitude: SITE_LON, isDefault: true });
     seedNestedSession();
   });
 

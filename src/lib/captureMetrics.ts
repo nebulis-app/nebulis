@@ -52,24 +52,38 @@ export function exposureSeconds(token: string): number | null {
   return /ms$/i.test(token) ? value / 1000 : value;
 }
 
+/** A night's totals from the server. `variants` is what the same night holds in the object's other folders, such as its
+ *  mosaic: the object page adds them to the night, so the night's page names them beside its own figures. */
+export interface NightTotals {
+  integrationSec: number | null;
+  framesStacked: number | null;
+  variants?: { objectId: string; label: string; integrationSec: number | null; framesStacked: number | null }[];
+}
+
 export function buildCaptureMetrics({ capture, files, tempUnit, night, t }: {
   capture: SessionCaptureSummary | null | undefined;
   /** The night's totals as the object page counts them (sub-frames, the sidecar or every stack, re-stacks once). */
-  night?: { integrationSec: number | null; framesStacked: number | null } | null;
+  night?: NightTotals | null;
   files: SessionFile[];
   tempUnit: 'celsius' | 'fahrenheit';
   t: TFunc;
 }): CaptureMetric[] {
-  const stackedFile = files.find(f => f.fileType === 'stacked');
+  // One of the night's own stacks before a DSO_Stacked file, whose name describes several nights.
+  const stacks = files.filter(f => f.fileType === 'stacked');
+  const stackedFile = stacks.find(f => !/^DSO_/i.test(f.name)) ?? stacks[0];
   const subCount = files.filter(f => f.fileType === 'sub').length;
 
   const parsedExposure = stackedFile?.exposure ? exposureSeconds(stackedFile.exposure) : null;
   const parsedFrames = stackedFile?.frameCount ?? null;
 
-  const frames = night?.framesStacked ?? capture?.framesStacked ?? parsedFrames;
+  // The server's figures are final, also when it says none: a combined stack's name counts the nights before it too.
+  const frames = night ? night.framesStacked : capture?.framesStacked ?? parsedFrames;
   const exposureSec = capture?.exposureSec ?? parsedExposure;
-  const integrationSec = night?.integrationSec ?? capture?.integrationSec
+  const integrationSec = night ? night.integrationSec : capture?.integrationSec
     ?? (parsedFrames && parsedExposure ? parsedFrames * parsedExposure : null);
+  const elsewhere = (value: (v: NonNullable<NightTotals['variants']>[number]) => string | null) =>
+    (night?.variants ?? []).flatMap(v => { const s = value(v); return s ? [`+${s} ${v.label}`] : []; });
+  const hints = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(' · ') || undefined;
   const filter = capture?.filter ?? stackedFile?.filter ?? null;
   const hasRuns = (capture?.runs ?? 0) > 1;
 
@@ -98,7 +112,10 @@ export function buildCaptureMetrics({ capture, files, tempUnit, night, t }: {
       key: 'integration',
       value: formatDuration(integrationSec),
       label: t('observationDetail.captureMetrics.integration'),
-      hint: hasRuns ? t('observationDetail.captureMetrics.runsHint', { count: capture?.runs ?? 0 }) : undefined,
+      hint: hints(
+        hasRuns ? t('observationDetail.captureMetrics.runsHint', { count: capture?.runs ?? 0 }) : undefined,
+        ...elsewhere(v => (v.integrationSec ? formatDuration(v.integrationSec) : null)),
+      ),
     });
   }
   if (frames != null) {
@@ -106,7 +123,7 @@ export function buildCaptureMetrics({ capture, files, tempUnit, night, t }: {
       key: 'frames',
       value: formatNumber(frames),
       label: t('observationDetail.captureMetrics.framesStacked'),
-      hint: attemptedLabel,
+      hint: hints(attemptedLabel, ...elsewhere(v => (v.framesStacked ? formatNumber(v.framesStacked) : null))),
       bar: keptPct,
     });
   }

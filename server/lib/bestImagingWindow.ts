@@ -7,7 +7,8 @@
  *
  * Metric: for each of the next 12 calendar months, the maximum altitude the
  * object reaches during astronomical darkness (nautical-twilight fallback at
- * high latitudes). Plus the contiguous run of months it clears `minAlt`, wrapped
+ * high latitudes). Plus the contiguous run of its best months (at least half the
+ * usable hours of the best one), wrapped
  * across the array boundary so a season that straddles the sample start reads as
  * one window.
  */
@@ -24,11 +25,15 @@ export interface MonthlyAltSample {
   maxAlt: number;
   /** True when maxAlt >= minAlt. */
   aboveMinAlt: boolean;
+  /** Hours of darkness the object spends at or above minAlt. */
+  usableHours: number;
+  /** True when it has at least BEST_MONTH_SHARE of the usable hours of its best month. */
+  best: boolean;
 }
 
 export interface BestImagingWindow {
   months: MonthlyAltSample[];
-  /** First label of the longest contiguous ">= minAlt" run, null if never. */
+  /** First label of the longest contiguous run of best months, null if never. */
   windowStart: string | null;
   windowEnd: string | null;
   everVisible: boolean;
@@ -41,6 +46,9 @@ function nightWindowFor(date: Date, lat: number, lon: number, prefs: ImagingWind
   const w = getNightWindow(date, lat, lon, prefs).imaging;
   return w ? { start: w.start, end: w.end } : null;
 }
+
+/** A month is one of the best when the object has at least this share of the usable hours of its best month. */
+const BEST_MONTH_SHARE = 0.5;
 
 export function computeBestImagingWindow(
   ra: number,
@@ -65,25 +73,34 @@ export function computeBestImagingWindow(
 
     const night = nightWindowFor(anchor, lat, lon, prefs);
     if (!night) {
-      months.push({ label, maxAlt: -1, aboveMinAlt: false });
+      months.push({ label, maxAlt: -1, aboveMinAlt: false, usableHours: 0, best: false });
       continue;
     }
 
     let maxAlt = -90;
+    let usable = 0;
     const stepMs = 15 * 60 * 1000;
     for (let t = night.start.getTime(); t <= night.end.getTime(); t += stepMs) {
       const { alt } = altAz(ra, dec, lat, lon, new Date(t));
       if (alt > maxAlt) maxAlt = alt;
+      if (alt >= minAlt) usable++;
     }
 
     months.push({
       label,
       maxAlt: Math.round(maxAlt * 10) / 10,
       aboveMinAlt: maxAlt >= minAlt,
+      usableHours: usable * stepMs / 3_600_000,
+      best: false,
     });
   }
 
-  const flags = months.map(m => m.aboveMinAlt);
+  // A month counts by how long the object is usable, not by whether it scrapes past the floor for a few minutes before
+  // dawn: that rule called ten months of the year "best" for anything in the northern sky.
+  const mostHours = Math.max(...months.map(m => m.usableHours));
+  for (const m of months) m.best = m.usableHours > 0 && m.usableHours >= mostHours * BEST_MONTH_SHARE;
+
+  const flags = months.map(m => m.best);
   let bestRunStart = -1;
   let bestRunLen = 0;
   if (flags.every(Boolean)) {

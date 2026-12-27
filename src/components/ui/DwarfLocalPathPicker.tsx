@@ -73,7 +73,7 @@ export function DwarfLocalPathPicker({
 
       <div className="flex items-center gap-2">
         <FolderOpen className={`w-4 h-4 flex-shrink-0 ${isDark ? 'text-slate-500' : 'text-slate-400'}`} />
-        <input
+        <input aria-label={t('localPathPicker.pathLabel')}
           type="text"
           placeholder={mounts.length > 0 ? t('localPathPicker.customPathPlaceholder') : t('dwarfLocalPathPicker.defaultPathPlaceholder')}
           value={localPath}

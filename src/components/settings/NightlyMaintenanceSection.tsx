@@ -194,10 +194,10 @@ export function NightlyMaintenanceSection({
 
       {maintenanceEnabled && (
         <div className="px-5 py-4 flex items-center gap-3 flex-wrap">
-            <label className={`text-xs font-medium ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+            <label htmlFor="nightly-maintenance-section-run-at" className={`text-xs font-medium ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
               {t('nightlyMaintenance.runAt')}
             </label>
-            <input
+            <input id="nightly-maintenance-section-run-at"
               type="time"
               value={time}
               onChange={e => setForm(f => ({ ...f, plannerPrefetchTime: e.target.value }))}

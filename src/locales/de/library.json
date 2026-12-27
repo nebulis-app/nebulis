@@ -247,6 +247,13 @@
     "noSearchMatches": "Keine Objekte entsprechen deiner Suche",
     "libraryEmpty": "Deine Bibliothek ist leer",
     "libraryEmptyHint": "Bilder erscheinen hier, sobald du von einem verbundenen Teleskop importierst oder eine Beobachtung hochlädst.",
+    "firstImportTitle": "Deine Bilder werden kopiert",
+    "firstImportTitleFrom": "Deine Bilder werden von {{name}} kopiert",
+    "firstImportObjects": "{{done}} von {{total}} Objekten",
+    "firstImportLooking": "Bilder werden gesucht…",
+    "firstImportHint": "Deine Bibliothek erscheint hier, sobald das fertig ist. Den Rest von Nebulis kannst du schon nutzen.",
+    "firstImportDone": "Fertig. Deine Bilder sind in der Bibliothek.",
+    "firstImportDismiss": "Schließen",
     "importFromAllTelescopes_one": "Von allen {{count}} Teleskop importieren",
     "importFromAllTelescopes_other": "Von allen {{count}} Teleskopen importieren",
     "importFromTelescope": "Vom Teleskop importieren",
@@ -294,7 +301,8 @@
     "observationCount_one": "{{count}} Beobachtung",
     "observationCount_other": "{{count}} Beobachtungen",
     "projectArchiveCount_one": "{{count}} Bearbeitungsdatei",
-    "projectArchiveCount_other": "{{count}} Bearbeitungsdateien"
+    "projectArchiveCount_other": "{{count}} Bearbeitungsdateien",
+    "mosaic": "Mosaik"
   },
   "libraryHero": {
     "title": "Bibliothek",
@@ -467,9 +475,9 @@
       "monthsRange": "{{start}} bis {{end}}",
       "neverWellPlaced": "Nie gut platziert",
       "unknown": "Unbekannt",
-      "bestMonthsHint": "Der Zeitraum der Monate, in denen dieses Objekt während der Dunkelheit deine Mindesthöhe überschreitet.",
+      "bestMonthsHint": "Die Monate, in denen dieses Objekt bei Dunkelheit mindestens halb so lange über deiner Mindesthöhe steht wie in seinem besten Monat.",
       "mostOfYear": "Fast das ganze Jahr",
-      "mostOfYearHint": "Erreicht in jedem Monat außer {{months}} während der Dunkelheit deine Mindesthöhe."
+      "mostOfYearHint": "Steht in jedem Monat außer {{months}} bei Dunkelheit lange genug am Himmel."
     },
     "trashModal": {
       "dateUnknown": "Datum unbekannt",
@@ -808,9 +816,57 @@
     "goTo": "Zu {{name}}",
     "dialogTitle": "Bildbetrachter: {{name}}",
     "copiedImage": "Bild in die Zwischenablage kopiert",
-    "copiedLink": "Link kopiert. Funktioniert nur in diesem Netzwerk.",
     "shareFailed": "Dieses Bild konnte nicht geteilt werden",
     "addToAlbum": "Zum Album hinzufügen…"
+  },
+  "shareDialog": {
+    "title": "Bild teilen",
+    "close": "Schließen",
+    "layout": "Layout",
+    "layouts": {
+      "caption": "Bildtext",
+      "print": "Druck",
+      "details": "Details",
+      "clean": "Nur Bild"
+    },
+    "size": "Größe",
+    "sizes": {
+      "original": "Volle Größe (AstroBin)",
+      "post": "Instagram-Beitrag, 4:5",
+      "story": "Instagram-Story, 9:16",
+      "square": "Quadrat, 1:1",
+      "tenByEight": "Druck, 20 × 25 cm (8 × 10 in)",
+      "a4": "Druck, A4",
+      "a3": "Druck, A3"
+    },
+    "pixels": "{{width}} × {{height}} Pixel.",
+    "enlarged": "Dein Bild ist kleiner, wird deshalb vergrößert und kann weich wirken.",
+    "position": "Ausschnitt",
+    "cleanNote": "Das Bild wird ohne Beschriftung geteilt. Mit „Details kopieren“ bekommst du die Angaben für die Beschreibung.",
+    "titleField": "Titel",
+    "details": "Details",
+    "subtitleField": "Untertitel",
+    "facts": {
+      "integration": "Belichtungszeit",
+      "frames": "Aufnahmen",
+      "filter": "Filter",
+      "telescope": "Teleskop",
+      "date": "Datum",
+      "place": "Ort",
+      "author": "Dein Name"
+    },
+    "by": "Von",
+    "brand": "Nebulis-Schriftzug",
+    "checkNote": "Diese Angaben stammen aus deiner Bibliothek. Prüfe, ob sie zu diesem Bild passen. Der Ort ist bei jedem Öffnen ausgeschaltet.",
+    "kindInPlace": "{{kind}} in {{place}}",
+    "previewAlt": "Vorschau des geteilten Bildes",
+    "preparing": "Wird vorbereitet…",
+    "cannotOpen": "Das Bild konnte nicht geöffnet werden. Schließe das Fenster und versuche es erneut.",
+    "copyDetails": "Details kopieren",
+    "detailsCopied": "Details kopiert.",
+    "copy": "Kopieren",
+    "copyFailed": "Dein Browser hat das Kopieren nicht erlaubt.",
+    "failed": "Das Bild konnte nicht erstellt werden. Versuche eine kleinere Größe."
   },
   "imageHistoryPanel": {
     "close": "Schließen",
@@ -1037,7 +1093,16 @@
     "importingProgress": "Wird importiert...",
     "progressOf": "{{done}} von {{total}}",
     "progressObject": " · Objekt {{current}} von {{total}}",
-    "finishingProgress": "Wird abgeschlossen. Katalogdetails werden hinzugefügt und Vorschaubilder vorbereitet..."
+    "finishingProgress": "Wird abgeschlossen. Katalogdetails werden hinzugefügt und Vorschaubilder vorbereitet...",
+    "someFailedTitle": "Einige Dateien konnten nicht kopiert werden",
+    "resultImported_one": "{{count}} Datei importiert",
+    "resultImported_other": "{{count}} Dateien importiert",
+    "resultFailed_one": "{{count}} konnte nicht kopiert werden",
+    "resultFailed_other": "{{count}} konnten nicht kopiert werden",
+    "resultSummary": "{{imported}}, {{failed}}.",
+    "alreadyThere_one": "{{count}} Datei war bereits in deiner Bibliothek.",
+    "alreadyThere_other": "{{count}} Dateien waren bereits in deiner Bibliothek.",
+    "retryHint": "Behebe die Ursache, etwa fehlende Dateirechte oder ein voller Datenträger, und versuche es erneut. Dateien, die schon in deiner Bibliothek sind, werden nicht doppelt kopiert."
   },
   "objectReviewCard": {
     "sourceFits": "aus FITS-Header",
@@ -1759,7 +1824,9 @@
       "frames_one": "{{count}} Frame",
       "frames_other": "{{count}} Frames",
       "framesExposure": "{{count}} × {{exposure}}",
-      "integration": "{{time}} Integrationszeit"
+      "integration": "{{time}} Integrationszeit",
+      "mosaicPanels": "Mosaikkacheln",
+      "showMore": "{{n}} weitere anzeigen"
     },
     "tile": {
       "markUnprocessed": "Als unbearbeitet markieren",
@@ -2164,6 +2231,18 @@
         "ic": "IC",
         "sharpless": "Sharpless"
       }
+    }
+  },
+  "failedFiles": {
+    "count_one": "{{count}} Datei konnte nicht kopiert werden",
+    "count_other": "{{count}} Dateien konnten nicht kopiert werden",
+    "andMore_one": "und {{count}} weitere",
+    "andMore_other": "und {{count}} weitere",
+    "reason": {
+      "permission": "Zugriff verweigert",
+      "missing": "Datei nicht gefunden",
+      "diskFull": "Der Datenträger ist voll",
+      "readError": "Der Datenträger hat einen Lese- oder Schreibfehler gemeldet"
     }
   }
 }

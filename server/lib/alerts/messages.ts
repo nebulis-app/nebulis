@@ -83,6 +83,7 @@ const STRINGS = {
     batteryMinutes: 'About {minutes} minutes at this rate.',
     droppingTitle: 'Frames being thrown away: {target}',
     droppingBody: '{dropped} of {total} frames dropped ({percent}%). Check focus, tracking and cloud.',
+    droppingDawnBody: '{dropped} of {total} frames dropped ({percent}%). The sky is getting light, so you can stop the run.',
     cloudsTitle: 'Clouds arriving: {site}',
     cloudsBody: '{percent}% cloud forecast from {time}. The telescope is imaging now.',
     goalReachedTitle: 'Goal reached: {object}',
@@ -197,6 +198,7 @@ const STRINGS = {
     batteryMinutes: 'Environ {minutes} minutes à ce rythme.',
     droppingTitle: 'Images écartées : {target}',
     droppingBody: '{dropped} images sur {total} écartées ({percent} %). Vérifiez la mise au point, le suivi et les nuages.',
+    droppingDawnBody: '{dropped} images sur {total} écartées ({percent} %). Le jour se lève, vous pouvez arrêter la session.',
     cloudsTitle: 'Nuages en approche : {site}',
     cloudsBody: '{percent} % de nuages prévus dès {time}. Le télescope prend des images en ce moment.',
     goalReachedTitle: 'Objectif atteint : {object}',
@@ -311,6 +313,7 @@ const STRINGS = {
     batteryMinutes: 'Etwa {minutes} Minuten bei diesem Verbrauch.',
     droppingTitle: 'Bilder werden verworfen: {target}',
     droppingBody: '{dropped} von {total} Bildern verworfen ({percent} %). Prüfen Sie Fokus, Nachführung und Wolken.',
+    droppingDawnBody: '{dropped} von {total} Bildern verworfen ({percent} %). Es wird hell, Sie können die Aufnahme stoppen.',
     cloudsTitle: 'Wolken ziehen auf: {site}',
     cloudsBody: '{percent} % Bewölkung ab {time} vorhergesagt. Das Teleskop nimmt gerade auf.',
     goalReachedTitle: 'Ziel erreicht: {object}',
@@ -425,6 +428,7 @@ const STRINGS = {
     batteryMinutes: 'Unos {minutes} minutos a este ritmo.',
     droppingTitle: 'Fotogramas descartados: {target}',
     droppingBody: '{dropped} de {total} fotogramas descartados ({percent} %). Revisa el enfoque, el seguimiento y las nubes.',
+    droppingDawnBody: '{dropped} de {total} fotogramas descartados ({percent} %). Está amaneciendo, puedes detener la captura.',
     cloudsTitle: 'Llegan nubes: {site}',
     cloudsBody: 'Nubosidad del {percent} % prevista desde las {time}. El telescopio está capturando ahora.',
     goalReachedTitle: 'Objetivo alcanzado: {object}',
@@ -539,6 +543,7 @@ const STRINGS = {
     batteryMinutes: 'Ongeveer {minutes} minuten bij dit verbruik.',
     droppingTitle: 'Beelden worden verworpen: {target}',
     droppingBody: '{dropped} van {total} beelden verworpen ({percent}%). Controleer focus, tracking en wolken.',
+    droppingDawnBody: '{dropped} van {total} beelden verworpen ({percent}%). Het wordt licht, je kunt de opname stoppen.',
     cloudsTitle: 'Wolken trekken op: {site}',
     cloudsBody: '{percent}% bewolking voorspeld vanaf {time}. De telescoop neemt nu op.',
     goalReachedTitle: 'Doel bereikt: {object}',
@@ -653,6 +658,7 @@ const STRINGS = {
     batteryMinutes: 'Circa {minutes} minuti a questo ritmo.',
     droppingTitle: 'Frame scartati: {target}',
     droppingBody: '{dropped} frame su {total} scartati ({percent}%). Controlla messa a fuoco, inseguimento e nuvole.',
+    droppingDawnBody: '{dropped} frame su {total} scartati ({percent}%). Sta facendo giorno, puoi fermare la sessione.',
     cloudsTitle: 'Nuvole in arrivo: {site}',
     cloudsBody: '{percent}% di nuvole previste dalle {time}. Il telescopio sta riprendendo ora.',
     goalReachedTitle: 'Obiettivo raggiunto: {object}',
@@ -767,6 +773,7 @@ const STRINGS = {
     batteryMinutes: 'Około {minutes} min przy tym zużyciu.',
     droppingTitle: 'Klatki są odrzucane: {target}',
     droppingBody: 'Odrzucono {dropped} z {total} klatek ({percent}%). Sprawdź ostrość, śledzenie i chmury.',
+    droppingDawnBody: 'Odrzucono {dropped} z {total} klatek ({percent}%). Robi się jasno, możesz zatrzymać sesję.',
     cloudsTitle: 'Nadchodzą chmury: {site}',
     cloudsBody: 'Prognoza zachmurzenia {percent}% od {time}. Teleskop właśnie fotografuje.',
     goalReachedTitle: 'Cel osiągnięty: {object}',
@@ -881,6 +888,7 @@ const STRINGS = {
     batteryMinutes: 'Cerca de {minutes} minutos neste ritmo.',
     droppingTitle: 'Quadros sendo descartados: {target}',
     droppingBody: '{dropped} de {total} quadros descartados ({percent}%). Verifique o foco, o rastreamento e as nuvens.',
+    droppingDawnBody: '{dropped} de {total} quadros descartados ({percent}%). Está amanhecendo, você pode parar a sessão.',
     cloudsTitle: 'Nuvens chegando: {site}',
     cloudsBody: 'Previsão de {percent}% de nuvens a partir das {time}. O telescópio está capturando agora.',
     goalReachedTitle: 'Meta atingida: {object}',
@@ -1248,7 +1256,7 @@ export function formatAlert(event: AlertEvent, lang: AlertLanguage, options: Ale
     }
     case 'frames.dropping': {
       const d = event.data;
-      const body = fill(s.droppingBody, { dropped: d.dropped, total: d.total, percent: d.percent });
+      const body = fill(d.dawn ? s.droppingDawnBody : s.droppingBody, { dropped: d.dropped, total: d.total, percent: d.percent });
       return { title: fill(s.droppingTitle, { target: d.target ?? s.thisTelescope }), body, tags: ['warning'], url: null, lead: body };
     }
     case 'clouds.arriving': {

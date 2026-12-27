@@ -281,6 +281,13 @@
     "noSearchMatches": "Żaden obiekt nie pasuje do wyszukiwania",
     "libraryEmpty": "Twoja biblioteka jest pusta",
     "libraryEmptyHint": "Zdjęcia pojawią się tutaj po imporcie z podłączonego teleskopu lub przesłaniu obserwacji.",
+    "firstImportTitle": "Kopiowanie Twoich zdjęć",
+    "firstImportTitleFrom": "Kopiowanie Twoich zdjęć z: {{name}}",
+    "firstImportObjects": "Obiekty: {{done}} z {{total}}",
+    "firstImportLooking": "Szukanie zdjęć…",
+    "firstImportHint": "Biblioteka pojawi się tutaj po zakończeniu. W tym czasie możesz korzystać z reszty Nebulis.",
+    "firstImportDone": "Gotowe. Twoje zdjęcia są w bibliotece.",
+    "firstImportDismiss": "Zamknij",
     "importFromAllTelescopes_one": "Importuj z {{count}} teleskopu",
     "importFromAllTelescopes_few": "Importuj ze wszystkich {{count}} teleskopów",
     "importFromAllTelescopes_many": "Importuj ze wszystkich {{count}} teleskopów",
@@ -334,7 +341,8 @@
     "projectArchiveCount_one": "{{count}} plik obróbki",
     "projectArchiveCount_few": "{{count}} pliki obróbki",
     "projectArchiveCount_many": "{{count}} plików obróbki",
-    "projectArchiveCount_other": "{{count}} pliku obróbki"
+    "projectArchiveCount_other": "{{count}} pliku obróbki",
+    "mosaic": "Mozaika"
   },
   "libraryHero": {
     "title": "Biblioteka",
@@ -553,9 +561,9 @@
       "monthsRange": "od {{start}} do {{end}}",
       "neverWellPlaced": "Nigdy dobrze położony",
       "unknown": "Nieznane",
-      "bestMonthsHint": "Ciąg miesięcy, w których ten obiekt przekracza Twoją minimalną wysokość podczas ciemności.",
+      "bestMonthsHint": "Miesiące, w których ten obiekt jest po zmroku powyżej Twojej minimalnej wysokości przez co najmniej połowę czasu ze swojego najlepszego miesiąca.",
       "mostOfYear": "Większość roku",
-      "mostOfYearHint": "Przekracza Twoją minimalną wysokość podczas ciemności w każdym miesiącu oprócz: {{months}}."
+      "mostOfYearHint": "Po zmroku widoczny wystarczająco długo w każdym miesiącu oprócz: {{months}}."
     },
     "trashModal": {
       "dateUnknown": "Nieznana data",
@@ -920,9 +928,57 @@
     "goTo": "Przejdź do {{name}}",
     "dialogTitle": "Przeglądarka obrazów: {{name}}",
     "copiedImage": "Skopiowano obraz do schowka",
-    "copiedLink": "Skopiowano link. Działa tylko w tej sieci.",
     "shareFailed": "Nie udało się udostępnić tego obrazu",
     "addToAlbum": "Dodaj do albumu…"
+  },
+  "shareDialog": {
+    "title": "Udostępnij zdjęcie",
+    "close": "Zamknij",
+    "layout": "Układ",
+    "layouts": {
+      "caption": "Podpis",
+      "print": "Wydruk",
+      "details": "Szczegóły",
+      "clean": "Samo zdjęcie"
+    },
+    "size": "Rozmiar",
+    "sizes": {
+      "original": "Pełny rozmiar (AstroBin)",
+      "post": "Post na Instagramie, 4:5",
+      "story": "Relacja na Instagramie, 9:16",
+      "square": "Kwadrat, 1:1",
+      "tenByEight": "Wydruk, 20 × 25 cm (8 × 10 in)",
+      "a4": "Wydruk, A4",
+      "a3": "Wydruk, A3"
+    },
+    "pixels": "{{width}} × {{height}} pikseli.",
+    "enlarged": "Twoje zdjęcie jest mniejsze, więc zostanie powiększone i może wyglądać nieostro.",
+    "position": "Kadr",
+    "cleanNote": "Zdjęcie zostanie udostępnione bez żadnych napisów. Kopiuj szczegóły daje dane do opisu.",
+    "titleField": "Tytuł",
+    "details": "Szczegóły",
+    "subtitleField": "Podtytuł",
+    "facts": {
+      "integration": "Czas integracji",
+      "frames": "Klatki",
+      "filter": "Filtr",
+      "telescope": "Teleskop",
+      "date": "Data",
+      "place": "Miejsce",
+      "author": "Twoje imię"
+    },
+    "by": "Autor",
+    "brand": "Nazwa Nebulis",
+    "checkNote": "Te dane pochodzą z Twojej biblioteki. Sprawdź, czy pasują do tego zdjęcia. Miejsce jest wyłączone przy każdym otwarciu.",
+    "kindInPlace": "{{kind}}, {{place}}",
+    "previewAlt": "Podgląd udostępnianego zdjęcia",
+    "preparing": "Przygotowywanie…",
+    "cannotOpen": "Nie udało się otworzyć zdjęcia. Zamknij to okno i spróbuj ponownie.",
+    "copyDetails": "Kopiuj szczegóły",
+    "detailsCopied": "Skopiowano szczegóły.",
+    "copy": "Kopiuj",
+    "copyFailed": "Przeglądarka nie pozwoliła na kopiowanie.",
+    "failed": "Nie udało się utworzyć zdjęcia. Spróbuj mniejszego rozmiaru."
   },
   "imageHistoryPanel": {
     "close": "Zamknij",
@@ -1195,7 +1251,22 @@
     "importingProgress": "Importowanie...",
     "progressOf": "{{done}} z {{total}}",
     "progressObject": " · obiekt {{current}} z {{total}}",
-    "finishingProgress": "Kończenie. Dodawanie danych katalogowych i przygotowywanie miniatur..."
+    "finishingProgress": "Kończenie. Dodawanie danych katalogowych i przygotowywanie miniatur...",
+    "someFailedTitle": "Nie udało się skopiować niektórych plików",
+    "resultImported_one": "Zaimportowano {{count}} plik",
+    "resultImported_few": "Zaimportowano {{count}} pliki",
+    "resultImported_many": "Zaimportowano {{count}} plików",
+    "resultImported_other": "Zaimportowano {{count}} pliku",
+    "resultFailed_one": "nie udało się skopiować {{count}}",
+    "resultFailed_few": "nie udało się skopiować {{count}}",
+    "resultFailed_many": "nie udało się skopiować {{count}}",
+    "resultFailed_other": "nie udało się skopiować {{count}}",
+    "resultSummary": "{{imported}}, {{failed}}.",
+    "alreadyThere_one": "{{count}} plik był już w bibliotece.",
+    "alreadyThere_few": "{{count}} pliki były już w bibliotece.",
+    "alreadyThere_many": "{{count}} plików było już w bibliotece.",
+    "alreadyThere_other": "{{count}} pliku było już w bibliotece.",
+    "retryHint": "Usuń przyczynę, na przykład uprawnienia pliku lub pełny dysk, i spróbuj ponownie. Pliki, które są już w bibliotece, nie zostaną skopiowane drugi raz."
   },
   "objectReviewCard": {
     "sourceFits": "z nagłówka FITS",
@@ -1985,7 +2056,9 @@
       "frames_many": "{{count}} klatek",
       "frames_other": "{{count}} klatki",
       "framesExposure": "{{count}} × {{exposure}}",
-      "integration": "Integracja: {{time}}"
+      "integration": "Integracja: {{time}}",
+      "mosaicPanels": "Panele mozaiki",
+      "showMore": "Pokaż jeszcze {{n}}"
     },
     "tile": {
       "markUnprocessed": "Oznacz jako nieprzetworzone",
@@ -2442,6 +2515,22 @@
         "ic": "IC",
         "sharpless": "Sharpless"
       }
+    }
+  },
+  "failedFiles": {
+    "count_one": "Nie udało się skopiować {{count}} pliku",
+    "count_few": "Nie udało się skopiować {{count}} plików",
+    "count_many": "Nie udało się skopiować {{count}} plików",
+    "count_other": "Nie udało się skopiować {{count}} pliku",
+    "andMore_one": "i {{count}} więcej",
+    "andMore_few": "i {{count}} więcej",
+    "andMore_many": "i {{count}} więcej",
+    "andMore_other": "i {{count}} więcej",
+    "reason": {
+      "permission": "Brak uprawnień",
+      "missing": "Nie znaleziono pliku",
+      "diskFull": "Dysk jest pełny",
+      "readError": "Dysk zgłosił błąd odczytu lub zapisu"
     }
   }
 }

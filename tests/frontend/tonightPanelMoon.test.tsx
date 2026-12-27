@@ -19,17 +19,17 @@ beforeAll(async () => { await i18n.changeLanguage('en'); });
 beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { vi.useRealTimers(); });
 
-const franklin: ObservingSite = {
-  id: 's', name: 'Backyard', latitude: 35.9, longitude: -86.9, timezone: 'America/Chicago', minAlt: 20, horizonProfile: [],
+const prairieView: ObservingSite = {
+  id: 's', name: 'Backyard', latitude: 36.1, longitude: -97.9, timezone: 'America/Chicago', minAlt: 20, horizonProfile: [],
   visibleSkyMap: [], bortleClass: 4, isDefault: true, sortOrder: 0, createdAt: '2026-01-01T00:00:00Z',
 };
 
 function words(raHours: number, decDegrees: number, objectType: string): string {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
-  client.setQueryData(['sites'], [franklin]);
+  client.setQueryData(['sites'], [prairieView]);
   const html = renderToStaticMarkup(
     <ThemeProvider><QueryClientProvider client={client}><MemoryRouter>
-      <TonightPanel raHours={raHours} decDegrees={decDegrees} objectType={objectType} site={franklin} variant="hero" />
+      <TonightPanel raHours={raHours} decDegrees={decDegrees} objectType={objectType} site={prairieView} variant="hero" />
     </MemoryRouter></QueryClientProvider></ThemeProvider>,
   );
   return html.replace(/<title>.*?<\/title>/g, '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');

@@ -1,10 +1,11 @@
-import { lazy, Suspense } from 'react';
+import { Suspense } from 'react';
+import { lazyRoute } from '../../lib/chunkReload';
 import { useQueryClient } from '@tanstack/react-query';
 import type { ObjectEditRequest } from './objectEditRequest';
 import { invalidatePictureQueries } from '../../lib/pictureQueries';
 
 // The editor is large and only an admin who opens it needs it, so it loads on first use.
-const ImageEditorModal = lazy(() => import('../ImageEditorModal').then(m => ({ default: m.ImageEditorModal })));
+const ImageEditorModal = lazyRoute(() => import('../ImageEditorModal').then(m => ({ default: m.ImageEditorModal })));
 
 interface Props {
   request: ObjectEditRequest | null;

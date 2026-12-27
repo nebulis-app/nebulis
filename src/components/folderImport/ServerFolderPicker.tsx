@@ -193,7 +193,7 @@ export function ServerFolderPicker({ isDark, onChange, suggestedPath }: {
           className="flex items-center gap-2 mt-2"
           onSubmit={e => { e.preventDefault(); void goToTypedPath(manualPath); }}
         >
-          <input
+          <input aria-label={t('serverFolderPicker.orEnterPath')}
             type="text"
             value={manualPath}
             onChange={e => { setManualPath(e.target.value); setManualError(null); }}

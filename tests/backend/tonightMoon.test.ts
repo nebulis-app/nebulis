@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { buildMoonTrack, moonPenaltyFor } from '../../server/lib/tonightMoon';
 
-// Franklin, TN on 2026-10-29: an 88% waning gibbous that rises in the evening.
-const LAT = 35.9;
-const LON = -86.9;
+// Prairie View, OK on 2026-10-29: an 88% waning gibbous that rises in the evening.
+const LAT = 36.1;
+const LON = -97.9;
 const START = new Date('2026-10-29T00:30:00Z');
 const END = new Date('2026-10-29T10:40:00Z');
 

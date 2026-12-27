@@ -5,13 +5,13 @@
  * Pure functions only. Every screen that lists frames (the night page and the object page) reads
  * its counts and its ordering from here, so "flagged", "to decide" and "kept" mean one thing in
  * both places. Before this module they were defined twice, once per list implementation, and the
- * two definitions disagreed: see SUBFRAME-REVIEW-PLAN-2026-11-21.md §1.5 D1.
+ * two definitions disagreed: see 2026-11-21-subframe-review-plan.md §1.5 D1.
  */
 import type { FrameAnalysisRow, FrameFlag, NightQueueFrame } from '../api/frameAnalysis';
 
 /** What the queue rules read of a frame: its grade and flags, and the person's decision. A full row and the night
  *  list's slim frame both have it. */
-type Judged = Pick<NightQueueFrame, 'verdict' | 'review'>;
+type Judged = Pick<NightQueueFrame, 'verdict' | 'review' | 'telescopeRejected'>;
 
 /** Which rows the list shows. `flagged` and `bad` are properties of a frame; `toDecide` is work. */
 export type FrameFilter = 'toDecide' | 'bad' | 'flagged' | 'kept' | 'notRejected' | 'rejected' | 'all';
@@ -28,11 +28,18 @@ export const isFlagged = (r: Judged): boolean =>
   r.verdict !== null && (r.verdict.grade === 'bad' || r.verdict.flags.length > 0);
 
 /**
- * The queue: a frame that carries a finding and has no decision yet. Unmeasured frames are not in
+ * A frame that is out of the stack without its grade being asked: the person rejected it, or the telescope would not
+ * stack it and the person has not kept it.
+ */
+export const isRejected = (r: Judged): boolean =>
+  r.review === 'reject' || (r.review === null && r.telescopeRejected === true);
+
+/**
+ * The queue: a frame that carries a finding and has no decision yet. The telescope's own refusal is a decision. Unmeasured frames are not in
  * it, because nothing has been found in them yet; the header says "checking" until the night is
  * measured rather than calling them decided.
  */
-export const needsDecision = (r: Judged): boolean => isFlagged(r) && r.review === null;
+export const needsDecision = (r: Judged): boolean => isFlagged(r) && r.review === null && !isRejected(r);
 
 const byFilter: Record<FrameFilter, (r: FrameAnalysisRow) => boolean> = {
   toDecide: needsDecision,
@@ -40,8 +47,8 @@ const byFilter: Record<FrameFilter, (r: FrameAnalysisRow) => boolean> = {
   flagged: isFlagged,
   kept: r => r.review === 'keep',
   // Everything but a Reject: the kept frames and those nobody decided on (nebulis-app/nebulis#156).
-  notRejected: r => r.review !== 'reject',
-  rejected: r => r.review === 'reject',
+  notRejected: r => !isRejected(r),
+  rejected: isRejected,
   all: () => true,
 };
 
@@ -57,8 +64,8 @@ export function countByFilter(rows: FrameAnalysisRow[]): Record<FrameFilter, num
     if (r.verdict?.grade === 'bad') counts.bad++;
     if (isFlagged(r)) counts.flagged++;
     if (r.review === 'keep') counts.kept++;
-    else if (r.review === 'reject') counts.rejected++;
-    if (r.review !== 'reject') counts.notRejected++;
+    if (isRejected(r)) counts.rejected++;
+    else counts.notRejected++;
   }
   return counts;
 }
@@ -81,7 +88,7 @@ export interface FrameReviewSummary {
 }
 
 const EMPTY_FLAG_PATHS = (): Record<FrameFlag, string[]> => ({
-  clouds: [], faint: [], trails: [], soft: [], streak: [], spots: [], noStars: [], noisy: [],
+  clouds: [], faint: [], trails: [], soft: [], streak: [], spots: [], noStars: [], noisy: [], blocked: [],
 });
 
 export function summaryOf(rows: FrameAnalysisRow[]): FrameReviewSummary {
@@ -98,7 +105,7 @@ export function summaryOf(rows: FrameAnalysisRow[]): FrameReviewSummary {
     // A decision counts whether or not the frame was measured: the person can mark an unreadable
     // frame from the viewer, and the Kept and Rejected filters already select it that way.
     if (r.review === 'keep') kept++;
-    else if (r.review === 'reject') rejected++;
+    else if (isRejected(r)) rejected++;
     if (r.metrics !== null) measured++;
     if (r.verdict === null) continue;
     if (r.verdict.grade === 'bad') {

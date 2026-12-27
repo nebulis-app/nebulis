@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Calendar, ImagePlus, Loader2, RefreshCw, RotateCcw } from 'lucide-react';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useTheme } from '../../hooks/useTheme';
 import { useHoldScrollOnSwitch } from '../../hooks/useHoldScrollOnSwitch';
 import { GalleryModal, type GalleryItem } from '../GalleryModal';
@@ -24,7 +25,7 @@ import { isRenderableProcessed, PROCESSED_UPLOAD_EXTENSIONS } from '../../lib/pr
 import { ConfirmModal } from '../ConfirmModal';
 import { Button } from '../ui/Button';
 import { MediaGroupSection } from './MediaGroup';
-import { isCompactNight } from './nightLayout';
+import { groupUsesTileSize, isCompactNight, isMosaicPanelStack, isTelescopeFits } from './nightLayout';
 import { FEATURED_MAX, FeaturedProcessed } from './FeaturedProcessed';
 import { SubframeNights } from './SubframeNights';
 import { NightStepper } from './NightStepper';
@@ -34,9 +35,8 @@ import { isDiscTarget, isSunObject } from '../../lib/solarObject';
 import { SolarObjectContext } from './solarObjectContext';
 import { ObjectProjectArchivesSection } from '../objectDetail/ObjectProjectArchivesSection';
 import { mediaAside } from './mediaAside';
-import { groupUsesTileSize } from './nightLayout';
 import { MediaFilterChips, MediaTabs, MediaToolbar, type NightsLayout } from './MediaToolbar';
-import { canMarkAsProcessed, canUnmarkAsProcessed, isFinishedPicture, TILE_DEFAULT, opensInViewer, parseTileSize, type TileSize } from './tileSizing';
+import { canMarkAsProcessed, canUnmarkAsProcessed, FIRST_PICTURES, isFinishedPicture, MORE_PICTURES, TILE_DEFAULT, opensInViewer, parseTileSize, type TileSize } from './tileSizing';
 import { useObjectMedia } from './useObjectMedia';
 import type { ProcessedImage } from '../../types';
 import { useOfferMarkProcessed } from '../../hooks/useOfferMarkProcessed';
@@ -152,6 +152,8 @@ export function ObjectMediaView({
 
   const refresh = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: ['object-media', objectId] });
+    // The nights beside the pictures, and the banner's Processed count.
+    void queryClient.invalidateQueries({ queryKey: ['object-media-night-groups', objectId] });
   }, [queryClient, objectId]);
 
   // ── Viewer ────────────────────────────────────────────────────────────────
@@ -248,8 +250,8 @@ export function ObjectMediaView({
   const openEditor = useCallback((
     url: string, name: string, sourceKind: 'telescope' | 'processed', overwriteTarget?: Parameters<typeof editRequestFor>[5],
   ) => {
-    const owner = viewerItems.find(i => i.downloadUrl === url)?.objectId;
-    setEditRequest(editRequestFor(galleryItems, objectId, url, name, sourceKind, overwriteTarget, owner));
+    const filedUnder = viewerItems.find(i => i.downloadUrl === url);
+    setEditRequest(editRequestFor(galleryItems, objectId, url, name, sourceKind, overwriteTarget, filedUnder));
   }, [galleryItems, viewerItems, objectId]);
 
   const [markError, setMarkError] = useState<string | null>(null);
@@ -365,18 +367,32 @@ export function ObjectMediaView({
     }
   }, [accepted, objectId, offerMarkProcessed, queryClient, refresh, t, uploading]);
 
+  // ── First page of the flat grid ───────────────────────────────────────────
+  // The All tab without groups is one long wall, and everything under it (nights, integration, About) was pages of
+  // scrolling away on a phone. It opens with a few rows; a button adds more. A grouping is already short lists.
+  const phone = useMediaQuery('(max-width: 639px)');
+  const flat = state.tab === 'all' && state.group === 'none';
+  const [added, setAdded] = useState(0);
+  const pictureLimit = flat ? (phone ? FIRST_PICTURES.phone : FIRST_PICTURES.wide) + added : undefined;
+  const showMore = useCallback(() => setAdded(n => n + MORE_PICTURES), []);
+  const foldPanels = state.tab === 'all' && media.activeFilterCount === 0
+    && items.some(i => (i.isImage || i.isFits) && !isTelescopeFits(i) && !isMosaicPanelStack(i));
+
   // ── Infinite scroll ───────────────────────────────────────────────────────
   const sentinel = useRef<HTMLDivElement>(null);
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = media;
+  // While pictures already here wait behind the button, the end of the page is not a sign that more are wanted.
+  const heldBack = pictureLimit !== undefined
+    && items.filter(i => !isTelescopeFits(i) && !(foldPanels && isMosaicPanelStack(i))).length > pictureLimit + FEATURED_MAX;
   useEffect(() => {
     const el = sentinel.current;
-    if (!el || !hasNextPage || typeof IntersectionObserver === 'undefined') return;
+    if (!el || !hasNextPage || heldBack || typeof IntersectionObserver === 'undefined') return;
     const io = new IntersectionObserver(entries => {
       if (entries.some(e => e.isIntersecting) && !isFetchingNextPage) void fetchNextPage();
     }, { rootMargin: '800px 0px' });
     io.observe(el);
     return () => io.disconnect();
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage, items.length]);
+  }, [hasNextPage, heldBack, isFetchingNextPage, fetchNextPage, items.length]);
 
   // ── Grouping ──────────────────────────────────────────────────────────────
   // An unfiltered All tab leads with the finished pictures, large, however the rest is grouped. Pictures come before
@@ -491,6 +507,9 @@ export function ObjectMediaView({
       onDelete={isAdmin ? askDelete : undefined}
       fitsHidden={hideFits}
       onToggleFits={toggleHideFits}
+      foldPanels={foldPanels}
+      pictureLimit={pictureLimit}
+      onShowMore={showMore}
       onShowAllSubs={showAllSubs}
       list={{
         objectId, objectName, isAdmin, onFramesDeleted: refresh,
@@ -711,7 +730,7 @@ export function ObjectMediaView({
             ) : run.groups.map(renderGroup))}
           </div>
 
-          {hasNextPage && !showNightOverview && state.tab !== 'nights' && state.tab !== 'project' && (
+          {hasNextPage && !heldBack && !showNightOverview && state.tab !== 'nights' && state.tab !== 'project' && (
             <div ref={sentinel} className="flex justify-center py-4">
               <button
                 type="button"

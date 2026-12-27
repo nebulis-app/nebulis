@@ -31,11 +31,11 @@ function target(id: string, patch: Partial<PlannerTarget>): PlannerTarget {
 describe('best right now: server reference and browser copy agree', () => {
   it('share every constant', () => {
     expect(web.BEST_NOW_MIN_LEFT_MIN).toBe(server.BEST_NOW_MIN_LEFT_MIN);
-    expect(web.BEST_NOW_URGENT_WITHIN_MIN).toBe(server.BEST_NOW_URGENT_WITHIN_MIN);
+    expect(web.BEST_NOW_FULL_TIME_MIN).toBe(server.BEST_NOW_FULL_TIME_MIN);
     expect(web.BEST_NOW_RANK_WEIGHT).toBe(server.BEST_NOW_RANK_WEIGHT);
     expect(web.BEST_NOW_ALTITUDE_WEIGHT).toBe(server.BEST_NOW_ALTITUDE_WEIGHT);
-    expect(web.BEST_NOW_URGENCY_WEIGHT).toBe(server.BEST_NOW_URGENCY_WEIGHT);
-    expect(server.BEST_NOW_RANK_WEIGHT + server.BEST_NOW_ALTITUDE_WEIGHT + server.BEST_NOW_URGENCY_WEIGHT).toBeCloseTo(1, 10);
+    expect(web.BEST_NOW_TIME_WEIGHT).toBe(server.BEST_NOW_TIME_WEIGHT);
+    expect(server.BEST_NOW_RANK_WEIGHT + server.BEST_NOW_ALTITUDE_WEIGHT + server.BEST_NOW_TIME_WEIGHT).toBeCloseTo(1, 10);
     expect(web.BEST_NOW_FIT_FLOOR).toBe(server.BEST_NOW_FIT_FLOOR);
     expect(web.BEST_NOW_DEFAULT_FOV_ARCMIN).toBe(server.BEST_NOW_DEFAULT_FOV_ARCMIN);
     expect(web.BEST_NOW_FIT_MIN_RATIO).toBe(server.BEST_NOW_FIT_MIN_RATIO);

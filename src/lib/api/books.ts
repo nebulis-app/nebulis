@@ -4,8 +4,9 @@
  */
 import { fetchJSON } from './client';
 import type { PaperId, StoryPart } from '../objectStory';
+import type { BookDesign } from '../bookDesign';
 
-export const BOOK_ORDERS = ['manual', 'catalog', 'date', 'constellation'] as const;
+export const BOOK_ORDERS = ['manual', 'catalog', 'date', 'constellation', 'distance'] as const;
 export type BookOrder = (typeof BOOK_ORDERS)[number];
 export const BOOK_INDEXES = ['none', 'constellation', 'catalog'] as const;
 export type BookIndex = (typeof BOOK_INDEXES)[number];
@@ -41,6 +42,8 @@ export interface Book {
   chapterLayout: BookChapterLayout;
   /** Object id to the pictures its chapter may print, in order. No entry: all of the object's pictures. */
   objectPictureIds: Record<string, string[]>;
+  /** How the book looks, page by page. Null for a book saved before designs: see lib/bookDesign.ts designOf. */
+  design: BookDesign | null;
   createdAt: string;
   updatedAt: string;
 }

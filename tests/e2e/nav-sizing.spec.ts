@@ -42,7 +42,6 @@ async function seedNavItems(page: Page, ids: string[] = ALL_NAV_IDS) {
     localStorage.setItem('nebulis-nav-forecast-default-seeded-v1', '1');
     localStorage.setItem('nebulis-nav-calibrations-default-seeded-v1', '1');
     localStorage.setItem('nebulis-nav-wishlist-merged-into-explore-v1', '1');
-    localStorage.setItem('nebulis-tour-seen-v1', '1');
   }, { ids, allIds: ALL_NAV_IDS });
 }
 
@@ -90,8 +89,10 @@ test.describe('Top nav sizing', () => {
   test('tightens the same items when there is not room', async ({ page }) => {
     await seedNavItems(page);
     await mockAllRoutes(page);
-    await page.setViewportSize({ width: 1024, height: 900 });
+    await page.setViewportSize({ width: 1100, height: 900 });
     await page.goto('/planner');
+    // The telescope and site buttons arrive after the first paint and take room from the tabs.
+    await expect(page.locator('nav.app-nav .lucide-map-pin').filter({ visible: true }).first()).toBeVisible();
 
     // The first commit renders at full size and the layout effect corrects it
     // before paint, so poll rather than read once.
@@ -127,6 +128,36 @@ test.describe('Top nav sizing', () => {
     const metrics = await navMetrics(page);
     expect(metrics.overlapLeft).toBeLessThan(0);
     expect(metrics.overlapRight).toBeLessThan(0);
+  });
+
+  test('tabs that do not fit go under More, and come back when there is room', async ({ page }) => {
+    // Polish has the longest labels, and every page is switched on.
+    const ids = [...ALL_NAV_IDS, 'sky', 'logbook'];
+    await page.addInitScript(order => {
+      localStorage.setItem('nebulis-language', 'pl');
+      localStorage.setItem('nebulis-nav-order', JSON.stringify(order));
+      localStorage.setItem('nebulis-nav-hidden', '[]');
+      for (const id of ['forecast', 'calibrations', 'sky', 'logbook']) localStorage.setItem(`nebulis-nav-${id}-default-seeded-v1`, '1');
+      localStorage.setItem('nebulis-nav-wishlist-merged-into-explore-v1', '1');
+    }, ids);
+    await mockAllRoutes(page);
+    await page.setViewportSize({ width: 1024, height: 900 });
+    await page.goto('/planner');
+
+    const more = page.locator('[data-nav-strip]').getByRole('button');
+    await expect(more).toBeVisible();
+    const metrics = await navMetrics(page);
+    expect(metrics.items).toBeLessThan(ids.length);
+    expect(metrics.overlapRight).toBeLessThan(0);
+    await more.click();
+    await expect(page.locator('[data-nav-strip] ul a')).toHaveCount(ids.length - metrics.items);
+    await page.screenshot({ path: 'test-results/nav-more.png', clip: { x: 0, y: 0, width: 1024, height: 320 } });
+    await page.locator('[data-nav-strip] ul a').last().click();
+    await expect(page).toHaveURL('/logbook');
+
+    await page.setViewportSize({ width: 1920, height: 900 });
+    await expect(more).toHaveCount(0);
+    expect((await navMetrics(page)).items).toBe(ids.length);
   });
 
   test('the Navigation bar list leaves out Settings and Help, and Help cannot be hidden', async ({ page }) => {

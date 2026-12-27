@@ -10,7 +10,11 @@
     "controlHeading": "Telescópios e controle",
     "observingHeading": "Observação e registros",
     "chooseGuide": "Escolha um guia",
-    "navLabel": "Guias de ajuda"
+    "navLabel": "Guias de ajuda",
+    "searchLabel": "Pesquisar na ajuda",
+    "searchPlaceholder": "Pesquisar na ajuda…",
+    "searchClear": "Limpar pesquisa",
+    "searchNone": "Nenhum guia menciona isso"
   },
   "rail": {
     "popular": "Guias populares",
@@ -43,6 +47,7 @@
     "manualImport": "Importações manuais de uma pasta",
     "linkedFolders": "Pastas vinculadas",
     "archive": "Arquivo externo",
+    "backup": "Backup e atualização",
     "mobileDevices": "Dispositivos móveis",
     "alerts": "Alertas",
     "pixinsight": "Integração com o PixInsight",
@@ -80,7 +85,7 @@
     "subtitle": "O que a maioria das pessoas quer saber primeiro.",
     "sendImages": {
       "q": "O Nebulis envia minhas imagens para algum lugar?",
-      "a": "Não. O Nebulis roda na sua própria máquina e suas imagens ficam lá. Nada sai da sua rede a menos que você ative o compartilhamento ou um recurso que envia uma pequena mensagem, como alertas push, e todo serviço externo está listado em Configurações -> Fontes de dados."
+      "a": "Não. O Nebulis roda na sua própria máquina e suas imagens ficam lá. Nada sai da sua rede a menos que você ative o compartilhamento ou um recurso que envia uma pequena mensagem, como alertas push, e todo serviço externo está listado em Configurações -> Sobre."
     },
     "whichTelescopes": {
       "q": "Quais telescópios posso conectar?",
@@ -130,11 +135,11 @@
     },
     "deleteCalibration": {
       "q": "Como excluo quadros de calibração antigos?",
-      "a": "Abra Calibrações no menu superior e clique na lixeira no fim da linha de um conjunto: bias, darks, flats ou flat darks. Os arquivos do conjunto são removidos do disco definitivamente, depois que você confirma. Excluir flats também os remove dos objetos aos quais estão vinculados, e a caixa de diálogo cita esses objetos antes. Quadros lidos de uma pasta vinculada nunca são excluídos, já que são seus próprios arquivos."
+      "a": "Abra Calibrações (se não estiver no menu, ative em Configurações → Geral → Barra de navegação) e clique na lixeira no fim da linha de um conjunto: bias, darks, flats ou flat darks. Os arquivos do conjunto são removidos do disco definitivamente, depois que você confirma. Excluir flats também os remove dos objetos aos quais estão vinculados, e a caixa de diálogo cita esses objetos antes. Quadros lidos de uma pasta vinculada nunca são excluídos, já que são seus próprios arquivos."
     },
     "locationSharing": {
       "q": "O Nebulis envia minha localização para algum lugar?",
-      "a": "Apenas para obter as condições do seu céu. As coordenadas do seu local de observação vão para o Open-Meteo e o 7Timer para a previsão, para o DarkSkySites para sua classe de poluição luminosa e para o OpenStreetMap Nominatim para o nome do lugar. São as coordenadas do local que você configurou em Configurações, não a localização do seu dispositivo, e nada mais sobre você é incluído. Todos os serviços que o Nebulis usa estão listados em Configurações, Fontes de dados."
+      "a": "Apenas para obter as condições do seu céu. As coordenadas do seu local de observação vão para o Open-Meteo e o 7Timer para a previsão, para o DarkSkySites para sua classe de poluição luminosa e para o OpenStreetMap Nominatim para o nome do lugar. São as coordenadas do local que você configurou em Configurações, não a localização do seu dispositivo, e nada mais sobre você é incluído. Todos os serviços que o Nebulis usa estão listados em Configurações, Sobre."
     },
     "projects": {
       "q": "O que é um projeto?",
@@ -147,6 +152,10 @@
     "sharing": {
       "q": "Como compartilho minhas imagens?",
       "a": "Crie um álbum em Biblioteca -> Álbuns e pressione Compartilhar, ou use Compartilhar -> Compartilhar com um link em um objeto. Ative primeiro o compartilhamento em Configurações -> Compartilhamento; sem um endereço público, os links funcionam apenas na sua rede. Veja Compartilhar álbuns e links."
+    },
+    "goAnywhere": {
+      "q": "Como chego rápido a qualquer lugar?",
+      "a": "Pressione ⌘K (Ctrl+K no Windows e no Linux) ou a lupa na barra superior, em qualquer página. Digite um objeto, uma data como 3 nov, uma página ou uma configuração e pressione Enter. Também executa ações, como sincronizar ou trocar o tema."
     }
   },
   "gettingStarted": {
@@ -233,7 +242,7 @@
     "step1Alt": "Página Galeria de imagens mostrando as estatísticas do cabeçalho e uma grade de miniaturas, com os filtros Favoritos, Somente processadas e tipo de objeto",
     "step1Caption": "Galeria → Visão geral",
     "step2Title": "Veja as imagens em tamanho real",
-    "step2Body": "Clique em qualquer miniatura para abri-la em um visualizador em tela cheia. Alterne entre Ajustar e 1:1 para ampliar os detalhes, marque a imagem como favorita ou compartilhe-a, e baixe-a. Toque no botão de alvo para Anotar a imagem com anéis e nomes dos objetos que ela contém. Em um quadro bruto, pressione K para mantê-lo ou X para rejeitá-lo. Uma tira de miniaturas na parte inferior permite pular entre todas as imagens daquele objeto sem fechar o visualizador.",
+    "step2Body": "Clique em qualquer miniatura para abri-la em um visualizador em tela cheia. Alterne entre Ajustar e 1:1 para ampliar os detalhes, marque a imagem como favorita ou compartilhe-a, e baixe-a. Toque no botão de alvo para Anotar a imagem com anéis e nomes dos objetos que ela contém. Em um quadro bruto, pressione K para mantê-lo ou X para rejeitá-lo. Uma tira de miniaturas na parte inferior permite pular entre todas as imagens daquele objeto sem fechar o visualizador. Compartilhar abre uma janela com quatro layouts (Legenda, Impressão, Detalhes e Só a imagem) e tamanhos para Instagram, AstroBin e papel. Marque os dados que quer mostrar e corrija os que não correspondem à imagem. O local da captura fica oculto até você marcá-lo.",
     "step2Alt": "Visualizador em tamanho real da Nebulosa da Águia com os controles Ajustar, 1:1, favorito, compartilhar e baixar, e uma tira com outras imagens abaixo",
     "step2Caption": "Galeria → Visualizador de imagens",
     "step3Title": "Pesquise, filtre e favorite",
@@ -276,7 +285,7 @@
     "step2Caption": "Previsão → As próximas noites",
     "step3Title": "Alterne entre seus locais de observação",
     "step3Body": "Se você configurou mais de um local em Configurações → Céu, o seletor de localização no canto superior direito alterna a previsão inteira entre eles na hora. Prático para comparar sua casa com um local de céu escuro antes de decidir para onde dirigir.",
-    "step3Alt": "Seletor de localização aberto mostrando Franklin Tennessee, Nashville - West e Russia como locais de observação selecionáveis",
+    "step3Alt": "Seletor de localização aberto mostrando Backyard, Dark-sky site e Lake house como locais de observação selecionáveis",
     "step3Caption": "Previsão → Locais de observação",
     "note": "Os dados da previsão vêm do open-meteo e do 7Timer, combinados em uma única nota ajustada para astrofotografia, e não para o clima em geral."
   },
@@ -296,7 +305,7 @@
     "step3Alt": "Programação da noite mostrando dois alvos reservados das 22:20 às 23:50, com os blocos lado a lado para sinalizar a sobreposição",
     "step3Caption": "Planejador → Conflitos",
     "step4Title": "Confira a Lua e a escuridão da noite",
-    "step4Body": "O cabeçalho resume a noite antes de você adicionar qualquer coisa: uma nota Regular/Boa/Excelente, a fase e a iluminação da Lua com o horário em que ela se põe, e quantos objetos de todo o seu catálogo estão visíveis esta noite. A faixa da noite tem uma legenda para as barras, os pontos e os discos da Lua. O cabeçalho também diz que tipo de filtro combina com esta noite, banda larga ou banda estreita, considerando a Lua.",
+    "step4Body": "O cabeçalho resume a noite antes de você adicionar qualquer coisa: uma nota de Ruim a Ideal, a fase e a iluminação da Lua com o horário em que ela se põe, e quantos objetos de todo o seu catálogo estão visíveis esta noite. A faixa da noite tem uma legenda para as barras, os pontos e os discos da Lua. O cabeçalho também diz que tipo de filtro combina com esta noite, banda larga ou banda estreita, considerando a Lua.",
     "step4Alt": "Cabeçalho do Planejador mostrando uma nota Regular, Lua gibosa crescente 61% iluminada e um botão Planejar minha noite",
     "step4Caption": "Planejador → Condições",
     "step5Title": "Deixe Planejar minha noite preencher as lacunas",
@@ -399,9 +408,9 @@
     "step6Title": "Conecte outros dispositivos e gerencie o pareamento",
     "step6Body": "Pareie seu iPad, iPhone, Apple TV ou navegadores para acessar sua biblioteca remotamente. Gere códigos QR para pareamento rápido, veja todos os dispositivos conectados e revogue o acesso de dispositivos que não usa mais. Cada dispositivo recebe seu próprio token de autenticação para um acesso seguro.",
     "step6Alt": "Configurações de Dispositivos mostrando a lista de dispositivos pareados com botões de revogar",
-    "step6Caption": "Configurações → Dispositivos",
+    "step6Caption": "Configurações → Conta → Dispositivos",
     "step7Title": "Configuração avançada e gerenciamento de dados",
-    "step7Body": "Acesse configurações avançadas, como ativar o modo noturno (interface em tons de vermelho para adaptação ao escuro), ajustar a sensibilidade da detecção de rastros de satélites, limpar dados em cache, redefinir o app e ver os logs. Exporte seus dados ou importe bibliotecas salvas anteriormente em backup.",
+    "step7Body": "Avançado tem uma única ação, Excluir todos os dados. Ela remove para sempre os dados importados da biblioteca, as observações, as notas, a lista de desejos e os favoritos, e mantém suas configurações, contas e telescópios.",
     "step7Alt": "Configurações avançadas mostrando opções de tema, gerenciamento de dados e controles para especialistas",
     "step7Caption": "Configurações → Avançado",
     "step8Title": "Ajuste o funcionamento da Biblioteca",
@@ -422,17 +431,17 @@
     "step1Alt": "A lista de Subquadros de uma noite com uma nota, uma classificação e sinalizadores para cada quadro bruto",
     "step1Caption": "Observação → Subquadros",
     "step2Title": "Ordene, percorra e visualize",
-    "step2Body": "Ordene qualquer coluna. Largura é o FWHM das estrelas em pixels, Along. o quanto elas são mais compridas do que largas (1.00 é redonda), Sinal o quanto as estrelas mais brilhantes se elevam acima do ruído, e Objeto o quanto o objeto fotografado aparece com clareza: sua parte mais brilhante em relação ao céu ao redor, em unidades do ruído do céu. Abaixo de 1, o objeto não pode ser visto em um único quadro; de 1 a 3, mal aparece; de 3 a 10, aparece claramente; acima de 10, aparece com nitidez; e empilhar N quadros o multiplica por cerca de √N. A faixa acima da lista mostra a noite inteira e indica o maior intervalo. Ative Somente sinalizados para ocultar os quadros bons e pare o cursor sobre uma linha para ver uma prévia maior com todos os motivos por extenso.",
+    "step2Body": "Ordene qualquer coluna. Largura é o FWHM das estrelas em pixels, Along. o quanto elas são mais compridas do que largas (1.00 é redonda), Sinal o quanto as estrelas mais brilhantes se elevam acima do ruído, e Objeto o quanto o objeto fotografado aparece com clareza: sua parte mais brilhante em relação ao céu ao redor, em unidades do ruído do céu. Abaixo de 1, o objeto não pode ser visto em um único quadro; de 1 a 3, mal aparece; de 3 a 10, aparece claramente; acima de 10, aparece com nitidez; e empilhar N quadros o multiplica por cerca de √N. A faixa acima da lista mostra a noite inteira e indica o maior intervalo. Escolha Sinalizados para ocultar os quadros bons e pare o cursor sobre uma linha para ver uma prévia maior com todos os motivos por extenso.",
     "step2Alt": "A faixa da noite acima da lista de Subquadros, com uma prévia aberta em um quadro sinalizado",
     "step2Caption": "Subquadros → Faixa e prévia",
     "step3Title": "Manter, rejeitar ou descartar",
     "step3Body": "Marque um quadro como Manter, Rejeitar ou volte a seguir a classificação dele. No visualizador de imagens, pressione K para manter e X para rejeitar. Selecione os quadros ruins e descarte-os para liberar espaço. Um quadro em uma pasta vinculada pede confirmação antes. Você também pode exportar os números de uma noite como CSV com uma coluna de aceitação, para scripts do PixInsight ou do Siril. Na lista, Shift+clique na caixa de um quadro para marcar todos os quadros desde o último em que você clicou, e Selecionar → Não rejeitados pega todos os quadros que você não rejeitou.",
-    "step3Alt": "A lista de Subquadros com vários quadros selecionados e o botão Descartar visível",
+    "step3Alt": "A lista de Subquadros com vários quadros selecionados e os botões para manter, rejeitar e excluir visíveis",
     "step3Caption": "Subquadros → Manter e rejeitar",
     "step4Title": "Analise um objeto inteiro",
-    "step4Body": "Na página de um objeto, Analisar quadros abre a mesma revisão com um seletor de noite, para você verificar uma noite sem abrir a observação dela. Os administradores podem executá-la.",
-    "step4Alt": "A caixa de diálogo Analisar quadros com um seletor de noite e a lista de quadros",
-    "step4Caption": "Página do objeto → Analisar quadros",
+    "step4Body": "Quando uma noite tem quadros sobre os quais você ainda não decidiu, a página do objeto mostra o botão Revisar quadros com a quantidade. Ele abre a noite que tem mais deles, então você não precisa procurá-la. Só os administradores veem o botão.",
+    "step4Alt": "A página de um objeto com o botão Revisar quadros e a quantidade de quadros ainda por decidir",
+    "step4Caption": "Página do objeto → Revisar quadros",
     "step5Title": "Exportar para empilhamento",
     "step5Body": "Abra o menu ... do objeto e escolha Exportar para empilhamento. Escolha as noites e o Nebulis cria um ZIP das luzes mantidas. Ele adiciona os darks, flats, flat darks e bias correspondentes da sua biblioteca de calibração, organizados para PixInsight WBPP ou Siril, e lista o que falta antes de baixar. Combinar tomadas pode deixar de fora quadros rejeitados e ruins. Os flats combinam com o ângulo da câmera das luzes. Em uma noite com virada de meridiano, o ângulo do ASIAIR gira 180° enquanto a câmera fica, então flats dos dois lados calibram a noite toda. No ZIP e nos downloads do conector PixInsight, FILTER de cada quadro FITS é lido como o Nebulis nomeia o filtro (o antigo Duo-Band de um DWARF 3 como HO, seus apelidos aplicados) e um quadro sem IMAGETYP ganha um, para que o WBPP agrupe noites antigas e novas e combine os flats de um DWARF. Só as cópias mudam, nunca os arquivos da biblioteca. Darks com exposição, ganho ou temperatura desconhecidos são usados só quando nenhum dark conhecido serve, com aviso. Para o Nebulis combinar os quadros, um administrador pode escolher Empilhar no mesmo menu; veja Empilhamento. Seus arquivos não mudam.",
     "step5Alt": "A caixa de diálogo Exportar para empilhamento, com as noites escolhidas, os quadros de calibração correspondentes e uma lista do que está faltando",
@@ -510,7 +519,7 @@
     "step1Caption": "Página da noite → Diário de bordo",
     "step2Title": "Identifique as noites com problemas",
     "step2Body": "Na aba Noites de um objeto, uma marca ao lado de uma noite conta as entradas dela, em vermelho quando uma delas é um problema. Clique nela para abrir a aba Diário de bordo daquela noite.",
-    "step2Alt": "A aba Noites com marcas vermelhas de problema ao lado de três noites",
+    "step2Alt": "A aba Noites com marcas vermelhas de problema ao lado de duas noites",
     "step2Caption": "Página do objeto → Noites",
     "step3Title": "Leia todas as noites em um só lugar",
     "step3Body": "A página Diário de bordo lista as entradas de todas as noites com os objetos fotografados em cada uma. Filtre por tipo, pesquise no texto ou registre algo para qualquer noite. O item de menu dela fica oculto no início: ative-o em Configurações → Geral → Barra de navegação.",
@@ -521,7 +530,7 @@
     "title": "Retrospectiva",
     "lead": "Relembre um ano, ou qualquer período da sua astrofotografia: as horas, as noites diante do clima, os objetos e as imagens. Tudo vem da sua biblioteca; não há nada para digitar.",
     "step1Title": "Escolha o período",
-    "step1Body": "Abra a Retrospectiva na página Observações, ao lado dos totais, ou ative o item dela no menu em Configurações → Geral → Barra de navegação. Escolha este ano, o ano passado ou os últimos 12 meses, ou defina suas próprias datas: uma temporada que vai do outono à primavera também funciona. As noites contam pela data do anoitecer. Acima dos gráficos estão imagens dos objetos mais fotografados, seu favorito e sua melhor noite com seus momentos. Cada total também mostra a comparação com o ano ou período anterior.",
+    "step1Body": "Abra a Retrospectiva na página Observações: é a segunda aba no topo. Escolha este ano, o ano passado ou os últimos 12 meses, ou defina suas próprias datas: uma temporada que vai do outono à primavera também funciona. As noites contam pela data do anoitecer. Acima dos gráficos estão imagens dos objetos mais fotografados, seu favorito e sua melhor noite com seus momentos. Cada total também mostra a comparação com o ano ou período anterior.",
     "step1Alt": "A página Retrospectiva com os totais e as horas por mês",
     "step1Caption": "Observações → Retrospectiva",
     "step2Title": "Leia as horas e o clima",
@@ -579,8 +588,8 @@
   },
   "control": {
     "title": "Central de controle",
-    "lead": "Beta para controles do Seestar. Controla um Seestar pelo Nebulis, mostra uma noite ASIAIR somente leitura e mostra o plano guardado em um DWARF 3.",
-    "beta": "Os controles do Seestar estão em beta e testados em um S50 Pro. Uma noite ASIAIR é somente leitura; uma página DWARF 3 mostra o plano guardado.",
+    "lead": "Controla um Seestar pelo Nebulis, mostra uma noite ASIAIR somente leitura e mostra o plano guardado em um DWARF 3.",
+    "limits": "Uma noite ASIAIR é somente leitura; uma página DWARF 3 mostra o plano guardado.",
     "step1Title": "Abra Controle.",
     "step1Body": "Controle entra no menu principal quando você tem um perfil Seestar, ASIAIR (administradores) ou DWARF 3 em Configurações, Telescópios. Com mais de um telescópio, escolha no topo da página. Para um Seestar o telescópio executa a sessão, não a página, então fechar a aba não para uma execução. Uma noite ASIAIR é explicada em Uma noite ASIAIR; uma página DWARF 3 em Planejar para um DWARF 3.",
     "step2Title": "Conecte.",
@@ -603,12 +612,12 @@
     "step10Body": "A aba Plano lista os blocos desta noite do Planejador com um botão Enviar ao telescópio, sujeito às mesmas verificações que o Planejador usa. Durante a execução, o cartão diz em qual alvo está e o que vem a seguir. Um plano não pode ser pausado: Parar o encerra.",
     "step11Title": "Parar, e para onde vai a noite.",
     "step11Body": "Parar encerra o empilhamento. Parar tudo encerra o empilhamento, um plano e uma pré-visualização. O telescópio guarda suas imagens, então uma sessão chega ao Histórico com ou sem a página aberta. O braço, o aquecedor de orvalho, o refoco automático, a sincronização e o log da sessão ficam todos na aba Configuração, descrita em Configuração do controle.",
-    "note": "O Nebulis controla um Seestar; o telescópio tira e empilha suas próprias imagens. Empilhamento e Processar são ferramentas separadas da biblioteca e não rodam no telescópio. As leituras nesta página foram verificadas em um Seestar. Seus comandos de movimento (ir para, estacionar, plano, empilhar) ainda não passaram pela lista de hardware. Dois telescópios podem dividir uma página com Lado a lado: adicione ?with= e o id do segundo telescópio ao endereço."
+    "note": "O Nebulis controla um Seestar; o telescópio tira e empilha suas próprias imagens. Empilhamento e Processar são ferramentas separadas da biblioteca e não rodam no telescópio. As leituras nesta página foram verificadas em um Seestar. Seus comandos de movimento (ir para, estacionar, plano, empilhar) ainda não passaram pela lista de hardware. Dois telescópios podem dividir uma página: pressione Lado a lado junto aos nomes deles."
   },
   "controlSetup": {
     "title": "Configuração do controle, hardware e o log",
     "lead": "A aba Configuração, a aba Instrumentos e o Histórico do que o telescópio fez.",
-    "beta": "Isto faz parte do Controle, então valem os mesmos limites: apenas telescópios Seestar, testado em um S50 Pro.",
+    "limits": "Isto faz parte do Controle e é apenas para telescópios Seestar.",
     "step1Title": "Abra Configuração.",
     "step1Body": "Configuração é a terceira aba do Controle. Ela tem quatro grupos de cartões: Telescópio, Alinhamento e foco, Armazenamento e configurações, e Energia. A maioria lê dados do telescópio e fica vazia até ele estar conectado. As configurações do próprio telescópio ficam bloqueadas enquanto ele captura.",
     "step2Title": "Abra o braço e escolha o modo.",
@@ -721,17 +730,17 @@
     "title": "Importações manuais a partir de uma pasta",
     "lead": "Aponte o Nebulis para uma pasta que já está em algum lugar, no computador que roda o Nebulis ou em um compartilhamento de rede, em vez de arrastar arquivos pelo navegador.",
     "step1Title": "Abra Biblioteca → Adicionar → Enviar arquivos.",
-    "step1Body": "A mesma caixa de diálogo usada para envio pelo navegador tem um segundo caminho, lá embaixo, para arquivos que já estão em um lugar que o Nebulis consegue acessar.",
-    "step1Alt": "A área para soltar arquivos da caixa de diálogo Importar para a biblioteca, com um link abaixo dizendo 'Arquivos já no computador que roda o Nebulis? Importe no local, sem envio.'",
+    "step1Body": "A caixa de diálogo oferece duas formas de importar. Vincular dados é a opção para arquivos que já estão em um lugar que o Nebulis consegue acessar. O Nebulis não copia nada, então deixe os arquivos onde estão.",
+    "step1Alt": "A caixa de diálogo Importar para a biblioteca com duas opções, Vincular dados e Enviar dados",
     "step1Caption": "Biblioteca → Adicionar → Enviar arquivos",
-    "step2Title": "Clique em \"Arquivos já no computador que roda o Nebulis?\"",
+    "step2Title": "Clique em \"Vincular dados\".",
     "step2Body": "Isso abre um navegador de pastas do lado do servidor: escolha uma unidade que o Nebulis enxerga ou digite um caminho diretamente. Nada é enviado. O servidor lê a pasta onde ela já está, então até um backup enorme é importado em segundos, em vez de passar pelo seu navegador.",
     "step2Alt": "O seletor de pastas do servidor, listando as unidades detectadas e um campo 'Ou informe um caminho' com um exemplo de caminho UNC e de caminho com letra de unidade",
-    "step2Caption": "Enviar arquivos → Importar no local",
+    "step2Caption": "Vincular dados → Escolher uma pasta",
     "step3Title": "Para um NAS ou uma pasta de rede, digite o caminho UNC.",
     "step3Body": "Um compartilhamento de rede nunca aparece na lista de unidades acima, e uma letra de unidade mapeada (como <1>Z:</1>) também não funciona. Os dois só existem dentro da sua própria sessão de login, e o Nebulis roda como um serviço em segundo plano que não a compartilha. Digite ou cole o caminho UNC completo do compartilhamento, por exemplo <3>\\\\NAS-OBSERVATORY\\Astrophotography</3>, e o Nebulis o navega da mesma forma que uma unidade local.",
     "step3Alt": "O seletor de pastas com um caminho UNC aberto, mostrando as subpastas SeeStar S50, Dwarf 3 e _archive",
-    "step3Caption": "Enviar arquivos → Importar no local → Caminho UNC",
+    "step3Caption": "Vincular dados → Escolher uma pasta → Caminho UNC",
     "step4Title": "Revise e importe.",
     "step4Body": "A mesma etapa de revisão de qualquer outra importação: o Nebulis mostra cada objeto, sessão e arquivo que encontrou antes de qualquer coisa ser gravada, então nada entra na biblioteca sem revisão.",
     "note": "Se digitar o caminho UNC falhar com um erro de permissão ou \"não é possível ler essa pasta\", o compartilhamento em si está acessível, mas o Nebulis ainda não tem permissão para entrar nele. Veja abaixo."
@@ -832,6 +841,20 @@
     "step3Title": "Confirme as substituições.",
     "step3Body": "Se um arquivo no disco for diferente da cópia que já está na sua biblioteca, o Nebulis lista esses arquivos e pergunta antes de substituí-los. Os arquivos restaurados voltam com o tamanho, a data de captura e o telescópio. Uma noite que você moveu manualmente para outra data volta para a data do nome do arquivo."
   },
+  "backup": {
+    "title": "Backup, restauração e atualização",
+    "lead": "Guarde uma cópia que traga tudo de volta: imagens, notas, contas e configurações.",
+    "foldersLabel": "Onde fica a pasta de dados",
+    "step1Title": "Saiba o que copiar.",
+    "step1Body": "A pasta de dados guarda o banco de dados, com suas notas, favoritos, planos, contas e configurações. A pasta da biblioteca guarda suas imagens. Ela fica dentro da pasta de dados, a menos que você a tenha movido. Configurações → Armazenamento → Localização mostra onde estão as duas.",
+    "step2Title": "Faça uma cópia completa.",
+    "step2Body": "Primeiro pare o Nebulis. No Mac ou no Windows, escolha Stop Service no ícone dele na barra de menus ou na bandeja do sistema; Quit só fecha o ícone. Com Docker, execute docker compose down. Copie toda a pasta de dados para outro disco, incluindo os arquivos ocultos. Se a biblioteca estiver em outro lugar, copie essa pasta também. Depois inicie o Nebulis de novo.",
+    "step3Title": "Restaure, ou mude para um computador novo.",
+    "step3Body": "Instale no computador novo a mesma versão ou uma mais recente, e pare-a. Coloque sua cópia no lugar da pasta de dados dele, traga de volta a pasta da biblioteca se ela ficava em outro lugar e inicie o Nebulis. Se ele disser que a biblioteca está indisponível, abra Configurações → Armazenamento → Localização, escolha a pasta e marque Usar uma biblioteca existente. Não deixe as duas cópias rodando.",
+    "step4Title": "Atualize.",
+    "step4Body": "Com Docker, execute docker compose pull e depois docker compose up -d. No Mac ou no Windows, instale a nova versão em Configurações → Atualizações, ou execute o instalador dela por cima da antiga. O Nebulis salva o banco de dados antes. Guarde o instalador que você tem agora, caso queira voltar.",
+    "note": "O arquivamento copia só imagens, sem notas, contas ou configurações. Os Backups do BD guardam esses dados sem as imagens, no mesmo disco, então baixe um para mantê-lo seguro."
+  },
   "serviceAccountTabs": {
     "windows": "Windows",
     "macos": "macOS",
@@ -860,16 +883,16 @@
     "step1Body": "iPhone, iPad e Apple TV compartilham um único app na App Store; o Android tem o seu no Google Play. Cada um é uma compra única de US$ 4,99, enquanto o servidor Nebulis continua gratuito. Os dois se conectam a este mesmo servidor, então tudo o que você captura, marca com estrela ou processa na web aparece lá também.",
     "appStoreLink": "Baixar na App Store",
     "googlePlayLink": "Disponível no Google Play",
-    "step1Alt": "O menu Celular aberto na barra superior, mostrando Ler código QR, Inserir código e os links de download para iPhone/iPad/Apple TV e Android",
-    "step1Caption": "Barra superior → Celular",
+    "step1Alt": "O menu do perfil aberto no canto superior direito, com Conecte seu dispositivo: Ler código QR, Inserir código e links de download para iPhone, iPad, Apple TV e Android",
+    "step1Caption": "Menu do perfil → Conecte seu dispositivo",
     "step2Title": "Conecte um telefone ou tablet com um código QR",
-    "step2Body": "Clique no botão <1>Celular</1> na barra superior e escolha <3>Ler código QR</3>. Abra o Nebulis no seu telefone, toque em Ler QR e aponte para o código na tela. Ele conecta e faz o login de uma vez, sem digitar endereço IP. O código se renova sozinho e expira depois de dez minutos se não for usado.",
+    "step2Body": "Abra o menu do seu perfil no canto superior direito. Em <1>Conecte seu dispositivo</1>, escolha <3>Ler código QR</3>. Abra o Nebulis no seu telefone, toque em Ler QR e aponte para o código na tela. Ele conecta e faz o login de uma vez, sem digitar endereço IP. O código se renova sozinho e expira depois de dez minutos se não for usado.",
     "step2Alt": "A caixa de diálogo Conectar um dispositivo com um código QR para ler no app Nebulis do telefone, mais uma alternativa de endereço manual",
-    "step2Caption": "Celular → Ler código QR",
+    "step2Caption": "Conecte seu dispositivo → Ler código QR",
     "step3Title": "Vincule uma Apple TV com um código curto",
-    "step3Body": "Uma TV não tem câmera, então o pareamento funciona ao contrário: abra o Nebulis na Apple TV e ela mostra um código de quatro caracteres. De volta à web, clique em <1>Celular</1> → <3>Inserir código</3>, digite o que aparece na tela e confirme o nome da TV que surgir.",
+    "step3Body": "Uma TV não tem câmera, então o pareamento funciona ao contrário: abra o Nebulis na Apple TV e ela mostra um código de quatro caracteres. De volta à web, abra o menu do seu perfil, encontre <1>Conecte seu dispositivo</1> e escolha <3>Inserir código</3>, digite o que aparece na tela e confirme o nome da TV que surgir.",
     "step3Alt": "A caixa de diálogo Vincular uma Apple TV com um campo para um código de quatro caracteres",
-    "step3Caption": "Celular → Inserir código",
+    "step3Caption": "Conecte seu dispositivo → Inserir código",
     "step4Title": "Gerencie ou revogue dispositivos pareados",
     "step4Body": "Cada telefone, tablet e TV que você vinculou aparece em Configurações → Conta → Dispositivos. Cada um tem seu próprio token de login, então revogar um dispositivo aqui corta o acesso dele na hora, sem afetar os demais.",
     "step4Alt": "Configurações → Conta → Dispositivos, com um botão Conectar um dispositivo e uma lista de dispositivos vazia",
@@ -930,7 +953,7 @@
     "step2Title": "Adicione o repositório do Nebulis no PixInsight",
     "step2Body": "No PixInsight, escolha Resources → Updates → Manage Repositories → Add e cole a URL do repositório mostrada abaixo da chave (mantenha a barra final). Depois execute Check for Updates e reinicie. Repita essa verificação depois de atualizar o Nebulis.",
     "step3Title": "Crie uma chave de API",
-    "step3Body": "Abra Configurações → Chaves de API, crie uma chave para o seu computador e copie-a. Ela só é mostrada uma vez. Uma chave de administrador também pode publicar e enviar; uma chave de visualizador só pode navegar e baixar.",
+    "step3Body": "Abra Configurações → Conta → Chaves de API, crie uma chave para o seu computador e copie-a. Ela só é mostrada uma vez. Uma chave de administrador também pode publicar e enviar; uma chave de visualizador só pode navegar e baixar.",
     "step4Title": "Conecte",
     "step4Body": "No PixInsight, abra Script → Nebulis → Nebulis Connector e clique em Settings. Pressione Find ou digite o endereço do servidor, cole a chave e teste a conexão.",
     "useLabel": "O que você pode fazer",
@@ -1029,7 +1052,7 @@
     "databaseBackup": {
       "title": "Backups automáticos do banco de dados",
       "lead": "Volte uma versão com segurança.",
-      "description": "O Nebulis faz automaticamente um snapshot do banco de dados logo antes de aplicar uma nova versão, para que você possa voltar a uma versão anterior sem perder dados. Faça um você mesmo, ou gerencie os demais, em Configurações -> Armazenamento -> Backups."
+      "description": "O Nebulis faz automaticamente um snapshot do banco de dados logo antes de aplicar uma nova versão, para que você possa voltar a uma versão anterior sem perder dados. Faça um você mesmo, ou gerencie os demais, em Configurações -> Armazenamento -> Backups do BD."
     },
     "viewFullSize": "Ver em tamanho real: {{title}}"
   },
@@ -1197,9 +1220,13 @@
     "step4Alt": "Um objeto impresso como página, com a imagem, os dados e as noites",
     "step4Caption": "Página do objeto → Compartilhar → Imprimir como página",
     "step5Title": "Um livro de objetos",
-    "step5Body": "Em Biblioteca -> Álbuns -> Livros você pode reunir vários objetos como um livro: capa com imagem, índice com números de página, introdução opcional, um capítulo por objeto e um índice por constelação ou catálogo. Adicione objetos um a um, ou um catálogo inteiro, um ano ou tudo que foi fotografado, depois mantenha a ordem ou ordene por número de catálogo, primeira noite ou constelação. Um livro é salvo, então você pode imprimi-lo de novo após novas noites. Para uma gráfica ou serviço de fotolivros, as opções acima do livro impresso adicionam sangria e marcas de corte, deixam o número de páginas par ou imprimem a capa à parte, e listam imagens que sairiam abaixo de 300 dpi. Um livro também pode ser iniciado de um quadro de catálogo (Criar um livro, com os objetos que você fotografou nele), do menu Compartilhar de um objeto (Criar um livro…, com esse objeto na capa) ou do menu Compartilhar de um álbum (Criar um livro…, com as imagens do álbum). Escolha quantas imagens cada objeto recebe: uma, até um número ou todas.",
+    "step5Body": "Em Biblioteca -> Álbuns -> Livros você pode reunir vários objetos como um livro: capa com imagem, índice com números de página, introdução opcional, um capítulo por objeto e um índice por constelação ou catálogo. Adicione objetos um a um, ou um catálogo inteiro, um ano ou tudo que foi fotografado, depois mantenha a ordem ou ordene por número de catálogo, primeira noite ou constelação. Um livro é salvo, então você pode imprimi-lo de novo após novas noites. Para uma gráfica ou serviço de fotolivros, as opções acima do livro impresso adicionam sangria e marcas de corte, deixam o número de páginas par ou imprimem a capa à parte, e listam imagens que sairiam abaixo de 150 dpi. Um livro também pode ser iniciado de um quadro de catálogo (Criar um livro, com os objetos que você fotografou nele), do menu Compartilhar de um objeto (Criar um livro…, com esse objeto na capa) ou do menu Compartilhar de um álbum (Criar um livro…, com as imagens do álbum).",
     "step5Alt": "Um livro de objetos: a capa, o sumário e um capítulo",
-    "step5Caption": "Biblioteca → Álbuns → Livros"
+    "step5Caption": "Biblioteca → Álbuns → Livros",
+    "step6Title": "Dê ao livro o seu estilo",
+    "step6Body": "Cada livro começa com um estilo: Livro de fotos (uma imagem por página), Registro de observação (imagens com todas as noites) ou Álbum simples (várias imagens por página). Depois você pode mudar tudo. “Livro todo” vale para todas as páginas: a capa, o layout, quantas imagens cada objeto recebe, sua história, dados, notas e noites, as páginas iniciais e finais e as seções com página própria. “Esta página” muda um só objeto: layout, imagens, corte, rotação, legendas, um antes e depois e a frase de abertura. “Usar o do livro” desfaz uma mudança em uma página. A verificação de impressão mostra o que olhar antes de encomendar, como imagens que sairiam sem nitidez. Livros mais antigos mantêm a aparência até você escolher um estilo.",
+    "step6Alt": "O editor de livros com Livro todo e Esta página, os estilos e a prévia das páginas",
+    "step6Caption": "Biblioteca → Álbuns → Livros"
   },
   "albums": {
     "title": "Álbuns",
@@ -1212,10 +1239,10 @@
   "plugins": {
     "title": "Plugins",
     "lead": "Deixe uma ferramenta que funciona por conta própria ler o Nebulis: um agente que revisa suas noites, um vigia, uma ponte para outro app. Ela recebe a própria chave, limitada ao que você aprovar.",
-    "step1Title": "Pegue o endereço do manifesto",
-    "step1Body": "Um plugin se descreve em um pequeno arquivo JSON, o manifesto, servido em um endereço que o autor informa. Inicie primeiro o plugin, como dizem as instruções dele.",
+    "step1Title": "Pegue o manifesto do plugin",
+    "step1Body": "Um plugin se descreve em um pequeno arquivo JSON, o manifesto. O autor informa o endereço ou o próprio texto. Inicie primeiro o plugin, como dizem as instruções dele. Uma ferramenta que só lê o Nebulis com a própria chave, como um script, não precisa ser iniciada: basta um manifesto de poucas linhas.",
     "step2Title": "Leia o que ele pede",
-    "step2Body": "Abra Configurações → Plugins, clique em Adicionar um plugin, cole o endereço e clique em Ler o manifesto. O Nebulis mostra o nome, o autor, a versão e cada coisa que ele pede para ler, com o motivo. Desmarque o que você não quer conceder.",
+    "step2Body": "Abra Configurações → Plugins, clique em Adicionar um plugin, cole o endereço, ou escolha Colar o manifesto e cole o texto, e clique em Ler o manifesto. O Nebulis mostra o nome, o autor, a versão e cada coisa que ele pede para ler, com o motivo. Desmarque o que você não quer conceder.",
     "step3Title": "Instale e copie a chave",
     "step3Body": "Clique em Instalar. O Nebulis mostra a chave do plugin uma única vez: copie-a para o plugin. A chave apenas lê, e somente o que você aprovou.",
     "step4Title": "Fique de olho",
@@ -1246,7 +1273,7 @@
     "step2Body": "Pressione Editar painel para adicionar, remover, mover e redimensionar widgets, e arraste Tamanho do bloco. Adicionar widget mostra widgets opcionais como Alvos de hoje à noite com Embaralhar, Clima hora a hora e Poluição luminosa. O menu do painel ao lado do título tem três painéis prontos, Esta noite, Galeria e Telescópio; Salvar como guarda os seus, até dez.",
     "step2Alt": "Modo Editar painel com alças dos widgets e o controle Tamanho do bloco",
     "step2Caption": "Início -> Editar painel",
-    "note": "A Biblioteca agora fica em Biblioteca no menu. Use-a para Objetos, Galeria e Álbuns."
+    "note": "Objetos, Galeria e Álbuns ficam todos em Biblioteca, no menu."
   },
   "projects": {
     "title": "Projetos",
@@ -1269,7 +1296,7 @@
     "step1Alt": "Sala escura de processamento com linha de comparação, lista de etapas, histograma e lupa",
     "step1Caption": "Processar uma imagem",
     "step2Title": "Dê forma à imagem e salve",
-    "step2Body": "Passe por Recorte, Fundo, Cor, Reduzir ruído, Esticar e Ajustes, ou pressione Processar automaticamente para as etapas recomendadas. O GraXpert pode remover fundo e ruído se estiver instalado no computador que roda o Nebulis; Configurações -> Biblioteca -> Processamento mostra as ferramentas encontradas. Salve um JPEG ou TIFF de 16 bits ao lado do empilhamento; o empilhamento não muda. Apenas administradores, apenas web.",
+    "step2Body": "Passe por Recorte, Fundo, Cor, Reduzir ruído, Esticar e Ajustes, ou pressione Processar automaticamente para as etapas recomendadas. O GraXpert pode remover fundo e ruído se estiver instalado no computador que roda o Nebulis; Configurações -> Biblioteca -> Processamento mostra as ferramentas encontradas. O StarNet, se estiver instalado, pode remover as estrelas por completo em Reduzir estrelas. Salve um JPEG ou TIFF de 16 bits ao lado do empilhamento; o empilhamento não muda. Apenas administradores, apenas web. Nitidez vem antes da redução de ruído, com um botão para a nebulosa ou a galáxia e outro para as estrelas, cada um com a sua própria quantidade. A cor pode ser igualada ao catálogo estelar Gaia: a imagem é resolvida, as cores reais das estrelas são procuradas online (só a posição no céu e o tamanho do campo são enviados, e Configurações → Biblioteca → Processamento desliga isso) e o balanço segue por elas. Com o StarNet, Esticar as estrelas à parte (Ajustar) estica a imagem sem estrelas e põe as estrelas de volta depois do seu próprio esticamento. Escolha um estilo para o processamento automático: Natural ou Vivo, com cores mais ricas e um céu mais escuro, ajustado a uma galáxia, nebulosa ou aglomerado estelar. O estilo vivo usa a redução de ruído integrada, a menos que escolha GraXpert, e todas as definições podem ser alteradas depois: Proteger o núcleo brilhante (Alongamento), Escurecer o céu e Corrigir as cores das estrelas (Ajustar) e Remover todo o verde (Cor).",
     "step2Alt": "Configurações, Biblioteca, Processamento com GraXpert, StarNet2 e ASTAP",
     "step2Caption": "Configurações -> Biblioteca -> Processamento",
     "note": "A imagem é desenhada no servidor, então o que você vê é o que é salvo."

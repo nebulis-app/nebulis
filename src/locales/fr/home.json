@@ -103,7 +103,8 @@
       "visible": "{{count}} visibles",
       "empty": "Aucune cible visible cette nuit.",
       "open": "Ouvrir le planificateur",
-      "progress": "{{hours}} h sur {{goal}} h"
+      "progress": "{{hours}} h sur {{goal}} h",
+      "lateEmpty": "Plus rien cette nuit ne reste visible une heure de plus."
     },
     "weather": {
       "title": "Météo cette nuit",
@@ -303,6 +304,34 @@
       "lastService": "{{kind}}, {{when}}",
       "noService": "Aucun entretien noté",
       "unavailable": "Impossible de charger ce matériel"
+    },
+    "upUntil": "visible jusqu'à {{time}}"
+  },
+  "setup": {
+    "title": "Configurer Nebulis",
+    "progress": "{{done}} sur {{total}} terminées",
+    "hide": "Masquer",
+    "done": "Terminé",
+    "location": {
+      "title": "Ajoutez votre position",
+      "body": "Pour les prévisions, la Lune et ce qui est visible ce soir.",
+      "detect": "Utiliser ma position",
+      "manual": "La saisir à la main",
+      "add": "Ajouter votre position"
+    },
+    "source": {
+      "title": "Connectez un télescope ou un dossier",
+      "body": "Nebulis copie vos images et laisse les originaux à leur place.",
+      "telescope": "Connecter un télescope",
+      "folder": "Utiliser un dossier"
+    },
+    "tour": {
+      "lead": "Première visite ?",
+      "link": "Faites le tour, il prend quelques minutes"
     }
+  },
+  "noLocation": {
+    "title": "Le ciel de ce soir s'affichera ici",
+    "body": "Les prévisions, la Lune et les cibles de ce soir dépendent de votre lieu d'observation."
   }
 }

@@ -59,7 +59,8 @@
     "sectionAdvanced": "Avancé",
     "sso": "Authentification unique",
     "planner": "Planificateur",
-    "plugins": "Extensions"
+    "plugins": "Extensions",
+    "allSettings": "Tous les réglages"
   },
   "page": {
     "viewOnlyBanner": "Mode lecture seule. Contactez un administrateur pour effectuer des modifications.",
@@ -83,14 +84,18 @@
   },
   "appearance": {
     "title": "Apparence",
-    "description": "L'apparence de Nebulis. Le mode nuit conserve vos yeux adaptés à l'obscurité près du télescope. Enregistré dans ce navigateur et appliqué immédiatement.",
+    "description": "L'apparence de Nebulis. Le mode nuit conserve vos yeux adaptés à l'obscurité près du télescope. Enregistré avec votre compte et appliqué immédiatement.",
     "light": {
       "label": "Clair",
       "description": "Lumineux, pour un usage de jour"
     },
     "dark": {
       "label": "Sombre",
-      "description": "Bleu marine tamisé, pour un usage en intérieur"
+      "description": "Gris foncé, pour un usage en intérieur"
+    },
+    "darkClassic": {
+      "label": "Sombre (classique)",
+      "description": "Le bleu marine d'origine"
     },
     "space": {
       "label": "Espace",
@@ -102,7 +107,7 @@
     },
     "nebulaBackdrop": {
       "label": "Fond de nébuleuse",
-      "description": "Place une image discrète de ciel profond et un champ d'étoiles derrière l'application, visible entre les espaces des panneaux. Fonctionne avec le thème Sombre ; le thème Espace a déjà le sien."
+      "description": "Place une image discrète de ciel profond et un champ d'étoiles derrière l'application, visible entre les espaces des panneaux. Fonctionne avec les deux thèmes sombres ; le thème Espace a déjà le sien."
     },
     "uiScale": {
       "label": "Taille de l'interface",
@@ -112,7 +117,7 @@
   },
   "navigation": {
     "title": "Barre de navigation",
-    "description": "Les éléments qui apparaissent dans le menu supérieur, et dans quel ordre. Faites glisser la poignée d'une ligne pour la réorganiser. Enregistré dans ce navigateur.",
+    "description": "Les éléments qui apparaissent dans le menu supérieur, et dans quel ordre. Les onglets qui ne tiennent pas passent sous Plus. Faites glisser la poignée d'une ligne pour la réorganiser. Enregistré avec votre compte.",
     "reorder": "Réorganiser {{item}}. Faites glisser, ou utilisez les flèches haut et bas."
   },
   "units": {
@@ -150,6 +155,8 @@
     "confirmClear": "Confirmer l'effacement",
     "clearLog": "Effacer le journal",
     "searchPlaceholder": "Rechercher messages, utilisateurs, événements…",
+    "categoryFilter": "Catégorie",
+    "levelFilter": "Niveau",
     "allCategories": "Toutes les catégories",
     "allLevels": "Tous les niveaux",
     "noResultsFiltered": "Aucune entrée du journal ne correspond à ces filtres.",
@@ -598,6 +605,7 @@
     }
   },
   "siteManager": {
+    "actionsFor": "Autres actions pour {{name}}",
     "genericSaveError": "Ce site n'a pas pu être enregistré. Réessayez, et consultez le journal système si le problème persiste.",
     "deleteSiteTitle": "Supprimer le site d'observation",
     "deleteSiteConfirm": "Supprimer \"{{name}}\" ? Les sessions qui lui sont associées s'afficheront sous votre site par défaut à la place ; rien sur le disque n'est affecté.",
@@ -800,6 +808,17 @@
     }
   },
   "connectionSection": {
+    "menu": {
+      "actionsFor": "Autres actions pour {{name}}",
+      "control": "Contrôler",
+      "trends": "Tendances",
+      "calibration": "Calibration",
+      "edit": "Modifier",
+      "sync": "Synchroniser",
+      "reassign": "Réattribuer",
+      "archive": "Archiver",
+      "restore": "Restaurer"
+    },
     "title": "Télescopes",
     "description": "Chaque télescope importe indépendamment. Cliquez sur une carte pour modifier sa connexion, sa couleur ou son paramètre d'importation automatique.",
     "confirmTitle": "Confirmer",
@@ -1193,6 +1212,7 @@
     "moveExplanationWithCount_other": "Déplacer chaque session capturée par <1>{{name}}</1> ({{count}} sessions) vers un autre télescope. Les fichiers locaux existants restent où ils sont ; seule l'attribution change, donc les futures resynchronisations iront vers le nouveau télescope.",
     "moveExplanationNoCount": "Déplacer chaque session capturée par <1>{{name}}</1> vers un autre télescope. Les fichiers locaux existants restent où ils sont ; seule l'attribution change, donc les futures resynchronisations iront vers le nouveau télescope.",
     "noOtherTelescope": "Aucun autre télescope actif",
+    "moveTo": "Télescope vers lequel déplacer les sessions",
     "done": "Terminé",
     "cancel": "Annuler",
     "moving": "Déplacement…",
@@ -1234,7 +1254,7 @@
   "linkDevicePage": {
     "signInFirst": "Connecte-toi à ton compte Nebulis, puis reviens ici pour lier ta TV.",
     "linkedTitle": "{{name}} lié",
-    "linkedBody": "Regarde ta TV. Elle devrait se connecter en quelques secondes. Tu peux déconnecter cet appareil à tout moment depuis <1>Paramètres → Appareils</1>.",
+    "linkedBody": "Regarde ta TV. Elle devrait se connecter en quelques secondes. Tu peux déconnecter cet appareil à tout moment depuis <1>Paramètres → Compte → Appareils</1>.",
     "backToLibrary": "Retour à la bibliothèque",
     "title": "Lier une Apple TV",
     "subtitle": "Saisis le code affiché sur ta TV.",
@@ -1946,6 +1966,7 @@
       "edit": "Choisir les alertes",
       "editLabel": "Choisir les alertes de {{name}}",
       "editTitle": "Alertes de {{name}}",
+      "android": "Android",
       "kind": "iPhone"
     },
     "detail": {
@@ -1993,10 +2014,9 @@
   "telescopeControl": {
     "intro": {
       "title": "À propos du contrôle",
-      "beta": "BÊTA",
       "close": "Fermer",
       "gotIt": "Compris",
-      "verified": "Vérifié sur un Seestar S50 Pro. Il devrait fonctionner avec tout modèle Seestar doté du firmware 7.18 ou ultérieur.",
+      "works": "Fonctionne avec tous les modèles Seestar dotés du firmware 7.18 ou ultérieur.",
       "canTitle": "Ce que vous pouvez faire",
       "canImage": "Choisissez un objet. Le télescope s'y rend, le centre et commence l'empilement.",
       "canPlan": "Envoyez au télescope le plan de cette nuit depuis le Planificateur.",
@@ -2181,6 +2201,7 @@
       "state": {
         "live": "En direct",
         "stale": "Pas de nouvelle image depuis {{time}}",
+        "last": "Dernière image : {{time}}",
         "unknown": "Ancienne image, heure inconnue",
         "unknownHint": "Le télescope avait déjà cette image en mémoire et n’indique pas quand elle a été prise."
       },
@@ -2221,11 +2242,11 @@
     "target": {
       "figures": {
         "dropped": "Écartées",
-        "droppedValue": "{{dropped}} sur {{total}} ({{percent}} %)",
+        "droppedValue": "{{percent}} %",
         "droppedHint": "Images que le télescope a écartées, par exemple à cause d'étoiles filées ou de nuages.",
         "battery": "Batterie",
         "batteryCharging": "En charge",
-        "batteryLasts": "Tient toute la session",
+        "batteryPercent": "{{percent}} %",
         "batteryShort": "Vide à {{time}}",
         "batteryShortHint": "La batterie sera vide environ {{minutes}} min avant la fin obligée de la session (la cible se couche ou l'aube arrive).",
         "goal": "Objectif",
@@ -2258,7 +2279,7 @@
       "focusing": "Mise au point",
       "darks": "Prise de darks",
       "parked": "Parqué",
-      "capturing": "Capture de {{target}}",
+      "capturing": "Capture",
       "exposing": "Pose en cours",
       "tracking": "Suivi",
       "idle": "Au repos",
@@ -2285,11 +2306,22 @@
         "focus": "Les étoiles sont {{percent}}% plus grosses qu'au début de la nuit alors que leur nombre se maintient. La mise au point a peut-être dérivé, pensez à refaire la mise au point.",
         "clouds": "{{percent}}% d'étoiles en moins qu'au début de la nuit. Des nuages ou de la brume sont probables.",
         "trails": "Les étoiles sont étirées (rapport {{value}}). Vérifiez le vent, le suivi ou l'horizontalité de la monture.",
-        "noStars": "Les dernières images ne montrent presque aucune étoile."
+        "noStars": "Les dernières images ne montrent presque aucune étoile.",
+        "dawn": "Les étoiles s'estompent parce que le jour se lève."
+      },
+      "run": {
+        "clouds": "Des nuages ou de la brume ont masqué des étoiles pendant {{percent}} % de la session.",
+        "focus": "Les étoiles étaient plus grosses qu'au début pendant {{percent}} % de la session. La mise au point a peut-être dérivé.",
+        "trails": "Les étoiles étaient étirées pendant {{percent}} % de la session. Le vent, le suivi ou l'horizontalité de la monture peuvent en être la cause.",
+        "dawn": "Les étoiles se sont estompées avec l'aube, à partir de {{time}}. Les images suivantes ne comptent pas dans l'évaluation."
       }
     },
     "conditions": {
       "seeingNote": "Une estimation approximative du modèle météo de 7Timer. À prendre comme une indication, pas comme une mesure.",
+      "darkUntil": "Nuit noire jusqu'à",
+      "darkUntilTip": "Quand la nuit noire se termine ce soir, selon la fenêtre d'imagerie de votre site. La liste « Le meilleur maintenant » regarde jusqu'à cette heure.",
+      "darkEnded": "Fin de la nuit noire",
+      "darkEndedTip": "Quand la nuit noire s'est terminée, selon la fenêtre d'imagerie de votre site.",
       "title": "Ciel maintenant",
       "clouds": "Nuages",
       "cloudsTip": "Prévision pour l'heure en cours. Le graphique ci-dessous fait la moyenne des heures restantes de la nuit.",
@@ -2489,6 +2521,8 @@
         "verdict": "Qualité des images"
       },
       "verdict": {
+        "kept": "{{percent}} % gardé",
+        "storage": "Stockage plein",
         "unknown": "Trop peu pour juger",
         "good": "Tout va bien",
         "watch": "À surveiller",
@@ -2507,7 +2541,7 @@
         "title": "Clé de connexion Seestar",
         "landing": {
           "title": "Connectez votre Seestar",
-          "lead": "Nebulis a besoin d’une clé issue de l’application Seestar de ZWO pour piloter votre télescope. Deux étapes, à faire une seule fois.",
+          "lead": "Votre Seestar n’accepte que les commandes signées avec une clé que ZWO intègre à sa propre application : Nebulis doit donc l’y lire. Deux étapes, à faire une seule fois.",
           "downloadTitle": "Télécharger",
           "stepLabel": "Étape {{n}}",
           "downloadBody": "Récupérez le fichier de l’appli Seestar chez ZWO.",
@@ -2516,7 +2550,10 @@
           "whyText": "Votre Seestar n'accepte certaines commandes, comme le mouvement du bras ou la mise en station, que si elles sont signées avec une clé. ZWO intègre cette clé dans son application Seestar : Nebulis la lit donc dans le fichier de l'application. Seule la clé est conservée, rien d'autre de l'application.",
           "downloadButton": "Ouvrir la page de ZWO",
           "uploadTitle": "Importer",
-          "uploadBody": "Choisissez le fichier enregistré. Nebulis ne garde que la clé."
+          "uploadBody": "Choisissez le fichier enregistré ou déposez-le ici. Nebulis ne garde que la clé.",
+          "found": "{{name}} trouvé dans votre dossier Téléchargements.",
+          "useFound": "Utiliser ce fichier",
+          "looking": "Nebulis surveille votre dossier Téléchargements. Le fichier apparaîtra ici dès son arrivée."
         },
         "explain": "La connexion au Seestar nécessite une clé que ZWO intègre à son appli Seestar. Téléchargez l'appli ci-dessous, puis importez-la. Une fois importée, vous pouvez supprimer le fichier téléchargé.",
         "steps": {
@@ -3173,9 +3210,6 @@
       "title": "Mission de prise de vues",
       "mode": {
         "label": "Mode",
-        "target": "Une cible",
-        "plan": "Plan de cette nuit",
-        "best": "Le meilleur maintenant",
         "sky": "Ciel",
         "short": {
           "target": "Cible",
@@ -3316,6 +3350,7 @@
         "watch": {
           "moved": "La monture pointe à {{offset}} de la cible.",
           "dropping": "L'empilement rejette des images et n'en ajoute plus. Le télescope a peut-être été heurté, ou des nuages passent.",
+          "droppingDawn": "Le jour se lève, donc l'empilement rejette des images et n'en ajoute plus. Vous pouvez arrêter la session.",
           "stackEnded": "L'empilement du télescope n'est plus en cours.",
           "trackingRestored": "Le suivi s'était arrêté. Il a été réactivé."
         },
@@ -3424,17 +3459,18 @@
       },
       "altitudeLabel": "Hauteur actuelle {{now}} degrés, maximale cette nuit {{peak}} degrés",
       "phase": {
-        "rising": "Monte encore. Maximum de {{peak}}° vers {{peakTime}}.",
-        "setting": "A passé son maximum, se couche à {{setTime}}.",
-        "upAtDawn": "Point culminant passé, encore levé à la fin de la nuit noire à {{darkEnd}}.",
-        "climbingAtDawn": "Monte encore à la fin de la nuit noire à {{darkEnd}}.",
-        "peaking": "À son point culminant, {{peak}}° vers {{peakTime}}."
+        "rising": "Monte · maximum {{peak}}° à {{peakTime}}",
+        "setting": "Maximum passé · se couche {{setTime}}",
+        "upAtDawn": "Maximum passé · visible jusqu'à l'aube",
+        "climbingAtDawn": "Monte encore à l'aube",
+        "peaking": "À son point culminant · {{peak}}°"
       },
-      "imageHint": "S'y rend, centre, fait la mise au point et commence l'empilement",
-      "goHint": "S'y rend avec la monture",
       "image": "Imager",
       "imageTarget": "Imager {{name}}",
-      "goTo": "Aller à",
+      "slewingIn": "Pointage dans {{count}} s",
+      "slewingTo": "Pointage vers {{name}} dans {{count}} s",
+      "undo": "Annuler",
+      "undoTarget": "Annuler, ne pas imager {{name}}",
       "notReady": "Connectez le télescope et ouvrez son bras pour les utiliser.",
       "parked": "Le bras est fermé. Ouvrez-le pour photographier.",
       "busy": "Le télescope est déjà en prise de vue. Arrêtez d’abord cette session pour photographier autre chose.",
@@ -3469,7 +3505,7 @@
         "restOfNight": "Reste de la nuit",
         "notTonight": "Pas cette nuit",
         "inTime": "dans {{time}}",
-        "nightEnds": "Fin de nuit",
+        "nightEnds": "Lever du soleil",
         "limitHint": "Sous {{alt}}° l'air est épais et l'horizon gêne souvent.",
         "now": "{{alt}}° maintenant"
       },
@@ -3819,6 +3855,14 @@
     "copy": "Copier",
     "urlLabel": "Adresse du manifeste de l'extension",
     "urlPlaceholder": "https://exemple.dev/nebulis-plugin.json",
+    "sourceLabel": "D'où vient le manifeste",
+    "sourceUrl": "Adresse",
+    "sourcePaste": "Coller le manifeste",
+    "pasteLabel": "Le manifeste de l'extension (JSON)",
+    "pasteHint": "Un outil qui ne fait que lire Nebulis avec sa clé n'a besoin que d'un ID, d'un nom, d'une version et d'accès (scopes). Si Nebulis doit appeler l'extension, ajoutez sa baseUrl.",
+    "keyOnly": "Lecture seule, Nebulis ne l'appelle jamais",
+    "pasteUpdate": "Coller une nouvelle version",
+    "pasteApply": "Lire cette version",
     "localLabel": "Autoriser le réseau local",
     "localHint": "Permet à Nebulis d'appeler une extension sur cette machine ou votre réseau domestique. Laissez désactivé pour une extension sur Internet.",
     "read": "Lire le manifeste",
@@ -3828,7 +3872,7 @@
     "install": "Installer",
     "loading": "Chargement…",
     "none": "Aucune extension",
-    "noneHint": "Collez l'adresse du manifeste d'une extension pour l'ajouter.",
+    "noneHint": "Collez le manifeste d'une extension, ou son adresse, pour l'ajouter.",
     "removeTitle": "Retirer {{name}} ?",
     "removeMessage": "Sa clé cesse de fonctionner aussitôt et son journal d'activité est effacé.",
     "remove": "Retirer",
@@ -3871,8 +3915,10 @@
     "notFound": "Introuvable",
     "found": "Trouvé, version {{version}}",
     "graxpertUses": "Meilleur retrait du fond de ciel.",
-    "starnetUses": "Retrait des étoiles. Utilisé dans une version ultérieure.",
+    "starnetUses": "Retrait des étoiles pour Réduire les étoiles lors du traitement d’une image. À installer vous-même ; Nebulis ne l’inclut pas.",
     "astapUses": "Résolution astrométrique. Nebulis l’installe lui-même.",
+    "starColors": "Chercher les couleurs d'étoiles en ligne",
+    "starColorsUses": "L'ajustement sur le catalogue Gaia interroge l'archive Gaia de l'ESA pour les étoiles du champ d'une image. Seules la position dans le ciel et la taille du champ sont envoyées. Désactivé, l'équilibre des étoiles habituel est conservé.",
     "pathLabel": "Chemin vers {{name}}",
     "pathPlaceholder": "Chemin complet du programme, si Nebulis ne le trouve pas",
     "save": "Enregistrer le chemin",

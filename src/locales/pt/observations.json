@@ -329,8 +329,8 @@
         "bad": "Quadros que o analisador classificou como ruins (nuvens, rastro forte, foco perdido), decididos ou não.",
         "flagged": "Todo quadro com alguma constatação: classificado como ruim, ou com uma sinalização como estrelas alongadas ou manchas no sensor. Inclui os decididos.",
         "kept": "Quadros que você marcou como Manter. Entram no empilhamento mesmo quando sinalizados.",
-        "notRejected": "Todo quadro que você não marcou como Rejeitar: os mantidos e os ainda não decididos.",
-        "rejected": "Quadros que você marcou como Rejeitar. Ficam no disco, mas são deixados fora do empilhamento.",
+        "notRejected": "Todo quadro que não está rejeitado: os mantidos e os ainda não decididos.",
+        "rejected": "Quadros que você marcou como Rejeitar e quadros que o próprio telescópio não quis empilhar. Ficam no disco, mas são deixados fora do empilhamento.",
         "all": "Todos os quadros da noite."
       },
       "empty": {
@@ -678,6 +678,9 @@
       "deleteNote": "Excluir nota",
       "saveNotes": "Salvar notas",
       "discardUnsaved": "Descartar as notas não salvas?",
+      "notSaved": "Não salvo",
+      "saveFailed": "Sua nota não foi salva. Tente novamente.",
+      "deleteFailed": "A nota não foi excluída. Tente novamente.",
       "deleteConfirmTitle": "Excluir as notas da sessão?",
       "deleteConfirmMessage": "Isso excluirá permanentemente todas as notas desta sessão. Não pode ser desfeito."
     },
@@ -748,6 +751,7 @@
         "bad": "Ruim"
       },
       "flags": {
+        "blocked": "Vista bloqueada",
         "clouds": "Nuvens",
         "trails": "Estrelas alongadas",
         "soft": "Estrelas suaves",
@@ -759,6 +763,8 @@
       },
       "selectFrame": "Selecionar {{name}}",
       "reasons": {
+        "blocked": "O nível do céu salta {{percent}}% ao longo do quadro, o que os outros quadros deste objeto não mostram. Provavelmente havia um telhado, uma árvore ou um muro no campo.",
+        "blockedMaybe": "O nível do céu salta {{percent}}% ao longo do quadro. Pode haver um telhado, uma árvore ou um muro no campo, ou uma nebulosa brilhante que o preenche. Há poucos quadros para comparar, então confira este você mesmo.",
         "noStars": "Só {{stars}} estrelas encontradas, contra cerca de {{typical}} em um quadro típico desta noite. O céu estava coberto ou a lente estava embaçada.",
         "clouds": "{{stars}} estrelas contra cerca de {{typical}} em um quadro típico ({{percent}}% a menos).",
         "cloudsDimmer": "As estrelas trazem {{percent}}% menos luz que nos melhores quadros da noite: nuvens finas, névoa ou orvalho.",
@@ -826,7 +832,8 @@
       "exportCsvTitle": "Baixar os números desta noite como CSV, com uma coluna de aceitos para scripts do PixInsight ou do Siril",
       "review": {
         "keep": "Mantido",
-        "reject": "Rejeitado"
+        "reject": "Rejeitado",
+        "telescope": "Rejeitado pelo telescópio"
       },
       "moreFlags": "+{{count}}",
       "longestGap": "Maior intervalo {{duration}} às {{time}}",
@@ -886,9 +893,7 @@
     "noPreview": "Sem pré-visualização",
     "fileCount_one": "{{count}} arquivo",
     "fileCount_many": "{{count}} arquivos",
-    "fileCount_other": "{{count}} arquivos",
-    "loadError": "Não foi possível carregar suas observações",
-    "loadErrorHint": "Verifique se o servidor do Nebulis está em execução e atualize a página para tentar de novo."
+    "fileCount_other": "{{count}} arquivos"
   },
   "monthGrid": {
     "fileCount_one": "{{count}} arquivo",
@@ -1047,11 +1052,11 @@
     "rejectionHint": "Descarta satélites, aviões e pixels quentes que aparecem em apenas alguns quadros.",
     "space": "Precisa de cerca de {{size}} livres enquanto trabalha.",
     "tooFull": "Espaço livre insuficiente: precisa de {{size}} e há {{free}} livres.",
-    "progress": "Empilhando {{object}}: {{stage}}, {{done}} de {{total}}",
-    "progressStage": "Empilhando {{object}}: {{stage}}",
-    "progressPercent": "Empilhando {{object}}: {{stage}}, {{percent}}%",
+    "progress": "Empilhando ({{nights}}): {{stage}}, {{done}} de {{total}}",
+    "progressStage": "Empilhando ({{nights}}): {{stage}}",
+    "progressPercent": "Empilhando ({{nights}}): {{stage}}, {{percent}}%",
     "progressBar": "Empilhando {{object}}",
-    "waiting": "Aguardando outro empilhamento terminar.",
+    "waiting": "{{nights}}: aguardando outro empilhamento terminar.",
     "stage": {
       "preparing": "preparando",
       "masters": "preparando a calibração",
@@ -1060,23 +1065,30 @@
       "stacking": "combinando",
       "saving": "salvando"
     },
-    "finished": "Empilhamento concluído: {{used}} de {{total}} quadros usados, {{time}} de exposição",
-    "failed": "Este empilhamento não foi feito. {{reason}}",
-    "interrupted": "O servidor parou antes de terminar este empilhamento.",
+    "failed": "Não foi possível empilhar ({{nights}}): {{reason}}",
+    "interrupted": "o servidor parou antes de terminar.",
+    "noneUsable": "nenhum quadro pôde ser usado.",
+    "someUsable": "apenas {{usable}} de {{total}} quadros puderam ser usados.",
+    "nights_one": "{{count}} noite",
+    "nights_many": "{{count}} noites",
+    "nights_other": "{{count}} noites",
+    "unreadable_one": "não foi possível ler {{count}} quadro.",
+    "unreadable_many": "não foi possível ler {{count}} quadros.",
+    "unreadable_other": "não foi possível ler {{count}} quadros.",
     "again": "Empilhar de novo",
     "dismiss": "Dispensar",
     "badge": "Empilhado pelo Nebulis",
     "error": {
-      "invalidFits": "Um quadro está danificado ou não é um arquivo FITS.",
-      "unsupported": "O Nebulis não consegue empilhar o formato destes quadros.",
-      "tooFewFrames": "Menos de 5 quadros puderam ser usados.",
-      "frameGone": "Um quadro foi removido durante o trabalho.",
-      "frameChanged": "Um quadro mudou durante o trabalho.",
-      "noSpace": "O disco ficou sem espaço livre.",
-      "libraryUnreachable": "A unidade da biblioteca não está conectada.",
-      "objectGone": "O objeto foi removido da biblioteca.",
-      "writeFailed": "Não foi possível salvar o empilhamento pronto.",
-      "internal": "Algo deu errado no servidor. O registro do sistema tem os detalhes."
+      "invalidFits": "um quadro está danificado ou não é um arquivo FITS.",
+      "unsupported": "o Nebulis não consegue empilhar o formato destes quadros.",
+      "tooFewFrames": "menos de 5 quadros puderam ser usados.",
+      "frameGone": "um quadro foi removido durante o trabalho.",
+      "frameChanged": "um quadro mudou durante o trabalho.",
+      "noSpace": "o disco ficou sem espaço livre.",
+      "libraryUnreachable": "a unidade da biblioteca não está conectada.",
+      "objectGone": "o objeto foi removido da biblioteca.",
+      "writeFailed": "não foi possível salvar o empilhamento pronto.",
+      "internal": "algo deu errado no servidor. O registro do sistema tem os detalhes."
     },
     "leftOut": {
       "unreadable": "Não foi possível ler o arquivo",
@@ -1441,15 +1453,14 @@
       "magnitude": "Magnitude",
       "size": "Tamanho aparente",
       "distance": "Distância",
-      "ra": "Ascensão reta",
-      "dec": "Declinação",
       "alsoKnownAs": "Também conhecido como",
       "nights": "Noites",
       "integration": "Integração",
       "frames": "Quadros",
       "span": "Da primeira à última noite",
       "rig": "Telescópios",
-      "filters": "Por filtro"
+      "filters": "Por filtro",
+      "position": "Posição"
     },
     "lightYears": "{{value}} anos-luz",
     "noFilter": "Sem filtro",
@@ -1467,7 +1478,18 @@
     "clouds": "{{percent}} % de nuvens",
     "humidity": "{{percent}} % de umidade",
     "stackPicture": "Empilhamento do telescópio, {{when}}",
-    "wikipediaCredit": "Texto: Wikipédia, CC BY-SA 4.0"
+    "wikipediaCredit": "Texto: Wikipédia, CC BY-SA 4.0",
+    "filterNames": {
+      "irCut": "Corte IR",
+      "lightPollution": "Filtro de poluição luminosa"
+    },
+    "chart": {
+      "label": "As noites ao longo do tempo",
+      "full": "cheia",
+      "nights_one": "{{n}} noite",
+      "nights_many": "{{n}} noites",
+      "nights_other": "{{n}} noites"
+    }
   },
   "rigTrends": {
     "pageTitle": "{{name}} ao longo das noites",

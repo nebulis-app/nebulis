@@ -36,7 +36,7 @@ vi.mock('../../server/lib/seestar/native/planHandoff.js', () => ({
 vi.mock('../../server/lib/seestar/native/previewView.js', () => ({ stopPreview }));
 vi.mock('../../server/lib/seestar/native/commands.js', () => ({ setStackExposure }));
 vi.mock('../../server/lib/siteTimeZone.js', () => ({ activeSiteTimeZone: () => 'America/Chicago' }));
-vi.mock('../../server/lib/observingSites.js', () => ({ getActiveSite: () => ({ latitude: 35.9, longitude: -86.8 }) }));
+vi.mock('../../server/lib/observingSites.js', () => ({ getActiveSite: () => ({ latitude: 36.1, longitude: -97.9 }) }));
 vi.mock('../../server/lib/seestar/native/planView.js', () => ({ describeFirmwarePlan: () => ({}) }));
 vi.mock('../../server/lib/seestar/native/prefs.js', () => ({ hasConnectionKey: () => true }));
 vi.mock('../../server/lib/seestar/autofocusPolicy.js', () => ({ shouldAutofocus: (asked: boolean) => asked }));

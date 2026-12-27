@@ -18,7 +18,7 @@ import {
   type LiveStackCamera,
   type LiveStackStatus,
 } from '../../lib/api/liveStack';
-import { getNativeImaging, type CenteringState } from '../../lib/api/seestarControl';
+import { getNativeImaging, type CenteringState, type NowImaging } from '../../lib/api/seestarControl';
 import { installPlateSolver } from '../../lib/api/annotate';
 import { PictureStatsOverlay } from './PictureStatsOverlay';
 import { PlanetViewBar } from './PlanetViewBar';
@@ -28,6 +28,7 @@ import { ZoomableFrame } from './ZoomableFrame';
 import { AnnotateToggle } from '../lightbox/LightboxActions';
 import { PICTURE_GLASS, PICTURE_GLASS_BUTTON } from './pictureGlass';
 import type { PictureSource } from './PictureSourceToggle';
+import { pictureName } from '../../lib/controlOwner';
 import type { PanelStage } from '../../lib/scopeStage';
 import { OpenArmButton } from './OpenArmButton';
 import { FrameChip, RunSteps, StageBanner } from './RunOverlays';
@@ -44,8 +45,12 @@ interface Props {
   canControl: boolean;
   /** The centering job, whose progress is shown over the picture while it runs. Native centering takes no picture. */
   centering?: CenteringState | null;
-  /** The target's name, written over the corner of the picture. */
+  /** What the telescope points at or was sent to: named while it gets there. */
   caption?: string | null;
+  /** What the telescope is writing now, to tell which target the picture is of. */
+  target?: NowImaging | null;
+  /** The telescope is imaging, by any route. */
+  imaging?: boolean;
   /** Which camera the picture comes from. The page owns it, because the switch is in the tool rail beside the picture. */
   source: PictureSource;
   /** When the current run or go to began (ISO). A picture whose last frame is older than this is of the previous target and is hidden until a newer frame arrives. */
@@ -102,7 +107,7 @@ const ON_PICTURE_TOGGLE = `${ON_PICTURE} relative rounded-xl ${PICTURE_GLASS} ${
  *
  * Only the telescope's own cameras are shown.
  */
-export function LiveStackPanel({ isDark, id, canControl, centering = null, caption = null, source, runStartedAt = null, stage = null, telemetry = null, destination = null, parked = false, onOpenArm, openArmDisabled = false }: Props) {
+export function LiveStackPanel({ isDark, id, canControl, centering = null, caption = null, target = null, imaging = false, source, runStartedAt = null, stage = null, telemetry = null, destination = null, parked = false, onOpenArm, openArmDisabled = false }: Props) {
   const { t } = useTranslation('settings');
   const queryClient = useQueryClient();
   // The picture on screen and which camera it came from, so one that has just been switched away from is never shown under the other's name.
@@ -227,6 +232,10 @@ export function LiveStackPanel({ isDark, id, canControl, centering = null, capti
   const lastFrameTime = s?.imageAt ? frameTime(new Date(s.imageAt), new Date(nowMs)) : '';
   const liveness: 'live' | 'stale' | 'unknown' = imageAgeS === null ? 'unknown' : s?.running && imageAgeS <= LIVE_WITHIN_S ? 'live' : 'stale';
 
+  // The picture is named for the session that made it. The wide camera and the live view show what is in front of them now.
+  const nameOnPicture = !showPicture || active !== 'scope' ? caption
+    : pictureName({ imageAt: s?.imageAt ?? null, live: liveness === 'live', imaging, run: planetRun.data, target, pointing: caption });
+
   // The scope answers "there is no image now" when its wide camera is not running, and the fetch gives up quietly. Say so after a fair wait
   // (a fetch can take up to 20 s, twice) instead of leaving a spinner that never ends.
   const noWidePicture = active === 'wide' && running && !hasImage && !s?.error && s?.startedAt != null && nowMs - Date.parse(s.startedAt) > NO_WIDE_PICTURE_AFTER_S * 1000;
@@ -298,7 +307,7 @@ export function LiveStackPanel({ isDark, id, canControl, centering = null, capti
             </div>
           )}
           <div className="pointer-events-none absolute left-2 top-2 flex max-w-[calc(100%-3.5rem)] flex-col items-start gap-1.5">
-            {caption && <div className={`max-w-full truncate rounded-xl ${PICTURE_GLASS} px-2.5 py-1 font-display text-sm font-semibold text-white`}>{caption}</div>}
+            {nameOnPicture && <div className={`max-w-full truncate rounded-xl ${PICTURE_GLASS} px-2.5 py-1 font-display text-sm font-semibold text-white`}>{nameOnPicture}</div>}
           </div>
           {showPicture && (
             <div className="absolute right-2 top-2 flex gap-1.5">
@@ -344,11 +353,13 @@ export function LiveStackPanel({ isDark, id, canControl, centering = null, capti
             {showPicture && (
               <Tip text={updatedAt} className="pointer-events-auto inline-flex min-w-0">
                 <span className={`inline-flex max-w-full items-center gap-1.5 rounded-full ${PICTURE_GLASS} px-2.5 py-1 text-xs font-semibold text-white`}>
-                  <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${liveness === 'live' ? 'animate-pulse bg-emerald-400' : 'bg-amber-400'}`} />
+                  <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${liveness === 'live' ? 'animate-pulse bg-emerald-400' : imaging ? 'bg-amber-400' : 'bg-slate-400'}`} />
                   <span className="truncate">
                     {liveness === 'live' ? t('telescopeControl.liveStack.state.live')
                       : liveness === 'unknown' ? t('telescopeControl.liveStack.state.unknown')
-                        : t('telescopeControl.liveStack.state.stale', { time: lastFrameTime })}
+                        
+                        // Old only matters while a run should be adding frames. With nothing imaging it is simply the last one.
+                        : t(imaging ? 'telescopeControl.liveStack.state.stale' : 'telescopeControl.liveStack.state.last', { time: lastFrameTime })}
                   </span>
                 </span>
               </Tip>
@@ -387,7 +398,7 @@ export function LiveStackPanel({ isDark, id, canControl, centering = null, capti
               )}
             </ZoomableFrame>
             {/* Only the telescope's own stack has a run to describe; the wide camera is a separate picture. */}
-            {active === 'scope' && <PictureStatsOverlay id={id} name={caption} canControl={canControl} showFigures={!planetControls} />}
+            {active === 'scope' && <PictureStatsOverlay id={id} name={nameOnPicture} canControl={canControl} showFigures={!planetControls} />}
             {/* While a planet is on screen: center, zoom, autofocus, focus and gain, picture and recording, without leaving the picture. */}
             {planetControls && <PlanetViewBar id={id} />}
             <div className="absolute right-14 top-3">

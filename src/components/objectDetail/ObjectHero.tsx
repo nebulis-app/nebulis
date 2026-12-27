@@ -20,7 +20,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  BookImage, BookPlus, CalendarDays, ChevronDown, Columns, Download, Eye, EyeOff, FolderOpen, Frame, Image as ImageIcon, Layers, Loader2, MoreHorizontal, SquareStack, PackageCheck, Pencil, Play, PlusCircle, Printer, RefreshCw, Shuffle, Star, Telescope, Trash2, Link2,
+  BookImage, BookPlus, CalendarDays, ChevronDown, Columns, Download, Eye, EyeOff, FileArchive, FolderOpen, Frame, Image as ImageIcon, Layers, Loader2, MoreHorizontal, SquareStack, PackageCheck, Pencil, Play, PlusCircle, Printer, RefreshCw, Shuffle, Star, Telescope, Trash2, Link2,
 } from 'lucide-react';
 import { useClickOutside } from '../../hooks/useClickOutside';
 import { useImageFocalPoint } from '../../hooks/useImageFocalPoint';
@@ -30,7 +30,6 @@ import { DownloadConfirmModal } from './DownloadConfirmModal';
 import { HeroBackdrop } from '../ui/HeroBackdrop';
 import { Tip } from '../ui/Tip';
 import { useTheme } from '../../hooks/useTheme';
-import { inkOnFill } from '../../lib/utils';
 import { HERO_ALIAS_LIMIT } from '../../lib/formatDesignation';
 import { nightSafeColor } from '../../lib/nightSafeColor';
 import { HERO_IMAGES } from '../../lib/heroImagery';
@@ -144,6 +143,8 @@ interface Props {
   onPrintStory?: (() => void) | null;
   /** Starts a new book with this object on its cover. */
   onMakeBook?: (() => void) | null;
+  /** Opens the Processing files tab. Given only where the page leaves that tab out of its row (a phone, while it is empty). */
+  onProcessingFiles?: (() => void) | null;
   onEditDetails: (() => void) | null;
   onDelete: (() => void) | null;
   /** Opens the Reclassify modal: move everything under this object to a
@@ -173,8 +174,8 @@ const PIC_MIN_WIDTH = 160;
  *  third, so shown whole it was a thin strip with the object small in it; anything taller than square is cropped top and bottom,
  *  around the focal point, to this. Wider pictures keep their own shape. */
 const PIC_MIN_ASPECT = 1;
-/** The actions that give up their place to the ⋯ menu when the row would wrap, in the order they go. */
-const MAX_DEMOTED = 2;
+/** What the action row gives up, one at a time, while it is wider than the banner. */
+type RowConcession = 'download' | 'plan' | 'add-observation' | 'share-label';
 
 export function ObjectHero({
   displayName, eyebrow, imageSrc, imageFill = false, imageFailed, onImageError, onEditImage,
@@ -183,7 +184,7 @@ export function ObjectHero({
   isFavorite, onToggleFavorite,
   processingStatus, onChangeProcessingStatus,
   onAddObservation, nextStep = null, onCompare, onCombine, onStack, onStackingExport, onFraming, onDownloadAll, downloadPending = false, onSyncAllSubframes,
-  onPlan, onPrint = null, onPrintStory = null, onMakeBook = null, onShareObject = null, onEditDetails, onDelete, onReclassify,
+  onPlan, onPrint = null, onPrintStory = null, onMakeBook = null, onShareObject = null, onProcessingFiles = null, onEditDetails, onDelete, onReclassify,
   objectId, hideTargetActions = false,
 }: Props) {
   const { t } = useTranslation('library');
@@ -250,16 +251,22 @@ export function ObjectHero({
   const picWidth = picHeight > 0 ? Math.max(PIC_MIN_WIDTH, Math.round(picHeight * Math.max(picAspect ?? 4 / 3, PIC_MIN_ASPECT))) : null;
 
   // ── The actions that fit on one row stay; the ones that would wrap go into ⋯ ───────────────────────────────────────
-  // Download goes first, then Plan. Add observation and the main button never do. The row is measured, not guessed from the
-  // window: its width depends on the picture, the aside and the language. It starts from "all shown" whenever its width or its
+  // Download goes first, then Plan. When the object has a next step, that is the one button that must stay, so Add observation
+  // follows them and then Share drops to its icon; without one, Add observation is the main button and never goes. The row is
+  // measured, not guessed from the window: its width depends on the picture, the aside and the language. It starts from "all shown" whenever its width or its
   // content changes, and gives up one more action while it still overflows (before paint, so nothing flickers).
   const actionsRow = useRef<HTMLDivElement>(null);
   const hasPlanAction = !!(onPlan && !hideTargetActions);
-  const maxDemoted = hasPlanAction ? MAX_DEMOTED : 1;
+  const hasShareMenu = !!(onShareObject || onPrint || onPrintStory || onMakeBook);
+  const concessions: RowConcession[] = ['download'];
+  if (hasPlanAction) concessions.push('plan');
+  if (nextStep && onAddObservation) concessions.push('add-observation');
+  if (nextStep && hasShareMenu) concessions.push('share-label');
+  const maxDemoted = concessions.length;
   // The count belongs to the row's width (`epoch`, bumped when it changes) and to what the row holds; either changing starts
   // it again from "all shown" during render, so there is no frame with a stale count.
   const [epoch, setEpoch] = useState(0);
-  const fitKey = `${epoch}|${nextStep?.label ?? ''}|${hasPlanAction}|${downloadPending}|${!!onAddObservation}|${!!(onShareObject || onPrint || onPrintStory || onMakeBook)}`;
+  const fitKey = `${epoch}|${nextStep?.label ?? ''}|${hasPlanAction}|${downloadPending}|${!!onAddObservation}|${hasShareMenu}`;
   const [fit, setFit] = useState({ key: fitKey, count: 0 });
   const demoted = fit.key === fitKey ? fit.count : 0;
   useLayoutEffect(() => {
@@ -276,17 +283,24 @@ export function ObjectHero({
     observer.observe(row);
     return () => observer.disconnect();
   }, []);
+  const gaveUp = (what: RowConcession) => concessions.slice(0, demoted).includes(what);
   const demotedActions: MenuAction[] = [];
-  if (hasPlanAction && onPlan && demoted >= 2) {
+  if (gaveUp('add-observation') && onAddObservation) {
+    demotedActions.push({ id: 'add-observation', icon: PlusCircle, label: t('objectDetail.hero.addObservation'), onSelect: onAddObservation });
+  }
+  if (gaveUp('plan') && onPlan) {
     demotedActions.push({ id: 'plan', icon: CalendarDays, label: t('objectDetail.hero.plan'), title: t('objectDetail.hero.planANightTitle'), onSelect: onPlan });
   }
-  if (demoted >= 1) {
+  if (gaveUp('download')) {
     demotedActions.push({
       id: 'download', icon: Download,
       label: downloadPending ? t('objectDetail.hero.preparing') : t('objectDetail.hero.download'),
       title: t('objectDetail.hero.downloadTitle'),
       onSelect: downloadPending ? undefined : () => setShowDownloadConfirm(true),
     });
+  }
+  if (onProcessingFiles) {
+    demotedActions.push({ id: 'processing-files', icon: FileArchive, label: t('objectMedia.tab.project'), onSelect: onProcessingFiles });
   }
   const shareItems: ShareMenuItem[] = [];
   if (onShareObject) {
@@ -626,22 +640,20 @@ export function ObjectHero({
             {nextStep && (
               <button
                 onClick={nextStep.onClick}
-                className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold
-                  transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
-                style={{ background: accent, color: inkOnFill(accent) }}
+                className="inline-flex items-center gap-2 rounded-xl bg-action px-4 py-2.5 text-sm font-semibold text-action-ink
+                  transition hover:bg-action-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
               >
                 {nextStep.kind === 'review' ? <Play className="h-4 w-4" /> : <Layers className="h-4 w-4" />}
                 {nextStep.label}
               </button>
             )}
-            {onAddObservation && (nextStep ? (
+            {onAddObservation && !gaveUp('add-observation') && (nextStep ? (
               <HeroAction onClick={onAddObservation} icon={PlusCircle} label={t('objectDetail.hero.addObservation')} />
             ) : (
               <button
                 onClick={onAddObservation}
-                className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold
-                  transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
-                style={{ background: accent, color: inkOnFill(accent) }}
+                className="inline-flex items-center gap-2 rounded-xl bg-action px-4 py-2.5 text-sm font-semibold text-action-ink
+                  transition hover:bg-action-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
               >
                 <PlusCircle className="h-4 w-4" />
                 {t('objectDetail.hero.addObservation')}
@@ -649,16 +661,16 @@ export function ObjectHero({
             ))}
             {/* The one action a visitor takes most after looking: it used to sit first in the overflow menu, which
                 is where nobody looks for it. */}
-            {hasPlanAction && onPlan && demoted < 2 && (
+            {hasPlanAction && onPlan && !gaveUp('plan') && (
               <HeroAction onClick={onPlan} icon={CalendarDays} label={t('objectDetail.hero.plan')} title={t('objectDetail.hero.planANightTitle')} />
             )}
-            {demoted < 1 && (
+            {!gaveUp('download') && (
               <HeroAction onClick={downloadPending ? undefined : () => setShowDownloadConfirm(true)} icon={Download}
                 label={downloadPending ? t('objectDetail.hero.preparing') : t('objectDetail.hero.download')}
                 title={t('objectDetail.hero.downloadTitle')} />
             )}
 
-            <HeroShareMenu items={shareItems} />
+            <HeroShareMenu items={shareItems} iconOnly={gaveUp('share-label')} />
 
             {/* Everything else here is either occasional (Plan a night, Compare,
                 sub-frames, Framing & Mosaic) or neither frequent nor reversible
@@ -815,7 +827,8 @@ interface MenuAction {
   id: string;
   icon: typeof Columns;
   label: string;
-  title: string;
+  /** Left out when the label says it all. */
+  title?: string;
   /** Left out, the item shows but does nothing (Download while it is still preparing). */
   onSelect?: () => void;
 }
@@ -906,9 +919,10 @@ function OverflowMenu({
           }}
           className="z-20 w-56 overflow-y-auto rounded-xl border border-slate-700 bg-slate-900 py-1 shadow-2xl"
         >
-          {leading.map(a => (
-            <Tip key={a.id} text={a.title} describe={false} className="block w-full">
+          {leading.map(a => {
+            const item = (
               <button
+                key={a.id}
                 role="menuitem"
                 onClick={a.onSelect ? () => { setOpen(false); a.onSelect?.(); } : undefined}
                 aria-disabled={!a.onSelect}
@@ -919,8 +933,9 @@ function OverflowMenu({
                 <a.icon className={`h-3.5 w-3.5 ${a.onSelect ? 'text-slate-400' : 'text-slate-600'}`} />
                 {a.label}
               </button>
-            </Tip>
-          ))}
+            );
+            return a.title ? <Tip key={a.id} text={a.title} describe={false} className="block w-full">{item}</Tip> : item;
+          })}
           {leading.length > 0 && <div role="separator" className="my-1 border-t border-slate-800" />}
           {showCompareDisabled && (
             <Tip

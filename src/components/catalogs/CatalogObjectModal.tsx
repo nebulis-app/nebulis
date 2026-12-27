@@ -353,7 +353,7 @@ export function CatalogObjectModal({
             {object.isImaged ? (
               <button
                 onClick={handleGoToObservations}
-                className="inline-flex items-center gap-2 rounded-lg bg-accent-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-accent-500"
+                className="inline-flex items-center gap-2 rounded-lg bg-action px-4 py-2 text-sm font-medium text-action-ink transition hover:bg-action-hover"
               >
                 <Telescope className="w-4 h-4" />
                 {t('catalogObjectModal.viewObservations')}

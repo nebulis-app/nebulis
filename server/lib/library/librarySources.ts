@@ -10,7 +10,7 @@ import fs from 'fs';
 import path from 'path';
 import db from '../db.js';
 import { getCatalogEntry } from '../catalogLookup.js';
-import { resolveCatalogMeta, stmts as objectStmts } from './objects.js';
+import { nightHasUserContent, resolveCatalogMeta, stmts as objectStmts } from './objects.js';
 import { runPostImport } from './postImport.js';
 import { recordLinkedLibraryFiles, markLinkedFilesMissing, countLibraryFilesForObject, roleForFile, getLibraryFilesForObject, getLibraryFileRow, deleteLibraryFileRow, sessionDateForRow, type LibraryFileRow, type RecordLinkedFileInput } from './libraryFiles.js';
 import { walkSource, createYielder } from './sourceWalk.js';
@@ -320,7 +320,7 @@ function linkedNight(fields: LinkedDateFields): string | null {
  *  kind, after a link's files went away. A night that still has managed or
  *  other-source files keeps its row. Every row is re-bucketed from its raw
  *  capture date, so a night is only called empty when the same rule reads see
- *  finds nothing left in it. */
+ *  finds nothing left in it. A night with a note or a processed picture stays: only its row leads to them. */
 function pruneEmptySessions(pairs: Iterable<LinkedDateFields>): void {
   const nightsByObject = new Map<string, Set<string>>();
   for (const pair of pairs) {
@@ -340,7 +340,7 @@ function pruneEmptySessions(pairs: Iterable<LinkedDateFields>): void {
       const night = linkedNight({ objectId, ...row });
       if (night) live.add(night);
     }
-    for (const night of nights) if (!live.has(night)) del.run(objectId, night);
+    for (const night of nights) if (!live.has(night) && !nightHasUserContent(objectId, night)) del.run(objectId, night);
   }
 }
 

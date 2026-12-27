@@ -59,6 +59,7 @@ export function ObjectIntegrationSection({
   fallbackIntegrationSec = null,
   compact = false,
   lead,
+  startFolded = false,
 }: {
   objectId: string;
   isAdmin: boolean;
@@ -76,6 +77,8 @@ export function ObjectIntegrationSection({
   compact?: boolean;
   /** Shown at the top inside the card, above the heading (the project page's next step). */
   lead?: ReactNode;
+  /** Open only once asked, for a page where the summary under the heading is enough. */
+  startFolded?: boolean;
 }) {
   const { isDark } = useTheme();
   const { t } = useTranslation('library');
@@ -116,7 +119,7 @@ export function ObjectIntegrationSection({
     setSuggesting(false);
     setError(null);
   }
-  const { isOpen, setOpen: setManualOpen } = usePanelHalfOpen('integration', hasContent, [manualOpen, setOwnOpen]);
+  const { isOpen, setOpen: setManualOpen } = usePanelHalfOpen('integration', hasContent && !startFolded, [manualOpen, setOwnOpen]);
   const editing = drafts !== null;
 
   const filterLabel = (f: string | null) => f ?? t('objectDetail.integrationSection.noFilter');

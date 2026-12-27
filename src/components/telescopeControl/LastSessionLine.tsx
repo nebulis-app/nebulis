@@ -4,7 +4,7 @@ import { History } from 'lucide-react';
 import { getScopeLog } from '../../lib/api/seestarScope';
 import { formatDate } from '../../lib/formatLocale';
 import { dateFromKey } from '../../lib/nightWindow';
-import { lastFinishedSession, mosaicPanelOf } from '../../lib/sessionHistory';
+import { isSavingLastRun, lastFinishedSession, mosaicPanelOf } from '../../lib/sessionHistory';
 
 const POLL_MS = 30_000;
 
@@ -12,8 +12,9 @@ const POLL_MS = 30_000;
 export function LastSessionLine({ isDark, id, onOpen }: { isDark: boolean; id: string; onOpen: () => void }) {
   const { t } = useTranslation('settings');
   const log = useQuery({ queryKey: ['seestar-log', id], queryFn: () => getScopeLog(id), refetchInterval: POLL_MS, retry: false });
-  const last = lastFinishedSession(log.data?.sessions ?? []);
-  if (!last) return null;
+  const sessions = log.data?.sessions ?? [];
+  const last = lastFinishedSession(sessions);
+  if (!last || isSavingLastRun(sessions)) return null;
   return (
     <div className={`flex items-center gap-2 rounded-2xl border px-3 py-2 text-sm ${isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white'}`}>
       <History className={`h-4 w-4 shrink-0 ${isDark ? 'text-slate-400' : 'text-slate-500'}`} aria-hidden="true" />

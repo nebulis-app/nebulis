@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { evaluate, quietChecks, stackMonitorTiming, startStackMonitor, WATCH_LIMIT_ARCMIN } from '../../server/lib/seestar/native/watchdog.js';
+import {
+  evaluate, heldUpBy, quietChecks, stackHoldTiming, stackMonitorTiming, startStackMonitor, startWatch, WATCH_LIMIT_ARCMIN, watchTiming, type WatchState,
+} from '../../server/lib/seestar/native/watchdog.js';
 import type { ScopeLink } from '../../server/lib/seestar/scopeLink.js';
 
 const ok = { offsetArcmin: 1, dropped: 0, stacked: 10, stackWorking: true };
@@ -104,5 +106,113 @@ describe('stack monitor', () => {
     await wait(40);
     stop();
     expect(ended).toBe(false);
+  });
+});
+
+/** One reply of a telescope mid-run: its stack job, and whichever step of the view is also working. */
+const mid = (state: string | null, stacked = 10, dropped = 0, step?: string) => ({
+  View: {
+    state: 'working', mode: 'star',
+    ...(state === null ? {} : { Stack: { state, stacked_frame: stacked, dropped_frame: dropped } }),
+    ...(step ? { [step]: { state: 'working' } } : {}),
+  },
+});
+
+describe('steps that hold the stack up', () => {
+  it('knows a focus run, a slew, a plate solve and darks, inside the view or beside it', () => {
+    for (const step of ['AutoFocus', 'FocuserMove', 'AutoGoto', 'AutoGotoStep', 'ScopeGoto', 'PlateSolve', 'DarkLibrary']) {
+      expect(heldUpBy(mid('cancel', 10, 0, step)), step).toBe(true);
+      expect(heldUpBy({ ...mid('cancel'), [step]: { state: 'working' } }), step).toBe(true);
+    }
+  });
+
+  it('does not count a finished step, the stack itself, or a reply that says nothing', () => {
+    expect(heldUpBy({ View: { state: 'working', AutoFocus: { state: 'complete' }, Stack: { state: 'working' }, ContinuousExposure: { state: 'working' } } })).toBe(false);
+    expect(heldUpBy({})).toBe(false);
+    expect(heldUpBy(undefined)).toBe(false);
+  });
+});
+
+describe('a run with an autofocus in the middle', () => {
+  const saved = { watch: watchTiming.intervalMs, monitor: { ...stackMonitorTiming }, grace: stackHoldTiming.graceMs };
+  beforeEach(() => { watchTiming.intervalMs = 5; stackMonitorTiming.intervalMs = 5; stackMonitorTiming.endedAfterChecks = 3; stackHoldTiming.graceMs = 60; });
+  afterEach(() => { watchTiming.intervalMs = saved.watch; Object.assign(stackMonitorTiming, saved.monitor); stackHoldTiming.graceMs = saved.grace; });
+  const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+  /** A telescope that gives each reply once, then the last one for good. */
+  const scripted = (replies: unknown[], tracking = true) => {
+    let next = 0;
+    const asked: string[] = [];
+    const link = {
+      request: async (method: string) => {
+        asked.push(method);
+        if (method === 'iscope_get_app_state') return { result: replies[Math.min(next++, replies.length - 1)] };
+        return { result: method === 'get_device_state' ? { mount: { tracking } } : {} };
+      },
+    } as unknown as ScopeLink;
+    return { link, asked };
+  };
+  const watchStates = async (replies: unknown[], ms: number): Promise<WatchState[]> => {
+    const states: WatchState[] = [];
+    const stop = startWatch({ link: scripted(replies).link, baseline: null, isCurrent: () => true, onState: s => states.push(s) });
+    await wait(ms);
+    stop();
+    expect(states.length).toBeGreaterThanOrEqual(replies.length);
+    return states;
+  };
+  const monitorEnds = async (replies: unknown[], ms: number): Promise<boolean> => {
+    let ended = false;
+    const stop = startStackMonitor({ link: scripted(replies).link, isCurrent: () => true, onEnded: () => { ended = true; } });
+    await wait(ms);
+    stop();
+    return ended;
+  };
+
+  it('does not say the stack ended between two frames', async () => {
+    const states = await watchStates([mid('working'), mid('frame_complete', 11), mid('working', 11)], 60);
+    expect(states.some(s => s.stackEnded)).toBe(false);
+    expect(await monitorEnds([mid('frame_complete')], 60)).toBe(false);
+  });
+
+  it('says nothing about a stack an autofocus stopped, nor while it comes back', async () => {
+    const states = await watchStates([mid('working'), mid('cancel', 10, 0, 'AutoFocus'), mid('cancel'), mid('working', 10), mid('working', 11)], 80);
+    expect(states.some(s => s.stackEnded || s.dropping)).toBe(false);
+  });
+
+  it('forgets the frames the autofocus cost, and still counts the ones dropped after it', async () => {
+    const states = await watchStates([mid('working'), mid('working', 10, 5, 'AutoFocus'), mid('working', 10, 6), mid('working', 10, 9)], 80);
+    expect(states.slice(0, 3).some(s => s.dropping)).toBe(false);
+    expect(states[3].dropping).toBe(true);
+  });
+
+  it('keeps the run through an autofocus longer than the checks that would end it, whether or not the stack is reported', async () => {
+    expect(await monitorEnds([mid('cancel', 10, 0, 'AutoFocus')], 100)).toBe(false);
+    expect(await monitorEnds([mid(null, 0, 0, 'AutoFocus')], 100)).toBe(false);
+  });
+
+  it('still reports a stack that never comes back, and ends the run', async () => {
+    const replies = [mid('working'), mid('cancel', 10, 0, 'AutoFocus'), mid('cancel')];
+    const states = await watchStates(replies, 200);
+    expect(states[2].stackEnded).toBe(false);
+    expect(states[states.length - 1].stackEnded).toBe(true);
+    expect(await monitorEnds(replies, 200)).toBe(true);
+  });
+
+  it('says whether dawn has come with each check', async () => {
+    const states: WatchState[] = [];
+    const stop = startWatch({ link: scripted([mid('working', 10, 0)]).link, baseline: null, isCurrent: () => true, isDawn: () => true, onState: s => states.push(s) });
+    await wait(60);
+    stop();
+    expect(states[0]).toMatchObject({ dawn: true, dropping: false });
+  });
+
+  it('keeps tracking on during the autofocus', async () => {
+    const { link, asked } = scripted([mid('cancel', 10, 0, 'AutoFocus')], false);
+    const states: WatchState[] = [];
+    const stop = startWatch({ link, baseline: null, isCurrent: () => true, onState: s => states.push(s) });
+    await wait(60);
+    stop();
+    expect(asked).toContain('scope_set_track_state');
+    expect(states[states.length - 1]).toMatchObject({ trackingRestored: true, stackEnded: false });
   });
 });

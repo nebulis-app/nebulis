@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
 import { Tip } from './ui/Tip';
-import { House, Sun, Moon, Settings, Library, Sparkles, EyeOff, CloudMoon, Calendar, Crosshair, RefreshCw, HelpCircle, LogOut, ShieldCheck, Eye, Aperture, NotebookPen, Telescope, ChevronDown, Compass, Menu, X, MapPin, Map as MapIcon, FolderKanban } from 'lucide-react';
+import { House, Sun, Moon, MoonStar, Settings, Library, Sparkles, EyeOff, CloudMoon, Calendar, Crosshair, RefreshCw, HelpCircle, LogOut, ShieldCheck, Eye, Aperture, NotebookPen, Telescope, ChevronDown, Compass, Menu, X, MapPin, Map as MapIcon, FolderKanban, Images, BookImage, History, Plus, QrCode } from 'lucide-react';
 import { isAsiairKind, isScheduleDwarfKind, isSeestarKind } from '../lib/telescopePresets';
 import { useEffect, useState, useRef, useLayoutEffect, type ReactElement } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -12,7 +12,7 @@ import { getAllTelescopeStatus } from '../lib/api/telescopes';
 import { getImportStatus, formatTransportSuffix, triggerImport } from '../lib/api/library';
 import { getCurrentUser } from '../lib/api/auth';
 import { getUpdateStatus } from '../lib/api/update';
-import { clearAuthToken, getAuthToken } from '../lib/api/client';
+import { clearAuthToken, fetchJSON, getAuthToken } from '../lib/api/client';
 import { logoutUser } from '../lib/api/auth';
 import { markSignedOut } from '../lib/signOutMark';
 import { flushUiSettings } from '../lib/uiSettings';
@@ -24,7 +24,10 @@ import { useActiveSite } from '../hooks/useActiveSite';
 import { useAuth } from '../contexts/AuthContext';
 import { WhatsNewAutoPopup } from './help/WhatsNewAutoPopup';
 import { LayoutMigrationPrompt } from './library/LayoutMigrationPrompt';
+import { WhatsNewForVersion } from './help/WhatsNewForVersion';
+import { SupportNebulisModal } from './help/SupportNebulisModal';
 import { MobileAppsSection } from './MobileMenu';
+import { ProfileMenuLinks } from './ProfileMenuLinks';
 import { SitePicker } from './SitePicker';
 import { navPillClass, navPillPressableClass } from './ui/navPillClass';
 import { BackToTop } from './ui/BackToTop';
@@ -32,7 +35,11 @@ import { scrollPageToTop } from '../lib/scrollPageToTop';
 import { ConnectDeviceModal } from './settings/ConnectDeviceModal';
 import { EnterCodeModal } from './settings/EnterCodeModal';
 import { LibraryUnavailableBanner } from './LibraryUnavailableBanner';
+import { NavMoreMenu } from './NavMoreMenu';
+import { NavRuler } from './NavRuler';
+import { fitNav, navStripGap, navTabSize, type NavFit, type NavLabelWidths } from '../lib/navFit';
 import { UpdateBanner } from './UpdateBanner';
+import { GoTo, type GoToEntry } from './goTo/GoTo';
 import { MarkProcessedPrompt } from './MarkProcessedPrompt';
 import { TourAnchor } from './tour/TourAnchor';
 import { useTour } from './tour/TourProvider';
@@ -45,14 +52,10 @@ interface LayoutProps {
 const themeOptions: { id: Theme; labelKey: string; icon: ReactNode }[] = [
   { id: 'light', labelKey: 'appearance.light.label', icon: <Sun className="w-4 h-4" /> },
   { id: 'dark', labelKey: 'appearance.dark.label', icon: <Moon className="w-4 h-4" /> },
+  { id: 'dark-classic', labelKey: 'appearance.darkClassic.label', icon: <MoonStar className="w-4 h-4" /> },
   { id: 'space', labelKey: 'appearance.space.label', icon: <Sparkles className="w-4 h-4" /> },
   { id: 'night', labelKey: 'appearance.night.label', icon: <EyeOff className="w-4 h-4" /> },
 ];
-
-/** Breathing room kept between the end of the nav strip and the right-hand
- *  cluster before the strip is allowed to stay at full size. The room on the
- *  logo's side is the strip's own left margin. */
-const NAV_STRIP_CLEARANCE = 24;
 
 /** Settings and Help have fixed places, so they are not in the configurable list: on desktop both are icons
  *  beside the location, and Help opens the guide for the current page. The phone/tablet drawer ends with both, because it
@@ -175,23 +178,21 @@ export function Layout({ children }: LayoutProps) {
   // Control is for a Seestar (its controls) or an ASIAIR (its night, read-only, admins only), so it only appears once one is set up.
   const visibleNavItems = orderedItems.filter(item => isVisible(item.id) && (item.id !== 'control' || hasControl));
   const drawerNavItems = [...visibleNavItems, ...UTILITY_NAV_ITEMS];
-  // Nav strip sizing is a measured decision, not an item count. The strip
-  // follows the logo and the right-hand cluster sits at the far edge, so how
-  // many labels fit depends on the room those two leave, and that room changes
-  // with the viewport far more than with the item count. The sizing effect
-  // below measures, and only tightens the strip when the full-size one
-  // genuinely does not fit.
-  const [isCompactNav, setIsCompactNav] = useState(false);
+  // A page taken off the bar stays out of the menus. The search box still finds it.
+  const hiddenNavItems = orderedItems.filter(item => !isVisible(item.id) && (item.id !== 'control' || hasControl));
+  // Nav strip sizing is a measured decision, not an item count: how many labels fit depends on the room the logo and the
+  // right-hand cluster leave. See the sizing effect below and lib/navFit.ts.
+  const [navFit, setNavFit] = useState<NavFit>({ compact: false, shown: visibleNavItems.length });
+  const isCompactNav = navFit.compact;
+  const barNavItems = visibleNavItems.slice(0, navFit.shown);
+  const overflowNavItems = visibleNavItems.slice(navFit.shown);
   const navBarRef = useRef<HTMLDivElement | null>(null);
   const navLogoRef = useRef<HTMLAnchorElement | null>(null);
   const navStripRef = useRef<HTMLDivElement | null>(null);
+  const navRulerRef = useRef<HTMLDivElement | null>(null);
   const navRightRef = useRef<HTMLDivElement | null>(null);
-  // Width the strip needs at full size. Only measurable while it is rendered
-  // at full size, so it is cached and reused to decide when it can grow back.
-  const fullNavWidthRef = useRef<number | null>(null);
-  const navMeasuredForRef = useRef<string | null>(null);
   const navSignature = `${i18n.language}|${visibleNavItems.map(item => item.id).join(',')}`;
-  const { active: tourActive, step: tourStep } = useTour();
+  const { active: tourActive, step: tourStep, start: startTour } = useTour();
   const location = useLocation();
   const mainRef = useRef<HTMLElement | null>(null);
   const previousPathnameRef = useRef(location.pathname);
@@ -210,6 +211,15 @@ export function Layout({ children }: LayoutProps) {
   // Pairing modals opened from the profile menu. Held here because the menu
   // unmounts when it closes.
   const [deviceModal, setDeviceModal] = useState<'connect' | 'code' | null>(null);
+  const [supportOpen, setSupportOpen] = useState(false);
+  const [whatsNewOpen, setWhatsNewOpen] = useState(false);
+  // Same key as WhatsNewAutoPopup, which reads it on every load.
+  const { data: versionInfo } = useQuery({
+    queryKey: ['app-version'],
+    queryFn: () => fetchJSON<{ version: string }>('/meta/version'),
+    staleTime: 60 * 60 * 1000,
+  });
+  const appVersion = versionInfo?.version;
   const dropdownRef = useRef<HTMLDivElement>(null);
   const hasToken = Boolean(getAuthToken());
 
@@ -304,82 +314,38 @@ export function Layout({ children }: LayoutProps) {
     if (isDesktopNav) setMobileNavOpen(false);
   }
 
-  // Sizing pass for the nav strip. Runs in a layout effect so the decision is
-  // applied before paint: on a narrow screen the strip renders at full size
-  // for one commit, is measured, and tightens without the user ever seeing the
-  // in-between frame.
-  //
-  // `fullNavWidthRef` is the whole reason the sizing is not a one-liner. The
-  // width the strip needs at full size can only be read while it is rendered at
-  // full size, so it is cached, and the cached number is what decides when there
-  // is room to grow back. Changing the item set or the language changes those
-  // widths, so the signature below throws the cache away and measures again.
+  // Sizing pass for the nav strip, in a layout effect so it is applied before paint. The labels are measured in NavRuler,
+  // which always holds every tab at both sizes, so the answer never depends on what the bar shows now.
   useLayoutEffect(() => {
     const strip = navStripRef.current;
+    const ruler = navRulerRef.current;
     const bar = navBarRef.current;
     const logo = navLogoRef.current;
     const right = navRightRef.current;
-    if (!strip || !bar || !logo || !right) return;
+    if (!strip || !ruler || !bar || !logo || !right) return;
 
-    const fit = () => {
-      const needed = Math.ceil(strip.getBoundingClientRect().width);
-      // Below lg the strip is `hidden`, which zeroes its own measurement —
-      // treat that as "not measured yet" rather than a real full-size width.
-      if (needed === 0) return;
-      // Room is worked out from widths, not positions: a full-size strip that
-      // does not fit pushes the cluster off the bar's edge for the one commit
-      // it is measured in, so where the cluster sits says nothing then. None of
-      // the three shrink, so their widths hold either way.
-      const stripStyle = getComputedStyle(strip);
-      const gap = bar.getBoundingClientRect().width
-        - logo.getBoundingClientRect().width
-        - right.getBoundingClientRect().width
-        - parseFloat(stripStyle.marginLeft)
-        - parseFloat(stripStyle.marginRight);
-
-      if (!isCompactNav) {
-        // This measurement is the only chance to read the full-size width, so
-        // cache it before deciding to shrink away from it.
-        fullNavWidthRef.current = needed;
-      }
-
-      const fullWidth = fullNavWidthRef.current;
-      if (fullWidth == null) {
-        // No full-size measurement for this item set yet. Render one, then
-        // let the next pass decide.
-        setIsCompactNav(false);
-      } else {
-        setIsCompactNav(fullWidth + NAV_STRIP_CLEARANCE > gap);
-      }
+    const width = (el: Element) => el.getBoundingClientRect().width;
+    const labels = (row: Element): NavLabelWidths => {
+      const widths = Array.from(row.children, width);
+      return { tabs: widths.slice(0, -1), more: widths[widths.length - 1], gap: parseFloat(getComputedStyle(row).columnGap) || 0 };
     };
-
-    if (navMeasuredForRef.current !== navSignature) {
-      navMeasuredForRef.current = navSignature;
-      fullNavWidthRef.current = null;
-    }
-
+    const fit = () => {
+      const [full, compact] = Array.from(ruler.children, labels);
+      // Below lg the strip is `hidden`, which zeroes every width.
+      if (compact.more === 0) return;
+      const stripStyle = getComputedStyle(strip);
+      const room = width(bar) - width(logo) - width(right) - parseFloat(stripStyle.marginLeft) - parseFloat(stripStyle.marginRight);
+      const next = fitNav(full, compact, room);
+      setNavFit(now => (now.compact === next.compact && now.shown === next.shown ? now : next));
+    };
     fit();
 
-    // Inter and Space Grotesk are self-hosted and load with font-display:
-    // swap, so a cold first paint measures the fallback face's metrics. Those
-    // differ enough from Inter's to flip the decision when a width sits right
-    // on the boundary, so measure again once the real faces are in.
-    let canceled = false;
-    document.fonts?.ready.then(() => { if (!canceled) fit(); });
-
-    // The logo and the status cluster change width on their own (a longer
-    // hostname, the sync pill appearing, the update badge), so watching only
-    // the bar would miss room appearing or disappearing. The strip is watched
-    // too: switching it between full size and compact changes the width its
-    // own fit is judged against, and re-measuring on that change is what lets
-    // the cached full-size number settle before it is next trusted.
+    // The logo and the status cluster change width on their own (a longer hostname, the sync pill, the update badge), and
+    // the labels do when the self-hosted fonts arrive or the window crosses lg, so all of them are watched.
     const observer = new ResizeObserver(fit);
-    for (const el of [bar, logo, right, strip]) observer.observe(el);
-    return () => {
-      canceled = true;
-      observer.disconnect();
-    };
-  }, [isCompactNav, navSignature]);
+    for (const el of [bar, logo, right, ...ruler.children]) observer.observe(el);
+    return () => observer.disconnect();
+  }, [navSignature]);
 
   async function handleLogout() {
     // Send any setting changed in the last moment while the token is still valid.
@@ -390,6 +356,28 @@ export function Layout({ children }: LayoutProps) {
     clearAuthToken();
     window.location.reload();
   }
+
+  // Everything the search box can open or do, besides the objects, nights and settings it looks up itself.
+  const goToPages: GoToEntry[] = [
+    ...[...drawerNavItems, ...hiddenNavItems].map(item => ({ id: `page:${item.id}`, title: t(item.labelKey), to: NAV_LINK_CONFIG[item.id].to, icon: NAV_LINK_CONFIG[item.id].icon })),
+    { id: 'page:gallery', title: t('nav.gallery'), to: '/library/gallery', icon: <Images className="w-4 h-4" /> },
+    { id: 'page:albums', title: t('nav.albums'), to: '/library/albums', icon: <BookImage className="w-4 h-4" /> },
+    { id: 'page:season', title: t('nav.season'), to: '/season', icon: <History className="w-4 h-4" /> },
+    { id: 'page:catalogs', title: t('nav.catalogs'), to: '/catalogs', icon: <Compass className="w-4 h-4" /> },
+  ].map(page => ({ ...page, kind: 'page' as const }));
+  const goToActions: GoToEntry[] = [
+    ...(isAdmin && allStatus.some(s => s.configured) && !isSyncing
+      ? [{ id: 'action:sync', title: t('goTo.actions.syncAll'), icon: <RefreshCw className="w-4 h-4" />, run: () => syncMutation.mutate({ all: true }) }] : []),
+    ...(isAdmin ? [{ id: 'action:observation', title: t('goTo.actions.addObservation'), icon: <Plus className="w-4 h-4" />, to: '/observations/new' }] : []),
+    { id: 'action:help', title: t('goTo.actions.helpHere'), icon: <HelpCircle className="w-4 h-4" />, to: helpLinkForPath(location.pathname) },
+    ...themeOptions.filter(option => option.id !== theme).map(option => {
+      const name = t(option.labelKey, { ns: 'settings' });
+      return { id: `action:theme-${option.id}`, title: t('goTo.actions.theme', { name }), icon: <>{option.icon}</>, run: () => setTheme(option.id) };
+    }),
+    { id: 'action:connect', title: t('mobileMenu.connectPhoneOrTablet'), icon: <QrCode className="w-4 h-4" />, run: () => setDeviceModal('connect') },
+    ...(appVersion ? [{ id: 'action:whats-new', title: t('layout.whatsNew'), icon: <Sparkles className="w-4 h-4" />, run: () => setWhatsNewOpen(true) }] : []),
+    { id: 'action:tour', title: t('layout.takeTour'), icon: <Compass className="w-4 h-4" />, run: startTour },
+  ].map(action => ({ ...action, kind: 'action' as const }));
 
   // Theme-aware accent for active nav
   const activeNavClass = isNight
@@ -458,9 +446,10 @@ export function Layout({ children }: LayoutProps) {
             <div
               ref={navStripRef}
               data-nav-strip
-              className={`hidden lg:flex items-center shrink-0 whitespace-nowrap ml-8 mr-2 ${isCompactNav ? 'gap-0.5' : 'gap-1'}`}
+              className={`relative hidden lg:flex items-center shrink-0 whitespace-nowrap ml-8 mr-2 ${navStripGap(isCompactNav)}`}
             >
-              {visibleNavItems.map(item => {
+              <NavRuler ref={navRulerRef} labels={visibleNavItems.map(item => t(item.labelKey))} more={t('nav.more')} />
+              {barNavItems.map(item => {
                 const cfg = NAV_LINK_CONFIG[item.id];
                 const link = (
                   <NavLink
@@ -480,12 +469,20 @@ export function Layout({ children }: LayoutProps) {
                   <span key={item.id}>{link}</span>
                 );
               })}
+              {/* The tour points at More for a tab that is in it. */}
+              {overflowNavItems.length > 0 && overflowNavItems.reduce(
+                (menu, item) => {
+                  const anchor = NAV_LINK_CONFIG[item.id].tourAnchorId;
+                  return anchor ? <TourAnchor id={anchor}>{menu}</TourAnchor> : menu;
+                },
+                <NavMoreMenu items={overflowNavItems} activeClass={activeNavClass} compact={isCompactNav} />,
+              )}
             </div>
 
             {/* Right-aligned cluster: telescope sync indicator, observing
                 location, Settings and the profile/theme avatar.
                 Stays flush right via `ml-auto`; the nav strip above follows the logo. */}
-            <div ref={navRightRef} className="flex items-center gap-2 ml-auto shrink-0">
+            <div ref={navRightRef} className="flex items-center gap-1 sm:gap-2 ml-auto shrink-0">
               {/* Telescope online / sync indicator. Same dropdown shape for
                   one scope or several: the aggregate pill ("N of M online")
                   opens a popover listing each scope with its own dot, status
@@ -522,6 +519,8 @@ export function Layout({ children }: LayoutProps) {
                   >
                   <button
                     onClick={() => !showSyncPlaceholder && setScopesOpen(s => !s)}
+                    // On a phone only the icon shows, so the button carries its own name.
+                    aria-label={showSyncPlaceholder ? t('layout.syncPlaceholderTitle') : isSyncing ? t('layout.syncingPill') : t('layout.onlineStatus', { online: onlineCount, count: allStatus.length })}
                     aria-expanded={showSyncPlaceholder ? undefined : scopesOpen}
                     className={`flex items-center gap-1.5 px-2.5 ${navPillClass(isDark)} ${
                       showSyncPlaceholder ? '' : navPillPressableClass(isDark, scopesOpen)
@@ -542,7 +541,8 @@ export function Layout({ children }: LayoutProps) {
                         }`}
                       />
                     )}
-                    <span className="hidden sm:inline">
+                    {/* Between lg and xl the full nav strip needs the room, and the button is still named. */}
+                    <span className="hidden sm:inline lg:hidden xl:inline">
                       {showSyncPlaceholder ? t('layout.syncPill') : isSyncing ? t('layout.syncingPill') : t('layout.onlinePill', { online: onlineCount, count: allStatus.length })}
                     </span>
                     {/* Signals "this opens something" — the pill used to look like
@@ -706,6 +706,18 @@ export function Layout({ children }: LayoutProps) {
                 </>
               )}
 
+              <GoTo
+                pages={goToPages}
+                actions={goToActions}
+                isAdmin={isAdmin}
+                siteId={activeSite?.id ?? null}
+                buttonClassName={`flex items-center justify-center w-9 h-9 rounded-xl transition-colors ${
+                  isNight ? 'text-red-600 hover:text-red-500 hover:bg-red-950/20'
+                    : isDark ? 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                      : 'text-slate-500 hover:text-slate-700 hover:bg-slate-100'
+                }`}
+              />
+
               {/* Help and Settings — always here, beside the profile menu. Help opens the guide for the page
                   you are on (helpLinkForPath), or the Help start page where there is none. */}
               <div className="hidden lg:flex items-center gap-1">
@@ -719,7 +731,7 @@ export function Layout({ children }: LayoutProps) {
                       NAV_LINK_CONFIG.help.isActive(location.pathname)
                         ? activeNavClass
                         : isNight
-                          ? 'text-red-700 hover:text-red-500 hover:bg-red-950/20'
+                          ? 'text-red-600 hover:text-red-500 hover:bg-red-950/20'
                           : isDark
                             ? 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
                             : 'text-slate-500 hover:text-slate-700 hover:bg-slate-100'
@@ -738,7 +750,7 @@ export function Layout({ children }: LayoutProps) {
                       NAV_LINK_CONFIG.settings.isActive(location.pathname)
                         ? activeNavClass
                         : isNight
-                          ? 'text-red-700 hover:text-red-500 hover:bg-red-950/20'
+                          ? 'text-red-600 hover:text-red-500 hover:bg-red-950/20'
                           : isDark
                             ? 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
                             : 'text-slate-500 hover:text-slate-700 hover:bg-slate-100'
@@ -880,7 +892,7 @@ export function Layout({ children }: LayoutProps) {
                                       ? 'bg-accent-500/15 text-accent-400'
                                       : 'bg-accent-300 text-accent-700'
                                 : isNight
-                                  ? 'text-red-700 hover:bg-red-950/20'
+                                  ? 'text-red-600 hover:bg-red-950/20'
                                   : isDark
                                     ? 'text-slate-400 hover:bg-slate-800'
                                     : 'text-slate-500 hover:bg-slate-50'
@@ -904,6 +916,12 @@ export function Layout({ children }: LayoutProps) {
                     <MobileAppsSection
                       onConnect={() => { setDeviceModal('connect'); setProfileOpen(false); }}
                       onEnterCode={() => { setDeviceModal('code'); setProfileOpen(false); }}
+                    />
+
+                    <ProfileMenuLinks
+                      onSupport={() => { setSupportOpen(true); setProfileOpen(false); }}
+                      onWhatsNew={appVersion ? () => { setWhatsNewOpen(true); setProfileOpen(false); } : undefined}
+                      onTour={() => { setProfileOpen(false); startTour(); }}
                     />
 
                     {/* Logout — only shown when a token is present */}
@@ -936,6 +954,8 @@ export function Layout({ children }: LayoutProps) {
 
       {deviceModal === 'connect' && <ConnectDeviceModal isDark={isDark} onClose={() => setDeviceModal(null)} />}
       {deviceModal === 'code' && <EnterCodeModal isDark={isDark} onClose={() => setDeviceModal(null)} />}
+      <SupportNebulisModal isOpen={supportOpen} onClose={() => setSupportOpen(false)} fromMenu />
+      {appVersion && <WhatsNewForVersion version={appVersion} isOpen={whatsNewOpen} onClose={() => setWhatsNewOpen(false)} />}
 
       {/* Mobile / tablet nav drawer — slides down under the nav bar.
           Only rendered below lg, where the desktop strip is hidden.
@@ -976,7 +996,7 @@ export function Layout({ children }: LayoutProps) {
                         isActive
                           ? activeNavClass
                           : isNight
-                            ? 'text-red-700 hover:text-red-500 hover:bg-red-950/20'
+                            ? 'text-red-600 hover:text-red-500 hover:bg-red-950/20'
                             : isDark
                               ? 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
                               : 'text-slate-500 hover:text-slate-700 hover:bg-slate-100'
@@ -1055,17 +1075,15 @@ function NavLink({
       onClick={e => scrollUpIfAlreadyThere(e, to, pathname)}
       aria-current={active ? 'page' : undefined}
       // `transition-colors`, not `transition-all`: the `compact` flag changes
-      // this element's padding, gap and font size, and the nav strip is sized
-      // by measuring itself. A transition on those properties meant the sizing
-      // effect sometimes read a width part-way through the shrink and cached it
-      // as the full-size cost. Color transitions are all the nav item needs.
+      // this element's padding and font size, and tweening those makes the
+      // whole bar shuffle while the window is resized.
       className={`relative flex items-center rounded-xl font-medium transition-colors ${
-        compact ? 'px-2.5 py-1.5 text-xs' : 'px-3 py-2 text-sm'
+        navTabSize(compact)
       } ${
         active
           ? activeClass
           : isNight
-            ? 'text-red-700 hover:text-red-500'
+            ? 'text-red-600 hover:text-red-500'
             : isDark
               ? 'text-slate-400 hover:text-slate-100'
               : 'text-slate-500 hover:text-slate-900'

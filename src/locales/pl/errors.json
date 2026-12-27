@@ -40,6 +40,7 @@
     "NO_TOKEN": "Wymagane uwierzytelnienie",
     "NO_UPDATE": "Brak dostępnej aktualizacji do zastosowania.",
     "QR_FAILED": "Nie udało się wygenerować kodu QR. Spróbuj ponownie.",
+    "RATE_LIMITED": "Zbyt wiele żądań naraz. Odczekaj kilka minut i spróbuj ponownie.",
     "REGISTRATION_CLOSED": "Rejestracja jest zamknięta. Poproś administratora o utworzenie konta.",
     "RENEST_RUNNING": "Reorganizacja już trwa.",
     "RESET_FAILED": "Resetowanie nie zostało dokończone. Sprawdź przyczynę w dzienniku systemowym, a potem uruchom je ponownie.",

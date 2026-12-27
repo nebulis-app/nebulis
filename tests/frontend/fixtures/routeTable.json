@@ -186,8 +186,8 @@
   },
   {
     "path": "/storage",
-    "module": "./components/StorageDashboard",
-    "export": "StorageDashboard"
+    "module": "./pages/StoragePage",
+    "export": "StoragePage"
   },
   {
     "path": "/telescopes/:id/trends",

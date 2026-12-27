@@ -41,6 +41,8 @@ export const StackPlanResponseSchema = z.object({
 const ErrorSchema = z.object({
   code: z.enum(['invalidFits', 'unsupported', 'tooFewFrames', 'frameGone', 'frameChanged', 'noSpace', 'libraryUnreachable', 'objectGone', 'writeFailed', 'internal']),
   detail: z.string().nullable().describe('A file name or a system message, for the log'),
+  frames: z.object({ usable: z.number().int(), unreadable: z.number().int(), total: z.number().int() }).optional()
+    .describe('With tooFewFrames once the run had started. Older runs do not have it.'),
 });
 const ReportSchema = z.object({
   framesUsed: z.number().int(),

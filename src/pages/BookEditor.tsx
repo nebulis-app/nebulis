@@ -1,9 +1,8 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { Checkbox } from '../components/ui/Checkbox';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Loader2, Plus, Printer, Save } from 'lucide-react';
+import { Loader2, Printer, Save, SlidersHorizontal } from 'lucide-react';
 import { useTheme } from '../hooks/useTheme';
 import { useAuth } from '../contexts/AuthContext';
 import { PageTitleRow } from '../components/ui/PageTitleRow';
@@ -13,28 +12,43 @@ import { Tip } from '../components/ui/Tip';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { ObjectPicker } from '../components/books/ObjectPicker';
 import { AddSeveralMenu } from '../components/books/AddSeveralMenu';
-import { BookCoverPictures, BookCoverPreview } from '../components/books/BookCoverPreview';
+import { BookCoverPictures } from '../components/books/BookCoverPictures';
 import { BookPagePreview } from '../components/books/BookPagePreview';
 import { BookReviewModal } from '../components/books/BookReviewModal';
 import { PreviewBox } from '../components/books/PreviewBox';
 import { BookObjectTiles } from '../components/books/BookObjectTiles';
 import { BookPageStrip } from '../components/books/BookPageStrip';
+import { stripPages } from '../components/books/stripPages';
+import { CoverEditor } from '../components/books/design/CoverEditor';
+import { Field } from '../components/books/design/Field';
+import { LookFields } from '../components/books/design/LookFields';
+import { ObjectPageEditor } from '../components/books/design/ObjectPageEditor';
+import { PageFields } from '../components/books/design/PageFields';
+import { PageList } from '../components/books/design/PageList';
+import { StylePicker } from '../components/books/design/StylePicker';
+import { sectionTitle } from '../components/print/book/pageNames';
+import { segment, segmentGroup } from '../components/filters/selection';
+import { useBookContent, type BookDraft } from '../hooks/useBookContent';
 import { useLeaveGuard } from '../hooks/useLeaveGuard';
+import { Checkbox } from '../components/ui/Checkbox';
 import { getHelperClass, getInputClass, getLabelClass } from '../components/ui/formClasses';
 import {
-  BOOK_INDEXES, BOOK_ORDERS, BOOKS_QUERY_KEY, createBook, getBook, updateBook, type Book, type BookBody,
+  BOOK_ORDERS, BOOKS_QUERY_KEY, createBook, getBook, updateBook, type Book, type BookBody,
 } from '../lib/api/books';
-import { getLibraryFileThumbnailUrl, getLibraryObjects } from '../lib/api/library';
+import { getLibraryObjects } from '../lib/api/library';
 import { listAlbums } from '../lib/api/shares';
 import { getObservations } from '../lib/api/observations';
-import { listTelescopes } from '../lib/api/telescopes';
 import { getCatalogProgress } from '../lib/api/catalogs';
-import { PAPERS, STORY_PARTS, pickStoryPicture } from '../lib/objectStory';
-import { useStoryPictures } from '../hooks/useStoryPictures';
+import { PAPERS, STORY_PARTS } from '../lib/objectStory';
 import { usePictureSize } from '../hooks/usePictureSize';
-import { BOOKS_HREF, BOOK_SOFT_DPI, appendIds, bookFacts, coverPictureDpi, bookPartKeys, firstNights, nightYears, orderBookObjects, objectsOfYear, bookStartState, parseBookStart, type BookStart } from '../lib/book';
+import {
+  BOOK_BACK_PAGES, BOOK_FRONT_PAGES, BOOK_MARGINS, BOOK_SECTIONS, WHOLE_FRAME, designOf, hasPageFields, isChanged, newDesign, styleTone, withStyle,
+  type BookDesign,
+} from '../lib/bookDesign';
+import { placePieces } from '../lib/bookPlan';
+import { BOOKS_HREF, BOOK_SOFT_DPI, appendIds, bookStartState, coverDpi, nightYears, objectsOfYear, parseBookStart, type BookStart } from '../lib/book';
 
-type Draft = Omit<Book, 'id' | 'createdAt' | 'updatedAt'>;
+type Draft = BookDraft;
 
 const EMPTY: Draft = {
   title: '',
@@ -46,7 +60,7 @@ const EMPTY: Draft = {
   order: 'manual',
   index: 'constellation',
   paper: 'a4',
-  tone: 'light',
+  tone: styleTone('photo'),
   // As the server's default: the night-by-night Moon and weather is off until asked for.
   parts: STORY_PARTS.filter(p => p !== 'conditions'),
   albumId: null,
@@ -55,15 +69,13 @@ const EMPTY: Draft = {
   objectPictureIds: {},
   pictureLayout: 'stacked',
   chapterLayout: 'picture',
+  design: newDesign('photo'),
 };
 
-/** "Pictures per object" in the print options: the main one only, up to a few, or all (0). */
-const PICTURES_PER_OBJECT = [1, 2, 3, 4, 6, 12, 0];
-
 /**
- * Makes or changes a book of objects: its title and cover, an optional introduction, the objects in it (picked one by
- * one, or a whole catalog, year or library at once), their order and how it prints. Saved on the server, so it can be
- * printed again after new nights (pages/print/BookPrint.tsx).
+ * Makes or changes a book of objects. "Whole book" holds what is in it (objects picked one by one, or a catalog, a year or
+ * the library at once), its name, its look and the pages before and after the objects; "This page" changes only the page
+ * shown in the preview. Saved on the server, so it can be printed again after new nights (pages/print/BookPrint.tsx).
  */
 export function BookEditor() {
   const { id = 'new' } = useParams<{ id: string }>();
@@ -99,7 +111,15 @@ function draftOf(book: Book): Draft {
     picturesPerObject: book.picturesPerObject ?? 1, objectPictureIds: book.objectPictureIds ?? {},
     pictureLayout: book.pictureLayout ?? 'stacked',
     chapterLayout: book.chapterLayout ?? 'detailed',
+    // A book saved before designs opens as the observing record it is; saving it writes that down.
+    design: designOf(book),
   };
+}
+
+/** A new book is a photo book; one made from an album shows as many of its pictures as the album asked for. */
+function startDesign(pictures: number | undefined): BookDesign {
+  const design = newDesign('photo');
+  return pictures === undefined ? design : { ...design, look: { ...design.look, pictures } };
 }
 
 function BookForm({ id, saved, start }: { id: string; saved: Book | null; start: BookStart | null }) {
@@ -118,7 +138,6 @@ function BookForm({ id, saved, start }: { id: string; saved: Book | null; start:
 
   const objects = useQuery({ queryKey: ['library-objects'], queryFn: getLibraryObjects, staleTime: 5 * 60 * 1000 });
   const observations = useQuery({ queryKey: ['observations'], queryFn: getObservations, staleTime: 5 * 60 * 1000 });
-  const telescopes = useQuery({ queryKey: ['telescopes'], queryFn: listTelescopes });
 
   const [draft, setDraft] = useState<Draft>(() => {
     if (saved) return draftOf(saved);
@@ -139,6 +158,7 @@ function BookForm({ id, saved, start }: { id: string; saved: Book | null; start:
       objectImageIds: start?.objectImageIds ?? {},
       picturesPerObject: start?.picturesPerObject ?? EMPTY.picturesPerObject,
       objectPictureIds: start?.objectPictureIds ?? {},
+      design: startDesign(start?.picturesPerObject),
     };
   });
   const [dirty, setDirty] = useState(false);
@@ -183,14 +203,14 @@ function BookForm({ id, saved, start }: { id: string; saved: Book | null; start:
   });
   const years = nightYears(observations.data ?? []);
 
-  const { pictures: coverChoices, isLoading: coverLoading } = useStoryPictures(draft.coverObjectId);
-  // The same picture the printed cover takes (pages/print/BookPrint.tsx).
-  const coverObject = draft.coverObjectId ? byId.get(draft.coverObjectId) : undefined;
-  const coverPicture = coverObject ? pickStoryPicture(coverChoices, coverObject.galleryImage, draft.coverImageId) : null;
-  const paper = PAPERS.find(p => p.id === draft.paper) ?? PAPERS[0];
+  const design = draft.design ?? designOf(draft);
+  const setDesign = (patch: Partial<BookDesign>) => edit({ design: { ...design, ...patch } });
+  const title = draft.title.trim() || t('books.defaultTitle');
+  // The same content the print view draws (pages/print/BookPrint.tsx).
+  const content = useBookContent(draft);
+  const { paper, coverPicture } = content;
   const coverSize = usePictureSize(coverPicture);
-  const coverDpi = coverSize ? coverPictureDpi(coverSize, paper) : null;
-  const [showIntro, setShowIntro] = useState(() => !!draft.introduction);
+  const softCover = coverSize ? coverDpi(coverSize, paper, coverPicture ? design.coverTitle : 'below', design.coverFrame ?? WHOLE_FRAME) : null;
 
   const save = useMutation({
     mutationFn: async (): Promise<Book> => {
@@ -212,51 +232,55 @@ function BookForm({ id, saved, start }: { id: string; saved: Book | null; start:
     else if (saved) print(saved, part);
   };
   const canOpen = draft.objectIds.length > 0 && !save.isPending && !(isNew && !isAdmin);
-  // The chapters in the order they will print, for the page strip.
-  const chapters = useMemo(
-    () => orderBookObjects(draft.objectIds, objects.data ?? [], draft.order, firstNights(observations.data ?? [])),
-    [draft.objectIds, objects.data, draft.order, observations.data],
-  );
-  // The page shown in the preview. One that is gone (its object removed, the introduction emptied) falls back to the cover.
+  // The pages in printed order; how many each takes is only known once the print view has laid the book out.
+  const pieces = placePieces(design, content.front, content.planned, content.back, () => 1, 2).map(p => p.piece);
+  const strip = stripPages(content, pieces, true, t);
+  // The page shown in the preview. One that is gone (its object removed, its text emptied) falls back to the cover.
   const [shown, setShown] = useState('cover');
-  const hasIntro = !!draft.introduction?.trim();
-  const hasIndex = draft.index !== 'none';
-  const parts = bookPartKeys(chapters.map(c => c.id), hasIntro, hasIndex);
-  const page = parts.includes(shown) ? shown : 'cover';
-  const facts = bookFacts(draft.objectIds, observations.data ?? []);
-  const scopeNames = facts.telescopeIds.map(id => telescopes.data?.find(s => s.id === id)?.name).filter((n): n is string => !!n);
-  const pageLabel = page === 'title' ? t('books.pages.title') : page === 'colophon' ? t('books.ends.about') : page === 'contents' ? t('books.contents') : page === 'intro' ? t('books.introduction') : page === 'index' ? t('books.index')
-    : chapters.find(c => c.id === page)?.name ?? t('books.pages.cover');
+  const page = strip.some(p => p.key === shown) ? shown : 'cover';
+  const piece = pieces.find(p => p.key === page) ?? null;
+  const pageLabel = strip.find(p => p.key === page)?.label ?? t('books.pages.cover');
+  const [scope, setScope] = useState<'book' | 'page'>('book');
 
-  const pageView = page === 'cover' ? (
-    <BookCoverPreview
-      title={draft.title.trim() || t('books.defaultTitle')}
-      subtitle={draft.subtitle}
-      tone={draft.tone}
-      paper={paper}
-      objectName={coverObject?.name ?? null}
-      picture={coverPicture}
-      loading={coverLoading}
-    />
-  ) : (
-    <BookPagePreview part={page} paper={paper} book={{ ...draft, title: draft.title.trim() || t('books.defaultTitle') }} chapters={chapters} label={pageLabel} facts={facts} telescopes={scopeNames} />
-  );
+  const pageView = <BookPagePreview piece={piece} book={draft} content={content} title={title} label={piece ? pageLabel : t('books.preview.label')} />;
   const stripView = (
-    <BookPageStrip
-      tone={draft.tone}
-      paper={paper}
-      coverSrc={coverPicture ? (coverPicture.kind === 'stack' ? getLibraryFileThumbnailUrl(coverPicture.path, 200, 200) : coverPicture.url) : null}
-      chapters={chapters}
-      hasIntro={hasIntro}
-      hasIndex={hasIndex}
-      chapterPicture={draft.parts.includes('picture')}
-      current={page}
-      onSelect={setShown}
-      onOpenFull={canOpen ? saveAndPrint : null}
-    />
+    <BookPageStrip tone={draft.tone} paper={paper} pages={strip} current={page} onSelect={setShown} onOpenFull={canOpen ? saveAndPrint : null} />
   );
-  const stepPage = (by: -1 | 1) => { const next = parts[parts.indexOf(page) + by]; if (next) setShown(next); };
+  // "No index" is the book's own older setting: the index counts as out while it says so.
+  const backShown = draft.index === 'none' ? design.back.filter(p => p !== 'index') : design.back;
+  const setBack = (pages: BookDesign['back']) => edit({
+    design: { ...design, back: pages }, ...(pages.includes('index') && draft.index === 'none' ? { index: 'constellation' as const } : {}),
+  });
+  const fields = (p: BookDesign['front'][number] | BookDesign['back'][number]) => (
+    hasPageFields(p) ? <PageFields page={p} draft={draft} design={design} onDraft={edit} onDesign={setDesign} /> : null
+  );
+  const groups = design.sections === 'none' ? [] : [...new Set(content.planned.map(o => o.group ?? 'other'))];
+  const stepPage = (by: -1 | 1) => { const next = strip[strip.findIndex(p => p.key === page) + by]; if (next) setShown(next.key); };
   const [reviewing, setReviewing] = useState(false);
+  const changed = content.chapters.map(c => c.id).filter(oid => isChanged(design, oid));
+  const nameFields = (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <div>
+        <label className={label} htmlFor="book-title">{t('books.fields.title')}</label>
+        <input id="book-title" className={input} value={draft.title} maxLength={200} onChange={e => edit({ title: e.target.value })} />
+      </div>
+      <div>
+        <label className={label} htmlFor="book-subtitle">{t('books.fields.subtitle')}</label>
+        <input id="book-subtitle" className={input} value={draft.subtitle ?? ''} maxLength={300} onChange={e => edit({ subtitle: e.target.value || null })} />
+      </div>
+      <div>
+        <label className={label} htmlFor="book-author">{t('books.design.author')}</label>
+        <input id="book-author" className={input} value={design.coverAuthor ?? ''} maxLength={200} onChange={e => setDesign({ coverAuthor: e.target.value || null })} />
+      </div>
+    </div>
+  );
+  /** A section's own title; empty for the name of its group. */
+  const sectionField = (group: string) => (
+    <Field key={group} label={t('books.design.sectionTitle', { name: sectionTitle({ ...design, sectionTitles: {} }, group, t) })} htmlFor={`book-section-${group}`}>
+      <input id={`book-section-${group}`} className={input} maxLength={200} placeholder={sectionTitle({ ...design, sectionTitles: {} }, group, t)}
+        value={design.sectionTitles?.[group] ?? ''} onChange={e => setDesign({ sectionTitles: { ...design.sectionTitles, [group]: e.target.value } })} />
+    </Field>
+  );
 
   return (
     <div className="space-y-6">
@@ -289,6 +313,33 @@ function BookForm({ id, saved, start }: { id: string; saved: Book | null; start:
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,20rem)] xl:grid-cols-[minmax(0,1fr)_25rem]">
         <div className="min-w-0 space-y-6">
+          {draft.objectIds.length > 0 && (
+            <div role="group" aria-label={t('books.design.scope')} className={`${segmentGroup(isDark)} max-w-full`}>
+              <button type="button" aria-pressed={scope === 'book'} className={segment(isDark, scope === 'book')} onClick={() => setScope('book')}>{t('books.design.wholeBook')}</button>
+              <button type="button" aria-pressed={scope === 'page'} className={`${segment(isDark, scope === 'page')} min-w-0`} onClick={() => setScope('page')}>
+                <span className="truncate">{t('books.design.thisPage', { page: pageLabel })}</span>
+              </button>
+            </div>
+          )}
+          {scope === 'page' && draft.objectIds.length > 0 ? (
+            <section className={panel} aria-labelledby="book-this-page" data-page-editor={page}>
+              <h3 id="book-this-page" className={`font-display text-lg font-semibold ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>{pageLabel}</h3>
+              {!piece ? (
+                <CoverEditor design={design} content={content} onDesign={setDesign} />
+              ) : piece.kind === 'section' ? (
+                sectionField(piece.group)
+              ) : 'objectId' in piece && piece.objectId ? (
+                <>
+                  <p className={helper}>{t('books.design.objectOnly')}</p>
+                  <ObjectPageEditor objectId={piece.objectId} draft={draft} design={design} content={content} onChange={edit} />
+                </>
+              ) : (piece.kind === 'front' || piece.kind === 'back') && (
+                piece.page === 'title' ? nameFields
+                  : fields(piece.page as BookDesign['front'][number]) ?? <p className={`text-sm ${quiet}`}>{t('books.design.nothingToSet')}</p>
+              )}
+            </section>
+          ) : (
+          <>
           {/* 1. What is in it: everything else (the cover, the order) comes from these. */}
           <section className={panel} aria-labelledby="book-step-objects">
             <StepHeading n={1} id="book-step-objects" isDark={isDark}
@@ -321,120 +372,75 @@ function BookForm({ id, saved, start }: { id: string; saved: Book | null; start:
                 objectIds={draft.objectIds}
                 byId={byId}
                 coverObjectId={draft.coverObjectId}
-                onCover={oid => edit({ coverObjectId: oid, coverImageId: null })}
+                onCover={oid => edit({ coverObjectId: oid, coverImageId: null, design: { ...design, coverFrame: null } })}
                 onMove={move}
                 onRemove={removeAt}
-                print={draft.parts.includes('picture') ? { paper, layout: draft.chapterLayout, pictureIds: draft.objectImageIds } : null}
+                print={{ paper, design, pictureOf: oid => content.pictures.get(oid)?.main ?? null }}
               />
             )}
           </section>
 
-          {/* 2. Its name, on the cover as it is typed. The introduction is optional, so it waits behind a button. */}
+          {/* 2. Its name, on the cover as it is typed. */}
           <section className={panel} aria-labelledby="book-step-name">
             <StepHeading n={2} id="book-step-name" isDark={isDark}>{t('books.steps.name')}</StepHeading>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <label className={label} htmlFor="book-title">{t('books.fields.title')}</label>
-                <input id="book-title" className={input} value={draft.title} maxLength={200} onChange={e => edit({ title: e.target.value })} />
-              </div>
-              <div>
-                <label className={label} htmlFor="book-subtitle">{t('books.fields.subtitle')}</label>
-                <input id="book-subtitle" className={input} value={draft.subtitle ?? ''} maxLength={300} onChange={e => edit({ subtitle: e.target.value || null })} />
-              </div>
-            </div>
-            {showIntro ? (
-              <div>
-                <label className={label} htmlFor="book-intro">{t('books.fields.introduction')}</label>
-                <textarea id="book-intro" rows={6} className={input} autoFocus={!draft.introduction} value={draft.introduction ?? ''} maxLength={20000} onChange={e => edit({ introduction: e.target.value || null })} />
-                <p className={helper}>{t('books.fields.introductionHint')}</p>
-              </div>
-            ) : (
-              <Button variant="ghost" className="-ml-3" onClick={() => setShowIntro(true)}>
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                {t('books.addIntroduction')}
-              </Button>
-            )}
+            {nameFields}
           </section>
 
-          {/* 3. How it prints. */}
-          <section className={panel} aria-labelledby="book-step-print">
-            <StepHeading n={3} id="book-step-print" isDark={isDark}>{t('books.steps.print')}</StepHeading>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <label className={label} htmlFor="book-order">{t('books.fields.order')}</label>
+          {/* 3. What every object's pages show. One object's can differ, under "This page". */}
+          <section className={panel} aria-labelledby="book-step-look">
+            <StepHeading n={3} id="book-step-look" isDark={isDark}>{t('books.steps.look')}</StepHeading>
+            <StylePicker value={design.style} onPick={style => edit({ design: withStyle(design, style), tone: styleTone(style) })} />
+            <p className={helper}>{t('books.design.styleHint')}</p>
+            <h4 className={`pt-2 font-display text-base font-semibold ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>{t('books.design.everyObject')}</h4>
+            <LookFields id="book" look={design.look} own={null} onChange={patch => setDesign({ look: { ...design.look, ...patch } })} />
+            {changed.length > 0 && <p className={helper}>{t('books.design.differs', { list: changed.map(content.nameOf).join(', ') })}</p>}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label={t('books.fields.order')} htmlFor="book-order">
                 <Select id="book-order" value={draft.order} onChange={e => edit({ order: e.target.value as Draft['order'] })}>
                   {BOOK_ORDERS.map(o => <option key={o} value={o}>{t(`books.order.${o}`)}</option>)}
                 </Select>
-              </div>
-              <div>
-                <label className={label} htmlFor="book-index">{t('books.fields.index')}</label>
-                <Select id="book-index" value={draft.index} onChange={e => edit({ index: e.target.value as Draft['index'] })}>
-                  {BOOK_INDEXES.map(o => <option key={o} value={o}>{t(`books.indexBy.${o}`)}</option>)}
+              </Field>
+              <Field label={t('books.design.sections')} htmlFor="book-sections" hint={design.sections === 'none' ? null : t('books.design.sectionsHint')}>
+                <Select id="book-sections" value={design.sections} onChange={e => setDesign({ sections: e.target.value as BookDesign['sections'] })}>
+                  {BOOK_SECTIONS.map(o => <option key={o} value={o}>{t(`books.sections.${o}`)}</option>)}
                 </Select>
-              </div>
-              <div>
-                <label className={label} htmlFor="book-paper">{to('objectStory.options.paper')}</label>
+              </Field>
+            </div>
+            {groups.length > 0 && <div className="grid gap-4 sm:grid-cols-2">{groups.map(sectionField)}</div>}
+          </section>
+
+          {/* 4. The pages round the objects. */}
+          <section className={panel} aria-labelledby="book-step-pages">
+            <StepHeading n={4} id="book-step-pages" isDark={isDark}>{t('books.steps.pages')}</StepHeading>
+            <PageList label={t('books.design.before')} all={BOOK_FRONT_PAGES} value={design.front} onChange={front => setDesign({ front })} more={fields} />
+            <PageList label={t('books.design.after')} all={BOOK_BACK_PAGES} value={backShown} onChange={setBack} more={fields} />
+          </section>
+
+          {/* 5. The paper. */}
+          <section className={panel} aria-labelledby="book-step-paper">
+            <StepHeading n={5} id="book-step-paper" isDark={isDark}>{t('books.steps.paper')}</StepHeading>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label={to('objectStory.options.paper')} htmlFor="book-paper">
                 <Select id="book-paper" value={draft.paper} onChange={e => edit({ paper: e.target.value as Draft['paper'] })}>
                   {PAPERS.map(p => <option key={p.id} value={p.id}>{to(`objectStory.paper.${p.id}`)}</option>)}
                 </Select>
-              </div>
-              <div>
-                <label className={label} htmlFor="book-tone">{to('objectStory.options.tone')}</label>
+              </Field>
+              <Field label={to('objectStory.options.tone')} htmlFor="book-tone">
                 <Select id="book-tone" value={draft.tone} onChange={e => edit({ tone: e.target.value as Draft['tone'] })}>
                   <option value="light">{to('objectStory.tone.light')}</option>
                   <option value="dark">{to('objectStory.tone.dark')}</option>
                 </Select>
-              </div>
+              </Field>
+              <Field label={t('books.design.margins')} htmlFor="book-margins">
+                <Select id="book-margins" value={design.margins} onChange={e => setDesign({ margins: e.target.value as BookDesign['margins'] })}>
+                  {BOOK_MARGINS.map(m => <option key={m} value={m}>{t(`books.margins.${m}`)}</option>)}
+                </Select>
+              </Field>
             </div>
-            {draft.parts.includes('picture') && (
-              <div>
-                <label className={label} htmlFor="book-chapter-layout">{t('books.fields.chapterLayout')}</label>
-                <Select id="book-chapter-layout" value={draft.chapterLayout} onChange={e => edit({ chapterLayout: e.target.value as Draft['chapterLayout'] })}>
-                  <option value="picture">{t('books.chapterLayout.picture')}</option>
-                  <option value="detailed">{t('books.chapterLayout.detailed')}</option>
-                </Select>
-                <p className={helper}>{t(`books.chapterLayout.${draft.chapterLayout}Hint`)}</p>
-              </div>
-            )}
-            {draft.parts.includes('picture') && (
-              <div>
-                <label className={label} htmlFor="book-pictures">{t('books.fields.picturesPerObject')}</label>
-                <Select id="book-pictures" value={String(draft.picturesPerObject)} onChange={e => edit({ picturesPerObject: Number(e.target.value) })}>
-                  {PICTURES_PER_OBJECT.map(n => (
-                    <option key={n} value={n}>{n === 0 ? t('books.picturesPer.all') : n === 1 ? t('books.picturesPer.one') : t('books.picturesPer.upTo', { n })}</option>
-                  ))}
-                </Select>
-                {draft.picturesPerObject !== 1 && (
-                  <p className={helper}>{t(Object.keys(draft.objectPictureIds).length ? 'books.picturesPer.hintAlbum' : 'books.picturesPer.hint')}</p>
-                )}
-              </div>
-            )}
-            {draft.parts.includes('picture') && draft.picturesPerObject !== 1 && (
-              <div>
-                <label className={label} htmlFor="book-picture-layout">{t('books.fields.pictureLayout')}</label>
-                <Select id="book-picture-layout" value={draft.pictureLayout} onChange={e => edit({ pictureLayout: e.target.value as Draft['pictureLayout'] })}>
-                  <option value="stacked">{t('books.pictureLayout.stacked')}</option>
-                  <option value="mosaic">{t('books.pictureLayout.mosaic')}</option>
-                </Select>
-                <p className={helper}>{t(`books.pictureLayout.${draft.pictureLayout}Hint`)}</p>
-              </div>
-            )}
-            <fieldset>
-              <legend className={label}>{t('books.fields.parts')}</legend>
-              <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-                {STORY_PARTS.map(p => (
-                  <Checkbox
-                    key={p}
-                    className="!min-h-0 !gap-1.5"
-                    checked={draft.parts.includes(p)}
-                    onChange={on => edit({ parts: on ? STORY_PARTS.filter(x => x === p || draft.parts.includes(x)) : draft.parts.filter(x => x !== p) })}
-                  >
-                    {to(`objectStory.parts.${p}`)}
-                  </Checkbox>
-                ))}
-              </div>
-            </fieldset>
+            {draft.tone === 'dark' && <Checkbox checked={design.tint} onChange={tint => setDesign({ tint })}>{t('books.design.tint')}</Checkbox>}
           </section>
+          </>
+          )}
         </div>
 
         {/* The cover as it will print, kept in view beside the steps. After them in the page for the keyboard and a screen reader, first on a phone. */}
@@ -448,10 +454,16 @@ function BookForm({ id, saved, start }: { id: string; saved: Book | null; start:
             </p>
           )}
           {draft.objectIds.length > 0 && stripView}
-          {page === 'cover' && <BookCoverPictures pictures={coverChoices} picture={coverPicture} onPickPicture={pid => edit({ coverImageId: pid })} />}
-          {page === 'cover' && coverDpi !== null && coverDpi < BOOK_SOFT_DPI && (
+          {draft.objectIds.length > 0 && scope === 'book' && (
+            <Button variant="secondary" size="sm" className="w-full" onClick={() => setScope('page')}>
+              <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+              {t('books.design.changePage')}
+            </Button>
+          )}
+          {page === 'cover' && <BookCoverPictures pictures={content.coverPictures} picture={coverPicture} onPickPicture={pid => edit({ coverImageId: pid, design: { ...design, coverFrame: null } })} />}
+          {page === 'cover' && softCover !== null && softCover < BOOK_SOFT_DPI && (
             <p data-soft-cover className={`text-center text-xs ${isDark ? 'text-amber-300' : 'text-amber-700'}`}>
-              {t('books.resolution.cover', { dpi: coverDpi })}
+              {t('books.resolution.cover', { dpi: softCover })}
             </p>
           )}
           {draft.objectIds.length === 0

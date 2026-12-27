@@ -4,6 +4,7 @@
     "failedToSaveSkyMap": "Nie udało się zapisać mapy nieba",
     "copyPrevNightFailed": "Nie udało się skopiować poprzedniej nocy. Niektóre bloki mogły nie zostać dodane.",
     "addAllWishlistFailed": "Nie udało się dodać wszystkich celów z listy życzeń. Może brakować niektórych bloków.",
+    "planChangeFailed": "Zmiana w planie nie została zapisana. Spróbuj ponownie.",
     "loading": "Wczytywanie planera...",
     "tonight": "Dziś",
     "noObservableWindow": "Dla tej lokalizacji i daty nie ma dostępnego okna obserwacyjnego w nocy.",
@@ -52,8 +53,7 @@
       "unset": "Nie ustawiono",
       "broadband": "Szerokie pasmo",
       "narrowband": "Wąskie pasmo"
-    },
-    "loadFailed": "Nie udało się wczytać dzisiejszych celów."
+    }
   },
   "nightHero": {
     "collapse": "Zwiń nagłówek",
@@ -123,6 +123,7 @@
     "resizeBottom": "Zmień rozmiar od dołu",
     "narrowbandOk": "wąskie pasmo OK",
     "moonNbOk": "Księżyc · WP OK",
+    "bandAssumed": "Nie wybrano filtra. Oceniono jako wąskie pasmo, zwykły wybór dla tego obiektu.",
     "band": {
       "broadband": "Szerokie pasmo (L, RGB, kolor bez filtra)",
       "narrowband": "Wąskie pasmo (Ha, OIII, SII, dwupasmowe)"

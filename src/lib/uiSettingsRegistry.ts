@@ -49,6 +49,8 @@ export const UI_SETTINGS = {
   'nebulis-projects-loose-sort': 'user',
   'nebulis-gallery-layout': 'device',
   'nebulis-mosaic-labels': 'device',
+  'nebulis-edit-auto-method': 'user',
+  'nebulis-edit-look': 'user',
   'nebulis_media_hide_fits': 'user',
   'nebulis_media_tile_size': 'device',
   'nebulis_media_nights_layout': 'device',
@@ -68,6 +70,8 @@ export const UI_SETTINGS = {
   'catalogs.observableOnly': 'user',
   'catalogs.wallObservableOnly': 'user',
   'nebulis_wall_poster_subtitle': 'user',
+  // The size, layouts and details last chosen when sharing a picture (src/lib/pictureShareCard.ts)
+  'nebulis_picture_share': 'user',
   'nebulis-fov-setup': 'user',
   'nebulis-saved-custom-rigs': 'user',
   'nebulis-planner-target-order': 'user',
@@ -92,7 +96,8 @@ export const UI_SETTINGS = {
   'nebulis.control.hardwareOpen': 'device',
 
   // Notices already read, so they do not come back after site data is cleared
-  'nebulis-tour-seen-v1': 'user',
+  // Home's setup card, once someone chose Hide (src/components/home/useSetupProgress.ts)
+  'nebulis-setup-hidden': 'user',
   'nebulis_mobile_promo_dismissed': 'user',
   // A cache only: the server's own record (`/preferences/support-ask`) is what follows the user.
   'nebulis_support_ask_seen': 'device',

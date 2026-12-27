@@ -52,6 +52,10 @@ interface Spec {
   header?: Record<string, number | string>;
   /** A broad glow standing in for a nebula or galaxy. */
   blob?: { x: number; y: number; sigma: number; amp: number };
+  /** Dark tiles over part of the view, the way a roof looks: the share of light they take. */
+  roof?: number;
+  /** Smooth darkening toward the corners, the way a lens does it: the share of light lost at the corner. */
+  vignette?: number;
   /** A round shadow: the sky inside a disc is dimmed by `dim` (0.05 is 5 %). */
   shadow?: { x: number; y: number; radius: number; dim: number };
   /** The object the analyzer is asked to find in this frame. */
@@ -69,6 +73,9 @@ const SPECS: Spec[] = [
   { name: 'bayer-pointed.fits', w: 400, h: 300, seed: 15, stars: 90, bayer: 'RGGB', ra: 83.82, dec: -5.39 },
   // A dew ring: a round shadow on plain sky, over the middle of the frame.
   { name: 'shadow.fits', w: 400, h: 300, seed: 16, stars: 70, shadow: { x: 140, y: 120, radius: 30, dim: 0.05 } },
+  // Something standing in the view, and a lens that darkens just as much but smoothly.
+  { name: 'roof.fits', w: 480, h: 360, seed: 22, stars: 60, roof: 0.25 },
+  { name: 'vignette.fits', w: 480, h: 360, seed: 23, stars: 60, vignette: 0.5 },
   // A plate-solved frame with a glow standing in for the object, 30 pixels off the frame's center.
   {
     name: 'target-solved.fits', w: 400, h: 300, seed: 17, stars: 70,
@@ -133,6 +140,13 @@ function pixels(spec: Spec): Int16Array {
     const { x: sx0, y: sy0, radius, dim } = spec.shadow;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if ((x - sx0) ** 2 + (y - sy0) ** 2 <= radius * radius) data[y * w + x] -= (data[y * w + x] - 0) * dim;
   }
+  if (spec.roof) {
+    // The lower right half, in rows of tiles.
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (x / w + y / h > 1) data[y * w + x] *= 1 - spec.roof * (Math.floor((x + y) / 64) % 2 === 0 ? 1 : 0.4);
+  }
+  if (spec.vignette) {
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) data[y * w + x] *= 1 - spec.vignette * (((x - w / 2) ** 2 + (y - h / 2) ** 2) / (w * w / 4 + h * h / 4));
+  }
   if (spec.blob) {
     const { x: bx, y: by, sigma, amp } = spec.blob;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) data[y * w + x] += amp * Math.exp(-((x - bx) ** 2 + (y - by) ** 2) / (2 * sigma * sigma));
@@ -174,7 +188,7 @@ function fits(spec: Spec): Buffer {
 function metric(o: Partial<FrameMetrics> = {}): FrameMetrics {
   return {
     width: 480, height: 360, starCount: 700, fwhm: 3.2, elongation: 1.08, orientation: null, background: 1200, noise: 14,
-    gradient: 0.02, peakSNR: 40, signal: 52000, streak: null, saturatedFraction: 0, target: null, spots: [],
+    gradient: 0.02, roughness: 0.01, peakSNR: 40, signal: 52000, streak: null, saturatedFraction: 0, target: null, spots: [],
     rig: { camera: 'S50', focal: 250, scale: 2.4 }, ra: null, dec: null, ...o,
   };
 }
@@ -224,6 +238,9 @@ function verdictSets(): VerdictSet[] {
   const tonight = night(116, 10, { signal: 31000, target: { x: 240, y: 180, radius: 90, signal: 40, snr: 3.2 } });
   const history = night(117, 40, { target: { x: 240, y: 180, radius: 90, signal: 90, snr: 8.5 }, noise: 13 });
   const dim = night(118, 12, { signal: 52000, noise: 14, spots: [] }, i => (i >= 10 ? { signal: 14000, noise: 22 } : {}));
+  const roof = { gradient: 0.28, roughness: 0.15 };
+  const roofLastTwo = night(121, 14, {}, i => (i >= 12 ? roof : {}));
+  const roofAllNight = night(122, 14, roof);
   const noSignal = night(119, 12, { signal: null, peakSNR: null }, i => (i === 11 ? { starCount: 250 } : {}));
   return [
     { name: 'clear-night', metrics: clear, history: [] },
@@ -236,6 +253,13 @@ function verdictSets(): VerdictSet[] {
     { name: 'dim-last-two', metrics: dim, history: [] },
     { name: 'no-flux-measured', metrics: noSignal, history: [] },
     { name: 'fewer-than-five-frames', metrics: night(120, 3), history: [] },
+    { name: 'blocked-last-two', metrics: roofLastTwo, history: [] },
+    { name: 'blocked-all-night', metrics: roofAllNight, history: [] },
+    { name: 'blocked-all-night-against-other-nights', metrics: roofAllNight, history },
+    { name: 'bright-nebula-every-night', metrics: roofAllNight, history: night(123, 20, roof) },
+    { name: 'blocked-single-frame', metrics: night(124, 1, roof), history: [] },
+    { name: 'uneven-but-smooth', metrics: night(125, 12, { gradient: 0.35, roughness: 0.01 }), history: [] },
+    { name: 'blocked-pointed-elsewhere', metrics: [...night(126, 12, { ra: 83.8, dec: -5.4 }), ...night(127, 2, { ra: 87.4, dec: -5.4, ...roof })], history: [] },
     { name: 'too-little-history', metrics: tonight, history: history.slice(0, 9) },
   ];
 }

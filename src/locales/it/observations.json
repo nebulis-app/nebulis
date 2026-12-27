@@ -303,8 +303,8 @@
         "bad": "Frame che l'analizzatore ha giudicato scadenti (nuvole, forte mosso, fuoco perso), decisi o no.",
         "flagged": "Ogni frame con un riscontro: giudicato scadente, o con una segnalazione come stelle allungate o macchie sul sensore. Include quelli già decisi.",
         "kept": "Frame che hai contrassegnato con Tieni. Entrano nello stacking anche se segnalati.",
-        "notRejected": "Tutti i frame che non hai contrassegnato con Scarta: quelli tenuti e quelli non ancora decisi.",
-        "rejected": "Frame che hai contrassegnato con Scarta. Restano sul disco ma sono esclusi dallo stacking.",
+        "notRejected": "Tutti i frame non scartati: quelli tenuti e quelli non ancora decisi.",
+        "rejected": "Frame che hai contrassegnato con Scarta e frame che il telescopio stesso non ha voluto impilare. Restano sul disco ma sono esclusi dallo stacking.",
         "all": "Tutti i frame della notte."
       },
       "empty": {
@@ -640,6 +640,9 @@
       "deleteNote": "Elimina la nota",
       "saveNotes": "Salva le note",
       "discardUnsaved": "Scartare le note non salvate?",
+      "notSaved": "Non salvato",
+      "saveFailed": "La nota non è stata salvata. Riprova.",
+      "deleteFailed": "La nota non è stata eliminata. Riprova.",
       "deleteConfirmTitle": "Eliminare le note della sessione?",
       "deleteConfirmMessage": "Tutte le note di questa sessione verranno eliminate definitivamente. L'operazione è irreversibile."
     },
@@ -706,6 +709,7 @@
         "bad": "Scadente"
       },
       "flags": {
+        "blocked": "Vista ostruita",
         "clouds": "Nuvole",
         "trails": "Stelle allungate",
         "soft": "Stelle morbide",
@@ -717,6 +721,8 @@
       },
       "selectFrame": "Seleziona {{name}}",
       "reasons": {
+        "blocked": "Il livello del cielo varia bruscamente del {{percent}}% nel frame, cosa che gli altri frame di questo oggetto non mostrano. Molto probabilmente nel campo c'era un tetto, un albero o un muro.",
+        "blockedMaybe": "Il livello del cielo varia bruscamente del {{percent}}% nel frame. Nel campo potrebbe esserci un tetto, un albero o un muro, oppure una nebulosa luminosa che lo riempie. Ci sono troppo pochi frame per un confronto, quindi controlla questo di persona.",
         "noStars": "Trovate solo {{stars}} stelle, contro circa {{typical}} in un frame tipico di questa notte. Il cielo era coperto o l'ottica appannata.",
         "clouds": "{{stars}} stelle contro circa {{typical}} in un frame tipico ({{percent}}% in meno).",
         "cloudsDimmer": "Le stelle portano il {{percent}}% di luce in meno rispetto ai frame migliori della notte: nuvole sottili, foschia o rugiada.",
@@ -782,7 +788,8 @@
       "exportCsvTitle": "Scarica i numeri di questa notte in CSV, con una colonna accepted per gli script di PixInsight o Siril",
       "review": {
         "keep": "Tenuto",
-        "reject": "Scartato"
+        "reject": "Scartato",
+        "telescope": "Scartato dal telescopio"
       },
       "moreFlags": "+{{count}}",
       "longestGap": "Interruzione più lunga {{duration}} alle {{time}}",
@@ -839,9 +846,7 @@
     "moreAtDate": "Altre {{count}} · {{date}}",
     "noPreview": "Nessuna anteprima",
     "fileCount_one": "{{count}} file",
-    "fileCount_other": "{{count}} file",
-    "loadError": "Impossibile caricare le tue osservazioni",
-    "loadErrorHint": "Verifica che il server Nebulis sia in esecuzione, poi aggiorna la pagina per riprovare."
+    "fileCount_other": "{{count}} file"
   },
   "monthGrid": {
     "fileCount_one": "{{count}} file",
@@ -990,11 +995,11 @@
     "rejectionHint": "Esclude satelliti, aerei e pixel caldi presenti solo in pochi frame.",
     "space": "Servono circa {{size}} liberi durante il lavoro.",
     "tooFull": "Spazio libero insufficiente: servono {{size}} e ne restano {{free}}.",
-    "progress": "Stack di {{object}}: {{stage}}, {{done}} di {{total}}",
-    "progressStage": "Stack di {{object}}: {{stage}}",
-    "progressPercent": "Stack di {{object}}: {{stage}}, {{percent}}%",
+    "progress": "Stack ({{nights}}): {{stage}}, {{done}} di {{total}}",
+    "progressStage": "Stack ({{nights}}): {{stage}}",
+    "progressPercent": "Stack ({{nights}}): {{stage}}, {{percent}}%",
     "progressBar": "Stack di {{object}}",
-    "waiting": "In attesa che finisca un altro stack.",
+    "waiting": "{{nights}}: in attesa che finisca un altro stack.",
     "stage": {
       "preparing": "preparazione",
       "masters": "preparazione della calibrazione",
@@ -1003,23 +1008,28 @@
       "stacking": "combinazione",
       "saving": "salvataggio"
     },
-    "finished": "Stack completato: {{used}} frame su {{total}} usati, {{time}} di esposizione",
-    "failed": "Questo stack non è stato fatto. {{reason}}",
-    "interrupted": "Il server si è fermato prima che lo stack fosse finito.",
+    "failed": "Stack non riuscito ({{nights}}): {{reason}}",
+    "interrupted": "il server si è fermato prima della fine.",
+    "noneUsable": "nessun frame era utilizzabile.",
+    "someUsable": "solo {{usable}} frame su {{total}} erano utilizzabili.",
+    "nights_one": "{{count}} notte",
+    "nights_other": "{{count}} notti",
+    "unreadable_one": "impossibile leggere {{count}} frame.",
+    "unreadable_other": "impossibile leggere {{count}} frame.",
     "again": "Impila di nuovo",
     "dismiss": "Ignora",
     "badge": "Impilato da Nebulis",
     "error": {
-      "invalidFits": "Un frame è danneggiato o non è un file FITS.",
+      "invalidFits": "un frame è danneggiato o non è un file FITS.",
       "unsupported": "Nebulis non può impilare il formato di questi frame.",
-      "tooFewFrames": "I frame utilizzabili erano meno di 5.",
-      "frameGone": "Un frame è stato rimosso durante il lavoro.",
-      "frameChanged": "Un frame è cambiato durante il lavoro.",
-      "noSpace": "Il disco ha esaurito lo spazio libero.",
-      "libraryUnreachable": "L'unità della libreria non è collegata.",
-      "objectGone": "L'oggetto è stato rimosso dalla libreria.",
-      "writeFailed": "Impossibile salvare lo stack finito.",
-      "internal": "Qualcosa è andato storto sul server. I dettagli sono nel registro di sistema."
+      "tooFewFrames": "i frame utilizzabili erano meno di 5.",
+      "frameGone": "un frame è stato rimosso durante il lavoro.",
+      "frameChanged": "un frame è cambiato durante il lavoro.",
+      "noSpace": "il disco ha esaurito lo spazio libero.",
+      "libraryUnreachable": "l'unità della libreria non è collegata.",
+      "objectGone": "l'oggetto è stato rimosso dalla libreria.",
+      "writeFailed": "impossibile salvare lo stack finito.",
+      "internal": "qualcosa è andato storto sul server. I dettagli sono nel registro di sistema."
     },
     "leftOut": {
       "unreadable": "Impossibile leggere il file",
@@ -1365,15 +1375,14 @@
       "magnitude": "Magnitudine",
       "size": "Dimensione apparente",
       "distance": "Distanza",
-      "ra": "Ascensione retta",
-      "dec": "Declinazione",
       "alsoKnownAs": "Altri nomi",
       "nights": "Notti",
       "integration": "Integrazione",
       "frames": "Pose",
       "span": "Dalla prima all'ultima notte",
       "rig": "Telescopi",
-      "filters": "Per filtro"
+      "filters": "Per filtro",
+      "position": "Posizione"
     },
     "lightYears": "{{value}} anni luce",
     "noFilter": "Senza filtro",
@@ -1391,7 +1400,18 @@
     "clouds": "{{percent}} % di nuvole",
     "humidity": "{{percent}} % di umidità",
     "stackPicture": "Stack del telescopio, {{when}}",
-    "wikipediaCredit": "Testo: Wikipedia, CC BY-SA 4.0"
+    "wikipediaCredit": "Testo: Wikipedia, CC BY-SA 4.0",
+    "filterNames": {
+      "irCut": "Taglio IR",
+      "lightPollution": "Filtro anti inquinamento luminoso"
+    },
+    "chart": {
+      "label": "Le notti nel tempo",
+      "full": "piena",
+      "nights_one": "{{n}} notte",
+      "nights_many": "{{n}} notti",
+      "nights_other": "{{n}} notti"
+    }
   },
   "rigTrends": {
     "pageTitle": "{{name}} notte dopo notte",

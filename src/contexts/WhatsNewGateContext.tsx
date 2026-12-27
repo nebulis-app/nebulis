@@ -1,15 +1,10 @@
 import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 
 /**
- * Gates the guided product tour behind the auto "What's new" popup.
- *
- * Both are auto-launched on their own triggers (tour: right after onboarding
- * closes; What's New: a server-side version comparison), so on a fresh
- * install they used to fire at the same moment and stack on top of each
- * other. `settled` starts false and flips to true exactly once, either
- * because What's New determined there was nothing to show or because the
- * user dismissed it. `TourProvider.autoStart` waits on this before ever
- * calling `start()`.
+ * Holds other notices that open by themselves (Control's intro, the library layout question) until the auto "What's new"
+ * popup is out of the way, so they never stack. `settled` starts false and flips to true exactly once, either because
+ * there was nothing to show or because the user dismissed it. The guided tour is not one of them: it only starts when
+ * someone asks for it.
  */
 interface WhatsNewGateValue {
   settled: boolean;

@@ -11,7 +11,9 @@ vi.mock('../../server/lib/frameAnalysis/measure.js', async importOriginal => {
   return { ...real, measureFrame };
 });
 
-import { HealthTracker, assessHealth, selectFrames } from '../../server/lib/seestar/sessionHealth';
+import { HealthTracker, assessHealth, assessRun, selectFrames } from '../../server/lib/seestar/sessionHealth';
+import { dawnOf, isAfterDawn } from '../../server/lib/seestar/skyConditions';
+import dawnRun from '../fixtures/session-health/dawn-run.json';
 import type { TelescopeProfile } from '../../server/lib/telescopes';
 
 const point = (starCount: number, fwhm: number | null, elongation = 1.1) => ({ starCount, fwhm, elongation });
@@ -55,6 +57,77 @@ describe('reading the trend of the night\'s frames', () => {
   it('is not fooled by one bad frame among the last three', () => {
     const a = assessHealth([...run(8, 900, 2.1), point(900, 2.1), point(900, 4.5), point(900, 2.1)]);
     expect(a.status).toBe('good');
+  });
+});
+
+describe('grading a finished run', () => {
+  const START = Date.parse('2026-12-22T04:00:00Z');
+  /** Frames a minute apart, from the figures of each. */
+  const timed = (points: Array<ReturnType<typeof point>>) => points.map((p, i) => ({ ...p, at: new Date(START + i * 60_000).toISOString() }));
+
+  it('does not call a good run poor because dawn washed out its last frames', () => {
+    // A real run that went on past dawn: about 400 stars until 5:45 AM, none by 6:18.
+    const dawn = Date.parse('2026-12-22T11:55:00Z');
+    expect(assessHealth(dawnRun).status).toBe('poor');
+    // What is left to say is what happened in the dark: stars a little stretched for some twenty minutes before 5:20.
+    expect(assessRun(dawnRun, dawn)).toMatchObject({ status: 'watch', reasons: [{ code: 'trails', percentOfRun: 25 }], dawnAt: '2026-12-22T11:55:00.000Z' });
+  });
+
+  it('says nothing of dawn when the stars held, or when the run ended before it', () => {
+    const steady = timed(run(20, 900, 2.1));
+    expect(assessRun(steady, START + 10 * 60_000).dawnAt).toBeNull();
+    expect(assessRun(steady, START + 60 * 60_000).dawnAt).toBeNull();
+  });
+
+  it('grades by how much of the run was bad, not by how it ended', () => {
+    const cloudy = (bad: number) => assessRun(timed([...run(100 - bad, 900, 2.1), ...run(bad, 200, 2.4)]), null);
+    expect(cloudy(5)).toMatchObject({ status: 'good', reasons: [] });
+    expect(cloudy(30)).toMatchObject({ status: 'watch', reasons: [{ code: 'clouds' }] });
+    expect(cloudy(60)).toMatchObject({ status: 'poor', reasons: [{ code: 'clouds' }] });
+    const cleared = assessRun(timed([...run(40, 900, 2.1), ...run(40, 200, 2.4), ...run(20, 900, 2.1)]), null);
+    expect(cleared.status).toBe('watch');
+    expect(cleared.reasons[0].percentOfRun).toBeGreaterThan(35);
+    expect(cleared.reasons[0].percentOfRun).toBeLessThan(45);
+  });
+
+  it('weighs frames by the time they stand for, since the latest are measured more closely together', () => {
+    // An hour and a half at one frame every three minutes, then ten cloudy minutes at one every 20 s.
+    const frames = [
+      ...Array.from({ length: 30 }, (_, i) => ({ ...point(900, 2.1), at: new Date(START + i * 180_000).toISOString() })),
+      ...Array.from({ length: 30 }, (_, i) => ({ ...point(200, 2.4), at: new Date(START + 90 * 60_000 + i * 20_000).toISOString() })),
+    ];
+    expect(assessRun(frames, null).status).toBe('good');
+  });
+
+  it('does not grade a short run on one or two bad frames', () => {
+    expect(assessRun(timed([...run(5, 900, 2.1), ...run(2, 900, 2.1, 1.6)]), null).status).toBe('good');
+  });
+
+  it('gives no grade to a run that was all after dawn', () => {
+    const frames = timed([...run(6, 300, 2.1), ...run(6, 5, null)]);
+    expect(assessRun(frames, START - 60_000)).toMatchObject({ status: 'unknown', reasons: [], dawnAt: new Date(START - 60_000).toISOString() });
+  });
+
+  it('knows the hours after dawn from the evening, and across the 7 AM change of night', () => {
+    const site = { latitude: 36.1, longitude: -97.9, timezone: 'America/Chicago' };
+    const at = (time: string) => isAfterDawn(site, new Date(`2026-12-22T${time}:00Z`));
+    const dawn = dawnOf(site, new Date('2026-12-22T06:00:00Z'))!.getTime();
+    expect(isAfterDawn(site, new Date(dawn - 60_000))).toBe(false);
+    expect(isAfterDawn(site, new Date(dawn + 60_000))).toBe(true);
+    expect(at('13:10')).toBe(true); // 7:10 AM, already the next observing night
+    expect(at('06:00')).toBe(false);
+    expect(at('23:30')).toBe(false); // dusk
+    expect(isAfterDawn({ latitude: null, longitude: null }, new Date())).toBe(false);
+  });
+
+  it('finds the dawn that ends the night a frame belongs to, and none where it never gets dark', () => {
+    const site = { latitude: 36.1, longitude: -97.9, timezone: 'America/Chicago' };
+    const dawn = dawnOf(site, new Date('2026-12-22T06:00:00Z'));
+    expect(dawn?.toISOString().slice(0, 13)).toBe('2026-12-22T12');
+    // The same night, asked for after that dawn.
+    expect(dawnOf(site, new Date('2026-12-22T12:55:00Z'))?.getTime()).toBe(dawn?.getTime());
+    expect(dawnOf({ latitude: 60, longitude: 18, timezone: 'Europe/Stockholm' }, new Date('2026-06-21T22:00:00Z'))).toBeNull();
+    expect(dawnOf({ latitude: null, longitude: null, timezone: null }, new Date())).toBeNull();
   });
 });
 

@@ -5,7 +5,7 @@ import { assertSafeRaster } from './imageSniff.js';
 import { computeAutoStretch, applyStretch } from './mtfStretch.js';
 
 // Bumped when the rendering pipeline changes so stale thumbnails regenerate.
-export type TiffThumbnailTier = 'thumb' | 'preview';
+export type TiffThumbnailTier = 'thumb' | 'preview' | 'print';
 
 /** Goes in every TIFF thumbnail URL, so a pipeline change gets a new URL and no client or browser keeps drawing a cached old one. */
 export const TIFF_THUMBNAIL_PIPELINE_VERSION = 'v2';
@@ -17,6 +17,8 @@ export const TIFF_THUMBNAIL_PIPELINE_VERSION = 'v2';
 const TIERS: Record<TiffThumbnailTier, { size: number; side: 'short' | 'long'; suffix: string }> = {
   thumb: { size: 256, side: 'short', suffix: '.tiff.v2.jpg' },
   preview: { size: 1024, side: 'long', suffix: '.tiff.preview.v2.jpg' },
+  // For a page of a printed book, made when a book first prints the picture.
+  print: { size: 4096, side: 'long', suffix: '.tiff.print.v2.jpg' },
 };
 
 /** Thumbnail path for a TIFF file (in the `.thumbs/` dir next to it). */
@@ -57,13 +59,14 @@ export async function generateTiffThumbnail(
   fs.mkdirSync(path.dirname(thumbPath), { recursive: true });
   const tmpPath = `${thumbPath}.${process.pid}.tmp`;
   const { size, side } = TIERS[tier];
+  const jpeg = tier === 'print' ? { quality: 94, chromaSubsampling: '4:4:4' } : { quality: 85 };
 
   try {
     const ifd = safeParseLinearFloatIfd(tiffPath);
     if (ifd) {
       const { rgb, width, height } = renderLinearFloatToRgbBuffer(tiffPath, ifd, size, side);
       await sharp(rgb, { raw: { width, height, channels: 3 } })
-        .jpeg({ quality: 85 })
+        .jpeg(jpeg)
         .toFile(tmpPath);
     } else {
       // Not the linear-float shape this module exists for (e.g. an ordinary
@@ -71,7 +74,7 @@ export async function generateTiffThumbnail(
       await assertSafeRaster(tiffPath);
       await sharp(tiffPath)
         .resize(size, size, { fit: side === 'short' ? 'outside' : 'inside', withoutEnlargement: true })
-        .jpeg({ quality: 85 })
+        .jpeg(jpeg)
         .toFile(tmpPath);
     }
     await fs.promises.rename(tmpPath, thumbPath);

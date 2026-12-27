@@ -16,7 +16,7 @@ const scope = {
 };
 
 const status = {
-  checkedAt: new Date().toISOString(), reachable: true, error: null, name: 'Seestar S50 Pro_43f21b7c',
+  checkedAt: new Date().toISOString(), reachable: true, error: null, name: 'Seestar S50 Pro_0a1b2c3d',
   mount: { connected: true, tracking: true, slewing: false, atPark: false, atHome: false, ra: 5.587917, dec: -5.389722 },
   camera: { connected: true, state: 0, temperatureC: 27.3, gain: 200, fanSpeed: 0, dewHeaterOn: null },
   focuser: { connected: true, position: 994, isMoving: false },

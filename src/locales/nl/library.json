@@ -247,6 +247,13 @@
     "noSearchMatches": "Geen objecten komen overeen met je zoekopdracht",
     "libraryEmpty": "Je bibliotheek is leeg",
     "libraryEmptyHint": "Afbeeldingen verschijnen hier zodra je importeert vanaf een verbonden telescoop of een waarneming uploadt.",
+    "firstImportTitle": "Je afbeeldingen worden gekopieerd",
+    "firstImportTitleFrom": "Je afbeeldingen worden gekopieerd van {{name}}",
+    "firstImportObjects": "{{done}} van {{total}} objecten",
+    "firstImportLooking": "Afbeeldingen zoeken…",
+    "firstImportHint": "Je bibliotheek verschijnt hier zodra dit klaar is. Intussen kun je de rest van Nebulis gebruiken.",
+    "firstImportDone": "Klaar. Je afbeeldingen staan in de bibliotheek.",
+    "firstImportDismiss": "Sluiten",
     "importFromAllTelescopes_one": "Importeren van {{count}} telescoop",
     "importFromAllTelescopes_other": "Importeren van alle {{count}} telescopen",
     "importFromTelescope": "Importeren vanuit telescoop",
@@ -294,7 +301,8 @@
     "observationCount_one": "{{count}} waarneming",
     "observationCount_other": "{{count}} waarnemingen",
     "projectArchiveCount_one": "{{count}} bewerkingsbestand",
-    "projectArchiveCount_other": "{{count}} bewerkingsbestanden"
+    "projectArchiveCount_other": "{{count}} bewerkingsbestanden",
+    "mosaic": "Mozaïek"
   },
   "libraryHero": {
     "title": "Bibliotheek",
@@ -467,9 +475,9 @@
       "monthsRange": "{{start}} tot {{end}}",
       "neverWellPlaced": "Nooit gunstig aan de hemel",
       "unknown": "Onbekend",
-      "bestMonthsHint": "De maanden waarin dit object tijdens de duisternis boven je minimumhoogte komt.",
+      "bestMonthsHint": "De maanden waarin dit object in het donker minstens half zo lang boven je minimumhoogte staat als in zijn beste maand.",
       "mostOfYear": "Bijna het hele jaar",
-      "mostOfYearHint": "Komt in elke maand behalve {{months}} tijdens de duisternis boven je minimale hoogte."
+      "mostOfYearHint": "Staat in elke maand behalve {{months}} lang genoeg in het donker aan de hemel."
     },
     "trashModal": {
       "dateUnknown": "Datum onbekend",
@@ -808,9 +816,57 @@
     "goTo": "Ga naar {{name}}",
     "dialogTitle": "Afbeeldingsviewer: {{name}}",
     "copiedImage": "Afbeelding gekopieerd naar klembord",
-    "copiedLink": "Link gekopieerd. Deze werkt alleen op dit netwerk.",
     "shareFailed": "Deze afbeelding kon niet worden gedeeld",
     "addToAlbum": "Aan album toevoegen…"
+  },
+  "shareDialog": {
+    "title": "Foto delen",
+    "close": "Sluiten",
+    "layout": "Indeling",
+    "layouts": {
+      "caption": "Bijschrift",
+      "print": "Afdruk",
+      "details": "Details",
+      "clean": "Alleen foto"
+    },
+    "size": "Formaat",
+    "sizes": {
+      "original": "Volledig formaat (AstroBin)",
+      "post": "Instagram-bericht, 4:5",
+      "story": "Instagram-verhaal, 9:16",
+      "square": "Vierkant, 1:1",
+      "tenByEight": "Afdruk, 20 × 25 cm (8 × 10 in)",
+      "a4": "Afdruk, A4",
+      "a3": "Afdruk, A3"
+    },
+    "pixels": "{{width}} × {{height}} pixels.",
+    "enlarged": "Je foto is kleiner dan dit, dus hij wordt vergroot en kan onscherp lijken.",
+    "position": "Uitsnede",
+    "cleanNote": "De foto wordt zonder tekst gedeeld. Met Details kopiëren krijg je de gegevens voor de beschrijving.",
+    "titleField": "Titel",
+    "details": "Details",
+    "subtitleField": "Ondertitel",
+    "facts": {
+      "integration": "Integratie",
+      "frames": "Opnamen",
+      "filter": "Filter",
+      "telescope": "Telescoop",
+      "date": "Datum",
+      "place": "Plaats",
+      "author": "Je naam"
+    },
+    "by": "Door",
+    "brand": "Nebulis-naam",
+    "checkNote": "Deze gegevens komen uit je bibliotheek. Controleer of ze bij deze foto horen. De plaats staat elke keer uit als je dit opent.",
+    "kindInPlace": "{{kind}} in {{place}}",
+    "previewAlt": "Voorbeeld van de gedeelde foto",
+    "preparing": "Voorbereiden…",
+    "cannotOpen": "De foto kon niet worden geopend. Sluit dit venster en probeer het opnieuw.",
+    "copyDetails": "Details kopiëren",
+    "detailsCopied": "Details gekopieerd.",
+    "copy": "Kopiëren",
+    "copyFailed": "Je browser stond kopiëren niet toe.",
+    "failed": "De foto kon niet worden gemaakt. Probeer een kleiner formaat."
   },
   "imageHistoryPanel": {
     "close": "Sluiten",
@@ -1037,7 +1093,16 @@
     "importingProgress": "Importeren...",
     "progressOf": "{{done}} van {{total}}",
     "progressObject": " · object {{current}} van {{total}}",
-    "finishingProgress": "Afronden. Catalogusgegevens toevoegen en miniaturen voorbereiden..."
+    "finishingProgress": "Afronden. Catalogusgegevens toevoegen en miniaturen voorbereiden...",
+    "someFailedTitle": "Sommige bestanden konden niet worden gekopieerd",
+    "resultImported_one": "{{count}} bestand geïmporteerd",
+    "resultImported_other": "{{count}} bestanden geïmporteerd",
+    "resultFailed_one": "{{count}} kon niet worden gekopieerd",
+    "resultFailed_other": "{{count}} konden niet worden gekopieerd",
+    "resultSummary": "{{imported}}, {{failed}}.",
+    "alreadyThere_one": "{{count}} bestand stond al in je bibliotheek.",
+    "alreadyThere_other": "{{count}} bestanden stonden al in je bibliotheek.",
+    "retryHint": "Los de oorzaak op, zoals de rechten van een bestand of een volle schijf, en probeer het opnieuw. Bestanden die al in je bibliotheek staan, worden niet dubbel gekopieerd."
   },
   "objectReviewCard": {
     "sourceFits": "uit de FITS-header",
@@ -1759,7 +1824,9 @@
       "frames_one": "{{count}} frame",
       "frames_other": "{{count}} frames",
       "framesExposure": "{{count}} × {{exposure}}",
-      "integration": "{{time}} integratie"
+      "integration": "{{time}} integratie",
+      "mosaicPanels": "Mozaïekpanelen",
+      "showMore": "Nog {{n}} tonen"
     },
     "tile": {
       "markUnprocessed": "Markeren als onbewerkt",
@@ -2164,6 +2231,18 @@
         "ic": "IC",
         "sharpless": "Sharpless"
       }
+    }
+  },
+  "failedFiles": {
+    "count_one": "{{count}} bestand kon niet worden gekopieerd",
+    "count_other": "{{count}} bestanden konden niet worden gekopieerd",
+    "andMore_one": "en nog {{count}}",
+    "andMore_other": "en nog {{count}}",
+    "reason": {
+      "permission": "Toegang geweigerd",
+      "missing": "Bestand niet gevonden",
+      "diskFull": "De schijf is vol",
+      "readError": "De schijf meldde een lees- of schrijffout"
     }
   }
 }

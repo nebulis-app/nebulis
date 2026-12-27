@@ -93,7 +93,7 @@ export function TelemetryStrip({ isDark, telemetry: t, history, verdict, issues,
               <span className={muted}>{v.icon}</span>
               {/* A long word ("Excellent") is set a size smaller, so the narrow rail shows all of it. */}
               <span className={`font-display max-w-full truncate font-semibold leading-none tabular-nums ${String(v.value).length > 8 ? 'text-[0.625rem] tracking-tighter' : 'text-[0.6875rem]'} ${v.tone}`}>{v.value}</span>
-              <span className={`max-w-full text-center text-[0.625rem] leading-tight ${muted}`} aria-hidden="true">{v.short}</span>
+              <span className={`max-w-full text-center text-[0.6875rem] font-medium leading-tight ${muted}`} aria-hidden="true">{v.short}</span>
             </>
           );
           // Free up space belongs to the storage it frees, so the Storage gauge is the button rather than a cell of its own among the readings.
@@ -123,7 +123,7 @@ export function TelemetryStrip({ isDark, telemetry: t, history, verdict, issues,
             <span className={`flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-[0.6875rem] font-bold leading-none tabular-nums text-white ${verdictTone}`}>
               {issues.length > 0 ? issues.length : <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />}
             </span>
-            <span className={`max-w-full truncate text-[0.625rem] leading-none ${muted}`} aria-hidden="true">{issues.length > 0 ? o('strip.short.toCheck') : o('strip.short.readiness')}</span>
+            <span className={`max-w-full truncate text-[0.6875rem] font-medium leading-none ${muted}`} aria-hidden="true">{issues.length > 0 ? o('strip.short.toCheck') : o('strip.short.readiness')}</span>
           </button>
         </Tip>
       </section>

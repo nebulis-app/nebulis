@@ -10,8 +10,10 @@ import { StoryChapter } from '../../components/print/StoryChapter';
 import { getLibraryObjects } from '../../lib/api/library';
 import { getObservations } from '../../lib/api/observations';
 import { useStoryPictures } from '../../hooks/useStoryPictures';
+import { failedQueries } from '../../lib/failedQuery';
+import { QueryFailure } from '../../components/ui/QueryFailure';
 import {
-  PAPERS, STORY_PARTS, parseStoryOptions, pickStoryPicture, pictureChoices, storyOptionsToParams, type StoryOptions, type StoryPart,
+  PAPERS, STORY_PARTS, parseStoryOptions, chosenCover, pickStoryPicture, pictureChoices, storyOptionsToParams, type StoryOptions, type StoryPart,
 } from '../../lib/objectStory';
 
 /**
@@ -31,13 +33,15 @@ export function ObjectStory() {
 
   const objects = useQuery({ queryKey: ['library-objects'], queryFn: getLibraryObjects, staleTime: 5 * 60 * 1000 });
   const object = objects.data?.find(o => o.id === objectId);
-  const { pictures, isLoading: picturesLoading } = useStoryPictures(objectId);
+  const { pictures, isLoading: picturesLoading, queries: pictureQueries } = useStoryPictures(objectId);
   const observations = useQuery({ queryKey: ['observations'], queryFn: getObservations, staleTime: 5 * 60 * 1000 });
 
-  const picture = pickStoryPicture(pictures, object?.galleryImage, options.picture);
+  const picture = pickStoryPicture(pictures, chosenCover(object), options.picture);
   const paper = PAPERS.find(p => p.id === options.paper) ?? PAPERS[0];
   const pageCss = `@media print { @page { size: ${paper.css}; margin: 0; } }`;
   const loading = objects.isLoading || observations.isLoading || picturesLoading;
+  const needs = [objects, observations, ...pictureQueries];
+  const failed = failedQueries(needs).length > 0;
 
   return (
     <div className="space-y-4">
@@ -62,7 +66,7 @@ export function ObjectStory() {
             <option value="dark">{t('objectStory.tone.dark')}</option>
           </Select>
           <span className="text-xs text-slate-500">{tc('print.hint')}</span>
-          <Button onClick={() => window.print()} disabled={loading}>
+          <Button onClick={() => window.print()} disabled={loading || failed}>
             <Printer className="h-4 w-4" />
             {tc('print.print')}
           </Button>
@@ -82,6 +86,7 @@ export function ObjectStory() {
         ))}
       </fieldset>
 
+      {failed ? <QueryFailure queries={needs} /> : (
       <article
         data-print-document
         data-tone={options.tone}
@@ -98,6 +103,7 @@ export function ObjectStory() {
           </>
         )}
       </article>
+      )}
     </div>
   );
 }

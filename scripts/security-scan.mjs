@@ -13,6 +13,8 @@
  * printed but never fail the run. A finding that was looked at and accepted goes in
  * .trivyignore (one CVE id per line, with a comment saying why).
  *
+ * The committed files are also searched for keys and tokens. This took over from a GitHub job that no longer ran.
+ *
  * Trivy runs from its own container, so nothing is installed; it needs only Docker. The image
  * reaches it through the Docker socket, so it scans exactly what was built here.
  */
@@ -68,6 +70,25 @@ if (skipImage) {
 
 // 2. The image: Debian packages and the binaries in it, which npm audit never sees.
 await ensureDockerRunning();
+
+/** Looks for keys and tokens in the committed files. A copy of them, so .env.local and other ignored files stay out of it. */
+function scanForSecrets() {
+  const dir = fs.mkdtempSync(path.join(os.homedir(), '.cache', 'nebulis-secret-scan-')); // a folder Docker can read
+  try {
+    const tar = path.join(dir, 'src.tar');
+    const src = path.join(dir, 'src');
+    fs.mkdirSync(src);
+    if (run('git', ['archive', '--output', tar, 'HEAD']) !== 0 || run('tar', ['-xf', tar, '-C', src]) !== 0) return 1;
+    return run('docker', ['run', '--rm', '-v', `${src}:/src:ro`, TRIVY_IMAGE, 'fs', '--scanners', 'secret', '--exit-code', '3', '--quiet', '/src']);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+fs.mkdirSync(path.join(os.homedir(), '.cache'), { recursive: true });
+const secretScan = scanForSecrets();
+if (secretScan === 3) fail('a committed file looks like it holds a key or token (see above). Remove it, and replace the key: it is in the git history.');
+if (secretScan !== 0) fail('the committed files could not be searched for secrets (see the error above).');
+
 let target = imageRef;
 if (!target) {
   target = SCAN_TAG;

@@ -355,8 +355,8 @@
         "bad": "Klatki ocenione przez analizator jako złe (chmury, mocne smużenie, utrata ostrości), z decyzją lub bez.",
         "flagged": "Każda klatka z jakimś wynikiem: oceniona jako zła albo z oznaczeniem, np. rozciągnięte gwiazdy lub plamy na matrycy. Łącznie z tymi, które mają decyzję.",
         "kept": "Klatki oznaczone przez Ciebie jako Zachowaj. Trafiają do stosu nawet wtedy, gdy są oznaczone.",
-        "notRejected": "Każda klatka, której nie oznaczono jako Odrzuć: zachowane i te jeszcze bez decyzji.",
-        "rejected": "Klatki oznaczone przez Ciebie jako Odrzuć. Zostają na dysku, ale są pomijane w stosie.",
+        "notRejected": "Każda klatka, która nie jest odrzucona: zachowane i te jeszcze bez decyzji.",
+        "rejected": "Klatki oznaczone przez Ciebie jako Odrzuć oraz klatki, których sam teleskop nie dodał do stosu. Zostają na dysku, ale są pomijane w stosie.",
         "all": "Wszystkie klatki z tej nocy."
       },
       "empty": {
@@ -716,6 +716,9 @@
       "deleteNote": "Usuń notatkę",
       "saveNotes": "Zapisz notatki",
       "discardUnsaved": "Odrzucić niezapisane notatki?",
+      "notSaved": "Niezapisane",
+      "saveFailed": "Notatka nie została zapisana. Spróbuj ponownie.",
+      "deleteFailed": "Notatka nie została usunięta. Spróbuj ponownie.",
       "deleteConfirmTitle": "Usunąć notatki sesji?",
       "deleteConfirmMessage": "Wszystkie notatki tej sesji zostaną trwale usunięte. Tego nie można cofnąć."
     },
@@ -790,6 +793,7 @@
         "bad": "Zła"
       },
       "flags": {
+        "blocked": "Zasłonięty widok",
         "clouds": "Chmury",
         "trails": "Rozciągnięte gwiazdy",
         "soft": "Nieostre gwiazdy",
@@ -801,6 +805,8 @@
       },
       "selectFrame": "Zaznacz {{name}}",
       "reasons": {
+        "blocked": "Jasność nieba skacze w klatce o {{percent}}%, czego nie widać na innych klatkach tego obiektu. Najprawdopodobniej w kadrze był dach, drzewo lub ściana.",
+        "blockedMaybe": "Jasność nieba skacze w klatce o {{percent}}%. W kadrze może być dach, drzewo lub ściana albo wypełnia go jasna mgławica. Klatek jest za mało, by je porównać, więc sprawdź tę samodzielnie.",
         "noStars": "Znaleziono tylko {{stars}} gwiazd, wobec około {{typical}} w typowej klatce tej nocy. Niebo było zakryte albo obiektyw zaparowany.",
         "clouds": "{{stars}} gwiazd wobec około {{typical}} w typowej klatce (o {{percent}}% mniej).",
         "cloudsDimmer": "Gwiazdy dają o {{percent}}% mniej światła niż w najlepszych klatkach tej nocy: cienkie chmury, mgiełka lub rosa.",
@@ -870,7 +876,8 @@
       "exportCsvTitle": "Pobierz liczby z tej nocy jako CSV, z kolumną accepted dla skryptów PixInsight lub Siril",
       "review": {
         "keep": "Zachowana",
-        "reject": "Odrzucona"
+        "reject": "Odrzucona",
+        "telescope": "Odrzucona przez teleskop"
       },
       "moreFlags": "+{{count}}",
       "longestGap": "Najdłuższa przerwa {{duration}} o {{time}}",
@@ -933,9 +940,7 @@
     "fileCount_one": "{{count}} plik",
     "fileCount_few": "{{count}} pliki",
     "fileCount_many": "{{count}} plików",
-    "fileCount_other": "{{count}} plików",
-    "loadError": "Nie udało się wczytać obserwacji",
-    "loadErrorHint": "Sprawdź, czy serwer Nebulis działa, a potem odśwież stronę, aby spróbować ponownie."
+    "fileCount_other": "{{count}} plików"
   },
   "monthGrid": {
     "fileCount_one": "{{count}} plik",
@@ -1104,11 +1109,11 @@
     "rejectionHint": "Pomija satelity, samoloty i gorące piksele widoczne tylko na kilku klatkach.",
     "space": "Podczas pracy potrzeba około {{size}} wolnego miejsca.",
     "tooFull": "Za mało wolnego miejsca: potrzeba {{size}}, wolne jest {{free}}.",
-    "progress": "Stackowanie {{object}}: {{stage}}, {{done}} z {{total}}",
-    "progressStage": "Stackowanie {{object}}: {{stage}}",
-    "progressPercent": "Stackowanie {{object}}: {{stage}}, {{percent}}%",
+    "progress": "Stackowanie ({{nights}}): {{stage}}, {{done}} z {{total}}",
+    "progressStage": "Stackowanie ({{nights}}): {{stage}}",
+    "progressPercent": "Stackowanie ({{nights}}): {{stage}}, {{percent}}%",
     "progressBar": "Stackowanie {{object}}",
-    "waiting": "Czeka na zakończenie innego stacka.",
+    "waiting": "{{nights}}: czeka na zakończenie innego stacka.",
     "stage": {
       "preparing": "przygotowanie",
       "masters": "przygotowanie kalibracji",
@@ -1117,23 +1122,32 @@
       "stacking": "łączenie",
       "saving": "zapisywanie"
     },
-    "finished": "Stack gotowy: użyto {{used}} z {{total}} klatek, {{time}} ekspozycji",
-    "failed": "Ten stack nie powstał. {{reason}}",
-    "interrupted": "Serwer zatrzymał się przed ukończeniem tego stacka.",
+    "failed": "Stack nie powstał ({{nights}}): {{reason}}",
+    "interrupted": "serwer zatrzymał się przed końcem.",
+    "noneUsable": "żadna klatka nie nadawała się do użycia.",
+    "someUsable": "udało się użyć tylko {{usable}} z {{total}} klatek.",
+    "nights_one": "{{count}} noc",
+    "nights_few": "{{count}} noce",
+    "nights_many": "{{count}} nocy",
+    "nights_other": "{{count}} nocy",
+    "unreadable_one": "nie udało się odczytać {{count}} klatki.",
+    "unreadable_few": "nie udało się odczytać {{count}} klatek.",
+    "unreadable_many": "nie udało się odczytać {{count}} klatek.",
+    "unreadable_other": "nie udało się odczytać {{count}} klatki.",
     "again": "Stackuj ponownie",
     "dismiss": "Odrzuć",
     "badge": "Stack z Nebulis",
     "error": {
-      "invalidFits": "Jedna z klatek jest uszkodzona lub nie jest plikiem FITS.",
+      "invalidFits": "jedna z klatek jest uszkodzona lub nie jest plikiem FITS.",
       "unsupported": "Nebulis nie potrafi stackować formatu tych klatek.",
-      "tooFewFrames": "Udało się użyć mniej niż 5 klatek.",
-      "frameGone": "Jedna z klatek została usunięta w trakcie pracy.",
-      "frameChanged": "Jedna z klatek zmieniła się w trakcie pracy.",
-      "noSpace": "Na dysku zabrakło wolnego miejsca.",
-      "libraryUnreachable": "Dysk biblioteki nie jest podłączony.",
-      "objectGone": "Obiekt został usunięty z biblioteki.",
-      "writeFailed": "Nie udało się zapisać gotowego stacka.",
-      "internal": "Coś poszło nie tak na serwerze. Szczegóły są w dzienniku systemowym."
+      "tooFewFrames": "udało się użyć mniej niż 5 klatek.",
+      "frameGone": "jedna z klatek została usunięta w trakcie pracy.",
+      "frameChanged": "jedna z klatek zmieniła się w trakcie pracy.",
+      "noSpace": "na dysku zabrakło wolnego miejsca.",
+      "libraryUnreachable": "dysk biblioteki nie jest podłączony.",
+      "objectGone": "obiekt został usunięty z biblioteki.",
+      "writeFailed": "nie udało się zapisać gotowego stacka.",
+      "internal": "coś poszło nie tak na serwerze. Szczegóły są w dzienniku systemowym."
     },
     "leftOut": {
       "unreadable": "Nie udało się odczytać pliku",
@@ -1519,15 +1533,14 @@
       "magnitude": "Jasność",
       "size": "Rozmiar kątowy",
       "distance": "Odległość",
-      "ra": "Rektascensja",
-      "dec": "Deklinacja",
       "alsoKnownAs": "Inne nazwy",
       "nights": "Noce",
       "integration": "Integracja",
       "frames": "Klatki",
       "span": "Od pierwszej do ostatniej nocy",
       "rig": "Teleskopy",
-      "filters": "Według filtrów"
+      "filters": "Według filtrów",
+      "position": "Pozycja"
     },
     "lightYears": "{{value}} lat świetlnych",
     "noFilter": "Bez filtra",
@@ -1545,7 +1558,19 @@
     "clouds": "chmury {{percent}} %",
     "humidity": "wilgotność {{percent}} %",
     "stackPicture": "Stos z teleskopu, {{when}}",
-    "wikipediaCredit": "Tekst: Wikipedia, CC BY-SA 4.0"
+    "wikipediaCredit": "Tekst: Wikipedia, CC BY-SA 4.0",
+    "filterNames": {
+      "irCut": "Filtr IR-cut",
+      "lightPollution": "Filtr zanieczyszczenia światłem"
+    },
+    "chart": {
+      "label": "Noce na osi czasu",
+      "full": "pełnia",
+      "nights_one": "{{n}} noc",
+      "nights_few": "{{n}} noce",
+      "nights_many": "{{n}} nocy",
+      "nights_other": "{{n}} nocy"
+    }
   },
   "rigTrends": {
     "pageTitle": "{{name}} na przestrzeni nocy",

@@ -1,7 +1,7 @@
 /**
  * The bar across the top of a Seestar's control center: which telescope, which tab, what it is doing, and the two commands that belong
- * to the whole page (connect or disconnect, and Stop). It is one slim row that stays in view while the page scrolls, so Stop is never out
- * of reach. The figures for the run are in the session card and the mount's position in its panel, so neither is repeated here.
+ * to the whole page (connect or disconnect, and Stop). It is one slim row where that fits and wraps where it does not, so Stop is never
+ * pushed off the screen, and it stays in view while the page scrolls. The figures for the run are in the session card and the mount's position in its panel, so neither is repeated here.
  */
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -14,7 +14,7 @@ import type { NowImaging, SeestarStatus } from '../../lib/api/seestarControl';
 import type { ScopeStage } from '../../lib/scopeStage';
 
 interface Props {
-  /** Side by side with a second telescope: the bar wraps instead of staying on one line, and scrolls with the page. */
+  /** Side by side with a second telescope: the bar scrolls with the page instead of staying in view. */
   compact?: boolean;
   name: string;
   status: SeestarStatus | undefined;
@@ -113,10 +113,13 @@ export function ControlBar({ name, status, target, canControl, busy, stopping, o
         ? t('telescopeControl.status.connected')
         : t('telescopeControl.status.disconnected');
 
+  // Asked to stop and not confirmed yet: "Capturing" would say the request was ignored.
   const activityText = activity === null
     ? null
+    : stopping
+    ? t('telescopeControl.imagePrompt.stopping')
     : activity === 'capturing'
-      ? t('telescopeControl.state.capturing', { target: target?.wide ? t(target.wide.kind === 'startrails' ? 'telescopeControl.target.starTrails' : 'telescopeControl.target.wideCamera') : target?.targetName ?? stacking?.target ?? '' }).trim()
+      ? t('telescopeControl.state.capturing')
         : t(`telescopeControl.state.${activity}`);
 
   return (
@@ -124,12 +127,12 @@ export function ControlBar({ name, status, target, canControl, busy, stopping, o
     // `hero-soft`, whose color mirroring would turn the light theme's page color dark.
     <div className={compact ? 'relative z-30' : `relative z-30 lg:sticky lg:top-[calc(var(--control-nav-height)+0.25rem)] lg:backdrop-blur-sm ${isDark ? 'lg:bg-slate-950/85' : 'lg:bg-slate-50/85'}`}>
     <section aria-label={t('telescopeControl.bar.label')} className="hero-soft hero-flat">
-      <div className={`relative flex flex-wrap items-center gap-x-3 gap-y-2 py-2 ${compact ? '' : 'lg:flex-nowrap'}`}>
+      <div className="relative flex flex-wrap items-center gap-x-3 gap-y-2 py-2">
         <h1 className="sr-only">{name}</h1>
         <p role="status" className="sr-only">{stateLabel}</p>
         {leading}
         {tabs}
-        <div className={`relative ml-auto flex min-w-0 flex-wrap items-center justify-end gap-x-2 gap-y-2 ${compact ? '' : 'lg:flex-nowrap xl:gap-x-3'}`}>
+        <div className={`relative ml-auto flex min-w-0 flex-wrap items-center justify-end gap-x-2 gap-y-2 ${compact ? '' : 'xl:gap-x-3'}`}>
           {noticeControls}
           {help}
           {/* An unreachable telescope already has its notice pill; a second red "Not responding" would say the same thing twice. */}
@@ -151,7 +154,7 @@ export function ControlBar({ name, status, target, canControl, busy, stopping, o
                 className={DISCONNECT}
               >
                 <Unplug className="h-4 w-4" aria-hidden="true" />
-                {/* A narrow desktop window keeps the bar on one line, so the word gives way there before Stop is pushed off the edge. */}
+                {/* A narrow desktop window has little room beside the tabs, so the word gives way there to spare the bar a second row. */}
                 <span className="lg:max-xl:sr-only">{t('telescopeControl.disconnect')}</span>
               </button>
             </Tip>

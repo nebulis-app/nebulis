@@ -33,17 +33,17 @@ describe('the forecast hour for now', () => {
 });
 
 describe('the sky now', () => {
-  // Franklin, Tennessee, late evening on 28 October 2026: the Moon is about 89% lit and low in the east.
+  // Prairie View, Oklahoma, late evening on 28 October 2026: the Moon is about 89% lit and low in the east.
   const NOW = Date.parse('2026-10-29T02:00:00Z');
   beforeEach(() => {
     forecastHours.mockReset(); getActiveSite.mockReset();
-    getActiveSite.mockReturnValue({ name: 'Franklin, TN', latitude: 35.9047, longitude: -86.8316, timezone: 'America/Chicago' });
+    getActiveSite.mockReturnValue({ name: 'Prairie View, OK', latitude: 36.1, longitude: -97.9, timezone: 'America/Chicago' });
     forecastHours.mockResolvedValue([hour('2026-10-29T02:00:00Z', { cloudCover: 5, humidity: 57, temperature: 14.8, dewPoint: 6.3, wind: 7, seeing: 4 })]);
   });
 
   it('reports the hour\'s weather with the dew margin and risk', async () => {
     const c = await getSkyConditions({ pointing: null, now: NOW });
-    expect(c).toMatchObject({ siteName: 'Franklin, TN', cloudCover: 5, humidity: 57, windKmh: 7, seeing: 4, dewRisk: 'none' });
+    expect(c).toMatchObject({ siteName: 'Prairie View, OK', cloudCover: 5, humidity: 57, windKmh: 7, seeing: 4, dewRisk: 'none' });
     expect(c!.dewMarginC).toBeCloseTo(8.5, 5);
   });
 

@@ -10,7 +10,7 @@ import {
 } from '../../lib/api/seestarControl';
 import { Tip } from '../ui/Tip';
 import { NATIVE_IMAGING_KEY } from './ops/helpers';
-import { PICTURE_GLASS_BUTTON } from './pictureGlass';
+import { PICTURE_GLASS, PICTURE_GLASS_BUTTON } from './pictureGlass';
 import { useAutofocusJob } from './useAutofocusJob';
 import { STREAM_SAFETY_POLL_MS, useStreamLive } from '../../hooks/useControlStream';
 
@@ -29,7 +29,7 @@ function Item({ label, tip, children, onClick, disabled, pressed, tone, expanded
   label: string; tip: string; children: React.ReactNode; onClick: () => void; disabled?: boolean; pressed?: boolean; tone?: 'danger'; expanded?: boolean; primary?: boolean;
 }) {
   const white = primary || pressed || expanded;
-  const round = primary ? 'h-14 w-14' : 'h-10 w-10';
+  const round = primary ? 'h-10 w-10' : 'h-8 w-8';
   const colors = tone === 'danger' ? 'bg-red-500 text-white' : white ? 'bg-white text-black' : 'bg-white/15 text-white hover:bg-white/25';
   return (
     <Tip text={tip} describe={false} className="min-w-0 flex-1">
@@ -40,10 +40,13 @@ function Item({ label, tip, children, onClick, disabled, pressed, tone, expanded
         aria-expanded={expanded}
         disabled={disabled}
         onClick={onClick}
-        className="flex w-full min-w-0 flex-col items-center gap-1.5 rounded-xl px-0.5 py-0.5 text-white transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 disabled:opacity-40"
+        className="flex w-full min-w-0 flex-col items-center gap-0.5 rounded-lg px-0.5 py-0.5 text-white transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 disabled:opacity-40"
       >
-        <span className={`flex items-center justify-center rounded-full font-display text-sm font-semibold tabular-nums transition ${round} ${colors}`}>{children}</span>
-        <span className="w-full truncate text-center text-xs font-medium leading-tight">{label}</span>
+        {/* Every control gets the same slot height, so the labels line up under the larger main button. */}
+        <span className="flex h-10 items-center justify-center">
+          <span className={`flex items-center justify-center rounded-full font-display text-xs font-semibold tabular-nums transition ${round} ${colors}`}>{children}</span>
+        </span>
+        <span className="w-full truncate text-center text-[0.625rem] font-medium leading-tight text-white/60">{label}</span>
       </button>
     </Tip>
   );
@@ -117,14 +120,27 @@ export function PlanetViewBar({ id }: Props) {
   return (
     <div className={`absolute inset-x-3 z-10 flex flex-col items-center gap-2 bottom-3`}>
       {message && (
-        <p role={message.bad ? 'alert' : 'status'} className={`w-full break-words rounded-xl px-4 py-3 text-center text-sm text-white backdrop-blur-xl ${message.bad ? 'bg-red-500/85' : 'bg-white/15'}`}>{message.text}</p>
+        <p role={message.bad ? 'alert' : 'status'} className={`w-full break-words rounded-xl px-3 py-2 text-center text-xs text-white backdrop-blur-xl ${message.bad ? 'bg-red-500/85' : PICTURE_GLASS}`}>{message.text}</p>
       )}
       {open && (
-        <div className="w-full space-y-3 rounded-2xl bg-white/15 p-4 text-white backdrop-blur-xl">
+        <div className={`w-full space-y-3 rounded-xl p-3 ${PICTURE_GLASS}`}>
           <div>
-            <div className="mb-1.5 flex items-baseline justify-between text-xs">
+            <div className="mb-1.5 flex items-center text-xs">
               <span className="font-medium text-white/70">{t('telescopeControl.focus.title')}</span>
-              <span className="font-mono tabular-nums">{position ?? '-'}{focusMax !== null && <span className="text-white/50"> / {focusMax}</span>}</span>
+              <span className="ml-auto mr-2 font-display tabular-nums">{position ?? '-'}{focusMax !== null && <span className="text-white/50"> / {focusMax}</span>}</span>
+              {focus.running ? (
+                <Tip text={m('autofocusStop')} describe={false}>
+                  <button type="button" aria-label={m('autofocusStop')} disabled={focus.cancel.isPending} onClick={() => focus.cancel.mutate()} className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-red-500 px-2.5 font-medium text-white transition hover:bg-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 disabled:opacity-40">
+                    <Square className="h-3 w-3" aria-hidden="true" />{t('telescopeControl.stage.planetStop')}
+                  </button>
+                </Tip>
+              ) : (
+                <Tip text={m('autofocusHint')} describe={false}>
+                  <button type="button" disabled={waiting || focus.start.isPending} onClick={() => focus.start.mutate()} className={`inline-flex h-7 items-center gap-1.5 rounded-lg border border-white/15 px-2.5 font-medium text-white transition disabled:opacity-40 ${PICTURE_GLASS_BUTTON}`}>
+                    {focus.start.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Wand2 className="h-3.5 w-3.5" aria-hidden="true" />}{m('autofocus')}
+                  </button>
+                </Tip>
+              )}
             </div>
             <div className="grid grid-cols-4 gap-1.5">
               {FOCUS_STEPS.map(step => (
@@ -148,7 +164,7 @@ export function PlanetViewBar({ id }: Props) {
             <div>
               <div className="mb-1.5 flex items-baseline justify-between text-xs">
                 <label htmlFor={`planet-gain-${id}`} className="font-medium text-white/70">{t('telescopeControl.quick.gain')}</label>
-                <span className="font-mono tabular-nums">{gainNow ?? '-'}</span>
+                <span className="font-display tabular-nums">{gainNow ?? '-'}</span>
               </div>
               <input
                 id={`planet-gain-${id}`}
@@ -168,35 +184,27 @@ export function PlanetViewBar({ id }: Props) {
           )}
         </div>
       )}
-      <div role="toolbar" aria-label={t('telescopeControl.stage.planetBar')} className="flex w-full items-start justify-around gap-1 rounded-3xl bg-white/15 px-3 py-3 backdrop-blur-xl">
+      <div role="toolbar" aria-label={t('telescopeControl.stage.planetBar')} className={`flex w-full items-start justify-around gap-1 rounded-xl px-2 py-1.5 ${PICTURE_GLASS}`}>
         <Item label={t('telescopeControl.stage.planetCenter')} tip={m(centered ? 'centered' : 'center')} pressed={centered} disabled={waiting} onClick={() => send.mutate({ kind: 'center', command: () => setPlanetCentered(id, !centered), shown: { centered: !centered } })}>
-          {pending('center') ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <Crosshair className="h-5 w-5" aria-hidden="true" />}
+          {pending('center') ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Crosshair className="h-4 w-4" aria-hidden="true" />}
         </Item>
         <Item label={m('zoom')} tip={m('zoomHint')} disabled={waiting} onClick={() => { const next = PLANET_ZOOMS[(PLANET_ZOOMS.indexOf((zoom ?? 1) as PlanetZoom) + 1) % PLANET_ZOOMS.length]; send.mutate({ kind: 'zoom', command: () => setPlanetZoom(id, next), shown: { zoom: next } }); }}>
-          {pending('zoom') ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : m('zoomStep', { scale: zoom ?? 1 })}
+          {pending('zoom') ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : m('zoomStep', { scale: zoom ?? 1 })}
         </Item>
         <Item primary label={t('telescopeControl.stage.planetPhoto')} tip={m('photo')} disabled={waiting} onClick={() => send.mutate({ kind: 'photo', command: () => takePlanetPhoto(id) })}>
-          {pending('photo') ? <Loader2 className="h-6 w-6 animate-spin" aria-hidden="true" /> : <Camera className="h-6 w-6" aria-hidden="true" />}
+          {pending('photo') ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <Camera className="h-5 w-5" aria-hidden="true" />}
         </Item>
-        {focus.running ? (
-          <Item label={t('telescopeControl.stage.planetStop')} tip={m('autofocusStop')} tone="danger" disabled={focus.cancel.isPending} onClick={() => focus.cancel.mutate()}>
-            <Square className="h-4 w-4" aria-hidden="true" />
-          </Item>
-        ) : (
-          <Item label={m('autofocus')} tip={m('autofocusHint')} disabled={waiting || focus.start.isPending} onClick={() => focus.start.mutate()}>
-            {focus.start.isPending ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <Wand2 className="h-5 w-5" aria-hidden="true" />}
-          </Item>
-        )}
         <Item label={t('telescopeControl.stage.planetAdjust')} tip={t('telescopeControl.stage.planetTune')} expanded={open} onClick={() => setOpen(v => !v)}>
-          <SlidersHorizontal className="h-5 w-5" aria-hidden="true" />
+          {/* Autofocus lives in this panel; while it runs the button spins, so a closed panel still shows it is going. */}
+          {focus.running ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />}
         </Item>
         {recording ? (
           <Item label={t('telescopeControl.stage.planetStop')} tip={m(planet.recording === 'raw' ? 'stopRecordingRaw' : 'stopRecording')} tone="danger" disabled={waiting} onClick={() => send.mutate({ kind: 'record', command: () => stopPlanetRecording(id) })}>
-            <Circle className="h-4 w-4 animate-pulse fill-current" aria-hidden="true" />
+            <Circle className="h-3 w-3 animate-pulse fill-current" aria-hidden="true" />
           </Item>
         ) : (
           <Item label={t('telescopeControl.stage.planetVideo')} tip={raw ? m('recordRaw') : m('recordVideo')} disabled={waiting} onClick={() => send.mutate({ kind: 'record', command: () => startPlanetRecording(id, raw) })}>
-            <Video className="h-5 w-5" aria-hidden="true" />
+            <Video className="h-4 w-4" aria-hidden="true" />
           </Item>
         )}
       </div>

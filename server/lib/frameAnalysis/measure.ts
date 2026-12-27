@@ -75,6 +75,11 @@ export interface FrameMetrics {
   noise: number;
   /** How much the sky brightness varies across the picture, relative to its level. */
   gradient: number;
+  /**
+   * How much of that variation is not smooth, relative to the sky's level (see `smoothSkyResidual`): about 0.15 for a
+   * roof across the view, under 0.02 for most skies. Null on results stored before it was measured.
+   */
+  roughness?: number | null;
   /** Brightest-star signal over noise, median. */
   peakSNR: number | null;
   /**
@@ -400,6 +405,46 @@ class BackgroundReader {
 }
 
 /**
+ * What is left of the sky's cells once a smooth surface (a plane plus a bowl, fitted by least squares) is taken out: the
+ * spread between the 10th and the 90th percentile. Moonlight, dawn and a lens that darkens toward its corners are all
+ * smooth, however strong, and leave almost nothing. The edges and tiles of a roof or a tree do not.
+ */
+function smoothSkyResidual(cells: Float32Array, nx: number, ny: number): number {
+  const N = 6;
+  const basis = (x: number, y: number): number[] => {
+    const u = nx > 1 ? (2 * x) / (nx - 1) - 1 : 0, v = ny > 1 ? (2 * y) / (ny - 1) - 1 : 0;
+    return [1, u, v, u * u, u * v, v * v];
+  };
+  // On a handful of cells the surface follows every one of them and there is nothing to measure.
+  if (nx < 4 || ny < 4) return 0;
+  const a = Array.from({ length: N }, () => new Array<number>(N + 1).fill(0));
+  for (let y = 0; y < ny; y++) {
+    for (let x = 0; x < nx; x++) {
+      const b = basis(x, y), z = cells[y * nx + x];
+      for (let i = 0; i < N; i++) {
+        for (let k = 0; k < N; k++) a[i][k] += b[i] * b[k];
+        a[i][N] += b[i] * z;
+      }
+    }
+  }
+  // Gauss-Jordan. The matrix is a sum of outer products over a full grid, so no pivot is ever near zero.
+  for (let i = 0; i < N; i++) {
+    for (let r = 0; r < N; r++) {
+      if (r === i) continue;
+      const k = a[r][i] / a[i][i];
+      for (let c = i; c <= N; c++) a[r][c] -= k * a[i][c];
+    }
+  }
+  const fit = a.map((row, i) => row[N] / row[i]);
+  const left: number[] = [];
+  for (let y = 0; y < ny; y++) {
+    for (let x = 0; x < nx; x++) left.push(cells[y * nx + x] - basis(x, y).reduce((sum, b, i) => sum + b * fit[i], 0));
+  }
+  left.sort((p, q) => p - q);
+  return left[Math.floor((left.length - 1) * 0.9)] - left[Math.floor((left.length - 1) * 0.1)];
+}
+
+/**
  * A coarse background: the median of each `cell`-sized square, read back with bilinear interpolation, plus the noise
  * of what is left over and how much the sky level varies.
  */
@@ -410,6 +455,7 @@ class BackgroundMap {
   readonly level: number;
   readonly noise: number;
   readonly gradient: number;
+  readonly roughness: number;
   private readonly reader: BackgroundReader;
 
   constructor(g: Grid, cell: number) {
@@ -436,6 +482,7 @@ class BackgroundMap {
     this.gradient = this.level > 0
       ? (sortedVals[Math.floor((sortedVals.length - 1) * 0.9)] - sortedVals[Math.floor((sortedVals.length - 1) * 0.1)]) / this.level
       : 0;
+    this.roughness = this.level > 0 ? smoothSkyResidual(vals, nx, ny) / this.level : 0;
 
     this.reader = new BackgroundReader(nx, ny, vals, g.width, g.height);
     const residuals: number[] = [];
@@ -854,7 +901,7 @@ function measureGrid(g: Grid, target?: TargetSpec | null): FrameMetrics {
   if (w < 8 || h < 8 || g.data.length === 0) {
     return {
       width: w, height: h, starCount: 0, fwhm: null, elongation: null, orientation: null, background: 0, noise: 0,
-      gradient: 0, peakSNR: null, signal: null, streak: null, saturatedFraction: 0, target: null, spots: [], rig: g.rig, ...pointing,
+      gradient: 0, roughness: 0, peakSNR: null, signal: null, streak: null, saturatedFraction: 0, target: null, spots: [], rig: g.rig, ...pointing,
     };
   }
   const map = new BackgroundMap(g, CELL);
@@ -899,7 +946,7 @@ function measureGrid(g: Grid, target?: TargetSpec | null): FrameMetrics {
     fwhm: median(measured.map(s => s.fwhm)),
     elongation: median(elongations),
     orientation,
-    background: map.level, noise, gradient: map.gradient,
+    background: map.level, noise, gradient: map.gradient, roughness: map.roughness,
     peakSNR: median(snrs),
     signal,
     streak: findStreak(g, map, noise, stars),

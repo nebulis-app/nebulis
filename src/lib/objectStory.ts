@@ -39,7 +39,7 @@ export interface StoryOptions {
   parts: StoryPart[];
   paper: PaperId;
   tone: StoryTone;
-  /** A processed image's id; null takes the object's cover, else its newest picture. */
+  /** A processed image's id; null takes the one pickStoryPicture chooses. */
   picture: string | null;
 }
 
@@ -80,42 +80,64 @@ export interface StoryPicture {
   date: string | null;
   /** When a processed picture was added; null for a stack. */
   addedAt: string | null;
-  /** Printed from the server's rendering (at most RENDERED_PICTURE_PX a side), not the file itself. */
-  rendered?: true;
+  /** Seconds in the stack, when the telescope's file name says; 0 otherwise. */
+  stackedSec?: number;
+  /** The longest side of the server's rendering it prints from, when that is not the file itself. */
+  renderedPx?: number;
 }
 
-/** The longest side of the server's rendering of a picture the browser cannot draw (its `previewUrl`). */
+/** The longest side of the server's resized copy of a picture the browser cannot draw (its `previewUrl`). */
 export const RENDERED_PICTURE_PX = 2048;
+/** The same for a FITS or 32-bit TIFF file, which the server draws at full size for print (server/lib/fitsThumbnail.ts `print`). */
+export const PRINT_RENDER_PX = 4096;
+
+/** The rendering a page prints: the full-size one of a FITS or 32-bit TIFF file, whose screen preview is far too small for paper. */
+export function printRendering(previewUrl: string): string {
+  return /\/(?:fits|tiff)-thumbnail\?/.test(previewUrl) ? previewUrl.replace(/([?&]size=)preview\b/, '$1print') : previewUrl;
+}
+
+/** `Stacked_149_NGC 2244_30.0s_LP_…jpg` holds 149 frames of 30 seconds. */
+function stackedSeconds(path: string): number {
+  const m = /Stacked_(\d+)_.*?_(\d+(?:\.\d+)?)s_/.exec(path.slice(path.lastIndexOf('/') + 1));
+  return m ? Number(m[1]) * Number(m[2]) : 0;
+}
 
 /**
  * An object's printable pictures: processed pictures, newest first, then telescope stacks in the server's order (newest
- * night first). A processed picture the browser cannot draw is printed from the server's 2048 px rendering, or left out.
+ * night first). A processed picture the browser cannot draw is printed from the server's rendering, or left out.
  */
 export function storyPictures(processed: ProcessedImage[], stacks: { path: string; date: string; downloadUrl: string }[]): StoryPicture[] {
   const made = [...processed]
     .sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt))
     .flatMap((i): StoryPicture[] => {
       const drawn = BROWSER_IMAGE.test(i.mimeType);
-      const url = drawn ? i.url : i.previewUrl;
+      const url = drawn ? i.url : i.previewUrl && printRendering(i.previewUrl);
       if (!url) return [];
       const picture: StoryPicture = { id: i.id, path: i.path, url, kind: 'processed', date: i.date && DATE_KEY.test(i.date) ? i.date : null, addedAt: i.uploadedAt };
-      return [drawn ? picture : { ...picture, rendered: true }];
+      return [drawn ? picture : { ...picture, renderedPx: url === i.previewUrl ? RENDERED_PICTURE_PX : PRINT_RENDER_PX }];
     });
   // A processed picture marked from a stack keeps the stack's path: list it once.
   const taken = new Set(made.map(p => p.path));
   const stacked = stacks
     .filter(s => !taken.has(s.path))
-    .map((s): StoryPicture => ({ id: s.path, path: s.path, url: s.downloadUrl, kind: 'stack', date: DATE_KEY.test(s.date) ? s.date : null, addedAt: null }));
+    .map((s): StoryPicture => ({ id: s.path, path: s.path, url: s.downloadUrl, kind: 'stack', date: DATE_KEY.test(s.date) ? s.date : null, addedAt: null, stackedSec: stackedSeconds(s.path) }));
   return [...made, ...stacked];
 }
 
-/** The picture to print: the one picked, else the object's cover when it is one of these, else the first. */
+/** The cover somebody chose for an object. One the server filled in itself is only the first night's stack, so it does not count. */
+export const chosenCover = (object: { galleryImage?: string | null; galleryImageUserSet?: boolean } | null | undefined): string | null =>
+  (object?.galleryImageUserSet ? object.galleryImage : null) ?? null;
+
+/**
+ * The picture to print: the one picked, else the object's chosen cover when it is one of these, else the newest processed
+ * picture, else the stack with the most time in it (the newest of equals).
+ */
 export function pickStoryPicture(pictures: StoryPicture[], cover: string | null | undefined, picked: string | null): StoryPicture | null {
   return (
     (picked ? pictures.find(p => p.id === picked) ?? pictures.find(p => p.path === picked) : undefined)
     ?? (cover ? pictures.find(p => p.path === cover) : undefined)
-    ?? pictures[0]
-    ?? null
+    ?? pictures.find(p => p.kind === 'processed')
+    ?? pictures.reduce<StoryPicture | null>((best, p) => (best && (best.stackedSec ?? 0) >= (p.stackedSec ?? 0) ? best : p), null)
   );
 }
 
@@ -132,6 +154,8 @@ export function pictureChoices(pictures: StoryPicture[], stackLabel: (when: stri
 }
 
 export interface StoryNight {
+  /** The folder the night is stored in: the object, or its mosaic. */
+  objectId: string;
   date: string;
   telescopeId: string | null;
   frames: number;
@@ -139,17 +163,18 @@ export interface StoryNight {
   filters: { filter: string | null; exposureSec: number }[];
 }
 
-/** The object's nights, oldest first, with what each brought by filter (the object page's own breakdown). */
-export function storyNights(observations: ObservationSummary[], objectId: string, integration: IntegrationBreakdown | undefined): StoryNight[] {
+/** The nights of an object and its mosaics (`ids`, lib/variantFamily.ts; the object first), oldest first, with what each brought by filter (the object page's own breakdown). */
+export function storyNights(observations: ObservationSummary[], ids: readonly string[], integration: IntegrationBreakdown | undefined): StoryNight[] {
   const byDate = new Map<string, ObservationSummary>();
-  for (const o of observations) {
-    if (o.objectId === objectId && !byDate.has(o.date)) byDate.set(o.date, o);
+  for (const id of ids) {
+    for (const o of observations) if (o.objectId === id && !byDate.has(o.date)) byDate.set(o.date, o);
   }
   return [...byDate.values()]
     .sort((a, b) => a.date.localeCompare(b.date))
     .map(o => {
       const perFilter = nightIntegration(integration, o.date);
       return {
+        objectId: o.objectId,
         date: o.date,
         telescopeId: o.telescopeId,
         frames: perFilter.reduce((s, f) => s + f.frames, 0) || o.subFrameCount,
@@ -185,8 +210,20 @@ export function nightMoonPercent(date: string, startTime: string | null, endTime
   return Math.round(SunCalc.getMoonIllumination(at).fraction * 100);
 }
 
+/**
+ * A filter as a reader knows it: a telescope writes "IRCUT" and "LP" in its files. Any other name prints as it is.
+ */
+export function filterLabel(filter: string | null, t: (key: string) => string): string {
+  if (!filter) return t('observations:objectStory.noFilter');
+  const plain = { ircut: 'irCut', lp: 'lightPollution' }[filter.toLowerCase().replace(/[^a-z]/g, '')];
+  return plain ? t(`observations:objectStory.filterNames.${plain}`) : filter;
+}
+
 /** Past this many nights the page lists them by year, so a long-followed object still fits on a page or two. */
 export const NIGHTS_LISTED_ONE_BY_ONE = 12;
+
+/** Whether that many nights are listed one by one or added up by year. */
+export const nightRows = (nights: number): 'nights' | 'years' => (nights > NIGHTS_LISTED_ONE_BY_ONE ? 'years' : 'nights');
 
 export interface NightConditions {
   moonPercent: number | null;

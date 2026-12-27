@@ -15,6 +15,18 @@ export const TILE_DATE_FROM = 150;
 /** From this width tiles switch from square to 4:3 so a wide picture isn't cropped hard. */
 export const TILE_WIDE_FROM = 220;
 
+/** How many pictures the flat All grid opens with, and how many more each press adds. A phone's two columns make a row
+ *  half as wide, so it starts with fewer. */
+export const FIRST_PICTURES = { phone: 12, wide: 24 } as const;
+export const MORE_PICTURES = 48;
+
+/** The columns of a picture grid. A phone is a few pixels short of two default tiles, which made every picture a full
+ *  row of its own; up to the default size two always fit. A larger size is a choice for bigger pictures and keeps it. */
+export function gridColumns(size: TileSize): string {
+  const min = size <= TILE_DEFAULT ? `min(${size}px, calc(50% - 4px))` : `min(${size}px, 100%)`;
+  return `repeat(auto-fill, minmax(${min}, 1fr))`;
+}
+
 /** Sizes saved before the slider, when the choice was S / M / L. */
 const LEGACY_SIZES: Record<string, number> = { small: 120, medium: 170, large: 260 };
 

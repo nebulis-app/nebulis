@@ -6,7 +6,7 @@
 
 **Nebulis** is a self-hosted library and observing companion for smart telescopes and imaging rigs. It connects to your equipment over your home network or a USB cable, imports your captured images and data, and gives you a full set of tools to browse, analyze, plan, and archive your astronomy sessions.
 
-Nebulis reads the folder layouts of **ZWO Seestar S30 and S50** (including the Pro models), **DWARFLAB Dwarf II, Dwarf 3, and Dwarf Mini**, and **ZWO ASIAIR**. It can also watch any folder shared over SMB or FTP, so captures from other rigs can join the same library.
+Nebulis reads the folder layouts of **ZWO Seestar S30 and S50** (including the Pro models), **DWARFLAB Dwarf II, Dwarf 3, and Dwarf Mini**, and **ZWO ASIAIR**. Captures from other rigs can join the same library too: share a folder over SMB in the layout Help describes under **Custom SMB sources**, or link a folder where it is.
 
 ### Key Benefits
 
@@ -38,7 +38,7 @@ Nebulis reads the folder layouts of **ZWO Seestar S30 and S50** (including the P
 ### System Requirements
 
 - A modern web browser (Chrome, Firefox, Safari, or Edge; current versions recommended)
-- A supported device: a ZWO Seestar S30 or S50 (including the Pro models), a DWARFLAB Dwarf II, Dwarf 3, or Dwarf Mini, or a ZWO ASIAIR. Nebulis can also read any folder shared over SMB or FTP, or a USB-mounted drive
+- A supported device: a ZWO Seestar S30 or S50 (including the Pro models), a DWARFLAB Dwarf II, Dwarf 3, or Dwarf Mini, or a ZWO ASIAIR. Other telescopes work through a folder shared over SMB, or a folder the server can read
 - Nebulis running on a computer or server that can reach the device
 - **Seestar:** network file sharing (SMB) enabled on the device (enabled by default)
 - **Dwarf:** the telescope's Wi-Fi active. Dwarf models share their storage over FTP rather than SMB, so the computer running Nebulis must be joined to the telescope's own Wi-Fi, or on the same network as the telescope if you use station mode
@@ -49,7 +49,7 @@ Nebulis reads the folder layouts of **ZWO Seestar S30 and S50** (including the P
 ### Accessing the Application
 
 1. Open your web browser.
-2. Navigate to the address of the computer running Nebulis (for example, `http://192.168.1.100:8080` or a hostname such as `http://nebulis.local:8080`).
+2. Navigate to the address of the computer running Nebulis (for example, `http://192.168.1.100:8080`).
 3. The address will be provided by whoever set up the application on your network. If you set it up yourself, check the terminal or server log for the URL.
 
 ### Creating an Account / Signing In
@@ -97,7 +97,7 @@ Scopes default to `openid profile email`. **Sign in by matching email** is off b
 | Pocket ID | `https://id.example.com` | Create an OIDC client; turn on PKCE if offered. |
 | Google | `https://accounts.google.com` | A Web application OAuth client in Google Cloud. |
 
-Open Nebulis at the same address you entered as the public URL (for example always `http://192.168.1.20:3002`, not sometimes `http://localhost:3002`). The sign-in button moves you there if you are on another address, and linking tells you to switch. With an `https` public URL, single sign-on cookies are marked secure; set `NEBULIS_COOKIE_SECURE=1` so password sign-ins are too. A provider on plain http works (for a home network), without email matching, and Settings warns about it. The iPhone, iPad and Android apps don't have a **Sign in with ...** button yet: connect them with the QR code in **Settings -> Account -> Devices** from a browser where you are signed in. The Apple TV keeps using its pairing code.
+Open Nebulis at the same address you entered as the public URL (for example always `http://192.168.1.20:8080`, not sometimes `http://localhost:8080`). The sign-in button moves you there if you are on another address, and linking tells you to switch. With an `https` public URL, single sign-on cookies are marked secure; set `NEBULIS_COOKIE_SECURE=1` so password sign-ins are too. A provider on plain http works (for a home network), without email matching, and Settings warns about it. The iPhone, iPad and Android apps don't have a **Sign in with ...** button yet: connect them with the QR code in **Settings -> Account -> Devices** from a browser where you are signed in. The Apple TV keeps using its pairing code.
 
 ---
 
@@ -192,7 +192,7 @@ The stack itself is never changed, and your settings are kept for the next time 
 1. Click any object card in the Library to open its page.
 2. The **banner** shows the object's name, its status and the telescopes you used, its other names, and a row of figures: observations, sub-frames, magnitude and distance. The star adds it to your favorites.
 3. The **Tonight** panel beside it says whether the object is visible from your observing site and when it is best to image. It shows the current altitude, the peak altitude, an altitude curve for the night and the best months of the year. The filter recommendations below it suggest which filters suit this object and tonight's Moon.
-4. The tabs gather everything you have of the object: **All**, **Sub-frames**, **Nights** and **Processing files**. **Processed**, **Telescope** and **Videos** tabs appear when you have any. Your processed images show large at the top.
+4. The tabs gather everything you have of the object: **All**, **Sub-frames**, **Nights** and **Processing files**. **Processed**, **Telescope** and **Videos** tabs appear when you have any. Your processed images show large at the top. On a phone, an empty **Processing files** tab is left out; open it from the **⋯** menu.
 5. The **Nights** tab lists every night you imaged the object, newest first, with the telescope, the number of sub-frames, cloud cover and temperature. Click a night to open its **Observation Detail** page.
 6. The **Integration** card shows the time you have shot through each filter, a goal you can set for each one, and how much is left. You can also mark an object **Unprocessed**, **Processing** or **Processed** and keep your Siril or PixInsight project file with it.
 7. **About**, with the object's type, constellation, coordinates, angular size and description, is a collapsed row at the bottom of the page.
@@ -275,7 +275,7 @@ If you prefer the older page, a grid of observations, choose **Classic** under *
 5. Click a target to open its card: rise and set times, tonight's altitude curve and a bar chart of its best months. Comets and asteroids do not have the monthly chart.
 6. Two targets in the same window sit side by side, a sign you have overbooked the night. Drag one to a free slot or remove it.
 7. The header sums up the night: a score, the Moon's phase and illumination, and how many objects are visible. It also says whether broadband or narrowband filters suit tonight's Moon.
-8. **Plan my night** builds a schedule from your targets. It reads the hourly forecast, leaves cloudy slots empty and says which.
+8. **Plan my night** builds a schedule from your targets. It reads the hourly forecast, leaves cloudy slots empty and says which. It skips small clusters and nebulas inside other galaxies unless they are well known or you set an integration goal for them. You can still add those by hand.
 9. A scheduled block shows how much was captured, for example "1h 40m / 3h". A block that ended less than a day ago with nothing imported yet shows **Awaiting import**.
 10. **Run**, at the top, sends the plan to a Seestar or to a DWARF 3 (see [Control center](#control-center)).
 
@@ -296,7 +296,7 @@ Your wishlist is on **Explore**, next to Discover and Catalogs. See [Explore](#e
 **Step-by-step:**
 
 1. Click **Forecast** in the navigation menu. It is hidden by default, so turn it on under **Settings -> General -> Navigation bar** if you do not see it. The same forecast also shows on **Home**.
-2. The ring on the left folds cloud cover, seeing, the jet stream and Moon interference into one score, with a verdict beside it: **Bad**, **Poor**, **Fair**, **Good**, **Great** or **Ideal**.
+2. The ring on the left folds cloud cover, seeing, the jet stream and Moon interference into one score (the Moon counts only while it is above the horizon), with a verdict beside it: **Bad**, **Poor**, **Fair**, **Good**, **Great** or **Ideal**.
 3. Dark hours, sunset, sunrise and the best imaging window sit alongside it. The ribbon below shows sky quality through the night, so you can see when it gets good.
 4. **The nights ahead** cards score each upcoming night, with a cloud-cover trend line.
 5. If you have more than one observing site, the location picker in the top right switches the whole forecast between them.
@@ -327,7 +327,9 @@ Your wishlist is on **Explore**, next to Discover and Catalogs. See [Explore](#e
 |-------|-------------------------------------------------------------------|
 | Good  | Score 75 or more, with no flags                                   |
 | Fair  | Score from 50 to 74, or any flag                                  |
-| Bad   | Score under 50, or a severe problem: no stars, heavy cloud, plainly stretched stars, or a very faint frame |
+| Bad   | Score under 50, or a severe problem: no stars, heavy cloud, plainly stretched stars, a very faint frame, or a roof, tree or wall in the view |
+
+A **Blocked view** flag means the sky level jumps from place to place instead of changing smoothly. The frame is Bad when this object's other frames do not show the same thing. With too few frames to compare it is Fair, because a bright nebula that fills the view can look alike, so check it yourself.
 
 Frames that have not been measured count as kept.
 
@@ -352,7 +354,7 @@ Everything is computed on your server: no outside service is called.
 
 ### Control center
 
-**What it does:** **Control** runs a Seestar from Nebulis, shows an ASIAIR night read-only, and shows the plan stored on a DWARF 3. The Seestar controls are in beta and have been tested on an S50 Pro. The commands that move the telescope (go to, park, plan and stack) have not been through a hardware check yet.
+**What it does:** **Control** runs a Seestar from Nebulis, shows an ASIAIR night read-only, and shows the plan stored on a DWARF 3. The Seestar controls work with every Seestar model on firmware 7.18 or later.
 
 **When to use it:** To start and watch a Seestar session from your computer, or to follow a night on an ASIAIR.
 
@@ -401,6 +403,7 @@ Albums and smart albums work without sharing.
 3. **The logbook:** on the **Logbook** page, **Print / PDF** prints the entries as they are filtered there.
 4. **An object as a page to keep:** **Share -> Print as a page** gives the picture as large as the page allows, what the object is, and the nights spent on it with the Moon and the weather. Pick the picture, the page size (A4, A5, US Letter or square), a light or dark page and what it shows. Nothing on it says where you imaged from.
 5. **A book:** under **Library -> Albums -> Books**, put several objects together as a book with a cover, contents, an optional introduction, a chapter per object and an index. Add objects one by one, or a whole catalog, year or everything imaged at once. A book is saved, so you can print it again after new nights.
+6. **The look of a book:** pick a style (Photo book, Observing record or Simple album), then change what you like. **Whole book** sets every page: the cover, the picture layout, how many pictures each object gets, its story, facts, notes and nights, the opening and closing pages, and sections. **This page** changes one object: its layout, pictures, crop, captions, a before and after, and its opening line. **Use book default** undoes it. The **Print check** lists what to look at before you order. A book made earlier keeps its look until you pick a style.
 
 ---
 
@@ -423,8 +426,8 @@ Albums and smart albums work without sharing.
 
 **Step-by-step:**
 
-1. Start the plugin first, as its own instructions say, and get its manifest address.
-2. Open **Settings -> Plugins** (administrators), click **Add a plugin**, paste the address and click **Read the manifest**. Nebulis shows each thing it asks to read, with the reason. Untick what you do not want to give.
+1. Start the plugin first, as its own instructions say, and get the address of its manifest, or the manifest's text. A tool that only reads Nebulis with its key, such as a script, has nothing to start: a manifest of a few lines is enough.
+2. Open **Settings -> Plugins** (administrators), click **Add a plugin**, paste the address, or choose **Paste the manifest** and paste the text, then click **Read the manifest**. Nebulis shows each thing it asks to read, with the reason. Uncheck what you do not want to give.
 3. Click **Install**. Nebulis shows the plugin's key once: copy it into the plugin.
 4. Each plugin shows whether it answers, when it last called and every call it made in the last 7 days. You can pause it, give it a new key or remove it at any time.
 
@@ -441,7 +444,10 @@ Albums and smart albums work without sharing.
 1. Go to **Settings → Storage**.
 2. **Location** shows the data directory and library location, and lets you move the library to another disk.
 3. **Cleanup** shows sub-frame usage by object and can purge sub-frames you no longer need. Stacked images and thumbnails are kept.
-4. **Archive** moves older captures to an external disk, **Linked folders** reads a folder you keep elsewhere, and **DB Backups** manages database snapshots.
+4. **Archive** copies your library to an external disk or a NAS. Your library keeps its files, unless you turn on cleanup.
+5. **Linked folders** reads a folder you keep elsewhere, and **DB Backups** manages copies of the database.
+
+The archive holds pictures, not your notes, accounts or settings. To copy everything, or to move to a new computer, see [Back up, restore and upgrade](BACKUP.md).
 
 ---
 
@@ -560,8 +566,8 @@ Nebulis can combine an object's sub-frames into one picture, from one night or s
 1. Open the object and choose **Stack** from its **…** menu, or open one of its nights and click **Stack**. Once every frame of a night is decided, **Stack** is also on its **Sub-frames** tab.
 2. Tick the nights to use. Nebulis lists a stack for each telescope, filter, gain and mosaic panel, with its frames, total time, and the darks, flats and bias it found for them in your calibration library.
 3. If some frames are not measured yet, choose **Measure**. A frame you rejected, or that was rejected for you, is never used. A frame that is not measured counts as kept.
-4. Untick any stack you do not want, then click **Stack**. You can close the window or leave the page. Progress and **Cancel** stay under the object's banner. On a night's page they are under the tabs, inside the frame list on **Sub-frames**.
-5. The finished stack appears with the night's **Images**, and on the object page with its other pictures, marked **Stacked by Nebulis**. It is the starting point, before any editing: **Processed** is for pictures you have worked on. Click the badge to see how it was made: the frames used, each frame left out and why, the calibration, and the star width.
+4. Untick any stack you do not want, then click **Stack**. You can close the window or leave the page. Progress and **Cancel** stay under the object's banner. On a night's page they are under the tabs, inside the frame list on **Sub-frames**. If a stack could not be made, the same place says which nights and why, with **Stack again**, until you dismiss it or a day has passed.
+5. When it is done the line goes away, and the finished stack appears with the night's **Images**, and on the object page with its other pictures, marked **Stacked by Nebulis**. It is the starting point, before any editing: **Processed** is for pictures you have worked on. On the object page the badge is an icon at the top left of the picture. Click the badge to see how it was made: the frames used, each frame left out and why, the calibration, and the star width.
 
 **Good to know:**
 
@@ -725,10 +731,11 @@ The main navigation is the bar across the top, and contains the following links:
 
 ### Themes
 
-Nebulis supports four display themes, selectable in Settings:
+Nebulis has five display themes, under **Settings → General**:
 
 - **Light**: bright interface for daytime use
-- **Dark**: dim navy, for indoor use
+- **Dark**: neutral dark gray, for indoor use
+- **Dark (classic)**: the navy blue of earlier versions. If you used Dark before 2.4.0, you stay on this one
 - **Space**: deep violet, for a dark room
 - **Night**: red light, to preserve dark adaptation at the telescope
 
@@ -857,22 +864,25 @@ Raw and stacked FITS data is linear: it holds a narrow range of values, so anoth
 ## FAQ
 
 **Q: Do I need an internet connection to use Nebulis?**
-A: Not for core features. Browsing your gallery, reviewing sessions, and managing notes all work offline. The Forecast, object descriptions, and online catalog images require an internet connection. You can download catalog images in advance for offline use.
+A: Not for core features. Browsing your gallery, reviewing sessions, and managing notes all work offline. The Forecast, object descriptions, and online catalog images require an internet connection. Matching a picture's colors to the Gaia star catalog (**Process a picture**, Color) also asks ESA's Gaia archive for the stars in the picture's field. It sends the field's sky position and size, nothing else, and you can turn it off in **Settings -> Library -> Processing**. You can download catalog images in advance for offline use.
 
 **Q: Can multiple people use Nebulis at the same time?**
 A: Yes. The administrator can create accounts for multiple users. Each user has their own login, favorites and settings such as theme and language. All users share the same image library. Administrators have more controls: only they can stack, process and send commands to a telescope, and some Settings sections are theirs.
 
 **Q: What file formats does Nebulis support?**
-A: FITS (`.fit`, `.fits`) for raw sub-frames and science data, and JPG/PNG for processed and stacked images. Video and SER/AVI files are stored and offered as downloads, but are not previewed in the browser.
+A: FITS (`.fit`, `.fits`) for raw sub-frames and science data, and JPG/PNG for processed and stacked images. MP4 videos play on the night's page. AVI and SER files are stored for download, because browsers cannot play them.
 
 **Q: Which telescopes and rigs can Nebulis import from?**
-A: Nebulis reads the folder layouts of the ZWO Seestar S30 and S50 (including the Pro models), the DWARFLAB Dwarf II, Dwarf 3, and Dwarf Mini, and the ZWO ASIAIR. It can also watch any folder shared over SMB or FTP, or ingest a USB-mounted drive, so images from almost any astrophotography setup can join the library. Other setups use that generic path rather than a dedicated device profile.
+A: Nebulis reads the folder layouts of the ZWO Seestar S30 and S50 (including the Pro models), the DWARFLAB Dwarf II, Dwarf 3, and Dwarf Mini, and the ZWO ASIAIR. For another telescope, share a folder over SMB in the layout described in Help under **Custom SMB sources**, or use **Linked folders** to read a folder where it is.
 
 **Q: Where are my files stored?**
 A: All imported files are stored on the computer running Nebulis, in its configured data directory. They are not uploaded to any cloud service unless you explicitly download and share them yourself.
 
 **Q: What happens if I delete a file in Nebulis?**
-A: Deleting a file removes it from Nebulis's library. Whether the original file is also removed from the telescope's memory card depends on your configuration. Review your import settings to understand whether files are copied or moved.
+A: Only the copy in your library is deleted. Nebulis copies files from the telescope and leaves the originals there. The one exception is **Free up space** on the Control setup page, which deletes the sub-frame folders you pick from a Seestar, after asking twice.
+
+**Q: How do I back up Nebulis, or move it to a new computer?**
+A: Stop Nebulis and copy its data folder. [Back up, restore and upgrade](BACKUP.md) has the steps.
 
 **Q: Can I access Nebulis from my phone?**
 A: Yes. The web interface is responsive and works in mobile browsers, and there are iPhone and iPad, Apple TV and Android apps that connect to your server over the same network. Pair them under **Settings → Account → Devices**.
@@ -918,8 +928,7 @@ A: Yes. Use **Library → Add → New Observation** to create a session manually
 
 ### Getting Help
 
-- **In-app feedback:** If your administrator has set up a feedback channel, use it to report issues or request features.
-- **Application issues:** Report bugs or feature requests at the project's issue tracker. *(Contact your administrator for the link.)*
+- **Problems and ideas:** [Open an issue on GitHub](https://github.com/nebulis-app/nebulis/issues), or email support@nebulis.app. Say which version you run, on what system, and which telescope you have.
 - **Community:** The manufacturer communities for your device (ZWO Seestar and ASIAIR forums, DWARFLAB groups, Cloudy Nights, and Reddit) are excellent resources for questions about telescope operation and imaging techniques.
 
 ### Contacting Your Administrator
@@ -933,9 +942,7 @@ If you are using Nebulis on a shared server managed by someone else, they are yo
 
 ## Known limitations
 
-- **Deleting files:** Deleting a file removes it from the Nebulis library. Whether the original on the device is also affected depends on your device's storage and your import settings, so check before deleting.
 - **Horizon map:** The sky map covers the horizon up to 80°; anything above 80° is treated as zenith and always visible.
-- **Video:** Video and SER/AVI files are stored and offered as downloads, but are not previewed in the browser.
+- **Video:** AVI and SER files are stored for download. They do not play in the browser.
 - **Offline catalog:** **Download everything** is roughly 1–2 GB and runs in the background. You can cancel it, and it resumes where it left off.
 - **Stacking:** Each mosaic panel and each filter is stacked by itself. Nebulis does not join panels or combine filters into one color picture. Stacking by the server is in the web app only.
-- **Port number:** The example URL `http://nebulis.local:8080` uses the Docker and Windows installer default. The Node server defaults to port 3002 in development; set `PORT` to change it.

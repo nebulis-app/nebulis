@@ -138,9 +138,9 @@ export function parseBuiltinSentinel(value: string | null | undefined): BuiltinA
 export function currentThemeId(): string {
   try {
     const stored = localStorage.getItem('nebulis-theme');
-    if (stored === 'light' || stored === 'dark' || stored === 'space' || stored === 'night') return stored;
+    if (stored === 'light' || stored === 'space' || stored === 'night') return stored;
   } catch { /* storage blocked */ }
-  return 'dark';
+  return 'dark'; // both Dark themes share one drawing
 }
 
 export function getBuiltinArtUrl(id: BuiltinArtId, theme: string = currentThemeId()): string {

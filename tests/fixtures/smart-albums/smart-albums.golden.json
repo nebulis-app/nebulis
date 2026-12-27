@@ -1,0 +1,2396 @@
+{
+ "candidates": [
+  {
+   "id": "p00a",
+   "objectId": "M31",
+   "type": "Spiral Galaxy",
+   "catalogId": "M31",
+   "processed": false,
+   "favorite": true,
+   "taken": "2024-01-01"
+  },
+  {
+   "id": "p00b",
+   "objectId": "M31",
+   "type": "Spiral Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2025-02-01"
+  },
+  {
+   "id": "p00c",
+   "objectId": "M31",
+   "type": "Spiral Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-03-01"
+  },
+  {
+   "id": "p01a",
+   "objectId": "M42",
+   "type": "Emission/Reflection Nebula",
+   "catalogId": "M42",
+   "processed": true,
+   "favorite": false,
+   "taken": "2025-04-02"
+  },
+  {
+   "id": "p01b",
+   "objectId": "M42",
+   "type": "Emission/Reflection Nebula",
+   "catalogId": "M42",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-05-02"
+  },
+  {
+   "id": "p01c",
+   "objectId": "M42",
+   "type": "Emission/Reflection Nebula",
+   "catalogId": "M42",
+   "processed": false,
+   "favorite": false,
+   "taken": "2024-06-02"
+  },
+  {
+   "id": "p02a",
+   "objectId": "M45",
+   "type": "Open Cluster",
+   "catalogId": "M45",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-07-03"
+  },
+  {
+   "id": "p02b",
+   "objectId": "M45",
+   "type": "Open Cluster",
+   "catalogId": "M45",
+   "processed": false,
+   "favorite": true,
+   "taken": "2024-08-03"
+  },
+  {
+   "id": "p02c",
+   "objectId": "M45",
+   "type": "Open Cluster",
+   "catalogId": "M45",
+   "processed": true,
+   "favorite": false,
+   "taken": "2025-09-03"
+  },
+  {
+   "id": "p03a",
+   "objectId": "M57",
+   "type": "Planetary Nebula",
+   "catalogId": "M57",
+   "processed": false,
+   "favorite": false,
+   "taken": "2024-10-04"
+  },
+  {
+   "id": "p03b",
+   "objectId": "M57",
+   "type": "Planetary Nebula",
+   "catalogId": "M57",
+   "processed": true,
+   "favorite": false,
+   "taken": "2025-11-04"
+  },
+  {
+   "id": "p03c",
+   "objectId": "M57",
+   "type": "Planetary Nebula",
+   "catalogId": "M57",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-12-04"
+  },
+  {
+   "id": "p04a",
+   "objectId": "M1",
+   "type": "Supernova Remnant",
+   "catalogId": "M1",
+   "processed": true,
+   "favorite": false,
+   "taken": "2025-01-01"
+  },
+  {
+   "id": "p04b",
+   "objectId": "M1",
+   "type": "Supernova Remnant",
+   "catalogId": "M1",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-02-01"
+  },
+  {
+   "id": "p04c",
+   "objectId": "M1",
+   "type": "Supernova Remnant",
+   "catalogId": "M1",
+   "processed": false,
+   "favorite": true,
+   "taken": "2024-03-01"
+  },
+  {
+   "id": "p05a",
+   "objectId": "M40",
+   "type": "Double Star",
+   "catalogId": "M40",
+   "processed": true,
+   "favorite": true,
+   "taken": "2026-04-02"
+  },
+  {
+   "id": "p05b",
+   "objectId": "M40",
+   "type": "Double Star",
+   "catalogId": "M40",
+   "processed": false,
+   "favorite": false,
+   "taken": "2024-05-02"
+  },
+  {
+   "id": "p05c",
+   "objectId": "M40",
+   "type": "Double Star",
+   "catalogId": "M40",
+   "processed": true,
+   "favorite": false,
+   "taken": "2025-06-02"
+  },
+  {
+   "id": "p06a",
+   "objectId": "NGC1499",
+   "type": "Emission Nebula",
+   "catalogId": "NGC1499",
+   "processed": false,
+   "favorite": false,
+   "taken": "2024-07-03"
+  },
+  {
+   "id": "p06b",
+   "objectId": "NGC1499",
+   "type": "Emission Nebula",
+   "catalogId": "NGC1499",
+   "processed": true,
+   "favorite": false,
+   "taken": "2025-08-03"
+  },
+  {
+   "id": "p06c",
+   "objectId": "NGC1499",
+   "type": "Emission Nebula",
+   "catalogId": "NGC1499",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-09-03"
+  },
+  {
+   "id": "p07a",
+   "objectId": "NGC869",
+   "type": "Open Cluster",
+   "catalogId": "NGC869",
+   "processed": true,
+   "favorite": false,
+   "taken": "2025-10-04"
+  },
+  {
+   "id": "p07b",
+   "objectId": "NGC869",
+   "type": "Open Cluster",
+   "catalogId": "NGC869",
+   "processed": true,
+   "favorite": true,
+   "taken": "2026-11-04"
+  },
+  {
+   "id": "p07c",
+   "objectId": "NGC869",
+   "type": "Open Cluster",
+   "catalogId": "NGC869",
+   "processed": false,
+   "favorite": false,
+   "taken": "2024-12-04"
+  },
+  {
+   "id": "p08a",
+   "objectId": "NGC7000",
+   "type": "Emission Nebula",
+   "catalogId": "NGC7000",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-01-01"
+  },
+  {
+   "id": "p08b",
+   "objectId": "NGC7000",
+   "type": "Emission Nebula",
+   "catalogId": "NGC7000",
+   "processed": false,
+   "favorite": false,
+   "taken": "2024-02-01"
+  },
+  {
+   "id": "p08c",
+   "objectId": "NGC7000",
+   "type": "Emission Nebula",
+   "catalogId": "NGC7000",
+   "processed": true,
+   "favorite": false,
+   "taken": "2025-03-01"
+  },
+  {
+   "id": "p09a",
+   "objectId": "IC434",
+   "type": "Dark Nebula",
+   "catalogId": "IC434",
+   "processed": false,
+   "favorite": false,
+   "taken": "2024-04-02"
+  },
+  {
+   "id": "p09b",
+   "objectId": "IC434",
+   "type": "Dark Nebula",
+   "catalogId": "IC434",
+   "processed": true,
+   "favorite": false,
+   "taken": "2025-05-02"
+  },
+  {
+   "id": "p09c",
+   "objectId": "IC434",
+   "type": "Dark Nebula",
+   "catalogId": "IC434",
+   "processed": true,
+   "favorite": true,
+   "taken": "2026-06-02"
+  },
+  {
+   "id": "p10a",
+   "objectId": "IC1805",
+   "type": "Cluster with Nebula",
+   "catalogId": "IC1805",
+   "processed": true,
+   "favorite": true,
+   "taken": "2025-07-03"
+  },
+  {
+   "id": "p10b",
+   "objectId": "IC1805",
+   "type": "Cluster with Nebula",
+   "catalogId": "IC1805",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-08-03"
+  },
+  {
+   "id": "p10c",
+   "objectId": "IC1805",
+   "type": "Cluster with Nebula",
+   "catalogId": "IC1805",
+   "processed": false,
+   "favorite": false,
+   "taken": "2024-09-03"
+  },
+  {
+   "id": "p11a",
+   "objectId": "C49",
+   "type": "HII Region",
+   "catalogId": "C49",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-10-04"
+  },
+  {
+   "id": "p11b",
+   "objectId": "C49",
+   "type": "HII Region",
+   "catalogId": "C49",
+   "processed": false,
+   "favorite": false,
+   "taken": "2024-11-04"
+  },
+  {
+   "id": "p11c",
+   "objectId": "C49",
+   "type": "HII Region",
+   "catalogId": "C49",
+   "processed": true,
+   "favorite": false,
+   "taken": "2025-12-04"
+  },
+  {
+   "id": "p12a",
+   "objectId": "Sh2-155",
+   "type": "HII Region",
+   "catalogId": "Sh2-155",
+   "processed": false,
+   "favorite": false,
+   "taken": "2024-01-01"
+  },
+  {
+   "id": "p12b",
+   "objectId": "Sh2-155",
+   "type": "HII Region",
+   "catalogId": "Sh2-155",
+   "processed": true,
+   "favorite": true,
+   "taken": "2025-02-01"
+  },
+  {
+   "id": "p12c",
+   "objectId": "Sh2-155",
+   "type": "HII Region",
+   "catalogId": "Sh2-155",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-03-01"
+  },
+  {
+   "id": "p13a",
+   "objectId": "Moon",
+   "type": "Moon",
+   "catalogId": "Moon",
+   "processed": true,
+   "favorite": false,
+   "taken": "2025-04-02"
+  },
+  {
+   "id": "p13b",
+   "objectId": "Moon",
+   "type": "Moon",
+   "catalogId": "Moon",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-05-02"
+  },
+  {
+   "id": "p13c",
+   "objectId": "Moon",
+   "type": "Moon",
+   "catalogId": "Moon",
+   "processed": false,
+   "favorite": false,
+   "taken": "2024-06-02"
+  },
+  {
+   "id": "p14a",
+   "objectId": "My Field",
+   "type": "",
+   "catalogId": "My Field",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-07-03"
+  },
+  {
+   "id": "p14b",
+   "objectId": "My Field",
+   "type": "",
+   "catalogId": "My Field",
+   "processed": false,
+   "favorite": false,
+   "taken": "2024-08-03"
+  },
+  {
+   "id": "p14c",
+   "objectId": "My Field",
+   "type": "",
+   "catalogId": "My Field",
+   "processed": true,
+   "favorite": true,
+   "taken": "2025-09-03"
+  },
+  {
+   "id": "p15a",
+   "objectId": "ngc 6960",
+   "type": "supernova remnant",
+   "catalogId": "ngc 6960",
+   "processed": false,
+   "favorite": true,
+   "taken": "2024-10-04"
+  },
+  {
+   "id": "p15b",
+   "objectId": "ngc 6960",
+   "type": "supernova remnant",
+   "catalogId": "ngc 6960",
+   "processed": true,
+   "favorite": false,
+   "taken": "2025-11-04"
+  },
+  {
+   "id": "p15c",
+   "objectId": "ngc 6960",
+   "type": "supernova remnant",
+   "catalogId": "ngc 6960",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-12-04"
+  }
+ ],
+ "many": [
+  {
+   "id": "m000",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-01-01"
+  },
+  {
+   "id": "m001",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-02-02"
+  },
+  {
+   "id": "m002",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-03-03"
+  },
+  {
+   "id": "m003",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-04-04"
+  },
+  {
+   "id": "m004",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-05-05"
+  },
+  {
+   "id": "m005",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-06-06"
+  },
+  {
+   "id": "m006",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-07-07"
+  },
+  {
+   "id": "m007",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-08-08"
+  },
+  {
+   "id": "m008",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-09-09"
+  },
+  {
+   "id": "m009",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-10-10"
+  },
+  {
+   "id": "m010",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-11-11"
+  },
+  {
+   "id": "m011",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-12-12"
+  },
+  {
+   "id": "m012",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-01-13"
+  },
+  {
+   "id": "m013",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-02-14"
+  },
+  {
+   "id": "m014",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-03-15"
+  },
+  {
+   "id": "m015",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-04-16"
+  },
+  {
+   "id": "m016",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-05-17"
+  },
+  {
+   "id": "m017",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-06-18"
+  },
+  {
+   "id": "m018",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-07-19"
+  },
+  {
+   "id": "m019",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-08-20"
+  },
+  {
+   "id": "m020",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-09-21"
+  },
+  {
+   "id": "m021",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-10-22"
+  },
+  {
+   "id": "m022",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-11-23"
+  },
+  {
+   "id": "m023",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-12-24"
+  },
+  {
+   "id": "m024",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-01-25"
+  },
+  {
+   "id": "m025",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-02-26"
+  },
+  {
+   "id": "m026",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-03-27"
+  },
+  {
+   "id": "m027",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-04-28"
+  },
+  {
+   "id": "m028",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-05-01"
+  },
+  {
+   "id": "m029",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-06-02"
+  },
+  {
+   "id": "m030",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-07-03"
+  },
+  {
+   "id": "m031",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-08-04"
+  },
+  {
+   "id": "m032",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-09-05"
+  },
+  {
+   "id": "m033",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-10-06"
+  },
+  {
+   "id": "m034",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-11-07"
+  },
+  {
+   "id": "m035",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-12-08"
+  },
+  {
+   "id": "m036",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-01-09"
+  },
+  {
+   "id": "m037",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-02-10"
+  },
+  {
+   "id": "m038",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-03-11"
+  },
+  {
+   "id": "m039",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-04-12"
+  },
+  {
+   "id": "m040",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-05-13"
+  },
+  {
+   "id": "m041",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-06-14"
+  },
+  {
+   "id": "m042",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-07-15"
+  },
+  {
+   "id": "m043",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-08-16"
+  },
+  {
+   "id": "m044",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-09-17"
+  },
+  {
+   "id": "m045",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-10-18"
+  },
+  {
+   "id": "m046",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-11-19"
+  },
+  {
+   "id": "m047",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-12-20"
+  },
+  {
+   "id": "m048",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-01-21"
+  },
+  {
+   "id": "m049",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-02-22"
+  },
+  {
+   "id": "m050",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-03-23"
+  },
+  {
+   "id": "m051",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-04-24"
+  },
+  {
+   "id": "m052",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-05-25"
+  },
+  {
+   "id": "m053",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-06-26"
+  },
+  {
+   "id": "m054",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-07-27"
+  },
+  {
+   "id": "m055",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-08-28"
+  },
+  {
+   "id": "m056",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-09-01"
+  },
+  {
+   "id": "m057",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-10-02"
+  },
+  {
+   "id": "m058",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-11-03"
+  },
+  {
+   "id": "m059",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-12-04"
+  },
+  {
+   "id": "m060",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-01-05"
+  },
+  {
+   "id": "m061",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-02-06"
+  },
+  {
+   "id": "m062",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-03-07"
+  },
+  {
+   "id": "m063",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-04-08"
+  },
+  {
+   "id": "m064",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-05-09"
+  },
+  {
+   "id": "m065",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-06-10"
+  },
+  {
+   "id": "m066",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-07-11"
+  },
+  {
+   "id": "m067",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-08-12"
+  },
+  {
+   "id": "m068",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-09-13"
+  },
+  {
+   "id": "m069",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-10-14"
+  },
+  {
+   "id": "m070",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-11-15"
+  },
+  {
+   "id": "m071",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-12-16"
+  },
+  {
+   "id": "m072",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-01-17"
+  },
+  {
+   "id": "m073",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-02-18"
+  },
+  {
+   "id": "m074",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-03-19"
+  },
+  {
+   "id": "m075",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-04-20"
+  },
+  {
+   "id": "m076",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-05-21"
+  },
+  {
+   "id": "m077",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-06-22"
+  },
+  {
+   "id": "m078",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-07-23"
+  },
+  {
+   "id": "m079",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-08-24"
+  },
+  {
+   "id": "m080",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-09-25"
+  },
+  {
+   "id": "m081",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-10-26"
+  },
+  {
+   "id": "m082",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-11-27"
+  },
+  {
+   "id": "m083",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-12-28"
+  },
+  {
+   "id": "m084",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-01-01"
+  },
+  {
+   "id": "m085",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-02-02"
+  },
+  {
+   "id": "m086",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-03-03"
+  },
+  {
+   "id": "m087",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-04-04"
+  },
+  {
+   "id": "m088",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-05-05"
+  },
+  {
+   "id": "m089",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-06-06"
+  },
+  {
+   "id": "m090",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-07-07"
+  },
+  {
+   "id": "m091",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-08-08"
+  },
+  {
+   "id": "m092",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-09-09"
+  },
+  {
+   "id": "m093",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-10-10"
+  },
+  {
+   "id": "m094",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-11-11"
+  },
+  {
+   "id": "m095",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-12-12"
+  },
+  {
+   "id": "m096",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-01-13"
+  },
+  {
+   "id": "m097",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-02-14"
+  },
+  {
+   "id": "m098",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-03-15"
+  },
+  {
+   "id": "m099",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-04-16"
+  },
+  {
+   "id": "m100",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-05-17"
+  },
+  {
+   "id": "m101",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-06-18"
+  },
+  {
+   "id": "m102",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-07-19"
+  },
+  {
+   "id": "m103",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-08-20"
+  },
+  {
+   "id": "m104",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-09-21"
+  },
+  {
+   "id": "m105",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-10-22"
+  },
+  {
+   "id": "m106",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-11-23"
+  },
+  {
+   "id": "m107",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-12-24"
+  },
+  {
+   "id": "m108",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-01-25"
+  },
+  {
+   "id": "m109",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-02-26"
+  },
+  {
+   "id": "m110",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-03-27"
+  },
+  {
+   "id": "m111",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-04-28"
+  },
+  {
+   "id": "m112",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-05-01"
+  },
+  {
+   "id": "m113",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-06-02"
+  },
+  {
+   "id": "m114",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-07-03"
+  },
+  {
+   "id": "m115",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-08-04"
+  },
+  {
+   "id": "m116",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-09-05"
+  },
+  {
+   "id": "m117",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-10-06"
+  },
+  {
+   "id": "m118",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-11-07"
+  },
+  {
+   "id": "m119",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-12-08"
+  },
+  {
+   "id": "m120",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-01-09"
+  },
+  {
+   "id": "m121",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-02-10"
+  },
+  {
+   "id": "m122",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-03-11"
+  },
+  {
+   "id": "m123",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-04-12"
+  },
+  {
+   "id": "m124",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-05-13"
+  },
+  {
+   "id": "m125",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-06-14"
+  },
+  {
+   "id": "m126",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-07-15"
+  },
+  {
+   "id": "m127",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-08-16"
+  },
+  {
+   "id": "m128",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-09-17"
+  },
+  {
+   "id": "m129",
+   "objectId": "M31",
+   "type": "Galaxy",
+   "catalogId": "M31",
+   "processed": true,
+   "favorite": false,
+   "taken": "2026-10-18"
+  }
+ ],
+ "cases": [
+  {
+   "set": "candidates",
+   "rules": {
+    "type": "any",
+    "year": null,
+    "catalog": "any",
+    "favorites": false,
+    "processed": false,
+    "bestPerObject": false
+   },
+   "expected": [
+    "p03c",
+    "p15c",
+    "p07b",
+    "p11a",
+    "p06c",
+    "p10b",
+    "p02a",
+    "p14a",
+    "p09c",
+    "p01b",
+    "p13b",
+    "p05a",
+    "p00c",
+    "p12c",
+    "p04b",
+    "p08a",
+    "p11c",
+    "p03b",
+    "p15b",
+    "p07a",
+    "p02c",
+    "p14c",
+    "p06b",
+    "p10a",
+    "p05c",
+    "p09b",
+    "p01a",
+    "p13a",
+    "p08c",
+    "p00b",
+    "p12b",
+    "p04a",
+    "p07c",
+    "p11b",
+    "p03a",
+    "p15a",
+    "p10c",
+    "p02b",
+    "p14b",
+    "p06a",
+    "p01c",
+    "p13c",
+    "p05b",
+    "p09a",
+    "p04c",
+    "p08b",
+    "p00a",
+    "p12a"
+   ]
+  },
+  {
+   "set": "candidates",
+   "rules": {
+    "type": "galaxies",
+    "year": null,
+    "catalog": "any",
+    "favorites": false,
+    "processed": false,
+    "bestPerObject": false
+   },
+   "expected": [
+    "p00c",
+    "p00b",
+    "p00a"
+   ]
+  },
+  {
+   "set": "candidates",
+   "rules": {
+    "type": "nebulae",
+    "year": null,
+    "catalog": "any",
+    "favorites": false,
+    "processed": false,
+    "bestPerObject": false
+   },
+   "expected": [
+    "p03c",
+    "p15c",
+    "p06c",
+    "p10b",
+    "p09c",
+    "p01b",
+    "p04b",
+    "p08a",
+    "p03b",
+    "p15b",
+    "p06b",
+    "p10a",
+    "p09b",
+    "p01a",
+    "p08c",
+    "p04a",
+    "p03a",
+    "p15a",
+    "p10c",
+    "p06a",
+    "p01c",
+    "p09a",
+    "p04c",
+    "p08b"
+   ]
+  },
+  {
+   "set": "candidates",
+   "rules": {
+    "type": "clusters",
+    "year": null,
+    "catalog": "any",
+    "favorites": false,
+    "processed": false,
+    "bestPerObject": false
+   },
+   "expected": [
+    "p07b",
+    "p02a",
+    "p07a",
+    "p02c",
+    "p07c",
+    "p02b"
+   ]
+  },
+  {
+   "set": "candidates",
+   "rules": {
+    "type": "other",
+    "year": null,
+    "catalog": "any",
+    "favorites": false,
+    "processed": false,
+    "bestPerObject": false
+   },
+   "expected": [
+    "p11a",
+    "p14a",
+    "p13b",
+    "p05a",
+    "p12c",
+    "p11c",
+    "p14c",
+    "p05c",
+    "p13a",
+    "p12b",
+    "p11b",
+    "p14b",
+    "p13c",
+    "p05b",
+    "p12a"
+   ]
+  },
+  {
+   "set": "candidates",
+   "rules": {
+    "type": "any",
+    "year": null,
+    "catalog": "any",
+    "favorites": false,
+    "processed": false,
+    "bestPerObject": false
+   },
+   "expected": [
+    "p03c",
+    "p15c",
+    "p07b",
+    "p11a",
+    "p06c",
+    "p10b",
+    "p02a",
+    "p14a",
+    "p09c",
+    "p01b",
+    "p13b",
+    "p05a",
+    "p00c",
+    "p12c",
+    "p04b",
+    "p08a",
+    "p11c",
+    "p03b",
+    "p15b",
+    "p07a",
+    "p02c",
+    "p14c",
+    "p06b",
+    "p10a",
+    "p05c",
+    "p09b",
+    "p01a",
+    "p13a",
+    "p08c",
+    "p00b",
+    "p12b",
+    "p04a",
+    "p07c",
+    "p11b",
+    "p03a",
+    "p15a",
+    "p10c",
+    "p02b",
+    "p14b",
+    "p06a",
+    "p01c",
+    "p13c",
+    "p05b",
+    "p09a",
+    "p04c",
+    "p08b",
+    "p00a",
+    "p12a"
+   ]
+  },
+  {
+   "set": "candidates",
+   "rules": {
+    "type": "any",
+    "year": null,
+    "catalog": "messier",
+    "favorites": false,
+    "processed": false,
+    "bestPerObject": false
+   },
+   "expected": [
+    "p03c",
+    "p02a",
+    "p01b",
+    "p05a",
+    "p00c",
+    "p04b",
+    "p03b",
+    "p02c",
+    "p05c",
+    "p01a",
+    "p00b",
+    "p04a",
+    "p03a",
+    "p02b",
+    "p01c",
+    "p05b",
+    "p04c",
+    "p00a"
+   ]
+  },
+  {
+   "set": "candidates",
+   "rules": {
+    "type": "any",
+    "year": null,
+    "catalog": "caldwell",
+    "favorites": false,
+    "processed": false,
+    "bestPerObject": false
+   },
+   "expected": [
+    "p15c",
+    "p07b",
+    "p11a",
+    "p08a",
+    "p11c",
+    "p15b",
+    "p07a",
+    "p08c",
+    "p07c",
+    "p11b",
+    "p15a",
+    "p08b"
+   ]
+  },
+  {
+   "set": "candidates",
+   "rules": {
+    "type": "any",
+    "year": null,
+    "catalog": "ngc",
+    "favorites": false,
+    "processed": false,
+    "bestPerObject": false
+   },
+   "expected": [
+    "p15c",
+    "p07b",
+    "p06c",
+    "p08a",
+    "p15b",
+    "p07a",
+    "p06b",
+    "p08c",
+    "p07c",
+    "p15a",
+    "p06a",
+    "p08b"
+   ]
+  },
+  {
+   "set": "candidates",
+   "rules": {
+    "type": "any",
+    "year": null,
+    "catalog": "ic",
+    "favorites": false,
+    "processed": false,
+    "bestPerObject": false
+   },
+   "expected": [
+    "p10b",
+    "p09c",
+    "p10a",
+    "p09b",
+    "p10c",
+    "p09a"
+   ]
+  },
+  {
+   "set": "candidates",
+   "rules": {
+    "type": "any",
+    "year": null,
+    "catalog": "sharpless",
+    "favorites": false,
+    "processed": false,
+    "bestPerObject": false
+   },
+   "expected": [
+    "p12c",
+    "p12b",
+    "p12a"
+   ]
+  },
+  {
+   "set": "candidates",
+   "rules": {
+    "type": "any",
+    "year": 2025,
+    "catalog": "any",
+    "favorites": false,
+    "processed": false,
+    "bestPerObject": false
+   },
+   "expected": [
+    "p11c",
+    "p03b",
+    "p15b",
+    "p07a",
+    "p02c",
+    "p14c",
+    "p06b",
+    "p10a",
+    "p05c",
+    "p09b",
+    "p01a",
+    "p13a",
+    "p08c",
+    "p00b",
+    "p12b",
+    "p04a"
+   ]
+  },
+  {
+   "set": "candidates",
+   "rules": {
+    "type": "any",
+    "year": 1999,
+    "catalog": "any",
+    "favorites": false,
+    "processed": false,
+    "bestPerObject": false
+   },
+   "expected": []
+  },
+  {
+   "set": "candidates",
+   "rules": {
+    "type": "any",
+    "year": null,
+    "catalog": "any",
+    "favorites": true,
+    "processed": false,
+    "bestPerObject": false
+   },
+   "expected": [
+    "p07b",
+    "p09c",
+    "p05a",
+    "p14c",
+    "p10a",
+    "p12b",
+    "p15a",
+    "p02b",
+    "p04c",
+    "p00a"
+   ]
+  },
+  {
+   "set": "candidates",
+   "rules": {
+    "type": "any",
+    "year": null,
+    "catalog": "any",
+    "favorites": false,
+    "processed": true,
+    "bestPerObject": false
+   },
+   "expected": [
+    "p03c",
+    "p15c",
+    "p07b",
+    "p11a",
+    "p06c",
+    "p10b",
+    "p02a",
+    "p14a",
+    "p09c",
+    "p01b",
+    "p13b",
+    "p05a",
+    "p00c",
+    "p12c",
+    "p04b",
+    "p08a",
+    "p11c",
+    "p03b",
+    "p15b",
+    "p07a",
+    "p02c",
+    "p14c",
+    "p06b",
+    "p10a",
+    "p05c",
+    "p09b",
+    "p01a",
+    "p13a",
+    "p08c",
+    "p00b",
+    "p12b",
+    "p04a"
+   ]
+  },
+  {
+   "set": "candidates",
+   "rules": {
+    "type": "any",
+    "year": null,
+    "catalog": "any",
+    "favorites": false,
+    "processed": false,
+    "bestPerObject": true
+   },
+   "expected": [
+    "p03c",
+    "p07b",
+    "p11a",
+    "p06c",
+    "p09c",
+    "p01b",
+    "p13b",
+    "p05a",
+    "p08a",
+    "p14c",
+    "p10a",
+    "p12b",
+    "p15a",
+    "p02b",
+    "p04c",
+    "p00a"
+   ]
+  },
+  {
+   "set": "candidates",
+   "rules": {
+    "type": "nebulae",
+    "year": 2026,
+    "catalog": "any",
+    "favorites": false,
+    "processed": false,
+    "bestPerObject": true
+   },
+   "expected": [
+    "p03c",
+    "p15c",
+    "p06c",
+    "p10b",
+    "p09c",
+    "p01b",
+    "p04b",
+    "p08a"
+   ]
+  },
+  {
+   "set": "candidates",
+   "rules": {
+    "type": "clusters",
+    "year": null,
+    "catalog": "caldwell",
+    "favorites": true,
+    "processed": false,
+    "bestPerObject": false
+   },
+   "expected": [
+    "p07b"
+   ]
+  },
+  {
+   "set": "candidates",
+   "rules": {
+    "type": "any",
+    "year": null,
+    "catalog": "messier",
+    "favorites": false,
+    "processed": true,
+    "bestPerObject": true
+   },
+   "expected": [
+    "p03c",
+    "p02a",
+    "p01b",
+    "p05a",
+    "p00c",
+    "p04b"
+   ]
+  },
+  {
+   "set": "many",
+   "rules": {
+    "type": "any",
+    "year": null,
+    "catalog": "any",
+    "favorites": false,
+    "processed": false,
+    "bestPerObject": false
+   },
+   "expected": [
+    "m083",
+    "m023",
+    "m107",
+    "m047",
+    "m071",
+    "m011",
+    "m095",
+    "m035",
+    "m119",
+    "m059",
+    "m082",
+    "m022",
+    "m106",
+    "m046",
+    "m070",
+    "m010",
+    "m094",
+    "m034",
+    "m118",
+    "m058",
+    "m081",
+    "m021",
+    "m105",
+    "m045",
+    "m129",
+    "m069",
+    "m009",
+    "m093",
+    "m033",
+    "m117",
+    "m057",
+    "m080",
+    "m020",
+    "m104",
+    "m044",
+    "m128",
+    "m068",
+    "m008",
+    "m092",
+    "m032",
+    "m116",
+    "m056",
+    "m055",
+    "m079",
+    "m019",
+    "m103",
+    "m043",
+    "m127",
+    "m067",
+    "m007",
+    "m091",
+    "m031",
+    "m115",
+    "m054",
+    "m078",
+    "m018",
+    "m102",
+    "m042",
+    "m126",
+    "m066",
+    "m006",
+    "m090",
+    "m030",
+    "m114",
+    "m053",
+    "m077",
+    "m017",
+    "m101",
+    "m041",
+    "m125",
+    "m065",
+    "m005",
+    "m089",
+    "m029",
+    "m113",
+    "m052",
+    "m076",
+    "m016",
+    "m100",
+    "m040",
+    "m124",
+    "m064",
+    "m004",
+    "m088",
+    "m028",
+    "m112",
+    "m027",
+    "m111",
+    "m051",
+    "m075",
+    "m015",
+    "m099",
+    "m039",
+    "m123",
+    "m063",
+    "m003",
+    "m087",
+    "m026",
+    "m110",
+    "m050"
+   ]
+  }
+ ],
+ "nights": [
+  {
+   "crowned": null,
+   "stacks": [
+    "Stacked_90_M42_10.0s_20260101-210000.jpg",
+    "Stacked_240_M42_10.0s_20260101-220000.jpg"
+   ],
+   "expected": "Stacked_240_M42_10.0s_20260101-220000.jpg"
+  },
+  {
+   "crowned": "M42/a.jpg",
+   "stacks": [
+    "Stacked_90_M42.jpg",
+    "a.jpg"
+   ],
+   "expected": "a.jpg"
+  },
+  {
+   "crowned": "M42/gone.jpg",
+   "stacks": [
+    "a.jpg",
+    "c.jpg",
+    "b.jpg"
+   ],
+   "expected": "c.jpg"
+  },
+  {
+   "crowned": null,
+   "stacks": [
+    "Stacked_90_M42_20260101-210000.jpg",
+    "Stacked_90_M42_20260101-230000.jpg"
+   ],
+   "expected": "Stacked_90_M42_20260101-230000.jpg"
+  }
+ ],
+ "caldwell": [
+  "IC1613",
+  "IC2391",
+  "IC2602",
+  "IC2944",
+  "IC342",
+  "IC405",
+  "IC5146",
+  "NGC104",
+  "NGC1097",
+  "NGC1261",
+  "NGC1275",
+  "NGC147",
+  "NGC185",
+  "NGC1851",
+  "NGC188",
+  "NGC2070",
+  "NGC2237",
+  "NGC2244",
+  "NGC2261",
+  "NGC2360",
+  "NGC2362",
+  "NGC2392",
+  "NGC2403",
+  "NGC2419",
+  "NGC246",
+  "NGC247",
+  "NGC2477",
+  "NGC2506",
+  "NGC2516",
+  "NGC253",
+  "NGC2775",
+  "NGC2867",
+  "NGC300",
+  "NGC3115",
+  "NGC3132",
+  "NGC3195",
+  "NGC3201",
+  "NGC3242",
+  "NGC3372",
+  "NGC3532",
+  "NGC362",
+  "NGC3626",
+  "NGC3766",
+  "NGC40",
+  "NGC4038",
+  "NGC4039",
+  "NGC4236",
+  "NGC4244",
+  "NGC4372",
+  "NGC4449",
+  "NGC4559",
+  "NGC4565",
+  "NGC457",
+  "NGC4609",
+  "NGC4631",
+  "NGC4697",
+  "NGC4755",
+  "NGC4833",
+  "NGC4889",
+  "NGC4945",
+  "NGC5005",
+  "NGC5128",
+  "NGC5139",
+  "NGC5248",
+  "NGC5286",
+  "NGC55",
+  "NGC559",
+  "NGC5694",
+  "NGC5823",
+  "NGC6025",
+  "NGC6087",
+  "NGC6101",
+  "NGC6124",
+  "NGC6193",
+  "NGC6231",
+  "NGC6302",
+  "NGC6352",
+  "NGC6397",
+  "NGC6541",
+  "NGC6543",
+  "NGC663",
+  "NGC6729",
+  "NGC6744",
+  "NGC6752",
+  "NGC6822",
+  "NGC6826",
+  "NGC6885",
+  "NGC6888",
+  "NGC6934",
+  "NGC6946",
+  "NGC6960",
+  "NGC6992",
+  "NGC7000",
+  "NGC7006",
+  "NGC7009",
+  "NGC7023",
+  "NGC7243",
+  "NGC7293",
+  "NGC7331",
+  "NGC7479",
+  "NGC752",
+  "NGC7635",
+  "NGC7662",
+  "NGC7814",
+  "NGC869",
+  "NGC891"
+ ]
+}

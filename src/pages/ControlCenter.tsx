@@ -22,6 +22,8 @@ import { DwarfControl } from './DwarfControl';
 import { TelescopeSwitcher } from '../components/telescopeControl/TelescopeSwitcher';
 import { buttonClasses } from '../components/telescopeControl/styles';
 import { useAuth } from '../contexts/AuthContext';
+import { QueryFailure } from '../components/ui/QueryFailure';
+import { failedQueries } from '../lib/failedQuery';
 
 // Product names, the same in every language.
 const DEVICES = [
@@ -38,7 +40,8 @@ export function ControlCenter() {
   // An ASIAIR's night is admin only (its routes connect to the device).
   const { isAdmin } = useAuth();
 
-  const { data: telescopes, isPending } = useQuery({ queryKey: ['telescopes'], queryFn: listTelescopes });
+  const telescopesQuery = useQuery({ queryKey: ['telescopes'], queryFn: listTelescopes });
+  const { data: telescopes, isPending } = telescopesQuery;
   // The same query the header's online pill makes, so this adds no request.
   const { data: statuses = [] } = useQuery({
     queryKey: ['telescope-status-all'],
@@ -65,6 +68,9 @@ export function ControlCenter() {
   }, [activeId]);
 
   if (isPending) return <div aria-busy="true" className="min-h-[40vh]" />;
+
+  // Not "add a telescope": there may well be one.
+  if (failedQueries([telescopesQuery]).length > 0) return <div className="py-16"><QueryFailure queries={[telescopesQuery]} /></div>;
 
   if (activeId === null) {
     // An ASIAIR is there but this viewer may not see it: "add a telescope" would be wrong.

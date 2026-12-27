@@ -6,8 +6,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { requireAdmin } from '../middleware/auth.js';
 import { ApkKeyError, extractConnectionKey } from '../lib/seestar/apkKey.js';
+import { findAppFile, isSameComputer } from '../lib/seestar/appFileFinder.js';
 import { connectionKeyStatus, deleteConnectionKey, saveConnectionKey } from '../lib/seestar/connectionKey.js';
 import { log } from '../lib/logger.js';
+import { strictRateLimiter } from '../middleware/rateLimit.js';
 
 /** The app file can be over a gigabyte (an XAPK carries every split). Two gigabytes is room to spare, not a target. */
 const MAX_APP_FILE_BYTES = 2 * 1024 * 1024 * 1024;
@@ -25,8 +27,41 @@ const upload = multer({
 });
 
 /** Whether a key is imported, and its fingerprint. The key itself is never sent anywhere. */
-seestarKeyRouter.get('/', requireAdmin, (_req: Request, res: Response) => {
-  res.apiSuccess(connectionKeyStatus());
+seestarKeyRouter.get('/', requireAdmin, (req: Request, res: Response) => {
+  res.apiSuccess({ ...connectionKeyStatus(), sameComputer: isSameComputer(req) });
+});
+
+/** Reads the key out of an app file and answers with the new status, or with what is wrong with the file. */
+async function importFrom(file: string, originalName: string, res: Response): Promise<void> {
+  try {
+    const pem = await extractConnectionKey(file, { preferFingerprint: process.env.NEBULIS_SEESTAR_KEY_SHA256 });
+    const status = saveConnectionKey(pem);
+    log.info({ fingerprint: status.fingerprint, originalName }, '[seestar-key] connection key imported');
+    res.apiSuccess(status);
+  } catch (err) {
+    if (err instanceof ApkKeyError) {
+      res.apiError(422, err.code, err.message);
+      return;
+    }
+    log.error({ err }, '[seestar-key] import failed');
+    res.apiError(500, 'IMPORT_FAILED', 'The file could not be read.');
+  }
+}
+
+/** The Seestar app file in this computer's Downloads folder, for a browser on the same computer. Only its name is told. */
+seestarKeyRouter.get('/downloaded', requireAdmin, async (req: Request, res: Response) => {
+  const found = isSameComputer(req) ? await findAppFile() : null;
+  res.apiSuccess({ name: found?.name ?? null });
+});
+
+/** Imports that file. It is looked up again, never named by the request, and is left where it is. */
+seestarKeyRouter.post('/downloaded', strictRateLimiter, requireAdmin, async (req: Request, res: Response) => {
+  const found = isSameComputer(req) ? await findAppFile() : null;
+  if (!found) {
+    res.apiError(404, 'NOT_FOUND', 'The Seestar app file is no longer in the Downloads folder.');
+    return;
+  }
+  await importFrom(found.path, found.name, res);
 });
 
 /** Takes the official Seestar app file (.apk or .xapk) as the `file` field, reads the key out of it and keeps only the key. */
@@ -52,23 +87,7 @@ seestarKeyRouter.post('/', requireAdmin, (req: Request, res: Response) => {
     }
     // The file holds ZWO's private key; keep it readable only by this process while it is on disk.
     try { fs.chmodSync(file.path, 0o600); } catch { /* the cleanup still removes it */ }
-    void (async () => {
-      try {
-        const pem = await extractConnectionKey(file.path, { preferFingerprint: process.env.NEBULIS_SEESTAR_KEY_SHA256 });
-        const status = saveConnectionKey(pem);
-        log.info({ fingerprint: status.fingerprint, originalName: path.basename(file.originalname) }, '[seestar-key] connection key imported');
-        res.apiSuccess(status);
-      } catch (err) {
-        if (err instanceof ApkKeyError) {
-          res.apiError(422, err.code, err.message);
-          return;
-        }
-        log.error({ err }, '[seestar-key] import failed');
-        res.apiError(500, 'IMPORT_FAILED', 'The file could not be read.');
-      } finally {
-        cleanup();
-      }
-    })();
+    void importFrom(file.path, path.basename(file.originalname), res).finally(cleanup);
   });
 });
 

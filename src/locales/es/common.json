@@ -31,7 +31,8 @@
     "albums": "Álbumes",
     "libraryViews": "Vistas de la biblioteca",
     "nights": "Noches",
-    "observationViews": "Vistas de observaciones"
+    "observationViews": "Vistas de observaciones",
+    "more": "Más"
   },
   "confirmModal": {
     "cancel": "Cancelar",
@@ -103,7 +104,10 @@
     "themeHeading": "Tema",
     "signOut": "Cerrar sesión",
     "openNavMenu": "Abrir el menú de navegación",
-    "closeNavMenu": "Cerrar el menú de navegación"
+    "closeNavMenu": "Cerrar el menú de navegación",
+    "supportNebulis": "Apoyar Nebulis",
+    "takeTour": "Hacer el recorrido",
+    "whatsNew": "Novedades"
   },
   "moonPhase": {
     "newMoon": "Luna nueva",
@@ -126,10 +130,11 @@
     "excellent": "Excelente"
   },
   "scoreRecommendation": {
+    "partOfNight": "Vale la pena fotografiar de {{start}} a {{end}}. El resto de la noche es peor.",
     "overcast": "Quédate en casa: cielo cubierto o condiciones muy deficientes.",
     "marginal": "Quizás planetas brillantes entre claros de nubes.",
     "partlyCloudy": "Parcialmente nublado: prueba objetivos brillantes como la Luna o los planetas.",
-    "brightMoon": "Luna brillante: ideal para planetas, detalle lunar y cúmulos estelares. Evita nebulosas tenues.",
+    "brightMoon": "Luna brillante. Buena para planetas, cúmulos de estrellas y nebulosas con filtro de banda estrecha. Evita galaxias y otros objetos tenues.",
     "darkSkies": "Cielo oscuro: ideal para cielo profundo: galaxias, nebulosas y objetivos tenues.",
     "excellent": "Condiciones excelentes para cualquier objetivo: objetos de cielo profundo, planetas y gran angular.",
     "good": "Bueno para la mayoría de los objetivos: las galaxias y las nebulosas más brillantes se verán bien.",
@@ -166,6 +171,7 @@
     "alreadyAddedAs": "Ya se añadió como {{name}}",
     "refreshDrives": "Actualizar unidades detectadas",
     "customPathPlaceholder": "O pega una ruta personalizada...",
+    "pathLabel": "Ruta de la carpeta",
     "detected_one": "Se detectó {{count}} volumen de {{noun}}. Elige uno o pega una ruta personalizada.",
     "detected_other": "Se detectaron {{count}} volúmenes de {{noun}}. Elige uno o pega una ruta personalizada.",
     "plugIn": "Conecta el {{noun}} a este equipo por USB y toca actualizar.",
@@ -388,7 +394,7 @@
     "close": "Cerrar",
     "freeNote": "Nebulis será siempre gratuito. Las únicas excepciones son las apps móviles distribuidas a través de tiendas de aplicaciones.",
     "salutation": "¡Cielos despejados!",
-    "onlyOnce": "Solo verás este mensaje una vez. Siempre puedes volver a encontrarlo en Ajustes → Acerca de."
+    "onlyOnce": "Solo verás este mensaje una vez. Apoyar Nebulis, en tu menú de perfil, lo abre de nuevo."
   },
   "errorBoundary": {
     "title": "Nebulis encontró un error inesperado",
@@ -405,10 +411,36 @@
     "collapse": "Contraer banner",
     "expand": "Expandir banner"
   },
+  "loadFailure": {
+    "title": "No se pudo cargar"
+  },
   "print": {
     "back": "Volver",
     "hint": "Para un PDF, elige «Guardar como PDF» en el cuadro de impresión.",
     "print": "Imprimir / PDF",
     "footer": "Nebulis · impreso el {{date}}"
+  },
+  "goTo": {
+    "title": "Buscar",
+    "open": "Buscar ({{shortcut}})",
+    "placeholder": "Busca objetos, noches, páginas y ajustes",
+    "close": "Cerrar la búsqueda",
+    "results": "Resultados de la búsqueda",
+    "searching": "Buscando…",
+    "nothing": "Nada coincide con «{{query}}».",
+    "sections": {
+      "object": "Tus objetos",
+      "night": "Noches",
+      "page": "Páginas",
+      "action": "Acciones",
+      "setting": "Ajustes",
+      "catalog": "Catálogo del cielo"
+    },
+    "actions": {
+      "syncAll": "Sincronizar todos los telescopios",
+      "addObservation": "Añadir una observación",
+      "theme": "Tema: {{name}}",
+      "helpHere": "Ayuda de esta página"
+    }
   }
 }

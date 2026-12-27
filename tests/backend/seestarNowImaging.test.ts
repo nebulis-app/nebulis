@@ -46,6 +46,13 @@ describe('what the telescope is imaging, from its share', () => {
     expect(got.session).toMatchObject({ frames: 3, integrationS: 90, exposureS: 30, filter: 'IRCUT', secondsSinceLastFrame: 20 });
   });
 
+  it('names the target, not the file, when the newest frame is one the telescope rejected', async () => {
+    share({ 'M106_sub': { mtime: ago(20), files: [frame('M106', '20261028-195301', ago(60), '10.0s'), frame('M106', '20261028-195325', ago(20), '10.0s', 'IRCUT_failed')] } });
+    const got = await getNowImaging({ profile: profileOf(), position: null, now: NOW });
+    expect(got).toMatchObject({ objectId: 'M106', targetName: 'M106' });
+    expect(got.session).toMatchObject({ exposureS: 10, filter: 'IRCUT', frames: 2 });
+  });
+
   it('reads a millisecond exposure as thousandths of a second', async () => {
     share({ 'Moon_sub': { mtime: ago(20), files: [frame('Moon', '20261028-200000', ago(20), '5ms')] } });
     const got = await getNowImaging({ profile: profileOf(), position: null, now: NOW });

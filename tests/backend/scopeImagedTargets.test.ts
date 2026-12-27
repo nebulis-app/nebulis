@@ -27,7 +27,7 @@ function viewing(): ScopeTelemetry {
     polar: null,
     activity: { working: ['View', 'SecondView'], viewMode: null, viewState: null },
     clock: { iso: null, timeZone: null, driftSeconds: null },
-    location: { latitude: 35.9, longitude: -86.8 },
+    location: { latitude: 36.1, longitude: -97.9 },
     settings: [],
     events: [],
   } as unknown as ScopeTelemetry;

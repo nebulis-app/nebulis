@@ -37,6 +37,8 @@ import { WishlistList } from '../planner/WishlistList';
 import { WISHLIST_PRIORITIES, type WishlistItem, type WishlistPriority } from '../../lib/api/wishlist';
 import { isOneOf, isRecord } from '../../lib/typeGuards';
 import { usePopupKeys } from '../../hooks/usePopupKeys';
+import { QueryFailure } from '../ui/QueryFailure';
+import { failedQueries, heldFailure } from '../../lib/failedQuery';
 
 /** Portable shape for export/import: the server-assigned id and addedAt are
  *  left out on export (a re-import mints its own) and ignored on import if
@@ -311,9 +313,12 @@ export function ExploreWishlist() {
   }
 
   const subtle = isDark ? 'text-slate-400' : 'text-slate-500';
+  const planQueries = [heldFailure(plannerQuery), heldFailure(sessionsQuery)];
+  // Without tonight's targets and blocks, nothing may be shown as unscheduled and free to add.
+  const planUnknown = failedQueries(planQueries).length > 0;
 
   // Until tonight's targets arrive "0 visible" would be a guess, so the summary gives only the total.
-  const targetsPending = plannerQuery.isLoading;
+  const targetsPending = planner === undefined && (plannerQuery.isLoading || planUnknown);
   const summary = [
     targetsPending
       ? t('catalogs:explore.wishlist.summaryPending', { count: stats.total, total: formatNumber(stats.total) })
@@ -386,8 +391,13 @@ export function ExploreWishlist() {
     </div>
   );
 
+  // An empty list here would read as "nothing on your wishlist".
+  if (wishlist.failed) return <QueryFailure queries={[wishlist.query]} />;
+
   return (
     <div>
+      {planUnknown && <div className="mb-3"><QueryFailure compact queries={planQueries} /></div>}
+
       {(stats.total > 0 || importStatus) && (
         <p className={`mb-2 text-xs ${subtle}`} aria-live="polite">
           {importStatus ?? summary}
@@ -446,8 +456,9 @@ export function ExploreWishlist() {
         onSetPriority={wishlist.setPriority}
         onSetNotes={wishlist.setNotes}
         onRemove={wishlist.remove}
-        onQuickAdd={nightStart && nightEnd ? handleQuickAdd : undefined}
+        onQuickAdd={nightStart && nightEnd && !planUnknown ? handleQuickAdd : undefined}
         onAddAllVisibleToPlan={handleAddAllVisibleToPlan}
+        planUnknown={planUnknown}
         addingAll={addingAll}
         toolbarEnd={moreMenu}
       />

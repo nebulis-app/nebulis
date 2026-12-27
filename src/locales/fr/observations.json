@@ -303,8 +303,8 @@
         "bad": "Images jugées mauvaises par l’analyse (nuages, fort filé, mise au point perdue), décidées ou non.",
         "flagged": "Toute image avec un constat : jugée mauvaise, ou portant un signalement comme étoiles allongées ou taches du capteur. Y compris celles décidées.",
         "kept": "Images que vous avez gardées. Elles vont dans l’empilement même si elles sont signalées.",
-        "notRejected": "Toutes les images que vous n’avez pas écartées : les gardées et celles encore sans décision.",
-        "rejected": "Images que vous avez rejetées. Elles restent sur le disque mais sont exclues de l’empilement.",
+        "notRejected": "Toutes les images non rejetées : les gardées et celles encore sans décision.",
+        "rejected": "Images que vous avez rejetées et images que le télescope n’a pas voulu empiler. Elles restent sur le disque mais sont exclues de l’empilement.",
         "all": "Toutes les images de la nuit."
       },
       "empty": {
@@ -640,6 +640,9 @@
       "deleteNote": "Supprimer la note",
       "saveNotes": "Enregistrer les notes",
       "discardUnsaved": "Abandonner les notes non enregistrées ?",
+      "notSaved": "Non enregistré",
+      "saveFailed": "Votre note n’a pas été enregistrée. Réessayez.",
+      "deleteFailed": "La note n’a pas été supprimée. Réessayez.",
       "deleteConfirmTitle": "Supprimer les notes de session ?",
       "deleteConfirmMessage": "Cela supprimera définitivement toutes les notes de cette session. Cette action est irréversible."
     },
@@ -706,6 +709,7 @@
         "bad": "Mauvaise"
       },
       "flags": {
+        "blocked": "Vue masquée",
         "clouds": "Nuages",
         "trails": "Étoiles allongées",
         "soft": "Étoiles floues",
@@ -717,6 +721,8 @@
       },
       "selectFrame": "Sélectionner {{name}}",
       "reasons": {
+        "blocked": "Le niveau du ciel varie brusquement de {{percent}} % dans l'image, ce que les autres images de cet objet ne montrent pas. Un toit, un arbre ou un mur était très probablement dans le champ.",
+        "blockedMaybe": "Le niveau du ciel varie brusquement de {{percent}} % dans l'image. Un toit, un arbre ou un mur est peut-être dans le champ, ou une nébuleuse brillante le remplit. Il y a trop peu d'images pour comparer, vérifiez donc celle-ci vous-même.",
         "noStars": "Seulement {{stars}} étoiles trouvées, contre environ {{typical}} dans une image typique de cette nuit. Le ciel était couvert ou l'optique embuée.",
         "clouds": "{{stars}} étoiles contre environ {{typical}} dans une image typique ({{percent}} % de moins).",
         "cloudsDimmer": "Les étoiles apportent {{percent}} % de lumière en moins que dans les meilleures images de la nuit : voile nuageux, brume ou buée.",
@@ -782,7 +788,8 @@
       "exportCsvTitle": "Télécharger les mesures de cette nuit en CSV, avec une colonne « accepted » pour les scripts PixInsight ou Siril",
       "review": {
         "keep": "Gardée",
-        "reject": "Rejetée"
+        "reject": "Rejetée",
+        "telescope": "Rejetée par le télescope"
       },
       "moreFlags": "+{{count}}",
       "longestGap": "Plus longue pause {{duration}} à {{time}}",
@@ -839,9 +846,7 @@
     "moreAtDate": "{{count}} de plus · {{date}}",
     "noPreview": "Aucun aperçu",
     "fileCount_one": "{{count}} fichier",
-    "fileCount_other": "{{count}} fichiers",
-    "loadError": "Impossible de charger vos observations",
-    "loadErrorHint": "Vérifiez que le serveur Nebulis fonctionne, puis actualisez la page pour réessayer."
+    "fileCount_other": "{{count}} fichiers"
   },
   "monthGrid": {
     "fileCount_one": "{{count}} fichier",
@@ -990,11 +995,11 @@
     "rejectionHint": "Écarte les satellites, les avions et les pixels chauds présents sur quelques poses seulement.",
     "space": "Nécessite environ {{size}} libres pendant le traitement.",
     "tooFull": "Espace libre insuffisant : il faut {{size}}, et {{free}} sont libres.",
-    "progress": "Empilement de {{object}} : {{stage}}, {{done}} sur {{total}}",
-    "progressStage": "Empilement de {{object}} : {{stage}}",
-    "progressPercent": "Empilement de {{object}} : {{stage}}, {{percent}} %",
+    "progress": "Empilement ({{nights}}) : {{stage}}, {{done}} sur {{total}}",
+    "progressStage": "Empilement ({{nights}}) : {{stage}}",
+    "progressPercent": "Empilement ({{nights}}) : {{stage}}, {{percent}} %",
     "progressBar": "Empilement de {{object}}",
-    "waiting": "En attente de la fin d’un autre empilement.",
+    "waiting": "{{nights}} : en attente de la fin d’un autre empilement.",
     "stage": {
       "preparing": "préparation",
       "masters": "préparation de la calibration",
@@ -1003,23 +1008,28 @@
       "stacking": "combinaison",
       "saving": "enregistrement"
     },
-    "finished": "Empilement terminé : {{used}} poses sur {{total}} utilisées, {{time}} d'exposition",
-    "failed": "Cet empilement n’a pas été fait. {{reason}}",
-    "interrupted": "Le serveur s’est arrêté avant la fin de cet empilement.",
+    "failed": "Empilement impossible ({{nights}}) : {{reason}}",
+    "interrupted": "le serveur s’est arrêté avant la fin.",
+    "noneUsable": "aucune pose n’était utilisable.",
+    "someUsable": "seulement {{usable}} poses sur {{total}} étaient utilisables.",
+    "nights_one": "{{count}} nuit",
+    "nights_other": "{{count}} nuits",
+    "unreadable_one": "{{count}} pose n’a pas pu être lue.",
+    "unreadable_other": "{{count}} poses n’ont pas pu être lues.",
     "again": "Empiler à nouveau",
     "dismiss": "Masquer",
     "badge": "Empilé par Nebulis",
     "error": {
-      "invalidFits": "Une pose est endommagée ou n’est pas un fichier FITS.",
+      "invalidFits": "une pose est endommagée ou n’est pas un fichier FITS.",
       "unsupported": "Nebulis ne peut pas empiler le format de ces poses.",
-      "tooFewFrames": "Moins de 5 poses étaient utilisables.",
-      "frameGone": "Une pose a été supprimée pendant le traitement.",
-      "frameChanged": "Une pose a changé pendant le traitement.",
-      "noSpace": "Le disque n’avait plus d’espace libre.",
-      "libraryUnreachable": "Le disque de la bibliothèque n’est pas connecté.",
-      "objectGone": "L’objet a été retiré de la bibliothèque.",
-      "writeFailed": "Impossible d’enregistrer l’empilement terminé.",
-      "internal": "Un problème est survenu sur le serveur. Le journal système contient les détails."
+      "tooFewFrames": "moins de 5 poses étaient utilisables.",
+      "frameGone": "une pose a été supprimée pendant le traitement.",
+      "frameChanged": "une pose a changé pendant le traitement.",
+      "noSpace": "le disque n’avait plus d’espace libre.",
+      "libraryUnreachable": "le disque de la bibliothèque n’est pas connecté.",
+      "objectGone": "l’objet a été retiré de la bibliothèque.",
+      "writeFailed": "impossible d’enregistrer l’empilement terminé.",
+      "internal": "un problème est survenu sur le serveur. Le journal système contient les détails."
     },
     "leftOut": {
       "unreadable": "Le fichier n’a pas pu être lu",
@@ -1365,15 +1375,14 @@
       "magnitude": "Magnitude",
       "size": "Taille apparente",
       "distance": "Distance",
-      "ra": "Ascension droite",
-      "dec": "Déclinaison",
       "alsoKnownAs": "Autres noms",
       "nights": "Nuits",
       "integration": "Intégration",
       "frames": "Poses",
       "span": "De la première à la dernière nuit",
       "rig": "Télescopes",
-      "filters": "Par filtre"
+      "filters": "Par filtre",
+      "position": "Position"
     },
     "lightYears": "{{value}} années-lumière",
     "noFilter": "Sans filtre",
@@ -1391,7 +1400,18 @@
     "clouds": "{{percent}} % de nuages",
     "humidity": "{{percent}} % d'humidité",
     "stackPicture": "Empilement du télescope, {{when}}",
-    "wikipediaCredit": "Texte : Wikipédia, CC BY-SA 4.0"
+    "wikipediaCredit": "Texte : Wikipédia, CC BY-SA 4.0",
+    "filterNames": {
+      "irCut": "Coupe IR",
+      "lightPollution": "Filtre anti-pollution lumineuse"
+    },
+    "chart": {
+      "label": "Les nuits au fil du temps",
+      "full": "pleine",
+      "nights_one": "{{n}} nuit",
+      "nights_many": "{{n}} nuits",
+      "nights_other": "{{n}} nuits"
+    }
   },
   "rigTrends": {
     "pageTitle": "{{name}} au fil des nuits",

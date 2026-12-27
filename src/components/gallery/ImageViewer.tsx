@@ -11,7 +11,8 @@ import { useZoomPan } from '../lightbox/useZoomPan';
 import { zoomControlsFromPan } from '../lightbox/zoomControls';
 import { useLightboxKeys } from '../lightbox/useLightboxKeys';
 import { useAdjacentPreload } from '../lightbox/useAdjacentPreload';
-import { shareImage, shareOutcomeMessage, warmShareImage } from '../lightbox/shareImage';
+import { ShareDialog } from '../lightbox/ShareDialog';
+import { burnSources } from '../../lib/annotateBurn';
 import { useAnnotatedExport } from '../lightbox/useAnnotatedExport';
 import { AnnotationOverlay } from '../lightbox/AnnotationOverlay';
 import { AnnotateToggle, FavoriteButton, ShareButton } from '../lightbox/LightboxActions';
@@ -31,6 +32,7 @@ import type { ThumbEntry } from '../lightbox/LightboxThumbStrip';
 import { ConfirmModal } from '../ConfirmModal';
 import { Tip } from '../ui/Tip';
 import { useViewerMark, type ViewerMarkAction } from '../lightbox/useViewerMark';
+import { useProcessItem } from '../lightbox/useProcessItem';
 import { ImageHistoryPanel } from './ImageHistoryPanel';
 import { albumTarget, openAddToAlbum } from '../share/albumPictures';
 
@@ -69,7 +71,7 @@ export function ImageViewer({
   const { t } = useTranslation('library');
   const queryClient = useQueryClient();
   const [rawIndex, setIndex] = useState(initialIndex);
-  const [sharing, setSharing] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   // AstroBin-style fullscreen, left on across navigation like GalleryModal's.
   const [immersive, setImmersive] = useState(false);
@@ -145,20 +147,7 @@ export function ImageViewer({
     });
   }, [images.length]);
 
-  const handleShare = useCallback(async () => {
-    if (!image) return;
-    setSharing(true);
-    try {
-      const title = image.objectName || image.name;
-      flash(shareOutcomeMessage(await shareImage(image.downloadUrl, image.name, title), {
-        copiedImage: t('imageViewer.copiedImage'),
-        copiedLink: t('imageViewer.copiedLink'),
-        failed: t('imageViewer.shareFailed'),
-      }));
-    } finally {
-      setSharing(false);
-    }
-  }, [image, flash, t]);
+  const openShare = useCallback(() => setShareOpen(true), []);
 
   const handleDownload = useCallback(() => {
     if (!image) return;
@@ -174,7 +163,7 @@ export function ImageViewer({
     previewUrl: image?.previewUrl ?? null,
     title: image?.objectName || image?.name || '',
     plainDownload: handleDownload,
-    plainShare: handleShare,
+    plainShare: openShare,
     flash,
   });
 
@@ -206,6 +195,7 @@ export function ImageViewer({
   }, [pendingDelete, queryClient, flash, t, onDeleteImage]);
 
   const mark = useViewerMark(image && markActionFor ? markActionFor(image) : null, flash);
+  const processItem = useProcessItem(isAdmin && image ? image : null);
   const canDelete = isAdmin && !!image;
   const setAsGallery = isAdmin && image && setAsGalleryFor ? setAsGalleryFor(image) : null;
   const canEdit = !!image && isAdmin && !!onEditImage && /\.(jpe?g|png|webp)$/i.test(image.name);
@@ -234,7 +224,7 @@ export function ImageViewer({
     onHelp: () => setHelpOpen(v => !v),
     // Escape must reach the confirmation dialog, not tear down the viewer
     // underneath it.
-    suspended: !!pendingDelete || exporter.asking || mark.asking,
+    suspended: !!pendingDelete || exporter.asking || shareOpen || mark.asking,
   });
 
   const thumbs = useMemo<ThumbEntry[]>(() => images.map(img => ({
@@ -268,6 +258,7 @@ export function ImageViewer({
         onSelect: () => openAddToAlbum(forAlbum),
       }]
       : []),
+    ...processItem,
     ...mark.menuItems,
     ...(image.hasHistory
       ? [{
@@ -311,7 +302,7 @@ export function ImageViewer({
           </button>
         </Tip>
       )}
-      <ShareButton busy={sharing} onShare={exporter.share} onWarm={() => warmShareImage(image.downloadUrl)} />
+      <ShareButton onShare={exporter.share} />
       <DetailsButton open={infoOpen} onToggle={() => setInfoOpen(o => !o)} />
       <LightboxMenu
         alignRight
@@ -419,6 +410,21 @@ export function ImageViewer({
       </LightboxFrame>
 
       {exporter.dialog}
+      {shareOpen && image && (
+        <ShareDialog
+          picture={{
+            path: image.path,
+            fileName: image.name,
+            originalUrl: image.downloadUrl,
+            sources: burnSources({ url: image.downloadUrl, name: image.name }, image.previewUrl),
+            objectId: image.objectId || null,
+            objectName: image.objectName,
+            date: image.date && image.date !== 'unknown' ? image.date : null,
+            isProcessed: image.isProcessed,
+          }}
+          onClose={() => setShareOpen(false)}
+        />
+      )}
       {mark.dialog}
 
       {historyOpen && image && (

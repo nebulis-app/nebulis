@@ -21,7 +21,9 @@ export function renderFits(file: Buffer, size: number, sparse: boolean): Reduced
   if (parsed.width === 0 || parsed.height === 0 || parsed.imageData.length === 0) {
     throw new Error('FITS file has zero dimensions or no pixel data');
   }
-  return renderToRgbBuffer(parsed, size);
+  // A small frame may be enlarged to fill a tile or a screen, but never for print (the only render this large): repeated
+  // pixels add nothing on paper, and would pass for detail in the book's resolution check.
+  return renderToRgbBuffer(parsed, size, size <= 2048);
 }
 
 // ─── FITS pixel parser (mirrors src/lib/fits.ts — browser DataView works in Node too) ───
@@ -212,7 +214,7 @@ function smoothForStats(plane: Float32Array, width: number, height: number): Flo
   return out;
 }
 
-function renderToRgbBuffer(parsed: FitsPixels, size: number): { rgb: Buffer; width: number; height: number } {
+function renderToRgbBuffer(parsed: FitsPixels, size: number, enlarge: boolean): { rgb: Buffer; width: number; height: number } {
   // Pick the color source: cube planes, debayered mosaic, or mono.
   const planes = parsed.rgb
     ?? (parsed.bayerPattern
@@ -229,7 +231,7 @@ function renderToRgbBuffer(parsed: FitsPixels, size: number): { rgb: Buffer; wid
   // Scale to fit within `size` on the long side, at the frame's own aspect. Earlier versions letterboxed into a
   // black square (v5 and before), which every grid then showed as black bars beside a portrait Seestar stack;
   // the picture is now the whole file and the tile decides how to crop it.
-  const scale = Math.min(size / srcW, size / srcH);
+  const scale = Math.min(size / srcW, size / srcH, enlarge ? Infinity : 1);
   const dstW  = Math.max(1, Math.round(srcW * scale));
   const dstH  = Math.max(1, Math.round(srcH * scale));
 

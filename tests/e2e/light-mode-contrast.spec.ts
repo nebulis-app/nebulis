@@ -9,7 +9,7 @@
  * live DOM, not on the source hex values.
  */
 import { test, expect, type Page } from '@playwright/test';
-import { mockAllRoutes } from './fixtures/mocks';
+import { mockAllRoutes, mockViewerAuth } from './fixtures/mocks';
 
 async function contrastAgainstAncestorBg(page: Page, selector: string, pseudo?: string): Promise<number> {
   return page.locator(selector).first().evaluate((el, pseudoEl) => {
@@ -90,6 +90,8 @@ test.describe('Light theme contrast', () => {
   });
 
   test('page canvas is visibly separated from a raised card', async ({ page }) => {
+    // A viewer's page: an admin is taken to Settings.
+    await mockViewerAuth(page);
     await page.goto('/storage');
     await page.waitForTimeout(500);
     const [pageBg, cardBg] = await Promise.all([
@@ -104,7 +106,7 @@ test.describe('Light theme contrast', () => {
 
 test.describe('Dark theme contrast', () => {
   test.beforeEach(async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem('nebulis-theme', 'dark'));
+    await page.addInitScript(() => localStorage.setItem('nebulis-theme', 'dark-neutral'));
     await mockAllRoutes(page);
   });
 

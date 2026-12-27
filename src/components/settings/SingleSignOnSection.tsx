@@ -69,7 +69,7 @@ function SingleSignOnForm({ isDark, view }: { isDark: boolean; view: OidcAdminVi
         <Toggle checked={form.enabled} onChange={(v) => set('enabled', v)} label={t('sso.enabled')} />
       </Row>
       <FieldRow label={t('sso.issuerUrl')} help={t('sso.issuerUrlHelp')} isDark={isDark}>
-        <input className={`${inputClass} w-full`} value={form.issuerUrl} onChange={(e) => set('issuerUrl', e.target.value)} spellCheck={false} />
+        <input aria-label={t('sso.issuerUrl')} className={`${inputClass} w-full`} value={form.issuerUrl} onChange={(e) => set('issuerUrl', e.target.value)} spellCheck={false} />
       </FieldRow>
       {isInsecureUrl(form.issuerUrl) && (
         <div className={`mx-5 my-3 rounded-xl border px-4 py-3 text-xs ${isDark ? 'border-amber-800/70 bg-amber-950/30 text-amber-300' : 'border-amber-300 bg-amber-50 text-amber-800'}`}>
@@ -77,10 +77,10 @@ function SingleSignOnForm({ isDark, view }: { isDark: boolean; view: OidcAdminVi
         </div>
       )}
       <FieldRow label={t('sso.clientId')} isDark={isDark}>
-        <input className={`${inputClass} w-full`} value={form.clientId} onChange={(e) => set('clientId', e.target.value)} spellCheck={false} autoComplete="off" />
+        <input aria-label={t('sso.clientId')} className={`${inputClass} w-full`} value={form.clientId} onChange={(e) => set('clientId', e.target.value)} spellCheck={false} autoComplete="off" />
       </FieldRow>
       <FieldRow label={t('sso.clientSecret')} help={view?.hasClientSecret ? t('sso.clientSecretSaved') : undefined} isDark={isDark}>
-        <input
+        <input aria-label={t('sso.clientSecret')}
           type="password"
           className={`${inputClass} w-full`}
           value={secret}
@@ -90,11 +90,11 @@ function SingleSignOnForm({ isDark, view }: { isDark: boolean; view: OidcAdminVi
         />
       </FieldRow>
       <FieldRow label={t('sso.publicBaseUrl')} help={t('sso.publicBaseUrlHelp')} isDark={isDark}>
-        <input className={`${inputClass} w-full`} value={form.publicBaseUrl} onChange={(e) => set('publicBaseUrl', e.target.value)} spellCheck={false} />
+        <input aria-label={t('sso.publicBaseUrl')} className={`${inputClass} w-full`} value={form.publicBaseUrl} onChange={(e) => set('publicBaseUrl', e.target.value)} spellCheck={false} />
       </FieldRow>
       <FieldRow label={t('sso.redirectUri')} help={t('sso.redirectUriHelp')} isDark={isDark}>
         <div className="flex items-center gap-2">
-          <input readOnly value={redirectUri} onFocus={(e) => e.currentTarget.select()} className={`${inputClass} font-mono text-xs`} />
+          <input aria-label={t('sso.redirectUri')} readOnly value={redirectUri} onFocus={(e) => e.currentTarget.select()} className={`${inputClass} font-mono text-xs`} />
           <button
             type="button"
             disabled={!redirectUri}
@@ -113,10 +113,10 @@ function SingleSignOnForm({ isDark, view }: { isDark: boolean; view: OidcAdminVi
         </div>
       </FieldRow>
       <FieldRow label={t('sso.buttonLabel')} isDark={isDark}>
-        <input className={`${inputClass} w-full`} value={form.buttonLabel} maxLength={40} onChange={(e) => set('buttonLabel', e.target.value)} />
+        <input aria-label={t('sso.buttonLabel')} className={`${inputClass} w-full`} value={form.buttonLabel} maxLength={40} onChange={(e) => set('buttonLabel', e.target.value)} />
       </FieldRow>
       <FieldRow label={t('sso.scopes')} isDark={isDark}>
-        <input className={`${inputClass} w-full font-mono text-xs`} value={form.scopes} onChange={(e) => set('scopes', e.target.value)} spellCheck={false} />
+        <input aria-label={t('sso.scopes')} className={`${inputClass} w-full font-mono text-xs`} value={form.scopes} onChange={(e) => set('scopes', e.target.value)} spellCheck={false} />
       </FieldRow>
       {/* One group, so the warnings read as part of the switch above them and not the row below. */}
       <div className={`border-b [&>div]:border-b-0 ${isDark ? 'border-slate-800/70' : 'border-slate-100'}`}>

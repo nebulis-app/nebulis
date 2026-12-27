@@ -12,6 +12,7 @@ import { CATALOG_DATA_FORMAT, CATALOG_DATA_FILES, CatalogDataManifest } from '..
 import { buildCatalogData, type CatalogData } from '../../server/lib/catalogData/build';
 import { getPlannerCatalog } from '../../server/lib/dsoCatalog';
 import { resolveCanonicalId } from '../../server/lib/catalogAliases';
+import { standingOf } from '../../server/lib/catalogStanding';
 
 let built: CatalogData;
 
@@ -84,6 +85,19 @@ describe('buildCatalogData', () => {
     expect(built.plannerCount).toBe(getPlannerCatalog().length);
     const rows = JSON.parse(zlib.inflateRawSync(built.plannerPacked).toString('utf8')) as unknown[][];
     expect(rows).toHaveLength(built.plannerCount);
+  });
+
+  // The apps apply Plan My Night's rule 8 themselves and have no other way to know these facts.
+  it('tells the apps what is well known, only numbered, or a part of another galaxy', () => {
+    const rows = JSON.parse(zlib.inflateRawSync(built.plannerPacked).toString('utf8')) as unknown[][];
+    const standing = new Map(rows.map(r => [r[0], r[13]]));
+    expect(rows.every(r => r.length === 14)).toBe(true);
+    // Messier, a proper name, and a Caldwell object inside another galaxy (the Tarantula).
+    for (const id of ['M14', 'B33', 'NGC2070']) expect([id, standing.get(id)]).toEqual([id, 0]);
+    expect(standing.get('NGC7013')).toBe(1);
+    // The size does not matter here: the apps compare it themselves.
+    for (const id of ['NGC4559C', 'NGC604', 'NGC346']) expect([id, standing.get(id)]).toEqual([id, 2]);
+    expect(standingOf('not in the catalog')).toBe(1);
   });
 
   it('carries the aliases the server resolves', () => {

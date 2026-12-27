@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { Tip } from './ui/Tip';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -7,6 +7,7 @@ import { useClickOutside } from '../hooks/useClickOutside';
 import type { ObservingSite } from '../lib/api/sites';
 import { navPillClass, navPillPressableClass } from './ui/navPillClass';
 import { usePopupKeys } from '../hooks/usePopupKeys';
+import { lazyRoute } from '../lib/chunkReload';
 
 /** Where the portaled menu sits. Exactly one of `top` (drop down) and `bottom`
  *  (flip up) is set; `maxHeight` is the space left on that side of the trigger. */
@@ -26,7 +27,7 @@ function samePlacement(a: MenuPlacement, b: MenuPlacement) {
 // The manager pulls in the Leaflet site map. Loading it only when the menu is
 // used keeps the map out of the app shell's initial bundle (and out of the
 // node-side tests that import Layout for its route table).
-const SiteManagerModal = lazy(() =>
+const SiteManagerModal = lazyRoute(() =>
   import('./SiteManagerModal').then(m => ({ default: m.SiteManagerModal })),
 );
 

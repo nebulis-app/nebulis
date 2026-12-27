@@ -35,7 +35,7 @@ function CameraTable({ isDark, cameras }: { isDark: boolean; cameras: Array<{ ti
         {rows.map(([label, value]) => (
           <tr key={label}>
             <th scope="row" className={`py-0.5 text-left font-normal ${muted}`}>{label}</th>
-            {cameras.map(c => <td key={c.title} className="py-0.5 text-right font-mono">{value(c.camera)}</td>)}
+            {cameras.map(c => <td key={c.title} className="py-0.5 text-right font-display tabular-nums">{value(c.camera)}</td>)}
           </tr>
         ))}
       </tbody>
@@ -97,7 +97,7 @@ export function HardwarePanel({ isDark, telemetry }: { isDark: boolean; telemetr
           <Cpu className="h-4 w-4 shrink-0 text-accent-500" aria-hidden="true" />
           <span className={`font-display text-[0.875rem] font-semibold tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>{o('title')}</span>
           {/* The firmware's build string (SEESTAR_v1.12_rv1126b 20260625) is for a bug report, not for reading: it is the line's tooltip. */}
-          <span className={`ml-auto min-w-0 truncate font-mono text-xs font-normal ${muted}`} title={device.system ?? undefined}>
+          <span className={`ml-auto min-w-0 truncate font-display tabular-nums text-xs font-normal ${muted}`} title={device.system ?? undefined}>
             {[device.model, device.firmware].filter(Boolean).join(' · ') || DASH}
           </span>
           <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${muted} ${open ? 'rotate-180' : ''}`} aria-hidden="true" />

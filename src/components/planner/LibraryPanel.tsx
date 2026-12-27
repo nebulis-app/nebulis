@@ -41,6 +41,7 @@ import { FitBadge } from '../FitBadge';
 import { TargetNightBar } from './TargetNightBar';
 import { choiceSelected } from '../filters/selection';
 import { setUiSetting } from '../../lib/uiSettings';
+import { CatalogPicture } from '../ui/CatalogPicture';
 
 /** Minimal shape the details modal needs — satisfied by both observable
  *  targets and unobservable catalog entries. */
@@ -357,7 +358,7 @@ export function LibraryPanel({
           <input
             type="text"
             placeholder={filter === 'comets' ? t('comets.searchOrAdd') : t('libraryPanel.searchPlaceholderAll', { total: targets.length })}
-            aria-label={filter === 'comets' ? t('comets.searchOrAdd') : undefined}
+            aria-label={filter === 'comets' ? t('comets.searchOrAdd') : t('libraryPanel.searchPlaceholderAll', { total: targets.length })}
             // On the Comets tab, Enter adds what was typed (the form is the panel's add button).
             form={filter === 'comets' ? cometFormId : undefined}
             value={query}
@@ -583,7 +584,7 @@ const LibraryRow = memo(function LibraryRow({
         </button>
       </Tip>
       <div className="relative shrink-0">
-        <img
+        <CatalogPicture
           src={thumbnailUrl}
           alt=""
           className="h-12 w-12 rounded-xl bg-slate-800 object-cover ring-1 ring-inset ring-white/10"
@@ -769,7 +770,7 @@ const UnobservableRow = memo(function UnobservableRow({ entry, onShowDetails, is
       }`}
       title={t('libraryPanel.unobservableTitle')}
     >
-      <img
+      <CatalogPicture
         src={thumbnailUrl}
         alt=""
         className="h-12 w-12 shrink-0 rounded-xl bg-slate-800 object-cover opacity-40 grayscale"

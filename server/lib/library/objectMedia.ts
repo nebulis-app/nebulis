@@ -20,7 +20,7 @@ import { getAllProcessedImagesForObject, processedResizeUrl, type ProcessedImage
 import { ownerKeysWithVersions } from './imageVersions.js';
 import { getProjectArchivesForObject, type ProjectArchiveRecord } from './projectArchives.js';
 import { getLibraryFilesForObject, sessionDateForRow } from './libraryFiles.js';
-import { getCaptureInfoForObject, summarizeSessionCapture } from './captureInfo.js';
+import { countedRuns, getCaptureInfoForObject, summarizeSessionCapture } from './captureInfo.js';
 import { getAllProfiles } from '../telescopes.js';
 import { comparePanels, framePanel } from '../mosaicPanel.js';
 
@@ -438,10 +438,16 @@ function cmpTime(a: MediaItem, b: MediaItem): number {
 }
 
 /** What the device recorded for a night (its sidecar), by `objectId|date`. */
-export type NightRecords = ReadonlyMap<string, { frames: number | null; integrationSec: number | null }>;
+export interface NightRecord {
+  frames: number | null;
+  integrationSec: number | null;
+  /** The night's runs, for a night listed by exposure. */
+  runs?: readonly { exposureSec: number; frames: number }[];
+}
+export type NightRecords = ReadonlyMap<string, NightRecord>;
 
 export function nightRecords(objectIds: string[]): NightRecords {
-  const out = new Map<string, { frames: number | null; integrationSec: number | null }>();
+  const out = new Map<string, NightRecord>();
   for (const objectId of objectIds) {
     const byNight = new Map<string, ReturnType<typeof getCaptureInfoForObject>>();
     for (const row of getCaptureInfoForObject(objectId)) {
@@ -451,10 +457,87 @@ export function nightRecords(objectIds: string[]): NightRecords {
     }
     for (const [date, rows] of byNight) {
       const summary = summarizeSessionCapture(rows);
-      out.set(`${objectId}|${date}`, { frames: summary?.framesStacked ?? null, integrationSec: summary?.integrationSec ?? null });
+      const runs = countedRuns(rows).flatMap(r => (
+        r.exposureSec && r.framesStacked ? [{ exposureSec: r.exposureSec, frames: r.framesStacked }] : []));
+      out.set(`${objectId}|${date}`, { frames: summary?.framesStacked ?? null, integrationSec: summary?.integrationSec ?? null, runs });
     }
   }
   return out;
+}
+
+interface GroupFigures { frames: number; exposure: string | null; integration: number; integrationSource: MediaGroup['integrationSource'] }
+
+function subTotals(items: MediaItem[]): { frames: number; exposureSec: number } | null {
+  const subs = items.filter(i => i.kind === 'sub');
+  if (subs.length === 0) return null;
+  return {
+    frames: subs.reduce((n, i) => n + (i.frameCount ?? 1), 0),
+    exposureSec: subs.reduce((n, i) => n + (parseExposureSeconds(i.exposure) ?? 0) * (i.frameCount ?? 1), 0),
+  };
+}
+
+/**
+ * One night's figures when it is listed by exposure setting. Which record counts (sub-frames, sidecar or stacks) is
+ * decided per object over the whole night, as everywhere else, and only then divided over the settings. So the
+ * settings always add up to the night: judged one by one, seven synced sub-frames hid a sidecar's 84.
+ */
+function splitNightFigures(
+  night: ReadonlyMap<string, MediaItem[]>,
+  credits: ReadonlyMap<string, number>,
+  date: string,
+  records: NightRecords,
+): Map<string, GroupFigures> {
+  const parts = new Map([...night.keys()].map(key => [key, { frames: 0, integration: 0, exposures: new Set<string | null>(), sources: new Set<'subs' | 'stacks'>() }]));
+  const add = (key: string, source: 'subs' | 'stacks', frames: number, sec: number, exposure: string | null) => {
+    const part = parts.get(key);
+    if (!part || (frames === 0 && sec === 0)) return;
+    part.frames += frames;
+    part.integration += sec;
+    part.sources.add(source);
+    if (exposure || source === 'stacks') part.exposures.add(exposure);
+  };
+
+  for (const objectId of new Set([...night.values()].flat().map(i => i.objectId))) {
+    const byKey = [...night].map(([key, items]) => ({ key, items: items.filter(i => i.objectId === objectId) })).filter(g => g.items.length > 0);
+    const all = byKey.flatMap(g => g.items);
+    const stacks = stackTotals(all, credits);
+    const sidecar = records.get(`${objectId}|${date}`);
+    const recorded = sidecar?.integrationSec
+      ? { frames: sidecar.frames ?? stacks?.frames ?? 0, exposureSec: sidecar.integrationSec }
+      : stacks ? { frames: stacks.frames, exposureSec: stacks.integrationSec } : null;
+
+    if (longerRecord(subTotals(all), recorded) !== 'recorded') {
+      for (const { key, items } of byKey) {
+        const subs = subTotals(items);
+        if (subs) add(key, 'subs', subs.frames, subs.exposureSec, items.find(i => i.kind === 'sub' && i.exposure)?.exposure ?? null);
+      }
+    } else if (sidecar?.integrationSec) {
+      let framesLeft = recorded?.frames ?? 0;
+      let secLeft = sidecar.integrationSec;
+      for (const run of sidecar.runs ?? []) {
+        const group = byKey.find(g => g.items.some(i => parseExposureSeconds(i.exposure) === run.exposureSec));
+        if (!group) continue;
+        add(group.key, 'stacks', run.frames, run.frames * run.exposureSec, group.items.find(i => i.exposure)?.exposure ?? null);
+        framesLeft -= run.frames;
+        secLeft -= run.frames * run.exposureSec;
+      }
+      // A run at a setting none of the files here carry goes with the files that have no exposure.
+      const rest = byKey.find(g => g.items.every(i => !i.exposure)) ?? byKey[0];
+      add(rest.key, 'stacks', Math.max(0, framesLeft), Math.max(0, secLeft), null);
+    } else {
+      for (const { key, items } of byKey) {
+        const own = stackTotals(items, credits);
+        if (own) add(key, 'stacks', own.frames, own.integrationSec, own.exposure);
+      }
+    }
+  }
+
+  return new Map([...parts].map(([key, p]) => [key, {
+    frames: p.frames,
+    exposure: p.exposures.size === 1 ? [...p.exposures][0] : null,
+    integration: p.integration,
+    integrationSource: p.integration <= 0 ? null : p.sources.has('stacks') ? 'stacks' : 'subs',
+  }]));
 }
 
 /** A group's frames and integration. Each object is worked out on its own and the results added, as the integration
@@ -465,7 +548,7 @@ function bucketFigures(
   credits: ReadonlyMap<string, number>,
   date: string | null,
   records: NightRecords,
-): { frames: number; exposure: string | null; integration: number; integrationSource: MediaGroup['integrationSource'] } {
+): GroupFigures {
   const objects = new Map<string, MediaItem[]>();
   for (const i of bucket) {
     const items = objects.get(i.objectId);
@@ -477,10 +560,7 @@ function bucketFigures(
   const sources = new Set<'subs' | 'stacks'>();
   for (const [objectId, items] of objects) {
     const subItems = items.filter(i => i.kind === 'sub');
-    const subs = subItems.length === 0 ? null : {
-      frames: subItems.reduce((n, i) => n + (i.frameCount ?? 1), 0),
-      exposureSec: subItems.reduce((n, i) => n + (parseExposureSeconds(i.exposure) ?? 0) * (i.frameCount ?? 1), 0),
-    };
+    const subs = subTotals(items);
     const stacks = stackTotals(items, credits);
     const sidecar = date ? records.get(`${objectId}|${date}`) : undefined;
     const recorded = sidecar?.integrationSec
@@ -578,6 +658,7 @@ export function buildObjectMedia(all: MediaItem[], q: MediaQuery, records: Night
   });
 
   const credits = stackCredits(all);
+  const splitNights = new Map<string, Map<string, GroupFigures>>();
   const inGroupDir = q.sort === 'oldest' || q.sort === 'time' ? 1 : -1;
   for (const key of keys) {
     const bucket = buckets.get(key);
@@ -588,9 +669,13 @@ export function buildObjectMedia(all: MediaItem[], q: MediaQuery, records: Night
     const first = bucket[0];
     const date = q.group === 'night' && /^\d{4}-\d{2}-\d{2}$/.test(key) ? key
       : q.group === 'observation' && /^\d{4}-\d{2}-\d{2}\|/.test(key) ? key.slice(0, 10) : null;
-    // The device's record covers the whole night, so it only stands in where this group is the whole night.
-    const wholeNight = date !== null && keys.filter(k => k.startsWith(date)).length === 1;
-    const { frames, exposure, integration, integrationSource } = bucketFigures(bucket, credits, wholeNight ? date : null, records);
+    // The device's record covers the whole night, so a night in several groups is worked out as one and then divided.
+    const nightKeys = date === null ? [] : keys.filter(k => k.startsWith(date));
+    if (date !== null && nightKeys.length > 1 && !splitNights.has(date)) {
+      splitNights.set(date, splitNightFigures(new Map(nightKeys.map(k => [k, buckets.get(k) ?? []])), credits, date, records));
+    }
+    const { frames, exposure, integration, integrationSource } =
+      (date !== null ? splitNights.get(date)?.get(key) : undefined) ?? bucketFigures(bucket, credits, date, records);
     groups.push({
       key,
       label: key === GROUP_ACROSS ? 'across'

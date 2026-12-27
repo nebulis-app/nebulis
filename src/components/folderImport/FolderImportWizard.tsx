@@ -13,11 +13,13 @@ import {
   type ImportScanResult,
   type ImportSkip,
   type ImportCommitPlan,
+  type FailedFile,
 } from '../../lib/api/library';
 import { useTheme } from '../../hooks/useTheme';
 import { formatBytes } from '../../lib/utils';
 import { Modal } from '../ui/Modal';
 import { SkippedNotice } from '../SkippedNotice';
+import { FailedFilesList } from '../FailedFilesList';
 import { ObjectReviewCard, type ObjectEdit } from './ObjectReviewCard';
 
 type Phase = 'scanning' | 'review' | 'waiting' | 'committing' | 'done';
@@ -43,6 +45,25 @@ function buildEdits(result: ImportScanResult): ObjectEdit[] {
     unsortedCount: o.unsortedCount,
     unsortedAssign: '',
   }));
+}
+
+/** A fresh scan's objects with the choices already made for them, so trying again does not undo the review. */
+function keepChoices(previous: ObjectEdit[], fresh: ObjectEdit[]): ObjectEdit[] {
+  return fresh.map(edit => {
+    const old = previous.find(p => p.folderName === edit.folderName);
+    if (!old) return edit;
+    return {
+      ...edit,
+      skip: old.skip,
+      targetObjectId: old.targetObjectId,
+      targetFolderName: old.targetFolderName,
+      unsortedAssign: old.unsortedAssign,
+      sessions: edit.sessions.map(s => {
+        const chosen = old.sessions.find(o => o.derivedDate === s.derivedDate);
+        return chosen ? { ...s, finalDate: chosen.finalDate, drop: chosen.drop } : s;
+      }),
+    };
+  });
 }
 
 function buildPlan(
@@ -135,7 +156,7 @@ export function FolderImportWizard({
   const scanMutation = useMutation({
     mutationFn: () => scanImportFolder(rootPath, includeSubframes, includeFits, archiveAll, telescopeId),
     onSuccess: (result) => {
-      setEdits(buildEdits(result));
+      setEdits(previous => keepChoices(previous, buildEdits(result)));
       setTruncated(result.truncated);
       setSkipped(result.skipped ?? []);
       setExcludedFolders(result.excludedFolders ?? []);
@@ -231,6 +252,17 @@ export function FolderImportWizard({
     setCancelRequested(true);
     cancelImport().catch(() => {});
   };
+
+  // Back through scan and review rather than resending the plan: the scan shows what is there now (an upload keeps
+  // only the files that failed), and the server leaves alone whatever is already in the library.
+  const handleRetry = () => {
+    queryClient.removeQueries({ queryKey: ['import-status'] });
+    commitMutation.reset();
+    setCancelRequested(false);
+    setPhase('scanning');
+    scanMutation.mutate();
+  };
+  const hasFailures = (statusQuery.data?.filesErrored ?? 0) > 0;
 
   const skippedTotal = useMemo(() => skipped.reduce((n, s) => n + s.count, 0), [skipped]);
 
@@ -408,6 +440,11 @@ export function FolderImportWizard({
             objectsDone={statusQuery.data?.objectsDone ?? 0}
             objectsTotal={statusQuery.data?.objectsTotal ?? totals.objects}
             error={statusQuery.data?.error ?? null}
+            canceled={statusQuery.data?.cancelled ?? false}
+            filesImported={statusQuery.data?.filesImported ?? 0}
+            alreadyThere={statusQuery.data?.skippedFiles ?? 0}
+            filesErrored={statusQuery.data?.filesErrored ?? 0}
+            failedFiles={statusQuery.data?.failedFiles ?? []}
             canceling={cancelRequested}
             archivedFiles={statusQuery.data?.archivedFiles ?? 0}
             archivePath={statusQuery.data?.archivePath ?? null}
@@ -477,7 +514,12 @@ export function FolderImportWizard({
       )}
 
       {phase === 'done' && (
-        <div className={`flex items-center justify-end px-6 py-4 border-t ${border}`}>
+        <div className={`flex items-center justify-end gap-2 px-6 py-4 border-t ${border}`}>
+          {hasFailures && (
+            <button type="button" onClick={handleRetry} className={`px-4 py-2 rounded-xl text-sm font-medium border transition ${border} ${subText} ${isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-50'}`}>
+              {t('folderImportWizard.tryAgain')}
+            </button>
+          )}
           <button onClick={handleClose} className="px-5 py-2 rounded-xl text-sm font-medium bg-action text-action-ink hover:bg-action-hover transition">
             {t('folderImportWizard.done')}
           </button>
@@ -490,7 +532,13 @@ export function FolderImportWizard({
 function CommitProgress({
   phase, filesTotal, filesDone, objectsDone, objectsTotal, error, canceling,
   archivedFiles, archivePath, restackArchivedFiles, restackArchivePath,
+  canceled, filesImported, alreadyThere, filesErrored, failedFiles,
 }: {
+  canceled: boolean;
+  filesImported: number;
+  alreadyThere: number;
+  filesErrored: number;
+  failedFiles: FailedFile[];
   phase: Phase;
   filesTotal: number;
   filesDone: number;
@@ -518,6 +566,43 @@ function CommitProgress({
   // rather than leaving a full bar and a frozen count that looks hung.
   const finishing = !canceling && filesTotal > 0 && filesDone >= filesTotal;
 
+  const keptNotes = (
+    <>
+      {archivedFiles > 0 && (
+        <p className={`text-sm max-w-md ${subText}`}>
+          {t('folderImportWizard.keptAsFiles', { count: archivedFiles, tail: archivePath ? t('folderImportWizard.onDiskAt') : t('folderImportWizard.periodEnd') })}
+          {archivePath && <span className="font-mono break-all"> {archivePath}</span>}
+        </p>
+      )}
+      {restackArchivedFiles > 0 && (
+        <p className={`text-sm max-w-md ${subText}`}>
+          {t('folderImportWizard.restackKept', { count: restackArchivedFiles, tail: restackArchivePath ? t('folderImportWizard.onDiskAt') : t('folderImportWizard.periodEnd') })}
+          {restackArchivePath && <span className="font-mono break-all"> {restackArchivePath}</span>}
+        </p>
+      )}
+    </>
+  );
+
+  if (phase === 'done' && filesErrored > 0) {
+    return (
+      <div role="alert" className="flex flex-col items-center gap-3 py-10 text-center">
+        <AlertCircle className="w-9 h-9 text-red-500" />
+        <p className={`font-medium ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>{t('folderImportWizard.someFailedTitle')}</p>
+        <p className={`text-sm ${subText}`}>
+          {t('folderImportWizard.resultSummary', {
+            imported: t('folderImportWizard.resultImported', { count: filesImported }),
+            failed: t('folderImportWizard.resultFailed', { count: filesErrored }),
+          })}
+        </p>
+        {alreadyThere > 0 && <p className={`text-sm ${subText}`}>{t('folderImportWizard.alreadyThere', { count: alreadyThere })}</p>}
+        {canceled && error && <p className={`text-sm max-w-md break-words ${subText}`}>{error}</p>}
+        <FailedFilesList files={failedFiles} total={filesErrored} isDark={isDark} />
+        <p className={`text-xs max-w-md ${subText}`}>{t('folderImportWizard.retryHint')}</p>
+        {keptNotes}
+      </div>
+    );
+  }
+
   if (phase === 'done' && error) {
     return (
       <div className="flex flex-col items-center gap-3 py-14 text-center">
@@ -538,18 +623,7 @@ function CommitProgress({
             objects: t('folderImportWizard.objectsCount', { count: objectsTotal }),
           })}
         </p>
-        {archivedFiles > 0 && (
-          <p className={`text-sm max-w-md ${subText}`}>
-            {t('folderImportWizard.keptAsFiles', { count: archivedFiles, tail: archivePath ? t('folderImportWizard.onDiskAt') : t('folderImportWizard.periodEnd') })}
-            {archivePath && <span className="font-mono break-all"> {archivePath}</span>}
-          </p>
-        )}
-        {restackArchivedFiles > 0 && (
-          <p className={`text-sm max-w-md ${subText}`}>
-            {t('folderImportWizard.restackKept', { count: restackArchivedFiles, tail: restackArchivePath ? t('folderImportWizard.onDiskAt') : t('folderImportWizard.periodEnd') })}
-            {restackArchivePath && <span className="font-mono break-all"> {restackArchivePath}</span>}
-          </p>
-        )}
+        {keptNotes}
       </div>
     );
   }

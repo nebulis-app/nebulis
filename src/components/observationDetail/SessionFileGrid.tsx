@@ -10,6 +10,7 @@ import { thumbSrcFor, canPreviewImage } from '../../lib/sessionImageSrc';
 import { processedFormatLabel as formatLabel } from '../../lib/processedFormats';
 import { formatBytes } from '../../lib/utils';
 import { SESSION_FILE_DRAG_TYPE } from './ObservationTabs';
+import { ProcessLink } from '../ui/ProcessLink';
 import { Tip } from '../ui/Tip';
 import { choiceSelected, segment, segmentGroup } from '../filters/selection';
 import { buttonClass } from '../ui/buttonClass';
@@ -160,6 +161,13 @@ export function SessionFileGrid({
                       </button>
                     </Tip>
                   )}
+                  {isAdmin && !compareMode && (
+                    <ProcessLink
+                      picture={{ name: stack.originalName, recordId: stack.id, path: stack.path }}
+                      wrapClass="absolute top-1.5 right-[66px] inline-flex"
+                      className="rounded-full bg-black/45 p-1.5 text-white opacity-0 transition-opacity hover:bg-black/70 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-accent-500 group-hover:opacity-100"
+                    />
+                  )}
                   <div className="absolute bottom-1.5 right-1.5 rounded-full bg-slate-950/70 px-2 py-0.5 text-[0.6875rem] font-medium text-white ring-1 ring-inset ring-white/15 pointer-events-none">
                     FIT
                   </div>
@@ -273,6 +281,15 @@ export function SessionFileGrid({
                           <Sparkles className="w-3.5 h-3.5" />
                         </button>
                     </Tip>
+                    )}
+
+                    {/* Process a telescope's own stack. A FITS file has no star, so this takes its corner. */}
+                    {file.type === 'fits' && file.fileType === 'stacked' && isAdmin && !compareMode && (
+                      <ProcessLink
+                        picture={{ name: file.name, path: file.path }}
+                        wrapClass="absolute top-1.5 right-1.5 inline-flex"
+                        className="rounded-full bg-black/45 p-1.5 text-white opacity-0 transition-opacity hover:bg-black/70 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-accent-500 group-hover:opacity-100"
+                      />
                     )}
 
                     {/* Download button (images only, on hover), left of the other top-right buttons */}

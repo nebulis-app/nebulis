@@ -15,7 +15,6 @@ import { Tip } from '../ui/Tip';
 import { CloudSun, Droplets, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { formatTime, scoreHex, scoreInkHex, scoreLabel } from '../../lib/forecastScore';
-import { inkOnFill } from '../../lib/utils';
 import type { NightConditions } from '../../lib/plannerNight';
 import { MoonDisk } from '../ui/MoonDisk';
 import { ScoreDial } from '../ui/ScoreDial';
@@ -37,8 +36,6 @@ interface Props {
    *  there is no location to work it out from. */
   filterAdvice?: NightFilterAdvice | null;
   timeZone?: string;
-  /** Bright accent for the current theme, matching the Forecast hero. */
-  accent: string;
   canAutoPlan: boolean;
   onAutoPlan: () => void;
   /** Opens the full forecast for this night. Omitted when there is no weather
@@ -62,7 +59,6 @@ export function NightHero({
   moonSet,
   filterAdvice,
   timeZone,
-  accent,
   canAutoPlan,
   onAutoPlan,
   onOpenWeather,
@@ -107,7 +103,7 @@ export function NightHero({
           <div className="flex flex-wrap items-baseline gap-x-2">
             <span
               className="text-sm font-bold"
-              style={conditions ? { color: verdictHex } : { color: isNight ? '#882222' : 'var(--color-slate-300)' }}
+              style={conditions ? { color: verdictHex } : { color: isNight ? '#cc3434' : 'var(--color-slate-300)' }}
             >
               {conditions ? scoreLabel(conditions.score, t) : t('nightHero.noForecastYet')}
             </span>
@@ -167,8 +163,7 @@ export function NightHero({
           {canAutoPlan && (
             <button
               onClick={onAutoPlan}
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold transition hover:brightness-110"
-              style={{ background: accent, color: inkOnFill(accent) }}
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-action px-3.5 py-2 text-sm font-semibold text-action-ink transition hover:bg-action-hover"
             >
               <Sparkles className="h-4 w-4" />
               {t('nightHero.planMyNight')}

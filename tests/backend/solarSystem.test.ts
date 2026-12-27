@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { findSolarBodies, isPlanetId, isSolarBodyId, PLANET_IDS, SOLAR_BODY_IDS, solarBodyPosition } from '../../server/lib/solarSystem';
 
 /** Where the telescope's owner observes from in the capture below, and the moment the Seestar app sent its start for Jupiter. */
-const SITE = { latitude: 35.904756758080481, longitude: -86.831721497669136 };
+const SITE = { latitude: 36.1, longitude: -97.9 };
 const CAPTURED_AT = new Date('2026-11-07T12:23:40Z');
 
 describe('where the planets are', () => {

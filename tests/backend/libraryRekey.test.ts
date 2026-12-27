@@ -280,4 +280,18 @@ describe('rekeyLibraryObject: books', () => {
     const row = db.prepare<[], { objectImageIds: string }>("SELECT objectImageIds FROM books WHERE id = 'b1'").get();
     expect(JSON.parse(row!.objectImageIds)).toEqual({ M31: 'b' });
   });
+
+  it('moves what a book sets for one object to its new id', () => {
+    db.prepare('DELETE FROM books').run();
+    seedObject('NGC224', 'NGC224', 'nested');
+    db.prepare(
+      `INSERT INTO books (id, title, objectIds, parts, design, createdAt, updatedAt)
+       VALUES ('b1', 'Mine', '["NGC224"]', '[]', '{"style":"photo","objects":{"NGC224":{"name":"Neighbor"}}}', 'x', 'x')`,
+    ).run();
+
+    rekey('NGC224', 'M31');
+
+    const row = db.prepare<[], { design: string }>("SELECT design FROM books WHERE id = 'b1'").get();
+    expect(JSON.parse(row!.design)).toEqual({ style: 'photo', objects: { M31: { name: 'Neighbor' } } });
+  });
 });

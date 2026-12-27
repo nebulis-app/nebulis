@@ -233,10 +233,10 @@ export function UploadProjectArchiveModal({ isOpen, onClose, objectId, initialFi
           />
 
           <div className="space-y-1">
-            <label className={`text-xs font-medium ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+            <label htmlFor="upload-project-archive-modal-title" className={`text-xs font-medium ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
               {t('objectDetail.uploadProjectArchiveModal.titleLabel')}
             </label>
-            <input
+            <input id="upload-project-archive-modal-title"
               type="text"
               value={title}
               onChange={e => setTitle(e.target.value)}
@@ -251,10 +251,10 @@ export function UploadProjectArchiveModal({ isOpen, onClose, objectId, initialFi
           </div>
 
           <div className="space-y-1">
-            <label className={`text-xs font-medium ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+            <label htmlFor="upload-project-archive-modal-software" className={`text-xs font-medium ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
               {t('objectDetail.uploadProjectArchiveModal.softwareLabel')}
             </label>
-            <input
+            <input id="upload-project-archive-modal-software"
               type="text"
               value={software}
               onChange={e => setSoftware(e.target.value)}
@@ -269,10 +269,10 @@ export function UploadProjectArchiveModal({ isOpen, onClose, objectId, initialFi
           </div>
 
           <div className="space-y-1">
-            <label className={`text-xs font-medium ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+            <label htmlFor="upload-project-archive-modal-notes" className={`text-xs font-medium ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
               {t('objectDetail.uploadProjectArchiveModal.notesLabel')}
             </label>
-            <textarea
+            <textarea id="upload-project-archive-modal-notes"
               value={notes}
               onChange={e => setNotes(e.target.value)}
               disabled={isUploading}

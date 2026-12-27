@@ -259,6 +259,31 @@ export function GalleryImageModal({
         ) : (
         <div className="flex-1 min-h-0 flex flex-col">
         <div className="flex-1 min-h-0 overflow-y-auto p-6 space-y-6">
+          {/* The person's own finished pictures come first: they are what the cover is usually changed to. */}
+          {processedImages.length > 0 && (
+            <div className="space-y-3">
+              <h4 className={`text-sm font-medium ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+                {t('objectMedia.featured.title')}
+              </h4>
+              <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
+                {processedImages.map(img => (
+                  <ImageOption
+                    key={img.id}
+                    src={img.thumbUrl ?? img.previewUrl ?? getLibraryFileThumbnailUrl(img.path)}
+                    label={img.title || (img.date
+                      ? formatDate(new Date(img.date + 'T12:00:00'), { month: 'short', day: 'numeric', year: '2-digit' })
+                      : img.originalName)}
+                    isSelected={effectiveSelection === img.path}
+                    framed={isFramed(effectiveSelection === img.path, img.path)}
+                    isDark={isDark}
+                    disabled={selectMutation.isPending}
+                    onClick={() => chooseImage(img.path)}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Sky survey image — Auto tile + one tile per cached master */}
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-3">
@@ -377,7 +402,7 @@ export function GalleryImageModal({
             )}
           </div>
 
-          {/* Existing stacked + processed images from sessions */}
+          {/* The telescope's own stacked images from sessions */}
           {isLoading ? (
             <div className="flex items-center gap-2 py-4">
               <RotateCw className="w-4 h-4 animate-spin text-accent-500/40" />
@@ -385,13 +410,13 @@ export function GalleryImageModal({
                 {t('galleryImageModal.loadingImages')}
               </span>
             </div>
-          ) : (stackedImages && stackedImages.length > 0) || processedImages.length > 0 ? (
+          ) : stackedImages && stackedImages.length > 0 ? (
             <div className="space-y-3">
               <h4 className={`text-sm font-medium ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
                 {t('galleryImageModal.chooseFromObservations')}
               </h4>
               <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
-                {stackedImages?.map(img => (
+                {stackedImages.map(img => (
                   <ImageOption
                     key={img.path}
                     src={getLibraryFileThumbnailUrl(img.path)}
@@ -406,21 +431,9 @@ export function GalleryImageModal({
                     onClick={() => chooseImage(img.path)}
                   />
                 ))}
-                {processedImages.map(img => (
-                  <ImageOption
-                    key={img.id}
-                    src={img.thumbUrl ?? img.previewUrl ?? getLibraryFileThumbnailUrl(img.path)}
-                    label={img.title || img.originalName}
-                    isSelected={effectiveSelection === img.path}
-                    framed={isFramed(effectiveSelection === img.path, img.path)}
-                    isDark={isDark}
-                    disabled={selectMutation.isPending}
-                    onClick={() => chooseImage(img.path)}
-                  />
-                ))}
               </div>
             </div>
-          ) : (
+          ) : processedImages.length > 0 ? null : (
             <div className={`text-center py-6 ${isDark ? 'text-slate-600' : 'text-slate-400'}`}>
               <Image className="w-8 h-8 mx-auto mb-2 opacity-40" />
               <p className="text-sm">{t('galleryImageModal.noObservationImages')}</p>
@@ -604,7 +617,7 @@ function ImageOption({
 
       {/* Date label */}
       <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/70 to-transparent px-2 py-1.5">
-        <span className="text-[0.625rem] text-white/90 font-medium">{label}</span>
+        <span className="block truncate text-center text-[0.625rem] text-white/90 font-medium">{label}</span>
       </div>
 
       {framed && <FramedBadge />}

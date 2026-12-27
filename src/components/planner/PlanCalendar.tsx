@@ -10,6 +10,8 @@ import { useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { listPlannedSessions } from '../../lib/api/plannedSessions';
+import { QueryFailure } from '../ui/QueryFailure';
+import { heldFailure } from '../../lib/failedQuery';
 import { localDateKey, plannerDateKeyForInstant, plannerToday, sameLocalDay } from '../../lib/nightWindow';
 import { useTheme } from '../../hooks/useTheme';
 import { formatDate, weekdayLabels, weekStartsOn } from '../../lib/formatLocale';
@@ -47,7 +49,7 @@ export function PlanCalendar({ selectedDate, observerTimezone, onSelect, onClose
   const monthEnd = useMemo(() => new Date(viewMonth.getFullYear(), viewMonth.getMonth() + 1, 1), [viewMonth]);
   const sessionsQuery = useQuery({
     queryKey: ['plan-calendar-sessions', monthStart.toISOString(), monthEnd.toISOString()],
-    queryFn: () => listPlannedSessions({ from: monthStart.toISOString(), to: monthEnd.toISOString() }),
+    queryFn: () => listPlannedSessions({ from: monthStart.toISOString(), to: monthEnd.toISOString(), outcomes: false }),
   });
 
   const datesWithSessions = useMemo(() => {
@@ -151,6 +153,11 @@ export function PlanCalendar({ selectedDate, observerTimezone, onSelect, onClose
               </button>
             );
           })}
+        </div>
+
+        {/* Without the plans a month with no dots would read as nothing planned. */}
+        <div className="mt-2 empty:hidden">
+          <QueryFailure compact queries={[heldFailure(sessionsQuery)]} />
         </div>
 
         <div className="mt-3 flex items-center justify-between">

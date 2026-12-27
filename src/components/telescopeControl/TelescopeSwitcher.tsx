@@ -26,7 +26,7 @@ interface Props {
   /** Where a telescope's pill goes. Side by side, each pane's pills change only that pane. */
   hrefFor?: (scopeId: string) => string;
   /** The Side by side or Single view link, after the pills. */
-  /** `wideOnly` keeps it to very wide windows: the testing link (one telescope shown twice) must never cost the bar its single row. */
+  /** `wideOnly` keeps it to very wide windows: the testing link (one telescope shown twice) must never cost the bar a row. */
   pairLink?: { to: string; label: string; wideOnly?: boolean };
 }
 
@@ -35,20 +35,21 @@ export function TelescopeSwitcher({ isDark, scopes, activeId, search, onDark = f
   const muted = 'text-slate-400';
 
   return (
-    <nav aria-label={t('telescopeControl.center.switcher')} className="flex flex-wrap items-center gap-2">
-      <ul className="flex flex-wrap items-center gap-2">
+    // Wraps and can shrink at every width: a row of long names must never push the rest of the header, Stop all above all, off the screen.
+    <nav aria-label={t('telescopeControl.center.switcher')} className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
+      <ul className="flex min-w-0 flex-[1_1_0%] flex-wrap items-center gap-2">
         {scopes.map(scope => {
           const active = scope.id === activeId;
           const state = scope.online === null ? 'checking' : scope.online ? 'online' : 'offline';
           return (
-            <li key={scope.id}>
+            <li key={scope.id} className="min-w-0 max-w-full">
               <Link
                 to={hrefFor ? hrefFor(scope.id) : `/control/${encodeURIComponent(scope.id)}${search}`}
                 aria-current={active ? 'page' : undefined}
-                className={`inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-sm transition ${
+                className={`inline-flex h-9 max-w-full items-center gap-2 rounded-xl px-3 text-sm font-medium transition ${
                   active
-                    ? `border-accent-500 bg-accent-500/10 font-medium ${onDark ? 'text-white' : ''}`
-                    : onDark ? 'border-white/20 text-white/80 hover:border-white/40' : isDark ? 'border-slate-700 hover:border-slate-500' : 'border-slate-300 hover:border-slate-400'
+                    ? onDark ? 'bg-white/10 text-accent-400' : isDark ? 'bg-slate-800 text-accent-400' : 'bg-slate-200 text-accent-700'
+                    : onDark ? 'text-white/80 hover:bg-white/10' : isDark ? 'text-slate-300 hover:bg-slate-800/60 hover:text-slate-100' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-800'
                 }`}
               >
                 {/* One dot: the telescope's own color, faded while it does not answer. A second green dot for "online" sat beside it. */}
@@ -58,20 +59,20 @@ export function TelescopeSwitcher({ isDark, scopes, activeId, search, onDark = f
                   role="img"
                   aria-label={t(`telescopeControl.center.${state}`)}
                 />
-                <span>{scope.name}</span>
-                {scope.model && <span className={`hidden text-xs xl:inline ${muted}`}>{scope.model}</span>}
+                <span className="max-w-[18rem] truncate" title={scope.name}>{scope.name}</span>
+                {scope.model && <span className={`hidden shrink-0 text-xs ${scopes.length > 1 ? '2xl:inline' : 'xl:inline'} ${muted}`}>{scope.model}</span>}
               </Link>
             </li>
           );
         })}
       </ul>
       {pairLink && (
-        // An icon with the label as its name and tooltip, so it never widens the bar enough to wrap it.
+        // An icon with the label as its name and tooltip, so it takes as little of the bar as it can.
         <Link
           to={pairLink.to}
           title={pairLink.label}
           aria-label={pairLink.label}
-          className={`${pairLink.wideOnly ? 'hidden 2xl:inline-flex' : 'inline-flex'} h-9 w-9 items-center justify-center rounded-xl ${muted} hover:text-accent-500`}
+          className={`${pairLink.wideOnly ? 'hidden 2xl:inline-flex' : 'inline-flex'} h-9 w-9 shrink-0 items-center justify-center rounded-xl ${muted} hover:text-accent-500`}
         >
           <Columns2 className="h-4 w-4" aria-hidden="true" />
         </Link>
@@ -80,7 +81,7 @@ export function TelescopeSwitcher({ isDark, scopes, activeId, search, onDark = f
         to="/settings?tab=hardware"
         title={t('telescopeControl.center.manage')}
         aria-label={t('telescopeControl.center.manage')}
-        className={`inline-flex h-9 w-9 items-center justify-center rounded-xl ${muted} hover:text-accent-500`}
+        className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${muted} hover:text-accent-500`}
       >
         <Settings className="h-4 w-4" aria-hidden="true" />
       </Link>

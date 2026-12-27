@@ -84,19 +84,37 @@ describe('best right now: time left and urgency', () => {
     expect(selectBestNow([target('LOWSITE', { altNow: 24 })], NOW)).toEqual([]);
   });
 
-  it('puts an object about to set ahead of an equal one that can wait', () => {
+  it('puts an object with hours left ahead of an equal one about to set', () => {
     const rows = selectBestNow([
-      target('WAITS', { tonightRank: 0.7, altNow: 55, setsAt: at(600) }),
       target('LEAVING', { tonightRank: 0.7, altNow: 50, setsAt: at(60) }),
+      target('WAITS', { tonightRank: 0.7, altNow: 50, setsAt: at(600) }),
     ], NOW);
-    expect(rows.map(r => r.target.id)).toEqual(['LEAVING', 'WAITS']);
+    expect(rows.map(r => r.target.id)).toEqual(['WAITS', 'LEAVING']);
   });
 
-  it('does not let urgency beat a clearly better object', () => {
+  it('puts a high cluster ahead of a better known galaxy that is low and falling', () => {
     const rows = selectBestNow([
-      target('GREAT', { tonightRank: 0.9, altNow: 70, setsAt: at(600) }),
-      target('LEAVING', { tonightRank: 0.5, altNow: 40, setsAt: at(50) }),
+      target('GALAXY', { tonightRank: 0.8, altNow: 32, setsAt: at(50), majorAxisArcmin: 20 }),
+      target('CLUSTER', { type: 'Open Cluster', tonightRank: 0.65, altNow: 66, setsAt: at(400), majorAxisArcmin: 20 }),
     ], NOW);
-    expect(rows.map(r => r.target.id)).toEqual(['GREAT', 'LEAVING']);
+    expect(rows.map(r => r.target.id)).toEqual(['CLUSTER', 'GALAXY']);
+  });
+});
+
+describe('best right now: one row per object', () => {
+  const rosette = { name: 'Rosette Nebula', type: 'Emission Nebula', dec: 5, majorAxisArcmin: 80 };
+  it('lists the Rosette once, under its better ranked record', () => {
+    const list = [
+      target('NGC2238', { ...rosette, ra: 6.51, majorAxisArcmin: 60, tonightRank: 0.5 }),
+      target('NGC2237', { ...rosette, ra: 6.54, tonightRank: 0.6 }),
+    ];
+    expect(selectBestNow(list, NOW).map(r => r.target.id)).toEqual(['NGC2237']);
+    // Imaged under one record is imaged under the other.
+    expect(selectBestNow([{ ...list[0], isAlreadyImaged: true }, list[1]], NOW, { hideImaged: true })).toEqual([]);
+  });
+
+  it('keeps two galaxies that share the name of their group', () => {
+    const triplet = { name: 'Leo Triplet', majorAxisArcmin: 9 };
+    expect(selectBestNow([target('M65', { ...triplet, ra: 11.315, dec: 13.09 }), target('M66', { ...triplet, ra: 11.337, dec: 12.99 })], NOW)).toHaveLength(2);
   });
 });

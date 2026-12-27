@@ -4,6 +4,7 @@
     "failedToSaveSkyMap": "De hemelkaart kon niet worden opgeslagen",
     "copyPrevNightFailed": "De vorige nacht kon niet worden gekopieerd. Sommige blokken zijn mogelijk niet toegevoegd.",
     "addAllWishlistFailed": "Niet alle wenslijstdoelen konden worden toegevoegd. Mogelijk ontbreken er blokken.",
+    "planChangeFailed": "Je wijziging in het plan is niet opgeslagen. Probeer het opnieuw.",
     "loading": "Planner laden...",
     "tonight": "Vannacht",
     "noObservableWindow": "Voor deze locatie en datum is geen nachtelijke waarneemperiode beschikbaar.",
@@ -52,8 +53,7 @@
       "unset": "Niet ingesteld",
       "broadband": "Breedband",
       "narrowband": "Smalband"
-    },
-    "loadFailed": "De doelen voor vannacht konden niet worden geladen."
+    }
   },
   "nightHero": {
     "collapse": "Koptekst inklappen",
@@ -120,6 +120,7 @@
     "resizeBottom": "Eindtijd aanpassen",
     "narrowbandOk": "smalband OK",
     "moonNbOk": "Maan · SB OK",
+    "bandAssumed": "Geen filter gekozen. Beoordeeld als smalband, de gebruikelijke keuze voor dit object.",
     "band": {
       "broadband": "Breedband (L, RGB, kleur zonder filter)",
       "narrowband": "Smalband (Ha, OIII, SII, dualband)"

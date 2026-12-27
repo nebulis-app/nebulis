@@ -107,7 +107,8 @@ export function evaluatePreflight(env: PreflightEnvironment, blocks: PlanRunBloc
 
       const start = new Date(b.startMs);
       const illumination = SunCalc.getMoonIllumination(start).fraction * 100;
-      const moon = checkMoonProximity(b.raHours, b.decDeg, latitude, longitude, start, new Date(b.endMs), illumination, 5, timezone, b.band ?? 'broadband');
+      // By the filter the telescope will really put in (`wantsLightPollutionFilter`), not by whether one was picked.
+      const moon = checkMoonProximity(b.raHours, b.decDeg, latitude, longitude, start, new Date(b.endMs), illumination, 5, timezone, b.lightPollutionFilter ? 'narrowband' : 'broadband');
       if (moon.verdict !== 'ok' && Number.isFinite(moon.minSeparation)) {
         items.push({ code: 'blockMoon', level: 'warn', blockId: b.sessionId, data: { separation: round(moon.minSeparation), verdict: moon.verdict, illumination: round(illumination) } });
       }

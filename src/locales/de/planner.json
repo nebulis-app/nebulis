@@ -4,6 +4,7 @@
     "failedToSaveSkyMap": "Himmelskarte konnte nicht gespeichert werden",
     "copyPrevNightFailed": "Die letzte Nacht konnte nicht kopiert werden. Einige Blöcke wurden möglicherweise nicht hinzugefügt.",
     "addAllWishlistFailed": "Nicht alle Wunschlisten-Ziele konnten hinzugefügt werden. Einige Blöcke fehlen möglicherweise.",
+    "planChangeFailed": "Ihre Änderung am Plan wurde nicht gespeichert. Versuchen Sie es erneut.",
     "loading": "Planer wird geladen...",
     "tonight": "Heute Nacht",
     "noObservableWindow": "Für diesen Ort und dieses Datum ist kein beobachtbares Nachtfenster verfügbar.",
@@ -52,8 +53,7 @@
       "unset": "Nicht gesetzt",
       "broadband": "Breitband",
       "narrowband": "Schmalband"
-    },
-    "loadFailed": "Die Ziele für heute Nacht konnten nicht geladen werden."
+    }
   },
   "nightHero": {
     "collapse": "Kopfbereich einklappen",
@@ -120,6 +120,7 @@
     "resizeBottom": "Unten skalieren",
     "narrowbandOk": "Schmalband OK",
     "moonNbOk": "Mond · SB OK",
+    "bandAssumed": "Kein Filter gewählt. Als Schmalband bewertet, wie für dieses Objekt üblich.",
     "band": {
       "broadband": "Breitband (L, RGB, Farbe ohne Filter)",
       "narrowband": "Schmalband (Ha, OIII, SII, Dualband)"

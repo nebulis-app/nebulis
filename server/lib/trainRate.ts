@@ -14,6 +14,8 @@ import db from './db.js';
 import { listGear, hasNarrowbandCapableFilter } from './gear.js';
 import { bandForFilterName } from './filterBands.js';
 import { getRig, getUsedFilterNames } from './telescopeRig.js';
+import { getActiveProfiles, getProfileById } from './telescopes.js';
+import { isSeestarKind } from './types/telescopeKind.js';
 import { sessionDateForRow } from './library/libraryFiles.js';
 import { parseFilename, exposureSeconds } from './telescopeFiles.js';
 
@@ -90,14 +92,27 @@ export function getTelescopeNightRate(telescopeId: string): TelescopeNightRate {
 }
 
 /**
- * Whether this telescope can shoot narrowband: a dual-, tri- or narrowband filter in Gear assigned to it, or a
+ * Whether this telescope can shoot narrowband: one is built in (the Seestar's LP, the DWARF 3's HO), a dual-, tri- or narrowband filter in Gear assigned to it, or a
  * narrowband name among the filters its rig lists or it has shot through. A telescope nothing is known about falls
  * back to the whole Gear inventory, as the planner did before it knew which telescope would shoot.
  */
 export function narrowbandCapableFor(telescopeId: string): boolean {
+  const kind = getProfileById(telescopeId)?.kind;
+  if (kind && (isSeestarKind(kind) || kind === 'dwarf-3')) return true;
   const gearFilters = listGear().filter(g => g.kind === 'filter' && g.telescopeId === telescopeId && !g.archivedAt);
   const names = [...getRig(telescopeId).filters, ...getUsedFilterNames(telescopeId, 50)];
   if (gearFilters.length === 0 && names.length === 0) return hasNarrowbandCapableFilter();
   return gearFilters.some(g => g.specs.type === 'dualBand' || g.specs.type === 'triBand' || g.specs.type === 'narrowband')
     || names.some(n => bandForFilterName(n) === 'narrowband');
+}
+
+/**
+ * The same question when the telescope may not be known, as on the phones: then a narrowband filter in Gear, or every
+ * telescope the person has being able to, is enough. The apps' standalone planners hold the same rule for built-in filters.
+ */
+export function canShootNarrowband(telescopeId: string | null | undefined): boolean {
+  if (telescopeId) return narrowbandCapableFor(telescopeId);
+  if (hasNarrowbandCapableFilter()) return true;
+  const telescopes = getActiveProfiles();
+  return telescopes.length > 0 && telescopes.every(t => narrowbandCapableFor(t.id));
 }

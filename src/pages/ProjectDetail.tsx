@@ -10,6 +10,7 @@ import { pageTabClass } from '../components/ui/pageTabClass';
 import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
 import { ConfirmModal } from '../components/ConfirmModal';
+import { reviewStateOf, useFrameNights } from '../lib/frameReview/useFrameNights';
 import { FrameMoreMenu, type FrameMoreItem } from '../components/frameReview/FrameMoreMenu';
 import { StackModal } from '../components/stacking/StackModal';
 import { StackProgress } from '../components/stacking/StackProgress';
@@ -35,7 +36,7 @@ import { useSyncSubframes } from '../contexts/SyncSubframesContext';
 import { usePlanObject, type PlanResult } from '../components/explore/usePlanObject';
 import { CometPanel } from '../components/objectDetail/CometPanel';
 import { ProjectPicture } from '../components/projects/ProjectPicture';
-import { AboutCard, FilterAdviceCard, NextStepCard, NightsAtThisPace, SeasonCard } from '../components/projects/ProjectSidebar';
+import { AboutCard, FilterAdviceCard, NextStepCard, NightsAtThisPace } from '../components/projects/ProjectSidebar';
 
 type Tab = 'nights' | 'pictures' | 'notes';
 
@@ -126,6 +127,13 @@ function ProjectView({ project }: { project: Project }) {
   const quiet = isDark ? 'text-slate-400' : 'text-slate-500';
   const toProcess = isAdmin ? newestToProcess(project.pictures) : undefined;
 
+  // The same request the Nights tab makes (same key), so the next step knows whether frames are left to decide without asking twice.
+  const reviewDates = [...withSubs].sort((a, b) => b.localeCompare(a));
+  const reviewNights = useFrameNights(project.objectId, reviewDates, reviewDates.length > 0, false);
+  const toDecide = reviewNights.isError ? 0 : reviewStateOf(reviewNights.data?.nights, reviewDates.length).toDecide;
+  // Every night is stacked and a stack is waiting: processing it is the next step, so it takes the amber and Stack steps back.
+  const processNext = !!toProcess && project.unstackedNights === 0 && toDecide === 0;
+
   const download = (keptOnly: boolean) =>
     void zip.start(() => startSubframesArchive(project.objectId, withSubs, undefined, false, undefined, keptOnly));
   const exportItems: FrameMoreItem[] = [
@@ -157,8 +165,8 @@ function ProjectView({ project }: { project: Project }) {
   ].filter(Boolean).join(' · ') || project.objectName;
 
   return (
-    <div className="space-y-5">
-      <header className="space-y-3">
+    <div className="space-y-4">
+      <header className="space-y-2">
         <Link to="/projects" className={`inline-flex items-center gap-1.5 text-xs font-medium hover:text-accent-500 ${quiet}`}>
           <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
           {t('detail.back')}
@@ -167,17 +175,17 @@ function ProjectView({ project }: { project: Project }) {
           <ProjectPicture
             objectId={project.objectId}
             pictureUrl={project.pictureUrl}
-            className={`h-40 w-full shrink-0 rounded-2xl sm:h-24 sm:w-36 ${isDark ? 'bg-slate-900' : 'bg-slate-100'}`}
+            className={`h-40 w-full shrink-0 rounded-2xl sm:h-20 sm:w-28 ${isDark ? 'bg-slate-900' : 'bg-slate-100'}`}
           />
-          <div className="min-w-0 flex-1 space-y-1.5">
+          <div className="min-w-0 flex-1 space-y-1">
             <h1 className={`font-display text-2xl font-bold tracking-tight ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>{project.name}</h1>
             <p className={`text-sm ${quiet}`}>
               <Link to={`/object/${encodeURIComponent(project.objectId)}`} className="hover:underline">{about}</Link>
             </p>
             <div className="flex flex-wrap items-center gap-2">
-              <StatusChip status={project.status} />
+              <StatusChip status={project.status} toReview={toDecide > 0} />
               <span className={`text-sm tabular-nums ${quiet}`}>
-                {`${t('nights', { count: project.nights.length })} · ${formatDuration(project.exposureSec)}`}
+                {formatDuration(project.exposureSec)}
               </span>
             </div>
           </div>
@@ -190,13 +198,13 @@ function ProjectView({ project }: { project: Project }) {
             {zip.phase === 'error' && <span role="alert" className="text-xs text-red-500">{t('detail.zipFailed')}</span>}
             {withSubs.length > 0 && <FrameMoreMenu items={exportItems} label={t('detail.export')} text={t('detail.export')} filled />}
             {isAdmin && withSubs.length > 0 && (
-              <Button onClick={() => setStackNights(withSubs)}>
+              <Button variant={processNext ? 'secondary' : 'primary'} onClick={() => setStackNights(withSubs)}>
                 <SquareStack className="h-4 w-4" />
                 {t('stack')}
               </Button>
             )}
             {toProcess && (
-              <Link to={`/edit/${encodeURIComponent(toProcess.id)}`} state={{ back: `/projects/${project.id}` }} className={buttonClass('secondary', 'md', isDark)}>
+              <Link to={`/edit/${encodeURIComponent(toProcess.id)}`} state={{ back: `/projects/${project.id}` }} className={buttonClass(processNext ? 'primary' : 'secondary', 'md', isDark)}>
                 <Wand2 className="h-4 w-4" />
                 {t('detail.process')}
               </Link>
@@ -236,6 +244,7 @@ function ProjectView({ project }: { project: Project }) {
             objectId={project.objectId}
             isAdmin={isAdmin}
             compact
+            startFolded
             lead={(
               <NextStepCard
                 project={project}
@@ -244,6 +253,8 @@ function ProjectView({ project }: { project: Project }) {
                 actions={{
                   isAdmin,
                   nightsWithFrames: withSubs.length,
+                  toDecide,
+                  processNext,
                   canPlan,
                   planning: plan.isPending,
                   onStack: () => setStackNights(withSubs),
@@ -298,9 +309,6 @@ function ProjectView({ project }: { project: Project }) {
         </div>
 
         <div className="min-w-0 space-y-3 lg:col-start-2 lg:row-start-3">
-          {!comet && raHours !== null && decDegrees !== null && site.data?.latitude != null && site.data.longitude != null && (
-            <SeasonCard raHours={raHours} decDegrees={decDegrees} site={site.data} />
-          )}
           {entry && (
             <AboutCard
               catalogId={entry.id || project.objectId}

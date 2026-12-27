@@ -303,8 +303,8 @@
         "bad": "Bilder, die die Analyse als schlecht bewertet hat (Wolken, starke Strichspuren, Fokus verloren), entschieden oder nicht.",
         "flagged": "Jedes Bild mit einem Befund: als schlecht bewertet oder mit einer Markierung wie gestreckte Sterne oder Sensorflecken. Auch entschiedene.",
         "kept": "Bilder, die du behalten hast. Sie kommen ins Stacking, auch wenn sie markiert sind.",
-        "notRejected": "Alle Bilder, die Sie nicht verworfen haben: die behaltenen und die noch nicht entschiedenen.",
-        "rejected": "Bilder, die du verworfen hast. Sie bleiben auf der Festplatte, kommen aber nicht ins Stacking.",
+        "notRejected": "Alle Bilder, die nicht verworfen sind: die behaltenen und die noch nicht entschiedenen.",
+        "rejected": "Bilder, die du verworfen hast, und Bilder, die das Teleskop selbst nicht gestackt hat. Sie bleiben auf der Festplatte, kommen aber nicht ins Stacking.",
         "all": "Alle Bilder der Nacht."
       },
       "empty": {
@@ -640,6 +640,9 @@
       "deleteNote": "Notiz löschen",
       "saveNotes": "Notizen speichern",
       "discardUnsaved": "Nicht gespeicherte Notizen verwerfen?",
+      "notSaved": "Nicht gespeichert",
+      "saveFailed": "Ihre Notiz wurde nicht gespeichert. Versuchen Sie es erneut.",
+      "deleteFailed": "Die Notiz wurde nicht gelöscht. Versuchen Sie es erneut.",
       "deleteConfirmTitle": "Sitzungsnotizen löschen?",
       "deleteConfirmMessage": "Dadurch werden alle Notizen für diese Sitzung dauerhaft gelöscht. Dies kann nicht rückgängig gemacht werden."
     },
@@ -706,6 +709,7 @@
         "bad": "Schlecht"
       },
       "flags": {
+        "blocked": "Verdeckte Sicht",
         "clouds": "Wolken",
         "trails": "Gestreckte Sterne",
         "soft": "Weiche Sterne",
@@ -717,6 +721,8 @@
       },
       "selectFrame": "{{name}} auswählen",
       "reasons": {
+        "blocked": "Die Himmelshelligkeit springt im Bild um {{percent}} %, was die anderen Bilder dieses Objekts nicht zeigen. Höchstwahrscheinlich war ein Dach, ein Baum oder eine Wand im Blickfeld.",
+        "blockedMaybe": "Die Himmelshelligkeit springt im Bild um {{percent}} %. Vielleicht ist ein Dach, ein Baum oder eine Wand im Blickfeld, oder ein heller Nebel füllt es aus. Zum Vergleichen gibt es zu wenige Bilder, also sieh dir dieses selbst an.",
         "noStars": "Nur {{stars}} Sterne gefunden, gegenüber etwa {{typical}} in einem typischen Bild dieser Nacht. Der Himmel war bedeckt oder die Optik beschlagen.",
         "clouds": "{{stars}} Sterne gegenüber etwa {{typical}} in einem typischen Bild ({{percent}}% weniger).",
         "cloudsDimmer": "Die Sterne liefern {{percent}} % weniger Licht als in den besten Aufnahmen der Nacht: dünne Wolken, Dunst oder Tau.",
@@ -782,7 +788,8 @@
       "exportCsvTitle": "Die Werte dieser Nacht als CSV herunterladen, mit einer Spalte „accepted“ für PixInsight- oder Siril-Skripte",
       "review": {
         "keep": "Behalten",
-        "reject": "Verworfen"
+        "reject": "Verworfen",
+        "telescope": "Vom Teleskop verworfen"
       },
       "moreFlags": "+{{count}}",
       "longestGap": "Längste Pause {{duration}} um {{time}}",
@@ -839,9 +846,7 @@
     "moreAtDate": "{{count}} weitere · {{date}}",
     "noPreview": "Keine Vorschau",
     "fileCount_one": "{{count}} Datei",
-    "fileCount_other": "{{count}} Dateien",
-    "loadError": "Beobachtungen konnten nicht geladen werden",
-    "loadErrorHint": "Prüfe, ob der Nebulis-Server läuft, und lade die Seite neu."
+    "fileCount_other": "{{count}} Dateien"
   },
   "monthGrid": {
     "fileCount_one": "{{count}} Datei",
@@ -990,11 +995,11 @@
     "rejectionHint": "Lässt Satelliten, Flugzeuge und Hotpixel weg, die nur in wenigen Einzelbildern vorkommen.",
     "space": "Braucht währenddessen etwa {{size}} freien Speicher.",
     "tooFull": "Zu wenig freier Speicher: {{size}} nötig, {{free}} frei.",
-    "progress": "{{object}} wird gestackt: {{stage}}, {{done}} von {{total}}",
-    "progressStage": "{{object}} wird gestackt: {{stage}}",
-    "progressPercent": "{{object}} wird gestackt: {{stage}}, {{percent}} %",
+    "progress": "Stack {{nights}}: {{stage}}, {{done}} von {{total}}",
+    "progressStage": "Stack {{nights}}: {{stage}}",
+    "progressPercent": "Stack {{nights}}: {{stage}}, {{percent}} %",
     "progressBar": "{{object}} wird gestackt",
-    "waiting": "Wartet, bis ein anderer Stack fertig ist.",
+    "waiting": "{{nights}}: Wartet, bis ein anderer Stack fertig ist.",
     "stage": {
       "preparing": "Vorbereitung",
       "masters": "Kalibrierung vorbereiten",
@@ -1003,9 +1008,14 @@
       "stacking": "Zusammenfügen",
       "saving": "Speichern"
     },
-    "finished": "Stack fertig: {{used}} von {{total}} Einzelbildern verwendet, {{time}} Belichtung",
-    "failed": "Dieser Stack wurde nicht erstellt. {{reason}}",
-    "interrupted": "Der Server wurde beendet, bevor dieser Stack fertig war.",
+    "failed": "Stack {{nights}} fehlgeschlagen: {{reason}}",
+    "interrupted": "Der Server wurde vorher beendet.",
+    "noneUsable": "Kein Einzelbild war brauchbar.",
+    "someUsable": "Nur {{usable}} von {{total}} Einzelbildern waren brauchbar.",
+    "nights_one": "{{count}} Nacht",
+    "nights_other": "{{count}} Nächte",
+    "unreadable_one": "{{count}} Einzelbild konnte nicht gelesen werden.",
+    "unreadable_other": "{{count}} Einzelbilder konnten nicht gelesen werden.",
     "again": "Erneut stacken",
     "dismiss": "Ausblenden",
     "badge": "Von Nebulis gestackt",
@@ -1365,15 +1375,14 @@
       "magnitude": "Helligkeit",
       "size": "Scheinbare Größe",
       "distance": "Entfernung",
-      "ra": "Rektaszension",
-      "dec": "Deklination",
       "alsoKnownAs": "Weitere Namen",
       "nights": "Nächte",
       "integration": "Integration",
       "frames": "Aufnahmen",
       "span": "Von der ersten bis zur letzten Nacht",
       "rig": "Teleskope",
-      "filters": "Nach Filter"
+      "filters": "Nach Filter",
+      "position": "Position"
     },
     "lightYears": "{{value}} Lichtjahre",
     "noFilter": "Ohne Filter",
@@ -1391,7 +1400,17 @@
     "clouds": "{{percent}} % Wolken",
     "humidity": "{{percent}} % Luftfeuchte",
     "stackPicture": "Teleskop-Stack, {{when}}",
-    "wikipediaCredit": "Text aus der englischen Wikipedia, CC BY-SA 4.0"
+    "wikipediaCredit": "Text aus der englischen Wikipedia, CC BY-SA 4.0",
+    "filterNames": {
+      "irCut": "IR-Sperrfilter",
+      "lightPollution": "Filter gegen Lichtverschmutzung"
+    },
+    "chart": {
+      "label": "Die Nächte im Zeitverlauf",
+      "full": "voll",
+      "nights_one": "{{n}} Nacht",
+      "nights_other": "{{n}} Nächte"
+    }
   },
   "rigTrends": {
     "pageTitle": "{{name}} über die Nächte",

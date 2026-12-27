@@ -35,6 +35,11 @@ export interface ObservingSite {
   createdAt: string;
 }
 
+/** Whether anything about the sky can be worked out for this site. */
+export function hasLocation(site: ObservingSite | null | undefined): site is ObservingSite & { latitude: number; longitude: number } {
+  return site != null && site.latitude != null && site.longitude != null;
+}
+
 export interface ObservingSiteInput {
   name?: string;
   latitude?: number | null;

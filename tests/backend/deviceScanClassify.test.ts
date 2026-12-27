@@ -12,6 +12,7 @@ const S = vi.hoisted(() => ({
   rdns: new Map<string, string>(),
   udpAnswers: [] as string[],
   probeCalls: 0,
+  seestarLocal: null as string | null,           // what seestar.local resolves to
 }));
 
 vi.mock('../../server/lib/smbReachability.js', () => ({
@@ -44,6 +45,10 @@ vi.mock('dns/promises', () => ({
       if (!n) throw Object.assign(new Error('ENOTFOUND'), { code: 'ENOTFOUND' });
       return [n];
     },
+    lookup: async () => {
+      if (!S.seestarLocal) throw Object.assign(new Error('ENOTFOUND'), { code: 'ENOTFOUND' });
+      return { address: S.seestarLocal, family: 4 };
+    },
   },
 }));
 vi.mock('dgram', () => ({
@@ -74,6 +79,7 @@ beforeEach(() => {
   S.rdns.clear();
   S.udpAnswers = [];
   S.probeCalls = 0;
+  S.seestarLocal = null;
   vi.spyOn(os, 'networkInterfaces').mockReturnValue({
     en0: [{ address: `${LAN}.10`, netmask: '255.255.255.248', family: 'IPv4', internal: false, mac: '', cidr: null }],
     utun3: [{ address: '10.8.0.2', netmask: '255.255.255.0', family: 'IPv4', internal: false, mac: '', cidr: null }],
@@ -135,6 +141,28 @@ describe('scanForDevices', () => {
   it('sweeps only the LAN interface (6 hosts x 3 ports), never the VPN', async () => {
     await scanForDevices();
     expect(S.probeCalls).toBe(18);
+  });
+
+  it('finds a SeeStar outside the swept network by its own name, and keeps the name as the address', async () => {
+    S.seestarLocal = '192.168.1.40';
+    S.open.set('192.168.1.40', [445]);
+
+    expect((await scanForDevices()).devices).toEqual([
+      { host: 'seestar.local', kind: 'seestar-s50', label: 'ZWO SeeStar', protocol: 'smb', name: null },
+    ]);
+  });
+
+  it('lists a SeeStar once when both the sweep and its name find it', async () => {
+    S.seestarLocal = `${LAN}.12`;
+    S.open.set(`${LAN}.12`, [445, 4700]);
+
+    expect((await scanForDevices()).devices.map(d => d.host)).toEqual([`${LAN}.12`]);
+  });
+
+  it('ignores the name when nothing there shares files', async () => {
+    S.seestarLocal = '192.168.1.40';
+
+    expect((await scanForDevices()).devices).toEqual([]);
   });
 
   it('joins an in-flight scan instead of starting a second one', async () => {

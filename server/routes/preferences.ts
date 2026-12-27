@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { requireAdmin } from '../middleware/auth.js';
+import { isSupportAskDue } from '../lib/supportAsk.js';
 import {
   getWatermarkPresets,
   setWatermarkPresets,
@@ -50,9 +51,11 @@ preferencesRouter.get('/last-seen-version', (req, res) => {
   res.apiSuccess({ lastSeenVersion: getLastSeenVersion(userId) });
 });
 
-/** GET /preferences/support-ask — when this user dismissed the "Enjoying Nebulis?" ask, or null if they have not. */
+/** GET /preferences/support-ask — when this user dismissed the "Enjoying Nebulis?" ask (null if they have not), and
+ *  whether it is time to show it. */
 preferencesRouter.get('/support-ask', (req, res) => {
-  res.apiSuccess({ seenAt: getSupportAskSeenAt(resolveUserId(req)) });
+  const userId = resolveUserId(req);
+  res.apiSuccess({ seenAt: getSupportAskSeenAt(userId), due: isSupportAskDue(userId) });
 });
 
 /** PUT /preferences/support-ask — record that the ask was seen (closed, or the coffee link opened). Takes no body.

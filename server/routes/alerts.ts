@@ -30,7 +30,15 @@ import { pushRelayUrl, sendToChannel, sendToDevice } from '../lib/alerts/deliver
 import { lastClearNightCheck, nextClearNightCheck, runClearNightCheck } from '../lib/alerts/clearNight.js';
 import { getActiveSite } from '../lib/observingSites.js';
 import { siteTimeZone } from '../lib/siteTimeZone.js';
-import { ALERT_EVENTS, DEFAULT_DEVICE_EVENTS, type AlertChannel, type AlertDevice, type AlertEvent } from '../lib/alerts/types.js';
+import {
+  ALERT_DEVICE_PLATFORMS,
+  ALERT_EVENTS,
+  DEFAULT_DEVICE_EVENTS,
+  type AlertChannel,
+  type AlertDevice,
+  type AlertDevicePlatform,
+  type AlertEvent,
+} from '../lib/alerts/types.js';
 import {
   AlertChannelBodySchema,
   AlertChannelPatchSchema,
@@ -71,7 +79,7 @@ function present(c: AlertChannel): AlertChannelView {
 function presentDevice(d: AlertDevice): AlertDeviceView {
   // Listed field by field, so a field added to a device later is not sent to a browser by accident.
   return {
-    id: d.id, name: d.name, apnsEnv: d.apnsEnv, language: d.language, events: d.events, details: d.details, enabled: d.enabled,
+    id: d.id, name: d.name, platform: d.platform, apnsEnv: d.apnsEnv, language: d.language, events: d.events, details: d.details, enabled: d.enabled,
     createdAt: d.createdAt, lastSentAt: d.lastSentAt, lastStatus: d.lastStatus, lastError: d.lastError,
   };
 }
@@ -139,16 +147,20 @@ router.post('/channels/:id/test', async (req: Request, res: Response) => {
 
 // What a phone needs before it registers: where the push relay is, and what a new phone starts on.
 router.get('/push-info', (_req: Request, res: Response) => {
-  res.apiSuccess({ relayUrl: pushRelayUrl(), defaultEvents: DEFAULT_DEVICE_EVENTS, events: ALERT_EVENTS });
+  res.apiSuccess({
+    relayUrl: pushRelayUrl(), defaultEvents: DEFAULT_DEVICE_EVENTS, events: ALERT_EVENTS, platforms: [...ALERT_DEVICE_PLATFORMS],
+  });
 });
 
-// A phone registering, or registering again with a fresh Apple token or relay credential. Admin only, like the rest:
+// A phone registering, or registering again with a fresh push token or relay credential. Admin only, like the rest:
 // alerts say what the server is doing, so the phone that gets them belongs to someone who may see that.
+// `platform` is 'ios' (default) or 'android'.
 router.post('/devices', (req: Request, res: Response) => {
   const parsed = AlertDeviceRegistrationSchema.safeParse(req.body);
   if (!parsed.success) return invalid(res, parsed.error);
-  const { token, env, credential, name, language } = parsed.data;
-  const { device, created } = registerAlertDevice({ token, apnsEnv: env, credential, name, language });
+  const { token, platform, env, credential, name, language } = parsed.data;
+  const devicePlatform: AlertDevicePlatform = platform === 'android' ? 'android' : 'ios';
+  const { device, created } = registerAlertDevice({ token, platform: devicePlatform, apnsEnv: env, credential, name, language });
   res.status(created ? 201 : 200);
   res.apiSuccess(presentDevice(device));
 });

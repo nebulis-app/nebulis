@@ -25,7 +25,7 @@ import { registerUser } from '../../server/lib/auth';
 import db from '../../server/lib/db';
 import { getSystemLogs } from '../../server/lib/systemLog';
 import { scopeFor, PLUGIN_SCOPES, SCOPE_RULES } from '../../server/lib/plugins/scopes';
-import { installPluginSchema, pluginManifestSchema, updatePluginSchema } from '../../server/lib/plugins/manifest';
+import { approvePluginSchema, checkPluginSchema, installPluginSchema, pluginManifestSchema, previewPluginSchema, updatePluginSchema } from '../../server/lib/plugins/manifest';
 import { addressKind, fetchPluginJson, resolveTarget, PluginFetchError } from '../../server/lib/plugins/ssrf';
 import {
   installPlugin, needsApproval, removePlugin, rotatePluginKey, setPluginStatus, verifyPluginKey, getPlugin, pluginActivity,
@@ -178,11 +178,36 @@ describe('plugin manifest and request bodies', () => {
     ]) expect(pluginManifestSchema.safeParse(bad).success).toBe(false);
   });
 
+  it('needs no baseUrl for a tool Nebulis never calls, and one for a health path', () => {
+    const keyOnly = { ...MANIFEST, baseUrl: undefined, health: undefined };
+    expect(pluginManifestSchema.safeParse(keyOnly).success).toBe(true);
+    expect(pluginManifestSchema.safeParse({ ...keyOnly, baseUrl: null, health: null }).success).toBe(true);
+    expect(pluginManifestSchema.safeParse({ ...keyOnly, health: '/health' }).success).toBe(false);
+    expect(pluginManifestSchema.safeParse({ ...keyOnly, baseUrl: 'ftp://example.dev' }).success).toBe(false);
+  });
+
+  it('takes the manifest from its URL or pasted: exactly one of the two', () => {
+    const manifestUrl = 'http://127.0.0.1/m.json';
+    const manifestJson = JSON.stringify(MANIFEST);
+    for (const schema of [installPluginSchema, previewPluginSchema]) {
+      expect(schema.safeParse({ manifestJson }).success).toBe(true);
+      expect(schema.safeParse({ manifestUrl: null, manifestJson }).success).toBe(true);
+      expect(schema.safeParse({ manifestUrl, manifestJson: null }).success).toBe(true);
+      expect(schema.safeParse({ manifestUrl, manifestJson }).success).toBe(false);
+      expect(schema.safeParse({ manifestJson: '   ' }).success).toBe(false);
+      expect(schema.safeParse({}).success).toBe(false);
+      expect(schema.safeParse({ manifestJson: 'x'.repeat(65_537) }).success).toBe(false);
+    }
+  });
+
   it('install and update bodies take their optional fields missing, null, or set', () => {
     expect(installPluginSchema.safeParse({ manifestUrl: 'http://127.0.0.1/m.json' }).success).toBe(true);
     expect(installPluginSchema.safeParse({ manifestUrl: 'http://127.0.0.1/m.json', allowLocalNetwork: null, scopes: null }).success).toBe(true);
     expect(installPluginSchema.safeParse({ manifestUrl: 'http://127.0.0.1/m.json', allowLocalNetwork: true, scopes: ['library:read'] }).success).toBe(true);
     expect(installPluginSchema.safeParse({ allowLocalNetwork: true }).success).toBe(false);
+    for (const schema of [checkPluginSchema, approvePluginSchema]) expect(schema.safeParse({}).success).toBe(true);
+    expect(checkPluginSchema.safeParse({ manifestJson: null }).success).toBe(true);
+    expect(approvePluginSchema.safeParse({ scopes: null }).success).toBe(true);
     expect(updatePluginSchema.safeParse({}).success).toBe(true);
     expect(updatePluginSchema.safeParse({ status: null, allowLocalNetwork: null }).success).toBe(true);
     expect(updatePluginSchema.safeParse({ status: 'paused', allowLocalNetwork: false }).success).toBe(true);
@@ -252,6 +277,10 @@ describe('plugin store', () => {
     expect(needsApproval(plugin, manifestOf({ scopes: [...MANIFEST.scopes, { scope: 'location:read', reason: 'Show the site' }] }))).toBe(true);
     expect(needsApproval(plugin, manifestOf({ baseUrl: 'http://192.168.1.20:9/' }))).toBe(true);
     expect(needsApproval(plugin, manifestOf({ baseUrl: 'http://127.0.0.1:9/v2/' }))).toBe(false);
+    // Losing its host takes something away; gaining one lets Nebulis be pointed somewhere new.
+    const keyOnly = manifestOf({ baseUrl: undefined, health: undefined });
+    expect(needsApproval(plugin, keyOnly)).toBe(false);
+    expect(needsApproval({ ...plugin, manifest: keyOnly }, manifestOf())).toBe(true);
   });
 });
 
@@ -341,6 +370,41 @@ describe('plugin routes and plugin keys', () => {
     const refused = await call('GET', `/plugins/${MANIFEST.id}/health`, { token: adminToken });
     expect(refused.body.data.ok).toBe(false);
     expect(refused.body.data.message).toMatch(/local network/);
+  });
+
+  it('installs a pasted manifest with no baseUrl: a key that reads what was approved, and nothing to call', async () => {
+    const base = { ...MANIFEST, id: 'dev.example.script', name: 'Script', baseUrl: undefined, health: undefined };
+    const paste = (over: Record<string, unknown> = {}) => ({ manifestJson: JSON.stringify({ ...base, ...over }) });
+    const check = (body: unknown) => call('POST', `/plugins/${base.id}/check`, { token: adminToken, body });
+
+    const preview = await call('POST', '/plugins/preview', { token: adminToken, body: paste() });
+    expect(preview.status).toBe(200);
+    expect(preview.body.data).toMatchObject({ installed: false, manifest: { id: base.id } });
+    expect(getPlugin(base.id)).toBeNull();
+
+    const installed = await call('POST', '/plugins', { token: adminToken, body: paste() });
+    expect(installed.status).toBe(201);
+    expect(installed.body.data.plugin).toMatchObject({ manifestUrl: null, scopes: MANIFEST.scopes.map(s => s.scope) });
+    expect((await call('GET', '/notes', { token: installed.body.data.apiKey })).status).toBe(200);
+    expect((await call('GET', '/plugins', { token: installed.body.data.apiKey })).status).toBe(403);
+    const health = await call('GET', `/plugins/${base.id}/health`, { token: adminToken });
+    expect(health.body.data).toMatchObject({ ok: null });
+
+    expect((await check({})).status).toBe(422);
+    expect((await check(paste({ version: '1.1.0' }))).body.data).toMatchObject({ version: '1.1.0', pendingManifest: null });
+    expect((await check(paste({ version: '1.2.0', baseUrl: 'https://script.example' }))).body.data)
+      .toMatchObject({ version: '1.1.0', pendingManifest: { version: '1.2.0' } });
+    expect((await check(paste({ id: 'dev.example.other' }))).body.error?.code).toBe('PLUGIN_MANIFEST_INVALID');
+    expect((await check({ manifestJson: '{ "apiVersion": 1,' })).body.error?.code).toBe('PLUGIN_MANIFEST_INVALID');
+    removePlugin(base.id);
+  });
+
+  it('refuses a pasted manifest that is not JSON or not valid', async () => {
+    for (const manifestJson of ['{ "apiVersion": 1,', JSON.stringify({ ...MANIFEST, apiVersion: 2 }), '[]', 'null']) {
+      const refused = await call('POST', '/plugins', { token: adminToken, body: { manifestJson } });
+      expect(refused.status).toBe(422);
+      expect(refused.body.error?.code).toBe('PLUGIN_MANIFEST_INVALID');
+    }
   });
 
   it('only an admin manages plugins', async () => {

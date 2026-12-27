@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { summarizeObject } from '../../src/components/objectDetail/objectStats';
+import { buildObjectMetrics, summarizeObject } from '../../src/components/objectDetail/objectStats';
 import type { Session } from '../../src/types';
 
 const session = (date: string, framesStacked: number, integrationSec: number) =>
@@ -17,5 +17,17 @@ describe('summarizeObject', () => {
       { ...session('2026-09-18', 40, 400), hasPicture: false },
     ], undefined);
     expect(totals).toMatchObject({ nights: 1, observations: 1, framesStacked: 100, integrationSec: 3000, lastNight: '2026-09-17' });
+  });
+});
+
+describe('buildObjectMetrics', () => {
+  const processedOf = (processed: number | null) =>
+    buildObjectMetrics({ ...summarizeObject([session('2026-09-17', 100, 3000)], undefined), processed }, key => key)
+      .find(m => m.key === 'processed')?.value;
+
+  it('shows the processed count it is given, zero included, and leaves it out while unknown', () => {
+    expect(processedOf(1)).toBe('1');
+    expect(processedOf(0)).toBe('0');
+    expect(processedOf(null)).toBeUndefined();
   });
 });

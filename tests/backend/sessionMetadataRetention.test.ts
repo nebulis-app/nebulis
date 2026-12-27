@@ -68,7 +68,7 @@ beforeEach(() => {
   for (const date of ['2026-06-21', '2026-06-22']) {
     stmts.addSession.run(OBJECT_ID, date);
     db.prepare(
-      `UPDATE librarySessions SET telescopeId = 'scope-1', lat = 35.9, lon = -86.8, coordsResolved = 1,
+      `UPDATE librarySessions SET telescopeId = 'scope-1', lat = 36.1, lon = -97.9, coordsResolved = 1,
        siteId = 'site-home', opticalConfigId = 'optic-1', fileFocalMm = 250 WHERE objectId = ? AND date = ?`,
     ).run(OBJECT_ID, date);
   }
@@ -81,8 +81,8 @@ describe('session rows keep their metadata when a different night changes', () =
     expect(sessionRow('2026-06-21')).toBeUndefined();
     expect(sessionRow('2026-06-22')).toMatchObject({
       telescopeId: 'scope-1',
-      lat: 35.9,
-      lon: -86.8,
+      lat: 36.1,
+      lon: -97.9,
       coordsResolved: 1,
       siteId: 'site-home',
       opticalConfigId: 'optic-1',
@@ -102,6 +102,6 @@ describe('session rows keep their metadata when a different night changes', () =
     retainSessions(OBJECT_ID, new Set(['2026-06-21', '2026-06-22']));
 
     expect(sessionRow('2026-06-21')?.opticalConfigId).toBe('optic-1');
-    expect(sessionRow('2026-06-22')?.lat).toBe(35.9);
+    expect(sessionRow('2026-06-22')?.lat).toBe(36.1);
   });
 });

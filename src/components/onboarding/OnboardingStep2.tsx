@@ -18,7 +18,8 @@ import {
   isAsiairKind as isAsiairTelescopeKind,
   type TelescopeKind,
 } from '../../lib/telescopePresets';
-import type { ConnectionType } from '../../lib/api/telescopes';
+import type { ConnectionType, FoundDevice } from '../../lib/api/telescopes';
+import { FindDeviceButton, FindDeviceResults, type DeviceScan } from '../settings/FindDevice';
 import { hostAddressError } from '../../lib/hostAddress';
 import { DwarfLocalPathPicker } from '../ui/DwarfLocalPathPicker';
 import { LocalPathPicker } from '../ui/LocalPathPicker';
@@ -60,6 +61,8 @@ interface OnboardingStep2Props {
   onSmbUsernameChange: (value: string) => void;
   onSmbPasswordChange: (value: string) => void;
   onTestConnection: () => void;
+  deviceScan: DeviceScan;
+  onPickFound: (device: FoundDevice) => void;
 }
 
 export function OnboardingStep2({
@@ -88,6 +91,8 @@ export function OnboardingStep2({
   onSmbUsernameChange,
   onSmbPasswordChange,
   onTestConnection,
+  deviceScan,
+  onPickFound,
 }: OnboardingStep2Props) {
   const { t } = useTranslation('onboarding');
   const preset = kind ? TELESCOPE_PRESETS[kind] : null;
@@ -194,7 +199,10 @@ export function OnboardingStep2({
       {!isLocalKind && (
         <>
           <div>
-            <label htmlFor="onboarding-host" className={labelClass}>{t('step2.hostnameLabel')}</label>
+            <div className="mb-1.5 flex items-end justify-between gap-3">
+              <label htmlFor="onboarding-host" className={`${labelClass} mb-0`}>{t('step2.hostnameLabel')}</label>
+              <FindDeviceButton scan={deviceScan} size="sm" />
+            </div>
             <div className="flex items-center gap-2">
               <input
                 id="onboarding-host"
@@ -222,6 +230,9 @@ export function OnboardingStep2({
                 {t('step2.testConnection')}
               </Button>
             </div>
+
+            {isSeestarKind && !hostname.trim() && <p className={helperClass}>{t('step2.seestarAddressHint')}</p>}
+            <FindDeviceResults scan={deviceScan} address={hostname} onPick={onPickFound} helperClass={helperClass} isDark={isDark} />
 
             {hostError && (
               <p className={`mt-1.5 text-xs ${isDark ? 'text-red-400' : 'text-red-600'}`}>{hostError}</p>

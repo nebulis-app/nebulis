@@ -423,6 +423,12 @@ function latestCapturedAt(files: readonly CalibrationFile[]): string | null {
  *  drifts. */
 const TEC_TOLERANCE_C = 1;
 
+/** The widest a cluster may get, coldest frame to warmest. An uncooled sensor (every DWARF) warms up by several degrees
+ *  over one dark session, and its sessions overlap, so steps of a degree would chain 26 °C to 31 °C into one bundle whose
+ *  mean fits neither end. At this width every frame stays within the stacking match's own 2 °C (`DARK_TEMP_TOLERANCE_C`)
+ *  of the temperature its bundle goes by. */
+const MAX_CLUSTER_SPAN_C = 2;
+
 /** Resolves a bundle's effective type for expiry/attach purposes: a
  *  non-`mixed` group's own type (its files are already all one type), or a
  *  `mixed` group's own resolved `frameType` when its files parsed cleanly
@@ -544,10 +550,11 @@ function finishSettingsGroup(
 /**
  * Split one coarse (exposure/binning/gain) bucket's temperature-bearing
  * files into clusters no wider than TEC_TOLERANCE_C between consecutive
- * readings — a deterministic, order-independent "maximum gap" clustering
- * (sorted first, so it doesn't depend on filesystem iteration order): sort
- * ascending, start a new cluster whenever the gap to the previous reading
- * exceeds the tolerance. Each cluster's representative temperature is its
+ * readings and MAX_CLUSTER_SPAN_C overall — a deterministic,
+ * order-independent "maximum gap" clustering (sorted first, so it doesn't
+ * depend on filesystem iteration order): sort ascending, start a new cluster
+ * whenever the gap to the previous reading exceeds the tolerance or the
+ * cluster would grow wider than the span. Each cluster's representative temperature is its
  * own mean, rounded to one decimal place, rather than a fixed rounding grid
  * — a grid anchored at, say, every even degree would inconsistently split a
  * real -9.0°C setpoint's own readings across the -8°C and -10°C buckets
@@ -566,7 +573,9 @@ function clusterByTemperature(files: readonly CalibrationFile[]): Array<{ files:
 
   let start = 0;
   for (let i = 1; i <= sorted.length; i++) {
-    const endOfCluster = i === sorted.length || sorted[i].temp - sorted[i - 1].temp > TEC_TOLERANCE_C;
+    const endOfCluster = i === sorted.length
+      || sorted[i].temp - sorted[i - 1].temp > TEC_TOLERANCE_C
+      || sorted[i].temp - sorted[start].temp > MAX_CLUSTER_SPAN_C;
     if (!endOfCluster) continue;
     const cluster = sorted.slice(start, i);
     const mean = cluster.reduce((sum, entry) => sum + entry.temp, 0) / cluster.length;

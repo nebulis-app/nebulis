@@ -1,4 +1,7 @@
 # Changelog
+## Unreleased
+### Fixed
+- **Empty space under a short tab:** switching to a short tab (Projects, Processing files) from far down an object or night page no longer leaves a block of empty space under it for good; it goes away as you scroll back up (thanks [@jjmartres](https://github.com/jjmartres))
 ## 2.4.0 (349) - December 16th, 2026
 ### New
 - **Home page:** Nebulis now opens on a dashboard of widgets for tonight's sky, your targets, your telescope and your recent captures. Arrange your own or start from a ready-made one. See **Help -> Home and dashboards**.

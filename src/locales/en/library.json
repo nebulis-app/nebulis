@@ -2363,7 +2363,7 @@
       "description": "Description",
       "csv": "Once uploaded: Acquisition → Import from CSV, then paste this",
       "csvButton": "Download the CSV",
-      "csvNote": "Copy it and paste it in AstroBin's CSV box as it is. One line per night and filter ({{rows}} lines): date, filter, number of subs and length of each.",
+      "csvNote": "Copy it and paste it in AstroBin's CSV box as it is. One line per night, filter and exposure ({{rows}} lines): date, filter, number of subs and length of each, then what Nebulis knows: binning, gain, sensor temperature, the darks, flats and bias matched, Bortle, seeing (FWHM) and air temperature.",
       "idPlaceholder": "AstroBin filter number",
       "missingIds": "AstroBin knows a filter by its own number, from the address of its page in AstroBin's equipment database. Without one, {{filters}} goes in with no filter: add it here once, it is remembered.",
       "link": "Paste the address of the picture on AstroBin",

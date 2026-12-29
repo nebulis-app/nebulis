@@ -82,7 +82,10 @@ export function PublishGuide({ picture, onDownloadPicture, copy, saving }: {
 
   const setId = (filter: string, value: string) => { const next = { ...ids, [filter]: value.replace(/\D/g, '') }; setIds(next); writeMap(IDS_KEY, next); };
   const saveLink = (value: string) => { setLink(value); writeMap(LINKS_KEY, { ...readMap(LINKS_KEY), [linkKey]: value.trim() }); };
-  const csvText = astrobinCsv(facts.nights, ids).trimEnd();
+  // The Bortle class is the person's own site's: left out for a remote observatory's frames.
+  const acquisition = source.acquisition && { ...source.acquisition, bortle: service ? null : source.acquisition.bortle };
+  const csvText = astrobinCsv(facts.nights, ids, acquisition).trimEnd();
+  const csvRows = Math.max(0, csvText.split('\n').length - 1);
   const downloadCsv = () => {
     const url = URL.createObjectURL(new Blob([`${csvText}\n`], { type: 'text/csv' }));
     const a = document.createElement('a');
@@ -161,7 +164,7 @@ export function PublishGuide({ picture, onDownloadPicture, copy, saving }: {
               <textarea value={csvText} readOnly rows={Math.min(csvText.split('\n').length, 8)} aria-label={t('publishGuide.ab.csvLabel')}
                 onFocus={e => e.currentTarget.select()} className={`${input} font-mono !text-xs leading-relaxed`} />
             )}
-            <p className={`text-xs ${muted}`}>{t('publishGuide.ab.csvNote', { rows: facts.nights.length })}</p>
+            <p className={`text-xs ${muted}`}>{t('publishGuide.ab.csvNote', { rows: csvRows })}</p>
             {filterNames(facts.nights.filter(n => n.filter)).map(f => (
               <label key={f} className="flex items-center gap-2 text-xs">
                 <span className="w-24 shrink-0 font-medium">{f}</span>

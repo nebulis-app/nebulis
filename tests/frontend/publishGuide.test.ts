@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   EMPTY_GEAR, astrobinCsv, filtersWithoutId, isAstrobinImageUrl, looksLikeService, processingLines, processingTooShort, redditComment,
-  redditSubmitUrl, redditTitle, titleProblems, type PublishFacts,
+  redditSubmitUrl, redditTitle, titleProblems, type AcquisitionDetails, type AcquisitionGroup, type PublishFacts,
 } from '../../src/lib/publishGuide';
 
 const facts: PublishFacts = {
@@ -154,5 +154,40 @@ describe('astrobinCsv follows AstroBin\'s import rules', () => {
       expect(duration).toMatch(/^\d+(\.\d{1,4})?$/);
     }
     expect(csv).toContain('2026-12-17,4242,3,33.3333');
+  });
+});
+
+describe('astrobinCsv with what Nebulis knows of the nights', () => {
+  const group = (over: Partial<AcquisitionGroup>): AcquisitionGroup => ({
+    date: '2026-12-15', filter: 'D1', frames: 245, durationSec: 120, gain: 100, binning: 1, sensorTempC: -8.2,
+    darks: 25, flats: 100, flatDarks: null, bias: 25, ...over,
+  });
+  const details: AcquisitionDetails = {
+    groups: [group({}), group({ date: '2026-12-16', frames: 80, durationSec: 300 }), group({ date: '2026-12-16', frames: 2 }), group({ date: '2026-12-20' })],
+    perNight: { '2026-12-15': { fwhmArcsec: 2.4567, temperatureC: -1.25 }, '2026-12-16': { fwhmArcsec: null, temperatureC: null } },
+    bortle: 5,
+  };
+
+  it('writes one line per night, filter and exposure of the plan, a night the plan lacks from the integration, with the optional columns that have a value', () => {
+    const csv = astrobinCsv(facts.nights, { D1: '4242' }, details).trimEnd().split('\n');
+    expect(csv[0]).toBe('date,filter,number,duration,binning,gain,sensorCooling,darks,flats,bias,bortle,meanFwhm,temperature');
+    expect(csv.slice(1)).toEqual([
+      '2026-12-12,,60,60,,,,,,,5,,',
+      '2026-12-15,4242,245,120,1,100,-8,25,100,25,5,2.46,-1.25',
+      '2026-12-16,4242,2,120,1,100,-8,25,100,25,5,,',
+      '2026-12-16,4242,80,300,1,100,-8,25,100,25,5,,',
+    ]);
+  });
+
+  it('leaves out a column nobody has, values outside AstroBin\'s bounds, and the calibration of precalibrated lights', () => {
+    const bare: AcquisitionDetails = { groups: [group({ gain: null, binning: 5, sensorTempC: null, darks: null, flats: null, bias: null })], perNight: {}, bortle: 12 };
+    const csv = astrobinCsv(facts.nights, {}, bare).trimEnd().split('\n');
+    expect(csv).toEqual(['date,filter,number,duration', '2026-12-12,,60,60', '2026-12-15,,245,120', '2026-12-16,,24,300']);
+  });
+
+  it('falls back to the integration\'s nights without a plan', () => {
+    const csv = astrobinCsv(facts.nights, {}, { groups: [], perNight: { '2026-12-12': { fwhmArcsec: 3, temperatureC: 4 } }, bortle: null }).trimEnd().split('\n');
+    expect(csv[0]).toBe('date,filter,number,duration,meanFwhm,temperature');
+    expect(csv[1]).toBe('2026-12-12,,60,60,3,4');
   });
 });

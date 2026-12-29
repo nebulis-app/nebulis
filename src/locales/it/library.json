@@ -2368,7 +2368,7 @@
       "description": "Descrizione",
       "csv": "Dopo il caricamento: Acquisition → Importa CSV, poi incolla questo",
       "csvButton": "Scarica il CSV",
-      "csvNote": "Copialo e incollalo così com'è nella casella CSV di AstroBin. Una riga per notte e filtro ({{rows}} righe): data, filtro, numero di pose e durata di ciascuna.",
+      "csvNote": "Copialo e incollalo così com'è nella casella CSV di AstroBin. Una riga per notte, filtro e posa ({{rows}} righe): data, filtro, numero di pose e durata di ciascuna, poi ciò che Nebulis sa: binning, gain, temperatura del sensore, dark, flat e bias associati, Bortle, seeing (FWHM) e temperatura dell'aria.",
       "idPlaceholder": "Numero AstroBin del filtro",
       "missingIds": "AstroBin riconosce un filtro dal suo numero, preso dall'indirizzo della sua pagina nel database delle attrezzature di AstroBin. Senza, {{filters}} entra senza filtro: inseriscilo qui una volta, viene ricordato.",
       "link": "Incolla l'indirizzo dell'immagine su AstroBin",

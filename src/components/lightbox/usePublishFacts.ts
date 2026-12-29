@@ -1,8 +1,10 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { getIntegrationByFilter, getLibraryObjects, getLibrarySessions, getAllProcessedImagesForObject, getProcessingRuns } from '../../lib/api/library';
+import { getIntegrationByFilter, getLibraryObjects, getLibrarySessions, getAllProcessedImagesForObject, getProcessingRuns, getStackingPlan } from '../../lib/api/library';
+import { getRigTrends } from '../../lib/api/rigTrends';
+import { getActiveSite } from '../../lib/api/sites';
 import { listTelescopes, type TelescopeProfile } from '../../lib/api/telescopes';
 import { gearLabel, listGear, type GearItem } from '../../lib/api/gear';
-import { EMPTY_GEAR, type PublishGear, type PublishNight } from '../../lib/publishGuide';
+import { EMPTY_GEAR, type AcquisitionDetails, type PublishGear, type PublishNight } from '../../lib/publishGuide';
 import type { SharedPicture } from '../../lib/pictureShareFacts';
 
 const orNull = <T,>(p: Promise<T>): Promise<T | null> => p.catch(() => null);
@@ -21,6 +23,8 @@ export interface PublishSource {
   gear: GearItem[];
   processing: string;
   software: string;
+  /** AstroBin's optional columns: the stacking plan's groups, each night's seeing and air, the site's Bortle class. */
+  acquisition: AcquisitionDetails | null;
 }
 
 const CONTROL: Partial<Record<string, string>> = { asiair: 'ASIAIR' };
@@ -73,7 +77,7 @@ export function usePublishSource(picture: SharedPicture): { source: PublishSourc
     retry: false,
     queryFn: async (): Promise<PublishSource> => {
       const id = objectId ?? '';
-      const [objects, totals, sessions, telescopes, gear, runs, processed] = await Promise.all([
+      const [objects, totals, sessions, telescopes, gear, runs, processed, site] = await Promise.all([
         orNull(queryClient.fetchQuery({ queryKey: ['library-objects'], queryFn: getLibraryObjects, staleTime: 60_000 })),
         orNull(getIntegrationByFilter(id)),
         orNull(getLibrarySessions(id, { includeVariants: true })),
@@ -82,12 +86,44 @@ export function usePublishSource(picture: SharedPicture): { source: PublishSourc
         orNull(getProcessingRuns(id)),
         // Every processed picture of the object, dated or not: each publication carries its own notes.
         picture.isProcessed ? orNull(getAllProcessedImagesForObject(id)) : Promise.resolve(null),
+        orNull(getActiveSite()),
       ]);
       const object = objects?.find(o => o.id === id);
       const nights: PublishNight[] = (totals?.filters ?? []).flatMap(f => f.nights.map(n => ({ date: n.date, filter: f.filter, frames: n.frames, exposureSec: n.exposureSec })));
       const record = processed?.find(p => p.path === path);
       const run = record?.runId ? runs?.find(r => r.id === record.runId) : undefined;
       const all = [...new Set(nights.map(n => n.date))].sort();
+      const telescopeOf = Object.fromEntries((sessions ?? []).map(s => [s.date, s.telescopeId ?? null]));
+      // AstroBin's optional columns, read only when there are nights: the plan (kept frames, gain, binning, sensor
+      // temperature, the calibration matched) and each rig's nights (seeing in arcseconds, the air temperature).
+      const rigIds = [...new Set(Object.values(telescopeOf).filter((t): t is string => !!t))];
+      const [plan, trends] = all.length
+        ? await Promise.all([orNull(getStackingPlan(id, all, false)), Promise.all(rigIds.map(t => orNull(getRigTrends(t))))])
+        : [null, []];
+      const perNight: AcquisitionDetails['perNight'] = {};
+      for (const tr of trends) {
+        for (const n of tr?.nights ?? []) {
+          if (!all.includes(n.night) || telescopeOf[n.night] !== tr?.telescopeId) continue;
+          perNight[n.night] = { fwhmArcsec: n.frames?.fwhmArcsec ?? null, temperatureC: n.weather?.temperature ?? null };
+        }
+      }
+      const acquisition: AcquisitionDetails | null = plan || Object.keys(perNight).length ? {
+        groups: (plan?.groups ?? []).map(g => ({
+          date: g.night,
+          filter: g.filter,
+          frames: g.kept,
+          durationSec: g.exposureSec ?? 0,
+          gain: g.gain,
+          binning: g.binning,
+          sensorTempC: g.sensorTempC,
+          darks: g.precalibrated ? null : g.dark?.fileCount ?? null,
+          flats: g.precalibrated ? null : g.flat?.fileCount ?? null,
+          flatDarks: g.precalibrated ? null : g.flatDark?.fileCount ?? null,
+          bias: g.precalibrated ? null : g.bias?.fileCount ?? null,
+        })),
+        perNight,
+        bortle: site?.bortleClass ?? null,
+      } : null;
       const known = run?.dates.length ? run.dates : !picture.isProcessed && date ? [date] : null;
       return {
         name: object?.name ?? objectName,
@@ -95,12 +131,13 @@ export function usePublishSource(picture: SharedPicture): { source: PublishSourc
         nights,
         defaultDates: known ?? all,
         knownDates: !!known,
-        telescopeOf: Object.fromEntries((sessions ?? []).map(s => [s.date, s.telescopeId ?? null])),
+        telescopeOf,
         telescopes: telescopes ?? [],
         gear: gear ?? [],
         // The notes of this publication; a run's notes only for a picture published before they went on the picture.
         processing: record?.notes.trim() || run?.notes.trim() || '',
         software: run?.software ?? '',
+        acquisition,
       };
     },
   });

@@ -2677,7 +2677,7 @@
       "description": "Opis",
       "csv": "Po wysłaniu: Acquisition → Importuj CSV, a następnie wklej to",
       "csvButton": "Pobierz CSV",
-      "csvNote": "Skopiuj go i wklej bez zmian w pole CSV w AstroBin. Jeden wiersz na noc i filtr (wiersze: {{rows}}): data, filtr, liczba klatek i czas każdej z nich.",
+      "csvNote": "Skopiuj go i wklej bez zmian w pole CSV w AstroBin. Jeden wiersz na noc, filtr i czas naświetlania (wiersze: {{rows}}): data, filtr, liczba klatek i czas każdej z nich, a potem to, co wie Nebulis: binning, gain, temperatura matrycy, dopasowane darki, flaty i biasy, Bortle, seeing (FWHM) i temperatura powietrza.",
       "idPlaceholder": "Numer filtra w AstroBin",
       "missingIds": "AstroBin rozpoznaje filtr po własnym numerze, wziętym z adresu jego strony w bazie sprzętu AstroBin. Bez niego {{filters}} trafia bez filtra: wpisz go tu raz, zostanie zapamiętany.",
       "link": "Wklej adres zdjęcia w AstroBin",

@@ -161,19 +161,96 @@ export function astrobinDescription(facts: PublishFacts): string {
 }
 
 /**
- * AstroBin's acquisition CSV: one line per night and filter. AstroBin wants its own number for a filter (from the
- * address of the filter's page in its equipment database); a filter without one is left empty, which AstroBin ignores.
+ * AstroBin's acquisition CSV: one line per night and filter (and exposure, when the stacking plan is known). AstroBin
+ * wants its own number for a filter (from the address of the filter's page in its equipment database); a filter
+ * without one is left empty, which AstroBin ignores. With `details`, the optional columns Nebulis knows are filled:
+ * binning, gain, sensor temperature, the calibration frames matched, Bortle, seeing (FWHM in arcseconds) and the air
+ * temperature. Mean SQM is left out: AstroBin wants it measured with a meter, which Nebulis does not have.
  */
-export function astrobinCsv(nights: PublishNight[], filterIds: Record<string, string>): string {
-  const rows = [...nights]
-    .filter(n => n.frames > 0)
-    .sort((a, b) => a.date.localeCompare(b.date) || (a.filter ?? '').localeCompare(b.filter ?? ''))
-    .map(n => {
-      const id = n.filter ? (filterIds[n.filter] ?? '').trim() : '';
-      const duration = Math.round((n.exposureSec / n.frames) * 10_000) / 10_000;
-      return [n.date, /^\d+$/.test(id) ? id : '', String(n.frames), String(duration)].join(',');
+export function astrobinCsv(nights: PublishNight[], filterIds: Record<string, string>, details?: AcquisitionDetails | null): string {
+  const idOf = (filter: string | null) => {
+    const id = filter ? (filterIds[filter] ?? '').trim() : '';
+    return /^\d+$/.test(id) ? id : '';
+  };
+  const dates = new Set(nights.map(n => n.date));
+  const groups = (details?.groups ?? []).filter(g => dates.has(g.date) && g.frames > 0 && g.durationSec > 0);
+  // The stacking plan's groups (one per night, filter and exposure, with the calibration it matched); a night and
+  // filter the plan does not have keeps its line from the integration.
+  const planned = new Set(groups.map(g => `${g.date}|${g.filter ?? ''}`));
+  const base: AcquisitionGroup[] = [...groups, ...nights.filter(n => n.frames > 0 && !planned.has(`${n.date}|${n.filter ?? ''}`)).map(n => ({
+    date: n.date, filter: n.filter, frames: n.frames, durationSec: n.exposureSec / n.frames,
+    gain: null, binning: null, sensorTempC: null, darks: null, flats: null, flatDarks: null, bias: null,
+  }))];
+  const rows = [...base].sort((a, b) => a.date.localeCompare(b.date) || (a.filter ?? '').localeCompare(b.filter ?? '') || a.durationSec - b.durationSec)
+    .map(g => {
+      const night = details?.perNight[g.date];
+      const row: Record<AstrobinColumn, string> = {
+        date: g.date,
+        filter: idOf(g.filter),
+        number: String(Math.round(g.frames)),
+        duration: decimal(g.durationSec, 4, 0.0001, 999_999.9999),
+        binning: g.binning !== null && [1, 2, 3, 4].includes(g.binning) ? String(g.binning) : '',
+        gain: g.gain !== null && Number.isFinite(g.gain) ? decimal(g.gain, 2) : '',
+        sensorCooling: whole(g.sensorTempC, -274, 100),
+        darks: whole(g.darks, 0),
+        flats: whole(g.flats, 0),
+        flatDarks: whole(g.flatDarks, 0),
+        bias: whole(g.bias, 0),
+        bortle: whole(details?.bortle ?? null, 1, 9),
+        meanFwhm: night?.fwhmArcsec ? decimal(night.fwhmArcsec, 2, 0.01) : '',
+        temperature: night?.temperatureC !== null && night?.temperatureC !== undefined ? decimal(night.temperatureC, 2, -88, 58) : '',
+      };
+      return row;
     });
-  return ['date,filter,number,duration', ...rows].join('\n') + '\n';
+  // AstroBin ignores a column it does not know and an empty value: only the optional columns with a value go in.
+  const columns = ASTROBIN_COLUMNS.filter(c => REQUIRED_COLUMNS.includes(c) || rows.some(r => r[c] !== ''));
+  return [columns.join(','), ...rows.map(r => columns.map(c => r[c]).join(','))].join('\n') + '\n';
+}
+
+/** One night, filter and exposure as the stacking plan has it: what AstroBin's optional columns are made of. */
+export interface AcquisitionGroup {
+  date: string;
+  filter: string | null;
+  frames: number;
+  durationSec: number;
+  gain: number | null;
+  binning: number | null;
+  sensorTempC: number | null;
+  darks: number | null;
+  flats: number | null;
+  flatDarks: number | null;
+  bias: number | null;
+}
+
+/** What is known of each night beyond the frames: seeing from Frame Analysis, the air temperature. */
+export interface AcquisitionNight {
+  fwhmArcsec: number | null;
+  temperatureC: number | null;
+}
+
+export interface AcquisitionDetails {
+  groups: AcquisitionGroup[];
+  perNight: Record<string, AcquisitionNight>;
+  /** The sky's Bortle class where the frames were shot; null when unknown or not the person's own site. */
+  bortle: number | null;
+}
+
+/** AstroBin's long-exposure columns (welcome.astrobin.com/importing-acquisitions-from-csv), in a fixed order. */
+const ASTROBIN_COLUMNS = ['date', 'filter', 'number', 'duration', 'binning', 'gain', 'sensorCooling', 'darks', 'flats', 'flatDarks', 'bias', 'bortle', 'meanFwhm', 'temperature'] as const;
+type AstrobinColumn = typeof ASTROBIN_COLUMNS[number];
+const REQUIRED_COLUMNS: readonly AstrobinColumn[] = ['date', 'filter', 'number', 'duration'];
+
+/** A number with at most `places` decimals and no trailing zeros, kept within AstroBin's bounds ('' outside them). */
+function decimal(v: number, places: number, min = -Infinity, max = Infinity): string {
+  if (!Number.isFinite(v)) return '';
+  const r = Math.round(v * 10 ** places) / 10 ** places;
+  return r < min || r > max ? '' : String(r);
+}
+
+function whole(v: number | null, min: number, max = Infinity): string {
+  if (v === null || !Number.isFinite(v)) return '';
+  const r = Math.round(v);
+  return r < min || r > max ? '' : String(r);
 }
 
 /** The filters that would go out empty in the CSV. */

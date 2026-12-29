@@ -4,7 +4,7 @@ import { getRigTrends } from '../../lib/api/rigTrends';
 import { getActiveSite } from '../../lib/api/sites';
 import { listTelescopes, type TelescopeProfile } from '../../lib/api/telescopes';
 import { gearLabel, listGear, type GearItem } from '../../lib/api/gear';
-import { EMPTY_GEAR, type AcquisitionDetails, type PublishGear, type PublishNight } from '../../lib/publishGuide';
+import { EMPTY_GEAR, keptNights, type AcquisitionDetails, type PublishGear, type PublishNight } from '../../lib/publishGuide';
 import type { SharedPicture } from '../../lib/pictureShareFacts';
 
 const orNull = <T,>(p: Promise<T>): Promise<T | null> => p.catch(() => null);
@@ -128,7 +128,8 @@ export function usePublishSource(picture: SharedPicture): { source: PublishSourc
       return {
         name: object?.name ?? objectName,
         catalogId: object?.catalogId && object.catalogId !== object.name ? object.catalogId : '',
-        nights,
+        // The frames kept, as the plan counts them, so every text gives the subs a stack would use.
+        nights: acquisition?.groups.length ? keptNights(acquisition.groups, nights) : nights,
         defaultDates: known ?? all,
         knownDates: !!known,
         telescopeOf,

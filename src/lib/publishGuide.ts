@@ -219,6 +219,23 @@ export function astrobinCsv(nights: PublishNight[], filterIds: Record<string, st
   return [columns.join(','), ...rows.map(r => columns.map(c => r[c]).join(','))].join('\n') + '\n';
 }
 
+/**
+ * The nights as the stacking plan counts them: the frames kept, so the description, the Reddit comment and the CSV
+ * give the same subs as a stack would use. A night or filter the plan does not have keeps the integration's count.
+ */
+export function keptNights(groups: AcquisitionGroup[], nights: PublishNight[]): PublishNight[] {
+  const byKey = new Map<string, PublishNight>();
+  for (const g of groups) {
+    if (g.frames <= 0 || g.durationSec <= 0) continue;
+    const key = `${g.date}|${g.filter ?? ''}`;
+    const had = byKey.get(key) ?? { date: g.date, filter: g.filter, frames: 0, exposureSec: 0 };
+    byKey.set(key, { ...had, frames: had.frames + g.frames, exposureSec: had.exposureSec + g.frames * g.durationSec });
+  }
+  const planned = new Set(groups.map(g => `${g.date}|${g.filter ?? ''}`));
+  return [...byKey.values(), ...nights.filter(n => !planned.has(`${n.date}|${n.filter ?? ''}`))]
+    .sort((a, b) => a.date.localeCompare(b.date) || (a.filter ?? '').localeCompare(b.filter ?? ''));
+}
+
 /** One night, filter and exposure as the stacking plan has it: what AstroBin's optional columns are made of. */
 export interface AcquisitionGroup {
   date: string;

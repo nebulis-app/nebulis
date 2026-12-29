@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  EMPTY_GEAR, astrobinCsv, filtersWithoutId, isAstrobinImageUrl, looksLikeService, processingLines, processingTooShort, redditComment,
-  redditSubmitUrl, redditTitle, titleProblems, type AcquisitionDetails, type AcquisitionGroup, type PublishFacts,
+  EMPTY_GEAR, astrobinCsv, filtersWithoutId, isAstrobinImageUrl, keptNights, looksLikeService, processingLines, processingTooShort, redditComment,
+  redditSubmitUrl, redditTitle, titleProblems, type AcquisitionDetails, type AcquisitionGroup, type PublishFacts, type PublishNight,
 } from '../../src/lib/publishGuide';
 
 const facts: PublishFacts = {
@@ -199,5 +199,21 @@ describe('astrobinCsv adds up a night split by panel or camera angle', () => {
     });
     const csv = astrobinCsv(facts.nights.filter(n => n.date === '2026-12-15'), {}, { groups: [g(54, 100), g(137, 80), { ...g(10, 100), gain: 200 }], perNight: {}, bortle: null }).trimEnd().split('\n');
     expect(csv.slice(1)).toEqual(['2026-12-15,,191,120,1,100,-8,25,100,25', '2026-12-15,,10,120,1,200,-8,25,100,25']);
+  });
+});
+
+describe('keptNights', () => {
+  it('counts the frames the plan keeps per night and filter, and keeps a night the plan lacks', () => {
+    const g = (date: string, frames: number, durationSec: number): AcquisitionGroup => ({
+      date, filter: null, frames, durationSec, gain: null, binning: null, sensorTempC: null, darks: null, flats: null, flatDarks: null, bias: null,
+    });
+    const nights: PublishNight[] = [
+      { date: '2026-12-12', filter: null, frames: 160, exposureSec: 19200 },
+      { date: '2026-12-15', filter: null, frames: 245, exposureSec: 29400 },
+    ];
+    expect(keptNights([g('2026-12-15', 54, 120), g('2026-12-15', 137, 120), g('2026-12-15', 0, 120)], nights)).toEqual([
+      { date: '2026-12-12', filter: null, frames: 160, exposureSec: 19200 },
+      { date: '2026-12-15', filter: null, frames: 191, exposureSec: 22920 },
+    ]);
   });
 });

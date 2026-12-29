@@ -2361,16 +2361,17 @@
       "openButton": "Open AstroBin",
       "title": "Title",
       "description": "Description",
-      "csv": "Once uploaded: Acquisition → Import from CSV",
+      "csv": "Once uploaded: Acquisition → Import from CSV, then paste this",
       "csvButton": "Download the CSV",
-      "csvNote": "One line per night and filter ({{rows}} lines): date, filter, number of subs and length of each.",
+      "csvNote": "Copy it and paste it in AstroBin's CSV box as it is. One line per night and filter ({{rows}} lines): date, filter, number of subs and length of each.",
       "idPlaceholder": "AstroBin filter number",
       "missingIds": "AstroBin knows a filter by its own number, from the address of its page in AstroBin's equipment database. Without one, {{filters}} goes in with no filter: add it here once, it is remembered.",
       "link": "Paste the address of the picture on AstroBin",
       "linkNote": "Used for the Reddit link: r/astrophotography takes AstroBin as the only outside link.",
       "linkOk": "The address of one picture: Reddit will get it as the link.",
       "linkBad": "Not the address of one picture. The subreddit wants the picture's own page, not a gallery or a profile.",
-      "linkPlaceholder": "https://app.astrobin.com/i/…"
+      "linkPlaceholder": "https://app.astrobin.com/i/…",
+      "csvLabel": "The acquisition CSV for AstroBin"
     },
     "rd": {
       "title": "Title",

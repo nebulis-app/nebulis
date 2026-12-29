@@ -2361,16 +2361,17 @@
       "openButton": "AstroBin openen",
       "title": "Titel",
       "description": "Beschrijving",
-      "csv": "Na het uploaden: Acquisition → CSV importeren",
+      "csv": "Na het uploaden: Acquisition → CSV importeren, en plak dit",
       "csvButton": "CSV downloaden",
-      "csvNote": "Eén regel per nacht en filter ({{rows}} regels): datum, filter, aantal opnamen en de duur van elke opname.",
+      "csvNote": "Kopieer het en plak het ongewijzigd in het CSV-vak van AstroBin. Eén regel per nacht en filter ({{rows}} regels): datum, filter, aantal opnamen en de duur van elke opname.",
       "idPlaceholder": "AstroBin-nummer van het filter",
       "missingIds": "AstroBin kent een filter aan zijn eigen nummer, uit het adres van zijn pagina in de uitrustingsdatabase van AstroBin. Zonder dat nummer gaat {{filters}} erin zonder filter: vul het hier één keer in, het wordt onthouden.",
       "link": "Plak het adres van de afbeelding op AstroBin",
       "linkNote": "Gebruikt voor de Reddit-link: r/astrophotography accepteert AstroBin als enige externe link.",
       "linkOk": "Het adres van één afbeelding: Reddit krijgt het als link.",
       "linkBad": "Niet het adres van één afbeelding. De subreddit wil de pagina van de afbeelding zelf, geen galerij of profiel.",
-      "linkPlaceholder": "https://app.astrobin.com/i/…"
+      "linkPlaceholder": "https://app.astrobin.com/i/…",
+      "csvLabel": "De opname-CSV voor AstroBin"
     },
     "rd": {
       "title": "Titel",

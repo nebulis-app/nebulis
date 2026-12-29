@@ -140,3 +140,19 @@ describe('the processing notes of a publication', () => {
     expect(redditComment({ ...facts, processing: ' \n ' })).toMatch(/- \[Describe your processing/);
   });
 });
+
+describe('astrobinCsv follows AstroBin\'s import rules', () => {
+  it('has the header line, no spaces around the commas, number and duration on every line, at most 4 decimals', () => {
+    const csv = astrobinCsv([...facts.nights, { date: '2026-12-17', filter: 'D1', frames: 3, exposureSec: 100 }], { D1: '4242' }).trimEnd().split('\n');
+    expect(csv[0]).toBe('date,filter,number,duration');
+    for (const row of csv.slice(1)) {
+      expect(row).not.toMatch(/\s/);
+      const [date, filter, number, duration] = row.split(',');
+      expect(date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(filter).toMatch(/^(\d+)?$/);
+      expect(number).toMatch(/^[1-9]\d*$/);
+      expect(duration).toMatch(/^\d+(\.\d{1,4})?$/);
+    }
+    expect(csv).toContain('2026-12-17,4242,3,33.3333');
+  });
+});

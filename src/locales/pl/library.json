@@ -2675,16 +2675,17 @@
       "openButton": "Otwórz AstroBin",
       "title": "Tytuł",
       "description": "Opis",
-      "csv": "Po przesłaniu: Acquisition → import z CSV",
+      "csv": "Po wysłaniu: Acquisition → Importuj CSV, a następnie wklej to",
       "csvButton": "Pobierz CSV",
-      "csvNote": "Jeden wiersz na noc i filtr (wierszy: {{rows}}): data, filtr, liczba klatek i czas każdej z nich.",
+      "csvNote": "Skopiuj go i wklej bez zmian w pole CSV w AstroBin. Jeden wiersz na noc i filtr (wiersze: {{rows}}): data, filtr, liczba klatek i czas każdej z nich.",
       "idPlaceholder": "Numer filtra w AstroBin",
       "missingIds": "AstroBin rozpoznaje filtr po własnym numerze, wziętym z adresu jego strony w bazie sprzętu AstroBin. Bez niego {{filters}} trafia bez filtra: wpisz go tu raz, zostanie zapamiętany.",
       "link": "Wklej adres zdjęcia w AstroBin",
       "linkNote": "Służy jako link na Reddicie: r/astrophotography przyjmuje AstroBin jako jedyny link zewnętrzny.",
       "linkOk": "To adres jednego zdjęcia: Reddit dostanie go jako link.",
       "linkBad": "To nie jest adres jednego zdjęcia. Subreddit chce strony samego zdjęcia, nie galerii ani profilu.",
-      "linkPlaceholder": "https://app.astrobin.com/i/…"
+      "linkPlaceholder": "https://app.astrobin.com/i/…",
+      "csvLabel": "CSV akwizycji dla AstroBin"
     },
     "rd": {
       "title": "Tytuł",

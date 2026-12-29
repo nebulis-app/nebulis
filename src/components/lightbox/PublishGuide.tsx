@@ -82,8 +82,9 @@ export function PublishGuide({ picture, onDownloadPicture, copy, saving }: {
 
   const setId = (filter: string, value: string) => { const next = { ...ids, [filter]: value.replace(/\D/g, '') }; setIds(next); writeMap(IDS_KEY, next); };
   const saveLink = (value: string) => { setLink(value); writeMap(LINKS_KEY, { ...readMap(LINKS_KEY), [linkKey]: value.trim() }); };
+  const csvText = astrobinCsv(facts.nights, ids).trimEnd();
   const downloadCsv = () => {
-    const url = URL.createObjectURL(new Blob([astrobinCsv(facts.nights, ids)], { type: 'text/csv' }));
+    const url = URL.createObjectURL(new Blob([`${csvText}\n`], { type: 'text/csv' }));
     const a = document.createElement('a');
     a.href = url;
     a.download = `${facts.name.replace(/[^\w.-]+/g, '-')}-astrobin-acquisitions.csv`;
@@ -151,7 +152,15 @@ export function PublishGuide({ picture, onDownloadPicture, copy, saving }: {
           {step(3, t('publishGuide.ab.title'), copyBtn(abTitle),
             <input value={abTitle} onChange={e => setEdits(v => ({ ...v, abTitle: e.target.value }))} aria-label={t('publishGuide.ab.title')} className={input} />)}
           {step(4, t('publishGuide.ab.description'), copyBtn(abText), area(abText, v => setEdits(e => ({ ...e, abText: v })), 9, t('publishGuide.ab.description')))}
-          {step(5, t('publishGuide.ab.csv'), <Button variant="secondary" size="sm" onClick={downloadCsv} disabled={!facts.nights.length}><Download className="h-3.5 w-3.5" />{t('publishGuide.ab.csvButton')}</Button>, <>
+          {step(5, t('publishGuide.ab.csv'), <>
+            {facts.nights.length > 0 && copyBtn(csvText)}
+            <Button variant="secondary" size="sm" onClick={downloadCsv} disabled={!facts.nights.length} aria-label={t('publishGuide.ab.csvButton')} title={t('publishGuide.ab.csvButton')} className="!px-2"><Download className="h-3.5 w-3.5" /></Button>
+          </>, <>
+            {/* AstroBin's import takes the CSV pasted in its box: shown as it will be pasted. */}
+            {facts.nights.length > 0 && (
+              <textarea value={csvText} readOnly rows={Math.min(csvText.split('\n').length, 8)} aria-label={t('publishGuide.ab.csvLabel')}
+                onFocus={e => e.currentTarget.select()} className={`${input} font-mono !text-xs leading-relaxed`} />
+            )}
             <p className={`text-xs ${muted}`}>{t('publishGuide.ab.csvNote', { rows: facts.nights.length })}</p>
             {filterNames(facts.nights.filter(n => n.filter)).map(f => (
               <label key={f} className="flex items-center gap-2 text-xs">

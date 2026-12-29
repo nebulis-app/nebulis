@@ -191,3 +191,13 @@ describe('astrobinCsv with what Nebulis knows of the nights', () => {
     expect(csv[1]).toBe('2026-12-12,,60,60,3,4');
   });
 });
+
+describe('astrobinCsv adds up a night split by panel or camera angle', () => {
+  it('writes one line per night, filter and settings', () => {
+    const g = (frames: number, flats: number | null): AcquisitionGroup => ({
+      date: '2026-12-15', filter: 'D1', frames, durationSec: 120, gain: 100, binning: 1, sensorTempC: -8, darks: 25, flats, flatDarks: null, bias: 25,
+    });
+    const csv = astrobinCsv(facts.nights.filter(n => n.date === '2026-12-15'), {}, { groups: [g(54, 100), g(137, 80), { ...g(10, 100), gain: 200 }], perNight: {}, bortle: null }).trimEnd().split('\n');
+    expect(csv.slice(1)).toEqual(['2026-12-15,,191,120,1,100,-8,25,100,25', '2026-12-15,,10,120,1,200,-8,25,100,25']);
+  });
+});

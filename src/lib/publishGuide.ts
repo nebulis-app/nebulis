@@ -181,7 +181,19 @@ export function astrobinCsv(nights: PublishNight[], filterIds: Record<string, st
     date: n.date, filter: n.filter, frames: n.frames, durationSec: n.exposureSec / n.frames,
     gain: null, binning: null, sensorTempC: null, darks: null, flats: null, flatDarks: null, bias: null,
   }))];
-  const rows = [...base].sort((a, b) => a.date.localeCompare(b.date) || (a.filter ?? '').localeCompare(b.filter ?? '') || a.durationSec - b.durationSec)
+  // The plan splits a night by mosaic panel or camera angle: AstroBin wants one line per night, filter and settings,
+  // so those are added up. Their calibration is one set each: the largest count stands for it, not their sum.
+  const merged = new Map<string, AcquisitionGroup>();
+  for (const g of base) {
+    const key = [g.date, g.filter ?? '', g.durationSec, g.gain ?? '', g.binning ?? '', g.sensorTempC === null ? '' : Math.round(g.sensorTempC)].join('|');
+    const had = merged.get(key);
+    const most = (a: number | null, b: number | null) => (a === null ? b : b === null ? a : Math.max(a, b));
+    merged.set(key, had ? {
+      ...had, frames: had.frames + g.frames,
+      darks: most(had.darks, g.darks), flats: most(had.flats, g.flats), flatDarks: most(had.flatDarks, g.flatDarks), bias: most(had.bias, g.bias),
+    } : g);
+  }
+  const rows = [...merged.values()].sort((a, b) => a.date.localeCompare(b.date) || (a.filter ?? '').localeCompare(b.filter ?? '') || a.durationSec - b.durationSec)
     .map(g => {
       const night = details?.perNight[g.date];
       const row: Record<AstrobinColumn, string> = {

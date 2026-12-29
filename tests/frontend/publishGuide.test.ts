@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  EMPTY_GEAR, astrobinCsv, filtersWithoutId, isAstrobinImageUrl, looksLikeService, processingTooShort, redditComment,
+  EMPTY_GEAR, astrobinCsv, filtersWithoutId, isAstrobinImageUrl, looksLikeService, processingLines, processingTooShort, redditComment,
   redditSubmitUrl, redditTitle, titleProblems, type PublishFacts,
 } from '../../src/lib/publishGuide';
 
@@ -127,5 +127,16 @@ describe('gearOf', () => {
     const filtered = gearOf(source, ['2026-01-02']);
     expect(filtered.filters).toEqual(['ASKAR D1', 'Ha']);
     expect(filtered.accessories).toEqual(['ZWO EFW']);
+  });
+});
+
+describe('the processing notes of a publication', () => {
+  it('lists each line of the notes as one item, a marker the notes carry left out', () => {
+    expect(processingLines('WBPP (ESD)\n- SPCC\n\n* GHS stretch  ')).toEqual(['WBPP (ESD)', 'SPCC', 'GHS stretch']);
+    const comment = redditComment({ ...facts, processing: 'WBPP (ESD)\n- SPCC\nGHS stretch' });
+    expect(comment.endsWith('**Processing**\n\n- WBPP (ESD)\n- SPCC\n- GHS stretch')).toBe(true);
+  });
+  it('keeps the placeholder when there are no notes', () => {
+    expect(redditComment({ ...facts, processing: ' \n ' })).toMatch(/- \[Describe your processing/);
   });
 });

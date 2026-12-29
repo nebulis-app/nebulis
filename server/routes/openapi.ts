@@ -8118,6 +8118,22 @@ export const spec = {
       },
     },
     '/library/objects/{objectId}/processed-images/{id}': {
+      patch: {
+        summary: 'Change the notes of a processed image',
+        tags: ['Library (Local)'],
+        description: 'Admin only. `notes` is how this picture was processed: each processed image keeps its own. Missing leaves them as they are; null or empty clears them.',
+        parameters: [subIdParam('objectId'), subIdParam('id')],
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: { type: 'object', properties: { notes: { type: ['string', 'null'], maxLength: 20000 } } } } },
+        },
+        responses: {
+          200: jsonResponse('The updated record', 'LibraryProcessedImage'),
+          403: { description: 'FORBIDDEN. Admin only.' },
+          404: { description: 'NOT_FOUND' },
+          422: { description: 'VALIDATION_ERROR' },
+        },
+      },
       put: {
         summary: 'Replace a processed image file',
         tags: ['Library (Local)'],

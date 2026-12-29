@@ -167,6 +167,7 @@ import {
   getProcessedImageRecord,
   addProcessedImage,
   replaceProcessedImageFile,
+  setProcessedImageNotes,
   restoreProcessedFileVersion,
   deleteProcessedImage,
   dropMissingProcessedImages,
@@ -4545,6 +4546,38 @@ router.post('/objects/:objectId/sessions/:date/processed-images/:id/unmark', req
 // and id — the image editor's "Save" (vs the POST above, "Save as new
 // version"). Not scoped by session date so it also covers an object-level
 // processed image (date NULL).
+// The notes of one publication: how this picture was processed. Each processed image has its own, so two
+// processings of the same object keep two texts (the AstroBin/Reddit guide reads them).
+const ProcessedImageNotesSchema = z.object({
+  notes: z.string().max(20_000).nullable().optional(),
+});
+
+router.patch('/objects/:objectId/processed-images/:id', requireAdmin, (req: Request, res: Response) => {
+  const objectId = String(req.params.objectId);
+  const id = String(req.params.id);
+  const parsed = ProcessedImageNotesSchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    res.apiError(422, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? 'Invalid request body');
+    return;
+  }
+  const existing = getProcessedImageRecord(id);
+  if (!existing || existing.objectId !== objectId) {
+    res.apiError(404, 'NOT_FOUND', 'Processed image not found');
+    return;
+  }
+  if (parsed.data.notes === undefined) {
+    res.apiSuccess(existing);
+    return;
+  }
+  const record = setProcessedImageNotes(id, (parsed.data.notes ?? '').trim());
+  if (!record) {
+    res.apiError(404, 'NOT_FOUND', 'Processed image not found');
+    return;
+  }
+  invalidateAllImagesCache();
+  res.apiSuccess(record);
+});
+
 router.put('/objects/:objectId/processed-images/:id', requireAdmin, ...processedImageUpload, (req: Request, res: Response) => {
   const objectId = String(req.params.objectId);
   const id = String(req.params.id);

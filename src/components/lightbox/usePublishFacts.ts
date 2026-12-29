@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { getIntegrationByFilter, getLibraryObjects, getLibrarySessions, getProcessedImages, getProcessingRuns } from '../../lib/api/library';
+import { getIntegrationByFilter, getLibraryObjects, getLibrarySessions, getAllProcessedImagesForObject, getProcessingRuns } from '../../lib/api/library';
 import { listTelescopes, type TelescopeProfile } from '../../lib/api/telescopes';
 import { gearLabel, listGear, type GearItem } from '../../lib/api/gear';
 import { EMPTY_GEAR, type PublishGear, type PublishNight } from '../../lib/publishGuide';
@@ -80,7 +80,8 @@ export function usePublishSource(picture: SharedPicture): { source: PublishSourc
         orNull(queryClient.fetchQuery({ queryKey: ['telescopes'], queryFn: listTelescopes, staleTime: 30_000 })),
         orNull(listGear()),
         orNull(getProcessingRuns(id)),
-        date && picture.isProcessed ? orNull(getProcessedImages(id, date)) : Promise.resolve(null),
+        // Every processed picture of the object, dated or not: each publication carries its own notes.
+        picture.isProcessed ? orNull(getAllProcessedImagesForObject(id)) : Promise.resolve(null),
       ]);
       const object = objects?.find(o => o.id === id);
       const nights: PublishNight[] = (totals?.filters ?? []).flatMap(f => f.nights.map(n => ({ date: n.date, filter: f.filter, frames: n.frames, exposureSec: n.exposureSec })));
@@ -97,7 +98,8 @@ export function usePublishSource(picture: SharedPicture): { source: PublishSourc
         telescopeOf: Object.fromEntries((sessions ?? []).map(s => [s.date, s.telescopeId ?? null])),
         telescopes: telescopes ?? [],
         gear: gear ?? [],
-        processing: run?.notes.trim() ?? '',
+        // The notes of this publication; a run's notes only for a picture published before they went on the picture.
+        processing: record?.notes.trim() || run?.notes.trim() || '',
         software: run?.software ?? '',
       };
     },

@@ -138,10 +138,15 @@ export function redditComment(facts: PublishFacts): string {
     ...(facts.nights.length ? [`- Subs: ${subsByFilter(facts.nights).join('; ')}`] : []),
     ...(total > 0 ? [`- Total integration: ${integrationText(total)} over ${nightCount} night${nightCount === 1 ? '' : 's'} (${nightsText(facts.nights)})`] : []),
   ];
-  const processing = facts.processing.trim()
-    ? [`- ${facts.processing.trim()}`]
+  const processing = processingLines(facts.processing).length
+    ? processingLines(facts.processing).map(l => `- ${l}`)
     : ['- [Describe your processing: the programs and the main steps in each, e.g. stacking, gradient removal, color calibration, noise reduction, stretch]'];
   return ['**Acquisition**', '', ...acquisition, '', '**Processing**', '', ...processing].join('\n');
+}
+
+/** The processing notes as list items: one per line, a list marker the notes already carry left out. */
+export function processingLines(processing: string): string[] {
+  return processing.split('\n').map(l => l.trim().replace(/^[-*•]\s+/, '')).filter(Boolean);
 }
 
 /** True when the processing line is too thin for rule 5 ("Processed in Photoshop is not enough"). */

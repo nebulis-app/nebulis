@@ -1,4 +1,8 @@
 # Changelog
+## Unreleased
+### Fixed
+- **Site menu on a phone:** the observing-site menu no longer runs off the left edge of a narrow screen, and lines up with its button on a computer. (thanks [@jjmartres](https://github.com/jjmartres))
+
 ## 2.4.0 (349) - December 16th, 2026
 ### New
 - **Home page:** Nebulis now opens on a dashboard of widgets for tonight's sky, your targets, your telescope and your recent captures. Arrange your own or start from a ready-made one. See **Help -> Home and dashboards**.

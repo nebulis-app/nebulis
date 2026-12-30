@@ -866,6 +866,24 @@
       },
       "timelineHint": "Click to jump to that time",
       "targetEmpty": "Empty: the object could not be placed in this frame. It needs a plate solution, or a centered target that is in the catalog."
+    },
+    "filterChip": {
+      "setByHand": "Filter set by hand for this night",
+      "fromFiles": "Filter named in the files",
+      "noneInFiles": "The files name no filter.",
+      "none": "No filter",
+      "editTitle": "Set the filter",
+      "title": "Filter used this night",
+      "explain": "For every light of the night, replaces the filter the files name: integration per filter, goals, stacking, and the FILTER card of exported copies, so WBPP groups them. Your files are not changed.",
+      "filesSay": "The files say: {{filters}}",
+      "placeholder": "e.g. L-eNhance",
+      "alsoFor": "Also for these nights",
+      "pickUnset": "Pick those with none set",
+      "clear": "Let the files decide",
+      "save": "Save",
+      "saveMany_one": "Save for {{count}} night",
+      "saveMany_other": "Save for {{count}} nights",
+      "failed": "Could not save the filter."
     }
   },
   "calendarShare": {

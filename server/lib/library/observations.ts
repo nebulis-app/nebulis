@@ -732,6 +732,7 @@ export function getLocalSessions(objectId: string) {
     date: string;
     telescopeId: string | null;
     opticalConfigId: string | null;
+    filterOverride: string | null;
     fileFocalMm: number | null;
     focalResolved: number;
     temperature: number | null;
@@ -816,6 +817,7 @@ export function getLocalSessions(objectId: string) {
       telescopeColor: telescope?.color ?? null,
       optics,
       rigKey: rigKey(telescopeId, optics),
+      filterOverride: row?.filterOverride ?? null,
       hasNote: noteDates.has(date),
     };
   };
@@ -1929,7 +1931,8 @@ export async function getLocalObservationDetail(objectId: string, date: string) 
         } : null,
         opticalConfigsByProfile(),
       );
-      return { telescopeId, optics, rigKey: rigKey(telescopeId, optics) };
+      // The filter set by hand for the night (nightFilter.ts), null when its files decide.
+      return { telescopeId, optics, rigKey: rigKey(telescopeId, optics), filterOverride: row?.filterOverride ?? null };
     })(),
     // NULL means "not explicitly tagged"" — the coordinates then come from the
     // files, or from the default site when the files carry none. Reported

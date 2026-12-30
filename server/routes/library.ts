@@ -23,7 +23,7 @@ import type { GeometryEdit } from '../lib/annotate/wcs.js';
 import { Router, Request, Response } from 'express';
 import { z } from 'zod';
 import { ImportBodySchema } from '../lib/library/importSchemas.js';
-import { getFilterAliasMap, normalizeFilterName } from '../lib/library/integration.js';
+import { getFilterAliasMap, invalidateIntegrationProgress, normalizeFilterName } from '../lib/library/integration.js';
 import { familyNightCounts } from '../lib/library/picturedNights.js';
 import { requireAdmin } from '../middleware/auth.js';
 import { sessionsForObjectNight } from '../lib/seestar/sessionFigures.js';
@@ -65,6 +65,7 @@ import {
 } from '../lib/library/imageVersions.js';
 import { sendLibraryFile } from '../lib/library/serveFile.js';
 import { fixedFitsStream, isPlainFits, type FitsHeaderFix } from '../lib/fitsHeaderFix.js';
+import { NightFilterBodySchema, getNightFilter, setNightFilters } from '../lib/library/nightFilter.js';
 import { moveProcessedImageBackToNight } from '../lib/library/processedUnmark.js';
 import { runRender } from '../lib/renderQueue.js';
 import { getClusterItems } from '../lib/library/cluster.js';
@@ -876,6 +877,39 @@ router.put('/objects/:objectId/sessions/:date/optics', requireAdmin, (req: Reque
     return;
   }
   res.apiSuccess({ updated: true, opticalConfigId: parsed.data.opticalConfigId });
+});
+
+/**
+ * Say which filter one or more nights of an object were shot through, when their files do not (an OSC camera with a
+ * clip-in filter), or `filter: null` to let the files decide again. Replaces the files' filter for every light of
+ * those nights in the integration per filter, the goals, the stacking plan and the FILTER card of exported copies;
+ * the library's files are not changed. See lib/library/nightFilter.ts.
+ */
+router.put('/objects/:objectId/night-filter', requireAdmin, (req: Request, res: Response) => {
+  const objectId = String(req.params.objectId);
+  const parsed = NightFilterBodySchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.apiError(422, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? 'dates are required');
+    return;
+  }
+  const { dates, filter } = parsed.data;
+  // Omitted is not null: a client whose encoder drops a nil optional is not clearing anything.
+  if (filter === undefined) {
+    const nights = dates.map(date => ({ date, filter: getNightFilter(objectId, date) })).filter(n => n.filter !== undefined);
+    if (nights.length === 0) {
+      res.apiError(404, 'NOT_FOUND', 'Session not found');
+      return;
+    }
+    res.apiSuccess({ updated: [], nights });
+    return;
+  }
+  const updated = setNightFilters(objectId, dates, filter);
+  if (updated.length === 0) {
+    res.apiError(404, 'NOT_FOUND', 'Session not found');
+    return;
+  }
+  invalidateIntegrationProgress();
+  res.apiSuccess({ updated, nights: updated.map(date => ({ date, filter: getNightFilter(objectId, date) ?? null })) });
 });
 
 /**

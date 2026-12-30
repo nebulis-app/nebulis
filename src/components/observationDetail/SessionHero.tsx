@@ -48,6 +48,7 @@ import { HeroBackdrop } from '../ui/HeroBackdrop';
 import { HERO_IMAGES } from '../../lib/heroImagery';
 import { TelescopeChip } from './TelescopeChip';
 import { HeroShareMenu, type ShareMenuItem } from '../objectDetail/HeroShareMenu';
+import { FilterChip } from './FilterChip';
 import type { CaptureMetric } from '../../lib/captureMetrics';
 import type { NightStep } from '../../lib/nightNextStep';
 import type { TelescopeProfile } from '../../lib/api/telescopes';
@@ -135,6 +136,10 @@ interface Props {
   onExport?: (() => void) | null;
   /** Menu items standing in for a tab that is left out while empty (the Sun, Moon and planets). */
   emptyTabActions?: EmptyTabActions;
+  /** The filter set by hand for this night (nightFilter.ts), null when the files decide. */
+  filterOverride?: string | null;
+  /** The filters the night's files name. Given, the filter shows as a chip that sets the night's filter. */
+  fileFilters?: string[];
   /** Moves this observation's files to a different catalog object. Null for a
    *  viewer who may not run it. */
   onMove: (() => void) | null;
@@ -169,6 +174,7 @@ export function SessionHero({
   stepper, telescope, telescopeLabel, filter, telescopes, isAdmin, optics,
   stats, accent, sidePanel,
   note, onOpenNotes, nextStep, stack, onGetFrames, share, onExport = null, emptyTabActions, onMove, onDelete,
+  filterOverride = null, fileFilters,
 }: Props) {
   const { t } = useTranslation('observations');
   const [showLocation, setShowLocation] = useState(false);
@@ -492,7 +498,9 @@ export function SessionHero({
                   optics={optics}
                 />
               ) : telescopeLabel && <span>{telescopeLabel}</span>}
-              {filter && <span>{filter}</span>}
+              {fileFilters ? (
+                <FilterChip objectId={objectId} date={date} isAdmin={isAdmin} override={filterOverride} fileFilters={fileFilters} />
+              ) : filter && <span>{filter}</span>}
             </div>
 
             {onOpenNotes && (note || isAdmin) && (

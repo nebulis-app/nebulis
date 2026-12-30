@@ -21,6 +21,7 @@ import { countedRuns, getCaptureInfoForObject } from './captureInfo.js';
 import {
   getFilterAliasMap, isFits, listObjectFiles, normalizeFilterName, NO_FILTER, readSubFrameHeaders, unanimous,
 } from './integration.js';
+import { nightFilterOverrides } from './nightFilter.js';
 import { getLibraryFilesForObject, type LibraryFileRow } from './libraryFiles.js';
 import { panelKeysOf, telescopeKinds } from './mosaicLayout.js';
 import { isPictureFile, processedNights } from './picturedNights.js';
@@ -250,12 +251,15 @@ function partsOf(telescopeId: string | null, entries: readonly Entry[]): { parts
 
 async function workOut(objectId: string, deleted: ReadonlySet<string>): Promise<{ nights: NightRecord[]; unreadable: number }> {
   const aliases = getFilterAliasMap();
+  // The filter a night was shot through, set by hand where the files do not say (nightFilter.ts): it wins over them.
+  const overrides = nightFilterOverrides(objectId);
+  const filterOf = (night: string, raw: string | null) => normalizeFilterName(overrides.get(night) ?? raw, aliases);
   const files = nightFiles(objectId);
   const panelKey = panelKeysOf(objectId);
   const { subs, unreadable } = await readSubs(objectId, files);
   const entries: Entry[] = subs.map(s => ({
     night: s.file.night, telescopeId: s.file.row?.telescopeId ?? null, source: 'subs',
-    filter: normalizeFilterName(s.rawFilter, aliases), frames: 1, exposureSec: s.exposureSec,
+    filter: filterOf(s.file.night, s.rawFilter), frames: 1, exposureSec: s.exposureSec,
     panels: onePanel(panelKey(s.file.relPath, s.file.fileName)),
   }));
 
@@ -275,7 +279,7 @@ async function workOut(objectId: string, deleted: ReadonlySet<string>): Promise<
     // Copies filed under two telescopes go to the one with more of this object's files.
     const telescopeId = copies.map(c => c.row?.telescopeId ?? null).filter(id => id !== null)
       .sort((a, b) => (owned.get(b) ?? 0) - (owned.get(a) ?? 0) || a.localeCompare(b))[0] ?? null;
-    return { relPath: file.relPath, fileName: file.fileName, night: file.night, departed: false, telescopeId, frames: parsed.frameCount ?? 0, exposureSec: exposureSeconds(parsed.exposure), filter: normalizeFilterName(parsed.filter ?? null, aliases) };
+    return { relPath: file.relPath, fileName: file.fileName, night: file.night, departed: false, telescopeId, frames: parsed.frameCount ?? 0, exposureSec: exposureSeconds(parsed.exposure), filter: filterOf(file.night, parsed.filter ?? null) };
   });
   // Stacks that moved to another object with their night still cover their frames in a later re-stack here. One pass over
   // the stacks that are here and those that left; only the former add anything.
@@ -286,7 +290,7 @@ async function workOut(objectId: string, deleted: ReadonlySet<string>): Promise<
     counted.add(stem(d.night, d.fileName));
     const parsed = parseFilename(d.fileName);
     return [{ relPath: d.fileName, fileName: d.fileName, night: d.night, departed: true, telescopeId: d.telescopeId, frames: parsed.frameCount ?? 0,
-      exposureSec: exposureSeconds(parsed.exposure), filter: normalizeFilterName(parsed.filter ?? null, aliases) }];
+      exposureSec: exposureSeconds(parsed.exposure), filter: filterOf(d.night, parsed.filter ?? null) }];
   });
   const credit = creditStacks([...stackList, ...gone], s => ({
     fileName: s.fileName, night: s.night, frames: s.frames, exposureSec: s.exposureSec ?? 0, telescopeId: s.telescopeId,
@@ -315,7 +319,7 @@ async function workOut(objectId: string, deleted: ReadonlySet<string>): Promise<
         });
       entries.push({
         night, telescopeId: telescopeOfFile.get(run.sourceRelPath ?? '') ?? null, source: 'sidecar',
-        filter: normalizeFilterName(run.filter, aliases), frames: run.framesStacked, exposureSec: run.exposureSec, panels,
+        filter: filterOf(night, run.filter), frames: run.framesStacked, exposureSec: run.exposureSec, panels,
       });
     }
   }
@@ -364,7 +368,8 @@ export async function readObjectNights(objectId: string): Promise<{ nights: Nigh
   const deleted = deletedNightsStmt.all(objectId).map(r => r.date);
   // Taken before the work, so a change made meanwhile leaves a fingerprint the next call does not match.
   const fingerprint = objectFingerprint(objectId, 'record', deleted, getCaptureInfoForObject(objectId), sessionDatesStmt.all(objectId),
-    processedNights(objectId), [...getFilterAliasMap()].sort(), telescopeKinds(), departedStacks(objectId));
+    processedNights(objectId), [...getFilterAliasMap()].sort(), telescopeKinds(), departedStacks(objectId),
+    [...nightFilterOverrides(objectId)].sort());
   if (fingerprint) {
     const stored = readStored(objectId, 'record', fingerprint);
     if (isRecordList(stored)) return { nights: stored, unreadable: 0 };

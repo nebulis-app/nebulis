@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -10,6 +10,9 @@ import { useStackableNights } from '../hooks/useStackableNights';
 import { Modal } from './ui/Modal';
 import { Checkbox } from './ui/Checkbox';
 import { formatBytes } from '../lib/utils';
+import { getInputClass } from './ui/formClasses';
+import { setUiSetting } from '../lib/uiSettings';
+import { DEFAULT_NAME_TEMPLATE, MAX_NAME_TEMPLATE_LENGTH, NAME_TOKENS, lightExportName, nameTemplateProblem } from '../lib/exportNames';
 import { nightLabel } from '../lib/stackLabels';
 import {
   getStackingPlan,
@@ -59,6 +62,22 @@ export function StackingExportModal({ objectId, initialNights, onClose }: {
   const [includeNotKept, setIncludeNotKept] = useState(false);
   const [precalibrated, setPrecalibrated] = useState(false);
   const [layout, setLayout] = useState<StackingLayout>('wbpp');
+  // Renaming the lights in the copies (#216): off by default, the last template remembered on this browser.
+  const [rename, setRenameState] = useState(() => localStorage.getItem(RENAME_KEY) === '1');
+  const [template, setTemplateState] = useState(() => localStorage.getItem(TEMPLATE_KEY) || DEFAULT_NAME_TEMPLATE);
+  const setRename = (on: boolean) => { setRenameState(on); setUiSetting(RENAME_KEY, on ? '1' : '0'); };
+  const setTemplate = (v: string) => { setTemplateState(v); setUiSetting(TEMPLATE_KEY, v); };
+  const templateInput = useRef<HTMLInputElement>(null);
+  const insertToken = (token: string) => {
+    const el = templateInput.current;
+    const at = el?.selectionStart ?? template.length;
+    const end = el?.selectionEnd ?? at;
+    const next = `${template.slice(0, at)}{${token}}${template.slice(end)}`.slice(0, MAX_NAME_TEMPLATE_LENGTH);
+    setTemplate(next);
+    requestAnimationFrame(() => { el?.focus(); el?.setSelectionRange(at + token.length + 2, at + token.length + 2); });
+  };
+  const nameTemplate = rename && template.trim() ? template.trim() : null;
+  const templateProblem = nameTemplate ? templateIssue(nameTemplate) : null;
   const job = useArchiveJob();
 
   const { data: plan, isFetching, error: planError } = useQuery({
@@ -133,6 +152,56 @@ export function StackingExportModal({ objectId, initialNights, onClose }: {
           </Checkbox>
         </div>
         <p className={`text-[0.6875rem] ${muted}`}>{t(layout === 'wbpp' ? 'stackingExport.wbppHint' : 'stackingExport.sirilHint')}</p>
+
+        <div className="space-y-2">
+          <Checkbox className="!inline-flex !min-h-0 !gap-2 !text-xs" checked={rename} onChange={setRename}>
+            <span className={muted}>{t('stackingExport.rename')}</span>
+          </Checkbox>
+          {rename && (
+            <div className="space-y-1.5 pl-6">
+              <input
+                ref={templateInput}
+                type="text"
+                value={template}
+                maxLength={MAX_NAME_TEMPLATE_LENGTH}
+                onChange={e => setTemplate(e.target.value)}
+                aria-label={t('stackingExport.nameTemplate')}
+                aria-invalid={!!templateProblem}
+                spellCheck={false}
+                className={`${getInputClass(isDark)} !py-1.5 font-mono !text-xs`}
+              />
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('stackingExport.tokens')}>
+                {NAME_TOKENS.map(token => (
+                  <button
+                    key={token}
+                    type="button"
+                    onClick={() => insertToken(token)}
+                    aria-label={t('stackingExport.insertToken', { token: `{${token}}`, meaning: t(`stackingExport.token.${token}`) })}
+                    className={`rounded-lg border px-1.5 py-0.5 font-mono text-[0.6875rem] transition ${isDark ? 'border-slate-700 text-slate-300 hover:bg-slate-800' : 'border-slate-200 text-slate-600 hover:bg-slate-100'}`}
+                  >
+                    {`{${token}}`}
+                  </button>
+                ))}
+              </div>
+              {templateProblem ? (
+                <p className={`text-[0.6875rem] ${isDark ? 'text-red-400' : 'text-red-700'}`}>
+                  {templateProblem.kind === 'unknown'
+                    ? t('stackingExport.unknownToken', { token: `{${templateProblem.token}}` })
+                    : templateProblem.kind === 'counter' ? t('stackingExport.needsCounter') : t('stackingExport.tooLong', { max: MAX_NAME_TEMPLATE_LENGTH })}
+                </p>
+              ) : nameTemplate && plan?.groups[0] && (
+                <p className={`text-[0.6875rem] ${muted}`}>
+                  {t('stackingExport.example', { name: lightExportName(nameTemplate, {
+                    object: objectId, night: plan.groups[0].night, filter: plan.groups[0].filter, exposureSec: plan.groups[0].exposureSec,
+                    gain: plan.groups[0].gain, binning: plan.groups[0].binning, sensorTempC: plan.groups[0].sensorTempC,
+                    index: 1, fileName: 'Light_0001.fit',
+                  }) })}
+                </p>
+              )}
+              <p className={`text-[0.6875rem] ${muted}`}>{t('stackingExport.renameHint')}</p>
+            </div>
+          )}
+        </div>
 
         {dates.length > 0 && <MeasureRow quality={quality} />}
 
@@ -230,8 +299,8 @@ export function StackingExportModal({ objectId, initialNights, onClose }: {
             </span>
             <button
               type="button"
-              disabled={!plan || dates.length === 0 || plan.totals.lights === 0 || isFetching || quality.measuring}
-              onClick={() => void job.start(() => startStackingExport(objectId, dates, includeNotKept, layout, precalibrated))}
+              disabled={!plan || dates.length === 0 || plan.totals.lights === 0 || isFetching || quality.measuring || !!templateProblem}
+              onClick={() => void job.start(() => startStackingExport(objectId, dates, includeNotKept, layout, precalibrated, nameTemplate))}
               className="inline-flex items-center gap-1.5 rounded-xl bg-action px-3.5 py-2 text-xs font-semibold text-action-ink transition hover:bg-action-hover disabled:opacity-50"
             >
               <Download className="h-3.5 w-3.5" />
@@ -242,6 +311,17 @@ export function StackingExportModal({ objectId, initialNights, onClose }: {
       </div>
     </Modal>
   );
+}
+
+const RENAME_KEY = 'nebulis.stackingExport.rename' as const;
+const TEMPLATE_KEY = 'nebulis.stackingExport.nameTemplate' as const;
+
+/** What is wrong with a template, for a message in the user's language (the server says the same in English). */
+function templateIssue(template: string): { kind: 'long' | 'unknown' | 'counter'; token?: string } | null {
+  if (!nameTemplateProblem(template)) return null;
+  if (template.length > MAX_NAME_TEMPLATE_LENGTH) return { kind: 'long' };
+  const unknown = [...template.matchAll(/\{([a-z]+)\}/g)].map(m => m[1]).find(tk => !(NAME_TOKENS as readonly string[]).includes(tk));
+  return unknown ? { kind: 'unknown', token: unknown } : { kind: 'counter' };
 }
 
 function GroupCard({ group: g, includeNotKept, multiNight }: { group: StackingPlanGroup; includeNotKept: boolean; multiNight: boolean }) {

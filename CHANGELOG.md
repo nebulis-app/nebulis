@@ -1,4 +1,8 @@
 # Changelog
+## Unreleased
+### New
+- **Rename the lights in an export:** Export for stacking can name each light in the copies from a template such as `{object}_{night}_{filter}_{exposure}_{n}`, with an example as you type. Your files keep their names. Web and Mac. See **Help -> Frame quality and stacking**. (thanks [@jjmartres](https://github.com/jjmartres))
+
 ## 2.4.0 (350) - December 16th, 2026
 ### New
 - **One Best list:** Planner, Explore, Best now and Plan My Night now share one ranking, which says why it picked each target and counts the frames you already have. Adjust it in **Settings -> Planner**.

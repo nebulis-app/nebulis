@@ -2321,7 +2321,7 @@ router.post('/objects/:objectId/stacking-export/plan', strictRateLimiter, async 
   if (!r) return;
   if (!(await requireLibraryReachable(res))) return;
   const data = await buildStackingPlan(r.objectId, r.dates, r);
-  res.apiSuccess(r.lightFiles ? { ...data.plan, lightFiles: planLightFiles(data, r.layout ?? 'wbpp') } : data.plan);
+  res.apiSuccess(r.lightFiles ? { ...data.plan, lightFiles: planLightFiles(data, r.layout ?? 'wbpp', r.nameTemplate) } : data.plan);
 });
 
 router.post('/objects/:objectId/stacking-export', strictRateLimiter, async (req: Request, res: Response) => {
@@ -2345,7 +2345,7 @@ router.post('/objects/:objectId/stacking-export', strictRateLimiter, async (req:
   } catch { /* cannot tell: let the job try */ }
   const layout = r.layout ?? 'wbpp';
   const base = exportFileName(r.objectId, data.plan.nights, layout);
-  const entries = buildExportEntries(data, layout, base);
+  const entries = buildExportEntries(data, layout, base, { nameTemplate: r.nameTemplate });
   res.apiSuccess(startZipJob(`${base}.zip`, r.omitLights ? entries.filter(e => e.fits?.frameType !== 'light') : entries));
 });
 

@@ -1148,7 +1148,27 @@
     "measure_few": "Zmierz {{count}} klatki",
     "measure_many": "Zmierz {{count}} klatek",
     "measure_other": "Zmierz {{count}} klatek",
-    "measuring": "Pomiar jakości klatek {{done}} / {{total}}"
+    "measuring": "Pomiar jakości klatek {{done}} / {{total}}",
+    "rename": "Zmień nazwy klatek w kopiach",
+    "nameTemplate": "Nazwa każdej klatki",
+    "tokens": "Wstaw część nazwy",
+    "insertToken": "Wstaw {{token}}: {{meaning}}",
+    "token": {
+      "object": "obiekt",
+      "night": "noc",
+      "filter": "filtr",
+      "exposure": "ekspozycja, np. 300s",
+      "gain": "wzmocnienie, np. gain100",
+      "bin": "binning, np. bin1",
+      "temp": "temperatura matrycy, np. -10C",
+      "n": "numer klatki w grupie, np. 0001",
+      "name": "oryginalna nazwa pliku"
+    },
+    "unknownToken": "{{token}} to nie jest część znana Nebulis.",
+    "needsCounter": "Dodaj {n} lub {name}, aby każdy plik miał własną nazwę.",
+    "tooLong": "Najwyżej {{max}} znaków.",
+    "example": "Na przykład: {{name}}",
+    "renameHint": "Zmieniane są tylko nazwy klatek w ZIP, z zachowaniem rozszerzenia. Twoje pliki zachowują nazwy, tak samo darki, flaty i bias."
   },
   "stacking": {
     "stack": "Stackuj",

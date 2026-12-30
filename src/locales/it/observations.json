@@ -1024,7 +1024,27 @@
     "notMeasuredViewer": "Un amministratore può misurarla.",
     "measure_one": "Misura {{count}} sub-frame",
     "measure_other": "Misura {{count}} sub-frame",
-    "measuring": "Misurazione della qualità dei sub-frame {{done}} / {{total}}"
+    "measuring": "Misurazione della qualità dei sub-frame {{done}} / {{total}}",
+    "rename": "Rinomina le pose nelle copie",
+    "nameTemplate": "Nome di ogni posa",
+    "tokens": "Inserisci una parte del nome",
+    "insertToken": "Inserisci {{token}}: {{meaning}}",
+    "token": {
+      "object": "l'oggetto",
+      "night": "la notte",
+      "filter": "il filtro",
+      "exposure": "l'esposizione, come 300s",
+      "gain": "il gain, come gain100",
+      "bin": "il binning, come bin1",
+      "temp": "la temperatura del sensore, come -10C",
+      "n": "il numero della posa nel suo gruppo, come 0001",
+      "name": "il nome originale del file"
+    },
+    "unknownToken": "{{token}} non è una parte che Nebulis conosce.",
+    "needsCounter": "Aggiungi {n} o {name}, così ogni file ha un nome tutto suo.",
+    "tooLong": "Al massimo {{max}} caratteri.",
+    "example": "Per esempio: {{name}}",
+    "renameHint": "Solo le pose nello ZIP vengono rinominate, mantenendo l'estensione. I tuoi file mantengono il loro nome, come dark, flat e bias."
   },
   "stacking": {
     "stack": "Impila",

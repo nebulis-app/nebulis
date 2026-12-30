@@ -66,6 +66,9 @@ export const UI_SETTINGS = {
   'nebulis_import_recent_paths': 'user',
 
   // Objects, nights and the calendar
+  // Export for stacking: rename the lights in the copies, and the template last written (StackingExportModal.tsx)
+  'nebulis.stackingExport.rename': 'user',
+  'nebulis.stackingExport.nameTemplate': 'user',
   'nebulis.objectDetail.observationsGroupBy': 'user',
   'nebulis.integrationSuggest.telescope': 'user',
   'nebulis_calendar_show_planned': 'user',

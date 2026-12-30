@@ -8,6 +8,7 @@
   "lightFiles" : [
     "Light_M 42_10.0s_IRCUT_20241015-205200.fit"
   ],
+  "nameTemplate" : "{object}_{night}_{filter}_{n}",
   "omitLights" : true,
   "precalibrated" : false
 }

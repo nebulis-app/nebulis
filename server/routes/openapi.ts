@@ -3039,6 +3039,7 @@ export const spec = {
           layout:         { type: 'string', enum: ['wbpp', 'siril'] },
           lightFiles:     { type: 'array', minItems: 1, maxItems: 20000, items: { type: 'string', maxLength: 255 }, description: 'Only these lights, by file name. The plan then lists each one found, with its place in the export, in `lightFiles`.' },
           omitLights:     { type: 'boolean', description: 'Leave the lights out of the ZIP, for a caller that already has them.' },
+          nameTemplate:   { type: 'string', nullable: true, maxLength: 200, description: 'Names for the lights in the copies, e.g. `{object}_{night}_{filter}_{exposure}_{n}`. Tokens: {object}, {night}, {filter}, {exposure}, {gain}, {bin}, {temp}, {n} (place in its group, 0001), {name} (the file\'s own name). Must hold {n} or {name}. The extension is kept. Missing, null or blank: the files keep their names. The library\'s files never change.' },
         },
       },
       LibraryStackingExportPlan: {

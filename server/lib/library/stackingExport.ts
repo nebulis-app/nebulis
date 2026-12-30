@@ -18,6 +18,7 @@
  * Nothing is copied on disk: the plan carries absolute paths and the route
  * streams them into a ZIP.
  */
+import { lightExportName } from './exportNames.js';
 import fs from 'fs';
 import path from 'path';
 import { parseFitsHeader } from '../fitsParser.js';
@@ -1099,6 +1100,7 @@ export function buildExportEntries(
   data: StackingPlanWithFiles,
   layout: StackingLayout,
   rootName: string,
+  opts: { nameTemplate?: string | null } = {},
 ): ExportEntry[] {
   const { plan, lights, candidates } = data;
   const entries: ExportEntry[] = [];
@@ -1118,7 +1120,7 @@ export function buildExportEntries(
   const root = safe(rootName);
 
   if (!plan.rigs || plan.rigs.length < 2) {
-    addSetEntries(add, root, plan, lights, candidates, layout);
+    addSetEntries(add, root, plan, lights, candidates, layout, opts.nameTemplate);
     return entries;
   }
   for (const rig of plan.rigs) {
@@ -1133,7 +1135,7 @@ export function buildExportEntries(
       rig,
       totals: rig.totals,
     };
-    addSetEntries(add, `${root}/${rig.folder}`, setPlan, lights.filter(f => f.rigSet === rig.id), candidates, layout);
+    addSetEntries(add, `${root}/${rig.folder}`, setPlan, lights.filter(f => f.rigSet === rig.id), candidates, layout, opts.nameTemplate);
   }
   add(`${root}/manifest.json`, { content: `${JSON.stringify(plan, null, 2)}\n` });
   add(`${root}/README.txt`, { content: rigsReadme(plan, layout) });
@@ -1141,10 +1143,10 @@ export function buildExportEntries(
 }
 
 /** Where each of the plan's lights goes, under the export's root folder. */
-export function planLightFiles(data: StackingPlanWithFiles, layout: StackingLayout): PlanLightFile[] {
+export function planLightFiles(data: StackingPlanWithFiles, layout: StackingLayout, nameTemplate?: string | null): PlanLightFile[] {
   const byPath = new Map(data.lights.map(f => [f.abs, f]));
   const root = 'root';
-  return buildExportEntries(data, layout, root).flatMap(e => {
+  return buildExportEntries(data, layout, root, { nameTemplate }).flatMap(e => {
     const light = e.fits?.frameType === 'light' && e.abs ? byPath.get(e.abs) : undefined;
     return light ? [{ name: light.fileName, night: light.night, filter: light.filter, path: e.name.slice(root.length + 1) }] : [];
   });
@@ -1158,7 +1160,14 @@ function addSetEntries(
   lights: LightInfo[],
   candidates: Map<string, CandidateWithFiles>,
   layout: StackingLayout,
+  nameTemplate?: string | null,
 ): void {
+  // The name each light gets in the copies: its own, or the user's template (exportNames.ts), numbered within its group.
+  const lightName = (g: PlanGroup, f: LightInfo, i: number) => lightExportName(nameTemplate, {
+    object: plan.objectId, night: g.night, filter: g.filter, exposureSec: f.exposureSec ?? g.exposureSec,
+    gain: f.gain ?? g.gain, binning: f.binning ?? g.binning, sensorTempC: f.sensorTempC ?? g.sensorTempC,
+    index: i + 1, fileName: f.fileName,
+  });
   const filesOf = (c: PlanCalibration | null) => calibrationFiles({ candidates }, c);
   const calName = (f: CalibrationFile) => f.name.split(/[/\\]/).join('_');
   const lightsByGroup = new Map<string, LightInfo[]>();
@@ -1173,9 +1182,9 @@ function addSetEntries(
     for (const g of plan.groups) {
       const nightDir = `NIGHT_${g.night}`;
       const filterDir = `FILTER_${safe(g.filter ?? 'none')}`;
-      for (const f of lightsByGroup.get(g.id) ?? []) {
-        add(`${root}/Lights/${nightDir}/${filterDir}/${f.fileName}`, { abs: f.abs, fits: { frameType: 'light', filter: g.filter } });
-      }
+      (lightsByGroup.get(g.id) ?? []).forEach((f, i) => {
+        add(`${root}/Lights/${nightDir}/${filterDir}/${lightName(g, f, i)}`, { abs: f.abs, fits: { frameType: 'light', filter: g.filter } });
+      });
       for (const [kind, folder, c] of [['dark', 'Darks', g.dark], ['bias', 'Bias', g.bias]] as const) {
         if (!c) continue;
         const id = `${kind}\u0000${candidateId(c)}`;
@@ -1200,7 +1209,7 @@ function addSetEntries(
     for (const g of plan.groups) {
       const dir = [g.night, safe(g.filter ?? 'none'), ...((multiExposure.get(`${g.night}|${g.filter ?? ''}`) ?? 0) > 1 ? [fmtExp(g.exposureSec)] : [])].join('_');
       const base = `${root}/${dir}`;
-      for (const f of lightsByGroup.get(g.id) ?? []) add(`${base}/lights/${f.fileName}`, { abs: f.abs, fits: { frameType: 'light', filter: g.filter } });
+      (lightsByGroup.get(g.id) ?? []).forEach((f, i) => add(`${base}/lights/${lightName(g, f, i)}`, { abs: f.abs, fits: { frameType: 'light', filter: g.filter } }));
       for (const f of filesOf(g.dark)) add(`${base}/darks/${calName(f)}`, { abs: f.path, fits: { frameType: 'dark' } });
       for (const f of filesOf(g.flat)) add(`${base}/flats/${calName(f)}`, { abs: f.path, fits: { frameType: 'flat', filter: g.filter } });
       for (const f of filesOf(g.flatDark ?? g.bias)) add(`${base}/biases/${calName(f)}`, { abs: f.path, fits: { frameType: g.flatDark ? 'flatDark' : 'bias' } });

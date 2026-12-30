@@ -14,6 +14,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Filter, Pencil } from 'lucide-react';
 import { Tip } from '../ui/Tip';
+import { Checkbox } from '../ui/Checkbox';
 import { useClickOutside } from '../../hooks/useClickOutside';
 import { getFilterAliases, getLibrarySessions, setNightFilter } from '../../lib/api/library';
 import { listGear } from '../../lib/api/gear';
@@ -145,11 +146,12 @@ export function FilterChip({
               </div>
               <div className="mt-1 max-h-40 overflow-y-auto rounded-lg border border-slate-800">
                 {otherNights.map(s => (
-                  <label key={s.date} className="flex cursor-pointer items-center gap-2 px-2 py-1 hover:bg-slate-800">
-                    <input type="checkbox" checked={others.has(s.date)} onChange={() => toggle(s.date)} className="accent-accent-500" />
-                    <span className="flex-1 tabular-nums">{s.date}</span>
+                  <div key={s.date} className="flex items-center gap-2 px-2 py-1 hover:bg-slate-800">
+                    <Checkbox checked={others.has(s.date)} onChange={() => toggle(s.date)} className="flex-1">
+                      <span className="tabular-nums">{s.date}</span>
+                    </Checkbox>
                     <span className="truncate text-slate-500">{s.filterOverride ?? ''}</span>
-                  </label>
+                  </div>
                 ))}
               </div>
             </div>

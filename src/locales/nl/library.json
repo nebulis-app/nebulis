@@ -121,7 +121,8 @@
       "expiresIn_one": "Verloopt over {{count}} dag",
       "expiresIn_other": "Verloopt over {{count}} dagen",
       "daysLeft_one": "Geldig · nog {{count}} dag",
-      "daysLeft_other": "Geldig · nog {{count}} dagen"
+      "daysLeft_other": "Geldig · nog {{count}} dagen",
+      "expiredOn": "Verlopen op {{date}}."
     },
     "attachment": {
       "sessionTitle": "Sessie: {{date}}",

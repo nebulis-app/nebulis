@@ -121,7 +121,8 @@
       "expiresIn_one": "Läuft in {{count}} Tag ab",
       "expiresIn_other": "Läuft in {{count}} Tagen ab",
       "daysLeft_one": "Gültig · noch {{count}} Tag",
-      "daysLeft_other": "Gültig · noch {{count}} Tage"
+      "daysLeft_other": "Gültig · noch {{count}} Tage",
+      "expiredOn": "Abgelaufen am {{date}}."
     },
     "attachment": {
       "sessionTitle": "Sitzung: {{date}}",

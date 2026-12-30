@@ -121,7 +121,8 @@
       "expiresIn_one": "Expires in {{count}} day",
       "expiresIn_other": "Expires in {{count}} days",
       "daysLeft_one": "Valid · {{count}} day left",
-      "daysLeft_other": "Valid · {{count}} days left"
+      "daysLeft_other": "Valid · {{count}} days left",
+      "expiredOn": "Expired on {{date}}."
     },
     "attachment": {
       "sessionTitle": "Session: {{date}}",

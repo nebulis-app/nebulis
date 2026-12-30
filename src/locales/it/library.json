@@ -121,7 +121,8 @@
       "expiresIn_one": "Scade tra {{count}} giorno",
       "expiresIn_other": "Scade tra {{count}} giorni",
       "daysLeft_one": "Valido · ancora {{count}} giorno",
-      "daysLeft_other": "Valido · ancora {{count}} giorni"
+      "daysLeft_other": "Valido · ancora {{count}} giorni",
+      "expiredOn": "Scaduto il {{date}}."
     },
     "attachment": {
       "sessionTitle": "Sessione: {{date}}",

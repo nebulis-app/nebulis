@@ -89,7 +89,8 @@ const TYPE_ORDER: CalibrationFrameType[] = ['bias', 'dark', 'flat', 'flatDark', 
  *  in the tip. An older server sends no `expiresAt`: then only Valid or Expired, as before. */
 function ExpiryStatus({ set, isDark, t }: { set: CalibrationSettingsGroup; isDark: boolean; t: TFunction }) {
   const expiry = calibrationExpiry(set.expiresAt);
-  const until = expiry ? ` ${t('calibrations.status.until', { date: formatDate(expiry.expiresAt, { dateStyle: 'long' }) })}` : '';
+  const date = expiry ? formatDate(expiry.expiresAt, { dateStyle: 'long' }) : '';
+  const until = !expiry ? '' : ` ${expiry.state === 'expired' ? t('calibrations.status.expiredOn', { date }) : t('calibrations.status.until', { date })}`;
   const tone = { amber: isDark ? 'text-amber-400' : 'text-amber-700', emerald: isDark ? 'text-emerald-400' : 'text-emerald-700', slate: isDark ? 'text-slate-500' : 'text-slate-400' };
   const dot = { amber: 'bg-amber-500', emerald: 'bg-emerald-500', slate: 'bg-slate-500' };
   const badge = (color: keyof typeof tone, label: string, tip: string) => (

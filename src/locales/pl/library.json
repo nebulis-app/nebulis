@@ -143,7 +143,8 @@
       "daysLeft_one": "Ważne · jeszcze {{count}} dzień",
       "daysLeft_few": "Ważne · jeszcze {{count}} dni",
       "daysLeft_many": "Ważne · jeszcze {{count}} dni",
-      "daysLeft_other": "Ważne · jeszcze {{count}} dnia"
+      "daysLeft_other": "Ważne · jeszcze {{count}} dnia",
+      "expiredOn": "Wygasło {{date}}."
     },
     "attachment": {
       "sessionTitle": "Sesja: {{date}}",

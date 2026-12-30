@@ -542,6 +542,24 @@ describe('listCalibrationLibrary', () => {
       expect(bias.settingsGroups[0].isExpired).toBe(true);
     });
 
+    it('gives a dark set its expiry date (capture + validity) and a flat none', async () => {
+      const { updateSettingsData } = await import('../../server/lib/telescopes');
+      updateSettingsData({ calibrationExpiryDays: 30 });
+      try {
+        const scope = freshScope('expiry-date');
+        writeFrame(path.join(getArchiveDir(scope), 'Darks'), darkFilenameAt(daysAgo(20)));
+        writeFrame(path.join(getArchiveDir(scope), 'Flats'), darkFilenameAt(daysAgo(20)).replace('Dark_', 'Flat_'));
+        const groups = listCalibrationLibrary().filter(g => g.scope === scope);
+        const dark = groups.find(g => g.folderName === 'Darks')!.settingsGroups[0];
+        const left = (new Date(dark.expiresAt!).getTime() - new Date(dark.capturedAt!).getTime()) / 86_400_000;
+        expect(left).toBeCloseTo(30, 5);
+        expect(dark.isExpired).toBe(false);
+        expect(groups.find(g => g.folderName === 'Flats')!.settingsGroups[0].expiresAt).toBeNull();
+      } finally {
+        updateSettingsData({ calibrationExpiryDays: 180 });
+      }
+    });
+
     it('honors a configured expiry window shorter than the 180-day default', async () => {
       const { updateSettingsData } = await import('../../server/lib/telescopes');
       updateSettingsData({ calibrationExpiryDays: 10 });

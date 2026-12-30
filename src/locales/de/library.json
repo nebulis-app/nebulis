@@ -113,7 +113,15 @@
       "valid": "Gültig",
       "validTitle": "Innerhalb des konfigurierten Gültigkeitsfensters (Einstellungen → Teleskope → Dark-/Bias-Gültigkeit).",
       "unknown": "Unbekannt",
-      "unknownTitle": "Aus diesen Dateinamen konnte kein Aufnahmedatum gelesen werden, die Gültigkeit kann daher nicht geprüft werden."
+      "unknownTitle": "Aus diesen Dateinamen konnte kein Aufnahmedatum gelesen werden, die Gültigkeit kann daher nicht geprüft werden.",
+      "until": "Gültig bis {{date}}.",
+      "expiredToday": "Heute abgelaufen",
+      "expiredAgo_one": "Seit {{count}} Tag abgelaufen",
+      "expiredAgo_other": "Seit {{count}} Tagen abgelaufen",
+      "expiresIn_one": "Läuft in {{count}} Tag ab",
+      "expiresIn_other": "Läuft in {{count}} Tagen ab",
+      "daysLeft_one": "Gültig · noch {{count}} Tag",
+      "daysLeft_other": "Gültig · noch {{count}} Tage"
     },
     "attachment": {
       "sessionTitle": "Sitzung: {{date}}",

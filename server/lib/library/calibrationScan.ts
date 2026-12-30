@@ -142,6 +142,9 @@ export interface CalibrationSettingsGroup {
    *  resolve), which are governed by session attachment instead
    *  (calibrationAttachments.ts), not age. */
   isExpired: boolean;
+  /** When `isExpired` turns true: `capturedAt` plus the configured validity, for bias/dark sets with a capture date;
+   *  `null` otherwise. Lets a client say how many days are left. */
+  expiresAt: string | null;
   /** Where this bundle is attached (calibrationAttachments.ts), for flat/
    *  flat-dark bundles only. Left `undefined` by this module — it stays a
    *  pure filesystem read with no database — and populated afterward by the
@@ -390,11 +393,22 @@ function calibrationExpiryDays(): number {
   return typeof configured === 'number' && configured > 0 ? configured : CALIBRATION_EXPIRY_DAYS_DEFAULT;
 }
 
+/** A dark or bias set expiring within this many days is "soon" (the Calibrations page's amber status, and the
+ *  `calibration.expiring` alert's first notice). */
+export const CALIBRATION_EXPIRY_SOON_DAYS = 14;
+
+/** When a bias/dark set stops being trusted: its capture date plus the configured validity. `null` for flat and
+ *  flat-dark sets (they never age out) and for a set with no capture date (never assumed, as `isExpired`). */
+export function calibrationExpiresAt(type: CalibrationFrameType | 'mixed', capturedAt: string | null): string | null {
+  if (type !== 'bias' && type !== 'dark') return null;
+  if (!capturedAt) return null;
+  const ms = new Date(capturedAt).getTime();
+  return Number.isNaN(ms) ? null : new Date(ms + calibrationExpiryDays() * 86_400_000).toISOString();
+}
+
 function isExpiredCalibration(type: CalibrationFrameType | 'mixed', capturedAt: string | null): boolean {
-  if (type !== 'bias' && type !== 'dark') return false;
-  if (!capturedAt) return false;
-  const expiryCutoffMs = Date.now() - calibrationExpiryDays() * 86_400_000;
-  return new Date(capturedAt).getTime() < expiryCutoffMs;
+  const expiresAt = calibrationExpiresAt(type, capturedAt);
+  return expiresAt !== null && new Date(expiresAt).getTime() < Date.now();
 }
 
 /** The bundle's own "captured at" — the latest of each file's parsed
@@ -537,6 +551,7 @@ function finishSettingsGroup(
     modifiedAt: isoOrNull(latestMs),
     capturedAt,
     isExpired: isExpiredCalibration(resolveFrameType(groupType, bucket.frameType), capturedAt),
+    expiresAt: calibrationExpiresAt(resolveFrameType(groupType, bucket.frameType), capturedAt),
     files: [...files],
   };
 }

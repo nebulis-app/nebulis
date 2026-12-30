@@ -113,7 +113,15 @@
       "valid": "Geldig",
       "validTitle": "Binnen de ingestelde geldigheidsduur (Instellingen → Telescopen → Geldigheid van darks/bias).",
       "unknown": "Onbekend",
-      "unknownTitle": "Er kon geen opnamedatum uit deze bestandsnamen worden gelezen, dus de geldigheid kan niet worden gecontroleerd."
+      "unknownTitle": "Er kon geen opnamedatum uit deze bestandsnamen worden gelezen, dus de geldigheid kan niet worden gecontroleerd.",
+      "until": "Geldig tot {{date}}.",
+      "expiredToday": "Vandaag verlopen",
+      "expiredAgo_one": "{{count}} dag geleden verlopen",
+      "expiredAgo_other": "{{count}} dagen geleden verlopen",
+      "expiresIn_one": "Verloopt over {{count}} dag",
+      "expiresIn_other": "Verloopt over {{count}} dagen",
+      "daysLeft_one": "Geldig · nog {{count}} dag",
+      "daysLeft_other": "Geldig · nog {{count}} dagen"
     },
     "attachment": {
       "sessionTitle": "Sessie: {{date}}",

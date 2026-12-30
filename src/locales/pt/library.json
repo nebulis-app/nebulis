@@ -121,7 +121,15 @@
       "valid": "Válido",
       "validTitle": "Dentro do período de validade configurado (Configurações → Telescópios → Validade de dark/bias).",
       "unknown": "Desconhecido",
-      "unknownTitle": "Não foi possível ler uma data de captura nesses nomes de arquivo, então a validade não pode ser verificada."
+      "unknownTitle": "Não foi possível ler uma data de captura nesses nomes de arquivo, então a validade não pode ser verificada.",
+      "until": "Válido até {{date}}.",
+      "expiredToday": "Expirou hoje",
+      "expiredAgo_one": "Expirou há {{count}} dia",
+      "expiredAgo_other": "Expirou há {{count}} dias",
+      "expiresIn_one": "Expira em {{count}} dia",
+      "expiresIn_other": "Expira em {{count}} dias",
+      "daysLeft_one": "Válido · falta {{count}} dia",
+      "daysLeft_other": "Válido · faltam {{count}} dias"
     },
     "attachment": {
       "sessionTitle": "Sessão: {{date}}",

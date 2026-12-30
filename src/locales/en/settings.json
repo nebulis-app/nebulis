@@ -1979,6 +1979,11 @@
           "short": "Calibration missing",
           "label": "Calibration missing for tonight",
           "help": "At the evening check time, the darks, flats and flat darks or bias that tonight's planned targets will need and the Calibration Library does not have. Worked out from each target's last imaged night, as Export for stacking matches it; a target never imaged is left out. Once a night, only when something is missing."
+        },
+        "expiring": {
+          "short": "Darks or bias expiring",
+          "label": "Darks or bias expiring",
+          "help": "At the evening check time, the dark and bias sets that will expire within two weeks, and those that just did (Settings → Library → Dark/bias validity). Each set is announced once when it nears its date and once when it passes it; a set a newer one with the same settings replaces is left out. Once a day, only when there is news."
         }
       }
     },

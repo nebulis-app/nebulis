@@ -1979,6 +1979,11 @@
           "short": "Calibrazione mancante",
           "label": "Calibrazione mancante per stanotte",
           "help": "All'ora del controllo serale, i dark, i flat e i flat dark o bias che serviranno ai target pianificati per stanotte e che la Libreria di calibrazione non ha. Calcolato dall'ultima notte di ripresa di ogni target, nello stesso modo in cui lo abbina Esporta per lo stacking; un target mai ripreso viene escluso. Una volta per notte, solo quando manca qualcosa."
+        },
+        "expiring": {
+          "short": "Dark o bias in scadenza",
+          "label": "Dark o bias in scadenza",
+          "help": "All'ora del controllo serale, i set di dark e bias che scadono entro due settimane e quelli appena scaduti (Impostazioni → Libreria → Validità di dark/bias). Ogni set viene segnalato una volta quando si avvicina alla data e una volta quando la supera; un set sostituito da uno più recente con le stesse impostazioni viene ignorato. Una volta al giorno, solo se ci sono novità."
         }
       }
     },

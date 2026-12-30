@@ -1979,6 +1979,11 @@
           "short": "Kalibratie ontbreekt",
           "label": "Kalibratie ontbreekt voor vannacht",
           "help": "Op het tijdstip van de avondcontrole de darks, flats en flat-darks of bias die de geplande doelen van vannacht nodig hebben en die in de kalibratiebibliotheek ontbreken. Afgeleid van de laatst gefotografeerde nacht van elk doel, zoals de export om te stacken koppelt; een doel dat nog nooit gefotografeerd is, wordt overgeslagen. Eén keer per nacht, en alleen als er iets ontbreekt."
+        },
+        "expiring": {
+          "short": "Darks of bias verlopen",
+          "label": "Darks of bias verlopen binnenkort",
+          "help": "Op het tijdstip van de avondcontrole de dark- en biassets die binnen twee weken verlopen, en die net verlopen zijn (Instellingen → Bibliotheek → Geldigheid van darks/bias). Elke set wordt één keer gemeld vlak voor de datum en één keer erna; een set die door een nieuwere met dezelfde instellingen wordt vervangen, wordt overgeslagen. Eén keer per dag, alleen als er nieuws is."
         }
       }
     },

@@ -2063,6 +2063,11 @@
           "short": "Brak kalibracji",
           "label": "Brak kalibracji na tę noc",
           "help": "O porze wieczornego sprawdzenia: darki, flaty i flat darki lub biasy, których będą potrzebować cele zaplanowane na tę noc, a których nie ma w Bibliotece kalibracji. Ustalane na podstawie ostatniej fotografowanej nocy każdego celu, tak jak dopasowuje je Eksport do stackowania; cel nigdy niefotografowany jest pomijany. Raz na noc, tylko gdy czegoś brakuje."
+        },
+        "expiring": {
+          "short": "Darki lub biasy wygasają",
+          "label": "Darki lub biasy wkrótce wygasną",
+          "help": "O godzinie wieczornego sprawdzenia: zestawy darków i biasów, które wygasną w ciągu dwóch tygodni, oraz te, które właśnie wygasły (Ustawienia → Biblioteka → Ważność darków/biasów). Każdy zestaw jest zgłaszany raz przed upływem terminu i raz po nim; zestaw zastąpiony nowszym o tych samych ustawieniach jest pomijany. Raz dziennie, tylko gdy jest coś nowego."
         }
       }
     },

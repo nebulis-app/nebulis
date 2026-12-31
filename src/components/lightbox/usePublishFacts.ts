@@ -4,6 +4,7 @@ import { getRigTrends } from '../../lib/api/rigTrends';
 import { getActiveSite } from '../../lib/api/sites';
 import { listTelescopes, type TelescopeProfile } from '../../lib/api/telescopes';
 import { gearLabel, listGear, type GearItem } from '../../lib/api/gear';
+import { filterForFrameName, frameNameOf } from '../../lib/opticalGear';
 import { EMPTY_GEAR, keptNights, type AcquisitionDetails, type PublishGear, type PublishNight } from '../../lib/publishGuide';
 import type { SharedPicture } from '../../lib/pictureShareFacts';
 
@@ -32,11 +33,40 @@ const CONTROL: Partial<Record<string, string>> = { asiair: 'ASIAIR' };
 const loose = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '');
 
 /**
+ * For each filter name the chosen nights' frames carry, the gear filter it stands for, in the order first shot:
+ *  1. the filter of that night's rig linked to the name in the rig settings (`specs.frameName`);
+ *  2. failing that, a filter of the rig whose name loosely ends like it ("ASKAR D1" for "D1"), among the filters not
+ *     linked to another name, so a rig with a filter linked to "H" never has its Ha filter picked for "H";
+ *  3. null: the name is all there is.
+ * Archived gear is left out.
+ */
+export function filterGearOf(source: PublishSource, dates: string[]): Map<string, GearItem | null> {
+  const out = new Map<string, GearItem | null>();
+  for (const n of source.nights) {
+    if (!n.filter || !dates.includes(n.date)) continue;
+    const telescopeId = source.telescopeOf[n.date];
+    const rigFilters = source.gear.filter(g => g.kind === 'filter' && !g.archivedAt && g.telescopeId === telescopeId);
+    const linked = filterForFrameName(rigFilters, n.filter);
+    const looseMatch = linked ? null : rigFilters.find(g => !frameNameOf(g) && (loose(gearLabel(g)).endsWith(loose(n.filter!)) || loose(n.filter!).endsWith(loose(g.name))));
+    const found = linked ?? looseMatch ?? null;
+    // A name seen on several rigs keeps the first filter found for it.
+    if (!out.get(n.filter)) out.set(n.filter, found);
+  }
+  return out;
+}
+
+/** Frame filter name → what to call it: the linked (or matched) gear filter's label, else the name itself. */
+export function filterLabelsOf(source: PublishSource, dates: string[]): Record<string, string> {
+  return Object.fromEntries([...filterGearOf(source, dates)].map(([name, g]) => [name, g ? gearLabel(g) : name]));
+}
+
+/**
  * The gear of the telescopes used on the nights chosen: what is attached to each, and the reducer of its mounted train.
  * Only the filters the frames name: a wheel full of filters says nothing about the ones this picture used.
  */
 export function gearOf(source: PublishSource, dates: string[]): PublishGear {
-  const used = [...new Set(source.nights.filter(n => dates.includes(n.date) && n.filter).map(n => n.filter as string))];
+  const filterGear = filterGearOf(source, dates);
+  const used = [...filterGear.keys()];
   const ids = [...new Set(dates.map(d => source.telescopeOf[d]).filter((id): id is string => !!id))];
   const out: PublishGear = { ...EMPTY_GEAR, telescope: [], reducer: [], camera: [], mount: [], filters: [], accessories: [], control: [] };
   const add = (key: keyof PublishGear, value: string) => { if (value && !out[key].includes(value)) out[key].push(value); };
@@ -50,7 +80,7 @@ export function gearOf(source: PublishSource, dates: string[]): PublishGear {
       if (g.kind === 'ota' || g.kind === 'lens') add('telescope', label);
       else if (g.kind === 'camera') add('camera', label);
       else if (g.kind === 'mount') add('mount', label);
-      else if (g.kind === 'filter') { if (used.some(f => loose(label).endsWith(loose(f)) || loose(f).endsWith(loose(g.name)))) add('filters', label); }
+      else if (g.kind === 'filter') continue; // added below, in the order the frames name them
       else if (g.kind === 'filterWheel') { if (used.length) add('accessories', label); }
       else if (g.kind === 'reducer') add('reducer', label);
       else if (['focuser', 'rotator', 'dewHeater', 'accessory'].includes(g.kind)) add('accessories', label);
@@ -61,8 +91,8 @@ export function gearOf(source: PublishSource, dates: string[]): PublishGear {
     const control = scope ? CONTROL[scope.kind] : undefined;
     if (control) add('control', control);
   }
-  // A filter the frames name but the gear list does not know still goes in, by the name the frames give it.
-  for (const f of used) if (!out.filters.some(label => loose(label).endsWith(loose(f)))) add('filters', f);
+  // Each filter the frames name, as the gear it stands for; one the gear list does not know, by the name the frames give it.
+  for (const [name, g] of filterGear) add('filters', g ? gearLabel(g) : name);
   return out;
 }
 

@@ -16,7 +16,7 @@ import {
   processingTooShort, redditComment, redditSubmitUrl, redditTitle, titleProblems, type PublishFacts,
 } from '../../lib/publishGuide';
 import type { SharedPicture } from '../../lib/pictureShareFacts';
-import { gearOf, usePublishSource } from './usePublishFacts';
+import { filterLabelsOf, gearOf, usePublishSource } from './usePublishFacts';
 
 const IDS_KEY = 'nebulis_astrobin_filter_ids' as const;
 const LINKS_KEY = 'nebulis_astrobin_links' as const;
@@ -57,6 +57,7 @@ export function PublishGuide({ picture, onDownloadPicture, copy, saving }: {
     catalogId: source.catalogId,
     nights: source.nights.filter(n => chosen.includes(n.date)),
     gear: gearOf(source, chosen),
+    filterLabels: filterLabelsOf(source, chosen),
     processing: source.processing,
     software: source.software,
   }, [source, chosen]);
@@ -167,7 +168,9 @@ export function PublishGuide({ picture, onDownloadPicture, copy, saving }: {
             <p className={`text-xs ${muted}`}>{t('publishGuide.ab.csvNote', { rows: csvRows })}</p>
             {filterNames(facts.nights.filter(n => n.filter)).map(f => (
               <label key={f} className="flex items-center gap-2 text-xs">
+                {/* The frame name is what the CSV keys on; the linked gear says which AstroBin filter page to look up. */}
                 <span className="w-24 shrink-0 font-medium">{f}</span>
+                {facts.filterLabels?.[f] && facts.filterLabels[f] !== f && <span className={`min-w-0 flex-1 truncate ${muted}`} title={facts.filterLabels[f]}>→ {facts.filterLabels[f]}</span>}
                 <input value={ids[f] ?? ''} onChange={e => setId(f, e.target.value)} inputMode="numeric" placeholder={t('publishGuide.ab.idPlaceholder')} className={`${input} !w-40 !py-1`} />
               </label>
             ))}

@@ -35,6 +35,9 @@ export interface PublishFacts {
   /** What the processing record says, e.g. "PixInsight: Script > PixelMath". Empty when nothing is known. */
   processing: string;
   software: string;
+  /** Frame filter name → what to call it in the details: the gear filter it is linked to in the rig settings, else the
+   *  name itself (usePublishFacts.filterLabelsOf). Missing: the frame names. */
+  filterLabels?: Record<string, string>;
 }
 
 export const EMPTY_GEAR: PublishGear = { telescope: [], reducer: [], camera: [], mount: [], filters: [], accessories: [], control: [] };
@@ -57,13 +60,35 @@ export function filterNames(nights: PublishNight[]): string[] {
   return seen;
 }
 
+/** The lines a filter's name says it passes, in order: "Askar ColourMagic D1 (Ha+Oiii)" → Ha, OIII. */
+export function filterLines(name: string): string[] {
+  const LINES: Record<string, string> = {
+    ha: 'Ha', halpha: 'Ha', 'hα': 'Ha', hb: 'Hb', hbeta: 'Hb', 'hβ': 'Hb', oiii: 'OIII', o3: 'OIII', sii: 'SII', s2: 'SII', nii: 'NII', n2: 'NII',
+  };
+  const out: string[] = [];
+  for (const token of name.toLowerCase().replace(/h[-\s]alpha/g, 'halpha').replace(/h[-\s]beta/g, 'hbeta').split(/[^a-z0-9αβ]+/)) {
+    const line = LINES[token];
+    if (line && !out.includes(line)) out.push(line);
+  }
+  return out;
+}
+
+/**
+ * A filter as a title names it: its frame name ("Ha", "L", "D1"), or, for a filter linked to gear that says it passes
+ * several lines, those lines ("Ha+OIII"), short enough for rule 4 and clearer than the camera's "H".
+ */
+export function titleFilterName(frameName: string, label?: string): string {
+  const lines = label && label !== frameName ? filterLines(label) : [];
+  return lines.length >= 2 ? lines.join('+') : frameName;
+}
+
 /**
  * "Pleiades (M45) – Ha/OIII, 4h 30m": the object first, then what rule 4 encourages (the filters, the integration).
  * Frames with no filter add nothing: the camera type is among what the rule discourages.
  */
-export function redditTitle(facts: Pick<PublishFacts, 'name' | 'catalogId' | 'nights'>): string {
+export function redditTitle(facts: Pick<PublishFacts, 'name' | 'catalogId' | 'nights' | 'filterLabels'>): string {
   const object = facts.catalogId && facts.catalogId !== facts.name ? `${facts.name} (${facts.catalogId})` : facts.name;
-  const filters = filterNames(facts.nights.filter(n => n.filter));
+  const filters = [...new Set(filterNames(facts.nights.filter(n => n.filter)).map(f => titleFilterName(f, facts.filterLabels?.[f])))];
   const total = sum(facts.nights, 'exposureSec');
   const extra = [filters.length && filters.length <= 4 ? filters.join('/') : '', total > 0 ? integrationText(total) : ''].filter(Boolean);
   return extra.length ? `${object} – ${extra.join(', ')}` : object;
@@ -92,8 +117,9 @@ export function titleProblems(title: string, facts: Pick<PublishFacts, 'name' | 
 
 const line = (label: string, values: string[]) => (values.length ? [`- ${label}: ${values.join(', ')}`] : []);
 
-/** "Ha: 120 × 60 s (2h)" for each filter, over the nights given; without the name when nothing was filtered. */
-export function subsByFilter(nights: PublishNight[]): string[] {
+/** "Ha: 120 × 60 s (2h)" for each filter, over the nights given; without the name when nothing was filtered. A filter is
+ *  called by its label (`labels`, the gear it is linked to) when there is one. */
+export function subsByFilter(nights: PublishNight[], labels?: Record<string, string>): string[] {
   const names = filterNames(nights);
   return names.map(name => {
     const mine = nights.filter(n => (n.filter ?? NO_FILTER) === name);
@@ -101,7 +127,7 @@ export function subsByFilter(nights: PublishNight[]): string[] {
     const total = sum(mine, 'exposureSec');
     const each = frames ? Math.round((total / frames) * 10) / 10 : 0;
     const subs = `${frames} × ${each} s (${integrationText(total)})`;
-    return names.length === 1 && name === NO_FILTER ? subs : `${name}: ${subs}`;
+    return names.length === 1 && name === NO_FILTER ? subs : `${labels?.[name] ?? name}: ${subs}`;
   });
 }
 
@@ -135,7 +161,7 @@ export function redditComment(facts: PublishFacts): string {
     ...line('Filters', g.filters),
     ...line('Accessories', g.accessories),
     ...line('Control', g.control),
-    ...(facts.nights.length ? [`- Subs: ${subsByFilter(facts.nights).join('; ')}`] : []),
+    ...(facts.nights.length ? [`- Subs: ${subsByFilter(facts.nights, facts.filterLabels).join('; ')}`] : []),
     ...(total > 0 ? [`- Total integration: ${integrationText(total)} over ${nightCount} night${nightCount === 1 ? '' : 's'} (${nightsText(facts.nights)})`] : []),
   ];
   const processing = processingLines(facts.processing).length

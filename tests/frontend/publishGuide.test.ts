@@ -217,3 +217,63 @@ describe('keptNights', () => {
     ]);
   });
 });
+
+describe('filters named by the gear they are linked to', () => {
+  const D1 = 'Askar ColourMagic D1 (Ha+Oiii) Duo Narrow Band 6nm 2"';
+  const D2 = 'Askar ColourMagic D2 (Sii+Oiii) Duo Narrow Band 6nm 2"';
+  const item = (kind: string, name: string, specs: Record<string, unknown> = {}, archivedAt: string | null = null) =>
+    ({ id: name, kind, name, brand: '', model: '', specs, telescopeId: 't1', notes: '', archivedAt, createdAt: '', updatedAt: '' });
+  const nights: PublishNight[] = [
+    { date: '2026-12-20', filter: 'H', frames: 234, exposureSec: 234 * 180 },
+    { date: '2026-12-21', filter: 'SII', frames: 68, exposureSec: 68 * 180 },
+  ];
+  const sourceWith = (gear: ReturnType<typeof item>[]) => ({
+    name: 'Sh2-112', catalogId: '', defaultDates: [], knownDates: true, processing: '', software: '', nights,
+    telescopeOf: { '2026-12-20': 't1', '2026-12-21': 't1' },
+    telescopes: [{ id: 't1', name: 'Elendil', kind: 'asiair', opticalConfigs: [], activeOpticalConfigId: null }],
+    gear,
+  }) as never;
+  const dates = ['2026-12-20', '2026-12-21'];
+  const factsOf = async (source: never): Promise<PublishFacts> => {
+    const { gearOf, filterLabelsOf } = await import('../../src/components/lightbox/usePublishFacts');
+    return { name: 'Sh2-112', catalogId: '', nights, gear: gearOf(source, dates), filterLabels: filterLabelsOf(source, dates), processing: '', software: '' };
+  };
+
+  it('puts the linked gear in the Filters and Subs lines, and keeps the title short', async () => {
+    const f = await factsOf(sourceWith([
+      item('camera', 'ZWO ASI585MC Air'), item('filter', D1, { frameName: 'H' }), item('filter', D2, { frameName: 'SII' }),
+    ]));
+    expect(f.gear.filters).toEqual([D1, D2]);
+    const comment = redditComment(f);
+    expect(comment).toContain(`- Filters: ${D1}, ${D2}`);
+    expect(comment).toContain(`- Subs: ${D1}: 234 × 180 s (11h 42m); ${D2}: 68 × 180 s (3h 24m)`);
+    const title = redditTitle(f);
+    expect(title).toBe('Sh2-112 – Ha+OIII/SII+OIII, 15h 6m');
+    expect(titleProblems(title, f)).toEqual([]);
+  });
+
+  it('takes the filter linked to a name over one whose name only looks like it', async () => {
+    const f = await factsOf(sourceWith([
+      item('filter', 'Antlia Ha 3nm'), item('filter', D1, { frameName: 'H' }), item('filter', 'Old H filter', { frameName: 'H' }, '2026-01-01'),
+    ]));
+    expect(f.filterLabels?.H).toBe(D1);
+    expect(f.gear.filters).not.toContain('Antlia Ha 3nm');
+    expect(f.gear.filters).not.toContain('Old H filter');
+  });
+
+  it('without a link, keeps the loose match and then the name the frames give', async () => {
+    const f = await factsOf(sourceWith([item('filter', 'Baader SII 6.5nm'), item('filter', 'ASKAR H')]));
+    // "ASKAR H" ends like "H"; nothing ends like "SII" ("Baader SII 6.5nm" does not), so SII stays as the frames say.
+    expect(f.gear.filters).toEqual(['ASKAR H', 'SII']);
+    expect(redditComment(f)).toContain('- Subs: ASKAR H: 234 × 180 s (11h 42m); SII: 68 × 180 s (3h 24m)');
+    expect(redditTitle(f)).toBe('Sh2-112 – H/SII, 15h 6m');
+  });
+
+  it('names lines only when the gear says several', async () => {
+    const { titleFilterName } = await import('../../src/lib/publishGuide');
+    expect(titleFilterName('Ha', 'Antlia Ha 3nm')).toBe('Ha');
+    expect(titleFilterName('L')).toBe('L');
+    expect(titleFilterName('LP', 'Optolong L-eXtreme 2"')).toBe('LP');
+    expect(titleFilterName('H', 'IDAS NBZ H-alpha/OIII')).toBe('Ha+OIII');
+  });
+});

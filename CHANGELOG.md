@@ -3,6 +3,7 @@
 ### New
 - **Publish on AstroBin and Reddit:** the Share window gets a Publish tab that walks you through posting a picture on AstroBin and on r/astrophotography, within each site's rules. It prepares the full-size file without its place, the titles, the description, AstroBin's acquisition CSV and the details comment Reddit asks for, and opens each site's page with the title filled in. See **Help -> Gallery**. (thanks [@jjmartres](https://github.com/jjmartres))
 - **How a picture was processed, per publication:** each published picture keeps its own processing notes, and the Publish guide lists them line by line in the AstroBin description and the Reddit comment. The PixInsight connector can send the processing written for a publication instead of the view's short history, and change the notes of a picture already published. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Publish guide names your filters:** the Reddit and AstroBin details call each filter by the gear it is linked to in the rig settings ("Askar ColourMagic D1 (Ha+Oiii)…" instead of the camera's "H"), and the Reddit title names the lines a dual-band filter passes ("Ha+OIII"). See **Help -> Gallery**. (thanks [@jjmartres](https://github.com/jjmartres))
 
 ## 2.4.0 (350) - December 16th, 2026
 ### New

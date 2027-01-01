@@ -73,8 +73,9 @@ export function gearOf(source: PublishSource, dates: string[]): PublishGear {
   for (const id of ids) {
     const scope = source.telescopes.find(t => t.id === id);
     const mine = source.gear.filter(g => g.telescopeId === id && !g.archivedAt);
-    // A smart telescope is its own camera, optics and mount.
-    if (scope && !mine.length) add('telescope', scope.name);
+    // A smart telescope is its own camera, optics and mount, and a remote one (Telescope.live) is known by its name: with
+    // no tube or lens in its gear (none at all, or only the filters its frames are linked to), the telescope is its name.
+    if (scope && !mine.some(g => g.kind === 'ota' || g.kind === 'lens')) add('telescope', scope.name);
     for (const g of mine) {
       const label = gearLabel(g);
       if (g.kind === 'ota' || g.kind === 'lens') add('telescope', label);

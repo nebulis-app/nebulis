@@ -277,3 +277,21 @@ describe('filters named by the gear they are linked to', () => {
     expect(titleFilterName('H', 'IDAS NBZ H-alpha/OIII')).toBe('Ha+OIII');
   });
 });
+
+describe('a remote telescope with only its filters in the gear', () => {
+  it('keeps its name as the telescope, and names the filters by their link', async () => {
+    const { gearOf, filterLabelsOf } = await import('../../src/components/lightbox/usePublishFacts');
+    const item = (name: string, frameName: string) => ({ id: name, kind: 'filter', name, brand: '', model: '', specs: { frameName }, telescopeId: 'tl', notes: '', archivedAt: null, createdAt: '', updatedAt: '' });
+    const source = {
+      name: 'M16', catalogId: '', defaultDates: [], knownDates: true, processing: '', software: '',
+      nights: [{ date: '2020-05-01', filter: 'Ha', frames: 5, exposureSec: 1500 }, { date: '2020-05-01', filter: 'OIII', frames: 5, exposureSec: 1500 }],
+      telescopeOf: { '2020-05-01': 'tl' },
+      telescopes: [{ id: 'tl', name: 'Telescope.live CHI-1-CCD', kind: 'other', opticalConfigs: [], activeOpticalConfigId: null }],
+      gear: [item('Astrodon Ha 5nm', 'Ha'), item('Astrodon OIII 5nm', 'OIII')],
+    } as never;
+    const gear = gearOf(source, ['2020-05-01']);
+    expect(gear.telescope).toEqual(['Telescope.live CHI-1-CCD']);
+    expect(gear.filters).toEqual(['Astrodon Ha 5nm', 'Astrodon OIII 5nm']);
+    expect(filterLabelsOf(source, ['2020-05-01'])).toEqual({ Ha: 'Astrodon Ha 5nm', OIII: 'Astrodon OIII 5nm' });
+  });
+});

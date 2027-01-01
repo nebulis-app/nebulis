@@ -284,11 +284,11 @@ describe('NebulisConnector.js', () => {
     }
   });
 
-  it('marks the object as processing before the lights come down, so the board moves its projects', () => {
+  it('marks the object as processing once the lights are down, not when the download was stopped', () => {
     const run = CORE_SOURCE.slice(CORE_SOURCE.indexOf('function runDownload('), CORE_SOURCE.indexOf('function existingFolderOf('));
     const mark = run.indexOf('client.setProcessingStatus(objId, "processing")');
-    expect(mark).toBeGreaterThan(0);
-    expect(mark).toBeLessThan(run.indexOf('dl.fetchLights('));
+    expect(mark).toBeGreaterThan(run.indexOf('var stopped = dl.isCancelled();'));
+    expect(run).toMatch(/if \(!stopped\) \{\s*try \{\s*client\.setProcessingStatus\(objId, "processing"\);/);
     // A server that refuses the status does not fail the download.
     expect(run).toMatch(/catch \(e\) \{[\s\S]*?dl\.log\("Could not mark /);
   });

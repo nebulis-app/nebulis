@@ -954,7 +954,12 @@ describe('script API (NebulisAPI)', () => {
       expect(stopped.lights.downloaded).toBeLessThan(3);
       expect(stopped.manifests).toEqual([]);
       expect(progress.some(v => v.filesTotal === 3 && v.filesDone === 0)).toBe(true);
+      // Stopped: the object is not marked as processing, so the board leaves its projects where they were.
+      expect(sentBodies.filter(b => b.endpoint.endsWith('/M76/processing-status'))).toEqual([]);
 
+      // The run is replayed until every answer is known; the status comes after the files, so its answer is asked for
+      // first, and the run below goes through once instead of finding its own files on a second round.
+      await run(api => api.client().setProcessingStatus('M76', 'processing'));
       const again = await run(api => api.download('M76', { dest: dest(), calibrations: false }));
       expect(again.stopped).toBe(false);
       expect(again.lights).toMatchObject({ total: 3 - stopped.lights.downloaded, skipped: stopped.lights.downloaded, failed: [] });
@@ -964,6 +969,7 @@ describe('script API (NebulisAPI)', () => {
         expect(fs.readFileSync(local)).toEqual(library.get(f.path));
       }
       expect(partsLeft(dest())).toEqual([]);
+      expect((await api('GET', '/library/objects/M76')).body.data.processingStatus).toBe('processing');
     });
 
     it('fetches the matched calibration into calibrations/<type>/<set>/ and reports what is missing', async () => {

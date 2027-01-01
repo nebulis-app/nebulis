@@ -4,7 +4,7 @@
  * published); the owner can drag it elsewhere, and that choice holds until something later in the flow happens.
  */
 import db from './db.js';
-import { listLooseObjects, listProjectDetails, summaryOf, ProjectError, type LooseObject, type ProjectDetail, type ProjectSummary } from './projects.js';
+import { finishProject, listLooseObjects, listProjectDetails, summaryOf, ProjectError, type LooseObject, type ProjectDetail, type ProjectSummary } from './projects.js';
 import type { ProcessedImagePublication } from './library/processed.js';
 
 /** The columns, in the order of the flow. `new` holds the data no project holds yet; `paused` sits apart. */
@@ -100,6 +100,9 @@ function factsOf(p: ProjectDetail): { facts: ProjectFacts; publication: Processe
   return { facts: { status: p.status, finishedAt: p.finishedAt, pictureAt, publishedAt }, publication };
 }
 
+/** When the card's picture first went online, if the board knows. */
+const publishedAtOf = (c: BoardProject): string | null => (c.publication ? at(c.publication) : null);
+
 function toCard(p: ProjectDetail, stored: StoredStage | undefined): BoardProject {
   const { facts, publication } = factsOf(p);
   const hand = stored && isStage(stored.stage) ? { stage: stored.stage, movedAt: stored.movedAt } : null;
@@ -117,7 +120,11 @@ function toCard(p: ProjectDetail, stored: StoredStage | undefined): BoardProject
 /** The whole board. `looseLimit` caps the New nights column as the Projects page caps its list. */
 export async function getBoard(looseLimit = 500): Promise<Board> {
   const stored = new Map(stmts.all.all().map(r => [r.projectId, r]));
-  const projects = (await listProjectDetails()).map(p => toCard(p, stored.get(p.id)));
+  let projects = (await listProjectDetails()).map(p => toCard(p, stored.get(p.id)));
+  // A project the board found published is finished, from the day its picture went online.
+  const finished = projects.filter(c => c.stage === 'published' && !c.finishedAt)
+    .filter(c => finishProject(c.id, publishedAtOf(c) ?? new Date().toISOString()));
+  if (finished.length > 0) projects = (await listProjectDetails()).map(p => toCard(p, stored.get(p.id)));
   projects.sort((a, b) => (b.nights[0] ?? b.updatedAt).localeCompare(a.nights[0] ?? a.updatedAt) || a.name.localeCompare(b.name));
   return { stages: BOARD_STAGES, projects, loose: await listLooseObjects(looseLimit) };
 }
@@ -129,5 +136,10 @@ export async function moveProject(id: string, stage: Exclude<BoardStage, 'new'> 
   if (stage === null) stmts.clear.run(id);
   else stmts.put.run(id, stage, now.toISOString());
   const row = stmts.all.all().find(r => r.projectId === id);
-  return toCard(project, row);
+  const card = toCard(project, row);
+  // Put in Published by hand, or given back to a board that finds it published: the project is finished.
+  if (card.stage !== 'published' || card.finishedAt) return card;
+  finishProject(id, stage === 'published' ? now.toISOString() : publishedAtOf(card) ?? now.toISOString());
+  const again = (await listProjectDetails()).find(p => p.id === id)!;
+  return toCard(again, row);
 }

@@ -173,6 +173,22 @@ describe('GET /board', () => {
     await call('PATCH', `/projects/${review.id}`, { finished: true });
     expect((await card(review.id)).stage).toBe('publish');
   });
+
+  it('finishes a project it finds published, from the day the picture went online', async () => {
+    const picture = addPicture('M101', '2026-10-01');
+    const project = await create({ objectId: 'M101' });
+    setProcessedImagePublication(picture, { redditUrl: 'https://www.reddit.com/r/astrophotography/comments/1abc2d/m101/' }, new Date('2026-10-02T10:00:00.000Z'));
+    expect(await card(project.id)).toMatchObject({ stage: 'published', status: 'finished', finishedAt: '2026-10-02T10:00:00.000Z' });
+    expect((await call('GET', `/projects/${project.id}`)).body.data.finishedAt).toBe('2026-10-02T10:00:00.000Z');
+  });
+
+  it('finds the publication of a picture filed under no night', async () => {
+    const picture = addPicture('M42', null);
+    setProcessedImagePublication(picture, { astrobinUrl: 'https://www.astrobin.com/abc123/' }, new Date('2026-10-02T10:00:00.000Z'));
+    const project = await create({ objectId: 'M42' });
+    expect(await card(project.id)).toMatchObject({ stage: 'published', autoStage: 'published' });
+    expect((await card(project.id)).publication.astrobinUrl).toContain('abc123');
+  });
 });
 
 describe('PUT /board/projects/:id', () => {
@@ -193,6 +209,12 @@ describe('PUT /board/projects/:id', () => {
     const back = await move(id, { stage: null });
     expect(back.status).toBe(200);
     expect(back.body.data).toMatchObject({ stage: 'ready', movedAt: null });
+
+    expect((await card(id)).finishedAt).toBeNull();
+    const published = await move(id, { stage: 'published' });
+    expect(published.body.data).toMatchObject({ stage: 'published', status: 'finished' });
+    expect(published.body.data.finishedAt).toEqual(expect.any(String));
+    expect((await call('GET', `/projects/${id}`)).body.data.status).toBe('finished');
 
     expect((await move(id, {})).status).toBe(422);
     expect((await move(id, { stage: 'new' })).status).toBe(422);

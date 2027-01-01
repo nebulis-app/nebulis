@@ -1413,7 +1413,7 @@
     "step2Alt": "Página do projeto com as abas Noites, Empilhamentos e imagens, e Notas e arquivos",
     "step2Caption": "Projetos -> Projeto",
     "step3Title": "Acompanhe o fluxo no Quadro",
-    "step3Body": "A aba Quadro mostra cada projeto em uma coluna: Coletando dados, Pronto para processar, Processando, Para revisar, Para publicar, Publicado e Em pausa, com Noites novas para os dados fora de projetos. Os cartões avançam sozinhos quando uma meta é atingida, uma foto é adicionada, o projeto é concluído ou uma foto é publicada (o endereço dela no AstroBin ou no Reddit colado no guia de publicação). Para o resto, arraste um cartão ou escolha a coluna no menu dele; Automático deixa o quadro posicioná-lo de novo. Um cartão publicado com noites mais recentes oferece reprocessar.",
+    "step3Body": "A aba Quadro mostra cada projeto em uma coluna: Coletando dados, Pronto para processar, Processando, Para revisar, Para publicar, Publicado e Em pausa, com Noites novas para os dados fora de projetos. Os cartões avançam sozinhos quando uma meta é atingida, uma foto é adicionada, o projeto é concluído ou uma foto é publicada (o endereço dela no AstroBin ou no Reddit colado no guia de publicação). Um cartão em Publicado conclui o seu projeto. Para o resto, arraste um cartão ou escolha a coluna no menu dele; Automático deixa o quadro posicioná-lo de novo. Um cartão publicado com noites mais recentes oferece reprocessar.",
     "step3Alt": "A aba Quadro com uma coluna por etapa do fluxo",
     "step3Caption": "Projetos → Quadro",
     "note": "Excluir um projeto mantém cada quadro e imagem. Os Projetos de processamento da página do objeto agora se chamam Arquivos de processamento. Apenas web; projetos feitos no app Mac não aparecem aqui."

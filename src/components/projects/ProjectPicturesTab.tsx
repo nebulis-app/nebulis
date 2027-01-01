@@ -18,7 +18,7 @@ import { StackReportView } from '../stacking/StackReport';
 import { Button } from '../ui/Button';
 import { buttonClass } from '../ui/buttonClass';
 
-/** Everything made from at least one of the project's nights. */
+/** Everything made from at least one of the project's nights, and the object's pictures filed under no night. */
 export function ProjectPicturesTab({ project, isAdmin, pending, onSetFinal, onAdd }: {
   project: ProjectDetail;
   isAdmin: boolean;
@@ -95,7 +95,7 @@ export function ProjectPicturesTab({ project, isAdmin, pending, onSetFinal, onAd
               <div className="flex flex-1 flex-col gap-2 p-3">
                 <div>
                   <p className="break-words text-sm font-medium">{p.title || p.originalName}</p>
-                  <p className={`text-xs tabular-nums ${quiet}`}>{nights.map(day).join(', ')}</p>
+                  <p className={`text-xs tabular-nums ${quiet}`}>{nights.length > 0 ? nights.map(day).join(', ') : t('detail.noNight')}</p>
                   {final && <p className={`text-xs font-medium ${isDark ? 'text-accent-400' : 'text-accent-700'}`}>{t('detail.isFinal')}</p>}
                 </div>
                 <div className="mt-auto flex flex-wrap items-center gap-2">

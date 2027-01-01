@@ -40,6 +40,14 @@ describe('sanitizeSpecs', () => {
     expect(sanitizeSpecs('camera', { sensorWidthMm: 7.4, sensorHeightMm: 5, pixelUm: 2.9, cooled: true })).toEqual({ sensorWidthMm: 7.4, sensorHeightMm: 5, pixelUm: 2.9, cooled: true });
   });
 
+  it("keeps a filter's AstroBin number, a whole number only", () => {
+    expect(sanitizeSpecs('filter', { frameName: 'Ha', astrobinId: 4500 })).toEqual({ frameName: 'Ha', astrobinId: 4500 });
+    expect(sanitizeSpecs('filter', { astrobinId: '4500' })).toEqual({});
+    expect(sanitizeSpecs('filter', { astrobinId: 45.5 })).toEqual({});
+    expect(sanitizeSpecs('filter', { astrobinId: 0 })).toEqual({});
+    expect(sanitizeSpecs('camera', { astrobinId: 4500 })).toEqual({});
+  });
+
   it('never coerces: a string where a number belongs, or a value out of range, is dropped', () => {
     expect(sanitizeSpecs('power', { capacityWh: '99' })).toEqual({});
     expect(sanitizeSpecs('power', { capacityWh: 0 })).toEqual({});

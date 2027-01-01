@@ -2365,7 +2365,7 @@
       "csvButton": "Download the CSV",
       "csvNote": "Copy it and paste it in AstroBin's CSV box as it is. One line per night, filter and exposure ({{rows}} lines): date, filter, number of subs and length of each, then what Nebulis knows: binning, gain, sensor temperature, the darks, flats and bias matched, Bortle, seeing (FWHM) and air temperature.",
       "idPlaceholder": "AstroBin filter number",
-      "missingIds": "AstroBin knows a filter by its own number, from the address of its page in AstroBin's equipment database. Without one, {{filters}} goes in with no filter: add it here once, it is remembered.",
+      "missingIds": "The filter column is empty for {{filters}}: those lines look alike, and AstroBin would import their subs with no filter. AstroBin knows a filter by its own number, the one in the address of its page in AstroBin's equipment database (…/equipment/explorer/filter/4500/… is 4500). Add it below once: it is saved on the filter in your gear.",
       "link": "Paste the address of the picture on AstroBin",
       "linkNote": "Used for the Reddit link: r/astrophotography takes AstroBin as the only outside link.",
       "linkOk": "The address of one picture: Reddit will get it as the link.",

@@ -41,7 +41,12 @@ const loose = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '');
  * Archived gear is left out.
  */
 export function filterGearOf(source: PublishSource, dates: string[]): Map<string, GearItem | null> {
-  const out = new Map<string, GearItem | null>();
+  return new Map([...filterGearsOf(source, dates)].map(([name, items]) => [name, items[0] ?? null]));
+}
+
+/** For each filter name, every gear filter it stands for on the chosen nights' rigs (one per rig), in the same way. */
+export function filterGearsOf(source: PublishSource, dates: string[]): Map<string, GearItem[]> {
+  const out = new Map<string, GearItem[]>();
   for (const n of source.nights) {
     if (!n.filter || !dates.includes(n.date)) continue;
     const telescopeId = source.telescopeOf[n.date];
@@ -49,8 +54,29 @@ export function filterGearOf(source: PublishSource, dates: string[]): Map<string
     const linked = filterForFrameName(rigFilters, n.filter);
     const looseMatch = linked ? null : rigFilters.find(g => !frameNameOf(g) && (loose(gearLabel(g)).endsWith(loose(n.filter!)) || loose(n.filter!).endsWith(loose(g.name))));
     const found = linked ?? looseMatch ?? null;
-    // A name seen on several rigs keeps the first filter found for it.
-    if (!out.get(n.filter)) out.set(n.filter, found);
+    // A name seen on several rigs lists the first filter found for it first.
+    const list = out.get(n.filter) ?? [];
+    if (found && !list.some(g => g.id === found.id)) list.push(found);
+    out.set(n.filter, list);
+  }
+  return out;
+}
+
+/** A filter's AstroBin number, as saved on its gear (`specs.astrobinId`), or null. */
+export function astrobinIdOf(g: GearItem): number | null {
+  const v = g.specs?.astrobinId;
+  return typeof v === 'number' && Number.isInteger(v) && v > 0 ? v : null;
+}
+
+/**
+ * Frame filter name → the AstroBin number saved on the gear it stands for, when there is one. Of the several filters a
+ * name can stand for (one per rig), the first with a number gives it.
+ */
+export function astrobinIdsOf(source: PublishSource, dates: string[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [name, items] of filterGearsOf(source, dates)) {
+    const id = items.map(astrobinIdOf).find((v): v is number => v !== null);
+    if (id) out[name] = String(id);
   }
   return out;
 }

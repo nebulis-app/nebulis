@@ -295,3 +295,30 @@ describe('a remote telescope with only its filters in the gear', () => {
     expect(filterLabelsOf(source, ['2020-05-01'])).toEqual({ Ha: 'Astrodon Ha 5nm', OIII: 'Astrodon OIII 5nm' });
   });
 });
+
+describe("a filter's AstroBin number saved on its gear", () => {
+  it('is read from the gear each frame name stands for, on every rig of the chosen nights', async () => {
+    const { astrobinIdsOf, filterGearsOf } = await import('../../src/components/lightbox/usePublishFacts');
+    const item = (id: string, telescopeId: string, frameName: string, astrobinId?: unknown) => ({
+      id, kind: 'filter', name: `Astrodon ${frameName}`, brand: 'Astrodon', model: '', notes: '', archivedAt: null, createdAt: '', updatedAt: '', telescopeId,
+      specs: { frameName, ...(astrobinId === undefined ? {} : { astrobinId }) },
+    });
+    const source = {
+      name: 'M16', catalogId: '', defaultDates: [], knownDates: true, processing: '', software: '',
+      nights: [
+        { date: '2020-05-01', filter: 'Ha', frames: 5, exposureSec: 1500 },
+        { date: '2024-05-18', filter: 'Ha', frames: 5, exposureSec: 1500 },
+        { date: '2024-05-18', filter: 'OIII', frames: 5, exposureSec: 1500 },
+        { date: '2024-05-18', filter: 'SII', frames: 5, exposureSec: 1500 },
+      ],
+      telescopeOf: { '2020-05-01': 'ccd', '2024-05-18': 'cmos' },
+      telescopes: [],
+      gear: [item('ha-ccd', 'ccd', 'Ha'), item('ha-cmos', 'cmos', 'Ha', 4500), item('oiii-cmos', 'cmos', 'OIII', '4497'), item('sii-cmos', 'cmos', 'SII', 0)],
+    } as never;
+    const dates = ['2020-05-01', '2024-05-18'];
+    expect(filterGearsOf(source, dates).get('Ha')?.map(g => g.id)).toEqual(['ha-ccd', 'ha-cmos']);
+    // The first of a name's filters with a number gives it; a number kept as text, or zero, is no number.
+    expect(astrobinIdsOf(source, dates)).toEqual({ Ha: '4500' });
+    expect(astrobinIdsOf(source, ['2020-05-01'])).toEqual({});
+  });
+});

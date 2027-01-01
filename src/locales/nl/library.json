@@ -2365,7 +2365,7 @@
       "csvButton": "CSV downloaden",
       "csvNote": "Kopieer het en plak het ongewijzigd in het CSV-vak van AstroBin. Eén regel per nacht, filter en belichtingstijd ({{rows}} regels): datum, filter, aantal opnamen en de duur van elke opname, en wat Nebulis weet: binning, gain, sensortemperatuur, de gekoppelde darks, flats en bias, Bortle, seeing (FWHM) en luchttemperatuur.",
       "idPlaceholder": "AstroBin-nummer van het filter",
-      "missingIds": "AstroBin kent een filter aan zijn eigen nummer, uit het adres van zijn pagina in de uitrustingsdatabase van AstroBin. Zonder dat nummer gaat {{filters}} erin zonder filter: vul het hier één keer in, het wordt onthouden.",
+      "missingIds": "De filterkolom is leeg voor {{filters}}: die regels lijken op elkaar, en AstroBin zou hun opnamen zonder filter importeren. AstroBin kent een filter aan zijn eigen nummer, dat uit het adres van zijn pagina in de uitrustingsdatabase van AstroBin (…/equipment/explorer/filter/4500/… is 4500). Vul het hieronder één keer in: het wordt bij het filter in je uitrusting bewaard.",
       "link": "Plak het adres van de afbeelding op AstroBin",
       "linkNote": "Gebruikt voor de Reddit-link: r/astrophotography accepteert AstroBin als enige externe link.",
       "linkOk": "Het adres van één afbeelding: Reddit krijgt het als link.",

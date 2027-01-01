@@ -5,18 +5,20 @@
  */
 import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Check, Copy, Download, ExternalLink, Loader2 } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Checkbox } from '../ui/Checkbox';
 import { getInputClass } from '../ui/formClasses';
 import { setUiSetting } from '../../lib/uiSettings';
+import { updateGear } from '../../lib/api/gear';
 import { useTheme } from '../../hooks/useTheme';
 import {
   astrobinCsv, astrobinDescription, filterNames, filtersWithoutId, integrationText, isAstrobinImageUrl, looksLikeService,
   processingTooShort, redditComment, redditSubmitUrl, redditTitle, titleProblems, type PublishFacts,
 } from '../../lib/publishGuide';
 import type { SharedPicture } from '../../lib/pictureShareFacts';
-import { filterLabelsOf, gearOf, usePublishSource } from './usePublishFacts';
+import { astrobinIdOf, astrobinIdsOf, filterGearsOf, filterLabelsOf, gearOf, usePublishSource } from './usePublishFacts';
 
 const IDS_KEY = 'nebulis_astrobin_filter_ids' as const;
 const LINKS_KEY = 'nebulis_astrobin_links' as const;
@@ -45,7 +47,11 @@ export function PublishGuide({ picture, onDownloadPicture, copy, saving }: {
   const [site, setSite] = useState<Site>('astrobin');
   const [dates, setDates] = useState<string[] | null>(null);
   const [showNights, setShowNights] = useState(false);
-  const [ids, setIds] = useState(() => readMap(IDS_KEY));
+  const queryClient = useQueryClient();
+  // AstroBin numbers: the ones typed in this guide, then the ones saved on the filters' gear, then the ones this
+  // browser remembers (a filter with no gear, or a number typed before numbers were saved on the gear).
+  const [stored, setStored] = useState(() => readMap(IDS_KEY));
+  const [typed, setTyped] = useState<Record<string, string>>({});
   const linkKey = picture.path ?? picture.originalUrl;
   const [link, setLink] = useState(() => readMap(LINKS_KEY)[linkKey] ?? '');
   const [edits, setEdits] = useState<{ abTitle?: string; abText?: string; rTitle?: string; rText?: string }>({});
@@ -75,13 +81,36 @@ export function PublishGuide({ picture, onDownloadPicture, copy, saving }: {
   const rTitle = edits.rTitle ?? redditTitle(facts);
   const rText = edits.rText ?? redditComment(facts);
   const problems = titleProblems(rTitle, facts);
+  const ids = { ...stored, ...astrobinIdsOf(source, chosen), ...typed };
   const missingIds = filtersWithoutId(facts.nights, ids);
   const linkOk = isAstrobinImageUrl(link);
   const total = facts.nights.reduce((n, x) => n + x.exposureSec, 0);
   const service = looksLikeService([...facts.gear.telescope, ...chosen.map(d => source.telescopes.find(s => s.id === source.telescopeOf[d])?.name ?? '')]);
   const allDates = [...new Set(source.nights.map(n => n.date))].sort();
 
-  const setId = (filter: string, value: string) => { const next = { ...ids, [filter]: value.replace(/\D/g, '') }; setIds(next); writeMap(IDS_KEY, next); };
+  const setId = (filter: string, value: string) => {
+    const digits = value.replace(/\D/g, '');
+    setTyped(v => ({ ...v, [filter]: digits }));
+    const next = { ...stored, [filter]: digits };
+    setStored(next);
+    writeMap(IDS_KEY, next);
+  };
+  /** Once typed, the number goes on each filter the name stands for, so every browser and app finds it there. */
+  const saveIdOnGear = async (filter: string) => {
+    if (!(filter in typed)) return;
+    const n = /^\d+$/.test(typed[filter]) ? Number(typed[filter]) : null;
+    const items = (filterGearsOf(source, chosen).get(filter) ?? []).filter(g => astrobinIdOf(g) !== n);
+    if (!items.length) return;
+    try {
+      for (const g of items) {
+        const specs = { ...g.specs };
+        if (n) specs.astrobinId = n;
+        else delete specs.astrobinId;
+        await updateGear(g.id, { specs });
+      }
+      await Promise.all([queryClient.invalidateQueries({ queryKey: ['gear'] }), queryClient.invalidateQueries({ queryKey: ['publish-source'] })]);
+    } catch { /* not an admin, or offline: this browser still remembers it */ }
+  };
   const saveLink = (value: string) => { setLink(value); writeMap(LINKS_KEY, { ...readMap(LINKS_KEY), [linkKey]: value.trim() }); };
   // The Bortle class is the person's own site's: left out for a remote observatory's frames.
   const acquisition = source.acquisition && { ...source.acquisition, bortle: service ? null : source.acquisition.bortle };
@@ -160,6 +189,7 @@ export function PublishGuide({ picture, onDownloadPicture, copy, saving }: {
             {facts.nights.length > 0 && copyBtn(csvText)}
             <Button variant="secondary" size="sm" onClick={downloadCsv} disabled={!facts.nights.length} aria-label={t('publishGuide.ab.csvButton')} title={t('publishGuide.ab.csvButton')} className="!px-2"><Download className="h-3.5 w-3.5" /></Button>
           </>, <>
+            {facts.nights.length > 0 && missingIds.length > 0 && warn(t('publishGuide.ab.missingIds', { filters: missingIds.join(', ') }))}
             {/* AstroBin's import takes the CSV pasted in its box: shown as it will be pasted. */}
             {facts.nights.length > 0 && (
               <textarea value={csvText} readOnly rows={Math.min(csvText.split('\n').length, 8)} aria-label={t('publishGuide.ab.csvLabel')}
@@ -171,10 +201,9 @@ export function PublishGuide({ picture, onDownloadPicture, copy, saving }: {
                 {/* The frame name is what the CSV keys on; the linked gear says which AstroBin filter page to look up. */}
                 <span className="w-24 shrink-0 font-medium">{f}</span>
                 {facts.filterLabels?.[f] && facts.filterLabels[f] !== f && <span className={`min-w-0 flex-1 truncate ${muted}`} title={facts.filterLabels[f]}>→ {facts.filterLabels[f]}</span>}
-                <input value={ids[f] ?? ''} onChange={e => setId(f, e.target.value)} inputMode="numeric" placeholder={t('publishGuide.ab.idPlaceholder')} className={`${input} !w-40 !py-1`} />
+                <input value={ids[f] ?? ''} onChange={e => setId(f, e.target.value)} onBlur={() => void saveIdOnGear(f)} aria-label={`${f} ${t('publishGuide.ab.idPlaceholder')}`} inputMode="numeric" placeholder={t('publishGuide.ab.idPlaceholder')} className={`${input} !w-40 !py-1`} />
               </label>
             ))}
-            {missingIds.length > 0 && warn(t('publishGuide.ab.missingIds', { filters: missingIds.join(', ') }))}
           </>)}
           {step(6, t('publishGuide.ab.link'), null, <>
             <input value={link} onChange={e => saveLink(e.target.value)} placeholder={t('publishGuide.ab.linkPlaceholder')} aria-label={t('publishGuide.ab.link')} className={input} />

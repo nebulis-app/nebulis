@@ -2370,7 +2370,7 @@
       "csvButton": "Scarica il CSV",
       "csvNote": "Copialo e incollalo così com'è nella casella CSV di AstroBin. Una riga per notte, filtro e posa ({{rows}} righe): data, filtro, numero di pose e durata di ciascuna, poi ciò che Nebulis sa: binning, gain, temperatura del sensore, dark, flat e bias associati, Bortle, seeing (FWHM) e temperatura dell'aria.",
       "idPlaceholder": "Numero AstroBin del filtro",
-      "missingIds": "AstroBin riconosce un filtro dal suo numero, preso dall'indirizzo della sua pagina nel database delle attrezzature di AstroBin. Senza, {{filters}} entra senza filtro: inseriscilo qui una volta, viene ricordato.",
+      "missingIds": "La colonna del filtro è vuota per {{filters}}: quelle righe si somigliano e AstroBin importerebbe le loro pose senza filtro. AstroBin riconosce un filtro dal suo numero, quello nell'indirizzo della sua pagina nel database delle attrezzature di AstroBin (…/equipment/explorer/filter/4500/… è 4500). Inseriscilo qui sotto una volta: viene salvato sul filtro nella tua attrezzatura.",
       "link": "Incolla l'indirizzo dell'immagine su AstroBin",
       "linkNote": "Serve per il link di Reddit: r/astrophotography accetta AstroBin come unico link esterno.",
       "linkOk": "L'indirizzo di un'immagine: Reddit lo riceverà come link.",

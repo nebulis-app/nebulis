@@ -2561,6 +2561,16 @@ function runDownload(client, obj, pick, options, hooks) {
    var calPlan = (withCalibration && plan) ? dl.planCalibrations(plan, planPick, folders.calibrations) : null;
    if (withCalibration && planError) dl.log("Calibration frames: " + planError.message);
 
+   // The lights come down to be processed: the object says so, and the board moves its projects to Processing.
+   // Said before any file is written, so a request that fails here leaves nothing half done.
+   try {
+      client.setProcessingStatus(objId, "processing");
+   } catch (e) {
+      // Only a failed request is left behind; anything else is not ours to swallow.
+      if (!e || typeof e.message !== "string") throw e;
+      dl.log("Could not mark " + (obj.name || objId) + " as processing: " + e.message);
+   }
+
    var lights = lightsPlan ? dl.fetchLights(lightsPlan) : dl.lightsAsZip(objId, pick, lightsDir);
    var calibration = calPlan ? dl.fetchCalibrations(calPlan) : null;
    var stopped = dl.isCancelled();

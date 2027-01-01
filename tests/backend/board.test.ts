@@ -19,7 +19,7 @@ const TEST_DATA_DIR = vi.hoisted(() => {
 import { apiEnvelope } from '../../server/middleware/apiEnvelope';
 import { projectsRouter } from '../../server/routes/projects';
 import { boardRouter } from '../../server/routes/board';
-import { autoStageOf, stageOf, type ProjectFacts } from '../../server/lib/board';
+import { advanceObjectProjects, autoStageOf, stageOf, type ProjectFacts } from '../../server/lib/board';
 import { setProcessedImagePublication } from '../../server/lib/library/processed';
 import { recordLibraryFile } from '../../server/lib/library/libraryFiles';
 import { setIntegrationGoals } from '../../server/lib/library/integration';
@@ -230,5 +230,53 @@ describe('PUT /board/projects/:id', () => {
     await move(id, { stage: 'paused' });
     await call('DELETE', `/projects/${id}`);
     expect(db.prepare('SELECT COUNT(*) AS n FROM projectBoardStages').get()).toEqual({ n: 0 });
+  });
+});
+
+describe('the board is the project\'s state', () => {
+  let id: string;
+  beforeEach(async () => {
+    seedObject('M42');
+    addNight('M42', '2026-10-01');
+    id = (await create({ objectId: 'M42' })).id;
+  });
+
+  it('finishes the project in To publish and Published, and opens it again in an earlier column', async () => {
+    expect((await move(id, { stage: 'publish' })).body.data).toMatchObject({ stage: 'publish', status: 'finished' });
+    const back = (await move(id, { stage: 'processing' })).body.data;
+    expect(back).toMatchObject({ stage: 'processing', finishedAt: null });
+    expect(back.status).not.toBe('finished');
+    // Paused keeps the project as it was.
+    await move(id, { stage: 'published' });
+    expect((await move(id, { stage: 'paused' })).body.data).toMatchObject({ stage: 'paused', status: 'finished' });
+  });
+
+  it('follows the project finished or reopened from its page', async () => {
+    await call('PATCH', `/projects/${id}`, { finished: true });
+    expect(await card(id)).toMatchObject({ stage: 'publish', status: 'finished' });
+    // Nothing online: the board places it again from the project itself.
+    await call('PATCH', `/projects/${id}`, { finished: false });
+    expect(await card(id)).toMatchObject({ stage: 'ready', finishedAt: null });
+  });
+
+  it('reopened from its page, a published project stays open', async () => {
+    const picture = addPicture('M42', '2026-10-01');
+    setProcessedImagePublication(picture, { astrobinUrl: 'https://www.astrobin.com/xyz789/' }, new Date('2026-10-02T10:00:00.000Z'));
+    expect(await card(id)).toMatchObject({ stage: 'published', status: 'finished' });
+    await call('PATCH', `/projects/${id}`, { finished: false });
+    expect(await card(id)).toMatchObject({ stage: 'review', finishedAt: null });
+  });
+
+  it('moves the object\'s projects forward for work on it, never back and never a paused one', async () => {
+    const paused = (await create({ objectId: 'M42', name: 'Held' })).id;
+    await move(paused, { stage: 'paused' });
+    expect(await advanceObjectProjects('M42', 'processing')).toEqual([id]);
+    expect((await card(id)).stage).toBe('processing');
+    expect((await card(paused)).stage).toBe('paused');
+    expect(await advanceObjectProjects('M42', 'processing')).toEqual([]);
+    expect(await advanceObjectProjects('M42', 'review')).toEqual([id]);
+    expect(await advanceObjectProjects('M42', 'processing')).toEqual([]);
+    expect((await card(id)).stage).toBe('review');
+    expect(await advanceObjectProjects('M31', 'review')).toEqual([]);
   });
 });

@@ -4,7 +4,7 @@
  * published); the owner can drag it elsewhere, and that choice holds until something later in the flow happens.
  */
 import db from './db.js';
-import { finishProject, listLooseObjects, listProjectDetails, summaryOf, ProjectError, type LooseObject, type ProjectDetail, type ProjectSummary } from './projects.js';
+import { finishProject, reopenProject, listLooseObjects, listProjectDetails, summaryOf, ProjectError, type LooseObject, type ProjectDetail, type ProjectSummary } from './projects.js';
 import type { ProcessedImagePublication } from './library/processed.js';
 
 /** The columns, in the order of the flow. `new` holds the data no project holds yet; `paused` sits apart. */
@@ -137,9 +137,47 @@ export async function moveProject(id: string, stage: Exclude<BoardStage, 'new'> 
   else stmts.put.run(id, stage, now.toISOString());
   const row = stmts.all.all().find(r => r.projectId === id);
   const card = toCard(project, row);
-  // Put in Published by hand, or given back to a board that finds it published: the project is finished.
-  if (card.stage !== 'published' || card.finishedAt) return card;
-  finishProject(id, stage === 'published' ? now.toISOString() : publishedAtOf(card) ?? now.toISOString());
+  // The board is the project's state: To publish and Published finish it, a column before them opens it again.
+  let changed = false;
+  if (card.stage === 'publish' || card.stage === 'published') {
+    const at = card.stage === 'published' && stage !== 'published' ? publishedAtOf(card) : null;
+    changed = finishProject(id, at ?? now.toISOString());
+  } else if (card.stage !== 'paused' && card.finishedAt) {
+    changed = reopenProject(id);
+  }
+  if (!changed) return card;
   const again = (await listProjectDetails()).find(p => p.id === id)!;
-  return toCard(again, row);
+  return toCard(again, stmts.all.all().find(r => r.projectId === id));
+}
+
+/** The columns work on an object moves its projects to (PixInsight's download, a picture or a project sent back). */
+export type WorkStage = 'processing' | 'review';
+
+/**
+ * Moves the object's projects forward to `to`: only those before it, never back, and never a paused one. Answers
+ * the ids moved. Best effort for its callers: the work itself has already happened.
+ */
+export async function advanceObjectProjects(objectId: string, to: WorkStage, now = new Date()): Promise<string[]> {
+  const stored = new Map(stmts.all.all().map(r => [r.projectId, r]));
+  const moved: string[] = [];
+  for (const p of await listProjectDetails()) {
+    if (p.objectId !== objectId) continue;
+    const { stage } = toCard(p, stored.get(p.id));
+    if (stage === 'paused' || RANK[stage] >= RANK[to]) continue;
+    stmts.put.run(p.id, to, now.toISOString());
+    moved.push(p.id);
+  }
+  return moved;
+}
+
+/** After a project was finished or opened again from its page, keeps its card in a column that says so. */
+export async function syncBoardWithFinished(id: string, finished: boolean, now = new Date()): Promise<void> {
+  const project = (await listProjectDetails()).find(p => p.id === id);
+  if (!project) return;
+  const { stage } = toCard(project, stmts.all.all().find(r => r.projectId === id));
+  const done = stage === 'publish' || stage === 'published';
+  // Finished: the board already puts it in To publish from finishedAt, unless a hand move came later.
+  if (finished && !done && stage !== 'paused') stmts.put.run(id, 'publish', now.toISOString());
+  // Opened again: out of the done columns, or the board would find it published and finish it again.
+  if (!finished && done) stmts.put.run(id, 'review', now.toISOString());
 }

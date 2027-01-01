@@ -1161,6 +1161,8 @@ describe('script API (NebulisAPI)', () => {
       expect(res.progress.text).not.toMatch(/Preparing/);
       expect(uploads).toEqual([{ endpoint: '/api/v1/library/objects/M31/sessions/2026-01-01/processed-images',
         fields: { title: 'Final', runId: res.runId } }]);
+      // Read afresh: an earlier test's answer for the same list may be kept from before a download marked it Processing.
+      for (const key of [...answers.keys()]) if (key.startsWith('GET /api/v1/library/objects')) answers.delete(key);
       const objects = await run(api => api.objects('M31'));
       expect(objects[0].processingStatus).toBe('processed');
     });

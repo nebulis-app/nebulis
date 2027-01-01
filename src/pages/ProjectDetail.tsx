@@ -19,6 +19,8 @@ import { StackProgress } from '../components/stacking/StackProgress';
 import { StackingExportModal } from '../components/StackingExportModal';
 import { ObjectIntegrationSection } from '../components/objectDetail/ObjectIntegrationSection';
 import { StatusChip } from '../components/projects/StatusChip';
+import { StageChip, StagePicker } from '../components/projects/ProjectStage';
+import { useProjectStages } from '../hooks/useProjectStages';
 import { ProjectNightsTab } from '../components/projects/ProjectNightsTab';
 import { ProjectPicturesTab } from '../components/projects/ProjectPicturesTab';
 import { ProjectNotesTab } from '../components/projects/ProjectNotesTab';
@@ -74,6 +76,7 @@ function ProjectView({ project }: { project: Project }) {
   const { isAdmin } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const stages = useProjectStages();
   const [tab, setTab] = useState<Tab>('nights');
   const [stackNights, setStackNights] = useState<string[] | null>(null);
   const [stackCombineGains, setStackCombineGains] = useState(false);
@@ -163,6 +166,7 @@ function ProjectView({ project }: { project: Project }) {
   // The same request the Nights tab makes (same key), so the next step knows whether frames are left to decide without asking twice.
   const reviewDates = [...withSubs].sort((a, b) => b.localeCompare(a));
   const reviewNights = useFrameNights(project.objectId, reviewDates, reviewDates.length > 0, false);
+  const card = stages?.get(project.id);
   const queue = reviewStateOf(reviewNights.data?.nights, reviewDates.length);
   const toDecide = reviewNights.isError ? 0 : queue.toDecide;
   const step = projectNextStep(project, {
@@ -297,7 +301,9 @@ function ProjectView({ project }: { project: Project }) {
               <Link to={`/object/${encodeURIComponent(project.objectId)}`} className="hover:underline">{about}</Link>
             </p>
             <div className="flex flex-wrap items-center gap-2">
-              <StatusChip status={project.status} toReview={toDecide > 0} />
+              {card
+                ? isAdmin ? <StagePicker card={card} /> : <StageChip stage={card.stage} />
+                : <StatusChip status={project.status} toReview={toDecide > 0} />}
               {stepText[step] && <span role="status" className={`text-sm tabular-nums ${isDark ? 'text-slate-200' : 'text-slate-700'}`}>{stepText[step]}</span>}
             </div>
           </div>

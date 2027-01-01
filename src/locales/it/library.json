@@ -961,8 +961,7 @@
     "editedImage": "Modificata in Nebulis",
     "removeFromFavorites": "Rimuovi dai preferiti",
     "addToFavorites": "Aggiungi ai preferiti",
-    "unknownDate": "Data sconosciuta",
-    "published": "Pubblicata su {{sites}}"
+    "unknownDate": "Data sconosciuta"
   },
   "backupStatus": {
     "backToLibrary": "Torna alla libreria",
@@ -2412,5 +2411,9 @@
       "on": "{{site}}, {{date}}",
       "none": "Non ancora pubblicata: incolla l'indirizzo della foto su AstroBin e quello del post su Reddit nell'ultimo passo di ogni scheda, e Nebulis li conserva con la foto."
     }
+  },
+  "publishedLinks": {
+    "open": "Vedi su {{site}} · pubblicata il {{date}}",
+    "openNoDate": "Vedi su {{site}}"
   }
 }

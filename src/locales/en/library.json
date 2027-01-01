@@ -960,8 +960,7 @@
     "editedImage": "Edited in Nebulis",
     "removeFromFavorites": "Remove from favorites",
     "addToFavorites": "Add to favorites",
-    "unknownDate": "Unknown date",
-    "published": "Published on {{sites}}"
+    "unknownDate": "Unknown date"
   },
   "backupStatus": {
     "backToLibrary": "Back to Library",
@@ -2407,5 +2406,9 @@
       "on": "{{site}}, {{date}}",
       "none": "Not published yet: paste the address of the AstroBin picture and of the Reddit post in the last step of each tab, and Nebulis keeps them with the picture."
     }
+  },
+  "publishedLinks": {
+    "open": "View on {{site}} · published {{date}}",
+    "openNoDate": "View on {{site}}"
   }
 }

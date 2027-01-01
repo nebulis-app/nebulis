@@ -108,6 +108,7 @@ describe('PATCH where a processed image was published', () => {
     await patch(`/objects/${OBJECT_ID}/processed-images/${img.id}`, { redditUrl: RD });
     const entry = getAllLibraryImages().items.find(e => e.recordId === img.id);
     expect(entry?.publishedOn).toEqual(['reddit']);
+    expect(entry?.publication).toEqual({ astrobinUrl: null, astrobinAt: null, redditUrl: RD, redditAt: expect.any(String) });
     deleteProcessedImage(img.id);
     expect(db.prepare('SELECT COUNT(*) AS n FROM processedImagePublications').get()).toEqual({ n: 0 });
   });

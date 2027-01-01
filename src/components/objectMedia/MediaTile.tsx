@@ -3,6 +3,8 @@ import { ProcessLink } from '../ui/ProcessLink';
 import { Tip } from '../ui/Tip';
 import { useTranslation } from 'react-i18next';
 import { Download, FileDown, Layers, Play, Sparkles, Star, Trash2, Undo2 } from 'lucide-react';
+import { PublishedLinks } from '../share/PublishedLinks';
+import { publishedSites } from '../share/publishedSites';
 import { FitsThumbnail } from '../FitsThumbnail';
 import { StackBadge } from '../stacking/StackBadge';
 import { useTheme } from '../../hooks/useTheme';
@@ -115,8 +117,9 @@ export const MediaTile = memo(function MediaTile({
   // the viewer. A small tile gets no line at all: it sits in a night's row that already says these things, and has
   // room only for its buttons.
   const hoverName = item.title || cornerDate || item.name;
+  const published = publishedSites(item.processed?.publication).length > 0;
   const hoverBar = size >= TILE_DATE_FROM && !captioned && (
-    <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center gap-1.5 bg-gradient-to-t from-black/75 to-transparent p-2 pt-6 text-[0.6875rem] leading-tight text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+    <div className={`pointer-events-none absolute inset-x-0 bottom-0 flex items-center gap-1.5 bg-gradient-to-t from-black/75 to-transparent p-2 pt-6 ${published ? 'pr-14' : ''} text-[0.6875rem] leading-tight text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100`}>
       {item.telescope && (
         <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: nightSafeColor(item.telescope.color, isNight) }} />
       )}
@@ -160,6 +163,13 @@ export const MediaTile = memo(function MediaTile({
       ) : showFormat && (
         <span className="pointer-events-none absolute bottom-1.5 left-1.5 rounded-lg bg-black/55 px-1.5 py-0.5 font-mono text-[0.625rem] font-bold tracking-wide text-white/90 group-hover:opacity-0">
           {item.format}
+        </span>
+      )}
+
+      {/* The sites the picture is published on, above the date band. The icons stay on hover, to be clicked. */}
+      {published && (
+        <span className={`absolute right-1.5 flex items-center gap-1 ${cornerDate ? 'bottom-8' : 'bottom-1.5'}`}>
+          <PublishedLinks publication={item.processed?.publication} iconClassName="h-3.5 w-3.5" />
         </span>
       )}
 

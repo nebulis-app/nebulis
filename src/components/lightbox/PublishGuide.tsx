@@ -7,6 +7,8 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Check, Copy, Download, ExternalLink, Loader2, Send } from 'lucide-react';
+import { PublishedSiteIcon } from '../share/PublishedLinks';
+import type { PublishedSite } from '../share/publishedSites';
 import { Button } from '../ui/Button';
 import { Checkbox } from '../ui/Checkbox';
 import { getInputClass } from '../ui/formClasses';
@@ -129,8 +131,8 @@ export function PublishGuide({ picture, onDownloadPicture, copy, saving }: {
     } catch { /* not an admin, or offline: the address stays in this guide */ }
   };
   const day = (iso: string | null) => (iso ? formatDate(new Date(iso), { dateStyle: 'medium' }) : '');
-  const statusLink = (href: string, label: string) => (
-    <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 underline underline-offset-2">{label}<ExternalLink className="h-3 w-3" /></a>
+  const statusLink = (href: string, label: string, site: PublishedSite) => (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 underline underline-offset-2"><PublishedSiteIcon site={site} className="h-3.5 w-3.5" />{label}<ExternalLink className="h-3 w-3" /></a>
   );
   // The Bortle class is the person's own site's: left out for a remote observatory's frames.
   const acquisition = source.acquisition && { ...source.acquisition, bortle: service ? null : source.acquisition.bortle };
@@ -192,8 +194,8 @@ export function PublishGuide({ picture, onDownloadPicture, copy, saving }: {
           <Send className="h-3.5 w-3.5 shrink-0" />
           {source.publication ? <>
             <span>{t('publishGuide.status.published')}</span>
-            {source.publication.astrobinUrl && statusLink(source.publication.astrobinUrl, t('publishGuide.status.on', { site: 'AstroBin', date: day(source.publication.astrobinAt) }))}
-            {source.publication.redditUrl && statusLink(source.publication.redditUrl, t('publishGuide.status.on', { site: 'Reddit', date: day(source.publication.redditAt) }))}
+            {source.publication.astrobinUrl && statusLink(source.publication.astrobinUrl, t('publishGuide.status.on', { site: 'AstroBin', date: day(source.publication.astrobinAt) }), 'astrobin')}
+            {source.publication.redditUrl && statusLink(source.publication.redditUrl, t('publishGuide.status.on', { site: 'Reddit', date: day(source.publication.redditAt) }), 'reddit')}
           </> : <span>{t('publishGuide.status.none')}</span>}
         </p>
       )}

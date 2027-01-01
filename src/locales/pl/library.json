@@ -1088,8 +1088,7 @@
     "editedImage": "Edytowany w Nebulis",
     "removeFromFavorites": "Usuń z ulubionych",
     "addToFavorites": "Dodaj do ulubionych",
-    "unknownDate": "Nieznana data",
-    "published": "Opublikowane na {{sites}}"
+    "unknownDate": "Nieznana data"
   },
   "backupStatus": {
     "backToLibrary": "Wróć do Biblioteki",
@@ -2721,5 +2720,9 @@
       "on": "{{site}}, {{date}}",
       "none": "Jeszcze nie opublikowane: wklej adres zdjęcia na AstroBin i adres posta na Reddicie w ostatnim kroku każdej karty, a Nebulis zachowa je przy zdjęciu."
     }
+  },
+  "publishedLinks": {
+    "open": "Zobacz w serwisie {{site}} · opublikowano {{date}}",
+    "openNoDate": "Zobacz w serwisie {{site}}"
   }
 }

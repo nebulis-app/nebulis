@@ -37,6 +37,7 @@ import {
   LooseObjectsResponseSchema, ProjectDetailResponseSchema, ProjectNightsBodySchema, ProjectPatchBodySchema,
   ProjectPostBodySchema, ProjectSummaryResponseSchema,
 } from '../lib/projectSchemas.js';
+import { BoardMoveBodySchema, BoardProjectResponseSchema, BoardResponseSchema } from '../lib/boardSchemas.js';
 import { BatchBodySchema, ColorLookupBodySchema, ExportBodySchema, FromFileBodySchema, PreviewBodySchema, RecipeBodySchema, SnapshotBodySchema, ToolPathBodySchema } from '../lib/imageEdit/schemas.js';
 import { FILE_CATEGORIES } from '../lib/telescopeFiles.js';
 import { CATALOG_TIERS, CREDIT_SOURCES } from '../lib/catalogPack/manifest.js';
@@ -3284,6 +3285,9 @@ export const spec = {
       ProjectBody: jsonSchemaOf(ProjectPostBodySchema, 'input'),
       ProjectPatchBody: jsonSchemaOf(ProjectPatchBodySchema, 'input'),
       ProjectNightsBody: jsonSchemaOf(ProjectNightsBodySchema, 'input'),
+      Board: jsonSchemaOf(BoardResponseSchema),
+      BoardProject: jsonSchemaOf(BoardProjectResponseSchema),
+      BoardMoveBody: jsonSchemaOf(BoardMoveBodySchema, 'input'),
       BookBody: jsonSchemaOf(BookPostBodySchema, 'input'),
       BookPatchBody: jsonSchemaOf(BookPatchBodySchema, 'input'),
       BookPictureSize: jsonSchemaOf(BookPictureSizeResponseSchema),
@@ -10156,6 +10160,25 @@ export const spec = {
         parameters: [idParam],
         requestBody: jsonBody('ProjectNightsBody'),
         responses: { 200: jsonResponse('The changed project', 'ProjectDetail'), 404: { description: 'Project not found' }, 422: { description: 'A date the object has no night for' } },
+      },
+    },
+
+    '/board': {
+      get: {
+        summary: 'Get the board',
+        tags: ['Projects'],
+        description: 'Every project in a column of the processing flow (collecting, ready, processing, review, publish, published, paused), and the data no project holds yet. A project is placed from its own state unless the owner moved it by hand; a hand-picked column holds until something later happens after the move (a picture added, the project finished, a picture published).',
+        responses: { 200: jsonResponse('The board', 'Board') },
+      },
+    },
+    '/board/projects/{id}': {
+      put: {
+        summary: 'Move a project on the board',
+        tags: ['Projects'],
+        description: 'Admin only. stage null gives the project back to the board, which places it from the project itself. Changes nothing in the project.',
+        parameters: [idParam],
+        requestBody: jsonBody('BoardMoveBody'),
+        responses: { 200: jsonResponse('The project as it now shows', 'BoardProject'), 404: { description: 'Project not found' }, 422: { description: 'Invalid body' } },
       },
     },
 

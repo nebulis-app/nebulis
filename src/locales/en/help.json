@@ -1412,6 +1412,10 @@
     "step2Body": "Open a project to review its nights, frames, stacks and pictures, stack or export them for PixInsight and Siril, see goals and nights left, check the object tonight and through the year, add it to tonight's plan, keep notes and pick the final picture. Review all frames lists the frames of every night together. When the final picture is chosen and nothing is left to do, it says Picture ready, and Mark finished moves it to Finished.",
     "step2Alt": "Project page with Nights, Stacks and pictures, and Notes and files tabs",
     "step2Caption": "Projects -> Project",
+    "step3Title": "Follow the flow on the Board",
+    "step3Body": "The Board tab shows every project in a column: Collecting, Ready to process, Processing, To review, To publish, Published, and Paused, with New nights for data in no project yet. Cards move by themselves when a goal is reached, a picture is added, the project is finished or a picture is published (its AstroBin or Reddit address pasted in the publish guide). Drag a card, or pick its column from its menu, for the rest; Auto lets the board place it again. A published card with newer nights offers to reprocess.",
+    "step3Alt": "The Board tab with a column per step of the flow",
+    "step3Caption": "Projects → Board",
     "note": "Deleting a project keeps every frame and picture. The object page's Processing Projects are now Processing files. Web only; projects made in the Mac app do not appear here."
   },
   "process": {

@@ -1412,6 +1412,10 @@
     "step2Body": "Otwórz projekt, aby przejrzeć noce, klatki, stacki i zdjęcia, zestackować je lub wyeksportować dla PixInsight i Siril, zobaczyć cele i brakujące noce, sprawdzić obiekt dziś i w ciągu roku, dodać go do dzisiejszego planu, zapisać notatki i wybrać zdjęcie końcowe. Przejrzyj wszystkie klatki pokazuje klatki ze wszystkich nocy na jednej liście. Gdy zdjęcie końcowe jest wybrane i nic więcej nie zostało do zrobienia, projekt pokazuje Zdjęcie gotowe, a Oznacz jako ukończony przenosi go do Ukończonych.",
     "step2Alt": "Strona projektu z zakładkami Noce, Stacki i zdjęcia, oraz Notatki i pliki",
     "step2Caption": "Projekty -> Projekt",
+    "step3Title": "Śledź przepływ pracy na Tablicy",
+    "step3Body": "Karta Tablica pokazuje każdy projekt w kolumnie: Zbieranie danych, Gotowe do obróbki, W obróbce, Do przejrzenia, Do publikacji, Opublikowane i Wstrzymane, a także Nowe noce dla danych poza projektami. Karty przesuwają się same, gdy cel zostanie osiągnięty, zdjęcie dodane, projekt zakończony albo zdjęcie opublikowane (jego adres z AstroBin lub Reddita wklejony w przewodniku publikacji). W pozostałych przypadkach przeciągnij kartę albo wybierz kolumnę z jej menu; Automatycznie pozwala tablicy znowu samej ją umieścić. Opublikowana karta z nowszymi nocami proponuje ponowną obróbkę.",
+    "step3Alt": "Karta Tablica z kolumną na każdy etap przepływu",
+    "step3Caption": "Projekty → Tablica",
     "note": "Usunięcie projektu zachowuje każdą klatkę i zdjęcie. Projekty obróbki na stronie obiektu nazywają się teraz Plikami obróbki. Tylko web; projekty z aplikacji Mac nie pojawiają się tutaj."
   },
   "process": {

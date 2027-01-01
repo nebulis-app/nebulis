@@ -1412,6 +1412,10 @@
     "step2Body": "Open een project om nachten, frames, stacks en beelden te bekijken, ze te stacken of te exporteren voor PixInsight en Siril, doelen en open nachten te zien, het object vannacht en door het jaar te bekijken, het voor vannacht in te plannen, notities te maken en het eindbeeld te kiezen. Alle subframes bekijken toont de subframes van alle nachten in één lijst. Is de eindfoto gekozen en valt er niets meer te doen, dan staat er Foto klaar, en Als voltooid markeren zet het project bij Voltooid.",
     "step2Alt": "Projectpagina met de tabbladen Nachten, Stacks en foto's, en Notities en bestanden",
     "step2Caption": "Projecten -> Project",
+    "step3Title": "De werkstroom volgen op het Bord",
+    "step3Body": "Het tabblad Bord toont elk project in een kolom: Verzamelen, Klaar om te bewerken, In bewerking, Te beoordelen, Te publiceren, Gepubliceerd en Gepauzeerd, met Nieuwe nachten voor data die in geen enkel project zit. Kaarten schuiven vanzelf door als een doel is bereikt, een foto is toegevoegd, het project is afgerond of een foto is gepubliceerd (het AstroBin- of Reddit-adres geplakt in de publicatiegids). Sleep voor de rest een kaart, of kies de kolom in het menu; Automatisch laat het bord de kaart weer zelf plaatsen. Een gepubliceerde kaart met nieuwere nachten biedt aan opnieuw te bewerken.",
+    "step3Alt": "Het tabblad Bord met een kolom per stap van de werkstroom",
+    "step3Caption": "Projecten → Bord",
     "note": "Een project verwijderen bewaart elk frame en beeld. De Verwerkingsprojecten op de objectpagina heten nu Verwerkingsbestanden. Alleen web; projecten uit de Mac-app verschijnen hier niet."
   },
   "process": {

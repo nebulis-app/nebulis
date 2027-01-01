@@ -213,7 +213,8 @@
     "noPicture": "Brak zdjęcia",
     "addPicture": "Dodaj zdjęcie",
     "addPictureHint": "Dodaj zdjęcie przygotowane w innym programie.",
-    "downloadStack": "Pobierz stack"
+    "downloadStack": "Pobierz stack",
+    "noNight": "Nieprzypisane do żadnej nocy"
   },
   "object": {
     "heading": "Projekty",
@@ -457,5 +458,48 @@
   "withoutPicture_one": "{{count}} noc bez zdjęcia",
   "withoutPicture_few": "{{count}} noce bez zdjęcia",
   "withoutPicture_many": "{{count}} nocy bez zdjęcia",
-  "withoutPicture_other": "{{count}} nocy bez zdjęcia"
+  "withoutPicture_other": "{{count}} nocy bez zdjęcia",
+  "tabBoard": "Tablica",
+  "board": {
+    "intro": "Każdy projekt w kolumnie przepływu pracy. Karty przesuwają się same, gdy Nebulis o tym wie: cel osiągnięty, zdjęcie dodane, projekt zakończony, zdjęcie opublikowane. W pozostałych przypadkach przeciągnij kartę albo wybierz kolumnę z jej menu.",
+    "stage": {
+      "new": "Nowe noce",
+      "collecting": "Zbieranie danych",
+      "ready": "Gotowe do obróbki",
+      "processing": "W obróbce",
+      "review": "Do przejrzenia",
+      "publish": "Do publikacji",
+      "published": "Opublikowane",
+      "paused": "Wstrzymane"
+    },
+    "hint": {
+      "new": "Dane poza projektami",
+      "collecting": "Zdjęcia w drodze do celu",
+      "ready": "Dość danych, noce do obróbki",
+      "processing": "Trwa obróbka",
+      "review": "Jest zdjęcie, jeszcze nie ostateczne",
+      "publish": "Ostateczne, jeszcze nie w sieci",
+      "published": "W AstroBin lub na Reddicie",
+      "paused": "Odłożone"
+    },
+    "emptyColumn": "Nic tu nie ma",
+    "showAll_one": "Pokaż jeszcze {{count}}",
+    "showAll_few": "Pokaż jeszcze {{count}}",
+    "showAll_many": "Pokaż jeszcze {{count}}",
+    "showAll_other": "Pokaż jeszcze {{count}}",
+    "lastNight": "Ostatnia noc: {{date}}",
+    "drag": "Przenieś {{name}}",
+    "startProcessing": "Zacznij obróbkę",
+    "since": "Od {{date}}",
+    "markFinal": "Oznacz jako ostateczne",
+    "toPublish": "Otwórz, aby opublikować",
+    "nightsSince_one": "+{{count}} noc od tego czasu",
+    "nightsSince_few": "+{{count}} nocy od tego czasu",
+    "nightsSince_many": "+{{count}} nocy od tego czasu",
+    "nightsSince_other": "+{{count}} nocy od tego czasu",
+    "reprocess": "Obrób ponownie: wróć do Gotowe",
+    "moveTo": "Kolumna dla {{name}}",
+    "auto": "Automatycznie",
+    "autoHint": "Pozwól tablicy znowu samej ją umieścić"
+  }
 }

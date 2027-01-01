@@ -1412,6 +1412,10 @@
     "step2Body": "Öffne ein Projekt, um Nächte, Einzelbilder, Stacks und Bilder zu prüfen, sie zu stacken oder für PixInsight und Siril zu exportieren, Ziele und fehlende Nächte zu sehen, das Objekt heute und im Jahr zu prüfen, es für heute Nacht einzuplanen, Notizen zu führen und das Endbild zu wählen. Alle Einzelbilder prüfen zeigt die Einzelbilder aller Nächte in einer Liste. Ist das finale Bild gewählt und nichts mehr zu tun, steht dort Bild fertig, und Als fertig markieren verschiebt das Projekt nach Fertig.",
     "step2Alt": "Projektseite mit den Tabs Nächte, Stacks und Bilder sowie Notizen und Dateien",
     "step2Caption": "Projekte -> Projekt",
+    "step3Title": "Den Ablauf im Board verfolgen",
+    "step3Body": "Der Tab Board zeigt jedes Projekt in einer Spalte: Sammeln, Bereit zur Bearbeitung, In Bearbeitung, Zu prüfen, Zu veröffentlichen, Veröffentlicht und Pausiert, dazu Neue Nächte für Daten, die in keinem Projekt sind. Karten wandern von selbst, wenn ein Ziel erreicht, ein Bild hinzugefügt, das Projekt abgeschlossen oder ein Bild veröffentlicht wird (seine AstroBin- oder Reddit-Adresse im Veröffentlichungsleitfaden eingefügt). Für alles andere ziehen Sie eine Karte oder wählen ihre Spalte im Menü; Automatisch lässt das Board sie wieder selbst einordnen. Eine veröffentlichte Karte mit neueren Nächten bietet an, neu zu bearbeiten.",
+    "step3Alt": "Der Tab Board mit einer Spalte je Schritt des Ablaufs",
+    "step3Caption": "Projekte → Board",
     "note": "Beim Löschen eines Projekts bleiben alle Einzelbilder und Bilder erhalten. Die Verarbeitungsprojekte der Objektseite heißen jetzt Verarbeitungsdateien. Nur im Web; in der Mac-App erstellte Projekte erscheinen hier nicht."
   },
   "process": {

@@ -1031,6 +1031,13 @@ db.exec(`
     included  INTEGER NOT NULL,
     PRIMARY KEY (projectId, date)
   );
+  -- Where the owner put a project on the board by hand (lib/board.ts). No row: the board places it from the project's
+  -- own state. Deleting a project deletes its row.
+  CREATE TABLE IF NOT EXISTS projectBoardStages (
+    projectId TEXT PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE,
+    stage     TEXT NOT NULL,
+    movedAt   TEXT NOT NULL
+  );
   -- How the owner processed one FITS picture (lib/imageEdit). recipe is JSON; the picture itself is never changed.
   CREATE TABLE IF NOT EXISTS imageEdits (
     imageId   TEXT PRIMARY KEY,

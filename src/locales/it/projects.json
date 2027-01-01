@@ -186,7 +186,8 @@
     "noPicture": "Ancora nessuna immagine",
     "addPicture": "Aggiungi immagine",
     "addPictureHint": "Aggiungi un’immagine creata in un altro programma, come PixInsight o Siril.",
-    "downloadStack": "Scarica stack"
+    "downloadStack": "Scarica stack",
+    "noNight": "Non associata a nessuna notte"
   },
   "object": {
     "heading": "Progetti",
@@ -423,5 +424,44 @@
   "nightsUnpictured_one": "{{nights}}, {{count}} senza immagine",
   "nightsUnpictured_other": "{{nights}}, {{count}} senza immagine",
   "withoutPicture_one": "{{count}} notte senza immagine",
-  "withoutPicture_other": "{{count}} notti senza immagine"
+  "withoutPicture_other": "{{count}} notti senza immagine",
+  "tabBoard": "Bacheca",
+  "board": {
+    "intro": "Ogni progetto in una colonna del flusso. Le schede avanzano da sole quando Nebulis lo sa: obiettivo raggiunto, foto aggiunta, progetto concluso, foto pubblicata. Per il resto, trascina una scheda o scegli la colonna dal suo menu.",
+    "stage": {
+      "new": "Nuove notti",
+      "collecting": "In acquisizione",
+      "ready": "Pronto da elaborare",
+      "processing": "In elaborazione",
+      "review": "Da rivedere",
+      "publish": "Da pubblicare",
+      "published": "Pubblicato",
+      "paused": "In pausa"
+    },
+    "hint": {
+      "new": "Dati in nessun progetto",
+      "collecting": "Riprese verso l'obiettivo",
+      "ready": "Dati sufficienti, notti da elaborare",
+      "processing": "In lavorazione",
+      "review": "C'è una foto, non ancora finale",
+      "publish": "Finale, non ancora online",
+      "published": "Su AstroBin o Reddit",
+      "paused": "Messo da parte"
+    },
+    "emptyColumn": "Niente qui",
+    "showAll_one": "Mostra altri {{count}}",
+    "showAll_other": "Mostra altri {{count}}",
+    "lastNight": "Ultima notte: {{date}}",
+    "drag": "Sposta {{name}}",
+    "startProcessing": "Inizia l'elaborazione",
+    "since": "Dal {{date}}",
+    "markFinal": "Segna come finale",
+    "toPublish": "Apri per pubblicare",
+    "nightsSince_one": "+{{count}} notte da allora",
+    "nightsSince_other": "+{{count}} notti da allora",
+    "reprocess": "Rielabora: torna a Pronto",
+    "moveTo": "Colonna di {{name}}",
+    "auto": "Auto",
+    "autoHint": "Lascia che la bacheca la collochi di nuovo"
+  }
 }

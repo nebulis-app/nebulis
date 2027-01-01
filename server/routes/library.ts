@@ -168,6 +168,7 @@ import {
   addProcessedImage,
   replaceProcessedImageFile,
   setProcessedImageNotes,
+  setProcessedImagePublication,
   restoreProcessedFileVersion,
   deleteProcessedImage,
   dropMissingProcessedImages,
@@ -4548,8 +4549,18 @@ router.post('/objects/:objectId/sessions/:date/processed-images/:id/unmark', req
 // processed image (date NULL).
 // The notes of one publication: how this picture was processed. Each processed image has its own, so two
 // processings of the same object keep two texts (the AstroBin/Reddit guide reads them).
+// Where the picture was published: its AstroBin page and its Reddit post (https, on that site). Null or empty clears.
+const siteUrl = (hosts: RegExp, site: string) => z.string().max(500).refine(v => {
+  if (!v.trim()) return true;
+  try {
+    const url = new URL(v.trim());
+    return url.protocol === 'https:' && hosts.test(url.hostname);
+  } catch { return false; }
+}, `Not an address on ${site}`);
 const ProcessedImageNotesSchema = z.object({
   notes: z.string().max(20_000).nullable().optional(),
+  astrobinUrl: siteUrl(/^(www\.|app\.)?astrobin\.com$/, 'AstroBin').nullable().optional(),
+  redditUrl: siteUrl(/^((www|old|new|np)\.)?reddit\.com$|^redd\.it$/, 'Reddit').nullable().optional(),
 });
 
 router.patch('/objects/:objectId/processed-images/:id', requireAdmin, (req: Request, res: Response) => {
@@ -4565,11 +4576,15 @@ router.patch('/objects/:objectId/processed-images/:id', requireAdmin, (req: Requ
     res.apiError(404, 'NOT_FOUND', 'Processed image not found');
     return;
   }
-  if (parsed.data.notes === undefined) {
+  const { notes, astrobinUrl, redditUrl } = parsed.data;
+  if (notes === undefined && astrobinUrl === undefined && redditUrl === undefined) {
     res.apiSuccess(existing);
     return;
   }
-  const record = setProcessedImageNotes(id, (parsed.data.notes ?? '').trim());
+  if (notes !== undefined) setProcessedImageNotes(id, (notes ?? '').trim());
+  const record = astrobinUrl !== undefined || redditUrl !== undefined
+    ? setProcessedImagePublication(id, { astrobinUrl, redditUrl })
+    : getProcessedImageRecord(id);
   if (!record) {
     res.apiError(404, 'NOT_FOUND', 'Processed image not found');
     return;

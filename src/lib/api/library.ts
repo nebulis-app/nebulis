@@ -1064,6 +1064,13 @@ export const getProcessedImages = (objectId: string, date: string) =>
 export const getAllProcessedImagesForObject = (objectId: string) =>
   fetchJSON<ProcessedImage[]>(`/library/objects/${encodeURIComponent(objectId)}/processed-images`);
 
+/** Where a processed picture was published. A field left out keeps its address; null or empty clears it. */
+export const setProcessedImagePublication = (objectId: string, id: string, body: { astrobinUrl?: string | null; redditUrl?: string | null }) =>
+  fetchJSON<ProcessedImage>(`/library/objects/${encodeURIComponent(objectId)}/processed-images/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(body),
+  });
+
 export async function uploadProcessedImage(
   objectId: string,
   date: string,
@@ -1571,6 +1578,8 @@ export interface LibraryImage {
   recordId: string | null;
   /** What an album calls this picture; null when it cannot go in one. Absent on lists built in the browser. */
   albumImageId?: string | null;
+  /** Where a processed picture was published. Absent on older responses and lists built in the browser. */
+  publishedOn?: ('astrobin' | 'reddit')[];
 }
 
 /** Paginated response envelope for /library/all-images. */

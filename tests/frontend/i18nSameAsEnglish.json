@@ -87,5 +87,6 @@
   "home:widgets.control.starTrails": "The Seestar's own mode name, the same in every language",
   "help:dwarfPlan.step2Caption": "A navigation path to a product name; Control and DWARF 3 are the same in Spanish",
   "settings:telescopeControl.ops.cleanup.frames_one": "A count and \"sub-frame\", the term Italian imagers use",
-  "library:publishGuide.ab.linkPlaceholder": "An example AstroBin address, the same in every language"
+  "library:publishGuide.ab.linkPlaceholder": "An example AstroBin address, the same in every language",
+  "library:publishGuide.rd.linkPlaceholder": "An example Reddit post address, the same in every language"
 }

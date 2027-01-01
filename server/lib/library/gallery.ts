@@ -75,6 +75,8 @@ export interface LibraryImageEntry {
   recordId: string | null;
   /** What an album calls this picture, or null when it cannot go in one (a raw TIFF master). */
   albumImageId: string | null;
+  /** Where a processed picture was published ('astrobin', 'reddit'); empty for a raw file or one not published. */
+  publishedOn: ('astrobin' | 'reddit')[];
 }
 
 export interface GetAllLibraryImagesOptions {
@@ -229,6 +231,7 @@ function walkAllLibraryImages(LIBRARY_DIR: string): LibraryImageBase[] {
         hasHistory: withHistory.has(`file:${filePath}`),
         recordId: null,
         albumImageId: isAlbumStackName(file) ? stackAlbumId(filePath, obj.objectId) : null,
+        publishedOn: [],
       });
     }
   }
@@ -258,6 +261,7 @@ function walkAllLibraryImages(LIBRARY_DIR: string): LibraryImageBase[] {
       hasHistory: withHistory.has(`file:${row.relPath}`),
       recordId: null,
       albumImageId: isAlbumStackName(row.fileName) ? stackAlbumId(row.relPath, obj.objectId) : null,
+      publishedOn: [],
     });
   }
 
@@ -273,6 +277,9 @@ function walkAllLibraryImages(LIBRARY_DIR: string): LibraryImageBase[] {
   // The upload day is the day at the observing site, not the server's: a Docker server runs in UTC, which is
   // already tomorrow every evening in the Americas.
   const siteZone = activeSiteTimeZone();
+  const published = new Map(db.prepare<[], { id: string; astrobin: number; reddit: number }>(
+    'SELECT processedImageId AS id, astrobinUrl IS NOT NULL AS astrobin, redditUrl IS NOT NULL AS reddit FROM processedImagePublications',
+  ).all().map(p => [p.id, [...(p.astrobin ? ['astrobin' as const] : []), ...(p.reddit ? ['reddit' as const] : [])]]));
   for (const r of db.prepare<[], { id: string; objectId: string; date: string | null; filename: string; notes: string; uploadedAt: string | null }>(
     'SELECT id, objectId, date, filename, notes, uploadedAt FROM sessionProcessedImages',
   ).all()) {
@@ -303,6 +310,7 @@ function walkAllLibraryImages(LIBRARY_DIR: string): LibraryImageBase[] {
       hasHistory: withHistory.has(`proc:${r.id}`),
       recordId: r.id,
       albumImageId: r.id,
+      publishedOn: published.get(r.id) ?? [],
     });
   }
 

@@ -6,15 +6,17 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Check, Copy, Download, ExternalLink, Loader2 } from 'lucide-react';
+import { AlertTriangle, Check, Copy, Download, ExternalLink, Loader2, Send } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Checkbox } from '../ui/Checkbox';
 import { getInputClass } from '../ui/formClasses';
 import { setUiSetting } from '../../lib/uiSettings';
 import { updateGear } from '../../lib/api/gear';
+import { setProcessedImagePublication } from '../../lib/api/library';
+import { formatDate } from '../../lib/formatLocale';
 import { useTheme } from '../../hooks/useTheme';
 import {
-  astrobinCsv, astrobinDescription, filterNames, filtersWithoutId, integrationText, isAstrobinImageUrl, looksLikeService,
+  astrobinCsv, astrobinDescription, filterNames, filtersWithoutId, integrationText, isAstrobinImageUrl, isRedditPostUrl, looksLikeService,
   processingTooShort, redditComment, redditSubmitUrl, redditTitle, titleProblems, type PublishFacts,
 } from '../../lib/publishGuide';
 import type { SharedPicture } from '../../lib/pictureShareFacts';
@@ -53,7 +55,9 @@ export function PublishGuide({ picture, onDownloadPicture, copy, saving }: {
   const [stored, setStored] = useState(() => readMap(IDS_KEY));
   const [typed, setTyped] = useState<Record<string, string>>({});
   const linkKey = picture.path ?? picture.originalUrl;
-  const [link, setLink] = useState(() => readMap(LINKS_KEY)[linkKey] ?? '');
+  // The addresses typed here; until then, the ones kept with the picture (or, for a raw frame, in this browser).
+  const [typedLink, setTypedLink] = useState<string | null>(null);
+  const [typedPost, setTypedPost] = useState<string | null>(null);
   const [edits, setEdits] = useState<{ abTitle?: string; abText?: string; rTitle?: string; rText?: string }>({});
 
   // The nights start as the ones the picture is known to use, until the person changes them.
@@ -83,7 +87,10 @@ export function PublishGuide({ picture, onDownloadPicture, copy, saving }: {
   const problems = titleProblems(rTitle, facts);
   const ids = { ...stored, ...astrobinIdsOf(source, chosen), ...typed };
   const missingIds = filtersWithoutId(facts.nights, ids);
+  const link = typedLink ?? source.publication?.astrobinUrl ?? readMap(LINKS_KEY)[linkKey] ?? '';
   const linkOk = isAstrobinImageUrl(link);
+  const post = typedPost ?? source.publication?.redditUrl ?? '';
+  const postOk = isRedditPostUrl(post);
   const total = facts.nights.reduce((n, x) => n + x.exposureSec, 0);
   const service = looksLikeService([...facts.gear.telescope, ...chosen.map(d => source.telescopes.find(s => s.id === source.telescopeOf[d])?.name ?? '')]);
   const allDates = [...new Set(source.nights.map(n => n.date))].sort();
@@ -111,7 +118,20 @@ export function PublishGuide({ picture, onDownloadPicture, copy, saving }: {
       await Promise.all([queryClient.invalidateQueries({ queryKey: ['gear'] }), queryClient.invalidateQueries({ queryKey: ['publish-source'] })]);
     } catch { /* not an admin, or offline: this browser still remembers it */ }
   };
-  const saveLink = (value: string) => { setLink(value); writeMap(LINKS_KEY, { ...readMap(LINKS_KEY), [linkKey]: value.trim() }); };
+  const saveLink = (value: string) => { setTypedLink(value); writeMap(LINKS_KEY, { ...readMap(LINKS_KEY), [linkKey]: value.trim() }); };
+  /** Once typed, an address (or its removal) is kept with the picture, so the guide and the gallery show it later. */
+  const publish = async (field: 'astrobinUrl' | 'redditUrl', value: string, ok: boolean) => {
+    const v = value.trim();
+    if (!source.recordId || (v && !ok) || v === (source.publication?.[field] ?? '')) return;
+    try {
+      await setProcessedImagePublication(source.objectId, source.recordId, { [field]: v || null });
+      await Promise.all([queryClient.invalidateQueries({ queryKey: ['publish-source'] }), queryClient.invalidateQueries({ queryKey: ['all-library-images'] })]);
+    } catch { /* not an admin, or offline: the address stays in this guide */ }
+  };
+  const day = (iso: string | null) => (iso ? formatDate(new Date(iso), { dateStyle: 'medium' }) : '');
+  const statusLink = (href: string, label: string) => (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 underline underline-offset-2">{label}<ExternalLink className="h-3 w-3" /></a>
+  );
   // The Bortle class is the person's own site's: left out for a remote observatory's frames.
   const acquisition = source.acquisition && { ...source.acquisition, bortle: service ? null : source.acquisition.bortle };
   const csvText = astrobinCsv(facts.nights, ids, acquisition).trimEnd();
@@ -167,6 +187,16 @@ export function PublishGuide({ picture, onDownloadPicture, copy, saving }: {
           {' '}<button type="button" onClick={() => setShowNights(v => !v)} className="underline underline-offset-2">{t('publishGuide.changeNights')}</button>
         </p>
       </div>
+      {source.recordId && (
+        <p className={`flex flex-wrap items-center gap-x-3 gap-y-1 text-xs ${source.publication ? (isDark ? 'text-emerald-300' : 'text-emerald-700') : muted}`}>
+          <Send className="h-3.5 w-3.5 shrink-0" />
+          {source.publication ? <>
+            <span>{t('publishGuide.status.published')}</span>
+            {source.publication.astrobinUrl && statusLink(source.publication.astrobinUrl, t('publishGuide.status.on', { site: 'AstroBin', date: day(source.publication.astrobinAt) }))}
+            {source.publication.redditUrl && statusLink(source.publication.redditUrl, t('publishGuide.status.on', { site: 'Reddit', date: day(source.publication.redditAt) }))}
+          </> : <span>{t('publishGuide.status.none')}</span>}
+        </p>
+      )}
       {!source.knownDates && warn(t('publishGuide.guessedNights'))}
       {showNights && (
         <div className={`flex flex-wrap gap-x-4 gap-y-1.5 rounded-xl border p-3 ${line}`}>
@@ -206,7 +236,7 @@ export function PublishGuide({ picture, onDownloadPicture, copy, saving }: {
             ))}
           </>)}
           {step(6, t('publishGuide.ab.link'), null, <>
-            <input value={link} onChange={e => saveLink(e.target.value)} placeholder={t('publishGuide.ab.linkPlaceholder')} aria-label={t('publishGuide.ab.link')} className={input} />
+            <input value={link} onChange={e => saveLink(e.target.value)} onBlur={() => void publish('astrobinUrl', link, linkOk)} placeholder={t('publishGuide.ab.linkPlaceholder')} aria-label={t('publishGuide.ab.link')} className={input} />
             {link.trim() ? (linkOk ? ok(t('publishGuide.ab.linkOk')) : warn(t('publishGuide.ab.linkBad'))) : <p className={`text-xs ${muted}`}>{t('publishGuide.ab.linkNote')}</p>}
           </>)}
         </ol>
@@ -230,6 +260,10 @@ export function PublishGuide({ picture, onDownloadPicture, copy, saving }: {
             {processingTooShort(source.processing) && warn(t('publishGuide.rd.processingShort'))}
           </>)}
           {step(4, t('publishGuide.rd.flair'), null, <p className={`text-xs ${muted}`}>{t('publishGuide.rd.flairNote')}</p>)}
+          {step(5, t('publishGuide.rd.link'), null, <>
+            <input value={post} onChange={e => setTypedPost(e.target.value)} onBlur={() => void publish('redditUrl', post, postOk)} placeholder={t('publishGuide.rd.linkPlaceholder')} aria-label={t('publishGuide.rd.link')} className={input} />
+            {post.trim() ? (postOk ? ok(t(source.recordId ? 'publishGuide.rd.linkOk' : 'publishGuide.rd.linkOkLocal')) : warn(t('publishGuide.rd.linkBad'))) : <p className={`text-xs ${muted}`}>{t('publishGuide.rd.linkNote')}</p>}
+          </>)}
         </ol>
       )}
       <p className={`text-xs ${muted}`}>{t('publishGuide.privacy')}</p>

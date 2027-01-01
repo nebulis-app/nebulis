@@ -2,7 +2,7 @@ import { useState, memo } from 'react';
 import { Tip } from '../ui/Tip';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Check, Heart, Images, Pencil, Sparkles } from 'lucide-react';
+import { Check, Heart, Images, Pencil, Send, Sparkles } from 'lucide-react';
 import type { LibraryImage } from '../../lib/api/library';
 import { formatDate } from '../../lib/formatLocale';
 import { ObjectIdentity } from '../ui/ObjectIdentity';
@@ -45,7 +45,7 @@ export const ImageCard = memo(function ImageCard({ image, isDark, onOpen, onTogg
             onError={() => setImgError(true)}
             className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" />
         )}
-        {(image.isProcessed || image.isEdited) && (
+        {(image.isProcessed || image.isEdited || !!image.publishedOn?.length) && (
           <div className="absolute top-2 left-2 flex gap-1">
             {image.isProcessed && (
               <Tip text={t('imageCard.processedImage')} describe={false} className="inline-flex">
@@ -58,6 +58,13 @@ export const ImageCard = memo(function ImageCard({ image, isDark, onOpen, onTogg
               <Tip text={t('imageCard.editedImage')} describe={false} className="inline-flex">
                 <div className="p-1 rounded-full bg-sky-500/90 text-white shadow">
                   <Pencil className="w-3 h-3" />
+                </div>
+              </Tip>
+            )}
+            {!!image.publishedOn?.length && (
+              <Tip text={t('imageCard.published', { sites: image.publishedOn.map(s => (s === 'astrobin' ? 'AstroBin' : 'Reddit')).join(' · ') })} describe={false} className="inline-flex">
+                <div className="p-1 rounded-full bg-emerald-600/90 text-white shadow">
+                  <Send className="w-3 h-3" />
                 </div>
               </Tip>
             )}

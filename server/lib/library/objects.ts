@@ -417,6 +417,16 @@ db.prepare(`CREATE TABLE IF NOT EXISTS sessionProcessedImages (
 )`).run();
 db.prepare('CREATE INDEX IF NOT EXISTS idx_sessionProcessedImages_session ON sessionProcessedImages(objectId, date)').run();
 
+// Where a processed picture was published: the address of its AstroBin page and of its Reddit post, with the
+// day each was given. A table of its own, so the picture rows and every query on them stay as they are.
+db.prepare(`CREATE TABLE IF NOT EXISTS processedImagePublications (
+  processedImageId TEXT PRIMARY KEY,
+  astrobinUrl      TEXT,
+  astrobinAt       TEXT,
+  redditUrl        TEXT,
+  redditAt         TEXT
+)`).run();
+
 // A processing run records which nights a processed image actually combines
 // (a "day 1+2+3 stack" needs to say so), separate from `sessionProcessedImages.date`
 // which stays the single anchor session the row is filed under for the
@@ -1103,6 +1113,15 @@ export const stmts = {
   // "Save" in place). Identity columns (objectId, date, title, notes, runId)
   // are deliberately left alone.
   updateProcessedImageNotes: db.prepare<[string, string], void>('UPDATE sessionProcessedImages SET notes = ? WHERE id = ?'),
+  getPublication: db.prepare<[string], { astrobinUrl: string | null; astrobinAt: string | null; redditUrl: string | null; redditAt: string | null }>(
+    'SELECT astrobinUrl, astrobinAt, redditUrl, redditAt FROM processedImagePublications WHERE processedImageId = ?',
+  ),
+  putPublication: db.prepare<[string, string | null, string | null, string | null, string | null], void>(
+    `INSERT INTO processedImagePublications (processedImageId, astrobinUrl, astrobinAt, redditUrl, redditAt) VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT(processedImageId) DO UPDATE SET astrobinUrl = excluded.astrobinUrl, astrobinAt = excluded.astrobinAt,
+       redditUrl = excluded.redditUrl, redditAt = excluded.redditAt`,
+  ),
+  deletePublication: db.prepare<[string], void>('DELETE FROM processedImagePublications WHERE processedImageId = ?'),
   updateProcessedImageFile: db.prepare(
     `UPDATE sessionProcessedImages
        SET filename = ?, originalName = ?, size = ?, mimeType = ?, uploadedAt = ?
@@ -2441,6 +2460,7 @@ export function sharesFolder(objectId: string): boolean {
 export function forgetProcessedImage(row: { id: string; objectId: string; filename: string }): void {
   const recordPath = `${getFolderName(row.objectId)}/processed/${row.filename}`;
   stmts.deleteProcessedImageRow.run(row.id);
+  stmts.deletePublication.run(row.id);
   stmts.deleteImageFavoritesAt.run(recordPath);
   // Left behind, the object's picture would point at a file that is gone, and the page would wait for it forever.
   stmts.forgetGalleryImageAt.run(recordPath);

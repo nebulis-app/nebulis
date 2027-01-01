@@ -7,6 +7,7 @@ import { gearLabel, listGear, type GearItem } from '../../lib/api/gear';
 import { filterForFrameName, frameNameOf } from '../../lib/opticalGear';
 import { EMPTY_GEAR, keptNights, type AcquisitionDetails, type PublishGear, type PublishNight } from '../../lib/publishGuide';
 import type { SharedPicture } from '../../lib/pictureShareFacts';
+import type { ProcessedImagePublication } from '../../types';
 
 const orNull = <T,>(p: Promise<T>): Promise<T | null> => p.catch(() => null);
 
@@ -26,6 +27,10 @@ export interface PublishSource {
   software: string;
   /** AstroBin's optional columns: the stacking plan's groups, each night's seeing and air, the site's Bortle class. */
   acquisition: AcquisitionDetails | null;
+  /** The published picture's record (null for a raw frame), which keeps where it was published. */
+  objectId: string;
+  recordId: string | null;
+  publication: ProcessedImagePublication | null;
 }
 
 const CONTROL: Partial<Record<string, string>> = { asiair: 'ASIAIR' };
@@ -196,6 +201,9 @@ export function usePublishSource(picture: SharedPicture): { source: PublishSourc
         processing: record?.notes.trim() || run?.notes.trim() || '',
         software: run?.software ?? '',
         acquisition,
+        objectId: id,
+        recordId: record?.id ?? null,
+        publication: record?.publication ?? null,
       };
     },
   });

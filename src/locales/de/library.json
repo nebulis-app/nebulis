@@ -960,7 +960,8 @@
     "editedImage": "In Nebulis bearbeitet",
     "removeFromFavorites": "Aus Favoriten entfernen",
     "addToFavorites": "Zu Favoriten hinzufügen",
-    "unknownDate": "Unbekanntes Datum"
+    "unknownDate": "Unbekanntes Datum",
+    "published": "Veröffentlicht auf {{sites}}"
   },
   "backupStatus": {
     "backToLibrary": "Zurück zur Bibliothek",
@@ -2393,7 +2394,18 @@
       "commentRequired": "Pflicht: Ein Beitrag ohne Angaben zu Aufnahme und Bearbeitung wird entfernt (Regel 5).",
       "processingShort": "Die Bearbeitung ist für das Subreddit zu knapp: Nennen Sie die Programme und die wichtigsten Schritte in jedem.",
       "flair": "Flair (Beitragskennzeichnung)",
-      "flairNote": "Keins für ein Himmelsbild. Landscape, wenn etwas Landschaft im Bild zu sehen ist."
+      "flairNote": "Keins für ein Himmelsbild. Landscape, wenn etwas Landschaft im Bild zu sehen ist.",
+      "link": "Fügen Sie die Adresse Ihres Beitrags ein",
+      "linkPlaceholder": "https://www.reddit.com/r/astrophotography/comments/…",
+      "linkOk": "Beim Bild gespeichert: Anleitung und Galerie zeigen, dass es veröffentlicht ist.",
+      "linkOkLocal": "Die Adresse eines Beitrags.",
+      "linkBad": "Keine Adresse eines Reddit-Beitrags.",
+      "linkNote": "Kopieren Sie nach dem Posten die Adresse des Beitrags aus Ihrem Browser: Nebulis speichert sie beim Bild."
+    },
+    "status": {
+      "published": "Veröffentlicht:",
+      "on": "{{site}}, {{date}}",
+      "none": "Noch nicht veröffentlicht: Fügen Sie im letzten Schritt jedes Tabs die Adresse des Bildes auf AstroBin und die des Reddit-Beitrags ein, Nebulis speichert sie beim Bild."
     }
   }
 }

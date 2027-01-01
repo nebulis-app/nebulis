@@ -332,5 +332,16 @@ export function redditSubmitUrl(title: string, astrobinUrl?: string): string {
   return `https://www.reddit.com/r/astrophotography/submit?${q.toString()}`;
 }
 
+/** The address of one Reddit post: …/r/<sub>/comments/<id>/…, a share link …/r/<sub>/s/<id>, or redd.it/<id>. */
+export function isRedditPostUrl(raw: string): boolean {
+  let url: URL;
+  try { url = new URL(raw.trim()); } catch { return false; }
+  if (url.protocol !== 'https:') return false;
+  const parts = url.pathname.split('/').filter(Boolean);
+  if (url.hostname === 'redd.it') return parts.length === 1 && /^[a-z0-9]+$/i.test(parts[0]);
+  if (!/^((www|old|new|np)\.)?reddit\.com$/.test(url.hostname)) return false;
+  return parts.length >= 4 && parts[0] === 'r' && (parts[2] === 'comments' || parts[2] === 's') && /^[a-z0-9]+$/i.test(parts[3]);
+}
+
 /** Rented time on a remote observatory is fine; data bought ready-made from a service is not the poster's own (rule 3). */
 export const looksLikeService = (telescopes: string[]) => telescopes.some(t => /telescope\.live|itelescope|chilescope|one ?click/i.test(t));

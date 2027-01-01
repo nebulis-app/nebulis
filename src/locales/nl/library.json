@@ -960,7 +960,8 @@
     "editedImage": "Bewerkt in Nebulis",
     "removeFromFavorites": "Verwijderen uit favorieten",
     "addToFavorites": "Toevoegen aan favorieten",
-    "unknownDate": "Onbekende datum"
+    "unknownDate": "Onbekende datum",
+    "published": "Gepubliceerd op {{sites}}"
   },
   "backupStatus": {
     "backToLibrary": "Terug naar Bibliotheek",
@@ -2393,7 +2394,18 @@
       "commentRequired": "Verplicht: een bericht zonder gegevens over opname en bewerking wordt verwijderd (regel 5).",
       "processingShort": "De bewerking is te summier voor de subreddit: noem de programma's en de belangrijkste stappen in elk.",
       "flair": "Flair (label)",
-      "flairNote": "Geen voor een afbeelding van de hemel. Landscape als er wat landschap in beeld is."
+      "flairNote": "Geen voor een afbeelding van de hemel. Landscape als er wat landschap in beeld is.",
+      "link": "Plak het adres van je bericht",
+      "linkPlaceholder": "https://www.reddit.com/r/astrophotography/comments/…",
+      "linkOk": "Bewaard bij de foto: de gids en de galerij tonen dat ze gepubliceerd is.",
+      "linkOkLocal": "Het adres van één bericht.",
+      "linkBad": "Geen adres van een Reddit-bericht.",
+      "linkNote": "Kopieer na het posten het adres van het bericht uit je browser: Nebulis bewaart het bij de foto."
+    },
+    "status": {
+      "published": "Gepubliceerd:",
+      "on": "{{site}}, {{date}}",
+      "none": "Nog niet gepubliceerd: plak in de laatste stap van elk tabblad het adres van de foto op AstroBin en dat van het Reddit-bericht, en Nebulis bewaart ze bij de foto."
     }
   }
 }

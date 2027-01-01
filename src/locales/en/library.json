@@ -960,7 +960,8 @@
     "editedImage": "Edited in Nebulis",
     "removeFromFavorites": "Remove from favorites",
     "addToFavorites": "Add to favorites",
-    "unknownDate": "Unknown date"
+    "unknownDate": "Unknown date",
+    "published": "Published on {{sites}}"
   },
   "backupStatus": {
     "backToLibrary": "Back to Library",
@@ -2393,7 +2394,18 @@
       "commentRequired": "Required: a post without its acquisition and processing details is removed (rule 5).",
       "processingShort": "The processing is too short for the subreddit: name the programs and the main steps in each.",
       "flair": "Flair",
-      "flairNote": "None for a picture of the sky. Landscape when some ground shows in the frame."
+      "flairNote": "None for a picture of the sky. Landscape when some ground shows in the frame.",
+      "link": "Paste the address of your post",
+      "linkPlaceholder": "https://www.reddit.com/r/astrophotography/comments/…",
+      "linkOk": "Kept with the picture: the guide and the gallery show it is published.",
+      "linkOkLocal": "The address of one post.",
+      "linkBad": "Not the address of one Reddit post.",
+      "linkNote": "Once posted, copy the address of the post from your browser: Nebulis keeps it with the picture."
+    },
+    "status": {
+      "published": "Published:",
+      "on": "{{site}}, {{date}}",
+      "none": "Not published yet: paste the address of the AstroBin picture and of the Reddit post in the last step of each tab, and Nebulis keeps them with the picture."
     }
   }
 }

@@ -322,3 +322,18 @@ describe("a filter's AstroBin number saved on its gear", () => {
     expect(astrobinIdsOf(source, ['2020-05-01'])).toEqual({});
   });
 });
+
+describe('the address of a Reddit post', () => {
+  it('takes a post, a share link and redd.it, and nothing else', async () => {
+    const { isRedditPostUrl } = await import('../../src/lib/publishGuide');
+    expect(isRedditPostUrl('https://www.reddit.com/r/astrophotography/comments/1abcde/eagle_nebula_m16/')).toBe(true);
+    expect(isRedditPostUrl('https://old.reddit.com/r/astrophotography/comments/1abcde')).toBe(true);
+    expect(isRedditPostUrl('https://www.reddit.com/r/astrophotography/s/Ab12Cd34')).toBe(true);
+    expect(isRedditPostUrl(' https://redd.it/1abcde ')).toBe(true);
+    expect(isRedditPostUrl('https://www.reddit.com/r/astrophotography/')).toBe(false);
+    expect(isRedditPostUrl('https://www.reddit.com/user/someone/')).toBe(false);
+    expect(isRedditPostUrl('http://www.reddit.com/r/astrophotography/comments/1abcde')).toBe(false);
+    expect(isRedditPostUrl('https://reddit.com.example.org/r/a/comments/1abcde')).toBe(false);
+    expect(isRedditPostUrl('not a url')).toBe(false);
+  });
+});

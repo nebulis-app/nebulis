@@ -234,6 +234,46 @@ export interface ProcessedImageRecord {
   /** The picture has recoverable prior states (see imageVersions.ts), so the
    *  viewer offers History. */
   hasHistory: boolean;
+  /** Where it was published (its AstroBin page, its Reddit post), or null when nothing says so. */
+  publication: ProcessedImagePublication | null;
+}
+
+/** Where a processed picture was published, each address with the time it was given (ISO). */
+export interface ProcessedImagePublication {
+  astrobinUrl: string | null;
+  astrobinAt: string | null;
+  redditUrl: string | null;
+  redditAt: string | null;
+}
+
+/** The picture's publication, or null when it has no address. */
+export function getProcessedImagePublication(id: string): ProcessedImagePublication | null {
+  const row = stmts.getPublication.get(id);
+  return row && (row.astrobinUrl || row.redditUrl) ? { ...row } : null;
+}
+
+/**
+ * Set where a picture was published. A field left out keeps its value; null or empty clears it. An address given
+ * anew (or changed) is dated now; one sent again unchanged keeps its day.
+ */
+export function setProcessedImagePublication(
+  id: string,
+  patch: { astrobinUrl?: string | null; redditUrl?: string | null },
+  now: Date = new Date(),
+): ProcessedImageRecord | null {
+  if (!stmts.getProcessedImage.get(id)) return null;
+  const had = stmts.getPublication.get(id) ?? { astrobinUrl: null, astrobinAt: null, redditUrl: null, redditAt: null };
+  const next = (url: string | null | undefined, oldUrl: string | null, oldAt: string | null): [string | null, string | null] => {
+    if (url === undefined) return [oldUrl, oldAt];
+    const v = url?.trim() || null;
+    if (!v) return [null, null];
+    return [v, v === oldUrl ? oldAt : now.toISOString()];
+  };
+  const [astrobinUrl, astrobinAt] = next(patch.astrobinUrl, had.astrobinUrl, had.astrobinAt);
+  const [redditUrl, redditAt] = next(patch.redditUrl, had.redditUrl, had.redditAt);
+  if (!astrobinUrl && !redditUrl) stmts.deletePublication.run(id);
+  else stmts.putPublication.run(id, astrobinUrl, astrobinAt, redditUrl, redditAt);
+  return getProcessedImageRecord(id);
 }
 
 // ─── CRUD ───────────────────────────────────────────────────────────────────
@@ -257,6 +297,7 @@ function withRunDates(row: ProcessedImageRow, folderName: string): ProcessedImag
     previewUrl: previewUrlFor(row.filename, path, row.uploadedAt),
     runDates: dates && dates.length > 1 ? dates : null,
     hasHistory: hasImageVersions(`proc:${row.id}`),
+    publication: getProcessedImagePublication(row.id),
   };
 }
 
@@ -284,6 +325,13 @@ export function getProcessedImageRecord(id: string): ProcessedImageRecord | null
   const row = stmts.getProcessedImage.get(id);
   if (!row) return null;
   return withRunDates(row, getFolderName(row.objectId));
+}
+
+/** Replace a processed image's notes (how it was processed). The file and every other field stay. */
+export function setProcessedImageNotes(id: string, notes: string): ProcessedImageRecord | null {
+  if (!stmts.getProcessedImage.get(id)) return null;
+  stmts.updateProcessedImageNotes.run(notes, id);
+  return getProcessedImageRecord(id);
 }
 
 /** Save an uploaded (or auto-imported) processed image to disk and record it
@@ -329,6 +377,7 @@ export function addProcessedImage(
     previewUrl: previewUrlFor(filename, recordPath, uploadedAt),
     runDates: runDates && runDates.length > 1 ? runDates : null,
     hasHistory: false,
+    publication: null,
   };
 }
 
@@ -401,6 +450,7 @@ export function replaceProcessedImageFile(
     runDates: runDates && runDates.length > 1 ? runDates : null,
     // This overwrite kept the bytes it destroyed, so the picture has history now.
     hasHistory: true,
+    publication: getProcessedImagePublication(id),
   };
 }
 
@@ -503,6 +553,7 @@ export function moveProcessedImageToLibrary(
     stmts.setSessionImage.run(newRel, row.objectId, row.date);
   }
   stmts.deleteProcessedImageRow.run(id);
+  stmts.deletePublication.run(id);
   syncProcessingStatus(row.objectId);
   moveImageFavorites(processedRel, newRel);
   // The picture kept its history and gained a new identity: a processed row's versions

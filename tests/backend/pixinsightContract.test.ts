@@ -148,7 +148,9 @@ describe('connector → server contract: endpoint list', () => {
   it('only builds object sub-paths the server has (sessions, files, thumbnail, project-archives, subframes)', () => {
     const subs = [...SCRIPT.matchAll(/"\/api\/v1\/library\/(?:objects|download\/objects)\/" \+ [^;]*?\+ "(\/[a-z/-]+)"/g)].map(m => m[1]);
     expect(new Set(subs)).toEqual(new Set(['/sessions', '/files', '/thumbnail', '/project-archives', '/subframes', '/subframes/list', '/stacking-export/plan',
-      '/processing-runs', '/processed-images', '/processing-status', '/sessions/', '/integration/snr']));
+      '/processing-runs', '/processed-images', '/processed-images/', '/processing-status', '/sessions/', '/integration/snr']));
+    // `/processed-images/` + id: setNotes, the notes of one published picture.
+    expect(SCRIPT).toContain('"/processed-images/" +\n');
     // `/sessions/` + date + `/processed-images`: the per-night upload.
     expect(SCRIPT).toContain('"/sessions/" + encodeURIComponent(date) + "/processed-images"');
   });
@@ -1191,6 +1193,9 @@ describe('script API (NebulisAPI)', () => {
       const without = await publish({ history: false });
       expect(without.history).toBe('');
       expect(uploads).toEqual([{ title: 'Final', runId: '' }]);
+      const own = await publish({ notes: 'WBPP (ESD)\nSPCC\nGHS stretch' });
+      expect(own.history).toBe('WBPP (ESD)\nSPCC\nGHS stretch');
+      expect(uploads).toEqual([{ title: 'Final', runId: '', notes: 'WBPP (ESD)\nSPCC\nGHS stretch' }]);
     });
 
     it('refuses a linear view unless asked', () => {

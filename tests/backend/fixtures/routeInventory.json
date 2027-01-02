@@ -1852,6 +1852,14 @@
     ]
   },
   {
+    "method": "PATCH",
+    "path": "/library/objects/:objectId/processed-images/:id",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
     "method": "PUT",
     "path": "/library/objects/:objectId/processed-images/:id",
     "guards": [

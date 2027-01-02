@@ -23,6 +23,7 @@ import { withoutPlace } from '../../lib/pictureLocation';
 import type { SharedPicture } from '../../lib/pictureShareFacts';
 import { useSharedPicture, type LoadedPicture } from './useSharedPicture';
 import { useShareWords } from './useShareWords';
+import { PublishGuide } from './PublishGuide';
 
 const CENTER = { x: 0.5, y: 0.5 };
 
@@ -83,6 +84,7 @@ export function ShareDialog({ picture, onClose }: { picture: SharedPicture; onCl
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const [copying, setCopying] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [mode, setMode] = useState<'picture' | 'publish'>('picture');
   const drag = useRef<{ x: number; y: number; focus: typeof CENTER } | null>(null);
   const footer = useRef<HTMLDivElement>(null);
 
@@ -197,6 +199,27 @@ export function ShareDialog({ picture, onClose }: { picture: SharedPicture; onCl
     }
   };
 
+  // AstroBin and Reddit want the picture's own file, never with the place in it.
+  const downloadOriginal = async () => {
+    setSaving(true);
+    try {
+      const res = await fetch(picture.originalUrl);
+      if (!res.ok) throw new Error(`The picture's file answered ${res.status}`);
+      saveBlob(await withoutPlace(await res.blob()), picture.fileName);
+    } catch {
+      setNotice({ ok: false, text: t('shareDialog.failed') });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const copyGuideText = (text: string, done: string) => {
+    copyText(text, footer.current).then(
+      () => setNotice({ ok: true, text: done }),
+      () => setNotice({ ok: false, text: t('shareDialog.copyFailed') }),
+    );
+  };
+
   const copyDetails = () => {
     copyText(shareCardText(card), footer.current).then(
       () => setNotice({ ok: true, text: t('shareDialog.detailsCopied') }),
@@ -234,10 +257,23 @@ export function ShareDialog({ picture, onClose }: { picture: SharedPicture; onCl
       className={`flex max-h-[95dvh] w-full max-w-5xl flex-col overflow-hidden rounded-t-3xl ring-1 sm:rounded-3xl ${isDark ? 'bg-slate-900 text-slate-100 ring-slate-800' : 'bg-white text-slate-900 ring-slate-200'}`}
     >
       <div className={`flex items-center justify-between border-b px-5 py-3 ${line}`}>
-        <h2 className="font-display text-lg font-semibold">{t('shareDialog.title')}</h2>
+        <div className="flex items-center gap-4">
+          <h2 className="font-display text-lg font-semibold">{t('shareDialog.title')}</h2>
+          <div role="tablist" aria-label={t('publishGuide.modes')} className={`flex rounded-xl p-0.5 ${isDark ? 'bg-slate-800' : 'bg-slate-100'}`}>
+            {(['picture', 'publish'] as const).map(each => (
+              <button key={each} type="button" role="tab" aria-selected={mode === each} onClick={() => setMode(each)}
+                className={`rounded-lg px-3 py-1 text-xs font-semibold ${mode === each ? (isDark ? 'bg-slate-950 text-slate-100' : 'bg-white text-slate-900 shadow-sm') : muted}`}>
+                {t(`publishGuide.mode.${each}`)}
+              </button>
+            ))}
+          </div>
+        </div>
         <Button variant="ghost" size="sm" onClick={onClose} aria-label={t('shareDialog.close')} className="!px-2"><X className="h-4 w-4" /></Button>
       </div>
 
+      {mode === 'publish' ? (
+        <PublishGuide picture={picture} onDownloadPicture={() => void downloadOriginal()} copy={copyGuideText} saving={saving} />
+      ) : (
       <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-5 md:grid md:content-start md:grid-cols-[6.5rem_minmax(0,1fr)_19rem]">
         <div role="group" aria-label={t('shareDialog.layout')} className="order-2 flex shrink-0 justify-between gap-1 md:order-1 md:justify-start md:gap-3 md:flex-col">
           {SHARE_LAYOUTS.map(each => {
@@ -326,8 +362,12 @@ export function ShareDialog({ picture, onClose }: { picture: SharedPicture; onCl
           <p className={`text-xs ${muted}`}>{t('shareDialog.checkNote')}</p>
         </div>
       </div>
+      )}
 
       <div ref={footer} className={`flex flex-wrap items-center gap-2 border-t px-5 py-3 ${line}`}>
+        {mode === 'publish' ? (
+          <p role="status" className={`min-h-5 flex-1 text-xs ${notice?.ok === false ? 'text-danger-500' : muted}`}>{notice?.text}</p>
+        ) : (<>
         <Button variant="secondary" onClick={copyDetails} disabled={pending} className="max-sm:mr-auto">{t('shareDialog.copyDetails')}</Button>
         <p role="status" className={`order-first basis-full text-xs empty:hidden sm:order-none sm:min-w-0 sm:flex-1 sm:basis-0 sm:empty:block ${notice?.ok === false ? 'text-danger-500' : muted}`}>{notice?.text}</p>
         {canCopyPicture && (
@@ -337,6 +377,7 @@ export function ShareDialog({ picture, onClose }: { picture: SharedPicture; onCl
         {canShare && (
           <Button onClick={() => void share()} disabled={!ready}><Share2 className="h-4 w-4" />{t('imageViewer.share')}</Button>
         )}
+        </>)}
       </div>
     </Modal>
   );

@@ -83,6 +83,7 @@ import tourObjectsIntegrationShot from '../assets/help/tour/objects/integration.
 import tourGalleryOverviewShot from '../assets/help/tour/gallery/overview.webp';
 import tourGalleryViewerShot from '../assets/help/tour/gallery/viewer.webp';
 import tourGalleryManageShot from '../assets/help/tour/gallery/manage.webp';
+import tourGalleryPublishShot from '../assets/help/tour/gallery/publish.webp';
 import tourObservationsCalendarShot from '../assets/help/tour/observations/calendar.webp';
 import tourObservationsListShot from '../assets/help/tour/observations/list.webp';
 import tourObservationsDetailShot from '../assets/help/tour/observations/detail.webp';
@@ -884,6 +885,13 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
                 body: t('tourGallery.step4Body'),
                 alt: t('tourGallery.step4Alt'),
                 caption: t('tourGallery.step4Caption'),
+              },
+              {
+                title: t('tourGallery.step5Title'),
+                body: t('tourGallery.step5Body'),
+                img: tourGalleryPublishShot,
+                alt: t('tourGallery.step5Alt'),
+                caption: t('tourGallery.step5Caption'),
               },
             ]}
           />

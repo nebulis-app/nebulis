@@ -826,6 +826,18 @@ describe('a picture\'s processing history, sent with it (jjmartres/nebulis#101)'
     expect(/^[\x20-\x7e]*$/.test(long)).toBe(true);
   });
 
+  it('sends the processing the caller wrote for this publication instead of the view\'s history', () => {
+    const view = { processing: history(['Script', 'Script', 'ICCProfileTransformation']) };
+    const own = 'WBPP (ESD, PSF Signal Weight)\nSPCC \u00d7 2\nGHS stretch \u2192 0.15';
+    expect(m.publishNotesText({ notes: own }, view)).toBe('WBPP (ESD, PSF Signal Weight)\nSPCC x 2\nGHS stretch > 0.15');
+    // astroagent passes its text as `history`: taken as the notes too.
+    expect(m.publishNotesText({ history: 'BlurXTerminator\nNoiseXTerminator' }, view)).toBe('BlurXTerminator\nNoiseXTerminator');
+    expect(m.publishNotesText({ notes: '  ' }, view)).toBe('Processed in PixInsight: Script x2 > ICCProfileTransformation');
+    expect(m.publishNotesText({ history: false }, view)).toBe('');
+    expect(m.asciiNotes('caf\u00e9 \u00b5m 1.30\u2033/px -8\u00a0\u00b0C')).toBe('cafe um 1.30"/px -8 deg C');
+    expect(m.asciiNotes('x'.repeat(9000)).length).toBe(8000);
+  });
+
   it('has a tick in Publish, kept in Settings, and sends it', () => {
     expect(DIALOG_SOURCE).toContain('this.publishHistoryCheck.text = "With its processing history"');
     expect(DIALOG_SOURCE).toContain('publishChecks.add(this.publishHistoryCheck)');

@@ -167,6 +167,8 @@ import {
   getProcessedImageRecord,
   addProcessedImage,
   replaceProcessedImageFile,
+  setProcessedImageNotes,
+  setProcessedImagePublication,
   restoreProcessedFileVersion,
   deleteProcessedImage,
   dropMissingProcessedImages,
@@ -4545,6 +4547,52 @@ router.post('/objects/:objectId/sessions/:date/processed-images/:id/unmark', req
 // and id — the image editor's "Save" (vs the POST above, "Save as new
 // version"). Not scoped by session date so it also covers an object-level
 // processed image (date NULL).
+// The notes of one publication: how this picture was processed. Each processed image has its own, so two
+// processings of the same object keep two texts (the AstroBin/Reddit guide reads them).
+// Where the picture was published: its AstroBin page and its Reddit post (https, on that site). Null or empty clears.
+const siteUrl = (hosts: RegExp, site: string) => z.string().max(500).refine(v => {
+  if (!v.trim()) return true;
+  try {
+    const url = new URL(v.trim());
+    return url.protocol === 'https:' && hosts.test(url.hostname);
+  } catch { return false; }
+}, `Not an address on ${site}`);
+const ProcessedImageNotesSchema = z.object({
+  notes: z.string().max(20_000).nullable().optional(),
+  astrobinUrl: siteUrl(/^(www\.|app\.)?astrobin\.com$/, 'AstroBin').nullable().optional(),
+  redditUrl: siteUrl(/^((www|old|new|np)\.)?reddit\.com$|^redd\.it$/, 'Reddit').nullable().optional(),
+});
+
+router.patch('/objects/:objectId/processed-images/:id', requireAdmin, (req: Request, res: Response) => {
+  const objectId = String(req.params.objectId);
+  const id = String(req.params.id);
+  const parsed = ProcessedImageNotesSchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    res.apiError(422, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? 'Invalid request body');
+    return;
+  }
+  const existing = getProcessedImageRecord(id);
+  if (!existing || existing.objectId !== objectId) {
+    res.apiError(404, 'NOT_FOUND', 'Processed image not found');
+    return;
+  }
+  const { notes, astrobinUrl, redditUrl } = parsed.data;
+  if (notes === undefined && astrobinUrl === undefined && redditUrl === undefined) {
+    res.apiSuccess(existing);
+    return;
+  }
+  if (notes !== undefined) setProcessedImageNotes(id, (notes ?? '').trim());
+  const record = astrobinUrl !== undefined || redditUrl !== undefined
+    ? setProcessedImagePublication(id, { astrobinUrl, redditUrl })
+    : getProcessedImageRecord(id);
+  if (!record) {
+    res.apiError(404, 'NOT_FOUND', 'Processed image not found');
+    return;
+  }
+  invalidateAllImagesCache();
+  res.apiSuccess(record);
+});
+
 router.put('/objects/:objectId/processed-images/:id', requireAdmin, ...processedImageUpload, (req: Request, res: Response) => {
   const objectId = String(req.params.objectId);
   const id = String(req.params.id);

@@ -1,4 +1,4 @@
-import type { AstroObject, Session, ProcessedImage, ProjectArchive, ProjectArchiveContents, ProcessingStatus, GalleryCrop, SessionFile } from '../../types';
+import type { AstroObject, Session, ProcessedImage, ProcessedImagePublication, ProjectArchive, ProjectArchiveContents, ProcessingStatus, GalleryCrop, SessionFile } from '../../types';
 export type { ProcessedImage, ProjectArchive, ProjectArchiveContents, ProcessingStatus };
 import { fetchJSON, authHeaders, BASE, ApiRequestError, errorMessage } from './client';
 import type { ConnectionType as TransportKind } from './telescopes';
@@ -1064,6 +1064,13 @@ export const getProcessedImages = (objectId: string, date: string) =>
 export const getAllProcessedImagesForObject = (objectId: string) =>
   fetchJSON<ProcessedImage[]>(`/library/objects/${encodeURIComponent(objectId)}/processed-images`);
 
+/** Where a processed picture was published. A field left out keeps its address; null or empty clears it. */
+export const setProcessedImagePublication = (objectId: string, id: string, body: { astrobinUrl?: string | null; redditUrl?: string | null }) =>
+  fetchJSON<ProcessedImage>(`/library/objects/${encodeURIComponent(objectId)}/processed-images/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(body),
+  });
+
 export async function uploadProcessedImage(
   objectId: string,
   date: string,
@@ -1161,6 +1168,9 @@ export interface ProcessingRun {
   createdAt: string;
   dates: string[];
 }
+
+export const getProcessingRuns = (objectId: string) =>
+  fetchJSON<ProcessingRun[]>(`/library/objects/${encodeURIComponent(objectId)}/processing-runs`);
 
 export const createProcessingRun = (
   objectId: string,
@@ -1568,6 +1578,10 @@ export interface LibraryImage {
   recordId: string | null;
   /** What an album calls this picture; null when it cannot go in one. Absent on lists built in the browser. */
   albumImageId?: string | null;
+  /** Where a processed picture was published. Absent on older responses and lists built in the browser. */
+  publishedOn?: ('astrobin' | 'reddit')[];
+  /** The addresses and days behind `publishedOn`. Absent on older responses and lists built in the browser. */
+  publication?: ProcessedImagePublication | null;
 }
 
 /** Paginated response envelope for /library/all-images. */

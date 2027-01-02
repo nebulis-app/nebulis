@@ -1102,6 +1102,7 @@ export const stmts = {
   // Point an existing row at freshly-overwritten file bytes (image editor
   // "Save" in place). Identity columns (objectId, date, title, notes, runId)
   // are deliberately left alone.
+  updateProcessedImageNotes: db.prepare<[string, string], void>('UPDATE sessionProcessedImages SET notes = ? WHERE id = ?'),
   updateProcessedImageFile: db.prepare(
     `UPDATE sessionProcessedImages
        SET filename = ?, originalName = ?, size = ?, mimeType = ?, uploadedAt = ?

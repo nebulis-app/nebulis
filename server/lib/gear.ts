@@ -76,6 +76,8 @@ const RULES: Record<GearKind, Record<string, SpecRule>> = {
   filter: {
     type: { kind: 'enum', values: FILTER_TYPES }, bandsNm: { kind: 'text', max: 60 }, size: { kind: 'text', max: 20 },
     frameName: { kind: 'text', max: 80 },
+    // astrobinId: the filter's number in AstroBin's equipment database (the address of its page), for the acquisition CSV.
+    astrobinId: { kind: 'integer', min: 1, max: 99_999_999 },
   },
   filterWheel: { slots: { kind: 'integer', min: 1, max: 12 } },
   // frameName: the name the camera writes in its FITS (INSTRUME), which tells it apart from another camera on the rig.

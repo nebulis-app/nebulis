@@ -286,6 +286,13 @@ export function getProcessedImageRecord(id: string): ProcessedImageRecord | null
   return withRunDates(row, getFolderName(row.objectId));
 }
 
+/** Replace a processed image's notes (how it was processed). The file and every other field stay. */
+export function setProcessedImageNotes(id: string, notes: string): ProcessedImageRecord | null {
+  if (!stmts.getProcessedImage.get(id)) return null;
+  stmts.updateProcessedImageNotes.run(notes, id);
+  return getProcessedImageRecord(id);
+}
+
 /** Save an uploaded (or auto-imported) processed image to disk and record it
  *  in the DB. `runId` links it to a processingRuns row (see processingRuns.ts)
  *  when the upload combines more than one session; omit for the common

@@ -74,6 +74,16 @@ export function moonVerdictFor(minSeparation: number, threshold: number): MoonVe
 }
 
 /**
+ * The label on a planner block: red only closer than Plan My Night ever goes (15 degrees at new Moon to 35 at full), a
+ * caution up to the filter's distance. The same rule as server/lib/moonProximity.ts.
+ */
+export function blockVerdictFor(minSeparation: number, threshold: number, illumPercent: number): MoonVerdict {
+  if (minSeparation >= threshold) return 'ok';
+  const closest = 15 + 20 * Math.max(0, Math.min(100, illumPercent)) / 100;
+  return minSeparation < closest ? 'warning' : 'caution';
+}
+
+/**
  * Angular separation between two points on the celestial sphere, both given
  * as alt/az pairs (degrees). The choice of azimuth origin does not matter
  * here as long as both inputs use the same convention — only the difference

@@ -1,8 +1,9 @@
 import { formatDate, formatRelativeDuration, formatClock, browserHourCycle } from './formatLocale';
+import { libText } from './libText';
 
 /** "2m 14s" / "1h 06m". Used for elapsed time and for an ETA. */
 export function formatDuration(ms: number): string {
-  if (ms < 1000) return 'just started';
+  if (ms < 1000) return libText('time.justStarted');
   const seconds = Math.floor(ms / 1000);
   if (seconds < 60) return `${seconds}s`;
   const minutes = Math.floor(seconds / 60);
@@ -22,7 +23,7 @@ export function formatDuration(ms: number): string {
  */
 export function formatEta(ms: number): string {
   const minutes = Math.round(ms / 60_000);
-  if (minutes < 1) return 'under a minute';
+  if (minutes < 1) return libText('time.underAMinute');
   if (minutes < 60) return `${minutes} min`;
   const hours = Math.floor(minutes / 60);
   const mins = minutes % 60;
@@ -34,7 +35,7 @@ export function formatRelativeTime(iso: string): string {
   const then = new Date(iso).getTime();
   if (Number.isNaN(then)) return '';
   const diff = Date.now() - then;
-  if (diff < 60_000) return 'just now';
+  if (diff < 60_000) return libText('time.justNow');
   if (diff < 3_600_000) return formatRelativeDuration(Math.floor(diff / 60_000), 'minute');
   if (diff < 86_400_000) return formatRelativeDuration(Math.floor(diff / 3_600_000), 'hour');
   if (diff < 7 * 86_400_000) return formatRelativeDuration(Math.floor(diff / 86_400_000), 'day');
@@ -46,7 +47,7 @@ export function formatRelativeShort(iso: string): string {
   const then = new Date(iso).getTime();
   if (Number.isNaN(then)) return '';
   const diff = Date.now() - then;
-  if (diff < 60_000) return 'Just now';
+  if (diff < 60_000) return libText('time.justNowStat');
   if (diff < 3_600_000) return formatRelativeDuration(Math.floor(diff / 60_000), 'minute', 'narrow');
   if (diff < 86_400_000) return formatRelativeDuration(Math.floor(diff / 3_600_000), 'hour', 'narrow');
   if (diff < 7 * 86_400_000) return formatRelativeDuration(Math.floor(diff / 86_400_000), 'day', 'narrow');
@@ -57,8 +58,7 @@ export function formatRelativeShort(iso: string): string {
 export function formatInterval(minutes: number): string {
   if (minutes < 60) return `${minutes} min`;
   if (minutes % 1440 === 0) {
-    const days = minutes / 1440;
-    return days === 1 ? '1 day' : `${days} days`;
+    return libText('time.days', { count: minutes / 1440 });
   }
   const hours = minutes / 60;
   return `${Number.isInteger(hours) ? hours : hours.toFixed(1)} h`;
@@ -73,6 +73,18 @@ export function formatHourLabel(d: Date, timeZone?: string): string {
   const cycle = browserHourCycle();
   if (cycle === 'h23') return formatClock(d, timeZone).slice(0, 2);
   return formatClock(d, timeZone).replace(/[:.]\d{2}/, '');
+}
+
+/** The hour, 0 to 23, on the clock in `timeZone` (machine-local when omitted). For arithmetic, never for display: a
+ *  label reads "6 PM" on a 12 hour clock, so it cannot be turned back into a number. */
+export function hourOfDay(d: Date, timeZone?: string): number {
+  if (!timeZone) return d.getHours();
+  try {
+    // 'en-US' is parsing here, as in secondsIntoHour below.
+    return Number(new Intl.DateTimeFormat('en-US', { timeZone, hour: '2-digit', hourCycle: 'h23' }).format(d));
+  } catch {
+    return d.getHours();
+  }
 }
 
 /** Seconds elapsed into the current wall-clock hour for an instant, evaluated

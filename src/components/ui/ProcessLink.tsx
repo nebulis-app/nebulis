@@ -1,6 +1,7 @@
 import { Wand2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router-dom';
+import { useBuiltInTools } from '../../hooks/useBuiltInTools';
 import { processLink } from '../../lib/processLink';
 import { Tip } from './Tip';
 
@@ -13,7 +14,8 @@ export function ProcessLink({ picture, wrapClass, className }: {
 }) {
   const { t } = useTranslation('projects');
   const { pathname, search } = useLocation();
-  const to = processLink(picture);
+  const { processing } = useBuiltInTools();
+  const to = processing ? processLink(picture) : null;
   if (!to) return null;
   return (
     <Tip text={t('detail.process')} describe={false} className={wrapClass}>

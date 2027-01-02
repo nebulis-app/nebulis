@@ -37,4 +37,13 @@ describe('featured processed pictures', () => {
     expect(html).toContain('thumbnail?path=a.jpg');
     expect(html).not.toContain('w=2048');
   });
+
+  it('caps the multi-picture showcase width instead of filling a 4K column', () => {
+    for (const items of [[item('a'), item('b')], [item('a'), item('b'), item('c')]]) {
+      const html = renderToStaticMarkup(createElement(FeaturedProcessed, {
+        items, total: items.length, onOpen: noop, onToggleFavorite: noop, onShowAll: noop,
+      }));
+      expect(html).toContain('max-w-[64rem]');
+    }
+  });
 });

@@ -4,13 +4,13 @@
  * Drawn in the browser, like the catalog wall poster: the page already has its font, whereas a server render would
  * depend on system fonts the Docker image does not carry. The drawing mirrors the on-screen overlay (same label
  * placement, same ring styles) at a size proportional to the picture rather than to the screen, so the export reads
- * the same whether it is a 1080 px SeeStar frame or a 4K Dwarf stack. The (i) buttons are UI and are left out.
+ * the same whether it is a 1080 px SeeStar frame or a 4K Dwarf stack. The small arrow after a name is UI and is left out.
  *
  * Colors are the day palette whatever theme the viewer is in: a saved picture leaves the app, and red-light
  * mode's remap is for the screen at the telescope, not for the file.
  */
 import type { AnnotationData, FrameAnnotation } from './api/annotate';
-import { placeLabels } from './annotateLabels';
+import { calloutWidth, DESIGNATION_SCALE, estimateText, placeCallouts, type MeasureText } from './annotateLabels';
 
 export type RingKind = 'target' | 'galaxy' | 'cluster' | 'nebula' | 'notable' | 'solarSystem';
 
@@ -57,8 +57,16 @@ export interface BurnRing {
 }
 
 export interface BurnLabel {
+  /** Left edge and baseline of the name. */
   x: number;
   y: number;
+  /** Baseline of the catalog number, under the line. */
+  designationY: number;
+  /** The leader from the ring, when its edge is in the picture. */
+  leader: { x1: number; y1: number; x2: number; y2: number } | null;
+  /** The flat line under the name. */
+  line: { x1: number; x2: number; y: number };
+  color: string;
   label: string;
   designation: string | null;
   isTarget: boolean;
@@ -74,7 +82,7 @@ export interface BurnPlan {
 }
 
 /** Everything to draw on a `width` x `height` copy of the picture, in its pixels. Pure, so it can be tested. */
-export function planBurn(data: AnnotationData, width: number, height: number): BurnPlan {
+export function planBurn(data: AnnotationData, width: number, height: number, measure: MeasureText = estimateText): BurnPlan {
   const k = width / data.imageWidth;
   const fontPx = Math.max(MIN_FONT_PX, Math.max(width, height) * FONT_FRACTION);
   const strokePx = fontPx * STROKE_PER_FONT;
@@ -91,13 +99,19 @@ export function planBurn(data: AnnotationData, width: number, height: number): B
     round: a.oversized,
     opacity: a.oversized && !a.isTarget ? 0.75 : 1,
   }));
-  const labels = placeLabels(scaled, width, height, fontPx).map(p => ({
-    x: p.x,
-    y: p.y,
-    label: p.a.label,
-    designation: p.a.designation,
-    isTarget: p.a.isTarget,
-  }));
+  const byId = new Map(scaled.map(a => [a.id, a]));
+  const labels = placeCallouts(
+    scaled.map(a => ({ id: a.id, x: a.x, y: a.y, r: a.r, w: calloutWidth(a, fontPx, false, measure), twoLine: !!a.designation })),
+    { bounds: { x: 0, y: 0, w: width, h: height }, fontSize: fontPx },
+  ).flatMap((c): BurnLabel[] => {
+    const a = byId.get(c.id);
+    if (!a) return [];
+    return [{
+      x: c.box.x + fontPx * 0.16, y: c.line.y - fontPx * 0.45, designationY: c.line.y + fontPx * 1.1,
+      leader: c.leader, line: c.line, color: RING_HEX[ringKind(a)],
+      label: a.label, designation: a.designation, isTarget: a.isTarget,
+    }];
+  });
   return { width, height, fontPx, strokePx, rings, labels };
 }
 
@@ -128,23 +142,28 @@ function drawBurn(ctx: CanvasRenderingContext2D, plan: BurnPlan, fontFamily: str
   ctx.lineJoin = 'round';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
-  const gap = fontPx * 0.4;
+  ctx.lineCap = 'round';
   for (const l of plan.labels) {
-    const font = `${l.isTarget ? 600 : 500} ${fontPx}px ${fontFamily}`;
-    ctx.font = font;
-    const nameW = ctx.measureText(l.label).width;
-    const desigW = l.designation ? ctx.measureText(l.designation).width + gap : 0;
-    // Centered on the placed point like the overlay's text-anchor="middle", then kept on the picture.
-    const total = nameW + desigW;
-    const left = Math.min(Math.max(l.x - total / 2, fontPx * 0.3), plan.width - total - fontPx * 0.3);
-    const parts: Array<[string, number, number]> = [[l.label, left, 1]];
-    if (l.designation) parts.push([l.designation, left + nameW + gap, 0.7]);
-    for (const [text, x, alpha] of parts) {
-      ctx.lineWidth = fontPx * 0.28;
+    ctx.beginPath();
+    if (l.leader) { ctx.moveTo(l.leader.x1, l.leader.y1); ctx.lineTo(l.leader.x2, l.leader.y2); }
+    ctx.moveTo(l.line.x1, l.line.y);
+    ctx.lineTo(l.line.x2, l.line.y);
+    ctx.lineWidth = strokePx + 1.8 * (strokePx / 1.6);
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.5)';
+    ctx.stroke();
+    ctx.lineWidth = strokePx * 0.9;
+    ctx.strokeStyle = l.color;
+    ctx.stroke();
+
+    const parts: Array<[string, number, number, number, number]> = [[l.label, l.y, fontPx, l.isTarget ? 600 : 500, 1]];
+    if (l.designation) parts.push([l.designation, l.designationY, fontPx * DESIGNATION_SCALE, 500, 0.8]);
+    for (const [text, y, px, weight, alpha] of parts) {
+      ctx.font = `${weight} ${px}px ${fontFamily}`;
+      ctx.lineWidth = px * 0.28;
       ctx.strokeStyle = 'rgba(0, 0, 0, 0.75)';
-      ctx.strokeText(text, x, l.y);
+      ctx.strokeText(text, l.x, y);
       ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
-      ctx.fillText(text, x, l.y);
+      ctx.fillText(text, l.x, y);
     }
   }
   ctx.restore();
@@ -204,7 +223,11 @@ export async function renderAnnotatedCanvas(data: AnnotationData, sources: strin
     // The page's own font, once it has loaded, so the names match the app rather than a fallback face.
     await document.fonts?.ready;
     const fontFamily = getComputedStyle(document.body).fontFamily || 'system-ui, sans-serif';
-    drawBurn(ctx, planBurn(data, width, height), fontFamily);
+    const measure: MeasureText = (text, px, bold) => {
+      ctx.font = `${bold ? 600 : 500} ${px}px ${fontFamily}`;
+      return ctx.measureText(text).width;
+    };
+    drawBurn(ctx, planBurn(data, width, height, measure), fontFamily);
     return canvas;
   } finally {
     bitmap.close();

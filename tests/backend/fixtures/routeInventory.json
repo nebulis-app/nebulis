@@ -146,6 +146,13 @@
   },
   {
     "method": "POST",
+    "path": "/alerts/devices/:id/mute",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
     "path": "/alerts/devices/:id/test",
     "guards": [
       "<anonymous>"
@@ -772,6 +779,13 @@
   },
   {
     "method": "GET",
+    "path": "/explore/best/:objectId",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/explore/browse",
     "guards": [
       "<anonymous>"
@@ -815,6 +829,14 @@
   },
   {
     "method": "GET",
+    "path": "/forecast/climate",
+    "guards": [
+      "<anonymous>",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/forecast/outlook",
     "guards": [
       "<anonymous>",
@@ -825,6 +847,14 @@
     "method": "GET",
     "path": "/forecast/recorded",
     "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/forecast/verification",
+    "guards": [
+      "<anonymous>",
       "<anonymous>"
     ]
   },
@@ -2248,6 +2278,13 @@
   },
   {
     "method": "GET",
+    "path": "/library/sky-background",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/library/sources",
     "guards": [
       "requireAdmin",
@@ -2783,6 +2820,20 @@
   },
   {
     "method": "GET",
+    "path": "/preferences/best",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/preferences/best",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/preferences/control-intro",
     "guards": [
       "<anonymous>"
@@ -3285,6 +3336,22 @@
   },
   {
     "method": "GET",
+    "path": "/storage/analyze/damaged",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/storage/analyze/damaged",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/storage/analyze/duplicates",
     "guards": [
       "requireAdmin",
@@ -3297,6 +3364,14 @@
     "guards": [
       "requireAdmin",
       "<anonymous>",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/storage/analyze/folders",
+    "guards": [
+      "requireAdmin",
       "<anonymous>"
     ]
   },

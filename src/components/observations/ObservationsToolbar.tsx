@@ -10,12 +10,15 @@
  *
  * The month navigation used to live in the grid's own header; it moved here so
  * there is a single control row for whichever view is open.
+ *
+ * Below `xl` the filter, planned and share are icons, and on a phone the month gets a second row. The name of a
+ * telescope you filter by gets a chip under them, because the icon alone cannot say which one it is.
  */
 import { useTranslation } from 'react-i18next';
 import { Tip } from '../ui/Tip';
 import {
   Calendar, ChevronDown, ChevronLeft, ChevronRight,
-  CalendarClock, List, Map as MapIcon, Share2, Telescope,
+  CalendarClock, List, Map as MapIcon, Share2, Telescope, X,
 } from 'lucide-react';
 import type { TelescopeProfile } from '../../lib/api/telescopes';
 import { MonthYearMenu } from './MonthYearMenu';
@@ -78,16 +81,23 @@ export function ObservationsToolbar({
     ? 'text-slate-400 hover:bg-slate-800 hover:text-slate-100'
     : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800';
 
+  // Icon-only and square below `xl`, where the words would wrap the row.
+  const iconOnly = 'max-xl:h-9 max-xl:w-9 max-xl:justify-center max-xl:px-0';
+  const filtered = telescopeFilter !== ALL_TELESCOPES_FILTER;
+  const [filterScopeId, filterConfigId] = telescopeFilter.split('|');
+  const filterScope = filtered ? telescopes.find(s => s.id === filterScopeId) : undefined;
+  const filterName = [filterScope?.name, filterScope?.opticalConfigs?.find(c => c.id === filterConfigId)?.name].filter(Boolean).join(' · ');
+
   return (
     <div
       className={`border-b px-3 py-3 ${isDark ? 'border-slate-800' : 'border-slate-200'}`}
     >
-      <div className="flex flex-col gap-2 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:items-center">
+      <div className="flex flex-wrap items-center justify-between gap-2 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:items-center">
         {/* View switch */}
         <div
           role="group"
           aria-label={t('toolbar.viewGroup')}
-          className={`inline-flex items-center gap-0.5 self-start rounded-xl p-0.5 ring-1 ring-inset sm:justify-self-start ${
+          className={`inline-flex items-center gap-0.5 rounded-xl p-0.5 ring-1 ring-inset sm:justify-self-start ${
             isDark ? 'bg-slate-900/70 ring-slate-700/60' : 'bg-white ring-slate-200'
           }`}
         >
@@ -102,7 +112,7 @@ export function ObservationsToolbar({
                 aria-pressed={active}
                 className={`${segment(isDark, active)} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/40`}
               >
-                <Icon className="h-3.5 w-3.5" />
+                <Icon className="h-3.5 w-3.5 max-sm:hidden" />
                 {t(labelKey)}
               </button>
             );
@@ -112,7 +122,7 @@ export function ObservationsToolbar({
         {/* Month stepper — centered, calendar view only. The list and map show
             the whole record, so there is no month to step through. */}
         {view === 'calendar' ? (
-          <div className="flex items-center justify-center gap-1 sm:justify-self-center">
+          <div className="order-3 flex w-full items-center gap-1 sm:order-none sm:w-auto sm:justify-self-center">
             <button
               onClick={() => onNavigateMonth(-1)}
               aria-label={t('toolbar.previousMonth')}
@@ -137,7 +147,7 @@ export function ObservationsToolbar({
             {!isCurrentMonth && (
               <button
                 onClick={onGoToToday}
-                className={`ml-1 rounded-xl px-3 py-2 text-xs font-medium transition ${todayBtn}`}
+                className={`ml-auto rounded-xl px-2 py-2 text-xs sm:ml-1 sm:px-3 font-medium transition ${todayBtn}`}
               >
                 {t('toolbar.today')}
               </button>
@@ -148,7 +158,7 @@ export function ObservationsToolbar({
         )}
 
         {/* Telescope filter + Share */}
-        <div className="flex flex-wrap items-center gap-2 sm:justify-self-end">
+        <div className="flex items-center gap-1 sm:flex-wrap sm:gap-2 sm:justify-self-end">
           {telescopes.length > 0 && (
             /**
              * `appearance-none` is load-bearing. A native select honors
@@ -157,18 +167,21 @@ export function ObservationsToolbar({
              * however much padding was set. Stripping the native appearance makes
              * the box ours in every browser, which then means drawing the chevron
              * ourselves since that goes with it.
+             * `field-sizing-content` fits the box to the choice shown. Left alone, a select is as wide as its longest option.
              */
-            <div className="relative inline-flex items-center">
+            <div className={`relative inline-flex items-center ${iconOnly} max-xl:rounded-xl max-xl:ring-1 max-xl:ring-inset max-xl:focus-within:ring-2 max-xl:focus-within:ring-accent-500/40 ${
+              filtered ? `max-xl:bg-accent-500/15 max-xl:ring-accent-500/30 ${isDark ? 'text-accent-400' : 'text-accent-700'}` : isDark ? 'max-xl:bg-slate-900/70 max-xl:ring-slate-700/60' : 'max-xl:bg-white max-xl:ring-slate-200'
+            }`}>
               <Telescope
-                className={`pointer-events-none absolute left-3 h-3.5 w-3.5 ${
-                  isDark ? 'text-slate-500' : 'text-slate-400'
+                className={`pointer-events-none h-3.5 w-3.5 xl:absolute xl:left-3 ${
+                  filtered ? (isDark ? 'xl:text-slate-500' : 'xl:text-slate-400') : isDark ? 'text-slate-400 xl:text-slate-500' : 'text-slate-500 xl:text-slate-400'
                 }`}
               />
               <select
                 value={telescopeFilter}
                 onChange={e => onTelescopeFilterChange(e.target.value)}
                 aria-label={t('toolbar.filterByTelescope')}
-                className={`cursor-pointer appearance-none rounded-xl py-2 pl-9 pr-8 text-xs ring-1 ring-inset transition
+                className={`cursor-pointer appearance-none rounded-xl xl:field-sizing-content xl:max-w-56 truncate max-xl:absolute max-xl:inset-0 max-xl:h-full max-xl:w-full max-xl:opacity-0 py-2 max-xl:px-0 xl:pl-9 xl:pr-8 text-xs ring-1 ring-inset transition
                   focus:outline-none focus:ring-2 focus:ring-accent-500/40 ${controlBase}`}
               >
                 <option value={ALL_TELESCOPES_FILTER}>{t('toolbar.allTelescopes')}</option>
@@ -191,7 +204,7 @@ export function ObservationsToolbar({
                 })}
               </select>
               <ChevronDown
-                className={`pointer-events-none absolute right-3 h-3.5 w-3.5 ${
+                className={`pointer-events-none absolute right-3 h-3.5 w-3.5 max-xl:hidden ${
                   isDark ? 'text-slate-500' : 'text-slate-400'
                 }`}
               />
@@ -205,7 +218,7 @@ export function ObservationsToolbar({
                 role="switch"
                 aria-checked={showPlanned.value}
                 onClick={() => showPlanned.onChange(!showPlanned.value)}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-medium ring-1 ring-inset transition-colors
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-medium ring-1 ring-inset transition-colors ${iconOnly}
                   focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/40 ${
                   showPlanned.value
                     ? FILTER_ON
@@ -215,7 +228,7 @@ export function ObservationsToolbar({
                 }`}
               >
                 <CalendarClock className="h-3.5 w-3.5" />
-                {t('toolbar.showPlanned')}
+                <span className="max-xl:sr-only">{t('toolbar.showPlanned')}</span>
               </button>
             </Tip>
           )}
@@ -224,7 +237,7 @@ export function ObservationsToolbar({
             <Tip text={shareTitle} describe={false} className="inline-flex">
               <button
                 onClick={onShare}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-medium ring-1 ring-inset transition-colors
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-medium ring-1 ring-inset transition-colors ${iconOnly}
                   focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/40 ${
                   isDark
                     ? 'bg-slate-900/70 text-slate-200 ring-slate-700/60 hover:bg-slate-800'
@@ -232,11 +245,23 @@ export function ObservationsToolbar({
                 }`}
               >
                 <Share2 className="h-3.5 w-3.5" />
-                {t('toolbar.share')}
+                <span className="max-xl:sr-only">{t('toolbar.share')}</span>
               </button>
             </Tip>
           )}
         </div>
+
+        {filterName && (
+          <button
+            type="button"
+            onClick={() => onTelescopeFilterChange(ALL_TELESCOPES_FILTER)}
+            className={`order-4 inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium justify-self-start md:hidden ${FILTER_ON}`}
+          >
+            <span className="truncate">{filterName}</span>
+            <X className="h-3 w-3 shrink-0" aria-hidden="true" />
+            <span className="sr-only">{t('toolbar.allTelescopes')}</span>
+          </button>
+        )}
       </div>
     </div>
   );

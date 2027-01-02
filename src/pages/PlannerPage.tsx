@@ -14,6 +14,7 @@
  * can actually see (trees, neighbors, rooflines). Each scheduled block is
  * checked against that map and indicated with a green / amber / red stripe.
  */
+import { bestOrder } from '../lib/best';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Tip } from '../components/ui/Tip';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -32,25 +33,30 @@ import {
 import { CalendarRange, CalendarPlus, Check, Copy, Loader2, ListTree, Frame, Moon, Play, Share2, Sparkles, Telescope } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../contexts/AuthContext';
+import { useNowMinute } from '../hooks/useNowMinute';
 import { useTheme } from '../hooks/useTheme';
+import { Button } from '../components/ui/Button';
 import { getPlannerTargets, getPlannerComets, getForecastForSite, getBlockVerdicts, type EphemerisRow, type ForecastHour, type PlannerTarget } from '../lib/api/planner';
 import { useActiveSite } from '../hooks/useActiveSite';
 import { QueryFailure } from '../components/ui/QueryFailure';
 import { failedQueries, heldFailure } from '../lib/failedQuery';
-import { windowPrefsOf } from '../lib/imagingWindow';
+import { DEFAULT_WINDOW_PREFS, noWindowReason, resolveWindow, windowPrefsOf } from '../lib/imagingWindow';
+import type { NightLevel } from '../lib/api/planner';
 import { listPlannedSessions, createPlannedSession, updatePlannedSession, deletePlannedSession, type PlannedSession, type PlannedSessionCreate } from '../lib/api/plannedSessions';
 import { getCatalogObjectInfo } from '../lib/api/catalog';
 import { getSettings } from '../lib/api/settings';
 import { getCatalogThumbnailUrl, getCatalogFullImageUrl } from '../lib/catalogImage';
 import { CatalogImageViewer } from '../components/catalogs/CatalogImageViewer';
 import { LocationPrompt } from '../components/LocationPrompt';
-import { AltitudeChart } from '../components/AltitudeChart';
+import { TonightAltitudeChart } from '../components/TonightAltitudeChart';
 import { BestImagingChart } from '../components/ui/BestImagingChart';
 import { computeBestImagingWindow } from '../lib/bestImagingWindow';
 import { useActiveWindowPrefs } from '../hooks/useActiveWindowPrefs';
 import { SkyChart } from '../components/planner/SkyChart';
 import { computeAltitudeCurve, buildObservingWindow } from '../lib/altaz';
 import { LibraryPanel } from '../components/planner/LibraryPanel';
+import { nightLeftFrom, targetsStillUp } from '../lib/tonightLeft';
+import { placeBlock } from '../components/planner/planSlot';
 import { ScheduleTimeline, type GapSuggestion } from '../components/planner/ScheduleTimeline';
 import { AltitudeBandChart } from '../components/planner/AltitudeBandChart';
 import { PlanCalendar } from '../components/planner/PlanCalendar';
@@ -83,19 +89,21 @@ import {
   formatPlannerDate,
   localDateKey,
   nightWindowFor,
+  darkestMoment,
+  nextDarkDate,
   plannerDateKeyForInstant,
   plannerToday,
   sameLocalDay,
 } from '../lib/nightWindow';
 import {
-  bestSlotFor,
   findGaps,
   formatDuration,
   hoursInWindow,
+  noDarknessHours,
   moonPhaseNameFor,
-  moonUpIntervals,
   plannedMinutes as sumPlannedMinutes,
   scoreNight,
+  sunStaysUp,
   twilightMarksFor,
   type Interval,
   type NightGap,
@@ -114,7 +122,7 @@ import {
   type BlockVisibilityResult,
   type VisibleSkyMap,
 } from '../lib/visibilityCheck';
-import { checkMoonProximity, type FilterBand, type MoonProximityResult } from '../lib/moonProximity';
+import { blockVerdictFor, checkMoonProximity, type FilterBand, type MoonProximityResult } from '../lib/moonProximity';
 import { arrangeNight } from '../lib/arrangeNight';
 import { nightFilterAdvice } from '../lib/nightFilterAdvice';
 import { suggestFilter } from '../lib/filterSuggestion';
@@ -127,6 +135,7 @@ import { TourAnchor } from '../components/tour/TourAnchor';
 import type { PlanBlock } from '../lib/planTypes';
 import { formatObjectName } from '../lib/utils';
 import { formatHm } from '../lib/timeFormat';
+import { moveBlock, resizeBlock, type Span } from '../components/planner/blockTimes';
 import SunCalc from 'suncalc';
 import { BodyScrollLock } from '../components/ui/BodyScrollLock';
 import { choiceSelected } from '../components/filters/selection';
@@ -142,6 +151,9 @@ const makeTempId = () => nextTempId--;
 const STRIP_NIGHTS = 14;
 /** Shortest empty stretch worth offering to fill. */
 const MIN_GAP_MINUTES = 40;
+
+/** Two presses of a target's plus button closer together than this are one double click. */
+const DOUBLE_PRESS_MS = 600;
 
 export function PlannerPage() {
   const { t } = useTranslation('planner');
@@ -365,13 +377,45 @@ export function PlannerPage() {
     return hoursInWindow(forecastHourly, timelineStart, timelineEnd, 0);
   }, [forecastHourly, timelineStart, timelineEnd]);
 
+  const twilight = useMemo(
+    () => (observerLat != null && observerLon != null ? twilightMarksFor(selectedDate, observerLat, observerLon) : null),
+    [selectedDate, observerLat, observerLon],
+  );
+
+  // The night's imaging window from the same twilight, and why there is none.
+  const astroWindow = useMemo(() => {
+    if (!twilight) return null;
+    const t = {
+      astronomicalDusk: twilight.astroEnd, astronomicalDawn: twilight.astroStart,
+      nauticalDusk: twilight.nauticalEnd, nauticalDawn: twilight.nauticalStart,
+      brightDusk: twilight.brightEnd, brightDawn: twilight.brightStart,
+    };
+    const w = resolveWindow(t, windowPrefs);
+    const reason = noWindowReason(t, windowPrefs, !twilight.sunset && sunStaysUp(selectedDate, observerLat!, observerLon!));
+    const level: NightLevel | null = w ? w.darkness : reason === 'sun_up' ? 'sun_up' : reason === 'twilight' && twilight.sunset ? 'too_bright' : null;
+    const darkest = darkestMoment(selectedDate, observerLat!, observerLon!);
+    return {
+      reason,
+      level,
+      darkestAt: darkest.at.toISOString(),
+      sunDepth: darkest.sunDepth,
+      nextDarkDate: level === 'too_bright' || level === 'sun_up' ? nextDarkDate(selectedDate, observerLat!, observerLon!) : null,
+      imagingWindow: w && {
+        start: w.start.toISOString(), end: w.end.toISOString(), darkness: w.darkness,
+        startOffsetMin: windowPrefs.startOffsetMin, endOffsetMin: windowPrefs.endOffsetMin,
+      },
+    };
+  }, [twilight, windowPrefs, selectedDate, observerLat, observerLon]);
+
+  // Everything about tonight counts from here on: what is free, what is still up, which hours are over.
+  const nowMs = useNowMinute();
   const conditions = useMemo(() => {
-    if (nightForecastHours.length === 0) return null;
+    if (nightForecastHours.length === 0 || astroWindow?.level === 'sun_up' || astroWindow?.level === 'too_bright') return null;
     const darkWindow = nightStart && nightEnd
       ? { start: nightStart.getTime(), end: nightEnd.getTime() }
       : null;
-    return scoreNight(nightForecastHours, planner?.moonIllumination ?? 0, observerTimezone, darkWindow, t);
-  }, [nightForecastHours, nightStart, nightEnd, planner?.moonIllumination, observerTimezone, t]);
+    return scoreNight(nightForecastHours, planner?.moonIllumination ?? 0, observerTimezone, darkWindow, t, nowMs);
+  }, [nightForecastHours, nightStart, nightEnd, planner?.moonIllumination, observerTimezone, t, nowMs, astroWindow?.level]);
 
   // ── The fortnight ahead ────────────────────────────────────────────────
   // One extra sessions read covering the whole strip, so each night can show
@@ -415,13 +459,18 @@ export function PlannerPage() {
       const illum = SunCalc.getMoonIllumination(midpoint);
 
       let score: number | null = null;
-      if (window && forecastHourly.length > 0) {
-        const hours = hoursInWindow(forecastHourly, window.start, window.end, 0);
+      // No score where the Sun stays up or twilight never fades; a window the settings emptied is still a dark night.
+      const unrateable = !window && observerLat != null && observerLon != null
+        && (sunStaysUp(date, observerLat, observerLon)
+          || (!nightWindowFor(date, observerLat, observerLon, DEFAULT_WINDOW_PREFS) && !!twilightMarksFor(date, observerLat, observerLon).sunset));
+      if (observerLat != null && observerLon != null && forecastHourly.length > 0 && !unrateable) {
+        // A window the settings emptied is scored from sunset to sunrise, as the hero scores it.
+        const hours = window
+          ? hoursInWindow(forecastHourly, window.start, window.end, 0)
+          : noDarknessHours(forecastHourly, date, observerLat, observerLon);
         score = hours.length >= 2
-          ? scoreNight(hours, Math.round(illum.fraction * 100), observerTimezone, {
-              start: window.start.getTime(),
-              end: window.end.getTime(),
-            }, t)?.score ?? null
+          ? scoreNight(hours, Math.round(illum.fraction * 100), observerTimezone,
+              window ? { start: window.start.getTime(), end: window.end.getTime() } : null, t)?.score ?? null
           : null;
       }
 
@@ -495,6 +544,7 @@ export function PlannerPage() {
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['planned-sessions'] }),
   });
   const updateMut = useMutation({
+    mutationKey: ['planned-session-update'],
     mutationFn: (vars: { id: number; patch: { startTime?: string; endTime?: string; framingSetup?: string; filterBand?: FilterBand | null; filter?: string | null; ra?: number; dec?: number } }) =>
       updatePlannedSession(vars.id, vars.patch),
     onMutate: async (vars) => {
@@ -510,7 +560,10 @@ export function PlannerPage() {
       context?.previous?.forEach(([key, data]) => queryClient.setQueryData(key, data));
       setPlanChangeFailed(true);
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['planned-sessions'] }),
+    // Refetch after the last save only: a refetch between two quick ones brings back the older time.
+    onSettled: () => (queryClient.isMutating({ mutationKey: ['planned-session-update'] }) === 1
+      ? queryClient.invalidateQueries({ queryKey: ['planned-sessions'] })
+      : undefined),
   });
   const deleteMut = useMutation({
     mutationFn: deletePlannedSession,
@@ -707,14 +760,13 @@ export function PlannerPage() {
       const deltaMinRaw = event.delta.y / pxPerMinuteRef.current;
       const deltaMin = Math.round(deltaMinRaw / SNAP_MINUTES) * SNAP_MINUTES;
       if (deltaMin === 0) return;
-      const originalDuration = new Date(session.endTime).getTime() - new Date(session.startTime).getTime();
-      const rawStart = new Date(new Date(session.startTime).getTime() + deltaMin * 60000).getTime();
-      const tStartMs = tStart.getTime();
-      const tEndMs = tEnd.getTime();
-      const clampedStart = Math.max(tStartMs, Math.min(tEndMs - originalDuration, rawStart));
-      const newStart = new Date(clampedStart);
-      const newEnd = new Date(clampedStart + originalDuration);
-      if (minutesBetween(newStart, newEnd) < MIN_BLOCK_MINUTES) return;
+      const moved = moveBlock(
+        { start: new Date(session.startTime), end: new Date(session.endTime) },
+        deltaMin,
+        { start: tStart, end: tEnd },
+      );
+      if (!moved) return;
+      const { start: newStart, end: newEnd } = moved;
       updateMutate({
         id,
         patch: {
@@ -745,17 +797,14 @@ export function PlannerPage() {
       if (deltaMinutes === 0 || !timelineStartIso || !timelineEndIso) return;
       const session = sessions.find(s => s.id === id);
       if (!session) return;
-      const ns = new Date(timelineStartIso);
-      const ne = new Date(timelineEndIso);
-      const start = new Date(session.startTime);
-      const end = new Date(session.endTime);
-      let newStart = start;
-      let newEnd = end;
-      if (edge === 'top') newStart = new Date(start.getTime() + deltaMinutes * 60000);
-      else newEnd = new Date(end.getTime() + deltaMinutes * 60000);
-      newStart = clampTime(newStart, ns, ne);
-      newEnd = clampTime(newEnd, ns, ne);
-      if (minutesBetween(newStart, newEnd) < MIN_BLOCK_MINUTES) return;
+      const resized = resizeBlock(
+        { start: new Date(session.startTime), end: new Date(session.endTime) },
+        edge === 'top' ? 'start' : 'end',
+        deltaMinutes,
+        { start: new Date(timelineStartIso), end: new Date(timelineEndIso) },
+      );
+      if (!resized) return;
+      const { start: newStart, end: newEnd } = resized;
       updateMutate({
         id,
         patch: {
@@ -900,6 +949,8 @@ export function PlannerPage() {
   // (a property path like detailsSession.sessionId doesn't stay narrowed
   // inside a callback).
   const detailsSessionId = detailsSession?.sessionId ?? null;
+  // The block as it is now, so the dialog's times follow its own buttons.
+  const detailsBlock = detailsSessionId != null ? sessions.find(x => x.id === detailsSessionId) : undefined;
 
   // Full target lookup for SessionDetailsModal's "Add to Tonight" button —
   // detailsSession only carries the narrow fields the modal needs to render,
@@ -910,11 +961,15 @@ export function PlannerPage() {
   );
 
   // Where the moon is above the horizon across this night, for the timeline
-  // band and the hero's rise/set readout.
-  const moonIntervals: Interval[] = useMemo(() => {
-    if (observerLat == null || observerLon == null || !timelineStart || !timelineEnd) return [];
-    return moonUpIntervals(timelineStart, timelineEnd, observerLat, observerLon);
-  }, [observerLat, observerLon, timelineStart, timelineEnd]);
+  // band and the hero's rise/set readout. The server's times, so they match
+  // the forecast's.
+  const moonUp = planner?.moonUpIntervals;
+  const moonIntervals: Interval[] = useMemo(
+    () => (!timelineStart || !timelineEnd ? [] : (moonUp ?? [])
+      .map(m => ({ start: Math.max(Date.parse(m.start), timelineStart.getTime()), end: Math.min(Date.parse(m.end), timelineEnd.getTime()) }))
+      .filter(m => m.end > m.start)),
+    [moonUp, timelineStart, timelineEnd],
+  );
 
   const moonRise = useMemo(() => {
     if (!timelineStart) return null;
@@ -930,16 +985,9 @@ export function PlannerPage() {
   // Broadband or narrowband for the night, from the Moon over the dark window.
   const nightMoonIllumination = planner?.moonIllumination ?? null;
   const filterAdvice = useMemo(() => {
-    if (observerLat == null || observerLon == null || !nightStart || !nightEnd || nightMoonIllumination == null) return null;
-    return nightFilterAdvice({
-      darkStart: nightStart, darkEnd: nightEnd, lat: observerLat, lon: observerLon, moonIllumination: nightMoonIllumination,
-    });
-  }, [observerLat, observerLon, nightStart, nightEnd, nightMoonIllumination]);
-
-  const twilight = useMemo(
-    () => (observerLat != null && observerLon != null ? twilightMarksFor(selectedDate, observerLat, observerLon) : null),
-    [selectedDate, observerLat, observerLon],
-  );
+    if (!moonUp || !nightStart || !nightEnd || nightMoonIllumination == null) return null;
+    return nightFilterAdvice({ darkStart: nightStart, darkEnd: nightEnd, moonUp: moonIntervals, moonIllumination: nightMoonIllumination });
+  }, [moonUp, moonIntervals, nightStart, nightEnd, nightMoonIllumination]);
 
   // Everything the Sky Forecast's hero and ribbon need to draw this night end
   // to end. The server only reports twilight for "tonight", so the phases come
@@ -971,8 +1019,13 @@ export function PlannerPage() {
       nauticalTwilightStart: (twilight.nauticalStart ?? twilight.civilStart)?.toISOString() ?? sunriseIso,
       darkHours: hoursBetween(twilight.astroEnd, twilight.astroStart),
       nauticalDarkHours: hoursBetween(twilight.nauticalEnd, twilight.nauticalStart),
+      imagingWindow: astroWindow?.imagingWindow ?? null,
+      night: {
+        reason: astroWindow?.reason ?? null, level: astroWindow?.level ?? null, darkestAt: astroWindow?.darkestAt,
+        sunDepth: astroWindow?.sunDepth, nextDarkDate: astroWindow?.nextDarkDate,
+      },
     };
-  }, [planner?.sunset, planner?.sunrise, planner?.moonIllumination, planner?.moonPhase, twilight, moonRise, moonSet]);
+  }, [planner?.sunset, planner?.sunrise, planner?.moonIllumination, planner?.moonPhase, twilight, astroWindow, moonRise, moonSet]);
 
   const canOpenWeather = nightAstro != null && nightForecastHours.length > 1;
 
@@ -1004,21 +1057,25 @@ export function PlannerPage() {
     const from = nightStart ?? timelineStart;
     const to = nightEnd ?? timelineEnd;
     if (!from || !to) return [];
-    return findGaps(sessions, from, to, MIN_GAP_MINUTES);
-  }, [sessions, nightStart, nightEnd, timelineStart, timelineEnd]);
+    return findGaps(sessions, new Date(nightLeftFrom(from.getTime(), to.getTime(), nowMs)), to, MIN_GAP_MINUTES);
+  }, [sessions, nightStart, nightEnd, timelineStart, timelineEnd, nowMs]);
 
   const plannedMinutes = useMemo(() => {
     const from = nightStart ?? timelineStart;
     const to = nightEnd ?? timelineEnd;
     if (!from || !to) return 0;
-    return sumPlannedMinutes(sessions, from, to);
-  }, [sessions, nightStart, nightEnd, timelineStart, timelineEnd]);
+    return sumPlannedMinutes(sessions, new Date(nightLeftFrom(from.getTime(), to.getTime(), nowMs)), to);
+  }, [sessions, nightStart, nightEnd, timelineStart, timelineEnd, nowMs]);
 
   const dragDeltaMap = useMemo(() => {
     const m = new Map<number, number>();
     if (activeBlockDrag) m.set(activeBlockDrag.id, activeBlockDrag.deltaY);
     return m;
   }, [activeBlockDrag]);
+
+  // When each target was last added by a press. The second press of a double click would plan it twice: in the same slot if it
+  // lands before the first block is drawn, in the next free one if after.
+  const pressedAt = useRef(new Map<string, number>());
 
   /**
    * Schedule a target without dragging: drop it at its highest point in the
@@ -1027,58 +1084,38 @@ export function PlannerPage() {
    */
   const handleQuickAdd = useCallback(
     (target: PlannerTarget, within?: { start: number; end: number }) => {
+      if (Date.now() - (pressedAt.current.get(target.id) ?? 0) < DOUBLE_PRESS_MS) return;
       setQuickAddNotice(null);
       if (observerLat == null || observerLon == null || !timelineStartIso || !timelineEndIso) {
         setQuickAddNotice(t('plannerPage.quickAddNoWindow'));
         return;
       }
-      const tStart = new Date(timelineStartIso);
-      const tEnd = new Date(timelineEndIso);
-      const windowStart = darkStartIso ? new Date(darkStartIso) : tStart;
-      const windowEnd = darkEndIso ? new Date(darkEndIso) : tEnd;
-
-      // Never schedule into a part of tonight that has already gone by.
-      const FIVE = 5 * 60_000;
-      const nowMs = Date.now();
-      const earliest = nowMs > windowStart.getTime() && nowMs < windowEnd.getTime()
-        ? new Date(Math.ceil(nowMs / FIVE) * FIVE)
-        : windowStart;
-
-      const busy = sessions.map(s => ({
-        start: new Date(s.startTime).getTime(),
-        end: new Date(s.endTime).getTime(),
-      }));
       // From an empty stretch's suggestion, the block goes inside that stretch.
-      const slot = bestSlotFor({
+      const nightFrom = Date.parse(darkStartIso ?? timelineStartIso);
+      const nightTo = Date.parse(darkEndIso ?? timelineEndIso);
+      const placed = placeBlock({
         ra: target.ra,
         dec: target.dec,
         lat: observerLat,
         lon: observerLon,
-        windowStart: within ? new Date(Math.max(earliest.getTime(), within.start)) : earliest,
-        windowEnd: within ? new Date(Math.min(windowEnd.getTime(), within.end)) : windowEnd,
-        durationMinutes: DEFAULT_BLOCK_MINUTES,
-        busy,
+        nightStart: new Date(within ? Math.max(nightFrom, within.start) : nightFrom).toISOString(),
+        nightEnd: new Date(within ? Math.min(nightTo, within.end) : nightTo).toISOString(),
+        busy: sessions.map(s => ({ start: Date.parse(s.startTime), end: Date.parse(s.endTime) })),
         moonIllumination: planner?.moonIllumination ?? undefined,
       });
-      if (!slot) {
-        setQuickAddNotice(t('plannerPage.quickAddNoSlot', { name: target.name }));
+      if (!placed.ok) {
+        setQuickAddNotice(t(placed.reason === 'down' ? 'plannerPage.quickAddDown' : 'plannerPage.quickAddFull', { name: target.name }));
         return;
       }
 
-      const start = clampTime(snapToGrid(slot.start), tStart, tEnd);
-      const end = clampTime(new Date(start.getTime() + DEFAULT_BLOCK_MINUTES * 60_000), tStart, tEnd);
-      if (minutesBetween(start, end) < MIN_BLOCK_MINUTES) {
-        setQuickAddNotice(t('plannerPage.quickAddNoSlot', { name: target.name }));
-        return;
-      }
-
+      pressedAt.current.set(target.id, Date.now());
       createMutate({
         objectId: target.id,
         objectName: target.name,
         ra: target.ra,
         dec: target.dec,
-        startTime: start.toISOString(),
-        endTime: end.toISOString(),
+        startTime: placed.start.toISOString(),
+        endTime: placed.end.toISOString(),
       });
       setMobilePane('schedule');
     },
@@ -1100,51 +1137,39 @@ export function PlannerPage() {
   const plannerMoonIllumination = planner?.moonIllumination;
   const handleAddAllWishlistToPlan = useCallback(async (wishlistTargets: WishlistItem[]) => {
     if (observerLat == null || observerLon == null || !timelineStartIso || !timelineEndIso) return;
-    const tStart = new Date(timelineStartIso);
-    const tEnd = new Date(timelineEndIso);
-    const windowStart = darkStartIso ? new Date(darkStartIso) : tStart;
-    const windowEnd = darkEndIso ? new Date(darkEndIso) : tEnd;
-
-    const FIVE = 5 * 60_000;
-    const nowMs = Date.now();
-    const earliest = nowMs > windowStart.getTime() && nowMs < windowEnd.getTime()
-      ? new Date(Math.ceil(nowMs / FIVE) * FIVE)
-      : windowStart;
-
     const busy = sessions.map(s => ({ start: new Date(s.startTime).getTime(), end: new Date(s.endTime).getTime() }));
     const candidates = wishlistTargets
       .map(item => plannerTargets?.find(t => t.id === item.objectId))
       .filter((t): t is PlannerTarget => !!t);
 
+    const left: string[] = [];
     setAddingAllWishlist(true);
     setAddAllWishlistError(null);
+    setQuickAddNotice(null);
     try {
       for (const target of candidates) {
-        const slot = bestSlotFor({
+        const placed = placeBlock({
           ra: target.ra,
           dec: target.dec,
           lat: observerLat,
           lon: observerLon,
-          windowStart: earliest,
-          windowEnd,
-          durationMinutes: DEFAULT_BLOCK_MINUTES,
+          nightStart: darkStartIso ?? timelineStartIso,
+          nightEnd: darkEndIso ?? timelineEndIso,
           busy,
           moonIllumination: plannerMoonIllumination ?? undefined,
         });
-        if (!slot) continue;
-        const start = clampTime(snapToGrid(slot.start), tStart, tEnd);
-        const end = clampTime(new Date(start.getTime() + DEFAULT_BLOCK_MINUTES * 60_000), tStart, tEnd);
-        if (minutesBetween(start, end) < MIN_BLOCK_MINUTES) continue;
+        if (!placed.ok) { left.push(target.name); continue; }
         await createPlannedSession(placeBody({
           objectId: target.id,
           objectName: target.name,
           ra: target.ra,
           dec: target.dec,
-          startTime: start.toISOString(),
-          endTime: end.toISOString(),
+          startTime: placed.start.toISOString(),
+          endTime: placed.end.toISOString(),
         }));
-        busy.push({ start: start.getTime(), end: end.getTime() });
+        busy.push({ start: placed.start.getTime(), end: placed.end.getTime() });
       }
+      if (left.length > 0) setQuickAddNotice(t('plannerPage.addAllLeftOut', { names: left.join(', ') }));
       await queryClient.invalidateQueries({ queryKey: ['planned-sessions'] });
     } catch (err) {
       // Same trap as copying the previous night below: a batch that failed
@@ -1156,17 +1181,17 @@ export function PlannerPage() {
     } finally {
       setAddingAllWishlist(false);
     }
-  }, [observerLat, observerLon, timelineStartIso, timelineEndIso, darkStartIso, darkEndIso, sessions, plannerTargets, plannerMoonIllumination, queryClient, placeBody]);
+  }, [observerLat, observerLon, timelineStartIso, timelineEndIso, darkStartIso, darkEndIso, sessions, plannerTargets, plannerMoonIllumination, queryClient, placeBody, t]);
 
-  /** The best few targets not yet on the night, offered inside an empty stretch. */
+  const darkMs = useMemo(() => (nightStart && nightEnd ? { start: nightStart.getTime(), end: nightEnd.getTime() } : null), [nightStart, nightEnd]);
+  /** The best few targets not yet on the night and still up, offered inside an empty stretch. */
   const gapSuggestions = useMemo<GapSuggestion[]>(() => {
-    const rank = (x: PlannerTarget) => x.tonightRank ?? x.bestTonightScore ?? 0;
-    return (planner?.targets ?? [])
+    return targetsStillUp(planner?.targets ?? [], nowMs, darkMs)
       .filter(x => !scheduledIds.has(x.id))
-      .sort((a, b) => rank(b) - rank(a))
+      .sort((a, b) => bestOrder(b) - bestOrder(a))
       .slice(0, 6)
       .map(x => ({ id: x.id, name: x.name, majorAxisArcmin: x.majorAxisArcmin, peakMs: x.maxAltTime ? Date.parse(x.maxAltTime) : null }));
-  }, [planner?.targets, scheduledIds]);
+  }, [planner?.targets, scheduledIds, nowMs, darkMs]);
 
   const handleAddSuggestion = useCallback((id: string, gap: NightGap) => {
     const target = planner?.targets.find(x => x.id === id);
@@ -1550,6 +1575,7 @@ export function PlannerPage() {
       observerLon={observerLon}
       nightStart={nightStart ?? timelineStart}
       nightEnd={nightEnd ?? timelineEnd}
+      otherNight={!isToday}
       minAlt={currentSite?.minAlt ?? null}
       visibleSkyMap={visibleSkyMap}
       observerTimezone={observerTimezone}
@@ -1597,12 +1623,14 @@ export function PlannerPage() {
         describe={false}
         className="inline-flex"
       >
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="sm"
           onClick={handleArrangeNight}
           disabled={!canOptimize}
           aria-label={t('plannerActions.optimize')}
-          className="inline-flex h-7 items-center gap-1 rounded-lg px-2 text-xs font-medium text-white/80 transition hover:bg-white/10 hover:text-white disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-white/80"
+          // Off, it keeps a fill on Light: the timeline header there is a mid blue that a muted label cannot be read on.
+          className={isDark ? '' : 'disabled:bg-slate-100!'}
         >
           {arrangingPlan ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1612,23 +1640,22 @@ export function PlannerPage() {
           <span className="hidden sm:inline">
             {arrangingPlan ? t('plannerActions.optimizing') : t('plannerActions.optimize')}
           </span>
-        </button>
+        </Button>
       </Tip>
       <Tip
         text={!isAdmin ? t('planRun.adminOnly') : canShareNight ? t('plannerActions.runTitle') : t('plannerActions.nothingToRun')}
         describe={false}
         className="inline-flex"
       >
-        <button
-          type="button"
+        <Button
+          size="sm"
           onClick={() => setRunOpen(true)}
           disabled={!canShareNight || !isAdmin}
           aria-label={t('plannerActions.run')}
-          className="inline-flex h-7 items-center gap-1 rounded-lg px-2 text-xs font-medium text-accent-300 transition hover:bg-white/10 hover:text-accent-200 disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-accent-300"
         >
           <Play className="h-3.5 w-3.5" />
           {t('plannerActions.run')}
-        </button>
+        </Button>
       </Tip>
       <Tip text={canShareNight ? t('plannerActions.shareTitle') : t('plannerActions.nothingToShare')} describe={false} className="inline-flex">
         <button
@@ -1674,9 +1701,13 @@ export function PlannerPage() {
           onFillGap={canAutoPlan ? handleFillGap : undefined}
           suggestions={gapSuggestions}
           onAddSuggestion={hasWindow ? handleAddSuggestion : undefined}
+          onCopyPrevNight={hasWindow ? handleCopyFromPrevNight : undefined}
+          copyingPrevNight={copyingPrevNight}
+          prevNightCount={prevNightCount}
           plannedMinutes={plannedMinutes}
           targetCount={sessions.length}
           bestWindow={conditions?.bestWindow ?? null}
+          passedWindow={conditions?.passedWindow ?? null}
           onDelete={handleDeleteSession}
           onResize={handleResize}
           observerTimezone={observerTimezone}
@@ -1716,12 +1747,14 @@ export function PlannerPage() {
   // the banner and the night row leave, scrolling inside themselves. Below lg
   // the panes are tabs with a height of their own and the page scrolls.
   return (
-    <div className="-mt-3 flex flex-col gap-4 lg:h-[calc(100dvh-7.25rem-1px)] lg:min-h-[40rem]">
+    <div className="-mt-3 flex flex-col gap-4 lg:h-[calc(100dvh-7.25rem-var(--safe-top)-1px)] lg:min-h-[40rem]">
       <TourAnchor id="planner" className="block shrink-0">
       <NightHero
-        date={selectedDate}
-        isToday={isToday}
+        date={selectedDate.getMonth() !== settingsToday.getMonth() || selectedDate.getFullYear() !== settingsToday.getFullYear() ? selectedDate : undefined}
         conditions={conditions}
+        noWindowReason={astroWindow?.reason}
+        level={astroWindow?.level}
+        nextDarkDate={astroWindow?.nextDarkDate}
         moonIllumination={planner?.moonIllumination ?? 0}
         moonPhase={planner?.moonPhase ?? 'Unknown'}
         moonRise={moonRise}
@@ -1731,17 +1764,16 @@ export function PlannerPage() {
         canAutoPlan={canAutoPlan}
         onAutoPlan={openAutoPlan}
         onOpenWeather={canOpenWeather ? () => openWeather() : undefined}
-        nightPicker={(verdict) => (
+        nightPicker={
           <NightStripCompact
             nights={nights}
             selectedKey={selectedDateKey}
             onSelect={pickDate}
             onStep={stepDate}
             onOpenCalendar={() => setCalendarOpen(true)}
-            verdict={verdict}
             accent={accent}
           />
-        )}
+        }
         status={
           <SaveIndicator
             isPending={createMut.isPending || updateMut.isPending || deleteMut.isPending}
@@ -1936,6 +1968,7 @@ export function PlannerPage() {
           darkWindow={
             nightStart && nightEnd ? { start: nightStart.getTime(), end: nightEnd.getTime() } : null
           }
+          siteId={effectiveSiteId}
           allHours={forecastHourly}
           nightRatings={forecastQuery.data?.nightRatings ?? []}
           selectedDateKey={selectedDateKey}
@@ -1996,8 +2029,21 @@ export function PlannerPage() {
                 setDetailsSession(d => (d ? { ...d, filterBand: band, filter: null } : d));
               }
             : undefined}
-          blockStart={detailsSession.start ?? null}
-          blockEnd={detailsSession.end ?? null}
+          blockStart={detailsBlock ? new Date(detailsBlock.startTime) : detailsSession.start ?? null}
+          blockEnd={detailsBlock ? new Date(detailsBlock.endTime) : detailsSession.end ?? null}
+          onChangeTime={detailsBlock && timelineStartIso && timelineEndIso
+            ? {
+                night: { start: new Date(timelineStartIso), end: new Date(timelineEndIso) },
+                save: ({ start, end }: Span) => updateMutate({
+                  id: detailsBlock.id,
+                  patch: {
+                    startTime: start.toISOString(),
+                    endTime: end.toISOString(),
+                    ...movedBodyPosition(detailsBlock.objectId, start.toISOString(), end.toISOString()),
+                  },
+                }),
+              }
+            : undefined}
           filter={detailsSession.filter}
           onSetFilter={detailsSession.sessionId != null
             ? (name: string | null, band: FilterBand) => {
@@ -2137,7 +2183,29 @@ interface SessionDetailsModalProps {
   filter?: string | null;
   /** Picks a filter (and its band) for the block. */
   onSetFilter?: (filter: string | null, band: FilterBand) => void;
+  /** Moves or resizes the block without dragging. Absent for an unscheduled target. */
+  onChangeTime?: { night: Span; save: (next: Span) => void };
   onClose: () => void;
+}
+
+/** The block's time without dragging, for touch screens and the keyboard. */
+function BlockTimeButtons({ block, night, save }: { block: Span; night: Span; save: (next: Span) => void }) {
+  const { t } = useTranslation('planner');
+  const changes = [
+    { label: t('plannerPage.blockEarlier'), next: moveBlock(block, -SNAP_MINUTES, night) },
+    { label: t('plannerPage.blockLater'), next: moveBlock(block, SNAP_MINUTES, night) },
+    { label: t('plannerPage.blockShorter'), next: resizeBlock(block, 'end', -SNAP_MINUTES, night) },
+    { label: t('plannerPage.blockLonger'), next: resizeBlock(block, 'end', SNAP_MINUTES, night) },
+  ];
+  return (
+    <div className="order-last flex w-full flex-wrap items-center gap-1.5" role="group" aria-label={t('plannerPage.blockTimeGroup', { minutes: SNAP_MINUTES })}>
+      {changes.map(({ label, next }) => (
+        <Button key={label} type="button" variant="secondary" size="sm" disabled={!next} onClick={() => next && save(next)}>
+          {label}
+        </Button>
+      ))}
+    </div>
+  );
 }
 
 function SessionDetailsModal({
@@ -2167,6 +2235,7 @@ function SessionDetailsModal({
   onSetFilterBand,
   blockStart,
   blockEnd,
+  onChangeTime,
   filter,
   onSetFilter,
   onClose,
@@ -2191,6 +2260,7 @@ function SessionDetailsModal({
     return best?.time ?? new Date();
   }, [hasLocation, ra, dec, observerLat, observerLon, observerTimezone, nightStart, nightEnd]);
 
+  const nowMs = useNowMinute();
   // The numbers the altitude curve is read for: when it peaks, and for how long it stays above the site's minimum.
   const altStats = useMemo(() => {
     if (!hasLocation) return null;
@@ -2202,16 +2272,21 @@ function SessionDetailsModal({
     if (curve.length === 0) return null;
     let peak = curve[0];
     for (const sample of curve) if (sample.alt > peak.alt) peak = sample;
-    const floor = minAlt ?? 0;
+    const floor = minAlt ?? 20;
     const above = curve.filter(sample => sample.alt >= floor);
+    // Past its best for tonight: say what is left, not a peak that is over.
+    const isOver = nowMs > start.getTime() && nowMs < end.getTime() && peak.time.getTime() < nowMs;
+    const left = above.filter(sample => sample.time.getTime() >= nowMs);
+    const until = left.length > 0 ? left[left.length - 1].time : new Date(nowMs);
     return {
       peak,
       floor,
+      over: isOver ? { until, minutes: left.length * step } : null,
       above: above.length > 0
         ? { from: above[0].time, to: new Date(above[above.length - 1].time.getTime() + step * 60_000), minutes: above.length * step }
         : null,
     };
-  }, [hasLocation, ra, dec, observerLat, observerLon, observerTimezone, nightStart, nightEnd, minAlt]);
+  }, [hasLocation, ra, dec, observerLat, observerLon, observerTimezone, nightStart, nightEnd, minAlt, nowMs]);
 
   // The year at a glance: tonight's curve says whether the object is worth it
   // now, this says when it is worth it at all, so a target that is low tonight
@@ -2219,7 +2294,7 @@ function SessionDetailsModal({
   // (the site minimum) as the catalog and Wishlist cards.
   const { isNight, isSpace } = useTheme();
   const windowPrefs = useActiveWindowPrefs();
-  const yearFloor = minAlt ?? 0;
+  const yearFloor = minAlt ?? 20;
   const bestWindow = useMemo(() => {
     if (isMovingBody || observerLat == null || observerLon == null) return null;
     return computeBestImagingWindow(ra, dec, observerLat, observerLon, yearFloor, observerTimezone, windowPrefs);
@@ -2264,8 +2339,10 @@ function SessionDetailsModal({
     const { start, end } = nightStart && nightEnd
       ? { start: nightStart, end: nightEnd }
       : buildObservingWindow(new Date(), observerLat!, observerLon!, observerTimezone);
-    const check = (band: FilterBand) =>
-      checkMoonProximity(ra, dec, observerLat, observerLon, start, end, moonIllumination, 10, observerTimezone, band);
+    const check = (band: FilterBand) => {
+      const m = checkMoonProximity(ra, dec, observerLat, observerLon, start, end, moonIllumination, 10, observerTimezone, band);
+      return { ...m, verdict: blockVerdictFor(m.minSeparation, m.threshold, moonIllumination) };
+    };
     return { broadband: check('broadband'), narrowband: check('narrowband') };
   }, [ra, dec, observerLat, observerLon, nightStart, nightEnd, moonIllumination, observerTimezone]);
 
@@ -2430,7 +2507,7 @@ function SessionDetailsModal({
                   chart stays 16px under the filter panel. That leftover height
                   becomes plot, so nothing is padded to fake the fit. */}
               {hasLocation ? (
-                <AltitudeChart
+                <TonightAltitudeChart
                   fill
                   ra={ra}
                   dec={dec}
@@ -2450,7 +2527,20 @@ function SessionDetailsModal({
 
               {altStats && (
                 <p className={`text-xs tabular-nums ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-                  {altStats.above
+                  {altStats.over
+                    ? altStats.over.minutes > 0
+                      ? t('plannerPage.altSummaryLeft', {
+                          alt: Math.round(altStats.peak.alt),
+                          peakTime: formatHm(altStats.peak.time, observerTimezone),
+                          min: Math.round(altStats.floor),
+                          to: formatHm(altStats.over.until, observerTimezone),
+                          duration: formatDuration(altStats.over.minutes),
+                        })
+                      : t('plannerPage.altSummaryOver', {
+                          alt: Math.round(altStats.peak.alt),
+                          peakTime: formatHm(altStats.peak.time, observerTimezone),
+                        })
+                    : altStats.above
                     ? t('plannerPage.altSummary', {
                         alt: Math.round(altStats.peak.alt),
                         peakTime: formatHm(altStats.peak.time, observerTimezone),
@@ -2631,10 +2721,15 @@ function SessionDetailsModal({
               </>
             ) : blockStart && blockEnd ? (
               // Opened from a block already on the timeline: nothing to add, so say what is scheduled instead of leaving the slot empty.
-              <span className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium tabular-nums ${isDark ? 'text-emerald-400' : 'text-emerald-600'}`}>
-                <Check className="w-4 h-4" />
-                {t('plannerPage.scheduledWindow', { start: formatHm(blockStart, observerTimezone), end: formatHm(blockEnd, observerTimezone) })}
-              </span>
+              <>
+                <span className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium tabular-nums ${isDark ? 'text-emerald-400' : 'text-emerald-600'}`}>
+                  <Check className="w-4 h-4" />
+                  {t('plannerPage.scheduledWindow', { start: formatHm(blockStart, observerTimezone), end: formatHm(blockEnd, observerTimezone) })}
+                </span>
+                {onChangeTime && (
+                  <BlockTimeButtons block={{ start: blockStart, end: blockEnd }} {...onChangeTime} />
+                )}
+              </>
             ) : onQuickAdd ? (
               <button
                 onClick={onQuickAdd}

@@ -15,8 +15,9 @@ import { resolveLibraryFile } from './fileResolver.js';
 import { isAlbumStackName, stackAlbumId } from '../share/stackId.js';
 import { normalizeCatalogId } from '../telescopeFiles.js';
 import { getObjectLayout } from './libraryLayout.js';
-import { listIndexedEntries, objectFolderPresent } from './libraryIndex.js';
-import { resolverFor, sessionDateForRow, type LibraryFileRow } from './libraryFiles.js';
+import { listIndexedPictures, objectFolderPresent } from './libraryIndex.js';
+import { libraryChangeNumber } from './storedTotals.js';
+import { sessionDateForRow, type LibraryFileRow } from './libraryFiles.js';
 import {
   stmts,
   getFolderName,
@@ -97,7 +98,7 @@ type LibraryImageBase = Omit<LibraryImageEntry, 'isFavorite'>;
 /**
  * Cache for the library-wide image list. It is identical for all users, so we
  * cache the sorted base list (without per-user favorite state). The list is
- * rebuilt when the file index changes (see filesSignature), when a write path
+ * rebuilt when a file row changes (libraryChangeNumber), when a write path
  * calls invalidateAllImagesCache, or after the TTL as a backstop. This
  * collapses the burst of repeated calls that a single gallery visit triggers
  * (initial load + window-focus refetch + favorite-toggle invalidations) into
@@ -106,37 +107,27 @@ type LibraryImageBase = Omit<LibraryImageEntry, 'isFavorite'>;
  * are reflected immediately. Mirrors the planner's TTL cache.
  */
 const ALL_IMAGES_WALK_TTL_MS = 10 * 60_000;
-let allImagesWalkCache: { dir: string; linkedSig: string; entries: LibraryImageBase[]; expiresAt: number } | null = null;
-
-/** Changes whenever a linked source adds, drops or marks missing a file, so a
- *  link / rescan / unlink (including a scheduled rescan) shows in the Gallery
- *  immediately instead of after the TTL. Those paths live in librarySources.ts,
- *  which doesn't import this module, so they can't call invalidateAllImagesCache. */
-function filesSignature(): string {
-  // Every row, managed and linked: the index pass adds, marks missing and re-times managed files too, and it
-  // cannot call invalidateAllImagesCache either (this module imports it). The time total moves when a picture
-  // is rewritten in place.
-  const r = db.prepare<[], { n: number; maxId: number | null; missing: number; times: number }>(
-    `SELECT COUNT(*) AS n, MAX(id) AS maxId, COUNT(missingSince) AS missing, TOTAL(mtimeMs) AS times
-       FROM libraryFiles`,
-  ).get();
-  return r ? `${r.n}:${r.maxId ?? 0}:${r.missing}:${r.times}` : '';
-}
+let allImagesWalkCache: { dir: string; changeNumber: number; entries: LibraryImageBase[]; expiresAt: number } | null = null;
 
 /** The linked rows that belong in an image grid: renderable formats only, no
  *  sub-frames or telescope previews (a linked night can hold hundreds of subs),
  *  the same managed-name filters as the disk walk, and nothing the last rescan
  *  found missing or whose source is disabled. */
 function linkedGalleryRows(objectId?: string): Array<{ objectId: string; relPath: string; fileName: string; date: string; mtimeMs: number | null }> {
-  const rows = db.prepare<[], Pick<LibraryFileRow, 'objectId' | 'relPath' | 'fileName' | 'role' | 'captureDate' | 'captureTime' | 'sessionDateOverride' | 'sourceId' | 'mtimeMs'>>(
-    `SELECT f.objectId, f.relPath, f.fileName, f.role, f.captureDate, f.captureTime, f.sessionDateOverride, f.sourceId, f.mtimeMs
-       FROM libraryFiles f JOIN librarySources s ON s.id = f.sourceId
-      WHERE f.sourceId IS NOT NULL AND f.missingSince IS NULL AND s.enabled = 1`,
-  ).all();
+  type Row = Pick<LibraryFileRow, 'objectId' | 'relPath' | 'fileName' | 'captureDate' | 'captureTime' | 'sessionDateOverride' | 'mtimeMs'>;
+  const rows = objectId === undefined
+    ? db.prepare<[], Row>(
+      `SELECT f.objectId, f.relPath, f.fileName, f.captureDate, f.captureTime, f.sessionDateOverride, f.mtimeMs
+         FROM librarySources s JOIN libraryFiles f INDEXED BY idx_libraryFiles_linkedPictures ON f.sourceId = s.id
+        WHERE f.sourceId IS NOT NULL AND f.role NOT IN ('sub', 'thumbnail', 'preview') AND f.missingSince IS NULL AND s.enabled = 1`,
+    ).all()
+    : db.prepare<[string], Row>(
+      `SELECT f.objectId, f.relPath, f.fileName, f.captureDate, f.captureTime, f.sessionDateOverride, f.mtimeMs
+         FROM libraryFiles f JOIN librarySources s ON s.id = f.sourceId
+        WHERE f.objectId = ? AND f.role IN ('stacked', 'video', 'metadata', 'unknown') AND f.missingSince IS NULL AND s.enabled = 1`,
+    ).all(objectId);
   const out: Array<{ objectId: string; relPath: string; fileName: string; date: string; mtimeMs: number | null }> = [];
   for (const row of rows) {
-    if (objectId !== undefined && row.objectId !== objectId) continue;
-    if (row.role === 'sub' || row.role === 'thumbnail' || row.role === 'preview') continue;
     const file = row.fileName;
     if (!isRenderableProcessedName(file)) continue;
     if (file.toLowerCase().includes('_thn.')) continue;
@@ -211,8 +202,7 @@ function walkAllLibraryImages(LIBRARY_DIR: string): LibraryImageBase[] {
 
     // Layout-aware: a nested object's images live inside per-session
     // directories, so a flat readdir would leave it out of the gallery.
-    const identity = resolverFor(obj.objectId);
-    for (const entry of listIndexedEntries(obj.objectId, objDir, getObjectLayout(obj.objectId))) {
+    for (const entry of listIndexedPictures(obj.objectId, objDir, getObjectLayout(obj.objectId))) {
       const file = entry.fileName;
       const lower = file.toLowerCase();
       // Same renderable-format check as the processed-image pass below, so a
@@ -228,7 +218,7 @@ function walkAllLibraryImages(LIBRARY_DIR: string): LibraryImageBase[] {
       results.push({
         name: file,
         path: filePath,
-        date: identity.session(entry.relPath) || 'unknown',
+        date: entry.night || 'unknown',
         objectId: obj.objectId,
         objectName: obj.objectName || obj.objectId,
         objectType: obj.objectType,
@@ -344,13 +334,13 @@ export function getAllLibraryImages(
   ensureLibraryDir();
 
   const now = Date.now();
-  const linkedSig = filesSignature();
+  const changeNumber = libraryChangeNumber();
   let base: LibraryImageBase[];
-  if (allImagesWalkCache && allImagesWalkCache.dir === LIBRARY_DIR && allImagesWalkCache.linkedSig === linkedSig && allImagesWalkCache.expiresAt > now) {
+  if (allImagesWalkCache && allImagesWalkCache.dir === LIBRARY_DIR && allImagesWalkCache.changeNumber === changeNumber && allImagesWalkCache.expiresAt > now) {
     base = allImagesWalkCache.entries;
   } else {
     base = walkAllLibraryImages(LIBRARY_DIR);
-    allImagesWalkCache = { dir: LIBRARY_DIR, linkedSig, entries: base, expiresAt: now + ALL_IMAGES_WALK_TTL_MS };
+    allImagesWalkCache = { dir: LIBRARY_DIR, changeNumber, entries: base, expiresAt: now + ALL_IMAGES_WALK_TTL_MS };
   }
 
   // Favorite state is per-user and read fresh every call so toggles show up
@@ -392,10 +382,9 @@ export function getStackedImages(objectId: string): Array<{ name: string; path: 
   const folderName = getFolderName(objectId);
 
   const results: Array<{ name: string; path: string; date: string; downloadUrl: string }> = [];
-  const identity = resolverFor(objectId);
 
   // A purely linked object has no managed folder; it still has linked stacks below.
-  const managedEntries = objectFolderPresent(objectId, objDir) ? listIndexedEntries(objectId, objDir, getObjectLayout(objectId)) : [];
+  const managedEntries = objectFolderPresent(objectId, objDir) ? listIndexedPictures(objectId, objDir, getObjectLayout(objectId)) : [];
   for (const entry of managedEntries) {
     const file = entry.fileName;
     const lower = file.toLowerCase();
@@ -409,7 +398,7 @@ export function getStackedImages(objectId: string): Array<{ name: string; path: 
     results.push({
       name: file,
       path: filePath,
-      date: identity.session(entry.relPath) || 'unknown',
+      date: entry.night || 'unknown',
       downloadUrl: `${LIBRARY_API_BASE}/file?path=${encodeURIComponent(filePath)}`,
     });
   }

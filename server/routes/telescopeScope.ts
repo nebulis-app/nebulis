@@ -30,7 +30,7 @@ import { claimImportLock, releaseImportLock } from '../lib/library/import.js';
 import { deleteSubFolders, scanSubFolders, shareIO } from '../lib/seestar/subFrameCleanup.js';
 import { checkDriveMatchesProfile } from '../lib/driveBindings.js';
 import { copiedSourceFileNames } from '../lib/library/libraryFiles.js';
-import { objectIdForTarget, startObjectSync, withLibrary } from '../lib/seestar/sessionLibrary.js';
+import { newestImportOnce, objectIdForTarget, startObjectSync, withLibrary } from '../lib/seestar/sessionLibrary.js';
 import { readPicture } from '../lib/seestar/scopeSessionPictures.js';
 
 /**
@@ -281,9 +281,10 @@ telescopeScopeRouter.get('/log', requireAdmin, (req: Request, res: Response) => 
   const target = targetFor(req, res);
   if (!target) return;
   const profile = getProfileById(target.id);
+  const newest = newestImportOnce();
   res.apiSuccess({
     recording: scopeRecorder().state(target.id),
-    sessions: listSessions(target.id).map(s => withLibrary(s)),
+    sessions: listSessions(target.id).map(s => withLibrary(s, undefined, newest)),
     keepDays: getKeepDays(),
     // The starting value of the session card's "Include sub-frames" box: whether this telescope's own sync copies them.
     syncsSubFrames: profile?.importSubFrames === true || profile?.archiveAllFiles === true,
@@ -309,7 +310,7 @@ telescopeScopeRouter.get('/subs', requireAdmin, async (req: Request, res: Respon
   if (!profile) { res.apiError(404, 'NOT_FOUND', 'Telescope profile not found'); return; }
   try {
     await assertOwnDrive(profile);
-    const scan = await scanSubFolders(shareIO(profile), copiedSourceFileNames);
+    const scan = await scanSubFolders(shareIO(profile), copiedSourceFileNames, profile.archiveAllFiles === true);
     res.apiSuccess({ ...scan, syncsSubFrames: profile.importSubFrames === true || profile.archiveAllFiles === true });
   } catch (err) {
     if (err instanceof ControlError) { sendError(res, err); return; }
@@ -330,7 +331,7 @@ telescopeScopeRouter.post('/subs/delete', requireAdmin, handle(
     if (!claimImportLock()) throw new ControlError(409, 'IMPORT_BUSY', 'A sync is running. Wait for it to finish, then try again.');
     try {
       await assertOwnDrive(profile);
-      const results = await deleteSubFolders(shareIO(profile), body.folders, copiedSourceFileNames);
+      const results = await deleteSubFolders(shareIO(profile), body.folders, copiedSourceFileNames, profile.archiveAllFiles === true);
       const bytesFreed = results.reduce((sum, r) => sum + r.bytesFreed, 0);
       log.info({ telescopeId: id, folders: results.map(r => ({ name: r.name, files: r.files, uncopied: r.uncopied, error: r.error })), bytesFreed }, '[scope-cleanup] deleted sub-frame folders from the telescope');
       await getTelemetry(link, true).catch(() => null);

@@ -472,7 +472,8 @@ describe('chunked upload — access', () => {
 describe('single-POST endpoints', () => {
   it('still store a small processed image as before', async () => {
     const form = new FormData();
-    form.append('image', new Blob([randomBytes(1000)]), 'small.jpg');
+    // A JPEG's first bytes: anything else under a picture's name is refused.
+    form.append('image', new Blob([Buffer.from([0xff, 0xd8, 0xff, 0xd9]), randomBytes(996)]), 'small.jpg');
     form.append('title', 'small');
     const res = await fetch(`${baseUrl}/library/objects/M52/processed-images`, { method: 'POST', body: form });
     expect(res.status).toBe(200);

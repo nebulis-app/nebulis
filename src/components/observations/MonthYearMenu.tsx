@@ -63,7 +63,7 @@ export function MonthYearMenu({ year, month, label, isDark, onPick }: Props) {
         onClick={toggle}
         aria-haspopup="dialog"
         aria-expanded={open}
-        className={`font-display min-w-[10rem] rounded-lg px-2 py-1 text-sm font-semibold tabular-nums transition ${
+        className={`font-display min-w-[8.5rem] sm:min-w-[10rem] rounded-lg px-2 py-1 text-sm font-semibold tabular-nums transition ${
           isDark ? 'text-white hover:bg-slate-800' : 'text-slate-900 hover:bg-slate-100'
         }`}
       >
@@ -74,7 +74,7 @@ export function MonthYearMenu({ year, month, label, isDark, onPick }: Props) {
         <div
           role="dialog"
           aria-label={t('monthYearMenu.jumpToMonth')}
-          className={`absolute left-1/2 top-full z-30 mt-2 w-64 -translate-x-1/2 rounded-xl border p-3 shadow-xl ${
+          className={`absolute -left-8 top-full z-30 mt-2 w-64 sm:left-1/2 sm:-translate-x-1/2 rounded-xl border p-3 shadow-xl ${
             isDark ? 'border-slate-700 bg-slate-900' : 'border-slate-200 bg-white'
           }`}
         >

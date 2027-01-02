@@ -39,29 +39,51 @@ describe('library cluster counts', () => {
     clearClusterImageCache();
   });
 
-  it('counts stacks, subs and processed images per object in one pass', () => {
+  it('counts stacks, subs and processed images per object in one pass', async () => {
     file('M31', 'a.jpg', 'stacked'); file('M31', 'b.jpg', 'stacked');
     file('M31', 's1.fit', 'sub'); file('M31', 's2.fit', 'sub'); file('M31', 's3.fit', 'sub');
     processed('M31', 'p1', 'final.jpg', '2026-02-01T00:00:00Z');
     file('M42', 'c.jpg', 'stacked');
 
-    const counts = collectClusterCounts();
+    const counts = await collectClusterCounts();
     expect(counts.get('M31')).toMatchObject({ stacked: 2, subs: 3, processed: 1, newestProcessed: '2026-02-01T00:00:00Z' });
     expect(counts.get('M42')).toMatchObject({ stacked: 1, subs: 0, processed: 0 });
     expect(counts.has('M45')).toBe(false);
   });
 
-  it('ignores files that have gone missing, and thumbnails and previews', () => {
+  it('counts an object again only when its files change', async () => {
+    file('M31', 's1.fit', 'sub'); file('M42', 's1.fit', 'sub');
+    await collectClusterCounts();
+    const proto = Object.getPrototypeOf(db.prepare('SELECT 1')) as { get: (...a: unknown[]) => unknown };
+    const get = proto.get;
+    let counted: unknown[] = [];
+    proto.get = function (this: { source: string }, ...args: unknown[]) {
+      if (this.source.includes("role = 'stacked'")) counted.push(args[0]);
+      return get.apply(this, args);
+    };
+    try {
+      await collectClusterCounts();
+      expect(counted).toEqual([]);
+      file('M42', 's2.fit', 'sub');
+      expect((await collectClusterCounts()).get('M42')?.subs).toBe(2);
+      expect(counted).toEqual(['M42']);
+      counted = [];
+      db.prepare("DELETE FROM libraryFiles WHERE objectId = 'M31'").run();
+      expect((await collectClusterCounts()).has('M31')).toBe(false);
+    } finally { proto.get = get; }
+  });
+
+  it('ignores files that have gone missing, and thumbnails and previews', async () => {
     file('M31', 'a.jpg', 'stacked', '2026-03-01T00:00:00Z');
     file('M31', 't.jpg', 'thumbnail');
     file('M31', 'p.jpg', 'preview');
-    expect(collectClusterCounts().get('M31')).toBeUndefined();
+    expect((await collectClusterCounts()).get('M31')).toBeUndefined();
   });
 
-  it('does not count Dwarf stacked-thumbnail previews as processed images', () => {
+  it('does not count Dwarf stacked-thumbnail previews as processed images', async () => {
     processed('M31', 'p1', 'stacked_thumbnail.jpg', '2026-02-01T00:00:00Z');
     processed('M31', 'p2', 'real.jpg', '2026-02-02T00:00:00Z');
-    expect(collectClusterCounts().get('M31')?.processed).toBe(1);
+    expect((await collectClusterCounts()).get('M31')?.processed).toBe(1);
   });
 
   it('returns no picture for files that are not on disk, rather than a survey image', async () => {

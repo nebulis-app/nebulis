@@ -1,5 +1,6 @@
 import zlib from 'zlib';
 import { Request, Response, NextFunction } from 'express';
+import { log } from '../lib/logger.js';
 
 /**
  * Standard API response envelope.
@@ -48,6 +49,16 @@ export function apiEnvelope(req: Request, res: Response, next: NextFunction) {
     return res.send(zlib.gzipSync(text, { level: zlib.constants.Z_BEST_SPEED }));
   };
 
+  /**
+   * Every API error passes through here, so a route that answers 5xx without logging still leaves a line.
+   * 502 to 504 are the telescope or another service not answering, which a polled page repeats for hours.
+   */
+  const logServerError = (code: string, message: string) => {
+    if (res.statusCode < 500 || res.locals?.errorLogged) return;
+    const level = res.statusCode >= 502 && res.statusCode <= 504 ? 'warn' : 'error';
+    log[level]({ status: res.statusCode, code, method: req.method, path: `${req.baseUrl ?? ''}${req.path}`, message }, 'api_error');
+  };
+
   // Attach helper for success responses with meta
   res.apiSuccess = function (data: unknown, meta?: Record<string, unknown>) {
     return originalJson({ ok: true, data, meta: meta || undefined });
@@ -58,6 +69,7 @@ export function apiEnvelope(req: Request, res: Response, next: NextFunction) {
   // example `maxSize` on a 413), so a client need not parse the message.
   res.apiError = function (statusCode: number, code: string, message: string, details?: Record<string, unknown>) {
     res.status(statusCode);
+    logServerError(code, message);
     return originalJson({ ok: false, data: null, error: { ...details, code, message } });
   };
 
@@ -75,6 +87,7 @@ export function apiEnvelope(req: Request, res: Response, next: NextFunction) {
   res.json = function (body?: unknown) {
     // If already wrapped (has 'ok' field), pass through
     if (isRecord(body) && 'ok' in body) {
+      if (body.ok === false && isRecord(body.error)) logServerError(String(body.error.code), String(body.error.message));
       return originalJson(body);
     }
 
@@ -83,6 +96,7 @@ export function apiEnvelope(req: Request, res: Response, next: NextFunction) {
       const message = isRecord(body) && 'error' in body
         ? String(body.error)
         : 'An error occurred';
+      logServerError(getErrorCode(res.statusCode), message);
       return originalJson({
         ok: false,
         data: null,

@@ -24,8 +24,7 @@ export interface GeocodeSearchResult {
 
 /** Forward geocode a city/place name to ranked candidates (Open-Meteo). */
 export const searchLocations = (q: string) =>
-  fetchJSON<GeocodeSearchResult[]>(`/catalog/geocode/search?q=${encodeURIComponent(q)}`)
-    .catch((): GeocodeSearchResult[] => []);
+  fetchJSON<GeocodeSearchResult[]>(`/catalog/geocode/search?q=${encodeURIComponent(q)}`);
 export const getCatalogEntry = (id: string) => fetchJSON<CatalogEntry>(`/catalog/${encodeURIComponent(id)}`);
 
 /** The catalog object nearest a position, or null when the catalog has nothing in the field. */

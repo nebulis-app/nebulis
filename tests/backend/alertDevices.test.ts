@@ -19,7 +19,8 @@ import fs from 'fs';
 import db from '../../server/lib/db';
 import { apiEnvelope } from '../../server/middleware/apiEnvelope';
 import { alertsRouter } from '../../server/routes/alerts';
-import { dispatchAlert, pushRelayUrl, _setRetryDelayForTests } from '../../server/lib/alerts/delivery';
+import { DEFAULT_DEVICE_EVENTS } from '../../server/lib/alerts/types';
+import { alertSlot, dispatchAlert, pushRelayUrl, _setRetryDelayForTests } from '../../server/lib/alerts/delivery';
 import {
   deviceIdFor, getAlertDevice, getAlertState, hasAlertListener, listAlertChannels, listAlertDevices, deleteAlertDevice, deleteAlertChannel, setAlertConfig,
 } from '../../server/lib/alerts/store';
@@ -107,11 +108,17 @@ const clearNight: AlertEvent = {
 };
 
 describe('registering a phone', () => {
-  it('adds it on the default events, then refreshes the same row when it registers again', async () => {
+  it('starts a new phone with the alerts that save a night', async () => {
+    await register();
+    expect(getAlertDevice(deviceIdFor(TOKEN))!.events)
+      .toEqual(['night.clear', 'import.finished', 'import.failed', 'imaging.stalled', 'storage.low', 'battery.low']);
+  });
+
+  it('keeps the choices of a phone that registers again', async () => {
     const first = await register();
     expect(first.status).toBe(201);
     const d = json(first);
-    expect(d).toMatchObject({ id: deviceIdFor(TOKEN), name: "Brent's iPhone", apnsEnv: 'production', enabled: true, events: ['night.clear', 'import.finished', 'import.failed'] });
+    expect(d).toMatchObject({ id: deviceIdFor(TOKEN), name: "Brent's iPhone", apnsEnv: 'production', enabled: true });
 
     // The admin narrows it and switches it off; the phone then registers again with a new credential.
     await call('PUT', `/devices/${d.id}`, { events: ['night.clear'], enabled: false });
@@ -152,7 +159,7 @@ describe('registering a phone', () => {
   it('answers where the relay is, for the phone to register with', async () => {
     const info = json(await call('GET', '/push-info'));
     expect(info.relayUrl).toBe(relayBase);
-    expect(info.defaultEvents).toEqual(['night.clear', 'import.finished', 'import.failed']);
+    expect(info.defaultEvents).toEqual(['night.clear', 'import.finished', 'import.failed', 'imaging.stalled', 'storage.low', 'battery.low']);
     expect(info.platforms).toEqual(['ios', 'android']);
   });
 });
@@ -167,7 +174,7 @@ describe('registering an Android phone', () => {
     const d = json(first);
     expect(d).toMatchObject({
       id: deviceIdFor(ANDROID_TOKEN), name: 'Pixel 9', platform: 'android', apnsEnv: 'production', enabled: true,
-      events: ['night.clear', 'import.finished', 'import.failed'],
+      events: [...DEFAULT_DEVICE_EVENTS],
     });
 
     // Registering again refreshes the same row and keeps the platform and admin choices.
@@ -228,7 +235,7 @@ describe('registering an Android phone', () => {
       platform: 'android', token: ANDROID_TOKEN, env: 'production', credential: CREDENTIAL,
       threadId: 'night.clear', collapseId: 'night.clear', link: 'nebulis://sky', ttlSeconds: 4 * 3600,
     });
-    expect(String(relayCalls[0]!.body.title)).toContain('Backyard');
+    expect(String(relayCalls[0]!.body.title)).toBe('Clear from 22:00 to 03:00');
 
     relayCalls = [];
     const tested = json(await call('POST', `/devices/${id}/test`));
@@ -335,8 +342,7 @@ describe('sending tonight to the phones from the settings page', () => {
     expect(relayCalls).toHaveLength(2);
     const mine = relayCalls.find(c => c.body.token === TOKEN)!.body;
     const theirs = relayCalls.find(c => c.body.token === OTHER)!.body;
-    expect(String(mine.title)).toBe('Clear tonight: Prairie View, OK');
-    expect(mine.subtitle).toBeTruthy();
+    expect(String(mine.title)).toMatch(/^Clear from \d\d:\d\d to \d\d:\d\d$/);
     expect(String(mine.body)).toContain('Dew');
     expect(String(mine.body)).toContain('Nothing planned. Tap to plan.');
     expect(mine.link).toBe('nebulis://planner');
@@ -374,8 +380,7 @@ describe('sending tonight to the phones from the settings page', () => {
     expect(res).toMatchObject({ sent: 1, failed: [], phones: 1, sample: false });
     expect(relayCalls).toHaveLength(1);
     expect(relayCalls[0]!.body).toMatchObject({ token: TOKEN, threadId: 'night.dew', link: 'nebulis://sky' });
-    expect(String(relayCalls[0]!.body.title)).toBe('Dew warning: Prairie View, OK');
-    expect(String(relayCalls[0]!.body.subtitle)).toMatch(/^Dew (likely|possible) from \d\d:\d\d$/);
+    expect(String(relayCalls[0]!.body.title)).toMatch(/^Dew (likely|possible) from \d\d:\d\d$/);
   });
 
   it('with no dew expected tonight, still sends the layout with example times, and says it was a sample', async () => {
@@ -393,7 +398,7 @@ describe('sending tonight to the phones from the settings page', () => {
     setForecastCacheEntry({ data: { hourly, sources: { weather: 'open-meteo', seeing: '7timer' } }, fetchedAt: Date.now(), lat: LAT, lon: LON });
     const res = json(await call('POST', '/dew/send-to-phones'));
     expect(res).toMatchObject({ sent: 1, sample: true });
-    expect(String(relayCalls[0]!.body.subtitle)).toMatch(/^Dew likely from/);
+    expect(String(relayCalls[0]!.body.title)).toMatch(/^Dew likely from/);
   });
 
   it('sends nothing, and says so, when no phone has asked for dew warnings', async () => {
@@ -428,10 +433,10 @@ describe('the extra lines of a clear night, chosen for each phone', () => {
 
   it('merges switches one at a time and refuses anything that is not a switch', async () => {
     const id = json(await register()).id;
-    expect(json(await call('PUT', `/devices/${id}`, { details: { plan: true } })).details).toEqual({ dew: false, plan: true, dewLeadMinutes: 60, poorNightPoints: 25, issLeadMinutes: 10, issMinAltitude: 30, issTransitRadiusKm: 50 });
-    expect(json(await call('PUT', `/devices/${id}`, { details: { dew: true } })).details).toEqual({ dew: true, plan: true, dewLeadMinutes: 60, poorNightPoints: 25, issLeadMinutes: 10, issMinAltitude: 30, issTransitRadiusKm: 50 });
-    expect(json(await call('PUT', `/devices/${id}`, { name: 'Kitchen' })).details).toEqual({ dew: true, plan: true, dewLeadMinutes: 60, poorNightPoints: 25, issLeadMinutes: 10, issMinAltitude: 30, issTransitRadiusKm: 50 });
-    expect(json(await call('PUT', `/devices/${id}`, { details: { dew: false } })).details).toEqual({ dew: false, plan: true, dewLeadMinutes: 60, poorNightPoints: 25, issLeadMinutes: 10, issMinAltitude: 30, issTransitRadiusKm: 50 });
+    expect(json(await call('PUT', `/devices/${id}`, { details: { plan: true } })).details).toEqual({ dew: false, plan: true, dewLeadMinutes: 60, poorNightPoints: 25, issLeadMinutes: 10, issMinAltitude: 30, issTransitRadiusKm: 50, timeSensitive: false, clock24: true });
+    expect(json(await call('PUT', `/devices/${id}`, { details: { dew: true } })).details).toEqual({ dew: true, plan: true, dewLeadMinutes: 60, poorNightPoints: 25, issLeadMinutes: 10, issMinAltitude: 30, issTransitRadiusKm: 50, timeSensitive: false, clock24: true });
+    expect(json(await call('PUT', `/devices/${id}`, { name: 'Kitchen' })).details).toEqual({ dew: true, plan: true, dewLeadMinutes: 60, poorNightPoints: 25, issLeadMinutes: 10, issMinAltitude: 30, issTransitRadiusKm: 50, timeSensitive: false, clock24: true });
+    expect(json(await call('PUT', `/devices/${id}`, { details: { dew: false } })).details).toEqual({ dew: false, plan: true, dewLeadMinutes: 60, poorNightPoints: 25, issLeadMinutes: 10, issMinAltitude: 30, issTransitRadiusKm: 50, timeSensitive: false, clock24: true });
     expect((await call('PUT', `/devices/${id}`, { details: { plan: 1 } })).status).toBe(422);
   });
 
@@ -449,10 +454,10 @@ describe('the extra lines of a clear night, chosen for each phone', () => {
 
   it('a new phone starts with none, and a phone registering again keeps the ones that were set', async () => {
     const id = json(await register()).id;
-    expect(getAlertDevice(id)?.details).toEqual({ dew: false, plan: false, dewLeadMinutes: 60, poorNightPoints: 25, issLeadMinutes: 10, issMinAltitude: 30, issTransitRadiusKm: 50 });
+    expect(getAlertDevice(id)?.details).toEqual({ dew: false, plan: false, dewLeadMinutes: 60, poorNightPoints: 25, issLeadMinutes: 10, issMinAltitude: 30, issTransitRadiusKm: 50, timeSensitive: false, clock24: true });
     await call('PUT', `/devices/${id}`, { details: { plan: true } });
     await register({ name: 'Renamed on the phone' });
-    expect(getAlertDevice(id)?.details).toEqual({ dew: false, plan: true, dewLeadMinutes: 60, poorNightPoints: 25, issLeadMinutes: 10, issMinAltitude: 30, issTransitRadiusKm: 50 });
+    expect(getAlertDevice(id)?.details).toEqual({ dew: false, plan: true, dewLeadMinutes: 60, poorNightPoints: 25, issLeadMinutes: 10, issMinAltitude: 30, issTransitRadiusKm: 50, timeSensitive: false, clock24: true });
   });
 
   it('sends each phone the lines it asked for, and the planner link only to the one with the plan line', async () => {
@@ -482,7 +487,7 @@ describe('sending to a phone', () => {
       token: TOKEN, env: 'production', credential: CREDENTIAL, threadId: 'night.clear', collapseId: 'night.clear',
       link: 'nebulis://sky', ttlSeconds: 4 * 3600,
     });
-    expect(String(body.title)).toContain('Backyard');
+    expect(String(body.title)).toBe('Clear from 22:00 to 03:00');
     expect(getAlertDevice(deviceIdFor(TOKEN))).toMatchObject({ lastStatus: 'ok', lastError: null });
   });
 
@@ -501,8 +506,8 @@ describe('sending to a phone', () => {
     setAlertConfig({ language: 'de' });
     await dispatchAlert(clearNight);
     const byToken = Object.fromEntries(relayCalls.map(c => [String(c.body.token), String(c.body.title)]));
-    expect(byToken[TOKEN]).toMatch(/nuit/i);
-    expect(byToken[OTHER]).toMatch(/Nacht/i);
+    expect(byToken[TOKEN]).toMatch(/^Ciel dégagé/);
+    expect(byToken[OTHER]).toMatch(/^Klar von/);
   });
 
   it('retries a busy relay once, and gives up after a second failure with a plain reason', async () => {
@@ -612,5 +617,31 @@ describe('the app a paired device runs', () => {
     } finally {
       db.prepare("DELETE FROM connectedDevices WHERE id = 'dev-v'").run();
     }
+  });
+});
+
+describe('the slot an alert takes on the phone', () => {
+  const watchdog = (over: object = {}): AlertEvent => ({
+    type: 'night.watchdog', occurredAt: '2027-01-01T04:00:00.000Z',
+    data: {
+      kind: 'problem', problem: 'soft', objectId: 'M42', objectName: 'M42', night: '2026-12-31', window: 10, count: 8, filter: null,
+      lastFrame: 'a.fit', value: 4.6, typical: 3.1, unit: 'arcsec', ...over,
+    },
+  });
+
+  it('gives two objects their own slot', () => {
+    expect(alertSlot(watchdog())).not.toBe(alertSlot(watchdog({ objectId: 'M31' })));
+  });
+
+  it('lets a recovery replace its warning', () => {
+    expect(alertSlot(watchdog({ kind: 'recovered', count: 0 }))).toBe(alertSlot(watchdog()));
+  });
+
+  it('makes ids the relay accepts', () => {
+    expect(alertSlot(watchdog({ objectId: 'Nébuleuse d’Orion '.repeat(20) }))).toMatch(/^[A-Za-z0-9._:-]{1,64}$/);
+  });
+
+  it('keeps one slot for clear night', () => {
+    expect(alertSlot(clearNight)).toBe('night.clear');
   });
 });

@@ -4,13 +4,16 @@
  * number the Planner's night strip shows for this night, and the word comes
  * from the client's own band table so it matches the hero and the strip.
  *
+ * Under the score it says when the night is clear and whether the weather models agree. Where those clear hours and the
+ * two-week chart's chance contradict each other, the card gives no score (nightRows.ts).
+ *
  * The sparkline is drawn from the same hourly model data the hero uses, so the
  * card shows the shape of the cloud cover, not just its average.
  */
 import { Cloud, CloudRain, Droplets, Wind } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { ForecastHour, NightRating } from '../../lib/api/planner';
-import { formatWind, scoreHex, scoreInkHex, scoreLabel } from '../../lib/forecastScore';
+import { formatTime, formatWind, scoreHex, scoreInkHex, scoreLabel } from '../../lib/forecastScore';
 import { formatDate } from '../../lib/formatLocale';
 import { useTheme } from '../../hooks/useTheme';
 
@@ -21,6 +24,8 @@ interface Props {
   isDark: boolean;
   windUnit: 'mph' | 'kmh';
   timeZone?: string;
+  /** The clear hours and the chance of a clear night contradict each other. */
+  contradicts?: boolean;
 }
 
 /** timeZone is a site record or forecast-response value, not authored by
@@ -82,10 +87,13 @@ function Metric({ icon, label, value, warn, isDark }: {
   );
 }
 
-export function NightOutlookCard({ night, hours, isDark, windUnit, timeZone }: Props) {
+export function NightOutlookCard({ night, hours, isDark, windUnit, timeZone, contradicts }: Props) {
   const { t } = useTranslation('forecast');
   const { isNight } = useTheme();
-  const hex = isDark ? scoreHex(night.score, isNight) : scoreInkHex(night.score, isNight);
+  // A night with no score gets a neutral gray, not the color of a number it does not show.
+  const hex = contradicts ? (isDark ? '#94a3b8' : '#64748b') : isDark ? scoreHex(night.score, isNight) : scoreInkHex(night.score, isNight);
+  const agreement = contradicts ? 'disagree' : night.agreement;
+  const clock = (iso: string) => formatTime(iso, timeZone);
   const lowConfidence = night.confidence === 'low';
 
   const date = new Date(night.date + 'T12:00:00');
@@ -111,19 +119,36 @@ export function NightOutlookCard({ night, hours, isDark, windUnit, timeZone }: P
               {weekday}
             </p>
             <p className={`text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>{dayLabel}</p>
+            {night.level === 'bright' && (
+              <p className={`mt-1 text-xs ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                {t('common:nightLevel.bright')}
+                {night.narrowbandScore !== undefined && <> · {t('tonightHero.narrowband', { score: night.narrowbandScore })}</>}
+              </p>
+            )}
           </div>
           <div className="text-right leading-none">
             <p
               className="font-display text-3xl font-bold tabular-nums"
               style={{ color: hex, textShadow: `0 0 20px ${hex}45` }}
             >
-              {night.score}
+              {contradicts ? '–' : night.score}
             </p>
             <p className="mt-1 text-[0.6875rem] font-semibold" style={{ color: hex }}>
-              {scoreLabel(night.score, t)}
+              {contradicts ? t('outlook.uncertain') : scoreLabel(night.score, t)}
             </p>
           </div>
         </div>
+
+        {night.clearHours !== undefined && (
+          <div className="mt-3 text-sm">
+            <p className={`font-medium tabular-nums ${isDark ? 'text-slate-200' : 'text-slate-700'}`}>
+              {night.clearStart && night.clearEnd
+                ? t('nightOutlookCard.clear', { from: clock(night.clearStart), to: clock(night.clearEnd) })
+                : t('nightOutlookCard.noClear')}
+            </p>
+            {agreement && <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{t(`common:cloudAgreement.${agreement}`)}</p>}
+          </div>
+        )}
 
         <div className="mt-4">
           <div className={`mb-1 text-[0.6875rem] font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>

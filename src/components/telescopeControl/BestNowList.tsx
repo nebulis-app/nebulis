@@ -1,10 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Fragment, useEffect, useMemo, useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Loader2, Play, Telescope, Undo2 } from 'lucide-react';
-import { getPlannerTargets } from '../../lib/api/planner';
-import { getActiveSite } from '../../lib/api/sites';
-import { BEST_NOW_MIN_ALT, selectBestNow, type BestNowKind } from '../../lib/bestNow';
+import { selectBestNow, selectWantedNow, type BestNowKind } from '../../lib/bestNow';
+import { BestTag } from '../best/BestTag';
 import { useIntegrationProgress } from '../../hooks/useIntegrationProgress';
 import { getCatalogThumbnailUrl } from '../../lib/catalogImage';
 import { formatHm } from '../../lib/timeFormat';
@@ -13,6 +12,7 @@ import { imageTargetNow } from './imageTargetNow';
 import type { GoToTarget } from './MountPanel';
 import { OpenArmButton } from './OpenArmButton';
 import { Tip } from '../ui/Tip';
+import { useBestNow } from './useBestNow';
 import { ControlObjectModal, type ImageNowMosaic } from './ControlObjectModal';
 import type { PlannerTarget } from '../../lib/api/planner';
 import { choiceSelected } from '../filters/selection';
@@ -80,17 +80,8 @@ export function BestNowList({ isDark, id, usable, parked = false, onOpenArm, ope
   const [inspected, setInspected] = useState<PlannerTarget | null>(null);
   const m = (key: string, values?: Record<string, unknown>) => t(`telescopeControl.best.${key}`, values);
 
-  // Altitudes are as of the reading, so it is read again every minute: what is high now changes while the page stays open.
   // The site's own minimum altitude decides what is high enough, and what "sets" means in the list.
-  const site = useQuery({ queryKey: ['active-site'], queryFn: getActiveSite, staleTime: 5 * 60_000 });
-  const minAlt = site.data?.minAlt ?? BEST_NOW_MIN_ALT;
-  const planner = useQuery({
-    queryKey: ['control-best-now', minAlt],
-    queryFn: () => getPlannerTargets({ minAlt, limit: 60 }),
-    refetchInterval: 60_000,
-    staleTime: 30_000,
-  });
-  const readAt = planner.dataUpdatedAt;
+  const { planner, minAlt, readAt, darkStart, darkEnd, notDark } = useBestNow();
   const progressFor = useIntegrationProgress();
   const [kinds, setKinds] = useState<BestNowKind[]>(() => readStored().kinds);
   const [hideImaged, setHideImaged] = useState<boolean>(() => readStored().hideImaged);
@@ -100,22 +91,25 @@ export function BestNowList({ isDark, id, usable, parked = false, onOpenArm, ope
     writeStored({ kinds: next, hideImaged });
   };
   const toggleHideImaged = () => { setHideImaged(!hideImaged); writeStored({ kinds, hideImaged: !hideImaged }); };
-  // Where the planner stopped looking: the end of the dark, or sunrise on a night that has none.
-  const darkEnd = planner.data?.nightEnd ?? planner.data?.timelineEnd ?? null;
-  const rows = useMemo(
-    () => selectBestNow(planner.data?.targets ?? [], readAt, {
+  const { wantedRows, otherRows } = useMemo(() => {
+    const targets = planner.data?.targets ?? [];
+    const options = {
       minAlt,
+      darkStart,
       darkEnd,
       fovLongArcmin: fovLongDeg ? fovLongDeg * 60 : undefined,
       kinds,
       hideImaged,
-      hasGoalTimeLeft: t => {
+      hasGoalTimeLeft: (t: PlannerTarget) => {
         const progress = progressFor(t.libraryObjectId ?? t.id);
         return !!progress && !progress.complete && progress.filters.some(f => f.remainingSec > 0);
       },
-    }),
-    [planner.data, darkEnd, readAt, minAlt, fovLongDeg, kinds, hideImaged, progressFor],
-  );
+    };
+    const wanted = selectWantedNow(targets, readAt, options);
+    const shown = new Set(wanted.map(r => r.target.id));
+    return { wantedRows: wanted, otherRows: selectBestNow(targets, readAt, options).filter(r => !shown.has(r.target.id)) };
+  }, [planner.data, darkStart, darkEnd, readAt, minAlt, fovLongDeg, kinds, hideImaged, progressFor]);
+  const rows = useMemo(() => [...wantedRows, ...otherRows], [wantedRows, otherRows]);
   const timeZone = planner.data?.observerTimezone ?? undefined;
 
   const nameOf = (target: PlannerTarget) => target.commonNames[0] ?? target.name;
@@ -126,7 +120,7 @@ export function BestNowList({ isDark, id, usable, parked = false, onOpenArm, ope
     mutationFn: async ({ target, mosaic, asked = false }: { target: PlannerTarget; mosaic?: ImageNowMosaic; asked?: boolean }): Promise<GoToTarget | null> => {
       if (!asked && !(await mayStart(target))) return null;
       queryClient.setQueryData(NATIVE_IMAGING_KEY(id), await imageTargetNow(id, target, mosaic));
-      return { ra: target.ra, dec: target.dec, name: target.id };
+      return { ra: target.ra, dec: target.dec, name: target.id, objectType: target.type };
     },
     onMutate: ({ target }) => { setError(null); setWorkingOn(target.id); },
     onSuccess: goTo => { if (goTo) { onPick(goTo); onDone(); } },
@@ -193,17 +187,20 @@ export function BestNowList({ isDark, id, usable, parked = false, onOpenArm, ope
         <button type="button" aria-pressed={hideImaged} onClick={toggleHideImaged} className={chip(hideImaged)}>{m('hideImaged')}</button>
       </div>
       {rows.length === 0 ? (
-        <p className={`p-4 text-sm ${muted}`}>{m(kinds.length > 0 || hideImaged ? 'noneFiltered' : 'none')}</p>
+        <p className={`p-4 text-sm ${muted}`}>{notDark ? t(notDark.key, notDark.values) : m(kinds.length > 0 || hideImaged ? 'noneFiltered' : 'none')}</p>
       ) : (
         <ul className="p-2">
-          {rows.map(row => {
+          {rows.map((row, index) => {
             const { target } = row;
+            const heading = wantedRows.length === 0 ? null : index === 0 ? m('wanted') : index === wantedRows.length ? m('allTargets') : null;
             const working = workingOn === target.id;
             const undoable = counting?.target.id === target.id;
             const altPct = Math.max(0, Math.min(100, (target.altNow / 90) * 100));
             const peakPct = Math.max(0, Math.min(100, (target.maxAlt / 90) * 100));
             return (
-              <li key={target.id} className={`flex items-center gap-3 rounded-xl p-2 ${isDark ? 'hover:bg-slate-800/60' : 'hover:bg-slate-50'}`}>
+              <Fragment key={target.id}>
+              {heading && <li className={`px-2 pt-2 text-xs font-medium ${muted}`}>{heading}</li>}
+              <li className={`flex items-center gap-3 rounded-xl p-2 ${isDark ? 'hover:bg-slate-800/60' : 'hover:bg-slate-50'}`}>
                 <img
                   src={getCatalogThumbnailUrl(target.id, target.majorAxisArcmin, 120, 120)}
                   alt=""
@@ -221,6 +218,7 @@ export function BestNowList({ isDark, id, usable, parked = false, onOpenArm, ope
                   <p className={`truncate text-xs ${muted}`}>
                     {[target.type, target.magnitude !== null ? `mag ${target.magnitude.toFixed(1)}` : null, target.isAlreadyImaged ? m('imaged').toLowerCase() : null].filter(Boolean).join(' · ')}
                   </p>
+                  <div className="empty:hidden"><BestTag best={target.best} /></div>
                   {/* Altitude now against the 90 degree sky, with a tick where tonight's highest point is. */}
                   <div className="mt-1.5 flex items-center gap-2">
                     <div
@@ -258,6 +256,7 @@ export function BestNowList({ isDark, id, usable, parked = false, onOpenArm, ope
                   </button>
                 </Tip>
               </li>
+              </Fragment>
             );
           })}
         </ul>

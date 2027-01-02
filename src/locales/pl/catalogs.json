@@ -223,7 +223,7 @@
       "luminance": {
         "label": "Luminancja lub filtr clear",
         "short": "Lum",
-        "rationale": "Zacznij od luminancji dla szczegółów, a potem dodaj Ha lub OIII tylko wtedy, gdy niebo jest mocno zanieczyszczone światłem lub chcesz większego kontrastu."
+        "rationale": "Rejestruj luminancję dla szczegółów, a potem RGB dla koloru. Galaktyka świeci w całym widmie, więc filtry wąskopasmowe blokują większość jej światła. Ha dodaje tylko jej obszary gwiazdotwórcze."
       },
       "ha-dual": {
         "label": "Ha lub dwupasmowy wąskopasmowy",
@@ -252,7 +252,7 @@
     "close": "Zamknij",
     "title": "Zaplanuj dzisiejszą noc · {{catalogLabel}}",
     "subtitle": "Niesfotografowane jeszcze obiekty {{catalogLabel}}, które w nocy {{nightLabel}} wznoszą się najwyżej, wybrane z dala od Księżyca (oświetlony w {{moonPct}}%). Wybierz, ile uwzględnić, a rozłożymy je w oknie ciemności.",
-    "noDarkWindow": "Dla Twojej lokalizacji nie ma teraz dostępnego okna ciemności.",
+    "noDarkWindow": "Dla Twojej lokalizacji nie ma teraz okna fotografowania.",
     "allImagedNiceWork": "Sfotografowano już każdy obiekt z tego katalogu. Świetna robota.",
     "noPlannableCoords": "Żaden z pozostałych obiektów tego katalogu nie ma współrzędnych, z którymi da się planować.",
     "howManyObjects": "Ile obiektów?",
@@ -430,7 +430,7 @@
       "placeholder": "Szukaj nazwy lub numeru: Pelikan, M42, NGC 7000, C14, Sh2-155",
       "clear": "Wyczyść wyszukiwanie",
       "results": "Wyniki wyszukiwania",
-      "bestOfConstellation": "Najlepsze obiekty w gwiazdozbiorze {{name}}",
+      "bestOfConstellation": "Polecane w: {{name}}",
       "constellationCount_one": "{{count}} obiekt",
       "constellationCount_few": "{{count}} obiekty",
       "constellationCount_many": "{{count}} obiektów",
@@ -465,6 +465,11 @@
       "scheduledAt": "Dziś: {{range}}",
       "notUpTonight": "Dziś niewidoczny z Twojego miejsca",
       "noRoom": "Brak wolnego miejsca dzisiaj",
+      "planOn": "Zaplanuj {{date}}",
+      "addAnotherOnTitle": "Dodaj kolejny blok w najwyższym wolnym punkcie: {{date}}",
+      "scheduledOn": "{{date}}: {{range}}",
+      "notUpOn": "Niewidoczny z Twojego stanowiska: {{date}}",
+      "noRoomOn": "Brak wolnego terminu: {{date}}",
       "planFailed": "Nie udało się zaplanować",
       "openPlanner": "Otwórz w Planerze",
       "openPlannerNamed": "Pokaż {{name}} w Planerze"
@@ -531,23 +536,7 @@
       "configOption": "{{name}} · {{focal}} mm",
       "loading": "Szukanie, co pasuje dziś do tego zestawu…",
       "empty": "Dziś nic nie pasuje dobrze do {{name}} z Twojego miejsca.",
-      "noOptics": "{{name}} nie ma jeszcze konfiguracji optycznej, więc nie da się ocenić, co mieści się w jego polu: to najlepsze cele na dziś, najpierw jego cele. Dodaj ją w Ustawienia → Teleskopy.",
-      "why": {
-        "goal": "W toku: cel {{filter}}, pozostało {{left}}",
-        "goalNoFilter": "W toku: do celu pozostało {{left}}",
-        "started_one": "Fotografowany przez {{count}} noc tym zestawem",
-        "started_few": "Fotografowany przez {{count}} noce tym zestawem",
-        "started_many": "Fotografowany przez {{count}} nocy tym zestawem",
-        "started_other": "Fotografowany przez {{count}} nocy tym zestawem",
-        "up": "Widoczny {{range}}, {{hours}} h",
-        "upFlip": "Widoczny {{range}}, {{hours}} h, flip o {{flip}} ({{pause}} min)",
-        "narrowband": "Wąskie pasmo: w porządku przy Księżycu {{moon}} %",
-        "narrowbandThrough": "Wąskie pasmo przez {{filters}}: w porządku przy Księżycu {{moon}} %",
-        "dark": "Szerokie pasmo w ciemną noc",
-        "darkThrough": "Szerokie pasmo przez {{filters}} w ciemną noc",
-        "broadbandMoon": "Szerokie pasmo: Księżyc {{moon}} %, {{separation}}° od obiektu",
-        "broadbandMoonDown": "Szerokie pasmo: Księżyc {{moon}} % jest pod horyzontem, gdy obiekt jest widoczny"
-      }
+      "noOptics": "{{name}} nie ma jeszcze konfiguracji optycznej, więc nie da się ocenić, co mieści się w jego polu: to najlepsze cele na dziś, najpierw jego cele. Dodaj ją w Ustawienia → Teleskopy."
     },
     "browse": {
       "title": "Przeglądaj według rodzaju",
@@ -555,7 +544,7 @@
     },
     "results": {
       "forQuery": "Wyniki dla „{{query}}”",
-      "inConstellation": "Najlepsze w gwiazdozbiorze {{name}}",
+      "inConstellation": "Polecane w: {{name}}",
       "all": "Wszystko",
       "count": "Obiekty: {{formatted}}",
       "loading": "Wczytywanie",
@@ -597,7 +586,7 @@
       "catalogAll": "Wszystkie katalogi"
     },
     "sort": {
-      "best": "Najlepsze",
+      "best": "Polecane",
       "tonight": "Najlepsze dziś",
       "bright": "Najjaśniejsze",
       "large": "Największe",
@@ -623,7 +612,7 @@
       "plan": "Zaplanuj",
       "planned": "Zaplanowano",
       "noRoom": "Brak wolnego miejsca",
-      "noWindow": "Brak okna ciemności",
+      "noWindow": "Brak okna fotografowania",
       "failed": "Nie udało się zaplanować",
       "geometryNote": "Na podstawie tylko wysokości i Księżyca. Sprawdź prognozę zachmurzenia.",
       "openPlanner": "Otwórz Planer",
@@ -778,7 +767,8 @@
       "label": "Podgląd okładki",
       "badge": "Okładka",
       "useAsCover": "Użyj {{name}} na okładce",
-      "noCover": "Na okładce nie ma zdjęcia. Naciśnij gwiazdkę przy obiekcie, aby umieścić tam jego zdjęcie."
+      "noCover": "Na okładce nie ma zdjęcia. Naciśnij gwiazdkę przy obiekcie, aby umieścić tam jego zdjęcie.",
+      "guides": "Linie pomocnicze"
     },
     "moveEarlier": "Przesuń {{name}} wcześniej",
     "moveLater": "Przesuń {{name}} później",
@@ -897,6 +887,9 @@
       "introductionText": "Treść wstępu",
       "authorText": "Kilka słów o Tobie",
       "closingText": "Treść słowa na koniec",
+      "backText": "Tekst na tylnej okładce",
+      "spineText": "Tekst na grzbiecie",
+      "spineHint": "Puste drukuje tytuł.",
       "emptyPage": "Nie drukuje się, dopóki jest puste.",
       "contentsAs": "Spis treści jako",
       "indexBy": "Indeks ułożony",
@@ -907,6 +900,10 @@
       "sectionTitle": "Tytuł części: {{name}}",
       "margins": "Marginesy boczne",
       "tint": "Strony każdego obiektu w kolorze nieba z jego zdjęcia",
+      "bookOrder": "Kolejność i sekcje",
+      "pageGroup": "Strona",
+      "colorGroup": "Kolor",
+      "pageColor": "Kolor strony",
       "coverTitle": "Tytuł na okładce",
       "crop": "Kadr"
     },
@@ -967,7 +964,8 @@
     },
     "contentsAs": {
       "list": "Lista",
-      "pictures": "Zdjęcia z odległościami"
+      "pictures": "Zdjęcia z odległościami",
+      "picturesPlain": "Zdjęcia bez odległości"
     },
     "sections": {
       "none": "Bez części",

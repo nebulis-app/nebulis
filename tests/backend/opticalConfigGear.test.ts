@@ -22,7 +22,7 @@ import { createProfile, deleteProfile } from '../../server/lib/telescopes';
 import { createGear, deleteGear, listGear } from '../../server/lib/gear';
 import { addOpticalConfig, getOpticalConfigById, OpticalGearError, updateOpticalConfig } from '../../server/lib/telescopeOpticalConfigs';
 import { fileCameraForSession, fitsFocalForSession } from '../../server/lib/library/sessionOptics';
-import { seenGearForTelescope } from '../../server/lib/library/seenGear';
+import { SEEN_FILTERS_SQL, seenGearForTelescope } from '../../server/lib/library/seenGear';
 import { telescopesRouter } from '../../server/routes/telescopes';
 import { getRig, sensorTypeOfCamera, setRig } from '../../server/lib/telescopeRig';
 import { cameraSensorType } from '../../src/lib/opticalGear';
@@ -67,15 +67,46 @@ describe('optical configuration gear', () => {
     expect(fileCameraForSession('M27', '2026-09-01')).toBe('ZWO ASI2600MM Pro');
   });
 
-  it('offers the cameras and filters the frames name', () => {
+  it('offers the cameras and filters the frames name', async () => {
     for (const d of ['2026-09-02', '2026-09-03']) fitsFocalForSession('M27', d);
-    const seen = seenGearForTelescope(rig);
+    const seen = await seenGearForTelescope(rig);
     expect(seen.cameras).toEqual([
       { name: 'ZWO ASI2600MM Pro', focalMm: 609, nights: 2 },
       { name: 'ZWO ASI585MC Pro', focalMm: 250, nights: 1 },
     ]);
     expect(seen.filters[0]).toEqual({ name: 'H', frames: 3 });
     expect(seen.filters.map(f => f.name)).toContain('L-eXtreme');
+  });
+
+  it('reads the filters from the two indexes alone, never a row per file', () => {
+    const plan = db.prepare<unknown[], { detail: string }>(`EXPLAIN QUERY PLAN ${SEEN_FILTERS_SQL}`).all(rig, '', 10).map(r => r.detail);
+    expect(plan).toHaveLength(2);
+    for (const step of plan) expect(step).toMatch(/^SEARCH .*USING COVERING INDEX/);
+  });
+
+  it('counts every frame of a large telescope once, and lets other requests in between', async () => {
+    const big = createProfile({ name: 'Big', kind: 'asiair' } as never).id;
+    const file = db.prepare(`INSERT INTO libraryFiles (objectId, relPath, fileName, originalName, role, telescopeId, importedAt)
+      VALUES ('M27', ?, 'x.fit', 'x.fit', 'sub', ?, '2026-09-01T00:00:00Z')`);
+    const header = db.prepare(`INSERT INTO subFrameHeaderCache (relPath, bytes, mtimeMs, rawFilter, exposureSec, cachedAt)
+      VALUES (?, 0, 0, ?, 300, '2026-09-01T00:00:00Z')`);
+    db.transaction(() => {
+      for (let i = 0; i < 4500; i++) {
+        const relPath = `big/${i}.fit`;
+        file.run(relPath, big);
+        // Every ninth header is not cached yet.
+        if (i % 9 !== 0) header.run(relPath, i % 2 === 0 ? 'H' : 'OIII');
+      }
+    })();
+    let turns = 0;
+    let done = false;
+    const count = (): void => { if (!done) { turns++; setImmediate(count); } };
+    setImmediate(count);
+    const seen = await seenGearForTelescope(big);
+    done = true;
+    expect(turns).toBeGreaterThanOrEqual(2);
+    expect(seen.filters.reduce((sum, f) => sum + f.frames, 0)).toBe(4000);
+    expect(seen.filters).toHaveLength(2);
   });
 
   it('keeps a camera and a filter frame name with the gear, and new rig kinds', () => {

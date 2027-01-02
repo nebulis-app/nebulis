@@ -1,5 +1,6 @@
 {
   "noPicture": "Noch kein Bild",
+  "referencePicture": "Referenzbild",
   "notFoundPage": {
     "title": "Seite nicht gefunden",
     "body": "Unter dieser Adresse gibt es nichts.",
@@ -131,10 +132,12 @@
   },
   "scoreRecommendation": {
     "partOfNight": "Aufnahmen lohnen sich von {{start}} bis {{end}}. Der Rest der Nacht ist schlechter.",
+    "windowPassed": "Der klare Himmel endete um {{end}}.",
     "overcast": "Drinnen bleiben - bedeckt oder sehr schlechte Bedingungen.",
     "marginal": "Vielleicht helle Planeten durch Wolkenlücken.",
     "partlyCloudy": "Teilweise bewölkt - helle Ziele wie Mond oder Planeten versuchen.",
     "brightMoon": "Heller Mond. Gut für Planeten, Sternhaufen und Nebel mit Schmalbandfilter. Galaxien und andere schwache Ziele meiden.",
+    "brightNight": "Eine helle Nacht: am besten mit Schmalbandfilter oder für Mond und Planeten.",
     "darkSkies": "Dunkler Himmel - ideal für Deep Sky: Galaxien, Nebel und schwache Ziele.",
     "excellent": "Ausgezeichnete Bedingungen für jedes Ziel - Deep-Sky-Objekte, Planeten und Weitwinkel.",
     "good": "Gut für die meisten Ziele - Galaxien und hellere Nebel zeigen sich gut.",
@@ -198,7 +201,7 @@
     "heading": "Bewertung",
     "bandAtLeast": "{{threshold}}+ {{label}}",
     "bandBelow": "Unter {{threshold}} {{label}}",
-    "explanation": "Bewölkung 60 %, Seeing und Jetstream 20 %, Mond 20 %, plus ein Feuchtigkeitsbonus. Klicke oder verwende die Pfeiltasten entlang des Streifens für eine Stunde."
+    "explanation": "Wie klar der Himmel ist, mit etwas Abzug für Mondlicht, Dunst und starken Höhenwind. Klicke oder verwende die Pfeiltasten entlang des Streifens für eine Stunde."
   },
   "changeLocationModal": {
     "title": "Bibliothek an einen neuen Ort verschieben",
@@ -293,7 +296,7 @@
     "cancel": "Abbrechen",
     "tapToExpand": "zum Erweitern tippen",
     "connectingShort": "Verbinde…",
-    "waitingShort": "Warte auf Synchronisierung…",
+    "waitingShort": "Warte…",
     "syncingPercent": "Synchronisiere {{percent}}%",
     "syncingShort": "Synchronisiere Unterrahmen…",
     "filesSyncedShort": "{{count}} Dateien synchronisiert",
@@ -303,8 +306,8 @@
     "connectingToTelescope": "Verbinde mit Teleskop…",
     "requestingSession": "Fordere Unterrahmen für {{sessionId}} an",
     "requestingAllNights": "Fordere Unterrahmen für jede Nacht an",
-    "waitingTitle": "Warte auf Abschluss der aktuellen Synchronisierung…",
-    "waitingHint": "Es läuft gerade eine Sicherungssynchronisierung. Die Unterrahmen-Synchronisierung startet automatisch, sobald diese fertig ist.",
+    "waitingTitle": "Warte, bis die Bibliothek frei ist…",
+    "waitingHint": "{{work}} Die Synchronisierung der Einzelbilder startet von selbst, sobald das abgeschlossen ist.",
     "downloading": "Unterrahmen werden heruntergeladen…",
     "percentComplete": "{{percent}}% abgeschlossen",
     "syncComplete": "Synchronisierung abgeschlossen",
@@ -327,7 +330,7 @@
     "errorTitle": "Synchronisierung fehlgeschlagen",
     "closeConfirmMessage": "Unterrahmen-Synchronisierung stoppen und schließen?",
     "keepSyncing": "Weiter synchronisieren",
-    "lostConnectionWaiting": "Verbindung verloren beim Warten auf das Ende der laufenden Synchronisierung.",
+    "lostConnectionWaiting": "Die Verbindung zu Nebulis ging beim Warten verloren.",
     "startFailed": "Synchronisierung konnte nicht gestartet werden",
     "lostConnectionStatus": "Verbindung verloren beim Prüfen des Synchronisierungsstatus."
   },
@@ -442,5 +445,94 @@
       "theme": "Design: {{name}}",
       "helpHere": "Hilfe zu dieser Seite"
     }
+  },
+  "lib": {
+    "loading": "Wird geladen",
+    "time": {
+      "justNow": "gerade eben",
+      "justNowStat": "Gerade eben",
+      "justStarted": "gerade gestartet",
+      "underAMinute": "unter einer Minute",
+      "days_one": "{{count}} Tag",
+      "days_other": "{{count}} Tage"
+    },
+    "media": {
+      "stacked": "Gestapelt",
+      "subFrame": "Einzelbild",
+      "thumbnail": "Vorschaubild",
+      "video": "Video",
+      "total": "{{duration}} gesamt",
+      "subs_one": "{{count}} Einzelbild",
+      "subs_other": "{{count}} Einzelbilder",
+      "nights_one": "{{count}} Nacht",
+      "nights_other": "{{count}} Nächte"
+    },
+    "address": {
+      "url": "Gib nur die Adresse ein, keine vollständige {{scheme}}://-URL.",
+      "unc": "Gib nur die Adresse ein, keinen vollständigen Pfad wie \\\\server\\share.",
+      "slash": "Die Adresse darf keinen Schrägstrich enthalten.",
+      "username": "Die Adresse darf keinen Benutzernamen enthalten.",
+      "spaces": "Die Adresse darf keine Leerzeichen enthalten.",
+      "port": "\"{{port}}\" ist keine gültige Portnummer. Verwende eine Zahl von 1 bis 65535.",
+      "required": "Hostname oder IP-Adresse ist erforderlich.",
+      "invalid": "\"{{host}}\" ist keine gültige IP-Adresse und kein gültiger Hostname.",
+      "splitShare": "Trage hier \"{{host}}\" und im Feld SMB-Freigabename \"{{share}}\" ein.",
+      "splitUser": "Trage hier \"{{host}}\" und im Feld Benutzername \"{{user}}\" ein."
+    },
+    "share": {
+      "url": "Gib nur den Freigabenamen ein, keine vollständige {{scheme}}://-URL.",
+      "unc": "Gib nur den Freigabenamen ein, keinen vollständigen Pfad wie \\\\server\\share.",
+      "split": "Trage \"{{host}}\" im Feld Hostname und hier \"{{share}}\" ein.",
+      "required": "Der Freigabename ist erforderlich.",
+      "characters": "Ungültige Zeichen im Pfad: {{path}}",
+      "traversal": "Der Pfad darf kein \"..\" enthalten."
+    },
+    "telescope": {
+      "other": "Andere (benutzerdefinierte SMB-Freigabe)",
+      "keepShareName": "Lass hier \"{{name}}\" stehen.",
+      "seestarShare": "SeeStar gibt seinen Fotospeicher unter diesem Namen mit Gastzugang frei.",
+      "asiairShare": "ASIAIR gibt seinen Speicher unter diesem Namen mit Gastzugang frei, nur zum Lesen.",
+      "asiairNoFtp": "ASIAIR hat keinen FTP-Server. Nutze die Freigabe oder stecke den USB-Stick an diesen Rechner.",
+      "asiairSubs": "Aufnahmen werden als Einzelbilder importiert, da ASIAIR nur im Live-Modus stapelt.",
+      "dwarfFtp": "Dwarf-Teleskope nutzen FTP, nicht SMB.",
+      "dwarfWifi": "Verbinde dich mit dem WLAN des Teleskops und lass die Adresse auf {{address}}.",
+      "dwarfStation": "Im Stationsmodus gib stattdessen die Adresse ein, die dein Router vergeben hat.",
+      "otherShare": "Gib nur den Freigabenamen ein.",
+      "otherSubfolder": "Mit \"Freigabe/Ordner\" beginnst du in einem Unterordner. Füge keine vollständige smb://-Adresse ein.",
+      "otherLayout": "Unter \"Benutzerdefinierte SMB-Quellen\" in der Hilfe steht, welche Ordnerstruktur Nebulis erwartet."
+    },
+    "request": {
+      "unexpected": "Unerwartete Antwort vom Server (HTTP {{status}}).",
+      "failed": "Anfrage fehlgeschlagen: {{status}}",
+      "network": "Netzwerkfehler",
+      "invalid": "Ungültige Antwort vom Server",
+      "uploadFailed": "Upload fehlgeschlagen ({{status}})"
+    }
+  },
+  "nightLevel": {
+    "bright": "Helle Nacht",
+    "brightLine": "Am besten mit Schmalbandfilter. Am dunkelsten gegen {{time}}.",
+    "moonAndPlanets": "Mond und Planeten gehen trotzdem.",
+    "returns": "Ab {{date}} gibt es wieder nautische Dunkelheit.",
+    "sunDown": "Sonne {{degrees}}° unter dem Horizont"
+  },
+  "nightVerdict": {
+    "clearAll": "Die ganze Nacht klar",
+    "clearFromTo": "Klar von {{from}} bis {{to}}",
+    "clearParts": "{{hours}} Stunden klarer Himmel, mit Unterbrechungen",
+    "cloudy": "Bewölkt",
+    "clearOver": "Der klare Himmel endete um {{time}}",
+    "noDarkness": "Heute Nacht zu hell für Deep Sky",
+    "brightClear": "Klar, aber eine helle Nacht",
+    "sunUp": "Die Sonne geht heute Nacht nicht unter",
+    "noWindowSettings": "Die Standorteinstellungen lassen heute Nacht kein Aufnahmefenster"
+  },
+  "cloudAgreement": {
+    "agree": "Modelle stimmen überein",
+    "mostly": "Modelle stimmen weitgehend überein",
+    "disagree": "Modelle widersprechen sich",
+    "agreeTip": "Die sechs Wettermodelle liegen bei der Bewölkung nah beieinander. In einem Jahr Tests stimmte die Vorhersage dann in etwa 97 % der Fälle.",
+    "mostlyTip": "Die sechs Wettermodelle weichen etwas voneinander ab. In einem Jahr Tests stimmte die Vorhersage dann in etwa 85 % der Fälle.",
+    "disagreeTip": "Die sechs Wettermodelle geben sehr unterschiedliche Bewölkung an. In einem Jahr Tests stimmte die Vorhersage dann nur in etwa 75 % der Fälle."
   }
 }

@@ -4,6 +4,7 @@
  */
 import { randomUUID } from 'crypto';
 import db from './db.js';
+import { isPlausibleCalendarDate } from './telescopeFiles.js';
 import { MAINTENANCE_KINDS, type MaintenanceBody, type MaintenanceKind } from './telescopeMaintenanceSchemas.js';
 
 export { MAINTENANCE_KINDS, MaintenanceBodySchema, MaintenancePatchSchema, type MaintenanceBody, type MaintenanceKind } from './telescopeMaintenanceSchemas.js';
@@ -44,6 +45,12 @@ export function listMaintenance(telescopeId: string): MaintenanceEntry[] {
 export function getMaintenance(id: string): MaintenanceEntry | null {
   const row = stmts.get.get(id);
   return row ? toEntry(row) : null;
+}
+
+/** Whether a request writes a day that does not exist. A stored one sent back unchanged passes, so an older bad entry can still be edited. */
+export function hasImpossibleDay(sent: Partial<MaintenanceBody>, stored?: MaintenanceEntry): boolean {
+  const impossible = (day: string | null | undefined, was: string | null | undefined) => day != null && day !== was && !isPlausibleCalendarDate(day);
+  return impossible(sent.date, stored?.date) || impossible(sent.night, stored?.night);
 }
 
 export function addMaintenance(telescopeId: string, body: MaintenanceBody, now = new Date()): MaintenanceEntry {

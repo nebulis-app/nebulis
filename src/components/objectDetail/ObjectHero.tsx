@@ -28,6 +28,7 @@ import { useRevealColour } from '../../hooks/useRevealColour';
 import { FileLocationModal } from '../ui/FileLocationModal';
 import { DownloadConfirmModal } from './DownloadConfirmModal';
 import { HeroBackdrop } from '../ui/HeroBackdrop';
+import { ReferenceLabel } from '../ui/ReferenceLabel';
 import { Tip } from '../ui/Tip';
 import { useTheme } from '../../hooks/useTheme';
 import { HERO_ALIAS_LIMIT } from '../../lib/formatDesignation';
@@ -64,6 +65,8 @@ interface Props {
   imageFill?: boolean;
   /** True once the source resolved to nothing, or failed twice. */
   imageFailed: boolean;
+  /** The picture is a catalog photo, not one of the user's own. */
+  isReference?: boolean;
   /** The picture 404'd. The page owns what happens next (one silent refetch, in
    *  case the file simply moved, then give up), because it owns the query. */
   onImageError: () => void;
@@ -84,12 +87,12 @@ interface Props {
   facts?: { label: string; value: string }[];
   /** Other catalog names for the target, shown as quiet chips under the facts. */
   alsoKnownAs?: string[];
-  /** The catalog's description, shown clamped to three lines under the meta
+  /** The catalog's description, cut to the room there is (three lines at least) under the meta
    *  line. Absent for an object with no write-up, in which case the column
    *  keeps its text at the top instead of leaving a gap. */
   description?: string | null;
   /** Opens the full write-up. When set, a "More" link appears under the
-   *  description if (and only if) the three-line clamp cut text off. */
+   *  description if (and only if) text was cut off. */
   onReadMore?: (() => void) | null;
   /** A panel for the third column on wide screens, stacked under the picture
    *  and text on narrower ones. The page passes tonight's visibility and the
@@ -139,6 +142,8 @@ interface Props {
   onPrint?: (() => void) | null;
   /** Starts an album of this object's pictures. */
   onShareObject?: (() => void) | null;
+  /** Why a link cannot be made right now, such as sharing being off. */
+  shareUnavailable?: string;
   /** Opens the object as a page to keep: its picture, what it is, and the nights spent on it. */
   onPrintStory?: (() => void) | null;
   /** Starts a new book with this object on its cover. */
@@ -178,13 +183,13 @@ const PIC_MIN_ASPECT = 1;
 type RowConcession = 'download' | 'plan' | 'add-observation' | 'share-label';
 
 export function ObjectHero({
-  displayName, eyebrow, imageSrc, imageFill = false, imageFailed, onImageError, onEditImage,
+  displayName, eyebrow, imageSrc, imageFill = false, imageFailed, isReference = false, onImageError, onEditImage,
   telescopes, metrics, integrationGoal = null, accent,
   facts = [], alsoKnownAs = [], description = null, onReadMore = null, aside = null,
   isFavorite, onToggleFavorite,
   processingStatus, onChangeProcessingStatus,
   onAddObservation, nextStep = null, onCompare, onCombine, onStack, onStackingExport, onFraming, onDownloadAll, downloadPending = false, onSyncAllSubframes,
-  onPlan, onPrint = null, onPrintStory = null, onMakeBook = null, onShareObject = null, onProcessingFiles = null, onEditDetails, onDelete, onReclassify,
+  onPlan, onPrint = null, onPrintStory = null, onMakeBook = null, onShareObject = null, shareUnavailable, onProcessingFiles = null, onEditDetails, onDelete, onReclassify,
   objectId, hideTargetActions = false,
 }: Props) {
   const { t } = useTranslation('library');
@@ -221,7 +226,7 @@ export function ObjectHero({
         onClick={onEditImage}
         className="inline-flex items-center gap-1.5 rounded-lg bg-black/45 px-2.5 py-1.5
           text-[0.6875rem] font-medium text-white opacity-0 backdrop-blur-md transition hover:bg-black/70
-          group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none
+          group-hover:opacity-100 touch:opacity-100 focus-visible:opacity-100 focus-visible:outline-none
           focus-visible:ring-2 focus-visible:ring-white/70"
       >
         <Pencil className="h-3 w-3" />
@@ -304,7 +309,7 @@ export function ObjectHero({
   }
   const shareItems: ShareMenuItem[] = [];
   if (onShareObject) {
-    shareItems.push({ id: 'share', icon: Link2, label: t('sharing.menuLink'), title: t('objectDetail.hero.shareObjectTitle'), onSelect: onShareObject });
+    shareItems.push({ id: 'share', icon: Link2, label: t('sharing.menuLink'), title: t('objectDetail.hero.shareObjectTitle'), onSelect: onShareObject, unavailable: shareUnavailable });
   }
   if (onPrint) {
     shareItems.push({ id: 'print', icon: Printer, label: tObs('observationDetail.hero.print'), title: tObs('printReport.object.printTitle'), onSelect: onPrint });
@@ -461,6 +466,7 @@ export function ObjectHero({
                     // Edges stay crisp: the picture's corners are not faded.
                   />
 
+                  {isReference && <ReferenceLabel className="absolute bottom-2.5 left-2.5" />}
                   {changeImageButton}
                 </div>
               </>
@@ -507,7 +513,7 @@ export function ObjectHero({
             with the top of the picture and the buttons with its bottom, so the
             column has no dead band under them. */}
         <div className="flex min-w-0 flex-1 flex-col gap-6 lg:min-h-[360px]">
-            <div className="min-w-0">
+            <div className="flex min-w-0 grow flex-col">
               {eyebrow.length > 0 && (
                 <div className="truncate text-[0.6875rem] font-medium text-slate-500">
                   {eyebrow.join(' · ')}
@@ -598,18 +604,19 @@ export function ObjectHero({
               // The container is the wrapper: a container query cannot style the element that is the container.
               <div className="@container border-t border-white/10 pt-5">
               <dl className="grid grid-cols-2 items-start gap-y-4 @[20rem]:flex @[20rem]:justify-between @[36rem]:grid @[36rem]:auto-cols-fr @[36rem]:grid-flow-col @[36rem]:grid-cols-none">
-                {metrics.map(({ key, value, label, hint }) => {
+                {metrics.map(({ key, value, label, hint, showHint }) => {
                   const goal = key === 'integration' && integrationGoal && integrationGoal.goalSec > 0 ? integrationGoal : null;
                   const pct = goal ? Math.min(100, Math.round((goal.doneSec / goal.goalSec) * 100)) : null;
                   return (
-                    <div key={key} className="flex min-w-0 flex-col @[36rem]:border-l @[36rem]:border-white/10 @[36rem]:pl-7 @[36rem]:first:border-l-0 @[36rem]:first:pl-0" title={hint ?? undefined}>
+                    <div key={key} className="flex min-w-0 flex-col @[36rem]:border-l @[36rem]:border-white/10 @[36rem]:pl-7 @[36rem]:first:border-l-0 @[36rem]:first:pl-0" title={showHint ? undefined : hint}>
                       <dd className="font-display text-xl font-bold leading-none @[36rem]:text-[1.75rem] tracking-tight text-white tabular-nums">
                         {value}
                       </dd>
                       <dt className="mt-2 text-[0.6875rem] font-medium uppercase tracking-wide text-slate-500 @[36rem]:tracking-wider">
                         {label}
-                        {hint && <span className="sr-only">. {hint}</span>}
+                        {hint && !showHint && <span className="sr-only">. {hint}</span>}
                       </dt>
+                      {hint && showHint && <dd className="mt-1 max-w-36 text-[0.6875rem] tabular-nums text-slate-500">{hint}</dd>}
                       {/* The goal's progress rides under the number it measures, so "how much do I have" and "how much
                           is left" are one glance. */}
                       {pct !== null && goal && (
@@ -640,7 +647,7 @@ export function ObjectHero({
             {nextStep && (
               <button
                 onClick={nextStep.onClick}
-                className="inline-flex items-center gap-2 rounded-xl bg-action px-4 py-2.5 text-sm font-semibold text-action-ink
+                className="inline-flex h-10 items-center gap-2 rounded-xl bg-action px-4 text-sm font-semibold text-action-ink
                   transition hover:bg-action-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
               >
                 {nextStep.kind === 'review' ? <Play className="h-4 w-4" /> : <Layers className="h-4 w-4" />}
@@ -652,7 +659,7 @@ export function ObjectHero({
             ) : (
               <button
                 onClick={onAddObservation}
-                className="inline-flex items-center gap-2 rounded-xl bg-action px-4 py-2.5 text-sm font-semibold text-action-ink
+                className="inline-flex h-10 items-center gap-2 rounded-xl bg-action px-4 text-sm font-semibold text-action-ink
                   transition hover:bg-action-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
               >
                 <PlusCircle className="h-4 w-4" />
@@ -744,23 +751,30 @@ function formatGoal(goalSec: number): string {
   return `${Number.isInteger(h) ? h : h.toFixed(1)}h`;
 }
 
-/** The description, cut to three lines with "More" at the end of the third
- *  when something was hidden: a one-sentence blurb has nothing more to read.
+/** The description, cut to the room it has with "More" at the end when something was hidden: a one-sentence blurb has nothing more to read.
+ *  It never makes the hero taller: it asks for three lines at most, and uses more only when the picture or the Tonight
+ *  card already leaves the room. The visible text is taken out of the flow, so filling that room cannot add to it.
  *  The cut is made at a word boundary, found by measuring a hidden copy, so
  *  "More" sits inline instead of on a row of its own. */
 function HeroDescription({ text, onReadMore }: { text: string; onReadMore: (() => void) | null }) {
   const { t } = useTranslation('library');
+  const boxRef = useRef<HTMLDivElement>(null);
   const probeRef = useRef<HTMLParagraphElement>(null);
+  const [minHeight, setMinHeight] = useState<number>();
   const [shown, setShown] = useState(text);
   const [truncated, setTruncated] = useState(false);
   const readMore = t('objectDetail.hero.readMore');
 
   useLayoutEffect(() => {
+    const box = boxRef.current;
     const probe = probeRef.current;
-    if (!probe) return;
+    if (!box || !probe) return;
     const fit = () => {
       const lineHeight = parseFloat(getComputedStyle(probe).lineHeight);
-      const maxHeight = lineHeight * 3 + 1;
+      probe.textContent = text;
+      const asked = Math.min(probe.scrollHeight, lineHeight * 3);
+      setMinHeight(asked);
+      const maxHeight = Math.max(asked, box.clientHeight) + 1;
       const fits = (n: number, cut: boolean) => {
         probe.textContent = `${text.slice(0, n).trimEnd()}${cut ? '… ' : ''}${cut && onReadMore ? readMore : ''}`;
         return probe.scrollHeight <= maxHeight;
@@ -782,7 +796,7 @@ function HeroDescription({ text, onReadMore }: { text: string; onReadMore: (() =
     };
     fit();
     const ro = new ResizeObserver(fit);
-    ro.observe(probe);
+    ro.observe(box);
     // The cut depends on glyph widths, so measure again once the fonts land.
     // `ready` can resolve before a face has even been requested, so also listen for loads.
     const fonts = document.fonts;
@@ -792,12 +806,12 @@ function HeroDescription({ text, onReadMore }: { text: string; onReadMore: (() =
   }, [text, readMore, onReadMore]);
 
   return (
-    <div className="relative mt-4 max-w-prose">
-      <p className="text-[0.8125rem] leading-relaxed text-slate-400">
+    <div ref={boxRef} style={{ minHeight }} className="relative mt-4 w-full max-w-prose grow">
+      <p className="absolute inset-x-0 top-0 text-[0.8125rem] leading-relaxed text-slate-400">
         {shown}
         {truncated && (
           <>
-            {'… '}
+            {/[.!?]$/.test(shown) ? ' ' : '… '}
             {onReadMore && (
               <button
                 type="button"
@@ -811,7 +825,7 @@ function HeroDescription({ text, onReadMore }: { text: string; onReadMore: (() =
           </>
         )}
       </p>
-      {/* Same box as the visible text, never shown: measures what fits in three lines. */}
+      {/* Same box as the visible text, never shown: measures what fits. */}
       <p ref={probeRef} aria-hidden="true" className="invisible absolute inset-x-0 top-0 -z-10 text-[0.8125rem] leading-relaxed" />
     </div>
   );
@@ -897,7 +911,7 @@ function OverflowMenu({
           aria-haspopup="menu"
           aria-expanded={open}
           aria-label={t('objectDetail.hero.moreActions')}
-          className="inline-flex items-center gap-2 rounded-xl bg-white/[0.07] px-3 py-2 text-[0.8125rem] font-medium
+          className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white/[0.07] text-[0.8125rem] font-medium
             text-white/90 ring-1 ring-inset ring-white/15 transition-colors hover:bg-white/15
             hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
         >
@@ -1164,7 +1178,7 @@ function HeroAction({ onClick, href, icon: Icon, label, title, danger }: {
   danger?: boolean;
 }) {
   const disabled = !onClick && !href;
-  const className = `inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-[0.8125rem] font-medium
+  const className = `inline-flex h-10 items-center gap-2 rounded-xl px-3.5 text-[0.8125rem] font-medium
     ring-1 ring-inset transition-colors
     focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
     disabled

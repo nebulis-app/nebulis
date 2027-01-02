@@ -315,3 +315,35 @@ describe('the schedulers', () => {
     }
   });
 });
+
+describe('changing where the library is', () => {
+  it.each(['import', 'archive', 'linked-scan'] as const)('is refused while %s holds the lock, and nothing moves', async kind => {
+    const target = scratchDir('move-target-');
+    const before = getLibraryDir();
+    hold(kind);
+    const code = kind === 'import' ? 'IMPORT_RUNNING' : 'LIBRARY_BUSY';
+
+    for (const body of [{ targetPath: target }, { targetPath: target, adopt: true }]) {
+      const res = await api('POST', '/storage/migrate', body);
+      expect([res.status, res.body.error?.code]).toEqual([409, code]);
+    }
+    const reset = await api('POST', '/storage/library-location/reset');
+    expect([reset.status, reset.body.error?.code]).toEqual([409, code]);
+    expect(getLibraryDir()).toBe(before);
+  });
+});
+
+describe('unlinking a folder', () => {
+  it('is refused while a scan holds the lock, and says what is running', async () => {
+    hold('linked-scan');
+    const res = await api('DELETE', '/library/sources/src_x');
+    expect(res.status).toBe(409);
+    expect(res.body.error).toMatchObject({ code: 'LIBRARY_BUSY', work: 'linked-scan' });
+  });
+
+  it('frees the lock again afterwards', async () => {
+    const res = await api('DELETE', '/library/sources/src_x');
+    expect([res.status, res.body.error?.code]).toEqual([404, 'LINKED_SOURCE_NOT_FOUND']);
+    expect(isLibraryBusy()).toBe(false);
+  });
+});

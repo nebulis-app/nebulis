@@ -54,7 +54,17 @@ import { execSync } from 'child_process';
 // 89 after stacking checks that the library's drive has room for the result (`stacking/stackJobs.ts`), bucket D: free space only.
 // 90 after the processing tools refuse a program path inside Nebulis's own folders (`imageEdit/tools.ts`), bucket D:
 // the path is only compared with, never read or written.
-const EXPECTED_CALL_SITE_COUNT = 90;
+// 91 after the calendar's file reading moved into its own function (`library/observations.ts` `readObjectNights`), bucket D: the
+// same read-only listing of the managed object folder as before, next to the caller's own use of the root.
+// 90 after `library/integration.ts` stopped listing an object's folder a second way for the per-night totals.
+// 89 after plan outcomes read the night record instead of listing the folder themselves (`planOutcome.ts`).
+// 87 after the reports read the night record instead of listing the folder themselves (`routes/reports.ts`).
+// 86 after the per-night totals (`library/integration.ts`) were read from the night record instead of the folder.
+// 88 after Library health looks for damaged files (`library/damagedFiles.ts`) and for folders no object uses
+// (`library/unknownFolders.ts`), one site each, both bucket D: they read managed files and the library's top level only.
+// 91 after deletes go to a trash folder in the library (`library/libraryTrash.ts`, two sites), bucket D: only the managed
+// root's own trash folder. `library/damagedFiles.ts` gained one more in its trash step, bucket D.
+const EXPECTED_CALL_SITE_COUNT = 91;
 
 describe('getLibraryDir() call-site audit stays current', () => {
   it('the raw call-site count matches the call-site audit', () => {

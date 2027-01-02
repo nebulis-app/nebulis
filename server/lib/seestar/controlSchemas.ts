@@ -9,6 +9,7 @@
  */
 import { z } from 'zod';
 import { SOLAR_BODY_IDS } from '../solarSystem.js';
+import { isPlausibleCalendarDate } from '../calendarDate.js';
 import { DEC_BANDS } from './polarAlign.js';
 import { KEEP_DAYS_OPTIONS } from './scopeLogStore.js';
 import { PanelPlanPanelSchema } from './panelPlan.js';
@@ -135,7 +136,8 @@ export const telescopePlanBody = z.object({
   /** The Planner's blocks. Empty when the night is all mosaics. */
   sessionIds: z.array(z.number().int()).max(100).default([]),
   /** The site-local calendar date the panel start minutes count from. Required when `panels` is set. */
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'date must be a local calendar date (YYYY-MM-DD)').optional(),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'date must be a local calendar date (YYYY-MM-DD)')
+    .refine(isPlausibleCalendarDate, 'date must be a real calendar date').optional(),
   /** Mosaic panels, laid out and timed by the app. Sent in the same firmware plan as the sessions. */
   panels: z.array(PanelPlanPanelSchema).max(100).optional(),
   lightPollutionFilter: z.boolean().default(false),

@@ -1,11 +1,12 @@
 import { useTranslation } from 'react-i18next';
 import type { Settings as SettingsType } from '../../types';
-import { Sec, Row, Toggle, Seg, getInputClass } from './SettingsUI';
+import { Sec, Row, Toggle, Seg, getInputClass, WholeNumberInput } from './SettingsUI';
+import { BuiltInToolsSection } from './BuiltInToolsSection';
 import { FilterAliasesSection } from './FilterAliasesSection';
-import { ProcessingToolsSection } from './ProcessingToolsSection';
+import { PlateSolverStatus, ProcessingToolsSection } from './ProcessingToolsSection';
 import { useAuth } from '../../contexts/AuthContext';
 
-export type LibraryPane = 'display' | 'gallery' | 'slideshow' | 'organization' | 'processing';
+export type LibraryPane = 'display' | 'gallery' | 'slideshow' | 'organization' | 'analysis' | 'processing';
 
 export function LibrarySection({
   isDark,
@@ -106,14 +107,24 @@ export function LibrarySection({
   if (pane === 'processing') {
     return (
       <>
+        <BuiltInToolsSection isDark={isDark} form={form} setForm={setForm} />
+        {/* Only processing uses these programs. */}
+        {form.processingEnabled !== false && <ProcessingToolsSection isDark={isDark} />}
+      </>
+    );
+  }
+
+  if (pane === 'analysis') {
+    return (
       <Sec
-        title={t('librarySection.processing.title')}
-        description={t('librarySection.processing.description')}
+        title={t('librarySection.analysis.title')}
+        description={t('librarySection.analysis.description')}
         isDark={isDark}
       >
         <Row
           label={t('librarySection.organization.autoSolve.label')}
           description={t('librarySection.organization.autoSolve.description')}
+          note={isAdmin ? <PlateSolverStatus isDark={isDark} /> : undefined}
           isDark={isDark}
         >
           <Toggle
@@ -138,18 +149,15 @@ export function LibrarySection({
           description={t('librarySection.organization.snrGoal.description')}
           isDark={isDark}
         >
-          <input
-            type="number"
+          <WholeNumberInput
             min={5}
             max={1000}
             step={5}
+            fallback={100}
             value={form.snrGoal ?? 100}
-            onChange={e => {
-              const n = parseInt(e.target.value, 10);
-              setForm(f => ({ ...f, snrGoal: Number.isFinite(n) && n >= 5 ? Math.min(n, 1000) : 100 }));
-            }}
-            aria-label={t('librarySection.organization.snrGoal.label')}
-            className={`w-24 ${getInputClass(isDark)}`}
+            onChange={n => setForm(f => ({ ...f, snrGoal: n }))}
+            label={t('librarySection.organization.snrGoal.label')}
+            className={`${getInputClass(isDark)} !w-24`}
           />
         </Row>
         <Row
@@ -163,20 +171,7 @@ export function LibrarySection({
             label={t('librarySection.organization.solarSystem.label')}
           />
         </Row>
-        <Row
-          label={t('librarySection.organization.comets.label')}
-          description={t('librarySection.organization.comets.description')}
-          isDark={isDark}
-        >
-          <Toggle
-            checked={form.cometEphemerides ?? false}
-            onChange={v => setForm(f => ({ ...f, cometEphemerides: v }))}
-            label={t('librarySection.organization.comets.label')}
-          />
-        </Row>
       </Sec>
-      {isAdmin && <ProcessingToolsSection isDark={isDark} />}
-      </>
     );
   }
 
@@ -284,18 +279,14 @@ export function LibrarySection({
           isDark={isDark}
         >
           <div className="flex items-center gap-2">
-            <input
-              type="number"
+            <WholeNumberInput
               min={0}
               max={365}
-              step={1}
+              fallback={7}
               value={form.libraryNewDays ?? 7}
-              onChange={e => {
-                const n = parseInt(e.target.value, 10);
-                setForm(f => ({ ...f, libraryNewDays: Number.isFinite(n) && n >= 0 ? Math.min(n, 365) : 7 }));
-              }}
-              aria-label={t('librarySection.display.newObjects.label')}
-              className={`w-20 ${getInputClass(isDark)}`}
+              onChange={n => setForm(f => ({ ...f, libraryNewDays: n }))}
+              label={t('librarySection.display.newObjects.label')}
+              className={`${getInputClass(isDark)} !w-20`}
             />
             <span className={`text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{t('librarySection.display.newObjects.unit')}</span>
           </div>

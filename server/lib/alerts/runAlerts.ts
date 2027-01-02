@@ -12,7 +12,7 @@ import { hasAlertListener } from './store.js';
 import { forecastHours } from '../forecastHours.js';
 import { getAllProfiles } from '../telescopes.js';
 import { getActiveSite } from '../observingSites.js';
-import { siteTimeZone } from '../siteTimeZone.js';
+import { activeKnownTimeZone, siteTimeZone } from '../siteTimeZone.js';
 import { isSeestarKind } from '../types/telescopeKind.js';
 import { getScopeLink } from '../seestar/scopeLink.js';
 import { getTelemetry } from '../seestar/telemetry.js';
@@ -99,7 +99,7 @@ export async function runRunAlertChecks(now: number = Date.now()): Promise<numbe
       const d = decideBatteryLow(battery.get(profile.id) ?? false, { imaging, percent: telemetry.power.batteryPercent, charging: telemetry.power.charging });
       battery.set(profile.id, d.announced);
       if (d.send && telemetry.power.batteryPercent !== null) {
-        emitAlert({ type: 'battery.low', occurredAt: at, data: { telescopeName: profile.name, percent: telemetry.power.batteryPercent, minutesLeft: telemetry.power.minutesLeft ?? null } });
+        emitAlert({ type: 'battery.low', occurredAt: at, data: { telescopeName: profile.name, percent: telemetry.power.batteryPercent, minutesLeft: telemetry.power.minutesLeft ?? null, timeZone: activeKnownTimeZone() } });
         sent++;
       }
     }
@@ -121,7 +121,7 @@ export async function runRunAlertChecks(now: number = Date.now()): Promise<numbe
       const d = decideCloudsArriving(clouds.get(profile.id) ?? false, { imaging, nowPercent: soon?.now.cloudCover ?? null, soonPercent: soon?.next.cloudCover ?? null });
       clouds.set(profile.id, d.announced);
       if (d.send && soon) {
-        emitAlert({ type: 'clouds.arriving', occurredAt: at, data: { telescopeName: profile.name, siteName: site.name, percent: soon.next.cloudCover, from: soon.next.time, timeZone: siteTimeZone(site) } });
+        emitAlert({ type: 'clouds.arriving', occurredAt: at, data: { telescopeName: profile.name, siteName: site.name, percent: soon.next.cloudCover, from: soon.next.time, timeZone: siteTimeZone(site), target: stack.target } });
         sent++;
       }
     } else if (!imaging) {

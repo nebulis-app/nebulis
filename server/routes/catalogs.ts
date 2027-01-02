@@ -12,6 +12,7 @@ import { requireAdmin } from '../middleware/auth.js';
 import { getLocalObjects } from '../lib/library/objects.js';
 import { getCatalogEntry } from '../lib/catalogLookup.js';
 import { prewarmThumbnails, findCachedMaster, startPrefetch, getPrefetchStatus } from '../lib/catalogPrefetch.js';
+import { buildLibraryMap } from '../lib/catalogLibraryMap.js';
 import { resolveCanonicalId } from '../lib/catalogAliases.js';
 import { HERSCHEL400_IDS } from '../lib/herschel400Catalog.js';
 import { SHARPLESS_CATALOG } from '../lib/sharplessCatalog.js';
@@ -146,24 +147,6 @@ export function classifyType(type: string | undefined): ObjectClass {
 
 // ── Library map helper ───────────────────────────────────────────────────────
 
-function loadLibraryMap(localObjects: ReturnType<typeof getLocalObjects>): Map<string, { objectId: string; sessionCount: number }> {
-  const map = new Map<string, { objectId: string; sessionCount: number }>();
-  for (const o of localObjects) {
-    const catId = typeof o.catalogId === 'string' ? o.catalogId : null;
-    if (catId) {
-      const key = catId.toUpperCase().replace(/\s+/g, '');
-      const entry = { objectId: o.id, sessionCount: o.sessionCount };
-      map.set(key, entry);
-      // Also index under the canonical ID so catalog boards that iterate by
-      // one designation (M82, C61) find library entries stored under another
-      // (NGC3034, NGC4039) and vice-versa.
-      const canonKey = resolveCanonicalId(key);
-      if (canonKey !== key) map.set(canonKey, entry);
-    }
-  }
-  return map;
-}
-
 interface FrameHost { objectId: string; name: string; sessionCount: number; kinds: Set<string> }
 
 /** Library objects by canonical catalog key, with the telescope kinds that imaged
@@ -223,7 +206,7 @@ router.get('/best-window', (req: Request, res: Response) => {
 function computeCatalogProgress(catalogKey: string, def: CatalogDef) {
   const ids = def.buildIds();
   const localObjects = getLocalObjects();
-  const libraryMap = loadLibraryMap(localObjects);
+  const libraryMap = buildLibraryMap(localObjects);
   // Settings → Library → "Credit objects in the same frame" (default on). Off means
   // only objects with a library object of their own count as imaged.
   const creditCompanions = getSettingsData().groupCatalogCompanions !== false;

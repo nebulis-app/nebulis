@@ -15,6 +15,9 @@ export interface SeasonObject {
   isNew: boolean;
   finished: boolean;
   thumbnailUrl: string;
+  previewUrl: string;
+  /** A catalog photo, because the user has no picture of their own. */
+  isReference: boolean;
 }
 
 export interface SeasonNight {
@@ -46,7 +49,7 @@ export type SeasonMoment = { night: string; objectId: string; objectName: string
   | { kind: 'hours'; hours: number }
 );
 
-export type SeasonHighlight = { objectId: string; objectName: string; url: string; previewUrl: string; favorite: boolean } & (
+export type SeasonHighlight = { objectId: string; objectName: string; url: string; previewUrl: string; favorite: boolean; isReference: boolean } & (
   | { kind: 'mostTime'; exposureSec: number }
   | { kind: 'mostNights'; nights: number }
   | { kind: 'favorite' }
@@ -57,7 +60,7 @@ export type SeasonHighlight = { objectId: string; objectName: string; url: strin
 export interface SeasonSummary {
   from: string;
   to: string;
-  totals: { exposureSec: number; frames: number; nights: number; objects: number; newObjects: number; finishedObjects: number; finishedNotImaged: number; images: number };
+  totals: { exposureSec: number; frames: number; nights: number; nightsWithoutTime: number; objects: number; newObjects: number; finishedObjects: number; finishedNotImaged: number; images: number };
   unreadableFrames: number;
   weatherStatus: 'ok' | 'unavailable' | 'no-site';
   months: { month: string; exposureSec: number; nights: number }[];

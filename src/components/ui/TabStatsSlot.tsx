@@ -19,5 +19,5 @@ export function TabStatsSlotProvider({ children }: { children: ReactNode }) {
 
 export function TabStatsSlot() {
   const setSlot = useContext(TabStatsSlotSetterContext);
-  return <div ref={setSlot} data-tab-stats-slot className="ml-auto hidden items-center gap-4 self-end pb-1.5 lg:flex print:hidden" />;
+  return <div ref={setSlot} data-tab-stats-slot className="order-4 ml-auto hidden items-center gap-4 self-end pb-1.5 lg:flex print:hidden" />;
 }

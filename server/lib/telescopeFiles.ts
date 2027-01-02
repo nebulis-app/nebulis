@@ -39,6 +39,7 @@
  */
 import { getSettingsData } from './telescopes.js';
 import { addDaysToDateKey, localDateKey, localParts, zonedDateTimeToUtc } from './timezone.js';
+import { isPlausibleCalendarDate } from './calendarDate.js';
 import { dwarfFilterName } from './dwarfFilters.js';
 
 /**
@@ -100,9 +101,19 @@ export function isDeviceRestackName(fileName: string): boolean {
   return /^DSO_Stacked_/i.test(fileName);
 }
 
-/** The night that ended on the morning a re-stack was made, or null for one made at another time of day. A morning
- *  re-stack is dated a new observing night (the rollover has passed), one that has not been shot yet. */
-function nightBeforeMorningRestack(fileName: string): string | null {
+/**
+ * When a night started and ended, from its files' capture stamps. A re-stack is named for when it was made, often the next
+ * morning, so its stamp counts only when the night has nothing else.
+ */
+export function nightTimes(files: readonly { fileName: string; timestamp: string }[]): { start: string | null; end: string | null } {
+  const shot = files.filter(f => !isDeviceRestackName(f.fileName));
+  const stamps = (shot.length > 0 ? shot : files).map(f => f.timestamp).sort();
+  return { start: stamps[0] ?? null, end: stamps[stamps.length - 1] ?? null };
+}
+
+/** The night that ended on the morning a re-stack was made, or null for one made at another time of day. The re-stack is
+ *  filed there too (`stackStartedBeforeRollover`), unless grouping by observing night is off or its night was chosen by hand. */
+export function nightBeforeMorningRestack(fileName: string): string | null {
   const made = /_(\d{4})(\d{2})(\d{2})[-_](\d{2})\d{4}(?:_thn)?\./.exec(fileName);
   if (!made) return null;
   const [, year, month, day, hour] = made;
@@ -151,29 +162,7 @@ export function parseFilename(filename: string): ParsedFilename {
   return withDate;
 }
 
-/**
- * True when `YYYY-MM-DD` is a real calendar date: month 1-12, day 1-31, and the
- * day actually exists in that month and year (2024-02-29 passes, 2023-02-29 and
- * 2024-02-30 do not). Round-trips the components through `Date`, so anything
- * Date has to roll over was never a real date.
- *
- * Shared with the folder-name date hint in library/dateDerivation.ts, which
- * needs the same rule for the same reason.
- */
-export function isPlausibleCalendarDate(date: string): boolean {
-  const m = date.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (!m) return false;
-  const year = Number(m[1]);
-  const month = Number(m[2]);
-  const day = Number(m[3]);
-  if (month < 1 || month > 12 || day < 1 || day > 31) return false;
-  const probe = new Date(Date.UTC(year, month - 1, day));
-  return (
-    probe.getUTCFullYear() === year &&
-    probe.getUTCMonth() === month - 1 &&
-    probe.getUTCDate() === day
-  );
-}
+export { isPlausibleCalendarDate };
 
 /** Pattern matching only. Call `parseFilename`, which applies the rules that
  *  hold regardless of which pattern a name happened to match. */
@@ -655,12 +644,12 @@ export function exposureSeconds(token: string | undefined): number | null {
 /**
  * A stacked file is stamped when it was saved, so a run that goes past the rollover hour left its stack on the next
  * night, apart from its own sub-frames, and the hours were counted twice. When the stack holds more exposure than has
- * passed since the rollover, the run began before it. Re-stacks are excluded: `stacksThatCount` places those.
+ * passed since the rollover, the run began before it. A re-stack made in the morning always holds earlier nights.
  */
 export function stackStartedBeforeRollover(fileName: string, hms: string): boolean {
   const hour = parseInt(hms.slice(0, 2), 10);
   if (!(hour >= OBSERVING_NIGHT_ROLLOVER_HOUR && hour < 12)) return false;
-  if (isDeviceRestackName(fileName)) return false;
+  if (isDeviceRestackName(fileName)) return true;
   const { frameCount, exposure } = parseFilename(fileName);
   const seconds = exposureSeconds(exposure);
   if (!frameCount || seconds === null) return false;

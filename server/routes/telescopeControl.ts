@@ -4,8 +4,9 @@ import { getProfileById, type TelescopeProfile } from '../lib/telescopes.js';
 import { isSeestarKind, isTelescopeKind } from '../lib/types/telescopeKind.js';
 import { KIND_FOV_DEG } from '../lib/companionGeometry.js';
 import { type SeestarStatus } from '../lib/seestar/controlTypes.js';
-import { cancelNativeCentering, nativeCenteringRunning, nativeCenteringState, startNativeCentering } from '../lib/seestar/native/centringJob.js';
+import { cancelNativeCentering, lastCenteringAttempt, nativeCenteringRunning, nativeCenteringState, startNativeCentering } from '../lib/seestar/native/centringJob.js';
 import { getNowImaging } from '../lib/seestar/nowImaging.js';
+import { aimUnconfirmed } from '../lib/seestar/aimCheck.js';
 import { wideRunOf } from '../lib/seestar/wideCapture.js';
 import { cancelNativeAutofocus, nativeAutofocusState, startNativeAutofocus } from '../lib/seestar/native/autofocusService.js';
 import { getHealthTracker } from '../lib/seestar/sessionHealth.js';
@@ -28,9 +29,10 @@ import { stopPreview } from '../lib/seestar/native/previewView.js';
 import { isNativeDisconnected, markNativeConnected, markNativeDisconnected, disconnectedStatus, unreachableStatus } from '../lib/seestar/native/connection.js';
 import { getLiveStack } from '../lib/liveStack/session.js';
 import { statusFromTelemetry } from '../lib/seestar/native/nativeStatus.js';
-import { stopEverythingNative } from '../lib/seestar/native/stopAll.js';
+import { trackNativeStop } from '../lib/seestar/native/inflight.js';
+import { stopEverythingNative, stopHeld } from '../lib/seestar/native/stopAll.js';
 import { focusGuardState, startFocusGuard, stopFocusGuard } from '../lib/seestar/focusGuard.js';
-import { readRunningPlan } from '../lib/seestar/native/planHandoff.js';
+import { readRunningPlan, stopFirmwarePlan } from '../lib/seestar/native/planHandoff.js';
 import { dewHeaterState, startDewHeater, stopDewHeater } from '../lib/seestar/dewHeater.js';
 import {
   FOCUS_GUARD_DEFAULTS, FOCUS_GUARD_LIMITS, focusGuardConfigPatchSchema, getFocusGuardConfig, resetFocusGuardConfig, saveFocusGuardConfig,
@@ -302,8 +304,13 @@ telescopeControlRouter.post('/abort', requireAdmin, async (req: Request, res: Re
   const target = targetFor(req, res, { lease: false });
   if (!target) return;
   try {
-    const wait = new Promise(resolve => setTimeout(resolve, 4000));
-    await Promise.race([stopEverythingNative(target.id, linkFor(target)), wait]);
+    const link = linkFor(target);
+    const wait = new Promise<null>(resolve => setTimeout(() => resolve(null), 4000));
+    const report = await Promise.race([stopEverythingNative(target.id, link), wait]);
+    if (!(await stopHeld(report, link))) {
+      res.apiError(409, 'STOP_NOT_CONFIRMED', 'The telescope did not confirm the stop. Try again, or stop it in the Seestar app.');
+      return;
+    }
     res.apiSuccess(await statusFor(target, true));
   } catch (err) {
     sendError(res, err);
@@ -521,16 +528,24 @@ telescopeControlRouter.get('/target', async (req: Request, res: Response) => {
       profile: target.profile, position, parked: status.mount.atPark === true,
       stacking: telemetry ? telemetry.activity.stack !== null : null,
       stoppedAtMs: Number.isFinite(endedAt) ? endedAt : null,
+      runStartedAtMs: run.running && run.startedAt ? Date.parse(run.startedAt) : null,
+      // A plan that just ended leaves a frame under a few minutes old. A view that was never read says nothing either way.
+      idle: telemetry !== null && telemetry.activity.viewState !== null && telemetry.activity.viewState !== 'working',
     });
     // The wide camera on Star Trails: the mount points at whatever it last aimed at, which is not what is being captured.
     const wide = telemetry ? wideRunOf(telemetry) : null;
     // A Moon, Sun or planet view: the mount points at the body, and the nearest catalog object to it (NGC 3020 beside Jupiter) is not the target.
     const solar = solarViewRunning(target.id) && run.target ? { name: run.target } : null;
+    // A go to or a start that failed leaves a position the telescope never confirmed: no "on target" claim over it.
+    const runAttempt = !run.running && run.endedAt ? { failed: run.phase === 'failed', endedAtMs: Date.parse(run.endedAt) } : null;
+    const attempts = [lastCenteringAttempt(target.id), runAttempt].filter(a => a !== null);
+    const unconfirmed = aimUnconfirmed(target.id, attempts, position) && !now.imaging;
+    const shown = unconfirmed ? { ...now, offsetArcmin: null, aimUnconfirmed: true } : now;
     res.apiSuccess(wide
       ? { ...now, imaging: true, source: 'share', objectId: null, targetName: null, session: null, stalled: null, offsetArcmin: null, wide }
       : solar
         ? { ...now, imaging: true, source: 'share', objectId: null, targetName: solar.name, session: null, stalled: null, offsetArcmin: null, solar }
-        : now);
+        : shown);
   } catch (err) {
     sendError(res, err);
   }
@@ -712,13 +727,20 @@ telescopeControlRouter.get('/native/imaging', (req: Request, res: Response) => {
 });
 
 telescopeControlRouter.post('/native/imaging/stop', requireAdmin, async (req: Request, res: Response) => {
-  const target = targetFor(req, res);
+  // As with Stop all, any admin can stop, even while another session holds the controller lease.
+  const target = targetFor(req, res, { lease: false });
   if (!target) return;
   // The person's Stop ends the guard first, so it cannot start the run again.
   stopFocusGuard(target.id);
   await stopDewHeater(target.id);
   try {
-    res.apiSuccess(await stopNativeImaging(target.id, linkFor(target)));
+    const link = linkFor(target);
+    res.apiSuccess(await trackNativeStop(target.id, (async () => {
+      // A plan has to be stopped as a plan, or the telescope goes on to its next target.
+      const plan = await readRunningPlan(link).catch(() => null);
+      if (plan?.state === 'working') await stopFirmwarePlan(link);
+      return stopNativeImaging(target.id, link, { confirm: true });
+    })()));
   } catch (err) {
     sendError(res, err);
   }
@@ -763,7 +785,7 @@ telescopeControlRouter.get('/native/dew-heater', (req: Request, res: Response) =
   res.apiSuccess(dewHeaterState(target.id));
 });
 
-/** Turns the dew heater guard on or off for the run that is going. A guard on a plan is chosen when the plan is sent. */
+/** Turns the dew heater guard on or off for the run that is going, or for a plan the telescope is running by itself. */
 telescopeControlRouter.post('/native/dew-heater', requireAdmin, async (req: Request, res: Response) => {
   const target = targetFor(req, res);
   if (!target) return;
@@ -777,6 +799,12 @@ telescopeControlRouter.post('/native/dew-heater', requireAdmin, async (req: Requ
     return;
   }
   if (!nativeImagingState(target.id).running) {
+    // A plan the telescope runs by itself is no Nebulis run, but it is out in the same air, so the guard can follow it too.
+    const plan = await readRunningPlan(linkFor(target)).catch(() => null);
+    if (plan?.state === 'working') {
+      res.apiSuccess(startDewHeater(target.id, linkFor(target), 'plan'));
+      return;
+    }
     res.apiError(409, 'NOT_RUNNING', 'The dew heater guard follows a run. Start imaging first, or tick it before you start.');
     return;
   }

@@ -3,7 +3,6 @@ import type { AnnotationData, FrameAnnotation } from '../../src/lib/api/annotate
 import {
   annotatedFileName, burnSize, burnSources, matchesGrid, planBurn, ringKind, RING_HEX,
 } from '../../src/lib/annotateBurn';
-import { placeLabels } from '../../src/lib/annotateLabels';
 
 function ann(over: Partial<FrameAnnotation>): FrameAnnotation {
   return {
@@ -47,20 +46,14 @@ describe('planBurn', () => {
 
   it('keeps every label inside the picture', () => {
     const edge = [ann({ x: 5, y: 5, r: 20 }), ann({ id: 'b', x: 995, y: 1595, r: 20, label: 'A very long common name', designation: 'NGC 1' })];
-    for (const l of planBurn(data(edge), 1000, 1600).labels) {
-      expect(l.x).toBeGreaterThan(0);
+    const { labels } = planBurn(data(edge), 1000, 1600);
+    expect(labels).toHaveLength(2);
+    for (const l of labels) {
+      expect(l.line.x1).toBeGreaterThan(0);
+      expect(l.line.x2).toBeLessThan(1000);
       expect(l.y).toBeGreaterThan(0);
-      expect(l.y).toBeLessThan(1600);
+      expect(l.designationY).toBeLessThan(1600);
     }
-  });
-});
-
-describe('placeLabels', () => {
-  it('moves a label that would land on an earlier one', () => {
-    const a = ann({ id: 'a' });
-    const b = ann({ id: 'b', x: 505 });
-    const [p, q] = placeLabels([a, b], 1000, 1600, 20);
-    expect(Math.abs(p.y - q.y)).toBeGreaterThanOrEqual(20 * 1.25);
   });
 });
 

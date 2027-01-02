@@ -1,6 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter } from 'react-router-dom';
+import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import App from './App';
 import { installPreloadErrorHandler } from './lib/chunkReload';
@@ -44,12 +44,13 @@ void boot(rootElement);
 
 async function boot(root: HTMLElement) {
   await initLanguage();
+  // One catch-all route, so App's own <Routes> decide the pages. A data router is what lets a page hold a navigation
+  // (the processing page's unsaved work).
+  const router = createBrowserRouter([{ path: '*', element: <App /> }]);
   createRoot(root).render(
     <StrictMode>
       <QueryClientProvider client={queryClient}>
-        <BrowserRouter>
-          <App />
-        </BrowserRouter>
+        <RouterProvider router={router} />
       </QueryClientProvider>
     </StrictMode>
   );

@@ -73,6 +73,7 @@ import {
 } from './objects.js';
 import { invalidateAllImagesCache } from './gallery.js';
 import { writeFileIntoLibrary, copyTransportFile } from './importWrite.js';
+import { damageReason } from '../imageIntegrity.js';
 import { recordLibraryFiles, roleForFile, resolverFor, writeObjectManifest, getLibraryFileRow, getLibraryFilesForObject, type RecordFileInput, type LibraryFileRow } from './libraryFiles.js';
 import { classifyExistingCopy } from './existingCopy.js';
 import { isCaptureInfoSidecar, ingestCaptureInfoFile } from './captureInfo.js';
@@ -114,6 +115,7 @@ import {
 } from './folderScan.js';
 import {
   IMPORT_TMP_BASE,
+  removeStagedUpload,
   isStagedPath,
   isImportStagingBase,
   checkFreeSpace,
@@ -147,7 +149,7 @@ import { acquireLibraryLock } from '../libraryBusy.js';
 // Moved out of this file; re-exported so every existing importer keeps working.
 export { friendlyImportError } from './importErrors.js';
 export { dwarfLocalName, type DwarfNameResult } from './dwarfNaming.js';
-export { createManualObservation } from './manualObservation.js';
+export { createManualObservation, ObjectDeletedError } from './manualObservation.js';
 export { getImportHistory, type ImportHistoryEntry } from './importHistoryRead.js';
 import { friendlyImportError } from './importErrors.js';
 import { safeObjectDir } from './importPaths.js';
@@ -314,13 +316,26 @@ function abortRun(
   clearRunningFlag();
 }
 
-/** The common end of a run: no longer running, nothing current, no telescope named. */
+/**
+ * The common end of a run: no longer running, nothing current. A run that ended with an error still names its
+ * telescope, so the telescope's own page can show the message and a change to its settings can clear it.
+ */
 function finishRun(run: ImportRun): void {
+  if (run.cancelRequested && run.status.telescopeId) canceledAt.set(run.status.telescopeId, Date.now());
   run.status.running = false;
   run.status.currentObject = null;
-  run.status.telescopeId = null;
-  run.status.telescopeName = null;
+  if (!run.status.error) {
+    run.status.telescopeId = null;
+    run.status.telescopeName = null;
+  }
   clearRunningFlag();
+}
+
+/** When a sync from each telescope was last canceled, so auto-import leaves it alone for its own interval. */
+const canceledAt = new Map<string, number>();
+
+export function importCanceledAt(telescopeId: string): number {
+  return canceledAt.get(telescopeId) ?? 0;
 }
 
 /** The run that holds the lock now, or the last one to finish. Replaced by every claim. */
@@ -514,6 +529,14 @@ const hasManagedFilesStmt = db.prepare<[string], { one: number }>(
 // withTimeout wrapper) for the same reason — but it touches every loop in
 // this file and deserves its own pass rather than a partial one bundled into
 // the download-pipelining work above it.
+
+/** Remove the folders a download made and then had nothing to put in. A folder that holds anything stays. */
+async function removeEmptyFolders(objDir: string): Promise<void> {
+  const entries = await fs.promises.readdir(objDir, { withFileTypes: true }).catch(() => []);
+  for (const dir of [...entries.filter(e => e.isDirectory()).map(e => path.join(objDir, e.name)), objDir]) {
+    await fs.promises.rmdir(dir).catch(() => { /* not empty: it stays */ });
+  }
+}
 
 /**
  * Import all objects (or a specific one) from SMB to local library.
@@ -1036,6 +1059,7 @@ export async function runImport(
       let fileCount = 0;
       let downloadErrors = 0;
       let newForObject = 0;
+      let damagedForObject = 0;
       let firstDownloadError: string | null = null;
       let downloadsCanceled = false;
       // Accumulated per object, flushed in one transaction after the download
@@ -1169,6 +1193,16 @@ export async function runImport(
           return;
         }
 
+        if (outcome.status === 'damaged') {
+          countSkip(run.skips, outcome.reason, 1, outcome.bytes, [`${objectName}/${destRel}`]);
+          run.status.skipped = summarizeSkips(run.skips);
+          damagedForObject++;
+          run.status.filesDone++;
+          run.status.currentObjectFilesDone++;
+          run.status.bytesDone += file.size || 0;
+          return;
+        }
+
         if (outcome.status === 'exists') {
           debugLog('import:file', `Skip (exists): ${objectName}/${destRel}`);
           run.status.filesDone++;
@@ -1283,6 +1317,13 @@ export async function runImport(
         fileCount = existingLocal.length;
       } catch (err) {
         log.warn({ err: err instanceof Error ? err.message : String(err), objectName }, '[import] existing-local file count failed; fileCount may undercount pre-existing files');
+      }
+
+      // Nothing but damaged files came from a target the library does not have: make no empty object for it.
+      if (fileCount === 0 && damagedForObject > 0 && !hasPriorImport) {
+        await removeEmptyFolders(objLocalDir);
+        run.status.objectsDone++;
+        continue;
       }
 
       index.objects[objIdNormalized] = {
@@ -1483,6 +1524,13 @@ export async function runImport(
             try {
               await fs.promises.mkdir(IMPORT_TMP_BASE, { recursive: true });
               await copyTransportFile(f.remotePath, tmpPath, profile);
+              const damage = await damageReason(f.name, tmpPath);
+              if (damage) {
+                countSkip(run.skips, damage, 1, f.size ?? 0, [relPath]);
+                run.status.skipped = summarizeSkips(run.skips);
+                await fs.promises.unlink(tmpPath);
+                continue;
+              }
               if (!objectReady) { undoCreate = ensureRestackObject(targetId, index, profile.id); objectReady = true; }
               addProcessedImage(targetId, restackDate, tmpPath, f.name, mimeTypeForExtension(f.name), subName, '', null, 'dwarf-restack');
               matched++;
@@ -1955,6 +2003,9 @@ export async function syncSessionSubFrames(
           recordFailedFile(run.status, `${objFolderName}/${destRel}`, outcome.reason);
           debugLog('subframe-sync:error', `Download failed: ${file.localName} — ${outcome.reason}`);
           log.error({ file: file.localName, reason: outcome.reason }, '[subframe-sync] Sub-frame download failed');
+        } else if (outcome.status === 'damaged') {
+          countSkip(run.skips, outcome.reason, 1, outcome.bytes, [`${objFolderName}/${destRel}`]);
+          run.status.skipped = summarizeSkips(run.skips);
         } else {
           debugLog('subframe-sync:file', `Saved: ${file.localName} (${(outcome.bytes / 1024).toFixed(0)} KB)`);
           if (outcome.status === 'new') {
@@ -2241,7 +2292,10 @@ export async function syncObjectSubFrames(
   // enough to publish the run total so a client polling right now sees consistent final numbers. Not
   // when another run holds it: its status is not ours to overwrite.
   const reclaimed = lostLockBeforeNight === null && claimImportLock(operationRunId);
-  const noneHadSubs = totalDownloaded === 0 && totalSkipped === 0 && errors.length === 0 && !cancelled;
+  // A damaged file was attempted and not saved.
+  const damaged = (acc.skips.get('damaged-fits')?.count ?? 0) + (acc.skips.get('damaged-image')?.count ?? 0);
+  totalDownloaded = Math.max(0, totalDownloaded - damaged);
+  const noneHadSubs = totalDownloaded === 0 && totalSkipped === 0 && damaged === 0 && errors.length === 0 && !cancelled;
   const nightsHandled = lostLockBeforeNight ?? dates.length;
   // The telescope each night was pulled from (every night of one object uses the same profile), so
   // the history row says where the sub-frames came from instead of reading as a folder import.
@@ -2262,7 +2316,7 @@ export async function syncObjectSubFrames(
     // counters at 0 with no error so the client shows its plain "no sub-frames
     // found for this object" state instead of a red failure.
     skippedFiles: noneHadSubs ? 0 : totalSkipped,
-    skipped: [],
+    skipped: summarizeSkips(acc.skips),
     // The whole run's failures, not only the last night's (which the spread above carries).
     filesErrored,
     failedFiles,
@@ -3080,6 +3134,12 @@ export async function commitFolderImport(plan: CommitPlan): Promise<void> {
             { objectDir: objLocalDir },
           );
           if (outcome.status === 'error') throw new Error(outcome.reason);
+          // Broken since the walk read it. The source stays where it is.
+          if (outcome.status === 'damaged') {
+            countSkip(run.skips, outcome.reason, 1, outcome.bytes, [file.relPath]);
+            run.status.filesDone++;
+            continue;
+          }
           const size = outcome.bytes;
           // Release the staged copy now that the library has the file. Done
           // per file rather than by deleting the whole temp dir at the end,
@@ -3266,6 +3326,11 @@ export async function commitFolderImport(plan: CommitPlan): Promise<void> {
           const relPath = `${restackedFolderName}/${sub.name}/${f}`;
           if (hasRestackedImage(targetId, f)) { matchedRelPaths.add(relPath); attachedHere++; continue; } // already imported on a prior run
           const srcPath = path.join(subDir, f);
+          const damage = await damageReason(f, srcPath);
+          if (damage) {
+            countSkip(run.skips, damage, 1, 0, [relPath]);
+            continue;
+          }
           // addProcessedImage moves its input, so it needs a copy it owns. That
           // copy goes in our own temp dir, never beside the source: the import
           // must not write into the user's folder (which may also be read-only,
@@ -3413,9 +3478,6 @@ export async function commitFolderImport(plan: CommitPlan): Promise<void> {
       '[folder-import] done',
     );
     if (run.newFiles.length > 0) invalidateAllImagesCache();
-    run.status.running = false;
-    run.status.currentObject = null;
-
     // Auto-cleanup the temp dir created by /import/upload-temp once the commit
     // completes (success or error). The copy loop already unlinked each staged
     // file as it landed, so by now this is mostly empty directories plus
@@ -3425,13 +3487,16 @@ export async function commitFolderImport(plan: CommitPlan): Promise<void> {
     // A cancel or a failed copy keeps what was not copied yet, so it can be finished or tried again: the staged copy is
     // the only one the browser uploaded. The hourly purge reclaims it if the person never comes back.
     if (stagedSource && !run.status.cancelled && !run.status.filesErrored) {
-      try { fs.rmSync(path.resolve(rootPath), { recursive: true, force: true }); } catch (err) {
+      try { await removeStagedUpload(rootPath); } catch (err) {
         // A leftover staged dir isn't fatal (the hourly sweep in
         // housekeeping.ts reclaims it eventually) but silently failing here
         // hides a growing disk-space leak if it happens repeatedly.
         log.warn({ err: err instanceof Error ? err.message : String(err), rootPath }, '[folder-import] staged upload cleanup failed');
       }
     }
+    // Last: a client told the run is over may look at once for what it left behind.
+    run.status.running = false;
+    run.status.currentObject = null;
   }
   } finally {
     releaseImportLock(myRunId);

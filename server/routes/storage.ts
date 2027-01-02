@@ -42,6 +42,8 @@ import { isRecord } from '../lib/typeGuards.js';
 import { createManualDatabaseBackup } from '../lib/db.js';
 import { listAndLogDuplicates } from '../lib/library/duplicateSessions.js';
 import { analyzeLibrary, fixStaleRecords, fixMissingObjects, fixLayoutDrift, fixMissingProcessed, fixDuplicateFiles, LibraryUnreadableError } from '../lib/library/analyze.js';
+import { addUnknownFolder, setFolderIgnored, UnknownFolderError } from '../lib/library/unknownFolders.js';
+import { deleteDamagedFiles, getDamagedCheck, startDamagedCheck, DamagedCheckNotReadyError } from '../lib/library/damagedFiles.js';
 import { getSubframeUsage, purgeAllSubframes } from '../lib/library/cleanup.js';
 import { getDownloadedDataUsage, clearDownloadedData, isDownloadedSourceId } from '../lib/downloadedData.js';
 import { runPostImport } from '../lib/library/postImport.js';
@@ -493,8 +495,8 @@ router.get('/system', async (_req: Request, res: Response) => {
 // GET /api/v1/storage/library
 // Read from the database, so it answers at once. Walking the folders took about 25 minutes on a network library,
 // and showed an empty library until it finished.
-router.get('/library', (_req: Request, res: Response) => {
-  const objects = getLibraryObjectSizes().map(r => ({ ...r, sizeFormatted: formatBytes(r.size) }));
+router.get('/library', async (_req: Request, res: Response) => {
+  const objects = (await getLibraryObjectSizes()).map(r => ({ ...r, sizeFormatted: formatBytes(r.size) }));
   res.apiSuccess({ objects }, { cacheAge: 0, computing: false });
 });
 
@@ -643,6 +645,14 @@ router.post('/library-location/network/test', requireAdmin, async (req: Request,
   res.apiSuccess(result);
 });
 
+/** 409 while an import, scan or other library work is running, naming which. */
+function sendLibraryBusy(res: Response, importMessage: string): void {
+  const refusal = libraryBusyRefusal(importMessage);
+  res.apiError(409, refusal.code, refusal.message, refusal.work ? { work: refusal.work } : undefined);
+}
+
+const BUSY_IMPORT_MESSAGE = 'An import is running. Wait for it to finish, then change the library location.';
+
 // POST /api/v1/storage/library-location/reset — forget a configured/relocated
 // library location WITHOUT copying any files. For when the old drive or path is
 // gone for good (e.g. a database copied from another machine points at a path
@@ -656,40 +666,54 @@ router.post('/library-location/reset', requireAdmin, async (req: Request, res: R
     return;
   }
   if (isLibraryMigrating()) {
-    res.apiError(409, 'LIBRARY_BUSY', 'The library is being moved. Wait for that to finish first.');
+    res.apiError(409, 'LIBRARY_MIGRATING', 'The library is being moved. Wait for that to finish first.');
     return;
   }
-  // describeLibraryLocation(), not getLibraryDir(): this is purely for the
-  // response/log message, and the location being described here is exactly
-  // the one about to be abandoned — including a network share this platform
-  // can't act on (Linux/Docker), which is precisely the "gone for good" case
-  // this route exists to recover from. Both functions resolve through the same
-  // never-throwing path builder today, so this is about intent rather than
-  // behavior: describing what is about to be cleared must never be able to
-  // fail the reset itself.
-  const previousPath = describeLibraryLocation();
-  if (isDefaultLocation()) {
-    res.apiSuccess({ ok: true, changed: false, path: previousPath, previousPath });
+  const release = acquireLibraryLock('relocate');
+  if (release === null) {
+    sendLibraryBusy(res, BUSY_IMPORT_MESSAGE);
     return;
   }
-  await setLibraryPath('');
-  logEvent({
-    category: 'storage',
-    event: 'library_location_reset',
-    level: 'warning',
-    message: `Reset the library location to default without moving files (was "${previousPath}").`,
-    userId: req.userId,
-    username: req.username,
-    ip: req.ip ?? req.socket.remoteAddress,
-    metadata: { previousPath },
-  });
-  res.apiSuccess({ ok: true, changed: true, path: getLibraryDir(), previousPath });
+  try {
+    // describeLibraryLocation(), not getLibraryDir(): this is purely for the
+    // response/log message, and the location being described here is exactly
+    // the one about to be abandoned — including a network share this platform
+    // can't act on (Linux/Docker), which is precisely the "gone for good" case
+    // this route exists to recover from. Both functions resolve through the same
+    // never-throwing path builder today, so this is about intent rather than
+    // behavior: describing what is about to be cleared must never be able to
+    // fail the reset itself.
+    const previousPath = describeLibraryLocation();
+    if (isDefaultLocation()) {
+      res.apiSuccess({ ok: true, changed: false, path: previousPath, previousPath });
+      return;
+    }
+    await setLibraryPath('');
+    logEvent({
+      category: 'storage',
+      event: 'library_location_reset',
+      level: 'warning',
+      message: `Reset the library location to default without moving files (was "${previousPath}").`,
+      userId: req.userId,
+      username: req.username,
+      ip: req.ip ?? req.socket.remoteAddress,
+      metadata: { previousPath },
+    });
+    res.apiSuccess({ ok: true, changed: true, path: getLibraryDir(), previousPath });
+  } finally {
+    release();
+  }
 });
 
 // POST /api/v1/storage/migrate { targetPath } OR { network: {...} } — start moving the library
 router.post('/migrate', requireAdmin, (req: Request, res: Response) => {
   if (isLibraryPinned()) {
     res.apiError(400, 'LIBRARY_PINNED', 'The library location is set by the LIBRARY_DIR environment variable. Change that to move the library.');
+    return;
+  }
+  // An import or scan under way would go on writing to the old location, and those files would not be in the new one.
+  if (isLibraryBusy()) {
+    sendLibraryBusy(res, BUSY_IMPORT_MESSAGE);
     return;
   }
   // req.body is client-controlled, so narrow it instead of asserting a shape.
@@ -780,7 +804,7 @@ router.post('/renest', requireAdmin, async (req: Request, res: Response) => {
     return;
   }
   if (isLibraryMigrating()) {
-    res.apiError(409, 'LIBRARY_BUSY', 'The library is being moved. Wait for that to finish first.');
+    res.apiError(409, 'LIBRARY_MIGRATING', 'The library is being moved. Wait for that to finish first.');
     return;
   }
   if (getRenestStatus().running) {
@@ -788,8 +812,7 @@ router.post('/renest', requireAdmin, async (req: Request, res: Response) => {
     return;
   }
   if (isLibraryBusy()) {
-    const refusal = libraryBusyRefusal('An import or sync is running. Wait for that to finish first.');
-    res.apiError(409, refusal.code, refusal.message);
+    sendLibraryBusy(res, 'An import or sync is running. Wait for that to finish first.');
     return;
   }
 
@@ -851,8 +874,7 @@ router.delete('/cleanup/subframes', requireAdmin, strictRateLimiter, async (req:
   }
   const releaseLock = acquireLibraryLock('purge');
   if (releaseLock === null) {
-    const refusal = libraryBusyRefusal('An import is running. Wait for it to finish, then purge.');
-    res.apiError(409, refusal.code, refusal.message);
+    sendLibraryBusy(res, 'An import is running. Wait for it to finish, then purge.');
     return;
   }
   try {
@@ -933,11 +955,66 @@ router.get('/analyze/duplicates', requireAdmin, async (_req: Request, res: Respo
   }
 });
 
+// POST /api/v1/storage/analyze/damaged — start looking for damaged files (or join the check that is running).
+router.post('/analyze/damaged', requireAdmin, async (_req: Request, res: Response) => {
+  if (!(await isLibraryAvailable())) {
+    res.apiError(503, 'LIBRARY_UNAVAILABLE', 'The library location is not reachable.');
+    return;
+  }
+  res.apiSuccess(startDamagedCheck());
+});
+
+// GET /api/v1/storage/analyze/damaged — how far that check is, and what it found.
+router.get('/analyze/damaged', requireAdmin, (_req: Request, res: Response) => {
+  res.apiSuccess(getDamagedCheck());
+});
+
+const UNKNOWN_FOLDER_STATUS = { NOT_FOUND: 404, BUSY: 409, OBJECT_EXISTS: 409, NOT_READABLE: 422 } as const;
+
+// POST /api/v1/storage/analyze/folders — add a folder no object uses to the library, or stop (or resume) listing it.
+router.post('/analyze/folders', requireAdmin, async (req: Request, res: Response) => {
+  const body: Record<string, unknown> = isRecord(req.body) ? req.body : {};
+  const { folder, action } = body;
+  if (typeof folder !== 'string' || !folder || folder.length > 255 || (action !== 'add' && action !== 'ignore' && action !== 'unignore')) {
+    res.apiError(400, 'VALIDATION_ERROR', 'folder and an action (add, ignore or unignore) are required.');
+    return;
+  }
+  if (action !== 'add') {
+    setFolderIgnored(folder, action === 'ignore');
+    res.apiSuccess({ folder, action });
+    return;
+  }
+  if (!(await isLibraryAvailable())) {
+    res.apiError(503, 'LIBRARY_UNAVAILABLE', 'The library location is not reachable.');
+    return;
+  }
+  try {
+    const added = await addUnknownFolder(folder);
+    logEvent({
+      category: 'storage',
+      event: 'library_folder_added',
+      level: 'info',
+      message: `Folder "${folder}" was added to the library as ${added.objectId}.`,
+      userId: req.userId,
+      username: req.username,
+      ip: req.ip ?? req.socket.remoteAddress,
+      metadata: { folder, ...added },
+    });
+    res.apiSuccess({ folder, action, ...added });
+  } catch (err) {
+    if (err instanceof UnknownFolderError) {
+      res.apiError(UNKNOWN_FOLDER_STATUS[err.code], err.code, err.message);
+      return;
+    }
+    res.apiError(500, 'ADD_FOLDER_FAILED', err instanceof Error ? err.message : 'The folder could not be added.');
+  }
+});
+
 // POST /api/v1/storage/analyze/fix — repair one category the analysis reported.
 router.post('/analyze/fix', requireAdmin, strictRateLimiter, async (req: Request, res: Response) => {
   const body: Record<string, unknown> = isRecord(req.body) ? req.body : {};
   const category = body.category;
-  if (category !== 'staleRecords' && category !== 'missingObjects' && category !== 'layoutDrift' && category !== 'missingProcessed' && category !== 'duplicateFiles') {
+  if (category !== 'staleRecords' && category !== 'missingObjects' && category !== 'layoutDrift' && category !== 'missingProcessed' && category !== 'duplicateFiles' && category !== 'damagedFiles') {
     res.apiError(400, 'BAD_CATEGORY', 'Unknown repair category.');
     return;
   }
@@ -947,8 +1024,7 @@ router.post('/analyze/fix', requireAdmin, strictRateLimiter, async (req: Request
   }
   const releaseLock = acquireLibraryLock('repair');
   if (releaseLock === null) {
-    const refusal = libraryBusyRefusal('An import is running. Wait for it to finish, then repair.');
-    res.apiError(409, refusal.code, refusal.message);
+    sendLibraryBusy(res, 'An import is running. Wait for it to finish, then repair.');
     return;
   }
   try {
@@ -957,7 +1033,8 @@ router.post('/analyze/fix', requireAdmin, strictRateLimiter, async (req: Request
       : category === 'missingObjects' ? await fixMissingObjects()
       : category === 'missingProcessed' ? await fixMissingProcessed()
       : category === 'duplicateFiles' ? await fixDuplicateFiles()
-      : fixLayoutDrift();
+      : category === 'damagedFiles' ? await deleteDamagedFiles()
+      : await fixLayoutDrift();
     logEvent({
       category: 'storage',
       event: 'library_repair',
@@ -974,6 +1051,10 @@ router.post('/analyze/fix', requireAdmin, strictRateLimiter, async (req: Request
       // Some paths could not be checked, so "missing" cannot be told from "unreadable"
       // and repairing would risk dropping records for files that are still there.
       res.apiError(409, 'LIBRARY_UNREADABLE', err.message);
+      return;
+    }
+    if (err instanceof DamagedCheckNotReadyError) {
+      res.apiError(409, 'DAMAGED_CHECK_NOT_READY', err.message);
       return;
     }
     console.error('[storage] library repair failed:', err instanceof Error ? err.message : err);
@@ -1088,6 +1169,7 @@ interface ArchiveDestinationView {
     | 'invalid-path'
     | 'offline'
     | 'match'
+    | 'missing'
     | 'absent'
     | 'foreign'
     | 'invalid'
@@ -1157,7 +1239,10 @@ async function archiveDestinationState(config: ArchiveConfig): Promise<ArchiveDe
     const foundArchiveId = marker.state === 'match' || marker.state === 'foreign' ? marker.marker.archiveId : null;
     const sameDiskAsLibrary =
       isOnSameDeviceAsLibrary(resolved.root) || isOnSameDevice(resolved.root, DATA_DIR);
-    return { ...base, state: marker.state, path: resolved.root, foundArchiveId, sameDiskAsLibrary };
+    // A folder that is not there reads like one with no marker, and only the second can be adopted.
+    const missing = marker.state === 'absent'
+      && !(await fs.promises.stat(resolved.root).then(s => s.isDirectory(), () => false));
+    return { ...base, state: missing ? 'missing' : marker.state, path: resolved.root, foundArchiveId, sameDiskAsLibrary };
   })();
 
   destinationViewCache = { key: destinationViewCacheKey(config), computedAt: Date.now(), value };

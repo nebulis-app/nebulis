@@ -12,6 +12,7 @@ import db from './db.js';
 import { isRecord } from './typeGuards.js';
 import { activeSiteTimeZone } from './siteTimeZone.js';
 import { addDaysToDateKey, localDateKey } from './timezone.js';
+import { isPlausibleCalendarDate } from './telescopeFiles.js';
 import { forgetGearInOpticalConfigs } from './telescopeOpticalConfigs.js';
 
 export const GEAR_KINDS = [
@@ -367,6 +368,8 @@ export function getChecks(kitId: string, night: string): string[] {
 /** Tick or untick one line. Ticks older than 30 days are dropped as they are no longer of use. */
 export function setCheck(kitId: string, night: string, itemKey: string, checked: boolean, now: Date = new Date()): string[] {
   if (!NIGHT.test(night)) throw new GearError('INVALID', 'Nights look like 2026-10-08');
+  // Unticking stays open, so ticks saved under an impossible night can still be removed.
+  if (checked && !isPlausibleCalendarDate(night)) throw new GearError('INVALID', 'That night is not a date on the calendar');
   if (!getKit(kitId)) throw new GearError('NOT_FOUND', 'Kit not found');
   const key = itemKey.trim().slice(0, 200);
   if (key === '') throw new GearError('INVALID', 'Which line?');

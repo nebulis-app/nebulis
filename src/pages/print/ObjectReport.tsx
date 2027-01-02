@@ -2,7 +2,7 @@ import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { getObservations } from '../../lib/api/observations';
-import { getIntegrationByFilter, getLibraryObjects, getStackingPlan } from '../../lib/api/library';
+import { getIntegrationByFilter, getLibraryObjects, getObjectNightTotals, getStackingPlan, goalExposureOf } from '../../lib/api/library';
 import { getFrameNights, type NightQueueReport } from '../../lib/api/frameAnalysis';
 import { listJournal } from '../../lib/api/journal';
 import { familyIds } from '../../lib/variantFamily';
@@ -10,7 +10,7 @@ import { entriesFor } from '../../lib/logbook';
 import { dateFromKey } from '../../lib/nightWindow';
 import { formatDuration } from '../../lib/captureMetrics';
 import { formatDate, formatNumber } from '../../lib/formatLocale';
-import { nightIntegration, nightQuality, worstCalibration, type CalibrationRow } from '../../lib/printReport';
+import { nightQuality, worstCalibration, type CalibrationRow } from '../../lib/printReport';
 import { PrintDocument, PrintFacts, PrintMark, PrintSection, PrintTable } from '../../components/print/PrintDocument';
 
 const ROWS: CalibrationRow[] = ['dark', 'flat', 'bias'];
@@ -25,12 +25,15 @@ export function ObjectReport() {
   const { t } = useTranslation('observations');
   const observations = useQuery({ queryKey: ['observations'], queryFn: getObservations, staleTime: 5 * 60 * 1000 });
   const integration = useQuery({ queryKey: ['integration-filters', objectId], queryFn: () => getIntegrationByFilter(objectId) });
+  const totals = useQuery({ queryKey: ['object-night-totals', objectId], queryFn: () => getObjectNightTotals(objectId) });
   const objects = useQuery({ queryKey: ['library-objects'], queryFn: getLibraryObjects, staleTime: 5 * 60 * 1000 });
   // The object and its mosaics, as on its page: the integration below is the total of them all.
   const ids = familyIds(objects.data, objectId);
   const own = (observations.data ?? []).filter(o => ids.includes(o.objectId));
-  const nights = [...new Set(own.map(o => o.date))].sort().reverse();
-  const withSubs = nights.filter(d => own.some(o => o.date === d && o.subFrameCount > 0));
+  const sessions = (totals.data?.sessions ?? []).filter(s => s.date !== 'unknown').reverse();
+  const nights = sessions.map(s => s.date);
+  const withSubs = sessions.filter(s => s.subFrames > 0).map(s => s.date);
+  const withoutPicture = totals.data?.nightsWithoutPicture.length ?? 0;
   const frames = useQuery({
     queryKey: ['frame-analysis', objectId, 'nights', withSubs],
     queryFn: () => getFrameNights(objectId, withSubs, { includeVariants: true }),
@@ -53,17 +56,17 @@ export function ObjectReport() {
 
   return (
     <PrintDocument
-      loading={observations.isLoading || objects.isLoading}
+      loading={observations.isLoading || objects.isLoading || totals.isLoading}
       waiting={[integration, frames, plan, journal].some(q => q.isLoading)}
-      needs={[observations, objects, integration, journal]}
+      needs={[observations, objects, totals, integration, journal]}
       title={first?.objectName ?? objectId}
       subtitle={[t('printReport.object.kind'), first?.catalogId, first?.type, first?.constellation].filter(Boolean).join(' · ')}
     >
       <PrintSection title={t('printReport.object.summary')}>
         <PrintFacts facts={[
           [t('printReport.nights'), formatNumber(nights.length)],
-          [t('printReport.integration'), total ? formatDuration(total.totalExposureSec) : null],
-          [t('printReport.frames'), total ? formatNumber(total.totalFrames) : null],
+          [t('printReport.integration'), totals.data ? formatDuration(totals.data.totalExposureSec) : null],
+          [t('printReport.frames'), totals.data ? formatNumber(totals.data.totalFrames) : null],
         ]} />
         {total && total.filters.length > 0 && (
           <div className="mt-3">
@@ -73,7 +76,7 @@ export function ObjectReport() {
                 f.filter ?? t('stackingExport.noFilter'),
                 formatNumber(f.frames),
                 formatDuration(f.exposureSec),
-                f.goalSec ? `${formatDuration(f.goalSec)} (${formatNumber(Math.min(100, (f.exposureSec / f.goalSec) * 100), { maximumFractionDigits: 0 })} %)` : '–',
+                f.goalSec ? `${formatDuration(f.goalSec)} (${formatNumber(Math.min(100, (goalExposureOf(f) / f.goalSec) * 100), { maximumFractionDigits: 0 })} %)` : '–',
               ])}
             />
           </div>
@@ -83,9 +86,7 @@ export function ObjectReport() {
       <PrintSection title={t('printReport.object.nights')}>
         <PrintTable
           head={[t('printReport.night.kind'), t('printReport.integration'), t('printReport.kept'), t('printReport.calibration'), t('printReport.logbook')]}
-          rows={nights.map(date => {
-            const perFilter = nightIntegration(total, date);
-            const sec = perFilter.reduce((s, f) => s + f.exposureSec, 0);
+          rows={sessions.map(({ date, exposureSec: sec }) => {
             const queue = frames.data?.nights.find((n): n is NightQueueReport => !('error' in n) && n.date === date);
             const q = queue ? nightQuality(queue) : null;
             const groups = (plan.data?.groups ?? []).filter(g => g.night === date);
@@ -109,6 +110,7 @@ export function ObjectReport() {
             ];
           })}
         />
+        {withoutPicture > 0 && <p className="mt-2 text-sm">{t('printReport.object.withoutPicture', { count: withoutPicture })}</p>}
       </PrintSection>
     </PrintDocument>
   );

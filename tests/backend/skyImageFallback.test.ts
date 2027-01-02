@@ -22,7 +22,8 @@ import {
 
 afterAll(() => {
   vi.unstubAllGlobals();
-  fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true });
+  // A cache write can still be landing on a busy machine, which makes the folder "not empty" for a moment.
+  fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
 
 beforeEach(() => {

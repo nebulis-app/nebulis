@@ -26,7 +26,7 @@ const POLL_MS = 30_000;
 /** How many nights are listed before "Show earlier nights". A year of nights would be a very long page. */
 const NIGHTS_SHOWN = 14;
 
-type Shown = ScopeLogSession & { parts?: ScopeLogSession[]; mosaic?: MosaicRun | null };
+type Shown = ScopeLogSession & { parts?: ScopeLogSession[]; mosaic?: MosaicRun | null; label?: string | null };
 
 /** A start that stacked nothing: the telescope said how many frames it kept, and it was none. A planet or Moon view reports no count and stays. */
 const isEmptyAttempt = (session: Pick<ScopeLogSession, 'framesStacked'>): boolean => session.framesStacked === 0;

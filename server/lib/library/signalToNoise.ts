@@ -14,25 +14,35 @@
  * still missing to the goal. Frames that are not measured (no plate solution, or not opened yet) are counted at that
  * typical rate, and the result says how much of it is measured.
  *
+ * A mosaic is judged like its goals (`goalTime.ts`): every panel needs the depth, so the figure is what the panels have
+ * on average, each counted up to the goal, and the hours left are the telescope's for all of them. How plainly the
+ * object shows differs between panels because each holds another part of it, so a frame is weighed against its own
+ * panel's typical frame, and a layout's panels use the rate of the one that shows the object best. A corner with only the
+ * object's faint edge then needs the same hours as the rest, not hundreds. The cost: a panel shot only through haze
+ * reads as deep as its exposure.
+ *
  * The figure is in Frame Analysis's own units (a grid of blocks, not single pixels), so it compares an object's
  * filters and nights, and a rig's objects, rather than matching a number another program would print. Frames from
  * rigs with very different sampling mix less well; that is said in the help.
  */
+import path from 'node:path';
 import { getSettingsData } from '../telescopes.js';
 import { buildSessionReport } from '../frameAnalysis/service.js';
 import { frameAnalysisGeneration } from '../frameAnalysis/cache.js';
+import { acrossPanels } from './goalTime.js';
 import { getFilterAliasMap, listSubFrames, normalizeFilterName, NO_FILTER, readSubFrameHeaders } from './integration.js';
+import { layoutOfKey, panelKeysOf } from './mosaicLayout.js';
 
 export const DEFAULT_SNR_GOAL = 100;
 
 export interface FilterSignalToNoise {
   /** Canonical filter name, or null for the "no filter" bucket. */
   filter: string | null;
-  /** The stack's signal-to-noise: measured frames, plus the unmeasured ones at the filter's typical rate. */
+  /** The stack's signal-to-noise: measured frames, plus the unmeasured ones at the filter's typical rate. On a mosaic, per panel. */
   snr: number;
   /** The goal it is judged against. */
   goal: number;
-  /** Hours of exposure still needed to reach the goal at the typical rate; 0 once reached. Null with no rate. */
+  /** Hours of exposure still needed to reach the goal at the typical rate, over all panels of a mosaic; 0 once reached. Null with no rate. */
   hoursLeft: number | null;
   /** Light frames counted (those not kept left out), and how many of them were measured. */
   frames: number;
@@ -57,6 +67,8 @@ export interface SnrFrame {
   snr: number | null;
   /** Not kept: rejected by the user, or graded bad by Frame Analysis and not kept by the user. */
   rejected: boolean;
+  /** The mosaic panel it was shot for, by its key (mosaicLayout.ts), or null when nothing names one. */
+  panel: string | null;
 }
 
 export function snrGoal(): number {
@@ -72,6 +84,44 @@ const median = (xs: number[]): number | null => {
 };
 const round1 = (v: number) => Math.round(v * 10) / 10;
 
+type MeasuredFrame = SnrFrame & { snr: number };
+const isMeasured = (f: SnrFrame): f is MeasuredFrame => f.snr !== null && Number.isFinite(f.snr) && f.snr > 0;
+/** What one second brings, by the median frame. */
+const ratePerSecond = (frames: readonly MeasuredFrame[]) => median(frames.map(f => f.snr ** 2 / f.exposureSec));
+
+/** Measured frames a panel needs before its rate can stand for the whole mosaic. */
+const MIN_PANEL_FRAMES = 5;
+
+/** One filter's squared signal-to-noise, the rate it grows at, and what is missing to `goalSq` over all panels. */
+function depthOf(frames: readonly SnrFrame[], goalSq: number): { total: number; perSecond: number | null; missing: number } {
+  const typical = ratePerSecond(frames.filter(isMeasured));
+  const layouts = new Map<string, Map<string, SnrFrame[]>>();
+  for (const f of frames) {
+    if (f.panel === null) continue;
+    const layout = layouts.get(layoutOfKey(f.panel)) ?? new Map<string, SnrFrame[]>();
+    layouts.set(layoutOfKey(f.panel), layout.set(f.panel, [...(layout.get(f.panel) ?? []), f]));
+  }
+  const divided = [...layouts].filter(([, panels]) => panels.size > 1);
+
+  // Frames of no panel, such as the plain field shot beside its mosaic, are a stack like any other.
+  const inPanels = new Set(divided.map(([layout]) => layout));
+  const whole = frames.filter(f => f.panel === null || !inPanels.has(layoutOfKey(f.panel)));
+  const wholeRate = ratePerSecond(whole.filter(isMeasured)) ?? typical ?? 0;
+  const shared = whole.reduce((s, f) => s + (isMeasured(f) ? f.snr ** 2 : wholeRate * f.exposureSec), 0);
+  if (divided.length === 0) return { total: shared, perSecond: typical, missing: Math.max(0, goalSq - shared) };
+
+  const rates: number[] = [];
+  const depths = divided.map(([, byPanel]) => {
+    const panels = [...byPanel.values()].map(list => ({ list, own: ratePerSecond(list.filter(isMeasured)) }));
+    const steady = panels.filter(p => p.list.filter(isMeasured).length >= MIN_PANEL_FRAMES).map(p => p.own ?? 0);
+    const best = steady.length > 0 ? Math.max(...steady) : ratePerSecond([...byPanel.values()].flat().filter(isMeasured)) ?? typical ?? 0;
+    rates.push(best);
+    return panels.map(({ list, own }) => list.reduce((s, f) => s + best * (isMeasured(f) && own ? f.snr ** 2 / own : f.exposureSec), 0));
+  });
+  const { done, panels } = acrossPanels(depths, shared, goalSq);
+  return { total: done, perSecond: typical === null ? null : Math.max(...rates), missing: Math.max(0, goalSq - done) * (panels ?? 1) };
+}
+
 /** The estimate for each filter, from the frames. Pure. */
 export function estimateSignalToNoise(frames: SnrFrame[], goal: number): FilterSignalToNoise[] {
   const byFilter = new Map<string, SnrFrame[]>();
@@ -81,21 +131,15 @@ export function estimateSignalToNoise(frames: SnrFrame[], goal: number): FilterS
   }
   const out: FilterSignalToNoise[] = [];
   for (const [filter, list] of byFilter) {
-    const measured = list.filter((f): f is SnrFrame & { snr: number } => f.snr !== null && Number.isFinite(f.snr) && f.snr > 0);
-    const measuredSq = measured.reduce((s, f) => s + f.snr ** 2, 0);
-    // What one second of this filter brings, by the median frame.
-    const perSecond = median(measured.map(f => f.snr ** 2 / f.exposureSec));
-    const unmeasuredSec = list.filter(f => !measured.includes(f as SnrFrame & { snr: number })).reduce((s, f) => s + f.exposureSec, 0);
-    const total = measuredSq + (perSecond ?? 0) * unmeasuredSec;
-    const snr = Math.sqrt(total);
-    const hoursLeft = perSecond === null || perSecond <= 0 ? null : Math.max(0, (goal ** 2 - total) / perSecond / 3600);
+    const { total, perSecond, missing } = depthOf(list, goal ** 2);
+    const hoursLeft = perSecond === null || perSecond <= 0 ? null : missing / perSecond / 3600;
     out.push({
       filter: filter === NO_FILTER ? null : filter,
-      snr: round1(snr),
+      snr: round1(Math.sqrt(total)),
       goal,
       hoursLeft: hoursLeft === null ? null : round1(hoursLeft),
       frames: list.length,
-      measuredFrames: measured.length,
+      measuredFrames: list.filter(isMeasured).length,
       exposureSec: Math.round(list.reduce((s, f) => s + f.exposureSec, 0)),
       perHour: perSecond === null ? null : round1(perSecond * 3600),
     });
@@ -118,6 +162,7 @@ export async function snrFrames(objectIds: string[]): Promise<SnrFrame[]> {
   const out: SnrFrame[] = [];
   let sinceYield = 0;
   for (const objectId of objectIds) {
+    const panelKey = panelKeysOf(objectId);
     const nights = [...new Set(listSubFrames(objectId).map(f => f.night))].sort();
     for (const night of nights) {
       if (++sinceYield > NIGHTS_PER_SLICE) {
@@ -135,6 +180,7 @@ export async function snrFrames(objectIds: string[]): Promise<SnrFrame[]> {
           exposureSec: header.exposureSec,
           snr: typeof snr === 'number' && Number.isFinite(snr) ? snr : null,
           rejected: !f.kept,
+          panel: panelKey(f.path, path.basename(f.path)),
         });
       }
     }

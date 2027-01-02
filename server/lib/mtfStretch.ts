@@ -6,6 +6,8 @@
 export interface StretchParams { lo: number; hi: number; m: number }
 
 const TARGET_BG = 0.25; // Siril autostretch default
+/** The sky level a frame opens at in the FITS viewers, darker than Siril's so a single sub does not look washed out. */
+export const VIEWER_TARGET_BG = 0.15;
 
 function mtf(x: number, m: number): number {
   if (x <= 0) return 0;

@@ -19,7 +19,7 @@ import { getLibraryDir, statLibraryFileIfPresent } from '../libraryPath.js';
 import { LINKED_SOURCE_DIR_NAME } from './archiveFolders.js';
 import { THUMBNAILS_DIR } from '../paths.js';
 import { runRender } from '../renderQueue.js';
-import { getLocalObservations } from './observations.js';
+import { getLocalObservations, warmCalendar } from './observations.js';
 import {
   fileThumbnailDiskCacheKey,
   objectThumbnailDiskCacheKey,
@@ -100,6 +100,7 @@ export async function prewarmSessionThumbnails(reason = 'manual'): Promise<Prewa
 
     let observations: ReturnType<typeof getLocalObservations>;
     try {
+      await warmCalendar();
       observations = getLocalObservations();
     } catch (err) {
       console.warn('[session-thumb-prewarm] could not list observations:', err instanceof Error ? err.message : err);

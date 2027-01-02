@@ -37,7 +37,7 @@ for (const admin of [true, false]) {
     let sent: unknown = null;
     await page.route('**/api/image-edits/from-file', r => { sent = r.request().postDataJSON(); return r.fulfill(json(ok({ imageId: 'abc' }))); });
     await page.goto('/observations/M42/2024-03-15?tab=files');
-    const tab = page.getByRole('tab', { name: /Files|Images|Pictures/ }).first();
+    const tab = page.getByRole('tab', { name: /^All/ }).first();
     if (await tab.count()) await tab.click();
     const process = page.getByRole('link', { name: 'Process', exact: true });
     if (!admin) {

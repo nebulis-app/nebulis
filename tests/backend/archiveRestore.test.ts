@@ -261,6 +261,17 @@ describe('restoreArchivedFiles — refusals', () => {
     expect(fs.readFileSync(local, 'utf8')).toBe('the user edited this');
   });
 
+  it('gives a restored night its telescope back when no other file of it is left', async () => {
+    writeArchiveMarker(dest, ARCHIVE_ID);
+    db.prepare("UPDATE libraryFiles SET telescopeId = 'scope-1' WHERE objectId = 'M31'").run();
+    await runArchive(configFor(dest));
+    for (const name of [STACKED_JPG, STACKED_FIT, SUB_FIT_A, SUB_FIT_B]) removeLocally(`${SESSION}/${name}`);
+
+    await restoreArchivedFiles(configFor(dest), [{ folderName: M31_FOLDER, relPath: `${SESSION}/${STACKED_JPG}` }]);
+
+    expect(getLibraryFilesForObject('M31').map(r => r.telescopeId)).toEqual(['scope-1']);
+  });
+
   it('overwrites when the call says so explicitly', async () => {
     const local = localPath(`${SESSION}/${SUB_FIT_A}`);
     fs.writeFileSync(local, 'the user edited this');

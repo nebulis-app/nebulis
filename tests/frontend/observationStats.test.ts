@@ -32,14 +32,14 @@ function obs(date: string, objectId: string, fileCount = 0): ObservationSummary 
 
 describe('summarize', () => {
   it('counts a night once when several objects were shot on it', () => {
-    // The distinction the hero's two headline numbers rest on: three sessions
+    // The distinction the hero's two headline numbers rest on: three observations
     // on one night is one night out, not three.
     const totals = summarize([
       obs('2026-03-21', 'M42'),
       obs('2026-03-21', 'M31'),
       obs('2026-03-21', 'M13'),
     ]);
-    expect(totals.sessions).toBe(3);
+    expect(totals.observations).toBe(3);
     expect(totals.nights).toBe(1);
     expect(totals.objects).toBe(3);
   });
@@ -67,7 +67,7 @@ describe('summarize', () => {
   it('reports an empty record without inventing a span', () => {
     const totals = summarize([]);
     expect(totals).toEqual({
-      sessions: 0, nights: 0, objects: 0, files: 0, firstDate: null, lastDate: null,
+      observations: 0, withoutPictures: 0, nights: 0, objects: 0, observedObjects: 0, files: 0, firstDate: null, lastDate: null,
     });
   });
 });

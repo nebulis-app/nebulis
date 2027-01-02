@@ -3,10 +3,10 @@
  *
  * Extracted from ForecastPage so the planner's weather popup groups nights the
  * same way the Sky Forecast page does. `hoursForNight` stays deliberately
- * approximate (evening to morning) because it only feeds the outlook
- * sparklines. The precise window comes from the server's own twilight times,
- * and `resolveImagingWindow` / `hoursInWindow` below are what turn those into
- * the bounds the imaging window table tabulates.
+ * approximate (evening to morning) because it only feeds the night cards' cloud
+ * graphs. The precise window comes from the server's own twilight times, and
+ * `resolveImagingWindow` / `hoursInWindow` below turn those into the bounds the
+ * imaging window table tabulates.
  */
 import type { ForecastHour, ImagingWindowInfo } from './api/planner';
 
@@ -78,6 +78,8 @@ export interface TwilightTimes {
   /** The window as the site's settings make it, from the server. Null: those settings leave none tonight. Absent
    *  from an older server, which means the plain twilight. */
   imagingWindow?: ImagingWindowInfo | null;
+  /** A bright night's window arrives here, with `imagingWindow` null. */
+  night?: { window?: ImagingWindowInfo | null; level?: string | null };
 }
 
 /** A night's dark window, in absolute milliseconds and as the source strings. */
@@ -92,6 +94,8 @@ export interface ImagingWindow {
    *  nautical fallback. That fallback is what a high-latitude summer night
    *  gets: the Sun never reaches -18°, so there is no astronomical darkness. */
   astronomical: boolean;
+  /** Set when not even nautical dark comes. */
+  bright?: boolean;
   /** Minutes the site's settings move the window's ends by (0 and 0 for the plain twilight). */
   startOffsetMin: number;
   endOffsetMin: number;
@@ -109,13 +113,14 @@ export interface ImagingWindow {
 export function resolveImagingWindow(twilight: TwilightTimes): ImagingWindow | null {
   // The site's own window, when the server sent one. `null` is an answer too: the settings leave no window.
   if (twilight.imagingWindow !== undefined) {
-    const w = twilight.imagingWindow;
+    const w = twilight.imagingWindow ?? twilight.night?.window;
     if (!w) return null;
     const startMs = new Date(w.start).getTime(), endMs = new Date(w.end).getTime();
     if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs <= startMs) return null;
     return {
       startIso: w.start, endIso: w.end, startMs, endMs,
       astronomical: w.darkness === 'astronomical',
+      ...(w.darkness === 'bright' ? { bright: true } : {}),
       startOffsetMin: w.startOffsetMin, endOffsetMin: w.endOffsetMin,
     };
   }
@@ -140,5 +145,13 @@ export function hoursInWindow(hours: ForecastHour[], win: ImagingWindow): Foreca
   return hours.filter(h => {
     const ms = new Date(h.time).getTime();
     return ms > win.startMs - 3_600_000 && ms <= win.endMs;
+  });
+}
+
+/** The hours of a night, from an hour before its start to an hour after its end. */
+export function bufferedHours(hours: ForecastHour[], start: number, end: number): ForecastHour[] {
+  return hours.filter(h => {
+    const ms = new Date(h.time).getTime();
+    return ms >= start - 3_600_000 && ms <= end + 3_600_000;
   });
 }

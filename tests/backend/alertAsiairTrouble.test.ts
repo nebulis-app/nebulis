@@ -180,15 +180,11 @@ describe('the message', () => {
 
   it('says what went wrong, for how long, and what to check', () => {
     const en = formatAlert(event(data), 'en');
-    expect(en.title).toBe('Elendil: guiding lost');
-    expect(en.body.split('\n')).toEqual([
-      'Not guiding for 4 min while taking light frames (Stopped).',
-      'Clouds, the guide star, or the mount?',
-      'Target: M 31',
-    ]);
+    expect(en.title).toBe('Guiding lost on M 31');
+    expect(en.body).toBe('No guiding for 4 min, still taking frames. Check for clouds, the guide star and the mount.');
     const drift = formatAlert(event({ ...data, trouble: 'focusDrift', guiderState: null, minutes: null, hfd: 3.5, firstHfd: 2.6 }), 'fr');
-    expect(drift.title).toBe('Elendil : mise au point qui dérive');
-    expect(drift.body).toContain('3.50 contre 2.60');
-    expect(formatAlert(event({ ...data, kind: 'recovered' }), 'en')).toMatchObject({ title: 'Elendil: back to normal', body: 'Guiding again.\nTarget: M 31' });
+    expect(drift.title).toBe('M 31 : la mise au point dérive');
+    expect(drift.body).toContain('3.50, contre 2.60');
+    expect(formatAlert(event({ ...data, kind: 'recovered' }), 'en')).toMatchObject({ title: 'Guiding again on M 31', body: 'Elendil' });
   });
 });

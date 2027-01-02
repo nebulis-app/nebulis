@@ -11,6 +11,8 @@ interface TargetNightBarProps {
   risesAt: string | null;
   setsAt: string | null;
   peakAt: string | null;
+  /** The time: the part of the bar that is over loses its color. */
+  nowMs: number;
   isDark: boolean;
   title?: string;
 }
@@ -23,12 +25,14 @@ function place(iso: string | null, start: number, span: number): number | null {
   return Math.max(0, Math.min(1, (ms - start) / span));
 }
 
-export const TargetNightBar = memo(function TargetNightBar({ nightStart, nightEnd, risesAt, setsAt, peakAt, isDark, title }: TargetNightBarProps) {
+export const TargetNightBar = memo(function TargetNightBar({ nightStart, nightEnd, risesAt, setsAt, peakAt, nowMs, isDark, title }: TargetNightBarProps) {
   const start = nightStart.getTime();
   const span = nightEnd.getTime() - start;
   const from = place(risesAt, start, span) ?? 0;
   const to = place(setsAt, start, span) ?? 1;
   const peak = place(peakAt, start, span);
+  const past = Math.max(0, Math.min(1, (nowMs - start) / span));
+  const over = past < 1 ? Math.min(to, past) : 0;
   if (span <= 0 || to <= from) return null;
   return (
     <div className="relative mt-1 h-1.5 w-full" title={title} aria-hidden="true" data-night-bar>
@@ -37,6 +41,13 @@ export const TargetNightBar = memo(function TargetNightBar({ nightStart, nightEn
         className={`absolute top-0 h-1.5 rounded-full ${isDark ? 'bg-emerald-500/70' : 'bg-emerald-600/70'}`}
         style={{ left: `${from * 100}%`, width: `${Math.max(0.02, to - from) * 100}%` }}
       />
+      {over > from && (
+        <div
+          className={`absolute top-0 h-1.5 rounded-l-full ${isDark ? 'bg-slate-600' : 'bg-slate-300'}`}
+          style={{ left: `${from * 100}%`, width: `${(over - from) * 100}%` }}
+          data-night-bar-past
+        />
+      )}
       {peak != null && (
         <div
           className={`absolute -top-0.5 h-2.5 w-px ${isDark ? 'bg-slate-100' : 'bg-slate-800'}`}

@@ -42,7 +42,7 @@ export function SkyLauncher({ isDark, onLaunch }: Props) {
   return (
     <div className="space-y-3 p-3">
       <div className="flex items-center gap-2">
-        <Globe2 className="h-4 w-4 shrink-0 text-accent-500" aria-hidden="true" />
+        <Globe2 className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
         <h3 className="font-display text-sm font-semibold">{t('telescopeControl.skyLauncher.title')}</h3>
       </div>
 

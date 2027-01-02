@@ -94,7 +94,7 @@ export function sharePictureFile(picture: SharePicture): string | null {
 }
 
 /** Frames in a Seestar stack name (`Stacked_240_...`), 0 when it does not say. */
-const framesInName = (name: string) => Number(/Stacked_(\d+)_/i.exec(name)?.[1] ?? 0);
+export const framesInName = (name: string) => Number(/Stacked_(\d+)_/i.exec(name)?.[1] ?? 0);
 
 /** Which of a night's stacks stands for it: the one the owner crowned, else the deepest, else the newest name.
  *  The Mac has its own copy (`SmartAlbums.swift`); `scripts/gen-smart-album-golden.ts` keeps the two the same. */

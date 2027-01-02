@@ -16,6 +16,7 @@ import { SortableContext, arrayMove, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { ArrowDown, ArrowUp, Check, GripVertical, LayoutGrid, MoreHorizontal, Plus, Trash2, X } from 'lucide-react';
 import type { ObservingSite } from '../../lib/api/sites';
+import { forecastHref } from '../../lib/forecastTab';
 import type { HomeData } from './useHomeData';
 import {
   HOME_MAX_WIDGETS, HOME_WIDGETS, cloneHomeLayout, fitIntoGap, isFlushWidget, snapSize, widgetSpan,
@@ -51,11 +52,11 @@ function SizeGlyph({ size }: { size: WidgetSize }) {
 }
 
 const WIDGET_HREF: Record<HomeWidgetType, string> = {
-  forecast: '/forecast',
-  bestWindow: '/forecast',
-  timeline: '/forecast',
+  forecast: forecastHref('tonight'),
+  bestWindow: forecastHref('tonight'),
+  timeline: forecastHref('tonight'),
   shoot: '/planner',
-  weather: '/forecast',
+  weather: forecastHref('tonight'),
   spotlight: '/library/gallery',
   lastNight: '/library',
   processing: '/library',
@@ -63,13 +64,13 @@ const WIDGET_HREF: Record<HomeWidgetType, string> = {
   health: '/backup',
   events: '/sky',
   recent: '/library',
-  moon: '/forecast',
+  moon: forecastHref('tonight'),
   suggested: '/planner',
-  iss: '/forecast',
+  iss: forecastHref('events'),
   storage: '/storage',
   backup: '/settings?tab=storage&section=backups',
-  lightPollution: '/forecast',
-  hourly: '/forecast',
+  lightPollution: forecastHref('tonight'),
+  hourly: forecastHref('tonight'),
   targetGrid: '/planner',
   control: '/control',
   rigCare: '/control',
@@ -111,7 +112,8 @@ interface Props {
   onLayoutChange: (layout: PlacedHomeWidget[]) => void;
   onToggleEdit: () => void;
   onAdd: () => void;
-  onOpenDashboard: (id: BuiltInDashboardId) => void;
+  /** Fills an empty board from a built-in. */
+  onUsePreset: (id: BuiltInDashboardId) => void;
   onRemove: (type: HomeWidgetType) => void;
 }
 
@@ -303,7 +305,7 @@ function WidgetCard({
             <GripVertical className="h-3.5 w-3.5" />
           </button>
         ) : (
-          <Icon className={`h-3.5 w-3.5 shrink-0 ${isDark ? 'text-accent-500' : 'text-accent-600'}`} aria-hidden="true" />
+          <Icon className={`h-3.5 w-3.5 shrink-0 ${isDark ? 'text-slate-400' : 'text-slate-500'}`} aria-hidden="true" />
         )}
         <h2 id={`home-widget-${widget.type}`} className={`truncate font-display ${compact || (breakpoint !== 'sm' && size.w <= 2) ? 'text-[0.625rem] tracking-[0.08em]' : 'text-[0.6875rem] tracking-[0.12em]'} font-semibold uppercase ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
           {t(def.titleKey)}
@@ -351,7 +353,7 @@ function WidgetCard({
       </header>
 
       <div className={`relative min-h-0 flex-1 ${flush ? 'overflow-hidden rounded-b-2xl' : `overflow-hidden px-3 ${compact ? 'py-1' : 'py-2'}`}`}>
-        <HomeWidgetBody data={data} site={site} widget={shown} />
+        <HomeWidgetBody data={data} site={site} widget={shown} fixedHeight={breakpoint !== 'sm'} />
       </div>
 
       {editMode && breakpoint !== 'sm' && (
@@ -393,24 +395,33 @@ function WidgetCard({
 
 /** The board's buttons. They sit in the page header, so the page has one header, not two. */
 export function BoardControls({
-  editMode, onToggleEdit, onAdd, dashboards,
-}: Pick<Props, 'editMode' | 'onToggleEdit' | 'onAdd'> & { dashboards: ReactNode }) {
+  editMode, name, onAdd, onCancel, onDone, dashboards,
+}: Pick<Props, 'editMode' | 'onAdd'> & {
+  /** The dashboard being arranged. */
+  name: string;
+  onCancel: () => void;
+  onDone: () => void;
+  dashboards: ReactNode;
+}) {
   const { t } = useTranslation('home');
   const { isDark } = useTheme();
 
-  // Outside edit mode the dashboard menu is the only control; "Edit dashboard" lives in it.
+  // Outside edit mode the dashboard menu is the only control. While editing, the name takes its place: opening another
+  // dashboard has to wait for Done or Cancel.
   if (!editMode) return <>{dashboards}</>;
   return (
     <>
-      {dashboards}
+      {/* On its own line where the buttons are under the title, so they stay together. */}
+      <span title={name} className={`truncate text-sm font-medium max-[899px]:w-full min-[900px]:mr-1 min-[900px]:max-w-[14rem] ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>{name}</span>
       <button type="button" onClick={onAdd} className={buttonClass('secondary', 'md', isDark)}><Plus className="h-4 w-4" /> {t('board.add')}</button>
-      <button type="button" onClick={onToggleEdit} className={buttonClass('primary', 'md', isDark)}><Check className="h-4 w-4" /> {t('board.done')}</button>
+      <button type="button" onClick={onCancel} className={buttonClass('secondary', 'md', isDark)}>{t('board.cancel')}</button>
+      <button type="button" onClick={onDone} className={buttonClass('primary', 'md', isDark)}><Check className="h-4 w-4" /> {t('board.done')}</button>
     </>
   );
 }
 
 export function HomeBoard({
-  layout, data, site, breakpoint, scale, editMode, onLayoutChange, onToggleEdit, onAdd, onOpenDashboard, onRemove,
+  layout, data, site, breakpoint, scale, editMode, onLayoutChange, onToggleEdit, onAdd, onUsePreset, onRemove,
 }: Props) {
   const { t } = useTranslation('home');
   const { isDark } = useTheme();
@@ -518,8 +529,8 @@ export function HomeBoard({
         <h2 className={`font-display text-xl font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>{t('board.emptyTitle')}</h2>
         <p className={`mx-auto mt-1 max-w-lg text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{t('board.emptyBody')}</p>
         <div className="mt-5 flex flex-wrap justify-center gap-2">
-          <button type="button" onClick={() => onOpenDashboard('tonight')} className={`inline-flex h-9 items-center rounded-xl bg-action px-3 text-sm font-semibold text-action-ink hover:bg-action-hover`}>{t('board.dashboards.tonight')}</button>
-          <button type="button" onClick={() => onOpenDashboard('photo')} className={`inline-flex h-9 items-center rounded-xl border px-3 text-sm font-medium ${isDark ? 'border-slate-700 text-slate-300 hover:bg-slate-800' : 'border-slate-300 text-slate-600 hover:bg-slate-100'}`}>{t('board.dashboards.photo')}</button>
+          <button type="button" onClick={() => onUsePreset('tonight')} className={`inline-flex h-9 items-center rounded-xl bg-action px-3 text-sm font-semibold text-action-ink hover:bg-action-hover`}>{t('board.dashboards.tonight')}</button>
+          <button type="button" onClick={() => onUsePreset('photo')} className={`inline-flex h-9 items-center rounded-xl border px-3 text-sm font-medium ${isDark ? 'border-slate-700 text-slate-300 hover:bg-slate-800' : 'border-slate-300 text-slate-600 hover:bg-slate-100'}`}>{t('board.dashboards.photo')}</button>
           <button type="button" onClick={onAdd} className={`inline-flex h-9 items-center gap-1 rounded-xl border px-3 text-sm font-medium ${isDark ? 'border-slate-700 text-slate-300 hover:bg-slate-800' : 'border-slate-300 text-slate-600 hover:bg-slate-100'}`}><Plus className="h-4 w-4" /> {t('board.add')}</button>
         </div>
       </div>
@@ -587,7 +598,7 @@ export function HomeBoard({
           <DragOverlay modifiers={[chipAtPointer]} dropAnimation={null} style={{ width: 'auto', height: 'auto' }}>
             {dragged && DraggedIcon ? (
               <div className={`inline-flex h-12 cursor-grabbing items-center gap-2 whitespace-nowrap rounded-xl border border-accent-500 px-4 text-sm font-semibold shadow-2xl ${isDark ? 'bg-slate-900 text-slate-100' : 'bg-white text-slate-800'}`} data-drag-chip>
-                <DraggedIcon className="h-4 w-4 text-accent-500" aria-hidden="true" />
+                <DraggedIcon className="h-4 w-4 text-slate-400" aria-hidden="true" />
                 {t(dragged.titleKey)}
               </div>
             ) : null}

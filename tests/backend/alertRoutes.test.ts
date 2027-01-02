@@ -125,8 +125,8 @@ describe('alerts routes', () => {
     const ok = await call('POST', `/channels/${body.data.id}/test`);
     expect(ok.body.data).toMatchObject({ ok: true, status: 200, error: null, channel: { lastStatus: 'ok' } });
     expect(received).toHaveLength(1);
-    expect(received[0]!.url).toContain('/nebulis-topic?title=Nebulis+test+alert');
-    expect(received[0]!.body).toBe('Alerts to this channel work. Choose which ones you get in Settings → Alerts.');
+    expect(received[0]!.url).toContain('/nebulis-topic?title=Alerts+are+working');
+    expect(received[0]!.body).toBe('This channel will get the alerts you choose in Settings.');
 
     replyStatus = 404;
     const failed = await call('POST', `/channels/${body.data.id}/test`);
@@ -158,7 +158,7 @@ describe('alerts routes', () => {
     const id = made.body.data.id;
     expect((await call('PUT', `/channels/${id}`, { details: { dewLeadMinutes: 120 } })).body.data.details.dewLeadMinutes).toBe(120);
     // Changing something else leaves it; changing the switches leaves it too.
-    expect((await call('PUT', `/channels/${id}`, { details: { dew: true } })).body.data.details).toEqual({ dew: true, plan: false, dewLeadMinutes: 120, poorNightPoints: 25, issLeadMinutes: 10, issMinAltitude: 30, issTransitRadiusKm: 50 });
+    expect((await call('PUT', `/channels/${id}`, { details: { dew: true } })).body.data.details).toEqual({ dew: true, plan: false, dewLeadMinutes: 120, poorNightPoints: 25, issLeadMinutes: 10, issMinAltitude: 30, issTransitRadiusKm: 50, timeSensitive: false, clock24: true });
     for (const bad of [14, 361, 90.5, '60', null]) {
       expect((await call('PUT', `/channels/${id}`, { details: { dewLeadMinutes: bad } })).status).toBe(422);
     }
@@ -172,7 +172,7 @@ describe('alerts routes', () => {
     expect(made.body.data.events).toEqual(['night.poor', 'goal.reached', 'goal.close']);
     expect(made.body.data.details.poorNightPoints).toBe(25);
     const id = made.body.data.id;
-    expect((await call('PUT', `/channels/${id}`, { details: { poorNightPoints: 40 } })).body.data.details).toEqual({ dew: false, plan: false, dewLeadMinutes: 60, poorNightPoints: 40, issLeadMinutes: 10, issMinAltitude: 30, issTransitRadiusKm: 50 });
+    expect((await call('PUT', `/channels/${id}`, { details: { poorNightPoints: 40 } })).body.data.details).toEqual({ dew: false, plan: false, dewLeadMinutes: 60, poorNightPoints: 40, issLeadMinutes: 10, issMinAltitude: 30, issTransitRadiusKm: 50, timeSensitive: false, clock24: true });
     expect((await call('PUT', `/channels/${id}`, { details: { dewLeadMinutes: 120 } })).body.data.details.poorNightPoints).toBe(40);
     for (const bad of [9, 61, 25.5, '25', null]) {
       expect((await call('PUT', `/channels/${id}`, { details: { poorNightPoints: bad } })).status).toBe(422);
@@ -184,16 +184,16 @@ describe('alerts routes', () => {
   it('keeps the extra clear-night lines on each channel, one switch at a time', async () => {
     const made = await call('POST', '/channels', { name: 'Ntfy', kind: 'ntfy', url: `${receiverUrl}/t`, events: ['night.clear'], details: { plan: true } });
     expect(made.status).toBe(201);
-    expect(made.body.data.details).toEqual({ dew: false, plan: true, dewLeadMinutes: 60, poorNightPoints: 25, issLeadMinutes: 10, issMinAltitude: 30, issTransitRadiusKm: 50 });
+    expect(made.body.data.details).toEqual({ dew: false, plan: true, dewLeadMinutes: 60, poorNightPoints: 25, issLeadMinutes: 10, issMinAltitude: 30, issTransitRadiusKm: 50, timeSensitive: false, clock24: true });
     const id = made.body.data.id;
     // Turning one on never turns the other off, and an unrelated change leaves both as they are.
-    expect((await call('PUT', `/channels/${id}`, { details: { dew: true } })).body.data.details).toEqual({ dew: true, plan: true, dewLeadMinutes: 60, poorNightPoints: 25, issLeadMinutes: 10, issMinAltitude: 30, issTransitRadiusKm: 50 });
-    expect((await call('PUT', `/channels/${id}`, { name: 'Renamed' })).body.data.details).toEqual({ dew: true, plan: true, dewLeadMinutes: 60, poorNightPoints: 25, issLeadMinutes: 10, issMinAltitude: 30, issTransitRadiusKm: 50 });
-    expect((await call('PUT', `/channels/${id}`, { details: { plan: false } })).body.data.details).toEqual({ dew: true, plan: false, dewLeadMinutes: 60, poorNightPoints: 25, issLeadMinutes: 10, issMinAltitude: 30, issTransitRadiusKm: 50 });
+    expect((await call('PUT', `/channels/${id}`, { details: { dew: true } })).body.data.details).toEqual({ dew: true, plan: true, dewLeadMinutes: 60, poorNightPoints: 25, issLeadMinutes: 10, issMinAltitude: 30, issTransitRadiusKm: 50, timeSensitive: false, clock24: true });
+    expect((await call('PUT', `/channels/${id}`, { name: 'Renamed' })).body.data.details).toEqual({ dew: true, plan: true, dewLeadMinutes: 60, poorNightPoints: 25, issLeadMinutes: 10, issMinAltitude: 30, issTransitRadiusKm: 50, timeSensitive: false, clock24: true });
+    expect((await call('PUT', `/channels/${id}`, { details: { plan: false } })).body.data.details).toEqual({ dew: true, plan: false, dewLeadMinutes: 60, poorNightPoints: 25, issLeadMinutes: 10, issMinAltitude: 30, issTransitRadiusKm: 50, timeSensitive: false, clock24: true });
     expect((await call('PUT', `/channels/${id}`, { details: { dew: 'yes' } })).status).toBe(422);
     // A channel made without any reads as off, which is how every existing one behaves.
     const plain = await call('POST', '/channels', { name: 'Plain', kind: 'ntfy', url: `${receiverUrl}/p`, events: [] });
-    expect(plain.body.data.details).toEqual({ dew: false, plan: false, dewLeadMinutes: 60, poorNightPoints: 25, issLeadMinutes: 10, issMinAltitude: 30, issTransitRadiusKm: 50 });
+    expect(plain.body.data.details).toEqual({ dew: false, plan: false, dewLeadMinutes: 60, poorNightPoints: 25, issLeadMinutes: 10, issMinAltitude: 30, issTransitRadiusKm: 50, timeSensitive: false, clock24: true });
   });
 });
 

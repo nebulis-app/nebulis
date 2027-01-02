@@ -24,7 +24,7 @@ export function CometPanel({ libraryObjectId, timeZone }: { libraryObjectId: str
   return (
     <div className="space-y-2 rounded-xl bg-black/35 p-3 text-xs text-white/80 ring-1 ring-inset ring-white/10 backdrop-blur-md" data-comet-panel>
       <div className="flex items-center gap-1.5 font-medium text-white">
-        <Telescope className="h-3.5 w-3.5 text-accent-400" aria-hidden="true" />
+        <Telescope className="h-3.5 w-3.5 text-white/60" aria-hidden="true" />
         {t('comets.objectTitle')}
       </div>
       {line && <p>{line}</p>}

@@ -74,6 +74,12 @@ async function mockDisks(page: Page, volumes: unknown[], folders: Record<string,
   });
 }
 
+/** A made-up book. */
+export const SAMPLE_BOOK = {
+  id: 'b1', title: 'Two years under the stars', subtitle: 'Backyard nights', introduction: null, coverObjectId: 'M42', coverImageId: null, objectIds: ['M42', 'M16', 'M31', 'M27', 'M51', 'M8', 'M13', 'M33', 'M45', 'M57', 'M81', 'M101', 'NGC2281', 'NGC7635'], order: 'manual', index: 'constellation',
+  paper: 'a4', tone: 'light', parts: ['picture', 'about'], albumId: null, objectImageIds: {}, picturesPerObject: 1, pictureLayout: 'stacked', chapterLayout: 'picture', objectPictureIds: {}, createdAt: '2026-12-01T12:00:00Z', updatedAt: '2026-12-01T12:00:00Z',
+};
+
 export function addSampleShots({ shot, go, save, view, box, redact, mockFrames, mockStackingExport, latestNight, patch }: Tools) {
   /** The part of the page the given elements cover, with a margin. The window grows first so that nothing is cut off. */
   async function area(page: Page, parts: Locator[], pad = 12): Promise<Buffer> {
@@ -375,20 +381,21 @@ export function addSampleShots({ shot, go, save, view, box, redact, mockFrames, 
   /* ── DWARF 3 ──────────────────────────────────────────────────────────── */
   const DWARF_INFO = {
     id: 'dwarf-1', name: 'DWARF 3', kind: 'dwarf-3', modelLabel: 'DWARF 3', host: '192.168.1.50', exposures: [15, 30, 60, 90, 120], gainMin: 0, gainMax: 200, gainStep: 10,
-    gains: [0, 20, 40, 60, 80, 100], filters: ['VIS', 'Astro', 'Dual-band'], fieldTested: true,
+    gains: [0, 20, 40, 60, 80, 100], filters: ['VIS', 'Astro', 'HO'], fieldTested: true,
   };
   shot('dwarf/planner-run', async p => {
-    const start = new Date(); start.setHours(20, 0, 0, 0); if (start.getTime() < Date.now() + 30 * MIN) start.setDate(start.getDate() + 1);
+    // 20:00 in the made-up site's zone, never in this computer's.
+    const start = new Date(); start.setUTCHours(3, 0, 0, 0); if (start.getTime() < Date.now() + 30 * MIN) start.setDate(start.getDate() + 1);
     const blocks = ([[1, 'Pelican Nebula', 'IC5070', 0, 90], [2, 'Andromeda Galaxy', 'M31', 95, 110], [3, 'Orion Nebula', 'M42', 210, 90]] as const).map(([id, objectName, objectId, from, len]) => {
       const s = new Date(start.getTime() + from * MIN); const e = new Date(s.getTime() + len * MIN);
-      return { id, objectId, objectName, ra: 5.58, dec: 5.4, startTime: s.toISOString(), endTime: e.toISOString(), notes: '', framingSetup: null, filter: 'Dual-band', exposureSec: 60, gain: 60, telescopeId: 'dwarf-1', createdAt: s.toISOString(), updatedAt: s.toISOString() };
+      return { id, objectId, objectName, ra: 5.58, dec: 5.4, startTime: s.toISOString(), endTime: e.toISOString(), notes: '', framingSetup: null, filter: objectId === 'M31' ? 'Astro' : 'HO', exposureSec: 60, gain: 60, telescopeId: 'dwarf-1', createdAt: s.toISOString(), updatedAt: s.toISOString() };
     });
     await mockScopes(p, [DWARF]);
     await p.route('**/api/planned-sessions**', r => r.fulfill(answer(blocks)));
     await mock(p, '**/api/planned-sessions/dwarf-telescopes', [DWARF_INFO]);
     await mock(p, '**/api/planned-sessions/dwarf-export/preview', {
       scheduleId: 's1', scheduleName: 'Nebulis', startSec: Date.parse(blocks[0].startTime) / 1000, endSec: Date.parse(blocks[2].endTime) / 1000,
-      tasks: blocks.map(b => ({ blockId: b.id, objectName: b.objectName, startSec: Date.parse(b.startTime) / 1000, endSec: Date.parse(b.endTime) / 1000, exposure: { sec: 60, index: 162, name: '60' }, gain: 60, count: 85, filter: { index: 2, name: 'Dual-band', label: 'Dual-band' }, hash: `h${b.id}` })),
+      tasks: blocks.map(b => ({ blockId: b.id, objectName: b.objectName, startSec: Date.parse(b.startTime) / 1000, endSec: Date.parse(b.endTime) / 1000, exposure: { sec: 60, index: 162, name: '60' }, gain: 60, ...(b.objectId === 'M31' ? { count: 104, filter: { index: 1, name: 'Astro', label: 'Astro' } } : { count: 85, filter: { index: 2, name: 'HO', label: 'HO' } }), hash: `h${b.id}` })),
       errors: [], warnings: [{ code: 'low-altitude', blockId: 1, objectName: 'Pelican Nebula', data: { minAlt: 22, siteMinAlt: 25 } }], telescope: DWARF_INFO, siteName: 'Backyard',
     });
     await go(p, '/planner');
@@ -403,12 +410,25 @@ export function addSampleShots({ shot, go, save, view, box, redact, mockFrames, 
     const task = (name: string, startTime: string, endTime: string, filter: string, count: number) => ({ name, startTime, endTime, state: 0, filter, exposureSec: 60, gain: 60, count });
     await mock(p, '**/api/planned-sessions/dwarf-schedules**', [{
       scheduleId: 's1', name: 'Nebulis 2026-12-24', state: 0, result: 0, startTime: '2026-12-25T03:00:00Z', endTime: '2026-12-25T08:00:00Z', locked: false, fromNebulis: true,
-      tasks: [task('Pelican Nebula', '2026-12-25T03:00:00Z', '2026-12-25T04:30:00Z', 'Dual-band', 85), task('Andromeda Galaxy', '2026-12-25T04:35:00Z', '2026-12-25T06:25:00Z', 'Astro', 104), task('Orion Nebula', '2026-12-25T06:30:00Z', '2026-12-25T08:00:00Z', 'Dual-band', 85)],
+      tasks: [task('Pelican Nebula', '2026-12-25T03:00:00Z', '2026-12-25T04:30:00Z', 'HO', 85), task('Andromeda Galaxy', '2026-12-25T04:35:00Z', '2026-12-25T06:25:00Z', 'Astro', 104), task('Orion Nebula', '2026-12-25T06:30:00Z', '2026-12-25T08:00:00Z', 'HO', 85)],
     }]);
     await go(p, '/control/dwarf-1');
     await p.getByText('Orion Nebula').first().waitFor();
     await save('dwarf/control.webp', await tall(p, 620));
   });
+
+  /* ── Control: the Storage card on Setup ───────────────────────────────── */
+  shot('control/setup-storage', async p => {
+    await mockScopes(p, [SEESTAR]);
+    const config = { syncAfterPlanTarget: false, syncAfterManualRun: false, syncSubFrames: false, keepFramesSaved: true, autoDeleteSubFrames: false };
+    await mock(p, '**/api/telescopes/seestar-1/control/sync-settings', { config, defaults: config, frameSaving: null });
+    await mock(p, '**/api/telescopes/seestar-1/control/log/settings', { keepDays: 365 });
+    await go(p, '/control/seestar-1?tab=setup');
+    const card = p.getByRole('heading', { name: 'Storage', exact: true }).locator('xpath=ancestor::section[1]');
+    await card.waitFor();
+    await wait(600);
+    await save('control/setup-storage.webp', await box(card));
+  }, 2);
 
   /* ── A rig: its setup and its trends ──────────────────────────────────── */
   async function openSetup(page: Page) {
@@ -640,15 +660,11 @@ export function addSampleShots({ shot, go, save, view, box, redact, mockFrames, 
   const heading = (page: Page, name: RegExp) => page.getByRole('heading', { name }).first();
   shot('season/season-page', async p => { await openSeason(p); await save('season/season-page.webp', await tall(p, 831)); });
   shot('season/season-weather', async p => { await openSeason(p); await save('season/season-weather.webp', await area(p, [cardOf(heading(p, /By telescope/i)), cardOf(heading(p, /By filter/i)), cardOf(heading(p, /weather/i))])); });
-  shot('season/season-objects', async p => { await openSeason(p); await save('season/season-objects.webp', await area(p, [heading(p, /objects/i).locator('xpath=..'), heading(p, /pictures/i).locator('xpath=..')])); });
+  shot('season/season-objects', async p => { await openSeason(p); await save('season/season-objects.webp', await area(p, [heading(p, /objects/i).locator('xpath=..')])); });
 
   /* ── A book: four of its pages side by side, and its editor ───────────── */
-  const BOOK = {
-    id: 'b1', title: 'Two years under the stars', subtitle: 'Backyard nights', introduction: null, coverObjectId: 'M42', coverImageId: null, objectIds: ['M42', 'M16', 'M31', 'M27', 'M51', 'M8', 'M13', 'M33', 'M45', 'M57', 'M81', 'M101', 'NGC2281', 'NGC7635'], order: 'manual', index: 'constellation',
-    paper: 'a4', tone: 'light', parts: ['picture', 'about'], albumId: null, objectImageIds: {}, picturesPerObject: 1, pictureLayout: 'stacked', chapterLayout: 'picture', objectPictureIds: {}, createdAt: '2026-12-01T12:00:00Z', updatedAt: '2026-12-01T12:00:00Z',
-  };
   shot('reports/book-editor', async p => {
-    await mock(p, '**/api/books/b1', { ...BOOK, tone: 'dark', design: newDesign('photo') });
+    await mock(p, '**/api/books/b1', { ...SAMPLE_BOOK, tone: 'dark', design: newDesign('photo') });
     await go(p, '/library/books/b1');
     await wait(3000);
     await p.getByRole('heading', { name: 'Choose its look' }).evaluate(el => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 150));
@@ -656,7 +672,7 @@ export function addSampleShots({ shot, go, save, view, box, redact, mockFrames, 
     await save('reports/book-editor.webp', await view(p));
   });
   shot('reports/book', async p => {
-    await mock(p, '**/api/books/b1', BOOK);
+    await mock(p, '**/api/books/b1', SAMPLE_BOOK);
     await p.setViewportSize({ width: 1400, height: 1400 });
     await go(p, '/print/book/b1');
     await wait(3000);

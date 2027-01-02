@@ -6,6 +6,7 @@ import { DndContext, KeyboardSensor, PointerSensor, TouchSensor, closestCenter, 
 import { SortableContext, arrayMove, rectSortingStrategy, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Copy, CopyPlus, Download, ExternalLink, Info, Link2, Pencil, Play, Plus, RefreshCw, Share2, SlidersHorizontal, Sparkles, Star, Trash2, Undo2, X, BookImage, BookPlus, Printer } from 'lucide-react';
+import { useMutateOnce } from '../../hooks/useMutateOnce';
 import { useTheme } from '../../hooks/useTheme';
 import { ConfirmModal } from '../ConfirmModal';
 import { buttonClass } from '../ui/buttonClass';
@@ -257,6 +258,7 @@ export function AlbumEditor({ album, onShare, onDelete, share, onPublish, publis
       navigate(`/library/albums/${encodeURIComponent(copy.id)}`);
     },
   });
+  const duplicateOnce = useMutateOnce(duplicate);
   const books = useQuery({ queryKey: BOOKS_QUERY_KEY, queryFn: listBooks });
   const madeHere = (books.data ?? []).filter(book => book.albumId === album.id);
   // Saved, then read back, so the book starts from the pictures on screen.
@@ -407,7 +409,7 @@ export function AlbumEditor({ album, onShare, onDelete, share, onPublish, publis
                       label={t('sharing.albumActions', { title: title || t('sharing.untitled') })}
                       placement="down"
                       items={[
-                        ...(rules && order.length > 0 ? [{ label: t('sharing.smart.duplicate'), icon: <CopyPlus className="h-4 w-4" aria-hidden="true" />, onSelect: () => { if (!duplicate.isPending) duplicate.mutate(); } }] : []),
+                        ...(rules && order.length > 0 ? [{ label: t('sharing.smart.duplicate'), icon: <CopyPlus className="h-4 w-4" aria-hidden="true" />, onSelect: () => { duplicateOnce(); } }] : []),
                         ...(onDelete ? [{ label: t('sharing.deleteAlbum'), icon: <Trash2 className="h-4 w-4" aria-hidden="true" />, onSelect: () => setConfirming(true), danger: true, separated: !!rules && order.length > 0 }] : []),
                       ]}
                     />

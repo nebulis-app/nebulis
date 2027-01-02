@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Columns, Crown, Download, Star, ChevronLeft, ChevronRight, FileImage, Sparkles, Trash2 } from 'lucide-react';
+import { Columns, Crown, Download, ImagePlus, Star, ChevronLeft, ChevronRight, FileImage, Sparkles, Trash2 } from 'lucide-react';
 import { FitsThumbnail } from '../FitsThumbnail';
 import { useTheme } from '../../hooks/useTheme';
 import type { ProcessedImage, SessionFile } from '../../types';
@@ -12,62 +12,54 @@ import { formatBytes } from '../../lib/utils';
 import { SESSION_FILE_DRAG_TYPE } from './ObservationTabs';
 import { ProcessLink } from '../ui/ProcessLink';
 import { Tip } from '../ui/Tip';
-import { choiceSelected, segment, segmentGroup } from '../filters/selection';
+import { choiceSelected } from '../filters/selection';
 import { buttonClass } from '../ui/buttonClass';
 
 const GALLERY_PAGE_SIZE = 24;
 
-/** Compare and the All / Image / FITS filter. They sit at the right of the tab row, not inside the grid's card. */
-export function SessionFileControls({ viewMode, onViewModeChange, compareMode, onToggleCompareMode }: {
-  viewMode: 'all' | 'fits' | 'image';
-  onViewModeChange: (mode: 'all' | 'fits' | 'image') => void;
+/** Compare and Add image, at the right of the tab row. */
+export function PictureTools({ compareMode, onToggleCompareMode, onAddImage }: {
   compareMode: boolean;
-  onToggleCompareMode: () => void;
+  /** Null when there are not two pictures to compare. */
+  onToggleCompareMode: (() => void) | null;
+  /** Null for a viewer. */
+  onAddImage: (() => void) | null;
 }) {
   const { isDark } = useTheme();
   const { t } = useTranslation('observations');
-  const viewModeLabels: Record<'all' | 'image' | 'fits', string> = {
-    all: t('observationDetail.sessionFileGrid.viewModeAll'),
-    image: t('observationDetail.sessionFileGrid.viewModeImage'),
-    fits: t('observationDetail.sessionFileGrid.viewModeFits'),
-  };
+  const addImage = t('observationDetail.nightPage.addImage');
+  const compare = compareMode ? t('observationDetail.sessionFileGrid.exitCompare') : t('observationDetail.sessionFileGrid.compare');
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-1">
       {/* A ghost button at rest; while compare is on it shows the neutral selected look (section 2.5, row 3),
           since it switches how the grid behaves rather than narrowing it. */}
-      <button
-        type="button"
-        onClick={onToggleCompareMode}
-        aria-pressed={compareMode}
-        className={compareMode
-          ? `inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/60 ${choiceSelected(isDark)}`
-          : buttonClass('ghost', 'md', isDark, 'gap-1.5')}
-      >
-        <Columns className="w-4 h-4" aria-hidden="true" />
-        {compareMode ? t('observationDetail.sessionFileGrid.exitCompare') : t('observationDetail.sessionFileGrid.compare')}
-      </button>
-      {/* Picks which files the grid shows; one is always picked, so it is the shared segmented control. */}
-      <div role="group" aria-label={t('observationDetail.sessionFileGrid.viewModeLabel')} className={segmentGroup(isDark)}>
-        {(['all', 'image', 'fits'] as const).map(mode => (
-          <button
-            key={mode}
-            type="button"
-            aria-pressed={viewMode === mode}
-            onClick={() => onViewModeChange(mode)}
-            className={segment(isDark, viewMode === mode)}
-          >
-            {viewModeLabels[mode]}
-          </button>
-        ))}
-      </div>
+      {onToggleCompareMode && (
+        <button
+          type="button"
+          onClick={onToggleCompareMode}
+          aria-pressed={compareMode}
+          className={compareMode
+            ? `inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/60 ${choiceSelected(isDark)}`
+            : buttonClass('ghost', 'md', isDark, 'gap-1.5')}
+        >
+          <Columns className="w-4 h-4" aria-hidden="true" />
+          {compare}
+        </button>
+      )}
+      {onAddImage && (
+        <button type="button" onClick={onAddImage} className={buttonClass('ghost', 'md', isDark, 'gap-1.5')}>
+          <ImagePlus className="h-4 w-4" aria-hidden="true" />
+          {addImage}
+        </button>
+      )}
     </div>
   );
 }
 
-/** The "Images" panel: telescope-captured files (stacked + individual, not
- *  subframes), with view-mode filtering, pagination, compare-mode selection,
- *  session-image designation, and per-image favoriting. */
+/** A grid of the night's own files (stacked + individual, not sub-frames), with
+ *  pagination, compare-mode selection, session-image designation, and
+ *  per-image favoriting. The page draws one for pictures and one for FITS. */
 export function SessionFileGrid({
   files,
   stacks,
@@ -78,8 +70,7 @@ export function SessionFileGrid({
   compareMode,
   compareItems,
   toggleCompareItem,
-  sessionImagePath,
-  stackedImagePath,
+  heroPath,
   handleSetSessionImage,
   settingSessionImage,
   imageFavoriteSet,
@@ -100,8 +91,8 @@ export function SessionFileGrid({
   compareMode: boolean;
   compareItems: [CompareItem | null, CompareItem | null];
   toggleCompareItem: (key: string, file: CompareFile) => void;
-  sessionImagePath: string | null | undefined;
-  stackedImagePath: string | undefined;
+  /** The picture the banner shows, which carries the crown. */
+  heroPath: string | undefined;
   handleSetSessionImage: (path: string | null) => void;
   settingSessionImage: boolean;
   imageFavoriteSet: Set<string>;
@@ -118,12 +109,12 @@ export function SessionFileGrid({
   const { t } = useTranslation('observations');
 
   return (
-    <div className={`rounded-2xl border ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'}`}>
+    <div>
       {files.length > 0 || stacks.length > 0 ? (
         <>
           {/* Two columns on a phone; from sm, auto-fill rather than auto-fit, so a night with two files keeps two
               tile-sized columns instead of stretching each across half the page. */}
-          <div className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-[repeat(auto-fill,minmax(200px,1fr))]">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(160px,1fr))]">
             {galleryPage === 0 && stacks.map((stack, i) => (
               <div key={stack.id} className={`group min-w-0 ${compareMode ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}>
                 <div className={`relative aspect-square overflow-hidden rounded-lg ${isDark ? 'bg-slate-800' : 'bg-slate-100'}`}>
@@ -144,7 +135,7 @@ export function SessionFileGrid({
                       href={stack.url}
                       download={stack.originalName}
                       aria-label={t('observationDetail.sessionFileGrid.download')}
-                      className="p-1.5 rounded-full bg-black/45 text-white opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-black/70 focus-visible:ring-2 focus-visible:ring-accent-500"
+                      className="p-1.5 rounded-full bg-black/45 text-white opacity-0 group-hover:opacity-100 touch:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-black/70 focus-visible:ring-2 focus-visible:ring-accent-500"
                     >
                       <Download className="w-3.5 h-3.5" />
                     </a>
@@ -155,7 +146,7 @@ export function SessionFileGrid({
                         type="button"
                         onClick={() => onDeleteStack(stack.id)}
                         aria-label={t('observationDetail.processedImagesGrid.delete')}
-                        className="p-1.5 rounded-full bg-black/45 text-white opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-red-500 focus-visible:ring-2 focus-visible:ring-accent-500"
+                        className="p-1.5 rounded-full bg-black/45 text-white opacity-0 group-hover:opacity-100 touch:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-red-500 focus-visible:ring-2 focus-visible:ring-accent-500"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -165,7 +156,7 @@ export function SessionFileGrid({
                     <ProcessLink
                       picture={{ name: stack.originalName, recordId: stack.id, path: stack.path }}
                       wrapClass="absolute top-1.5 right-[66px] inline-flex"
-                      className="rounded-full bg-black/45 p-1.5 text-white opacity-0 transition-opacity hover:bg-black/70 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-accent-500 group-hover:opacity-100"
+                      className="rounded-full bg-black/45 p-1.5 text-white opacity-0 transition-opacity hover:bg-black/70 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-accent-500 group-hover:opacity-100 touch:opacity-100"
                     />
                   )}
                   <div className="absolute bottom-1.5 right-1.5 rounded-full bg-slate-950/70 px-2 py-0.5 text-[0.6875rem] font-medium text-white ring-1 ring-inset ring-white/15 pointer-events-none">
@@ -177,15 +168,16 @@ export function SessionFileGrid({
                     <span className="truncate font-medium" title={stack.originalName}>{stack.title || stack.originalName}</span>
                     <span className={`shrink-0 tabular-nums text-[0.625rem] ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>{formatBytes(stack.size)}</span>
                   </p>
+                  {stack.runDates && stack.runDates.length > 1 && (
+                    <p className={`text-[0.6875rem] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{t('observationDetail.nightPage.nights', { count: stack.runDates.length })}</p>
+                  )}
                   <StackBadge image={stack} className={`mt-0.5 inline-flex max-w-full items-center gap-1 text-[0.6875rem] font-medium ${isDark ? 'text-accent-400' : 'text-accent-600'}`} />
                 </div>
               </div>
             ))}
             {files.slice(galleryPage * GALLERY_PAGE_SIZE, (galleryPage + 1) * GALLERY_PAGE_SIZE).map((file, localIdx) => {
               const globalIdx = galleryPage * GALLERY_PAGE_SIZE + localIdx;
-              const isSessionImage = sessionImagePath
-                ? file.path === sessionImagePath
-                : file.path === stackedImagePath && !sessionImagePath;
+              const isSessionImage = file.path === heroPath;
               const isImageFile = file.type === 'image' && !file.isThumbnail;
               // A stack or integration saved as FITS can be a finished picture too. Sub-frames never are: a night
               // holds hundreds and would flood the Processed tab and the Gallery.
@@ -261,7 +253,7 @@ export function SessionFileGrid({
                           onClick={e => { e.stopPropagation(); handleSetSessionImage(file.path); }}
                           disabled={settingSessionImage}
                           aria-label={t('observationDetail.sessionFileGrid.setAsSessionImage')}
-                          className="p-1.5 rounded-full bg-black/45 text-white opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-black/70 hover:text-accent-400 focus-visible:ring-2 focus-visible:ring-accent-500"
+                          className="p-1.5 rounded-full bg-black/45 text-white opacity-0 group-hover:opacity-100 touch:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-black/70 hover:text-accent-400 focus-visible:ring-2 focus-visible:ring-accent-500"
                         >
                           <Crown className="w-3.5 h-3.5" />
                         </button>
@@ -275,7 +267,7 @@ export function SessionFileGrid({
                       <Tip text={t('observationDetail.sessionFileGrid.markAsProcessed')} describe={false} className="absolute top-1.5 right-9 inline-flex">
   <button
                           onClick={e => { e.stopPropagation(); onMarkProcessed(file.path); }}
-                          className="p-1.5 rounded-full bg-black/45 text-white opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-black/70 focus-visible:ring-2 focus-visible:ring-accent-500"
+                          className="p-1.5 rounded-full bg-black/45 text-white opacity-0 group-hover:opacity-100 touch:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-black/70 focus-visible:ring-2 focus-visible:ring-accent-500"
                           aria-label={t('observationDetail.sessionFileGrid.markAsProcessed')}
                         >
                           <Sparkles className="w-3.5 h-3.5" />
@@ -288,7 +280,7 @@ export function SessionFileGrid({
                       <ProcessLink
                         picture={{ name: file.name, path: file.path }}
                         wrapClass="absolute top-1.5 right-1.5 inline-flex"
-                        className="rounded-full bg-black/45 p-1.5 text-white opacity-0 transition-opacity hover:bg-black/70 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-accent-500 group-hover:opacity-100"
+                        className="rounded-full bg-black/45 p-1.5 text-white opacity-0 transition-opacity hover:bg-black/70 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-accent-500 group-hover:opacity-100 touch:opacity-100"
                       />
                     )}
 
@@ -304,7 +296,7 @@ export function SessionFileGrid({
                           download={file.name}
                           onClick={e => e.stopPropagation()}
                           aria-label={t('observationDetail.sessionFileGrid.download')}
-                          className="p-1.5 rounded-full bg-black/45 text-white opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-black/70 focus-visible:ring-2 focus-visible:ring-accent-500"
+                          className="p-1.5 rounded-full bg-black/45 text-white opacity-0 group-hover:opacity-100 touch:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-black/70 focus-visible:ring-2 focus-visible:ring-accent-500"
                         >
                           <Download className="w-3.5 h-3.5" />
                         </a>
@@ -327,7 +319,7 @@ export function SessionFileGrid({
                           aria-pressed={imageFavoriteSet.has(file.path)}
                           aria-label={imageFavoriteSet.has(file.path) ? t('observationDetail.sessionFileGrid.removeFromFavorites') : t('observationDetail.sessionFileGrid.addToFavorites')}
                           className={`p-1.5 rounded-full bg-black/45 transition-opacity focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-accent-500 ${
-                            imageFavoriteSet.has(file.path) ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+                            imageFavoriteSet.has(file.path) ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 touch:opacity-100'
                           }`}
                         >
                           <Star className={`w-3.5 h-3.5 ${imageFavoriteSet.has(file.path) ? 'fill-accent-400 text-accent-400' : 'text-white'}`} />
@@ -385,7 +377,7 @@ export function SessionFileGrid({
 
           {/* Pagination */}
           {files.length > GALLERY_PAGE_SIZE && (
-            <div className={`flex items-center justify-between px-4 pb-4 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+            <div className={`flex items-center justify-between pt-3 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
               <span className="text-xs">
                 {t('observationDetail.sessionFileGrid.showingRange', {
                   from: galleryPage * GALLERY_PAGE_SIZE + 1,

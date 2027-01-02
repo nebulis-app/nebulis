@@ -74,9 +74,11 @@ Then open http://localhost:8080, or `http://<server-ip>:8080` from another compu
 A short setup walks you through it:
 
 1. Create the admin account.
-2. Connect your telescope. Pick the model, then enter its IP address or plug in its USB drive.
-3. Choose how often to import and what to copy: stacked pictures, FITS files, sub-frames.
-4. Finish. A guided tour shows you around.
+2. Choose where to keep your pictures.
+3. Set your location, which the forecast and the planner need.
+4. Connect your telescope. Pick the model, then let Nebulis look for it, enter its IP address or plug in its USB drive.
+5. Choose how often to import and what to copy: stacked pictures, FITS files, sub-frames.
+6. Check the summary and finish. Nebulis opens on Home.
 
 You can add more telescopes later in **Settings -> Telescopes**, where **Find device** looks for them on
 your network. To connect a phone app, scan the QR code in **Settings -> Account -> Devices**.
@@ -101,7 +103,7 @@ Pictures are filed under the right object using the Messier, NGC, IC, Caldwell a
 You can filter by type, telescope or processing status, mark favorites, or switch to a mosaic view where
 the objects you've imaged most get the biggest tiles.
 
-<p align="center"><img src="docs/readme/library.webp" width="100%" alt="Library page, sorted by most-imaged object"></p>
+<p align="center"><img src="docs/readme/library.webp" width="100%" alt="Library page with a card and picture for each object"></p>
 
 ### Object page
 
@@ -124,7 +126,8 @@ you can compare what you captured with what you planned.
   <tr>
     <td width="50%" valign="top">
       <img src="docs/readme/forecast.webp" alt="Sky forecast with night score, Moon and hourly imaging window">
-      <p>A score for tonight based on clouds, seeing, the Moon and humidity, with an hourly view, dew
+      <p>A score for tonight based on clouds, haze, upper wind,
+      moonlight and twilight, with an hourly view, dew
       risk and a two-week outlook.</p>
     </td>
     <td width="50%" valign="top">
@@ -150,13 +153,13 @@ you can compare what you captured with what you planned.
   </tr>
 </table>
 
-### Seestar control (beta)
+### Seestar control
 
 Pick a target and press **Image**. The telescope slews, plate solves, focuses and starts stacking while
 you watch. You can also send it tonight's plan. Auto refocus and an automatic dew heater are optional.
 Newer Seestar firmware needs a key from ZWO's Seestar app, and the Control page shows you how to import it.
 
-<p align="center"><img src="docs/readme/control.webp" width="100%" alt="Control page for a Seestar S50 Pro with weather, tonight's targets and exposure settings"></p>
+<p align="center"><img src="docs/readme/control.webp" width="100%" alt="Control page for a Seestar S50 stacking the Orion Nebula, with the live picture, weather and the height of the target tonight"></p>
 
 ## Phone and TV apps
 
@@ -171,8 +174,8 @@ On Apple TV your library plays as a slideshow.
   <a href="https://play.google.com/store/apps/details?id=com.nebulis.app">Google Play</a>
 </p>
 
-The server and web app are free. The store apps are a small one-time purchase that helps cover store
-and development costs. Everything they do can also be done for free in the browser.
+The server and web app are free, and the web app also works in a browser on your phone. The store apps are
+a small one-time purchase that helps cover store and development costs.
 
 ## Features
 
@@ -196,12 +199,20 @@ and development costs. Everything they do can also be done for free in the brows
 - Processed pictures shown first
 - Integration time per filter and per night, with goals
 - Side-by-side comparison
+- Home page with widgets for tonight, your library and your telescope
+- Albums, by hand or from rules, that you can share as a link from your own server
+- Printable pages and books, with a cover, contents and index
+- Retrospective, a look back on a year or any dates you pick
+- Search from any page with ⌘K, or Ctrl+K on Windows and Linux
 
 **Sub-frames and processing**
 
 - Checks each raw frame for clouds, star trails, soft focus, and satellite or plane trails
 - Keep, reject or delete frames in bulk
-- Export the good frames as a ZIP for stacking
+- Projects that group the nights of an object into one picture
+- Stack the good frames in Nebulis, with darks, flats and bias
+- Process a stack into a finished JPEG, PNG or TIFF: background, color, sharpening, noise and stretch
+- Or export the good frames as a ZIP for PixInsight or Siril
 - Calibration library for darks, flats, bias and flat-darks
 - PixInsight connector
 - Store a Siril or PixInsight project (up to 20 GB) with the object
@@ -214,8 +225,9 @@ and development costs. Everything they do can also be done for free in the brows
 - Night score, seeing, dew risk, Bortle class and a 15-night outlook
 - Warnings when the Moon gets too close to a target
 - Wishlist and twelve observing catalogs
+- Send a plan to a DWARF 3, which shoots it on its own
 
-**Seestar control (beta)**
+**Seestar control**
 
 - Go to a target, center, focus and stack from the browser, with a live picture
 - Run tonight's plan on the telescope, with the light pollution filter set per target
@@ -225,18 +237,19 @@ and development costs. Everything they do can also be done for free in the brows
 **Backups and safety**
 
 - Automatic backups, and an external archive on a USB disk or network share
-- Library Health finds missing files and duplicates
+- Library Health finds missing, damaged and duplicate files, and folders no object uses
 - Deleted objects go to a Trash you can restore from
 - The library can live on its own disk
 
 **Users and integrations**
 
-- Multiple users with admin, viewer and guest roles, and a system log
+- Multiple users, as administrator or viewer, and a system log
 - Single sign-on (OIDC) with Authentik, Authelia, Keycloak, Pocket ID, Google and others
 - Pair phones and Apple TV with a QR code or a short code
 - API keys for scripts and PixInsight
-- Alerts to ntfy, Discord, Slack or any webhook
-- Light, dark and red night modes
+- Alerts to an iPhone or iPad, ntfy, Discord, Slack or any webhook
+- Plugins, which read Nebulis with a key of their own
+- Five themes: Light, Dark, Dark (classic), Space and a red Night theme
 - English, German, French, Spanish, Italian, Dutch, Polish and Brazilian Portuguese
 
 ## Supported telescopes
@@ -245,7 +258,7 @@ and development costs. Everything they do can also be done for free in the brows
 | --- | --- | --- |
 | ZWO Seestar | S50, S50 Pro, S30, S30 Pro | Wi-Fi (SMB) or USB. Browser control |
 | DWARFLAB | DWARF 3, DWARF II, DWARF mini | Wi-Fi (FTP) or USB |
-| ZWO ASIAIR | All models (beta) | Network share or USB stick |
+| ZWO ASIAIR | All models | Network share or USB stick |
 | Other | Anything with an SMB share | Pick **Other** and enter the share |
 
 ## Configuration
@@ -293,7 +306,7 @@ It prints a new password. The macOS and Windows commands are in [docs/ACCOUNT_RE
 
 ## Support and thanks
 
-Found a bug or have an idea? [Open an issue](https://github.com/nebulis-app/nebulis/issues).
+Found a bug or have an idea? [Open an issue](https://github.com/nebulis-app/nebulis/issues/new/choose).
 Want to send code or a translation? Read [CONTRIBUTING.md](CONTRIBUTING.md) first.
 Thanks to everyone who has helped with code and testing, including
 [@jjmartres](https://github.com/jjmartres) and [@tomansi](https://github.com/tomansi).

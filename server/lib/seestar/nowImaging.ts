@@ -65,6 +65,8 @@ export interface NowImaging {
   stalled: { sinceS: number } | null;
   /** How far the mount's position is from the catalog position of `objectId`, arcminutes. */
   offsetArcmin: number | null;
+  /** The last go to or start failed and the mount has not moved since, so it may not be pointing at `objectId`. */
+  aimUnconfirmed?: boolean;
   /** `unavailable` means the telescope's share could not be read, so "nothing is being imaged" is not a safe conclusion. */
   shareState: 'ok' | 'unavailable';
   /** Set while the wide camera is capturing Star Trails: the picture is of the sky, not of the catalog object the mount points at. */
@@ -153,6 +155,15 @@ export function stallAfterS(exposureS: number | null): number {
   return Math.max(STALL_MIN_S, (exposureS ?? 0) * 4);
 }
 
+/**
+ * The reading as the run going now sees it: a run that has just started has not waited since the last frame of the run before it,
+ * only since it began.
+ */
+export function sinceRunStart(reading: ShareReading | null, runStartedAtMs: number | null): ShareReading | null {
+  if (!reading || runStartedAtMs === null || !(runStartedAtMs > Date.parse(reading.session.lastFrameAt))) return reading;
+  return { ...reading, session: { ...reading.session, lastFrameAt: new Date(runStartedAtMs).toISOString() } };
+}
+
 /** Seconds a capture has been stalled, or null when it is not (frames arriving, nothing recent, or long over). */
 export function stalledSinceS(reading: ShareReading | null, now: number): number | null {
   if (!reading || reading.imaging) return null;
@@ -215,6 +226,10 @@ export interface NowImagingRequest {
    * does not mean the telescope is still imaging, even though it is only a minute or two old.
    */
   stoppedAtMs?: number | null;
+  /** When the run Nebulis has going began, or null. Frames older than this belong to an earlier run. */
+  runStartedAtMs?: number | null;
+  /** The telescope says no view is running at all, so nothing is being imaged however new the last frame is. */
+  idle?: boolean;
   now?: number;
 }
 
@@ -226,7 +241,7 @@ function isMosaicName(name: string | null | undefined): boolean {
   return name !== null && name !== undefined && /^_mosai[ck]$/i.test(variantSuffix(name));
 }
 
-export async function getNowImaging({ profile, position, parked = false, stacking = null, stoppedAtMs = null, now = Date.now() }: NowImagingRequest): Promise<NowImaging> {
+export async function getNowImaging({ profile, position, parked = false, stacking = null, stoppedAtMs = null, runStartedAtMs = null, idle = false, now = Date.now() }: NowImagingRequest): Promise<NowImaging> {
   const fov = isTelescopeKind(profile.kind) ? KIND_FOV_DEG[profile.kind] : undefined;
   const longSideDeg = fov ? Math.max(fov.widthDeg, fov.heightDeg) : DEFAULT_FIELD_DEG;
 
@@ -244,7 +259,7 @@ export async function getNowImaging({ profile, position, parked = false, stackin
   // Stopped by a person after the newest frame: the share's "recent frame" is leftover, and the stop is no stall either.
   const lastFrameMs = share ? Date.parse(share.session.lastFrameAt) : Number.NaN;
   const stoppedSince = stoppedAtMs !== null && Number.isFinite(lastFrameMs) && lastFrameMs <= stoppedAtMs + STOP_SLACK_MS;
-  if (share?.imaging && !stoppedSince) {
+  if (share?.imaging && !stoppedSince && !idle) {
     // The telescope's own pipeline may only know it is writing "Target": identify it from the mount's position instead.
     const named = normalizeCatalogId(share.target) || null;
     const generic = isGenericTargetName(share.target);
@@ -264,7 +279,7 @@ export async function getNowImaging({ profile, position, parked = false, stackin
 
   // A quiet share only means something when a stack should be writing frames. A telescope that is only previewing, or that someone
   // stopped, writes none, and warning over it held "No frames for 29 min" on the page until the 45-minute mark.
-  const stalledSince = stoppedSince || stacking === false ? null : stalledSinceS(share, now);
+  const stalledSince = stoppedSince || idle || stacking === false ? null : stalledSinceS(sinceRunStart(share, runStartedAtMs), now);
   return {
     imaging: false,
     source: near ? 'position' : null,

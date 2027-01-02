@@ -61,7 +61,7 @@ export function DownloadConfirmModal({
     >
       <div className={`flex items-center justify-between border-b px-5 py-3.5 ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
         <h3 className={`flex items-center gap-2.5 text-sm font-semibold ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>
-          <Download className={`h-4 w-4 ${isDark ? 'text-accent-400' : 'text-accent-600'}`} />
+          <Download className={`h-4 w-4 ${isDark ? 'text-slate-400' : 'text-slate-500'}`} />
           {t('objectDetail.hero.downloadConfirmTitle')}
         </h3>
         <button

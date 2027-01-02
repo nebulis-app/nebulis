@@ -42,6 +42,63 @@ async function setup(page: Page, opts: { telescopes?: unknown[]; sessions?: unkn
 const clearCheck = { ok: true, items: [] };
 
 test.describe('Planner: run the plan on a telescope', () => {
+  test('a block can be moved and resized from its details dialog, with the keyboard', async ({ page }) => {
+    // The night is the planner's own window, so the block is put inside it.
+    await setup(page, { sessions: [session(1, 'Orion Nebula', 'M42', 1)] });
+    const patches: { startTime: string; endTime: string }[] = [];
+    await page.route('**/api/planned-sessions/1', r => {
+      patches.push(r.request().postDataJSON());
+      return r.fulfill(json(ok({ id: 1 })));
+    });
+    await page.goto('/planner');
+    await page.getByRole('button', { name: 'Show object details' }).first().focus();
+    await page.keyboard.press('Enter');
+    const later = page.getByRole('button', { name: 'Later', exact: true });
+    await later.focus();
+    await page.keyboard.press('Enter');
+    await expect.poll(() => patches.length).toBe(1);
+    const sent = patches[0];
+    // Same length, both ends one step later.
+    expect(Date.parse(sent.endTime) - Date.parse(sent.startTime)).toBe(hour);
+    await expect(page.getByRole('button', { name: 'Shorter', exact: true })).toBeEnabled();
+  });
+
+  test('quick presses on a block\u2019s time buttons do not lose a step to a refetch', async ({ page }) => {
+    const block = session(1, 'Orion Nebula', 'M42', 1);
+    const first = Date.parse(block.startTime);
+    await setup(page, { sessions: [block] });
+    let saved = { ...block };
+    let patches = 0;
+    let release: () => void = () => {};
+    const held = new Promise<void>(resolve => { release = resolve; });
+    await page.route('**/api/planned-sessions**', async r => {
+      if (r.request().method() === 'GET') return r.fulfill(json(ok([saved])));
+      const body = r.request().postDataJSON();
+      // The second save is slow, so the first one finishes and would refetch the older time meanwhile.
+      if (++patches === 2) await held;
+      else await new Promise(resolve => setTimeout(resolve, 300));
+      saved = { ...saved, ...body };
+      return r.fulfill(json(ok(saved)));
+    });
+    await page.goto('/planner');
+    await page.getByRole('button', { name: 'Show object details' }).first().click();
+    const later = page.getByRole('button', { name: 'Later', exact: true });
+    const times = page.getByText(/^Scheduled /);
+    // Each press has to show before the next, so the time read below is the one after both.
+    let shown = await times.textContent();
+    for (let press = 0; press < 2; press++) {
+      await later.click();
+      await expect(times).not.toHaveText(shown!);
+      shown = await times.textContent();
+    }
+    const after = shown;
+    await page.waitForTimeout(1200);
+    // Read once: a waiting assertion would pass on a time that had already jumped back.
+    expect(await times.textContent()).toBe(after);
+    release();
+    await expect.poll(() => Date.parse(saved.startTime) - first).toBe(20 * 60_000);
+  });
+
   test('the Run button waits for a plan, and opens the check dialog once there is one', async ({ page }) => {
     await setup(page, { sessions: [] });
     await page.goto('/planner');
@@ -87,10 +144,16 @@ test.describe('Planner: run the plan on a telescope', () => {
     await expect(dialog.getByText('The forecast shows about 72% cloud across this plan.')).toBeVisible();
     await expect(dialog.getByText('Whirlpool Galaxy drops to 14° during its block, below your 20° minimum.')).toBeVisible();
 
-    await dialog.getByLabel('Park when the plan is done').check();
+    // Each option's explanation is behind its (i), not under the label.
+    await expect(dialog.getByRole('tooltip')).toHaveCount(0);
+    await dialog.getByRole('button', { name: 'About Park when the plan is done' }).hover();
+    await expect(page.getByRole('tooltip')).toHaveText('Moves the telescope to its park position after the last block.');
+    await expect(dialog.getByRole('button', { name: '10 s', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await dialog.getByRole('button', { name: '30 s', exact: true }).click();
+    await dialog.getByRole('checkbox', { name: 'Park when the plan is done' }).check();
     await dialog.getByRole('button', { name: 'Start plan' }).click();
     await expect.poll(() => starts.length).toBe(1);
-    expect(starts[0]).toEqual({ telescopeId: 'seestar-1', sessionIds: [1, 2], autofocus: false, parkWhenDone: true, focusGuard: false, dewHeater: false });
+    expect(starts[0]).toEqual({ telescopeId: 'seestar-1', sessionIds: [1, 2], autofocus: false, parkWhenDone: true, focusGuard: false, dewHeater: false, exposureS: 30 });
     await expect(dialog.getByText('Sent 2 targets to the telescope')).toBeVisible();
     await dialog.getByRole('button', { name: 'Open Control' }).click();
     await expect(page).toHaveURL(/\/control\/seestar-1$/);
@@ -107,7 +170,7 @@ test.describe('Planner: run the plan on a telescope', () => {
     await page.goto('/planner');
     await page.getByRole('button', { name: 'Run', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Run this plan on a telescope' });
-    const monitor = dialog.getByLabel('Monitor focus during the run');
+    const monitor = dialog.getByRole('checkbox', { name: 'Monitor focus during the run' });
     await expect(monitor).not.toBeChecked();
     await expect(dialog.getByText('Nebulis stops the plan, refocuses and sends the rest of it again')).toHaveCount(0);
 

@@ -9,7 +9,7 @@ import { removeUiSetting, setUiSetting } from '../../lib/uiSettings';
 import { isSeestarKind } from '../../lib/telescopePresets';
 import type { TelescopeKind } from '../../lib/api/telescopes';
 import {
-  BUILT_IN_DASHBOARD_LAYOUTS, HOME_LAYOUT_KEY, cloneHomeLayout, hasStoredHomeLayout, loadHomeLayout, sameLayout, sanitizeHomeLayout, saveHomeLayout,
+  BUILT_IN_DASHBOARD_LAYOUTS, HOME_LAYOUT_KEY, cloneHomeLayout, hasStoredHomeLayout, loadHomeLayout, sameLayout, sanitizeHomeLayout, saveHomeLayout, storedHomeLayout,
   type BuiltInDashboardId, type PlacedHomeWidget,
 } from './homeWidgets';
 
@@ -71,9 +71,10 @@ export function nameTaken(state: DashboardState, name: string, except?: string):
   return state.saved.some(d => d.id !== except && d.name.toLowerCase() === wanted);
 }
 
-/** Done on a changed built-in offers to keep the changes, since opening any dashboard would drop them. Not when there is no room. */
-export function needsNameOnDone(state: DashboardState, layout: PlacedHomeWidget[]): boolean {
-  return isBuiltInDashboard(state.active) && state.saved.length < HOME_DASHBOARDS_MAX && isModified(state, layout);
+/** `name` as it would be stored, or null when it is blank or taken. */
+export function usableDashboardName(state: DashboardState, name: string, except?: string): string | null {
+  const clean = cleanDashboardName(name);
+  return clean && !nameTaken(state, clean, except) ? clean : null;
 }
 
 /** `name`, or `name 2`, `name 3`… when a saved dashboard already has it. */
@@ -95,6 +96,13 @@ export function addDashboard(state: DashboardState, name: string, layout: Placed
   return { active: id, saved: [...state.saved, { id, name: cleanDashboardName(name), layout: cloneHomeLayout(layout) }] };
 }
 
+/** Adds a copy of `id` and opens it. Unchanged when `id` names nothing or there is no room. */
+export function duplicateDashboard(state: DashboardState, id: string, name: string): DashboardState {
+  const layout = dashboardLayout(state, id);
+  if (!layout || state.saved.length >= HOME_DASHBOARDS_MAX) return state;
+  return addDashboard(state, name, layout);
+}
+
 export function overwriteDashboard(state: DashboardState, id: string, layout: PlacedHomeWidget[]): DashboardState {
   return { ...state, saved: state.saved.map(d => (d.id === id ? { ...d, layout: cloneHomeLayout(layout) } : d)) };
 }
@@ -106,6 +114,36 @@ export function renameDashboard(state: DashboardState, id: string, name: string)
 /** Removes a saved dashboard. It does not choose a new active dashboard: the page does (it returns to Tonight). */
 export function deleteDashboard(state: DashboardState, id: string): DashboardState {
   return { active: state.active === id ? null : state.active, saved: state.saved.filter(d => d.id !== id) };
+}
+
+/** What Done has to do: just close, save over the open dashboard, ask what to call a copy, or say there is no room for one. */
+export type DoneAction = 'close' | 'save' | 'name' | 'full';
+
+/** `start` is the board as it was when editing began. */
+export function doneAction(state: DashboardState, layout: PlacedHomeWidget[], start: PlacedHomeWidget[]): DoneAction {
+  if (state.saved.some(d => d.id === state.active)) return isModified(state, layout) ? 'save' : 'close';
+  if (sameLayout(layout, start)) return 'close';
+  if (state.active !== null && !isModified(state, layout)) return 'close';
+  return state.saved.length < HOME_DASHBOARDS_MAX ? 'name' : 'full';
+}
+
+/**
+ * Gives a board that differs from its dashboard a home, once, at page load: an older version left changes unsaved, and so does
+ * leaving in the middle of editing. With ten saved there is nowhere to put a copy, so the board stays as it is.
+ */
+export function settleDashboards(
+  state: DashboardState, layout: PlacedHomeWidget[], copyName: (id: BuiltInDashboardId | null) => string,
+): DashboardState {
+  const { active } = state;
+  if (active === null) {
+    const builtIn = BUILT_IN_DASHBOARD_IDS.find(id => sameLayout(BUILT_IN_DASHBOARD_LAYOUTS[id], layout));
+    if (builtIn) return { ...state, active: builtIn };
+  } else {
+    if (!isModified(state, layout)) return state;
+    if (!isBuiltInDashboard(active)) return overwriteDashboard(state, active, layout);
+  }
+  if (state.saved.length >= HOME_DASHBOARDS_MAX) return state;
+  return addDashboard(state, unusedName(state, copyName(active)), layout);
 }
 
 type Stored = { a?: unknown; s?: unknown };
@@ -159,12 +197,29 @@ export function saveDashboardState(state: DashboardState): void {
   try { setUiSetting(HOME_DASHBOARDS_KEY, serializeDashboards(state)); } catch { /* the choice just won't persist */ }
 }
 
-/** The board and its dashboards at page load. An untouched built-in has no stored layout, so it opens as this version ships it. */
-export function loadHomeBoard(migratedName: string): { layout: PlacedHomeWidget[]; dashboards: DashboardState } {
-  const stored = hasStoredHomeLayout();
+/**
+ * The board and its dashboards at page load, with changes nobody saved settled (`settleDashboards`). An untouched built-in has no
+ * stored layout, so it opens as this version ships it.
+ */
+export function loadHomeBoard(
+  migratedName: string, copyName: (id: BuiltInDashboardId | null) => string,
+): { layout: PlacedHomeWidget[]; dashboards: DashboardState } {
   const first = loadHomeLayout();
-  const dashboards = loadDashboardState(first, stored, migratedName);
-  return { layout: (stored ? null : dashboardLayout(dashboards, dashboards.active)) ?? first, dashboards };
+  const stored = storedHomeLayout();
+  const dashboards = loadDashboardState(first, hasStoredHomeLayout(), migratedName);
+  const opened = dashboardLayout(dashboards, dashboards.active);
+  // Nothing readable is stored, so `first` is only a stand-in and must not be saved over a dashboard.
+  if (!stored) return { layout: opened ?? first, dashboards: opened ? dashboards : settleDashboards(dashboards, first, copyName) };
+  if (opened && isBuiltInDashboard(dashboards.active)) {
+    // The server keeps no board for an untouched built-in, so a second browser can still hold the one it showed last. That board is
+    // another dashboard's, not a change to this one, and would come back as a copy on every switch between the two.
+    const elsewhere = [...BUILT_IN_DASHBOARD_IDS.map(id => BUILT_IN_DASHBOARD_LAYOUTS[id]), ...dashboards.saved.map(d => d.layout)];
+    if (elsewhere.some(other => sameLayout(other, first))) return { layout: opened, dashboards };
+    return { layout: first, dashboards: settleDashboards(dashboards, first, copyName) };
+  }
+  // A dashboard of the user's own keeps the board exactly as stored, without the default's upgrade in loadHomeLayout.
+  const board = opened ? stored : first;
+  return { layout: board, dashboards: settleDashboards(dashboards, board, copyName) };
 }
 
 /** Stores the board, except while it is a built-in as shipped: a copy of that would freeze it at today's version. */

@@ -1,0 +1,28 @@
+name: Feature request
+description: An idea for something Nebulis could do, or do better.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to do?
+      description: Describe what you want to get done, and how you do it today.
+    validations:
+      required: true
+  - type: dropdown
+    id: app
+    attributes:
+      label: Which app is it for?
+      multiple: true
+      options:
+        - Web app and server
+        - Mac
+        - iPhone or iPad
+        - Apple TV
+        - Android
+  - type: input
+    id: telescope
+    attributes:
+      label: Telescope
+      description: Only if your idea depends on it.
+      placeholder: Seestar S50, DWARF 3, ASIAIR

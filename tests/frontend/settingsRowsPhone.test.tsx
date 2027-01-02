@@ -17,7 +17,7 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock('../../src/lib/api/telescopes', () => api);
 vi.mock('../../src/lib/api/library', () => api);
-vi.mock('../../src/lib/api/sites', () => api);
+vi.mock('../../src/lib/api/sites', async (importOriginal) => ({ ...await importOriginal<typeof import('../../src/lib/api/sites')>(), ...api }));
 vi.mock('../../src/hooks/useTheme', () => ({ useTheme: () => ({ isDark: true, isNight: false }) }));
 vi.mock('../../src/components/settings/AddTelescopeModal', () => ({
   AddTelescopeModal: ({ existing }: { existing?: { name: string } }) => <div data-testid="telescope-editor">{existing?.name}</div>,

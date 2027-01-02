@@ -21,6 +21,8 @@ export interface EditSource {
   originalName: string;
   date: string | null;
   runDates: string[] | null;
+  /** One of a night's own files that the telescope stacked. It saves those unstretched. */
+  telescopeStack: boolean;
 }
 
 type FileRow = Pick<LibraryFileRow, 'objectId' | 'relPath' | 'fileName' | 'role' | 'captureDate' | 'captureTime' | 'sessionDateOverride'>;
@@ -35,6 +37,19 @@ const stmts = {
 };
 
 const FITS = /\.fits?$/i;
+
+/**
+ * The names a Seestar and a DWARF give the deep-sky stacks they save, which are never stretched. Nothing may follow the time, so a copy
+ * renamed after work in another program does not match. Exposures in `ms` are the Sun and the Moon and do not match either. The Mac app
+ * has the same list (`ProjectWorkbench.isTelescopeStack`): change both.
+ */
+const TELESCOPE_STACKS = [
+  /^(?:DSO_)?Stacked_\d+_.+_\d+(?:\.\d+)?s_(?:[a-z0-9]+_)?\d{8}[-_]\d{6}[a-z]?\.fits?$/i,
+  /^stacked-\d+_.+_\d{8}-\d{6,9}\.fits?$/i,
+  /^DWARF3?_.+_\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d(?:-\d+)?(?:_stacked-\d+)?\.fits?$/i,
+];
+
+export const isTelescopeStack = (fileName: string): boolean => TELESCOPE_STACKS.some(name => name.test(fileName));
 
 /** The id to process one of a night's own FITS pictures under. The same file always gets the same id. */
 export function idForLibraryFile(relPath: string): string {
@@ -65,7 +80,7 @@ export function editSource(imageId: string): EditSource {
     const dir = resolveContainedObjectDir(objectId, 'processed');
     const file = dir && path.join(dir, record.filename);
     if (!file || !fs.existsSync(file)) throw new EditError('NOT_FOUND', 'The picture file is missing');
-    return { objectId, objectName, file, title: record.title, originalName: record.originalName, date: record.date, runDates: record.runDates };
+    return { objectId, objectName, file, title: record.title, originalName: record.originalName, date: record.date, runDates: record.runDates, telescopeStack: false };
   }
 
   // A renamed or merged object's folder moves with its files, so the one with the same name is the same picture.
@@ -73,5 +88,5 @@ export function editSource(imageId: string): EditSource {
   const file = row && resolveLibraryFile(row.relPath)?.abs;
   if (!file || !fs.existsSync(file)) throw new EditError('NOT_FOUND', 'The picture file is missing');
   // The observing night, not the calendar date: a stack taken after midnight belongs to the evening before.
-  return { objectId, objectName, file, title: '', originalName: row.fileName, date: sessionDateForRow(row), runDates: null };
+  return { objectId, objectName, file, title: '', originalName: row.fileName, date: sessionDateForRow(row), runDates: null, telescopeStack: isTelescopeStack(row.fileName) };
 }

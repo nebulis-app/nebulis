@@ -4,10 +4,10 @@
  */
 import { useEffect } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { lookupSiteBortle, updateSite, type ObservingSite } from '../../lib/api/sites';
+import { lookupSiteBortle, type ObservingSite } from '../../lib/api/sites';
 import { useAuth } from '../../contexts/AuthContext';
 
-/** Sites already looked up on their own this visit, so a failure is not retried on every mount. The button is the retry. */
+/** Places already looked up on their own this visit (a moved site is a new one), so a failure is not retried on every mount. The button is the retry. */
 const attempted = new Set<string>();
 
 export function useBortleDetect(site: ObservingSite | null) {
@@ -17,16 +17,13 @@ export function useBortleDetect(site: ObservingSite | null) {
   const siteId = site?.id ?? null;
   const bortleClass = site?.bortleClass ?? null;
   const hasCoords = site != null && site.latitude != null && site.longitude != null;
+  const placeKey = `${siteId}:${site?.latitude}:${site?.longitude}`;
 
   const detect = useMutation({
     mutationFn: async () => {
       // Every trigger is gated on a site being present; this narrows siteId.
       if (siteId === null) throw new Error('No observing site selected');
-      const result = await lookupSiteBortle(siteId);
-      // Written straight back to the site so Settings, the native clients and
-      // every later page load see the same value without a second lookup.
-      await updateSite(siteId, { bortleClass: result.bortleClass });
-      return result;
+      return lookupSiteBortle(siteId);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['sites'] });
@@ -40,10 +37,10 @@ export function useBortleDetect(site: ObservingSite | null) {
   const { mutate } = detect;
   useEffect(() => {
     if (!isAdmin || siteId == null || !hasCoords || bortleClass != null) return;
-    if (attempted.has(siteId)) return;
-    attempted.add(siteId);
+    if (attempted.has(placeKey)) return;
+    attempted.add(placeKey);
     mutate();
-  }, [isAdmin, siteId, hasCoords, bortleClass, mutate]);
+  }, [isAdmin, siteId, placeKey, hasCoords, bortleClass, mutate]);
 
   return { bortleClass, hasCoords, canDetect: isAdmin && hasCoords, detect };
 }

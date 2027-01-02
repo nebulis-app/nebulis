@@ -591,11 +591,44 @@ test.describe('Seestar control page', () => {
     await expect(page.getByRole('button', { name: 'Target', exact: true })).toHaveAttribute('aria-pressed', 'true');
   });
 
+  test('Escape does not close the stop prompt while the stop is being sent', async ({ page }) => {
+    await setup(page, connected);
+    const at = new Date(Date.now() + 60 * 60_000).toISOString();
+    // Dark has already started: before it, Best right now offers nothing.
+    const darkSince = new Date(Date.now() - 60 * 60_000).toISOString();
+    await page.route('**/api/planner/tonight**', r => r.fulfill(json(ok({
+      locationSet: true, observerTimezone: 'America/Chicago', totalVisible: 1, nightStart: darkSince, nightEnd: at, sunset: at, sunrise: at,
+      moonIllumination: 15, moonPhase: 'Waxing',
+      targets: [{
+        id: 'M45', ngcName: 'M45', name: 'Pleiades', type: 'Emission nebula', typeCode: 'EN', constellation: 'Taurus', magnitude: 1.6,
+        majorAxisArcmin: 110, ra: 3.79, dec: 24.1, commonNames: ['Pleiades'], altNow: 70, azNow: 120, maxAlt: 80, maxAltTime: at,
+        risesAt: at, setsAt: at, isInWishlist: false, isAlreadyImaged: false, libraryObjectId: null, tonightRank: 0.9,
+      }],
+    }))));
+    // The telescope is already imaging with its own app: the share says so, but no Nebulis run is tracked.
+    await page.route('**/api/telescopes/seestar-1/control/target', r => r.fulfill(json(ok({
+      imaging: true, source: 'share', objectId: 'M42', targetName: 'M42', offsetArcmin: 1,
+      session: { frames: 12, integrationS: 120, exposureS: 10, filter: 'LP', lastFrameAt: at, secondsSinceLastFrame: 5 },
+    }))));
+    await page.route('**/api/telescopes/seestar-1/control/abort', r => r.fulfill(json(ok(connected))));
+    await page.route('**/api/telescopes/seestar-1/control/abort', () => { /* never answers */ });
+    await page.goto('/control/seestar-1');
+    await page.getByRole('button', { name: 'Best now' }).click();
+    await page.getByRole('listitem').filter({ has: page.getByRole('button', { name: 'Image' }) }).first().getByRole('button', { name: 'Image' }).click();
+    const prompt = page.getByRole('alertdialog', { name: 'Stop the current run?' });
+    await prompt.getByRole('button', { name: 'Stop and image' }).click();
+    await expect(prompt.getByRole('button', { name: /Stopping/ })).toBeDisabled();
+    await page.keyboard.press('Escape');
+    await expect(prompt).toBeVisible();
+  });
+
   test('asks before Best right now replaces a run, and uses the object kind for the LP filter', async ({ page }) => {
     await setup(page, connected);
     const at = new Date(Date.now() + 60 * 60_000).toISOString();
+    // Dark has already started: before it, Best right now offers nothing.
+    const darkSince = new Date(Date.now() - 60 * 60_000).toISOString();
     await page.route('**/api/planner/tonight**', r => r.fulfill(json(ok({
-      locationSet: true, observerTimezone: 'America/Chicago', totalVisible: 1, nightStart: at, nightEnd: at, sunset: at, sunrise: at,
+      locationSet: true, observerTimezone: 'America/Chicago', totalVisible: 1, nightStart: darkSince, nightEnd: at, sunset: at, sunrise: at,
       moonIllumination: 15, moonPhase: 'Waxing',
       targets: [{
         id: 'M45', ngcName: 'M45', name: 'Pleiades', type: 'Emission nebula', typeCode: 'EN', constellation: 'Taurus', magnitude: 1.6,
@@ -626,6 +659,15 @@ test.describe('Seestar control page', () => {
     const prompt = page.getByRole('alertdialog', { name: 'Stop the current run?' });
     await expect(prompt).toBeVisible();
     expect(started).toBeNull();
+    // A dialog: focus starts on the safe answer, stays inside, and Escape says no.
+    await expect(prompt.getByRole('button', { name: 'Keep imaging' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await expect(prompt.getByRole('button', { name: 'Keep imaging' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(prompt).toHaveCount(0);
+    expect(started).toBeNull();
+    await row.getByRole('button', { name: 'Image' }).click();
     await prompt.getByRole('button', { name: 'Stop and image' }).click();
     await expect.poll(() => started?.target.name).toBe('M45');
     // An emission nebula gets the telescope's dual-band LP filter, even if the stored choice was for something else.
@@ -652,6 +694,34 @@ test.describe('Seestar control page', () => {
     await page.goto('/control/seestar-1?tab=instruments');
     await page.getByRole('button', { name: 'Sync clock' }).click();
     await expect(page.getByText('Clock set.')).toBeVisible();
+    expect(posted).toBe(1);
+  });
+
+  test('fixes a clock and a position that are off from the readiness list', async ({ page }) => {
+    await setupFullRun(page);
+    const now = new Date().toISOString();
+    const telemetry = {
+      readAt: now, device: { name: 'x', model: 'S50 Pro', firmware: '9.75', system: null, focalLengthMm: 250, fNumber: 5, capabilities: [] },
+      power: { batteryPercent: 90, charging: false, chargerStatus: 'Discharging', batteryTempC: 13, cpuTempC: 37, overTemp: false }, network: { signalDbm: -59, band: 5 },
+      storage: { current: 'emmc', volumes: [{ name: 'emmc', freeMb: 41677, totalMb: 106291, usedPercent: 61 }] }, mount: { armClosed: false, eqMode: true, tracking: true },
+      tilt: { x: 0, y: -1, z: 0, angleDeg: 90 },
+      activity: { working: [], viewMode: null, viewState: null }, solve: null, polar: { totalDeg: 0.85 }, filterWheel: { position: 1, names: ['dark', 'IRCUT', 'LP'], exposureSec: [2, 2, 2] },
+      clock: { iso: now, timeZone: 'America/Chicago', driftSeconds: 0 }, settings: [{ key: 'heater_enable', value: true }], location: { latitude: null, longitude: null },
+      pointing: { raHours: 6.15, decDeg: 24.39 }, cameras: { main: { gain: 200, temperatureC: 18.5 }, wide: {} }, focusers: { main: {} }, events: [],
+    };
+    let posted = 0;
+    const drifted = { ...telemetry, clock: { ...telemetry.clock, driftSeconds: 90 }, location: { latitude: 43.1, longitude: -93.6 } };
+    await page.route('**/api/telescopes/seestar-1/scope/telemetry', r => r.fulfill(json(ok(drifted))));
+    await page.route('**/api/telescopes/seestar-1/scope/time', r => { posted += 1; return r.fulfill(json(ok(telemetry))); });
+    await page.goto('/control/seestar-1');
+    // The gauge beside the picture, by its label. Until the status arrives there is only one in a card that is then hidden,
+    // and a click that picked that one waits on it for good.
+    await page.getByRole('button', { name: /^Readiness: / }).click();
+    await expect(page.getByText(/\d+ (mi|km) from Backyard/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Send site location' })).toBeVisible();
+    await page.getByRole('button', { name: 'Sync clock' }).click();
+    // The reply is in sync and has no position, so both rows leave the list.
+    await expect(page.getByRole('button', { name: 'Sync clock' })).toHaveCount(0);
     expect(posted).toBe(1);
   });
 
@@ -1037,7 +1107,14 @@ test.describe('Seestar control page', () => {
     await expect(check).toContainText('Dew is likely and the dew heater is off.');
     await expect(check).toContainText('Polar alignment is off by 2.4°');
     expect(starts).toHaveLength(0);
-    await check.getByRole('button', { name: 'Cancel' }).click();
+    await expect(check.getByRole('button', { name: 'Cancel' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(check).toHaveCount(0);
+    expect(starts).toHaveLength(0);
+    await panel.getByRole('button', { name: /Start imaging/ }).click();
+    await expect(storage.getByRole('button', { name: 'Cancel' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(storage).toHaveCount(0);
     expect(starts).toHaveLength(0);
 
     // Asked again, and this time told to go on.

@@ -42,13 +42,12 @@ function hour(overrides: Partial<ForecastHour> = {}): ForecastHour {
 }
 
 describe('calculateVisibilityScore', () => {
-  it('scores a perfect dark, clear, new-moon hour at 100 (capped)', () => {
+  it('scores a dark, clear, new-moon hour at 100', () => {
     const r = calculateVisibilityScore(hour(), 0, 'UTC', DARK, t);
-    // raw = 0.6 + 0.2 + 0.2 + 0.1 = 1.1 -> capped to 100
     expect(r.score).toBe(100);
     expect(r.label).toBe('scoreBand.ideal');
     expect(r.hex).toBe('#34d399');
-    expect(r.breakdown).toEqual({ clouds: 100, seeing: 100, moon: 100, transparency: 100 });
+    expect(r.breakdown).toEqual({ clouds: 100, moon: 100, haze: 100, upperWind: 100 });
     expect(r.recommendation).toBe('scoreRecommendation.darkSkies');
   });
 
@@ -59,7 +58,8 @@ describe('calculateVisibilityScore', () => {
     expect(down.breakdown.moon).toBe(100);
     expect(down.recommendation).not.toContain('brightMoon');
     expect(inside.breakdown.moon).toBe(0);
-    expect(inside.score).toBe(90);
+    expect(inside.score).toBe(65);
+    expect(calculateVisibilityScore(hour(), 100, 'UTC', DARK, t, false, true).score).toBe(90);
     expect(outside.breakdown.moon).toBe(100);
   });
 
@@ -70,21 +70,23 @@ describe('calculateVisibilityScore', () => {
     expect(day.breakdown.moon).toBe(100);
   });
 
-  it('defaults seeing to 0.5 when null and subtracts jet-stream and CAPE penalties', () => {
-    expect(calculateVisibilityScore(hour({ seeing: null }), 0, 'UTC', DARK, t).breakdown.seeing).toBe(50);
-    // seeing 1 (1.0) - jet 0.25 (80..120) - cape 0.10 (500..1500) = 0.65
-    const r = calculateVisibilityScore(hour({ jetStream: 100, cape: 800 }), 0, 'UTC', DARK, t);
-    expect(r.breakdown.seeing).toBe(65);
+  it('gives the same answers as the server for the worked examples', () => {
+    const score = (over: Partial<ForecastHour>, moon = 0) => calculateVisibilityScore(hour(over), moon, 'UTC', DARK, t).score;
+    expect(score({ cloudCover: 100 })).toBe(0);
+    expect(score({ cloudCover: 30 })).toBe(70);
+    expect(score({ cloudCover: 70 })).toBe(30);
+    expect(score({}, 50)).toBe(97);
   });
 
-  it('never drives seeing below zero', () => {
-    const r = calculateVisibilityScore(hour({ seeing: 5, jetStream: 200, cape: 3000 }), 0, 'UTC', DARK, t);
-    expect(r.breakdown.seeing).toBe(0);
+  it('shows what haze and upper wind take away, and nothing where they are unknown', () => {
+    const r = calculateVisibilityScore(hour({ aerosol: 0.6, upperWind: 160 }), 0, 'UTC', DARK, t);
+    expect(r.breakdown).toMatchObject({ haze: 0, upperWind: 40 });
+    expect(r.score).toBe(87);
+    expect(calculateVisibilityScore(hour({ aerosol: null }), 0, 'UTC', DARK, t).breakdown).toMatchObject({ haze: 100, upperWind: 100 });
   });
 
-  it('reduces transparency linearly above 40% humidity', () => {
-    expect(calculateVisibilityScore(hour({ humidity: 70 }), 0, 'UTC', DARK, t).breakdown.transparency).toBe(50);
-    expect(calculateVisibilityScore(hour({ humidity: 100 }), 0, 'UTC', DARK, t).breakdown.transparency).toBe(0);
+  it('leaves seeing, humidity and unstable air out of the score', () => {
+    expect(calculateVisibilityScore(hour({ seeing: 5, jetStream: 200, cape: 3000, humidity: 100 }), 0, 'UTC', DARK, t).score).toBe(100);
   });
 
   it('flags dew risk when temperature is within 3C of dew point', () => {
@@ -92,7 +94,7 @@ describe('calculateVisibilityScore', () => {
     expect(calculateVisibilityScore(hour({ temperature: 6, dewPoint: 3 }), 0, 'UTC', DARK, t).dewWarning).toBe(false);
   });
 
-  it('recommends "overcast" for a fully clouded, bad-seeing, full-moon hour', () => {
+  it('recommends "overcast" for a fully clouded, full-moon hour', () => {
     const r = calculateVisibilityScore(hour({ cloudCover: 100, seeing: 5, humidity: 100 }), 100, 'UTC', DARK, t);
     expect(r.score).toBe(0);
     expect(r.label).toBe('scoreBand.bad');

@@ -37,7 +37,7 @@ export function PageHeader({ title, subtitle, icon: Icon, back, actions, nested 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0 space-y-1">
           <Heading className={`font-display flex items-center gap-2 text-xl font-bold tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
-            {Icon && <Icon className="h-5 w-5 shrink-0 text-accent-500" aria-hidden="true" />}
+            {Icon && <Icon className="h-5 w-5 shrink-0 text-slate-400" aria-hidden="true" />}
             {title}
           </Heading>
           {subtitle && (

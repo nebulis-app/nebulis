@@ -3,6 +3,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { KeyRound, LogIn } from 'lucide-react';
 import { getAuthStatus, loginUser } from '../lib/api/auth';
+import { ApiRequestError } from '../lib/api/client';
 import { hasCookieSession, oidcStartUrl } from '../lib/api/oidc';
 import { clearOidcFlagsFromUrl, parseOidcError } from '../lib/oidcSettings';
 import { setAuthToken } from '../lib/api/client';
@@ -30,6 +31,10 @@ export function LoginModal({ onLogin }: { onLogin: () => void }) {
   useEffect(() => {
     clearOidcFlagsFromUrl();
   }, []);
+  // This screen replaces the app, so the tab would keep the name of the page that was left. The app renames it on return.
+  useEffect(() => {
+    document.title = t('auth.title');
+  }, [t]);
   const onLoginRef = useRef(onLogin);
   useEffect(() => {
     onLoginRef.current = onLogin;
@@ -54,7 +59,9 @@ export function LoginModal({ onLogin }: { onLogin: () => void }) {
       onLogin();
     },
     onError: (err) => {
-      setError(err instanceof Error ? err.message : t('auth.loginFailed'));
+      // A wrong name or password is said in the owner's language; the server's own text is English. Other refusals keep theirs.
+      const refused = err instanceof ApiRequestError && err.code === 'LOGIN_FAILED';
+      setError(!refused && err instanceof Error ? err.message : t('auth.loginFailed'));
     },
   });
 

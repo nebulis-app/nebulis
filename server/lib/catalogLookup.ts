@@ -25,6 +25,11 @@ export function getCatalogEntry(id: string): CatalogEntry | undefined {
   return entryFromOverride(id);
 }
 
+/** True when the shipped catalog knows the id, as opposed to an entry that exists only as a user override. */
+export function isShippedCatalogId(id: string): boolean {
+  return getBaseCatalogEntry(id) !== undefined;
+}
+
 /**
  * Turns what a client sent into a catalog id. An id or designation that
  * resolves is returned unchanged; otherwise a common name such as "Stephan's

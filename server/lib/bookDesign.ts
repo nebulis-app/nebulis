@@ -15,9 +15,20 @@ export const BOOK_FACTS = [
 export const BOOK_FRONT_PAGES = ['title', 'dedication', 'introduction', 'contents'] as const;
 export const BOOK_BACK_PAGES = ['nights', 'log', 'index', 'equipment', 'author', 'closing', 'colophon'] as const;
 export const BOOK_COVER_TITLES = ['below', 'top', 'center', 'bottom'] as const;
-export const BOOK_CONTENTS = ['list', 'pictures'] as const;
+export const BOOK_CONTENTS = ['list', 'pictures', 'picturesPlain'] as const;
 export const BOOK_SECTIONS = ['none', 'type', 'season', 'constellation'] as const;
 export const BOOK_MARGINS = ['normal', 'wide'] as const;
+export const BOOK_BLEEDS_MM = [0, 3, 5] as const;
+export const BOOK_PRINT_PARTS = ['all', 'cover', 'inside', 'wrap'] as const;
+export const BOOK_BINDINGS = ['perfect', 'saddle', 'hardcover'] as const;
+export const BookProductionSchema = z.object({
+  bleedMm: z.union([z.literal(0), z.literal(3), z.literal(5)]).describe('Bleed outside the trim, in mm'),
+  marks: z.boolean().describe('Crop marks in a white band around each sheet'),
+  even: z.boolean().describe('Add a blank page when the count is odd'),
+  part: z.enum(BOOK_PRINT_PARTS).describe('What one print run holds'),
+  spineMm: z.number().min(0).max(80).nullable().describe('Spine width in mm, null for the estimate'),
+  binding: z.enum(BOOK_BINDINGS).describe('How the pages are bound'),
+});
 
 const each = <T extends readonly [string, ...string[]]>(values: T) =>
   z.array(z.enum(values)).max(values.length).refine(v => new Set(v).size === v.length, 'Listed twice');
@@ -70,8 +81,11 @@ export const BookDesignSchema = z.object({
   dedication: words(2000),
   authorText: words(5000),
   closingText: words(1000),
+  backText: words(2000).describe('Words on the back cover of the cover for binding'),
+  spineText: words(200).describe('Words on the spine; empty prints the title'),
   sections: z.enum(BOOK_SECTIONS).describe('Groups the objects, with a page before each group'),
   sectionTitles: z.record(z.string(), z.string().max(200)).optional(),
+  production: BookProductionSchema.optional().describe('Print-shop settings saved with the book'),
   objects: z.record(z.string().min(1), BookObjectDesignSchema).describe('By object id: only what differs from `look`'),
 });
 

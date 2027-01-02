@@ -47,8 +47,8 @@
     "nights_other": "Waarneemnachten",
     "objects_one": "Object",
     "objects_other": "Objecten",
-    "sessions_one": "Sessie",
-    "sessions_other": "Sessies",
+    "observations_one": "Waarneming",
+    "observations_other": "Waarnemingen",
     "files": "Bestanden"
   },
   "yearActivity": {
@@ -153,6 +153,7 @@
     "removeImage": "Afbeelding verwijderen",
     "dropImageHere": "Sleep een afbeelding hierheen of",
     "browse": "bladeren",
+    "imageTypeRefused": "Nebulis kan alleen JPG- en PNG-foto's opslaan. Zet deze om en kies de foto opnieuw.",
     "imageFormatsHint": "JPG, PNG ondersteund",
     "telescopeLabel": "Telescoop",
     "noTelescopeOption": "Niet zeker / geen telescoop gebruikt",
@@ -166,12 +167,7 @@
   "observationDetail": {
     "nightFacts": {
       "gear": "Apparatuur",
-      "conditions": "Omstandigheden",
       "moon": "Maan",
-      "location": "Locatie",
-      "cloud": "{{label}}, {{percent}}% bewolking",
-      "humidity": "{{percent}}% luchtvochtigheid",
-      "wind": "Wind {{speed}}",
       "moonUp": "Maan {{percent}}% verlicht, {{degrees}}° van het doel",
       "moonDown": "Maan {{percent}}% verlicht, onder de horizon"
     },
@@ -324,6 +320,7 @@
       "rejectBadConfirmMessage": "Elke opname met het oordeel Slecht zonder beslissing wordt als afgewezen gemarkeerd. Er wordt niets verwijderd. Je kunt dit direct daarna ongedaan maken, of elke opname later wijzigen.",
       "more": "Meer opname-acties",
       "notGraded": "Opnamen van de zon, de maan en planeten worden niet beoordeeld.",
+      "notGradedWide": "Opnamen van sterrensporen, de Melkweg en meteoren worden niet beoordeeld.",
       "exportForStacking": "Exporteren voor stacken",
       "keepBad": {
         "title_one": "1 frame behouden die als slecht is beoordeeld?",
@@ -331,13 +328,23 @@
         "message_one": "1 van de {{total}} geselecteerde frames is als slecht beoordeeld. Een behouden frame gaat de stack in. Gebruik Afwijzen of Beoordeling volgen om het erbuiten te laten.",
         "message_other": "{{count}} van de {{total}} geselecteerde frames zijn als slecht beoordeeld. Behouden frames gaan de stack in. Gebruik Afwijzen of Beoordeling volgen om ze erbuiten te laten.",
         "confirm": "Toch behouden"
+      },
+      "nights": {
+        "label": "Nacht",
+        "all": "Alle nachten",
+        "scoreNote": "Elke nacht wordt beoordeeld tegen het eigen typische subframe. Sorteer op sterren, breedte of hemel om nachten te vergelijken.",
+        "filterNote": "Deze subframes zijn met meer dan één filter gemaakt. Kies één filter om ze eerlijk te vergelijken.",
+        "select": "Alle subframes van {{date}} selecteren"
+      },
+      "lightFilter": {
+        "label": "Filter",
+        "all": "Alle filters"
       }
     },
     "tabs": {
       "telescopeLog": "Telescooplogboek",
       "logbook": "Logboek",
       "sessionFiles": "Sessiebestanden",
-      "images": "Afbeeldingen",
       "subframes": "Subframes",
       "processed": "Bewerkt",
       "dropToMarkProcessed": "Laat los om als bewerkt te markeren",
@@ -359,8 +366,7 @@
       "irCut": "IR-cutfilter",
       "filter": "Filter",
       "sensor": "Sensor",
-      "subframes": "Subframes",
-      "barAriaLabel": "{{percent}}% van de opnamepogingen leverde een gestapeld frame op"
+      "subframes": "Subframes"
     },
     "sitePanel": {
       "title": "Waargenomen vanaf",
@@ -424,7 +430,13 @@
       "bortleClass": "Klasse {{value}}",
       "seeing": "Seeing",
       "ratingOutOf5": "{{value}} / 5",
-      "transparency": "Transparantie"
+      "transparency": "Transparantie",
+      "vsFramesDayBefore": "Verwachting van de dag ervoor",
+      "vsFramesCloud": "{{percent}}% bewolking",
+      "vsFramesBest": "Beste model hier",
+      "vsFramesYours": "Je opnamen",
+      "vsFramesCloudy_one": "{{cloudy}} van {{count}} uur bewolkt",
+      "vsFramesCloudy_other": "{{cloudy}} van {{count}} uur bewolkt"
     },
     "observedFromPanel": {
       "fromImageData": "Uit beeldgegevens",
@@ -464,10 +476,6 @@
       "compareTitle": "Vergelijk afbeeldingen naast elkaar",
       "exitCompare": "Vergelijken afsluiten",
       "compare": "Vergelijken",
-      "viewModeLabel": "Bestandstypen",
-      "viewModeAll": "Alles",
-      "viewModeImage": "Afbeelding",
-      "viewModeFits": "FITS",
       "noPreview": "Geen voorbeeld",
       "setAsSessionImage": "Instellen als sessieafbeelding",
       "download": "Downloaden",
@@ -495,9 +503,62 @@
     "nightPanel": {
       "title": "Die nacht",
       "title_sun": "Die dag",
-      "imaged": "Opgenomen {{range}}",
-      "cloud": "{{label}} · {{percent}}% bewolking",
       "moon": "Maan {{percent}}%"
+    },
+    "nightPage": {
+      "position": "Nacht {{index}} van {{total}}",
+      "position_sun": "Dag {{index}} van {{total}}",
+      "previous": "Vorige nacht",
+      "previous_sun": "Vorige dag",
+      "next": "Volgende nacht",
+      "next_sun": "Volgende dag",
+      "addNote": "Voeg een notitie toe: seeing, scherpstelling, alles wat je wilt onthouden",
+      "inLibrary": "In je bibliotheek",
+      "getOthers": "De andere frames ophalen",
+      "getFrames": "Subframes ophalen",
+      "stack_one": "{{count}} frame stacken",
+      "stack_other": "{{count}} frames stacken",
+      "sharePicture": "Afbeelding delen",
+      "sharePictureTitle": "Kies een indeling en een formaat en bewaar of verstuur de afbeelding",
+      "printTitle": "Een rapport van deze nacht om af te drukken of als pdf te bewaren",
+      "printTitle_sun": "Een rapport van deze dag om af te drukken of als pdf te bewaren",
+      "imaged": "Opgenomen",
+      "framesHere": "Frames in je bibliotheek",
+      "imagedAll": "Opgenomen, alle frames in je bibliotheek",
+      "allConditions": "Alle omstandigheden",
+      "noWeather": "Er is geen weer vastgelegd.",
+      "all": "Alles",
+      "fromThisNight": "Van deze nacht",
+      "fromThisNight_sun": "Van deze dag",
+      "otherNights": "Andere nachten van {{name}}",
+      "otherNights_sun": "Andere dagen van {{name}}",
+      "seeAll": "Alles tonen",
+      "fitsFiles_one": "{{count}} FITS-bestand",
+      "fitsFiles_other": "{{count}} FITS-bestanden",
+      "addImage": "Afbeelding toevoegen",
+      "nights_one": "{{count}} nacht",
+      "nights_other": "{{count}} nachten",
+      "frames": "Frames",
+      "haveOf": "{{have}} van {{total}} in je bibliotheek",
+      "allReviewed_one": "Het frame is beoordeeld",
+      "allReviewed_other": "Alle {{count}} zijn beoordeeld",
+      "reviewedOf": "{{done}} van {{total}} beoordeeld",
+      "onlyThese": "Stacken en Exporteren gebruiken alleen de frames in je bibliotheek, samen {{time}}.",
+      "readyToStack": "Alles beoordeeld, klaar om te stacken",
+      "telescopeOff": "Zet de telescoop aan om de rest op te halen.",
+      "noFrames": "De subframes staan niet in je bibliotheek, dus deze nacht kan hier niet worden gestackt.",
+      "noFrames_sun": "De subframes staan niet in je bibliotheek, dus deze dag kan hier niet worden gestackt.",
+      "includesNight": "Bevat deze nacht",
+      "includesNight_sun": "Bevat deze dag",
+      "noProject": "Deze nacht zit nog in geen enkel project.",
+      "noProject_sun": "Deze dag zit nog in geen enkel project.",
+      "place": "Plaats en opstelling",
+      "site": "Locatie",
+      "telescope": "Telescoop",
+      "focalLength": "Brandpuntsafstand",
+      "sensorTemp": "Sensortemperatuur",
+      "change": "Wijzigen",
+      "showMap": "Kaart tonen"
     },
     "hero": {
       "breadcrumb": "Navigatiepad",
@@ -512,11 +573,7 @@
       "reset": "Herstellen",
       "noStackedImage": "Geen gestapelde afbeelding",
       "sessionNotes": "Sessienotities",
-      "addNotes": "Notities toevoegen",
-      "editSessionNotesTitle": "Sessienotities bewerken",
       "exportNight": "Deze nacht exporteren",
-      "addSessionNotesTitle": "Sessienotities toevoegen",
-      "viewSessionNotesTitle": "Bekijk sessienotities",
       "move": "Verplaatsen naar een ander object",
       "moveTitle": "Verplaats de bestanden van deze sessie naar een ander object",
       "delete": "Sessie verwijderen",
@@ -524,7 +581,6 @@
       "print": "Afdrukken / PDF"
     },
     "page": {
-      "sessionDetails": "Sessiedetails",
       "unknownDate": "Onbekende datum",
       "rawFitsOnly": "Alleen onbewerkte FITS-frames",
       "noImagesCaptured": "Geen opnamen gemaakt",
@@ -750,7 +806,7 @@
       "sky": {
         "value": "{{value}} e⁻/s",
         "adu": "{{value}} ADU/s",
-        "title": "Hemelachtergrond in elektronen per seconde per pixel, met het niveau van {{bundle}} eraf"
+        "title": "Hemelachtergrond per seconde per pixel, met het niveau van {{bundle}} eraf"
       }
     },
     "frameList": {
@@ -858,6 +914,7 @@
     "jumpToClosest": "Ga naar de dichtstbijzijnde nacht"
   },
   "newObservationPage": {
+    "discardUnsaved": "Deze waarneming verwerpen?",
     "backToObject": "Terug naar {{name}}",
     "backToLibrary": "Terug naar Bibliotheek",
     "title": "Waarneming vastleggen",
@@ -930,6 +987,7 @@
     "download": "ZIP downloaden",
     "noFilter": "Geen filter",
     "gain": "gain {{value}}",
+    "gains": "gain-waarden {{value}}",
     "lights_one": "{{count}} light",
     "lights_other": "{{count}} lights",
     "lightsKept": "{{kept}} / {{total}} bewaard",
@@ -973,6 +1031,8 @@
     "stacks": "Stacks",
     "title": "{{object}} stacken",
     "intro": "Voeg de frames die je bewaart samen tot één beeld. Je bestanden blijven ongewijzigd.",
+    "combineGains": "Gains combineren",
+    "combineGainsHelp": "Zet frames met verschillende gains in één stack. Elke gain wordt nog steeds apart gekalibreerd en uitgebalanceerd voordat ze worden gecombineerd, zodat een andere gain tussen nachten geen tweede stack meer maakt.",
     "planFailed": "De stacks konden niet worden bepaald.",
     "startFailed": "Het stacken kon niet worden gestart.",
     "nothing": "Deze nachten hebben geen bewaarde subframes om te stacken.",
@@ -993,6 +1053,7 @@
       "none": "Uit"
     },
     "rejectionHint": "Laat satellieten, vliegtuigen en hotpixels weg die maar in een paar frames voorkomen.",
+    "rejectionHelp": "Werkt pixel voor pixel over je frames: een waarde die sterk afwijkt van de rest (een satellietspoor, een vliegtuig of een hotpixel) wordt weggelaten voordat de frames worden gemiddeld.\n\n• Automatisch (3σ): verwijdert waarden die meer dan drie standaarddeviaties van de typische pixelwaarde afliggen. Geschikt voor de meeste stacks.\n• Sterker (2,5σ): verwijdert meer, voor sporen die met Automatisch nog te zien zijn, maar kan echt zwak detail weghalen.\n• Uit: gebruikt elk frame zoals het is; sporen en hotpixels blijven staan.",
     "space": "Heeft tijdens het werk ongeveer {{size}} vrije ruimte nodig.",
     "tooFull": "Te weinig vrije ruimte: nodig is {{size}}, vrij is {{free}}.",
     "progress": "{{nights}} stacken: {{stage}}, {{done}} van {{total}}",
@@ -1073,7 +1134,6 @@
   "season": {
     "pageTitle": "Terugblik",
     "pageTitleYear": "Jaaroverzicht {{year}}",
-    "pageSubtitle": "Je astrofotografie teruggekeken: de uren, de nachten, de objecten en de beelden.",
     "print": "Afdrukken",
     "rangeLabel": "Periode",
     "from": "Van",
@@ -1087,12 +1147,16 @@
     "loading": "De periode wordt opgeteld…",
     "error": "De terugblik kon niet worden berekend.",
     "empty": "In deze periode is niets opgenomen.",
+    "emptyYear": "In {{year}} is nog niets opgenomen.",
+    "seeYear": "{{year}} bekijken",
     "tiles": {
       "hours": "uur integratie",
       "frames_one": "{{formatted}} opname",
       "frames_other": "{{formatted}} opnamen",
       "nights_one": "nacht buiten",
       "nights_other": "nachten buiten",
+      "nightsWithoutTime_one": "waarvan {{count}} zonder uren",
+      "nightsWithoutTime_other": "waarvan {{count}} zonder uren",
       "objects_one": "object opgenomen",
       "objects_other": "objecten opgenomen",
       "newObjects_one": "{{count}} voor het eerst",
@@ -1103,11 +1167,6 @@
       "images_other": "{{count}} bewerkte beelden toegevoegd",
       "finishedNotImaged_one": "waarvan {{count}} niet opgenomen in deze periode",
       "finishedNotImaged_other": "waarvan {{count}} niet opgenomen in deze periode"
-    },
-    "highlights": {
-      "busiestMonth": "Drukste maand: {{month}}, {{hours}} u",
-      "topObject_one": "Meeste tijd op {{name}}: {{hours}} u in {{count}} nacht",
-      "topObject_other": "Meeste tijd op {{name}}: {{hours}} u in {{count}} nachten"
     },
     "byMonth": "Uren per maand",
     "byTelescope": "Per telescoop",
@@ -1122,14 +1181,18 @@
     "unknownTelescope": "Telescoop onbekend",
     "noFilter": "Geen filter",
     "bestNights": "Beste nachten",
-    "bestNightsHint": "Opgenomen nachten op hun nachtscore (bewolking, maan en vochtigheid, zoals in de Weersverwachting), daarna op uren.",
+    "bestNightsHint": "Opgenomen nachten op hun nachtscore (bewolking, maan, schemering, nevel en bovenwind, zoals in de Weersverwachting), daarna op uren.",
     "scoreTitle": "Nachtscore",
     "objects_one": "{{count}} object",
     "objects_other": "{{count}} objecten",
-    "new": "Nieuw",
     "finished": "Af",
     "images_one": "{{count}} beeld",
     "images_other": "{{count}} beelden",
+    "showAllObjects_one": "{{count}} object tonen",
+    "showAllObjects_other": "Alles tonen ({{count}} objecten)",
+    "showAllImages_one": "{{count}} beeld tonen",
+    "showAllImages_other": "Alles tonen ({{count}} beelden)",
+    "showFewer": "Minder tonen",
     "weather": {
       "title": "Nachten en weer",
       "coverage_one": "Weer bekend voor {{known}} van {{count}} nacht, op de actieve locatie.",
@@ -1303,6 +1366,8 @@
       "kind": "Object",
       "summary": "Integratie",
       "nights": "Nachten",
+      "withoutPicture_one": "{{count}} andere nacht heeft geen opname en telt niet mee.",
+      "withoutPicture_other": "{{count}} andere nachten hebben geen opname en tellen niet mee.",
       "printTitle": "Een afdrukbaar verslag van dit object, om af te drukken of als PDF op te slaan"
     },
     "integration": "Integratie",

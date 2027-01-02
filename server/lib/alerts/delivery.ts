@@ -13,9 +13,13 @@
  * not fail because a phone was offline. Each attempt's outcome is stored on
  * the channel (lastSentAt / lastStatus / lastError) for the settings page.
  */
-import { createHmac } from 'crypto';
+import { createHash, createHmac } from 'crypto';
+import { listSites } from '../observingSites.js';
+import { activeSiteTimeZone } from '../siteTimeZone.js';
+import { localDateKey } from '../timezone.js';
 import { log } from '../logger.js';
 import { formatAlert, type AlertFormatOptions, type AlertMessage } from './messages.js';
+import { alertCategory, isMuted, muteKey } from './mute.js';
 import { getSettingsData } from '../telescopes.js';
 import {
   deleteAlertDevice, getAlertConfig, listAlertChannels, listAlertDevices, recordDeliveryResult, recordDeviceResult,
@@ -118,9 +122,13 @@ async function attempt(req: AlertRequest): Promise<DeliveryResult> {
 }
 
 /** One destination's choices about the clear-night lines, and the units the person reads temperatures and distances in. */
-function formatOptions(details: AlertDetails): AlertFormatOptions {
+function formatOptions(details: AlertDetails, phone: boolean): AlertFormatOptions {
   return {
     details,
+    phone,
+    // A phone says which clock it reads; a channel has no such setting and keeps 24 hours.
+    clock24: details.clock24,
+    showSite: listSites().length > 1,
     temperatureUnit: getSettingsData().temperatureUnit === 'celsius' ? 'celsius' : 'fahrenheit',
     // Distances follow the wind speed unit, as on the web (src/lib/distance.ts).
     distanceUnit: getSettingsData().windSpeedUnit === 'kmh' ? 'km' : 'mi',
@@ -132,7 +140,7 @@ function formatOptions(details: AlertDetails): AlertFormatOptions {
 export async function sendToChannel(channel: AlertChannel, event: AlertEvent): Promise<DeliveryResult> {
   let req: AlertRequest;
   try {
-    req = buildAlertRequest(channel, event, formatAlert(event, getAlertConfig().language, formatOptions(channel.details)));
+    req = buildAlertRequest(channel, event, formatAlert(event, getAlertConfig().language, formatOptions(channel.details, false)));
   } catch (err) {
     const result = { ok: false, status: null, error: err instanceof Error ? err.message : String(err) };
     recordDeliveryResult(channel.id, false, result.error);
@@ -200,30 +208,106 @@ const DEVICE_TTL_SECONDS: Record<AlertEvent['type'], number> = {
   test: 300,
 };
 
-/** Where tapping the notification lands in the app. */
+/** Where a tap lands for the events that need nothing from the alert to say it. */
 const DEVICE_LINKS: Partial<Record<AlertEvent['type'], string>> = {
   'night.clear': 'nebulis://sky',
   'night.dew': 'nebulis://sky',
-  'night.watchdog': 'nebulis://library',
-  'import.finished': 'nebulis://library',
+  'imaging.stalled': 'nebulis://control',
+  'frames.dropping': 'nebulis://control',
+  'clouds.arriving': 'nebulis://control',
+  'storage.low': 'nebulis://control',
+  'battery.low': 'nebulis://control',
+  'asiair.trouble': 'nebulis://library',
   'import.failed': 'nebulis://settings',
-  'goal.reached': 'nebulis://library',
   'goal.close': 'nebulis://planner',
   'calibration.missing': 'nebulis://library',
-  'night.poor': 'nebulis://library',
   'update.available': 'nebulis://settings',
   'iss.pass': 'nebulis://sky',
   'iss.transit': 'nebulis://sky',
 };
 
+/** The push relay's limit (workers/push-relay/src/validate.ts). */
+const MAX_LINK_LENGTH = 200;
+
+/** An object's page, and with a night, that night. Apps that predate this open the Library. */
+function objectLink(objectId: string, night?: string): string {
+  const link = `nebulis://library?object=${encodeURIComponent(objectId)}${night ? `&night=${night}` : ''}`;
+  // The relay refuses a longer link and the whole alert with it, which a long non-Latin name can reach.
+  return link.length <= MAX_LINK_LENGTH ? link : 'nebulis://library';
+}
+
+/** Where tapping the notification lands in the app. */
+export function alertLink(event: AlertEvent, details: AlertDetails): string | undefined {
+  switch (event.type) {
+    case 'night.watchdog':
+    case 'night.poor':
+      return objectLink(event.data.objectId, event.data.night);
+    case 'goal.reached':
+      return objectLink(event.data.objectId);
+    case 'import.finished': {
+      const [only, more] = event.data.objects;
+      return only && !more ? objectLink(only.objectId) : 'nebulis://library';
+    }
+    // With the plan line on, a tap opens the planner, so the line's "tap to plan" is true.
+    case 'night.clear':
+      return details.plan ? 'nebulis://planner' : DEVICE_LINKS[event.type];
+    default:
+      return DEVICE_LINKS[event.type];
+  }
+}
+
+export type AlertLevel = 'passive' | 'active' | 'time-sensitive';
+
 /**
- * What the phone shows under the title. When the message has a lead line it becomes the subtitle and the rest is the body, so the answer is
- * the first thing read and the lock screen's few lines are not spent on a long first sentence.
+ * How hard an alert may interrupt an iPhone. Urgent means something can still be saved by acting now; it only
+ * breaks through a Focus when the person allowed that. News that loses nothing by waiting makes no sound.
  */
-function pushText(message: AlertMessage): { subtitle?: string; body: string } {
-  const [first, ...rest] = message.body.split('\n');
-  if (message.lead && first === message.lead && rest.length > 0) return { subtitle: clip(message.lead, 100), body: clip(rest.join('\n'), 300) };
-  return { body: clip(message.body, 300) };
+export function alertLevel(event: AlertEvent, allowTimeSensitive: boolean): AlertLevel {
+  const urgent: AlertLevel = allowTimeSensitive ? 'time-sensitive' : 'active';
+  switch (event.type) {
+    case 'night.poor':
+    case 'update.available':
+      return 'passive';
+    case 'night.watchdog':
+    case 'asiair.trouble':
+      return event.data.kind === 'recovered' ? 'passive' : urgent;
+    case 'imaging.stalled':
+    case 'storage.low':
+    case 'battery.low':
+      return urgent;
+    // Dew with a heater already on, or none reported, is a heads-up.
+    case 'night.dew':
+      return event.data.heaterOffOn ? urgent : 'active';
+    default:
+      return 'active';
+  }
+}
+
+/** What an alert is about, for the types where two at once are both worth keeping. Null: a newer one replaces the older. */
+function alertSubject(event: AlertEvent): (string | null)[] | null {
+  switch (event.type) {
+    // The kind is left out on purpose: "back to normal" takes the place of its warning.
+    case 'night.watchdog': return [event.data.objectId, event.data.night, event.data.problem];
+    case 'asiair.trouble': return [event.data.telescopeId, event.data.night, event.data.trouble];
+    case 'night.poor': return [event.data.objectId, event.data.night];
+    case 'goal.reached': return [event.data.objectId];
+    case 'imaging.stalled':
+    case 'frames.dropping': return [event.data.telescopeName, event.data.target];
+    case 'storage.low':
+    case 'battery.low':
+    case 'clouds.arriving': return [event.data.telescopeName];
+    case 'import.finished':
+    case 'import.failed':
+      return [event.data.source, event.data.telescopeName, localDateKey(new Date(event.occurredAt), activeSiteTimeZone())];
+    default: return null;
+  }
+}
+
+/** The place an alert takes on the phone: one with the same slot replaces it. Hashed, because the relay takes only short plain ids. */
+export function alertSlot(event: AlertEvent): string {
+  const subject = alertSubject(event);
+  if (!subject) return event.type;
+  return `${event.type}:${createHash('sha256').update(JSON.stringify(subject)).digest('hex').slice(0, 16)}`;
 }
 
 /** The relay request for one phone. Pure, so the shape is unit-tested. */
@@ -234,13 +318,21 @@ export function buildDeviceRequest(device: AlertDevice, event: AlertEvent, messa
     env: device.apnsEnv,
     credential: device.credential,
     title: clip(message.title, 100),
-    ...pushText(message),
+    body: clip(message.body, 300),
     threadId: event.type,
-    collapseId: event.type,
+    collapseId: alertSlot(event),
     ttlSeconds: DEVICE_TTL_SECONDS[event.type],
   };
-  const link = message.deepLink ?? DEVICE_LINKS[event.type];
+  const link = message.deepLink ?? alertLink(event, device.details);
   if (link) body.link = link;
+  // "active" is what a phone does with no level, so it is left out.
+  const level = alertLevel(event, device.details.timeSensitive);
+  if (level !== 'active') body.level = level;
+  const category = alertCategory(event);
+  if (category) {
+    body.category = category;
+    body.muteKey = muteKey(event);
+  }
   return { url: `${pushRelayUrl()}/v1/push`, headers: { 'Content-Type': 'application/json', 'User-Agent': 'Nebulis-Alerts' }, body: JSON.stringify(body) };
 }
 
@@ -271,9 +363,11 @@ async function relayAttempt(req: AlertRequest): Promise<DeliveryResult> {
  * A 410 means Apple has dropped the token (the app was removed, or alerts were turned off on the phone), so the
  * phone is forgotten here; it comes back by registering again.
  */
-export async function sendToDevice(device: AlertDevice, event: AlertEvent): Promise<DeliveryResult> {
+export async function sendToDevice(device: AlertDevice, event: AlertEvent, { evenIfMuted = false } = {}): Promise<DeliveryResult> {
+  // The person asked not to hear about this tonight: that is a delivery done, not one that failed.
+  if (!evenIfMuted && isMuted(device.id, event, new Date())) return { ok: true, status: null, error: null };
   const lang = device.language ?? getAlertConfig().language;
-  const req = buildDeviceRequest(device, event, formatAlert(event, lang, formatOptions(device.details)));
+  const req = buildDeviceRequest(device, event, formatAlert(event, lang, formatOptions(device.details, true)));
   let result = await relayAttempt(req);
   if (!result.ok && (result.status === null || result.status === 429 || result.status >= 500)) {
     await new Promise(r => setTimeout(r, retryDelayMs));
@@ -289,21 +383,35 @@ export async function sendToDevice(device: AlertDevice, event: AlertEvent): Prom
   return result;
 }
 
+/** Who an event goes to: everyone, scripts only (webhooks), or people only (phones, ntfy, Discord and Slack). */
+export type AlertAudience = 'all' | 'webhooks' | 'people';
+
+function listeners(type: AlertEvent['type'], audience: AlertAudience): { channels: AlertChannel[]; devices: AlertDevice[] } {
+  if (type === 'test') return { channels: [], devices: [] };
+  return {
+    channels: listAlertChannels().filter(c => c.enabled && c.url && c.events.includes(type)
+      && (audience === 'all' || (c.kind === 'webhook') === (audience === 'webhooks'))),
+    devices: audience === 'webhooks' ? [] : listAlertDevices().filter(d => d.enabled && d.events.includes(type)),
+  };
+}
+
+export function countListeners(type: AlertEvent['type'], audience: AlertAudience): number {
+  const { channels, devices } = listeners(type, audience);
+  return channels.length + devices.length;
+}
+
 /**
- * Send an event to every enabled channel subscribed to it. Resolves once all
- * attempts are done; callers that must not wait (an import finishing) just
- * don't await it.
+ * Send an event to every enabled destination subscribed to it. Resolves, with the number that could not be reached, once all
+ * attempts are done; callers that must not wait (an import finishing) just don't await it.
  */
-export async function dispatchAlert(event: AlertEvent): Promise<void> {
-  if (event.type === 'test') return;
-  const channels = listAlertChannels().filter(c => c.enabled && c.url && c.events.includes(event.type));
-  const devices = listAlertDevices().filter(d => d.enabled && d.events.includes(event.type));
-  if (channels.length === 0 && devices.length === 0) return;
-  await Promise.allSettled([...channels.map(c => sendToChannel(c, event)), ...devices.map(d => sendToDevice(d, event))]);
+export async function dispatchAlert(event: AlertEvent, audience: AlertAudience = 'all'): Promise<number> {
+  const { channels, devices } = listeners(event.type, audience);
+  const results = await Promise.allSettled([...channels.map(c => sendToChannel(c, event)), ...devices.map(d => sendToDevice(d, event))]);
+  return results.filter(r => r.status === 'rejected' || !r.value.ok).length;
 }
 
 /** Fire-and-forget form for hooks in hot paths. */
-export function emitAlert(event: AlertEvent): void {
-  dispatchAlert(event).catch(err =>
+export function emitAlert(event: AlertEvent, audience: AlertAudience = 'all'): void {
+  dispatchAlert(event, audience).catch(err =>
     log.warn({ err: err instanceof Error ? err.message : String(err) }, '[alerts] dispatch failed'));
 }

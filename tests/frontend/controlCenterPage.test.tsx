@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactElement } from 'react';
 import i18n, { loadLanguage } from '../../src/i18n';
 import { ThemeProvider } from '../../src/hooks/useTheme';
-import { choosePaneTelescope, defaultCompanion, pairHref, pickCompanion, pickTelescope, readRemembered, remember, REMEMBER_KEY } from '../../src/lib/controlTelescope';
+import { choosePaneTelescope, defaultCompanion, isPairImages, pairHref, pickCompanion, pickTelescope, readRemembered, remember, REMEMBER_KEY } from '../../src/lib/controlTelescope';
 import { OpsTabs } from '../../src/components/telescopeControl/ops/OpsTabs';
 import { panelId, tabId } from '../../src/components/telescopeControl/ops/helpers';
 import { TelescopeSwitcher } from '../../src/components/telescopeControl/TelescopeSwitcher';
@@ -170,6 +170,11 @@ describe('side by side', () => {
 
   it('builds an address that keeps the rest of the query and drops the tab', () => {
     expect(pairHref({ first: 'seestar 1', second: 'b' }, '?tab=setup&x=1')).toBe('/control/seestar%201?x=1&with=b');
+    expect(pairHref({ first: 'a', second: 'b' }, '?x=1', true)).toBe('/control/a?x=1&with=b&view=images');
+    expect(pairHref({ first: 'a', second: 'b' }, '?x=1&view=images', false)).toBe('/control/a?x=1&with=b');
+    expect(isPairImages('?with=b&view=images')).toBe(true);
+    expect(isPairImages('?with=b')).toBe(false);
+    expect(isPairImages('?view=controls')).toBe(false);
   });
 
   it('gives each pane its own tab and panel ids', () => {
@@ -202,14 +207,26 @@ describe('side by side', () => {
     const client = new QueryClient();
     const kinds = { kind: 'seestar-s50', archivedAt: null, color: '#fff', model: '' };
     client.setQueryData(['telescopes'], [{ id: 'a', name: 'Backyard', ...kinds }, { id: 'b', name: 'Roof', ...kinds }]);
-    const render = () => renderToStaticMarkup(
-      <ThemeProvider><QueryClientProvider client={client}><MemoryRouter initialEntries={['/control/a']}><Routes><Route path="/control/:id" element={<ControlCenter />} /></Routes></MemoryRouter></QueryClientProvider></ThemeProvider>,
+    const render = (address = '/control/a') => renderToStaticMarkup(
+      <ThemeProvider><QueryClientProvider client={client}><MemoryRouter initialEntries={[address]}><Routes><Route path="/control/:id" element={<ControlCenter />} /></Routes></MemoryRouter></QueryClientProvider></ThemeProvider>,
     );
     const markup = render();
     expect(markup).toContain('href="/control/a?with=b"');
+    expect(markup).toContain('Full controls');
+    expect(markup).toContain('Image only');
+    expect(markup).toContain('href="/control/a?with=b&amp;view=images"');
+    expect(markup).toContain('aria-haspopup="menu"');
+    // Image only is just the two pictures and the way out: no control bars, tabs or cards.
+    const images = render('/control/a?with=b&view=images');
+    expect(images).toContain('role="dialog"');
+    expect(images).toContain('title="Exit image only"');
+    expect(images).toContain('href="/control/a?with=b"');
+    expect(images).not.toContain('Stop all');
+    expect(images).not.toContain('Imaging mission');
     for (const lang of ['de', 'es', 'fr', 'nl', 'it', 'pl', 'pt', 'en']) {
       await loadLanguage(lang);
       expect(render()).not.toMatch(/telescopeControl\./);
+      expect(render('/control/a?with=b&view=images')).not.toMatch(/telescopeControl\./);
     }
   });
 

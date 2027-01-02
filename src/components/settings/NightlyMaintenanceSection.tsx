@@ -7,10 +7,11 @@ import { runNightlyMaintenanceNow } from '../../lib/api/settings';
 import { formatDate, formatRelativeDuration } from '../../lib/formatLocale';
 import { InfoTooltip, Sec, Toggle } from './SettingsUI';
 import { useLibraryIndexStatus } from '../../hooks/useLibraryIndexStatus';
+import { libText } from '../../lib/libText';
 
 function formatShortDate(ms: number): string {
   const diff = Date.now() - ms;
-  if (diff < 60_000) return 'just now';
+  if (diff < 60_000) return libText('time.justNow');
   if (diff < 3_600_000) return formatRelativeDuration(Math.floor(diff / 60_000), 'minute', 'narrow');
   if (diff < 86_400_000) return formatRelativeDuration(Math.floor(diff / 3_600_000), 'hour', 'narrow');
   if (diff < 7 * 86_400_000) return formatRelativeDuration(Math.floor(diff / 86_400_000), 'day', 'narrow');

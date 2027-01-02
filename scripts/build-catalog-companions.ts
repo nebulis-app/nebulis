@@ -150,7 +150,9 @@ function reviewMarkdown(): string {
 const review = reviewMarkdown();
 
 if (CHECK) {
-  const stale = [[OUT, json], [REVIEW_OUT, review]].filter(([file, content]) => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '') !== content);
+  // The review list is private, so the public repo has only the table.
+  const files = fs.existsSync(REVIEW_OUT) ? [[OUT, json], [REVIEW_OUT, review]] : [[OUT, json]];
+  const stale = files.filter(([file, content]) => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '') !== content);
   if (stale.length > 0) {
     console.error('Companion table is stale. Run: npx tsx scripts/build-catalog-companions.ts');
     process.exit(1);

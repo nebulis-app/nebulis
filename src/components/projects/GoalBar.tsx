@@ -3,12 +3,11 @@ import { useTheme } from '../../hooks/useTheme';
 import type { GoalFigures } from '../../lib/api/projects';
 import { formatDuration } from '../../lib/captureMetrics';
 
-/** How far the object's goals are, as one bar. Says so plainly when there is no goal. */
-export function GoalBar({ goal }: { goal: GoalFigures | null }) {
+/** How far the object's goals are, as one bar. */
+export function GoalBar({ goal }: { goal: GoalFigures }) {
   const { t } = useTranslation('projects');
   const { isDark } = useTheme();
   const quiet = isDark ? 'text-slate-400' : 'text-slate-500';
-  if (!goal) return <p className={`text-xs ${quiet}`}>{t('noGoal')}</p>;
   const percent = goal.goalSec > 0 ? Math.min(100, Math.round((goal.doneSec / goal.goalSec) * 100)) : 0;
   return (
     <div className="space-y-1">

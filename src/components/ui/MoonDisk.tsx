@@ -4,6 +4,7 @@
  * The terminator geometry lives in lib/moonPhase so its one load-bearing
  * property (lit area == illuminated fraction) can be asserted in a unit test.
  */
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isWaningPhase, moonGeometry } from '../../lib/moonPhase';
 import { translateMoonPhase } from '../../lib/moonPhaseLabel';
@@ -38,7 +39,8 @@ export function MoonDisk({ illumination, phase, size = 72, className = '' }: Pro
   const { path: litPath, fraction: f } = moonGeometry(illumination, R);
   const waning = isWaningPhase(phase);
 
-  const gid = `moon-${Math.round(f * 1000)}-${waning ? 'wn' : 'wx'}`;
+  // One set of ids for each Moon: with a shared id, a Moon in a hidden part of the page left the visible one black.
+  const gid = `moon-${useId().replace(/\W/g, '')}`;
 
   return (
     <svg

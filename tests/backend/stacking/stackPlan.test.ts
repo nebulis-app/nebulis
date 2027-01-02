@@ -11,7 +11,9 @@ vi.hoisted(() => {
 import fs from 'fs';
 import path from 'path';
 import { setFrameReview } from '../../../server/lib/frameAnalysis/service';
+import { saveCaptureInfo } from '../../../server/lib/library/captureInfo';
 import { recordLibraryFile } from '../../../server/lib/library/libraryFiles';
+import { setObjectLayout } from '../../../server/lib/library/libraryLayout';
 import { stmts } from '../../../server/lib/library/objects';
 import { buildStackingPlan } from '../../../server/lib/library/stackingExport';
 import { LIBRARY_DIR } from '../../../server/lib/paths';
@@ -51,7 +53,7 @@ const times = (n: number, add: () => string): string[] => Array.from({ length: n
 beforeAll(() => {
   fs.mkdirSync(LIBRARY_DIR, { recursive: true });
   updateSettingsData({ groupObservingNights: true });
-  for (const id of ['NGC1', 'NGC2', 'NGC3', 'NGC4', 'NGC5', 'NGC6', 'Moon']) object(id);
+  for (const id of ['NGC1', 'NGC2', 'NGC3', 'NGC4', 'NGC5', 'NGC6', 'NGC7', 'Moon']) object(id);
 });
 
 describe('planStacks', () => {
@@ -78,6 +80,21 @@ describe('planStacks', () => {
     expect(new Set(stacks.map(s => s.rigLabel)).size).toBe(2);
   });
 
+  it('combines gains into one stack when asked', async () => {
+    times(3, () => addLight('NGC7', A, { gain: 100 }));
+    times(3, () => addLight('NGC7', B, { gain: 200 }));
+    const apart = (await planStacks('NGC7', [A, B])).stacks;
+    expect(apart.map(s => s.gains).sort()).toEqual([[100], [200]]);
+    expect(apart.every(s => !s.combineGains)).toBe(true);
+
+    const { stacks } = await planStacks('NGC7', [A, B], { combineGains: true });
+    expect(stacks).toHaveLength(1);
+    expect(stacks[0]).toMatchObject({ gain: null, gains: [100, 200], combineGains: true, totalFrames: 6, nights: [A, B] });
+    expect(stacks[0].id).not.toBe(apart[0].id);
+    expect(stacks[0].id).not.toBe(apart[1].id);
+    expect(stacks[0].frames.map(f => f.gain)).toEqual([100, 100, 100, 200, 200, 200]);
+  });
+
   it('puts 10 s and 30 s frames of one filter together', async () => {
     times(3, () => addLight('NGC3', A));
     times(2, () => addLight('NGC3', A, { exposure: 30 }));
@@ -101,6 +118,36 @@ describe('planStacks', () => {
     for (const [i, p] of ['r1c2', 'r1c1', 'r1c1'].entries()) addLight('NGC5', A, { name: name(p, i) });
     const { stacks } = await planStacks('NGC5', [A]);
     expect(stacks.map(s => [s.panel, s.totalFrames])).toEqual([['1-1', 2], ['1-2', 1]]);
+  });
+
+  it('makes one stack per panel of a DWARF mosaic, joining nights by where the panels point', async () => {
+    const id = 'IC1805_mosaic';
+    object(id);
+    let shot = 0;
+    const session = (night: string, decs: [number, number], frames: [number, number]): void => {
+      const parent = `DWARF_RAW_TELE_MOSAIC_IC 1805_EXP_10_GAIN_200_${night}-20-40-32-316`;
+      for (const n of [1, 2]) {
+        const folder = `${parent}/DWARF_RAW_TELE_IC 1805(${n})_EXP_10_GAIN_200_${night}-20-40-32-3${n}7`;
+        saveCaptureInfo({
+          objectId: id, sessionFolder: folder, sessionDate: night, exposureSec: 10, gain: 200, filter: 'HO', binning: null, framesStacked: frames[n - 1], framesTaken: frames[n - 1],
+          framesPlanned: null, minTempC: null, maxTempC: null, raHours: 2.5458, decDeg: decs[n - 1], target: null, sourceRelPath: null,
+        });
+        fs.mkdirSync(path.join(LIBRARY_DIR, id, folder), { recursive: true });
+        for (let i = 0; i < frames[n - 1]; i++) {
+          const name = `IC 1805(${n})_10s200_HO_${night.replaceAll('-', '')}-${200000000 + shot++}_19C.fits`;
+          // Every panel's header gives the center of the whole mosaic.
+          writeFits16(path.join(LIBRARY_DIR, id, folder, name), 8, 8, new Uint16Array(64), { EXPTIME: 10, GAIN: 200, FILTER: 'HO', RA: 38.18642, DEC: 61.45142, INSTRUME: 'DWARF 3' });
+          recordLibraryFile({ objectId: id, folderName: id, sessionFolder: folder, fileName: name, role: 'sub', captureDate: night, captureTime: '230000', sessionDateOverride: night });
+        }
+      }
+    };
+    setObjectLayout(id, 'nested');
+    session(A, [61.752, 61.152], [3, 2]);
+    // Two nights later the telescope numbered the same two places the other way around.
+    session(B, [61.152, 61.752], [1, 4]);
+    expect((await planStacks(id, [A])).stacks.map(s => [s.panel, s.totalFrames])).toEqual([['1', 3], ['2', 2]]);
+    const { stacks } = await planStacks(id, [A, B]);
+    expect(stacks.map(s => [s.panel, s.totalFrames, s.nights])).toEqual([['1', 7, [A, B]], ['2', 3, [A, B]]]);
   });
 
   it('leaves rejected frames out and keeps unmeasured ones, the way the export does', async () => {

@@ -76,7 +76,7 @@ test.describe('Settings Page', () => {
   test('every switch on the General and Library panes has an accessible name', async ({ page }) => {
     // General always has switches. A Library pane may have none (Display is two button pairs), so only the total is required.
     let total = 0;
-    for (const group of [null, 'Library', 'Gallery', 'Slideshow', 'Organization', 'Processing']) {
+    for (const group of [null, 'Library', 'Gallery', 'Slideshow', 'Organization', 'Stacking and processing']) {
       if (group) await page.getByRole('button', { name: group, exact: true }).first().click();
       if (group === null) await expect(page.getByRole('switch').first()).toBeVisible();
       const names = await page.getByRole('switch').evaluateAll(nodes =>
@@ -96,7 +96,7 @@ test.describe('Settings Page', () => {
     await page.reload();
     await page.getByRole('button', { name: 'Library', exact: true }).first().click();
     const header = page.locator('[data-screen-label="Settings"] header');
-    for (const tab of ['Display', 'Gallery', 'Slideshow', 'Organization', 'Processing']) {
+    for (const tab of ['Display', 'Gallery', 'Slideshow', 'Organization', 'Stacking and processing']) {
       await page.getByRole('button', { name: tab, exact: true }).first().click();
       const title = await header.getByRole('heading', { level: 1 }).boundingBox();
       const figures = await header.locator('p').first().boundingBox();
@@ -475,6 +475,46 @@ test.describe('Telescope rig: mount and meridian flip', () => {
     await page.getByRole('button', { name: 'Save', exact: true }).last().click();
     await expect.poll(() => putBody).not.toBeNull();
     expect(putBody).toEqual({ mount: 'equatorial', flipPauseMinutes: 5 });
+  });
+
+  test('a filter Nebulis does not know gets a type, and the suggested goal then uses it', async ({ page }) => {
+    await mockAllRoutes(page);
+    const gear = (id: string, name: string) => ({
+      id, kind: 'filter', name, brand: '', model: '', specs: { frameName: name } as Record<string, string>, telescopeId: 'rig-1',
+      notes: '', archivedAt: null, createdAt: '', updatedAt: '',
+    });
+    const items = [gear('f1', 'SV220'), gear('f2', 'L-Pro')];
+    await page.route('**/api/gear', r => r.fulfill(json(items)));
+    await page.route('**/api/gear/f1', r => {
+      items[0].specs = (r.request().postDataJSON() as { specs: Record<string, string> }).specs;
+      return r.fulfill(json(items[0]));
+    });
+    await page.route('**/api/telescopes/rig-1/seen-gear', r => r.fulfill(json({ cameras: [], filters: [{ name: 'SV220', frames: 120 }] })));
+    await page.route('**/api/telescopes', r => r.fulfill(json([{ ...ASIAIR, rig: { ...ASIAIR.rig, sensorType: 'color', filters: ['SV220', 'L-Pro'] } }])));
+
+    await page.goto('/object/M42');
+    await page.getByRole('button', { name: 'Set a goal' }).click();
+    const suggest = page.getByRole('button', { name: 'Suggest goals' });
+    const apply = page.getByRole('button', { name: 'Use these hours' });
+    await expect(suggest.or(apply)).toBeVisible();
+    if (await suggest.isVisible()) await suggest.click();
+    await expect(apply).toBeVisible();
+    await expect(page.getByText('· SV220')).toHaveCount(0);
+
+    await page.goto('/settings');
+    await openTelescopeEditor(page, 'Setup');
+    await expect(page.getByLabel('What L-Pro passes')).toHaveValue('lightPollution');
+    const type = page.getByLabel('What SV220 passes');
+    await expect(type).toHaveValue('');
+    await type.selectOption('Dual-band');
+    await expect.poll(() => items[0].specs).toEqual({ frameName: 'SV220', type: 'dualBand' });
+    await expect(type).toHaveValue('dualBand');
+
+    await page.goto('/object/M42');
+    await page.getByRole('button', { name: 'Set a goal' }).click();
+    await expect(suggest.or(apply)).toBeVisible();
+    if (await suggest.isVisible()) await suggest.click();
+    await expect(page.getByText('· SV220')).toBeVisible();
   });
 
   // A local folder, so the window's Save Changes is enabled.

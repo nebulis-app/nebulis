@@ -11,8 +11,9 @@ import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toTempUnit, type TempUnit } from './helpers';
 import { useWindUnit } from '../../../hooks/useWindUnit';
-import { formatNumber, formatClock } from '../../../lib/formatLocale';
+import { formatNumber } from '../../../lib/formatLocale';
 import type { ScopeLogEvent, ScopeLogSample, ScopeLogSession, ScopeLogTarget } from '../../../lib/api/seestarScope';
+import { useControlClock } from '../../../hooks/useControlClock';
 
 interface Series {
   id: string;
@@ -56,6 +57,7 @@ function activityRuns(samples: ScopeLogSample[], session: ScopeLogSession, targe
 }
 
 export function SessionChart({ isDark, session, samples, targets, events, tempUnit }: { isDark: boolean; session: ScopeLogSession; samples: ScopeLogSample[]; targets: ScopeLogTarget[]; events: ScopeLogEvent[]; tempUnit: TempUnit }) {
+  const { clock } = useControlClock();
   const { t } = useTranslation('settings');
   const l = (key: string, options?: Record<string, unknown>) => t(`telescopeControl.ops.log.${key}`, options);
   const windUnit = useWindUnit();
@@ -180,7 +182,7 @@ export function SessionChart({ isDark, session, samples, targets, events, tempUn
             return (
               <span
                 key={`${e.at}-${e.event}-${i}`}
-                title={`${formatClock(new Date(e.at))} ${[e.event, e.state, e.detail].filter(Boolean).join(' · ')}`}
+                title={`${clock(new Date(e.at))} ${[e.event, e.state, e.detail].filter(Boolean).join(' · ')}`}
                 className={`absolute inset-y-0 w-0.5 ${failed ? 'bg-red-500' : isDark ? 'bg-slate-400' : 'bg-slate-500'}`}
                 style={{ left: `${left}%` }}
               />
@@ -230,7 +232,7 @@ export function SessionChart({ isDark, session, samples, targets, events, tempUn
               style={hoverX > 60 ? { right: `${100 - hoverX + 1.5}%` } : { left: `${hoverX + 1.5}%` }}
               aria-hidden="true"
             >
-              <p className="font-display tabular-nums font-semibold">{formatClock(new Date(hoverAt as number))}</p>
+              <p className="font-display tabular-nums font-semibold">{clock(new Date(hoverAt as number))}</p>
               {hoverRun && <p className={muted}>{hoverRun.label}</p>}
               {hasHeater && hoverAt !== null && (
                 <p className={muted}>{`${t('telescopeControl.scope.heater.label')}: ${heaterAt(hoverAt) === null ? '-' : t(`telescopeControl.ops.${heaterAt(hoverAt) ? 'on' : 'off'}`)}`}</p>
@@ -251,7 +253,7 @@ export function SessionChart({ isDark, session, samples, targets, events, tempUn
       <div className={`relative h-4 text-[0.6875rem] ${muted}`} aria-hidden="true">
         {tickTimes.map((time, i) => (
           <span key={time} className="absolute font-display tabular-nums" style={i === 0 ? { left: 0 } : i === TICKS - 1 ? { right: 0 } : { left: `${(i / (TICKS - 1)) * 100}%`, transform: 'translateX(-50%)' }}>
-            {formatClock(new Date(time))}
+            {clock(new Date(time))}
           </span>
         ))}
       </div>

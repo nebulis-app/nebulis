@@ -56,7 +56,7 @@ keeps the blue-tinted slates, set in its own block.
 | Token | Hex | Use |
 |---|---|---|
 | `accent-300` | `#fcd34d` | Light text tint |
-| `accent-400` | `#fbbf24` | **Primary button fill** (through the `action` token), active nav text, active tab text, small icons, chip text |
+| `accent-400` | `#fbbf24` | **Primary button fill** (through the `action` token), active nav text, active tab text, chip text |
 | `accent-500` | `#f59e0b` | Focus outline, brand mark highlight, selection ring, wordmark "ulis" |
 | `accent-600` | `#d97706` | Hover darken |
 | `accent-700` | `#b45309` | Not used on dark surfaces. On Light, `accent-500` `#9a5b00` and `accent-700` `#7d4a00` are the ambers for text |
@@ -65,7 +65,10 @@ The primary fill has its own tokens, `--color-action`, `--color-action-hover` an
 `hover:bg-action-hover`, `text-action-ink`), because each theme needs a different fill and ink. Use them, or the shared
 `Button`, rather than pairing an accent with white text.
 
-Tints: `accent-500/10` and `/15` for quiet filled chips and buttons, `/30` and `/40` for borders and rings.
+Tints: `accent-500/10` and `/15` for quiet filled chips and buttons, `/30` and `/40` for borders and rings. A quiet
+45% `accent-500` tint (`chart-bar-best`) is also allowed on bars that mark the best result of a data comparison, such as
+the best stretch, best months or best weeks; it is a data highlight, not an action, so keep it to the best run and keep
+the text label.
 
 **Amber Reserve Rule.** Amber means "you can act here" or "this is true right now": the primary button, the active tab,
 the focus ring, the selected card ring, the live state. If amber fills more than about a tenth of a screen it has stopped
@@ -89,8 +92,8 @@ meaning anything. Never use a second brand color.
 
 - **Device state (heater, arm, anything the hardware is doing).** An "on" state that is true right now takes the amber live-state treatment: the status word in `accent-400` (`accent-700` on Light) with a 6px `accent-400` dot before it. Off or unknown stays muted `slate-400`, no dot. The On/Off buttons beside it stay neutral (secondary) and never change fill, so the state is read from the status line, not the buttons. Emerald is for connection and success (the status pill), not for a device that is working. Switches follow section 2.5. Amber is still limited to one or two live states per view; if a screen would show more than two at once, keep only the primary one amber. Example: Dew heater "On" on Setup.
 
-- **Object-type dots** (library cards, catalog chips): galaxies violet, nebulae sky-blue/cyan, clusters amber, other slate.
-- **Warning and in-progress statuses** use the semantic `amber-*` steps (warnings, in-progress pills, the Fair score band, cluster dots). These are status colors, not the brand accent: `index.css` remaps them for Light and Night. Never use `amber-*` for buttons, selected states, links or focus; those take `accent-*` and `action`.
+- **Object-type dots** (library cards, catalog chips): galaxies violet, nebulas sky-blue/cyan, clusters amber, other slate.
+- **Warning and in-progress statuses** use the semantic `amber-*` steps (warnings, in-progress pills, the Fair score band, cluster dots). These are status colors, not the brand accent: `index.css` remaps them for Light and Night. Never use `amber-*` for buttons, selected states, links or focus; those take `accent-*` and `action`. On Light, status **text** takes one darker shade per hue (`#b91c1c` red, `#047857` emerald, `#92400e` amber); fills and dots keep their colors. Text on a dark surface (a photograph, the sky map, a dark chip) stays bright: put `on-dark` on it or on the box around it.
 
 ### 2.4 The other themes
 
@@ -102,7 +105,7 @@ Themes are token remaps of the same classes. Never write `isNight ? x : y` in a 
 | **Dark** | `#0e0f11` | table above | amber | Optional "Nebula backdrop": Carina frame and violet/teal/pink glows in the side gutters, 22% opacity, never behind content |
 | **Dark (classic)** | `#0a0e17` | Dark's navy surfaces of before December 2026: `#141c2f`, `#212b43`, `#2e3b58` | amber | A color variant of Dark, not a design of its own: `<html>` carries `dark dark-classic`, so a `.dark` rule covers both. Design and check in Dark; never add a rule for this one beyond its tokens |
 | **Space** | near-black violet `rgba(6,5,15,.96)` | violet-tinted slates | **violet** `#8b5cf6` / `#a78bfa` | Twinkling starfield |
-| **Night** | `#000000` | `#0a0000`, `#1a0505` | **red only**. Text `#f04444` to `#cc3434`; fills, borders and tints `#882222` and darker | Red-light mode, images dimmed. Preserves dark adaptation. Text people read or press is 4.5:1 or more, labels, notes and large figures 3:1 or more (`night-mode-contrast.spec.ts`). The text steps come from `--night-text`, `--night-muted` and `--night-label`, so never brighten a fill to make its text readable |
+| **Night** | `#000000` | `#0a0000`, `#1a0505` | **red only**. Text `#f04444` to `#cc3434`; fills, borders and tints `#882222` and darker | Red-light mode, images dimmed. Preserves dark adaptation. Text people read or press is 4.5:1 or more, and a sentence of 13px or larger counts as read, even in the muted color; micro-labels, short captions and large figures 3:1 or more (`night-mode-contrast.spec.ts`, `readability-contrast.spec.ts`). Map controls, markers and telescope dots are red too. The text steps come from `--night-text`, `--night-muted` and `--night-label`, so never brighten a fill to make its text readable |
 
 
 ### 2.5 Selected and active states (the one rule set)
@@ -129,7 +132,7 @@ popover's own "All" pill. On the page itself, and in any other popover (View, se
 
 Rules for all of them:
 - **A filled amber background behind a text label is never a selected state.** That fill belongs to the primary button. A switch track, a checkbox box, a check badge and the numbered dot of a progress indicator are marks, not labeled fills.
-- A count inside a selected chip or segment takes the label's ink at 60% opacity. A tab's count is a small pill: `slate-800` when idle, `accent-500/15` with the tab's color when active.
+- A count inside a selected chip or segment takes the label's ink at 60% opacity. On a white toolbar button (Light) and in Night that fade cannot be read, so `toolbar-count` raises it. A tab's count is a small pill: `slate-800` when idle, `accent-500/15` with the tab's color when active. It is `components/ui/TabCount.tsx`.
 - Unselected choice chips are `slate-800` fill with `slate-300` text; unselected segments have no fill.
 - State is exposed to assistive tech: `aria-current` (links), `aria-selected` (tabs, options), `aria-pressed` (chips, segments), `aria-checked` (switches, checkboxes, radios).
 
@@ -145,6 +148,14 @@ Rules for all of them:
 `FILTER_ON`, `segmentGroup`, `segment`, `toolbarIdle`) and the shared `Pill` (`kind="filter"` or `"choice"`). Use them;
 do not write a selected style out on a page. `choiceSelected` carries `chip-selected`, without which Night turns a
 neutral selection almost black.
+
+### How the themes are built
+
+Themes are token overrides in `src/index.css`, not logic in each component. Tailwind compiles every utility to `var(--color-*)`, so one block restyles the whole app.
+
+- `.night` turns every `accent-*` value red, and `.space` turns them violet.
+- `.light` redefines `slate-50` to `slate-500`, `white` and the `accent-*` steps with darker values. `slate-600` to `slate-900` stay as they are, because they already read well on a light surface.
+- A new light color should come from an existing `slate-*` or `accent-*` token. A hardcoded value misses later tuning. `tests/e2e/light-mode-contrast.spec.ts` checks real contrast.
 
 ---
 
@@ -193,6 +204,10 @@ Rules:
 - **Scale:** the root font grows past 1920px (16px up to 20px), so spacing must not be hard-coded in px.
 - Banners share one interior floor (`hero-min-h`: 4.5rem on phone, 11rem from `sm`) so all page banners match.
 
+### Sticky elements
+
+The main nav stays on screen (`sticky top-0`, 65px). Anything else that sticks to the window goes at `top-16` or lower, or it slides under the nav; `top-0` is only right inside a scroller of its own, such as a modal body. `html` has `scroll-padding-top` so `scrollIntoView` and anchor links stop clear of the nav. Never set `overflow-x: hidden` or `overflow` on `body` (`clip` is what it has): that makes body a scroll container and silently unsticks everything. The parent of a sticky element limits how far it can travel, so a sticky element in a wrapper of its own height never sticks. `tests/e2e/sticky.spec.ts` pins this.
+
 ---
 
 ## 5. Shape and depth
@@ -214,7 +229,7 @@ Rules:
   - Card hover: lift 2px with `0 12px 40px -8px rgba(0,0,0,.3)`, 0.2s ease (transform and shadow only).
   - Menus and popovers: `shadow-lg`. Modals and the lightbox: `shadow-2xl`.
 - Interactive state arrives as a `ring-1 ring-inset` (accent or neutral), never a thicker border, so geometry does not shift.
-- Icons: single-weight line icons (Lucide) at 14-20px, amber when they head a panel, muted when inline.
+- Icons: single-weight line icons (Lucide) at 14-20px, muted (`slate-400`) when they head a panel, card, page or dialog, and when inline. An icon that only names a section is not something to act on, so it is never amber.
 
 ---
 
@@ -266,6 +281,7 @@ on a dark card is about 2:1.
 
 - The muted label is `text-action-off` (`--color-action-off`), which every theme sets for itself.
 - The label keeps at least 3:1 against what is behind it, in every theme.
+- On a surface that is neither dark nor white, such as the Planner timeline's blue header on Light, an off button keeps a gray fill so its label can be read.
 - Nothing is faded twice: no `disabled:opacity-*` on a `Button`, and no fade on a row or panel around buttons that are already off.
 - `Button` and `buttonClass` do this by themselves. Older buttons with their own `disabled:opacity-*` move over when they are touched.
 - The Mac app follows the same table.
@@ -302,6 +318,9 @@ Full-round, `4px 10px`, 12px / 500. Used two ways, told apart by section 2.5: **
 ### Segmented control
 For picking exactly one of two or three views of the same list (Explore: Up tonight / Visible from here / Everything). 40px tall, 12px radius, 1px `slate-700` inset ring, 4px inner padding, no fill. Segments are 32px tall with 8px radius, 12px / 500. Selected: neutral selected (section 2.5, row 3). Unselected: `slate-300` text, hover `slate-800`. Buttons are `aria-pressed` or radios. Use choice chips when there are more than three choices or the row has to scroll or wrap. This is the only segmented style, in pages, dialogs and Settings alike.
 
+### Tabbed page header
+A page with tabs has one header, `components/ui/TabbedPageHeader.tsx`: title, then tabs, then what belongs to the whole page (figures, search or buttons) at the far right, on one row over one rule. On a phone the title and the right-hand part share the first line and the tabs sit under them. Never stack a title row over a tab row, and never give the tab strip a second rule. On Projects, where View or Sort is the list's only tool, it sits with the page's buttons. Tabs that switch part of a page (a project, an object, a night) are not page tabs and stay where they are.
+
 ### List toolbar placement
 Left: what is being shown (status tabs or the segmented control), then the result count. Right: the tools that adjust the list, in the order search (when the toolbar has its own), **Filters**, Sort. Filters opens a popover aligned to its right edge.
 
@@ -327,10 +346,13 @@ Pills in the nav: 36px tall, `8px 12px`, **12px radius**, 14px / 500 Inter with 
 `slate-900` fill, 1px `slate-800` border, **16px radius**, no resting shadow. Top ~60%: the photograph, with the catalog id in Space Grotesk 20px / 700 white over a bottom gradient, and a small type dot top-left. Below: common name (Space Grotesk 18px / 600), aliases (11px, `slate-500`), then a footer row with the type (dot plus label) left and the observation count (calendar icon and number, "N observations" in the tooltip) right. From `sm` up the footer is always one line and a long type truncates; on phones it wraps and shows "N observations" in full. Hover lifts 2px. A selected or imaged card gets an amber 2px ring and a round amber check badge.
 
 ### Hero banner (signature)
-`slate-950` panel, **24px radius** open and **16px** when collapsed to a slim bar, `.hero-panel` shadow, a deep-sky photograph bleeding from the right behind a horizontal scrim. Left: small amber icon, then the Space Grotesk title, then a divided row of stats ("68 Objects | 168 Observations | 2 days ago Last Observation") with the value in white/`slate-100` and the caption in `slate-400`. A chevron at the far right collapses it. It stays dark in every theme.
+`slate-950` panel, **24px radius** open and **16px** when collapsed to a slim bar, `.hero-panel` shadow, a deep-sky photograph bleeding from the right behind a horizontal scrim. Left: small muted icon, then the Space Grotesk title, then a divided row of stats ("68 Objects | 168 Observations | 2 days ago Last Observation") with the value in white/`slate-100` and the caption in `slate-400`. A chevron at the far right collapses it. It stays dark in every theme.
 
 ### Score dial (signature)
 A circular arc in the score band's own color with a soft bloom, the number in Space Grotesk at about 30% of the dial size, the band name below in 8px uppercase tracked type. Arc sweeps once over 900ms, `cubic-bezier(0.22, 1, 0.36, 1)`.
+
+### Chart bars
+Bars that only compare amounts (hours by month, by telescope, by filter) are neutral: the `chart-bar` class, which each theme sets for itself. They are never filled with action amber, because there is nothing to act on. One exception: a bar that marks the best result of the comparison (the best run, best months, best weeks) may take the quiet accent tint `chart-bar-best`, because it marks a result rather than an action. Keep every other bar neutral and keep the text label. All bars of a chart share one scale from zero, and the number sits above the bar or at the end of its row. Two kinds keep a color: a progress bar for something running or a goal being filled is amber, and bars whose color carries a meaning (weather, scores) use section 2.3.
 
 ### Planner timeline
 Night-sky gradient panel (a picture of the sky, so it may be blue), hourly rows with 11px time labels, a vertical color stripe per hour (emerald visible, blue good, orange/red partial, amber transition), a coral "NOW" line with a pill, dashed outline for the drop zone, and pill chips for suggested targets (full-round, 1px border, name plus "peaks hh:mm" plus a plus icon).
@@ -349,6 +371,7 @@ Left sidebar of 36px items with 16px icons (active: `slate-800` fill, amber text
 
 - **Order by where it is saved:** sections kept in this browser and applied at once come first; sections saved for the whole server (they need **Save**) come last. Each section description says which it is. When a person cannot change a server setting, show it disabled and say that only an admin can, never a control that takes the click and cannot be saved.
 - **A section is a group:** do not give one row a section of its own when it belongs with a neighbor.
+- **Group header:** a strip inside the panel that names the rows under it: 13px / 600, `slate-100` (`slate-900` on Light), sentence case, on a fill slightly darker than the panel. Never smaller or fainter than the row labels it heads. Use `RowGroup` in `components/settings/SettingsUI.tsx`.
 - **Row:** 13px / 500 label on the left, its control on the right (stacked on a phone), `14px 20px` padding. Use `Row` in `components/settings/SettingsUI.tsx`.
 - **Help** that explains the setting goes behind the (i) beside the label (`description`).
 - **Note:** text about the current choice that has to stay in view (a warning, an error, when the clock next changes) sits directly under the label at 12px, 2px below it (`note`). Muted by default, amber for a warning, red for an error. Never give it a row or a strip of its own under a divider: one setting then looks like two.

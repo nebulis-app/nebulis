@@ -70,7 +70,7 @@ export const CatalogTile = memo(function CatalogTile({ object, isDark, accent, f
     <button
       type="button"
       onClick={() => onSelect(object.id)}
-      className={`absolute inset-0 h-full w-full overflow-hidden rounded-2xl bg-slate-950 text-left
+      className={`on-dark absolute inset-0 h-full w-full overflow-hidden rounded-2xl bg-slate-950 text-left
         transition-shadow duration-200 ease-out hover:shadow-[0_12px_40px_-8px_rgba(0,0,0,0.3)]
         focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2
         ${isDark ? 'focus-visible:ring-offset-slate-950' : 'focus-visible:ring-offset-slate-50'}
@@ -186,7 +186,7 @@ export const CatalogTile = memo(function CatalogTile({ object, isDark, accent, f
           className={`flex h-6 w-6 items-center justify-center rounded-full backdrop-blur-sm transition ${
             inWishlist
               ? 'bg-accent-500 text-slate-950 opacity-100'
-              : 'bg-black/30 text-white/80 opacity-0 hover:text-accent-300 group-hover:opacity-100'
+              : 'bg-black/30 text-white/80 opacity-0 hover:text-accent-300 group-hover:opacity-100 touch:opacity-100'
           }`}
         >
           <Star className={`w-3.5 h-3.5 ${inWishlist ? 'fill-current' : ''}`} />

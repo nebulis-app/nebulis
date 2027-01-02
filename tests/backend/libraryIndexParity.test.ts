@@ -33,7 +33,7 @@ import {
   getLocalFiles,
   getLocalObservationDetail,
   getLocalObservations,
-  getLocalSessions,
+  getNightCards,
 } from '../../server/lib/library/observations';
 import { updateSettingsData } from '../../server/lib/telescopes';
 
@@ -114,16 +114,16 @@ function canonical(value: unknown): unknown {
   return value;
 }
 
-function readEverything(): Record<string, unknown> {
+async function readEverything(): Promise<Record<string, unknown>> {
   const out: Record<string, unknown> = { observations: canonical(getLocalObservations()) };
   for (const { id } of OBJECTS) {
-    const sessions = getLocalSessions(id);
+    const sessions = await getNightCards(id);
     out[`${id}/sessions`] = canonical(sessions);
     out[`${id}/files`] = canonical(getLocalFiles(id));
     const dates = db.prepare<[string], { date: string }>('SELECT date FROM librarySessions WHERE objectId = ?').all(id).map(r => r.date);
     for (const date of dates) {
       out[`${id}/${date}/files`] = canonical(getLocalFiles(id, date));
-      out[`${id}/${date}/detail`] = canonical(getLocalObservationDetail(id, date));
+      out[`${id}/${date}/detail`] = canonical(await getLocalObservationDetail(id, date));
     }
   }
   return out;
@@ -152,12 +152,12 @@ beforeAll(() => {
 describe('an indexed library reads exactly like the walk', () => {
   it('A0: observations, sessions, files and observation detail are identical', async () => {
     for (const o of OBJECTS) expect(isObjectIndexed(o.id)).toBe(false);
-    const walked = readEverything();
+    const walked = await readEverything();
 
     const result = await reconcileLibraryIndex({ full: true });
     expect(result.result).toBe('ok');
     for (const o of OBJECTS) expect(isObjectIndexed(o.id)).toBe(true);
-    const indexed = readEverything();
+    const indexed = await readEverything();
 
     // A non-trivial fixture: the comparison is only worth something if there is something in it.
     const observations = walked.observations as Array<{ objectId: string; fileCount: number }>;
@@ -169,9 +169,9 @@ describe('an indexed library reads exactly like the walk', () => {
   it('A0: turning night grouping off and on moves sessions the same way with an index', async () => {
     await reconcileLibraryIndex({ full: true });
     updateSettingsData({ groupObservingNights: false });
-    const off = readEverything();
+    const off = await readEverything();
     updateSettingsData({ groupObservingNights: true });
-    const on = readEverything();
+    const on = await readEverything();
     expect(JSON.stringify(off)).not.toEqual(JSON.stringify(on));
   });
 });

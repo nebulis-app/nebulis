@@ -47,8 +47,8 @@
     "nights_other": "Nächte draußen",
     "objects_one": "Objekt",
     "objects_other": "Objekte",
-    "sessions_one": "Sitzung",
-    "sessions_other": "Sitzungen",
+    "observations_one": "Beobachtung",
+    "observations_other": "Beobachtungen",
     "files": "Dateien"
   },
   "yearActivity": {
@@ -153,6 +153,7 @@
     "removeImage": "Bild entfernen",
     "dropImageHere": "Bild hierher ziehen oder",
     "browse": "durchsuchen",
+    "imageTypeRefused": "Nebulis kann nur Fotos als JPG und PNG speichern. Wandle dieses um und wähle es erneut aus.",
     "imageFormatsHint": "JPG, PNG unterstützt",
     "telescopeLabel": "Teleskop",
     "noTelescopeOption": "Nicht sicher / kein Teleskop verwendet",
@@ -166,12 +167,7 @@
   "observationDetail": {
     "nightFacts": {
       "gear": "Ausrüstung",
-      "conditions": "Bedingungen",
       "moon": "Mond",
-      "location": "Standort",
-      "cloud": "{{label}}, {{percent}} % Wolken",
-      "humidity": "{{percent}} % Luftfeuchte",
-      "wind": "Wind {{speed}}",
       "moonUp": "Mond zu {{percent}} % beleuchtet, {{degrees}}° vom Ziel",
       "moonDown": "Mond zu {{percent}} % beleuchtet, unter dem Horizont"
     },
@@ -324,6 +320,7 @@
       "rejectBadConfirmMessage": "Jedes als Schlecht bewertete Bild ohne Entscheidung wird als verworfen markiert. Nichts wird gelöscht. Du kannst das gleich danach rückgängig machen oder jedes Bild später ändern.",
       "more": "Weitere Bildaktionen",
       "notGraded": "Aufnahmen von Sonne, Mond und Planeten werden nicht bewertet.",
+      "notGradedWide": "Strichspur-, Milchstraßen- und Meteoraufnahmen werden nicht bewertet.",
       "exportForStacking": "Für Stacking exportieren",
       "keepBad": {
         "title_one": "1 als schlecht bewertetes Bild behalten?",
@@ -331,13 +328,23 @@
         "message_one": "1 der {{total}} ausgewählten Bilder ist als schlecht bewertet. Ein behaltenes Bild kommt in den Stack. Mit Verwerfen oder Bewertung folgen bleibt es draußen.",
         "message_other": "{{count}} der {{total}} ausgewählten Bilder sind als schlecht bewertet. Behaltene Bilder kommen in den Stack. Mit Verwerfen oder Bewertung folgen bleiben sie draußen.",
         "confirm": "Trotzdem behalten"
+      },
+      "nights": {
+        "label": "Nacht",
+        "all": "Alle Nächte",
+        "scoreNote": "Jede Nacht wird an ihrem eigenen typischen Einzelbild gemessen. Sortiere nach Sternen, Breite oder Himmel, um Nächte zu vergleichen.",
+        "filterNote": "Diese Einzelbilder wurden mit mehreren Filtern aufgenommen. Wähle einen Filter, um sie fair zu vergleichen.",
+        "select": "Alle Einzelbilder vom {{date}} auswählen"
+      },
+      "lightFilter": {
+        "label": "Filter",
+        "all": "Alle Filter"
       }
     },
     "tabs": {
       "telescopeLog": "Teleskop-Protokoll",
       "logbook": "Logbuch",
       "sessionFiles": "Sitzungsdateien",
-      "images": "Bilder",
       "subframes": "Subframes",
       "processed": "Bearbeitet",
       "dropToMarkProcessed": "Zum Markieren als bearbeitet ablegen",
@@ -359,8 +366,7 @@
       "irCut": "IR-Sperrfilter",
       "filter": "Filter",
       "sensor": "Sensor",
-      "subframes": "Subframes",
-      "barAriaLabel": "{{percent}}% der versuchten Bilder gestapelt"
+      "subframes": "Subframes"
     },
     "sitePanel": {
       "title": "Beobachtet von",
@@ -424,7 +430,13 @@
       "bortleClass": "Klasse {{value}}",
       "seeing": "Seeing",
       "ratingOutOf5": "{{value}} / 5",
-      "transparency": "Transparenz"
+      "transparency": "Transparenz",
+      "vsFramesDayBefore": "Vorhersage vom Vortag",
+      "vsFramesCloud": "{{percent}}% Wolken",
+      "vsFramesBest": "Bestes Modell hier",
+      "vsFramesYours": "Ihre Aufnahmen",
+      "vsFramesCloudy_one": "{{cloudy}} von {{count}} Stunde bewölkt",
+      "vsFramesCloudy_other": "{{cloudy}} von {{count}} Stunden bewölkt"
     },
     "observedFromPanel": {
       "fromImageData": "Aus Bilddaten",
@@ -464,10 +476,6 @@
       "compareTitle": "Bilder nebeneinander vergleichen",
       "exitCompare": "Vergleich beenden",
       "compare": "Vergleichen",
-      "viewModeLabel": "Dateitypen",
-      "viewModeAll": "Alle",
-      "viewModeImage": "Bild",
-      "viewModeFits": "FITS",
       "noPreview": "Keine Vorschau",
       "setAsSessionImage": "Als Sitzungsbild festlegen",
       "download": "Herunterladen",
@@ -495,9 +503,62 @@
     "nightPanel": {
       "title": "Diese Nacht",
       "title_sun": "Dieser Tag",
-      "imaged": "Aufgenommen {{range}}",
-      "cloud": "{{label}} · {{percent}}% Bewölkung",
       "moon": "Mond {{percent}}%"
+    },
+    "nightPage": {
+      "position": "Nacht {{index}} von {{total}}",
+      "position_sun": "Tag {{index}} von {{total}}",
+      "previous": "Vorherige Nacht",
+      "previous_sun": "Vorheriger Tag",
+      "next": "Nächste Nacht",
+      "next_sun": "Nächster Tag",
+      "addNote": "Notiz hinzufügen: Seeing, Fokus, alles Merkenswerte",
+      "inLibrary": "In deiner Bibliothek",
+      "getOthers": "Übrige Einzelbilder holen",
+      "getFrames": "Subframes holen",
+      "stack_one": "{{count}} Einzelbild stacken",
+      "stack_other": "{{count}} Einzelbilder stacken",
+      "sharePicture": "Bild teilen",
+      "sharePictureTitle": "Layout und Größe wählen, dann das Bild speichern oder senden",
+      "printTitle": "Ein druckbarer Bericht dieser Nacht, zum Drucken oder Speichern als PDF",
+      "printTitle_sun": "Ein druckbarer Bericht dieses Tages, zum Drucken oder Speichern als PDF",
+      "imaged": "Aufgenommen",
+      "framesHere": "Einzelbilder in deiner Bibliothek",
+      "imagedAll": "Aufgenommen, alle Einzelbilder in deiner Bibliothek",
+      "allConditions": "Alle Bedingungen",
+      "noWeather": "Es wurde kein Wetter aufgezeichnet.",
+      "all": "Alle",
+      "fromThisNight": "Aus dieser Nacht",
+      "fromThisNight_sun": "Von diesem Tag",
+      "otherNights": "Weitere Nächte von {{name}}",
+      "otherNights_sun": "Weitere Tage von {{name}}",
+      "seeAll": "Alle anzeigen",
+      "fitsFiles_one": "{{count}} FITS-Datei",
+      "fitsFiles_other": "{{count}} FITS-Dateien",
+      "addImage": "Bild hinzufügen",
+      "nights_one": "{{count}} Nacht",
+      "nights_other": "{{count}} Nächte",
+      "frames": "Einzelbilder",
+      "haveOf": "{{have}} von {{total}} in deiner Bibliothek",
+      "allReviewed_one": "Das Einzelbild ist geprüft",
+      "allReviewed_other": "Alle {{count}} sind geprüft",
+      "reviewedOf": "{{done}} von {{total}} geprüft",
+      "onlyThese": "Stacken und Export verwenden nur die Einzelbilder in deiner Bibliothek, insgesamt {{time}}.",
+      "readyToStack": "Alle geprüft, bereit zum Stacken",
+      "telescopeOff": "Schalte das Teleskop ein, um den Rest zu holen.",
+      "noFrames": "Die Subframes sind nicht in deiner Bibliothek, daher kann diese Nacht hier nicht gestackt werden.",
+      "noFrames_sun": "Die Subframes sind nicht in deiner Bibliothek, daher kann dieser Tag hier nicht gestackt werden.",
+      "includesNight": "Enthält diese Nacht",
+      "includesNight_sun": "Enthält diesen Tag",
+      "noProject": "Diese Nacht ist noch in keinem Projekt.",
+      "noProject_sun": "Dieser Tag ist noch in keinem Projekt.",
+      "place": "Ort und Ausrüstung",
+      "site": "Standort",
+      "telescope": "Teleskop",
+      "focalLength": "Brennweite",
+      "sensorTemp": "Sensortemperatur",
+      "change": "Ändern",
+      "showMap": "Karte anzeigen"
     },
     "hero": {
       "breadcrumb": "Brotkrumen",
@@ -512,11 +573,7 @@
       "reset": "Zurücksetzen",
       "noStackedImage": "Kein gestapeltes Bild",
       "sessionNotes": "Sitzungsnotizen",
-      "addNotes": "Notizen hinzufügen",
-      "editSessionNotesTitle": "Sitzungsnotizen bearbeiten",
       "exportNight": "Diese Nacht exportieren",
-      "addSessionNotesTitle": "Sitzungsnotizen hinzufügen",
-      "viewSessionNotesTitle": "Sitzungsnotizen ansehen",
       "move": "Zu anderem Objekt verschieben",
       "moveTitle": "Die Dateien dieser Sitzung zu einem anderen Objekt verschieben",
       "delete": "Sitzung löschen",
@@ -524,7 +581,6 @@
       "print": "Drucken / PDF"
     },
     "page": {
-      "sessionDetails": "Sitzungsdetails",
       "unknownDate": "Unbekanntes Datum",
       "rawFitsOnly": "Nur rohe FITS-Bilder",
       "noImagesCaptured": "Keine Bilder aufgenommen",
@@ -750,7 +806,7 @@
       "sky": {
         "value": "{{value}} e⁻/s",
         "adu": "{{value}} ADU/s",
-        "title": "Himmelshintergrund in Elektronen pro Sekunde und Pixel, Pegel von {{bundle}} abgezogen"
+        "title": "Himmelshintergrund pro Sekunde und Pixel, Pegel von {{bundle}} abgezogen"
       }
     },
     "frameList": {
@@ -858,6 +914,7 @@
     "jumpToClosest": "Zur nächstgelegenen Nacht springen"
   },
   "newObservationPage": {
+    "discardUnsaved": "Diese Beobachtung verwerfen?",
     "backToObject": "Zurück zu {{name}}",
     "backToLibrary": "Zurück zur Bibliothek",
     "title": "Beobachtung protokollieren",
@@ -930,6 +987,7 @@
     "download": "ZIP herunterladen",
     "noFilter": "Kein Filter",
     "gain": "Gain {{value}}",
+    "gains": "Gain-Werte {{value}}",
     "lights_one": "{{count}} Light",
     "lights_other": "{{count}} Lights",
     "lightsKept": "{{kept}} / {{total}} behalten",
@@ -973,6 +1031,8 @@
     "stacks": "Stacks",
     "title": "{{object}} stacken",
     "intro": "Füge die behaltenen Einzelbilder zu einem Bild zusammen. Deine Dateien bleiben unverändert.",
+    "combineGains": "Gains kombinieren",
+    "combineGainsHelp": "Fasst Einzelbilder mit unterschiedlichem Gain in einem Stack zusammen. Jeder Gain wird vor dem Kombinieren weiterhin eigenständig kalibriert und ausgeglichen, sodass ein Gain-Wechsel zwischen Nächten keinen zweiten Stack erzeugt.",
     "planFailed": "Die Stacks konnten nicht ermittelt werden.",
     "startFailed": "Das Stacken konnte nicht gestartet werden.",
     "nothing": "Diese Nächte haben keine behaltenen Einzelbilder zum Stacken.",
@@ -993,6 +1053,7 @@
       "none": "Aus"
     },
     "rejectionHint": "Lässt Satelliten, Flugzeuge und Hotpixel weg, die nur in wenigen Einzelbildern vorkommen.",
+    "rejectionHelp": "Arbeitet Pixel für Pixel über Ihre Bilder: Ein Wert, der stark von den übrigen abweicht (eine Satellitenspur, ein Flugzeug oder ein Hotpixel), wird vor dem Mitteln weggelassen.\n\n• Automatisch (3σ): entfernt Werte, die mehr als drei Standardabweichungen vom typischen Wert des Pixels abweichen. Passt für die meisten Stapel.\n• Stärker (2,5σ): entfernt mehr, für Spuren, die mit Automatisch noch zu sehen sind, kann aber echtes schwaches Detail entfernen.\n• Aus: nutzt jedes Bild unverändert, Spuren und Hotpixel bleiben.",
     "space": "Braucht währenddessen etwa {{size}} freien Speicher.",
     "tooFull": "Zu wenig freier Speicher: {{size}} nötig, {{free}} frei.",
     "progress": "Stack {{nights}}: {{stage}}, {{done}} von {{total}}",
@@ -1073,7 +1134,6 @@
   "season": {
     "pageTitle": "Rückblick",
     "pageTitleYear": "Jahresrückblick {{year}}",
-    "pageSubtitle": "Ihre Astrofotografie im Rückblick: die Stunden, die Nächte, die Objekte und die Bilder.",
     "print": "Drucken",
     "rangeLabel": "Zeitraum",
     "from": "Von",
@@ -1087,12 +1147,16 @@
     "loading": "Der Zeitraum wird zusammengezählt…",
     "error": "Der Rückblick konnte nicht berechnet werden.",
     "empty": "In diesem Zeitraum wurde nichts aufgenommen.",
+    "emptyYear": "{{year}} wurde noch nichts aufgenommen.",
+    "seeYear": "{{year}} ansehen",
     "tiles": {
       "hours": "Stunden Belichtung",
       "frames_one": "{{formatted}} Aufnahme",
       "frames_other": "{{formatted}} Aufnahmen",
       "nights_one": "Nacht draußen",
       "nights_other": "Nächte draußen",
+      "nightsWithoutTime_one": "{{count}} davon ohne Stunden",
+      "nightsWithoutTime_other": "{{count}} davon ohne Stunden",
       "objects_one": "Objekt aufgenommen",
       "objects_other": "Objekte aufgenommen",
       "newObjects_one": "{{count}} zum ersten Mal",
@@ -1103,11 +1167,6 @@
       "images_other": "{{count}} bearbeitete Bilder hinzugefügt",
       "finishedNotImaged_one": "{{count}} davon in diesem Zeitraum nicht aufgenommen",
       "finishedNotImaged_other": "{{count}} davon in diesem Zeitraum nicht aufgenommen"
-    },
-    "highlights": {
-      "busiestMonth": "Stärkster Monat: {{month}}, {{hours}} h",
-      "topObject_one": "Die meiste Zeit auf {{name}}: {{hours}} h in {{count}} Nacht",
-      "topObject_other": "Die meiste Zeit auf {{name}}: {{hours}} h in {{count}} Nächten"
     },
     "byMonth": "Stunden pro Monat",
     "byTelescope": "Nach Teleskop",
@@ -1122,14 +1181,18 @@
     "unknownTelescope": "Teleskop unbekannt",
     "noFilter": "Kein Filter",
     "bestNights": "Beste Nächte",
-    "bestNightsHint": "Aufgenommene Nächte nach ihrer Nachtwertung (Wolken, Mond und Feuchte, wie in der Vorhersage), dann nach Stunden.",
+    "bestNightsHint": "Aufgenommene Nächte nach ihrer Nachtwertung (Wolken, Mond, Dämmerung, Dunst und Höhenwind, wie in der Vorhersage), dann nach Stunden.",
     "scoreTitle": "Nachtwertung",
     "objects_one": "{{count}} Objekt",
     "objects_other": "{{count}} Objekte",
-    "new": "Neu",
     "finished": "Fertig",
     "images_one": "{{count}} Bild",
     "images_other": "{{count}} Bilder",
+    "showAllObjects_one": "{{count}} Objekt anzeigen",
+    "showAllObjects_other": "Alle anzeigen ({{count}} Objekte)",
+    "showAllImages_one": "{{count}} Bild anzeigen",
+    "showAllImages_other": "Alle anzeigen ({{count}} Bilder)",
+    "showFewer": "Weniger anzeigen",
     "weather": {
       "title": "Nächte und Wetter",
       "coverage_one": "Wetter bekannt für {{known}} von {{count}} Nacht, am aktiven Standort.",
@@ -1303,6 +1366,8 @@
       "kind": "Objekt",
       "summary": "Integration",
       "nights": "Nächte",
+      "withoutPicture_one": "{{count}} weitere Nacht hat kein Bild und zählt nicht mit.",
+      "withoutPicture_other": "{{count}} weitere Nächte haben kein Bild und zählen nicht mit.",
       "printTitle": "Ein druckbarer Bericht zu diesem Objekt, zum Drucken oder als PDF"
     },
     "integration": "Integration",

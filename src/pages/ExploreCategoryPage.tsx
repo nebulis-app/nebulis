@@ -264,7 +264,8 @@ export function ExploreCategoryPage() {
                     inWishlist={actions.wishlist.idSet.has(row.id)}
                     onOpen={() => setSheet({ rows, id: row.id })}
                     onAdd={() => actions.addRow(row)}
-                    onPlanTonight={() => void actions.planTonight(row)}
+                    onPlanTonight={() => void actions.planTonight(row, night.night && night.dateLabel ? { date: night.night, label: night.dateLabel } : undefined)}
+                    planDate={night.dateLabel}
                     onOpenPlanner={() => navigate('/planner', { state: { searchQuery: row.id, ...(night.night ? { focusDate: night.night } : {}) } })}
                     upLabel={night.upLabel}
                     planning={actions.planning === row.id}

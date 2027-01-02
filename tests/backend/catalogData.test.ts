@@ -91,7 +91,7 @@ describe('buildCatalogData', () => {
   it('tells the apps what is well known, only numbered, or a part of another galaxy', () => {
     const rows = JSON.parse(zlib.inflateRawSync(built.plannerPacked).toString('utf8')) as unknown[][];
     const standing = new Map(rows.map(r => [r[0], r[13]]));
-    expect(rows.every(r => r.length === 14)).toBe(true);
+    expect(rows.every(r => r.length === 15)).toBe(true);
     // Messier, a proper name, and a Caldwell object inside another galaxy (the Tarantula).
     for (const id of ['M14', 'B33', 'NGC2070']) expect([id, standing.get(id)]).toEqual([id, 0]);
     expect(standing.get('NGC7013')).toBe(1);

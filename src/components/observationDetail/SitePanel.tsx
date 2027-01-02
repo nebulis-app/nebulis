@@ -27,6 +27,7 @@ export function SitePanel({
    *  coordinates, or the default site. Never the currently active site. */
   locationName,
   isAdmin,
+  bare = false,
 }: {
   objectId: string;
   date: string;
@@ -38,6 +39,8 @@ export function SitePanel({
   matchedSite?: { id: string; name: string; distanceM: number } | null;
   locationName: string | null;
   isAdmin: boolean;
+  /** Inside a dialog that has the title and the surface. */
+  bare?: boolean;
 }) {
   const { isDark } = useTheme();
   const { t } = useTranslation('observations');
@@ -46,6 +49,8 @@ export function SitePanel({
     <SessionPanel
       title={t('observationDetail.sitePanel.title')}
       icon={MapPin}
+      hideHeader={bare}
+      bare={bare}
       // Leaflet paints its panes at a z-index that will sit over anything later
       // in the document unless the card gets its own stacking context.
       className="relative isolate z-0"

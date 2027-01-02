@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Loader2, Printer, Save, SlidersHorizontal } from 'lucide-react';
+import { ChevronDown, Loader2, Printer, Save } from 'lucide-react';
 import { useTheme } from '../hooks/useTheme';
 import { useAuth } from '../contexts/AuthContext';
 import { PageTitleRow } from '../components/ui/PageTitleRow';
@@ -26,6 +26,7 @@ import { ObjectPageEditor } from '../components/books/design/ObjectPageEditor';
 import { PageFields } from '../components/books/design/PageFields';
 import { PageList } from '../components/books/design/PageList';
 import { StylePicker } from '../components/books/design/StylePicker';
+import { TextEditModal } from '../components/books/design/TextEditModal';
 import { sectionTitle } from '../components/print/book/pageNames';
 import { segment, segmentGroup } from '../components/filters/selection';
 import { useBookContent, type BookDraft } from '../hooks/useBookContent';
@@ -49,6 +50,8 @@ import { placePieces } from '../lib/bookPlan';
 import { BOOKS_HREF, BOOK_SOFT_DPI, appendIds, bookStartState, coverDpi, nightYears, objectsOfYear, parseBookStart, type BookStart } from '../lib/book';
 
 type Draft = BookDraft;
+type StepId = 'paper' | 'objects' | 'name' | 'look' | 'every' | 'order' | 'pages';
+type WordPage = 'dedication' | 'introduction' | 'author' | 'closing';
 
 const EMPTY: Draft = {
   title: '',
@@ -96,10 +99,9 @@ export function BookEditor() {
     );
   }
   if ((!isNew && !saved.data) || objects.isLoading) return <Loader2 className="h-5 w-5 animate-spin text-slate-400" />;
-  // Keyed by the saved version, so the form starts again from what the server holds after each save.
-  // A new book may start with objects picked elsewhere (a catalog board, an object's menu): see lib/book.ts newBookHref.
+  // Keyed by the book's id: the draft starts from the saved book, and saving keeps the open step and preview place.
   const start = isNew ? { ...parseBookStart(params), ...bookStartState(location.state) } : null;
-  return <BookForm key={saved.data?.updatedAt ?? 'new'} id={id} saved={saved.data ?? null} start={start} />;
+  return <BookForm key={saved.data?.id ?? 'new'} id={id} saved={saved.data ?? null} start={start} />;
 }
 
 /** The book as the form holds it: everything but what the server sets. */
@@ -135,6 +137,8 @@ function BookForm({ id, saved, start }: { id: string; saved: Book | null; start:
   const helper = getHelperClass(isDark);
   const quiet = isDark ? 'text-slate-400' : 'text-slate-500';
   const panel = `space-y-4 rounded-2xl border p-5 ${isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white'}`;
+  const subheading = `font-display text-sm font-semibold ${isDark ? 'text-slate-100' : 'text-slate-900'}`;
+  const subpanel = `space-y-3 rounded-xl border p-4 ${isDark ? 'border-slate-800 bg-slate-950/40' : 'border-slate-200 bg-slate-50'}`;
 
   const objects = useQuery({ queryKey: ['library-objects'], queryFn: getLibraryObjects, staleTime: 5 * 60 * 1000 });
   const observations = useQuery({ queryKey: ['observations'], queryFn: getObservations, staleTime: 5 * 60 * 1000 });
@@ -162,6 +166,14 @@ function BookForm({ id, saved, start }: { id: string; saved: Book | null; start:
     };
   });
   const [dirty, setDirty] = useState(false);
+  // One step open at a time keeps the page short; its header keeps a summary of what is chosen inside.
+  const [openStep, setOpenStep] = useState<StepId | null>(() => (draft.objectIds.length === 0 ? 'objects' : 'paper'));
+  const [editingPage, setEditingPage] = useState<WordPage | null>(null);
+  const [toneTouched, setToneTouched] = useState(false);
+  const [marginsTouched, setMarginsTouched] = useState(false);
+  const [pagesTouched, setPagesTouched] = useState(false);
+  const [guides, setGuides] = useState(false);
+  const toggleStep = (step: StepId) => setOpenStep(current => current === step ? null : step);
   // Back goes to the album the book was made from, as long as that album is still there.
   const albums = useQuery({ queryKey: ['albums'], queryFn: listAlbums, enabled: !!draft.albumId });
   const album = albums.data?.find(a => a.id === draft.albumId);
@@ -242,15 +254,22 @@ function BookForm({ id, saved, start }: { id: string; saved: Book | null; start:
   const pageLabel = strip.find(p => p.key === page)?.label ?? t('books.pages.cover');
   const [scope, setScope] = useState<'book' | 'page'>('book');
 
-  const pageView = <BookPagePreview piece={piece} book={draft} content={content} title={title} label={piece ? pageLabel : t('books.preview.label')} />;
+  const pageOf = (key: string) => {
+    const i = strip.findIndex(p => p.key === key);
+    return i >= 0 ? i + 1 : 1;
+  };
+  const pageView = <BookPagePreview piece={piece} book={draft} content={content} title={title} label={piece ? pageLabel : t('books.preview.label')} guides={guides} pageOf={pageOf} />;
   const stripView = (
     <BookPageStrip tone={draft.tone} paper={paper} pages={strip} current={page} onSelect={setShown} onOpenFull={canOpen ? saveAndPrint : null} />
   );
   // "No index" is the book's own older setting: the index counts as out while it says so.
   const backShown = draft.index === 'none' ? design.back.filter(p => p !== 'index') : design.back;
-  const setBack = (pages: BookDesign['back']) => edit({
-    design: { ...design, back: pages }, ...(pages.includes('index') && draft.index === 'none' ? { index: 'constellation' as const } : {}),
-  });
+  const setBack = (pages: BookDesign['back']) => {
+    setPagesTouched(true);
+    edit({
+      design: { ...design, back: pages }, ...(pages.includes('index') && draft.index === 'none' ? { index: 'constellation' as const } : {}),
+    });
+  };
   const fields = (p: BookDesign['front'][number] | BookDesign['back'][number]) => (
     hasPageFields(p) ? <PageFields page={p} draft={draft} design={design} onDraft={edit} onDesign={setDesign} /> : null
   );
@@ -258,6 +277,30 @@ function BookForm({ id, saved, start }: { id: string; saved: Book | null; start:
   const stepPage = (by: -1 | 1) => { const next = strip[strip.findIndex(p => p.key === page) + by]; if (next) setShown(next.key); };
   const [reviewing, setReviewing] = useState(false);
   const changed = content.chapters.map(c => c.id).filter(oid => isChanged(design, oid));
+  const picturesLabel = (n: number) => n === 0 ? t('books.picturesPer.all') : n === 1 ? t('books.picturesPer.one') : t('books.picturesPer.upTo', { n });
+  const summaries: Record<StepId, string> = {
+    paper: [to(`objectStory.paper.${draft.paper}`), to(`objectStory.tone.${draft.tone}`), t(`books.margins.${design.margins}`)].join(' · '),
+    objects: t('books.objects', { count: draft.objectIds.length }),
+    name: [title, draft.subtitle?.trim(), design.coverAuthor?.trim()].filter(Boolean).join(' · '),
+    look: t(`books.styles.${design.style}`),
+    every: [t(`books.layouts.${design.look.layout}`), picturesLabel(design.look.pictures), t(`books.nights.${design.look.nights}`)].join(' · '),
+    order: [t(`books.order.${draft.order}`), t(`books.sections.${design.sections}`)].join(' · '),
+    pages: t('books.shop.pages', { count: content.front.length + content.back.length }),
+  };
+  const wordOf = (page: string): { text: string; onEdit: () => void } | null => {
+    if (page === 'dedication') return { text: design.dedication ?? '', onEdit: () => setEditingPage('dedication') };
+    if (page === 'introduction') return { text: draft.introduction ?? '', onEdit: () => setEditingPage('introduction') };
+    if (page === 'author') return { text: design.authorText ?? '', onEdit: () => setEditingPage('author') };
+    if (page === 'closing') return { text: design.closingText ?? '', onEdit: () => setEditingPage('closing') };
+    return null;
+  };
+  const pageWords = (page: WordPage) => {
+    if (page === 'dedication') return { label: t('books.design.dedicationText'), value: design.dedication ?? '', maxLength: 2000, rows: 3, save: (value: string | null) => setDesign({ dedication: value }) };
+    if (page === 'introduction') return { label: t('books.design.introductionText'), value: draft.introduction ?? '', maxLength: 20000, rows: 8, save: (value: string | null) => edit({ introduction: value }) };
+    if (page === 'author') return { label: t('books.design.authorText'), value: design.authorText ?? '', maxLength: 5000, rows: 4, save: (value: string | null) => setDesign({ authorText: value }) };
+    return { label: t('books.design.closingText'), value: design.closingText ?? '', maxLength: 1000, rows: 3, save: (value: string | null) => setDesign({ closingText: value }) };
+  };
+  const editingWords = editingPage ? pageWords(editingPage) : null;
   const nameFields = (
     <div className="grid gap-3 sm:grid-cols-2">
       <div>
@@ -291,36 +334,35 @@ function BookForm({ id, saved, start }: { id: string; saved: Book | null; start:
         back={back}
         showStats={false}
         stats={[]}
-        actions={(
-          <div className="flex flex-wrap gap-2">
-            {isAdmin && (
-              <Button variant="secondary" onClick={() => save.mutate()} disabled={save.isPending || (!dirty && !isNew)}>
-                {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                {t('books.save')}
-              </Button>
-            )}
-            <Tip text={draft.objectIds.length === 0 ? t('books.printNeedsObject') : null} focusable={draft.objectIds.length === 0} below className="inline-flex rounded-xl">
-              <Button onClick={() => saveAndPrint()} disabled={save.isPending || draft.objectIds.length === 0 || (isNew && !isAdmin)}>
-                <Printer className="h-4 w-4" />
-                {t('books.print')}
-              </Button>
-            </Tip>
-          </div>
-        )}
       />
-      {save.isError && <p role="alert" className="text-sm text-red-500">{t('books.saveFailed')}</p>}
-      {addCatalog.isError && <p role="alert" className="text-sm text-red-500">{t('books.catalogFailed')}</p>}
-
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,20rem)] xl:grid-cols-[minmax(0,1fr)_25rem]">
-        <div className="min-w-0 space-y-6">
-          {draft.objectIds.length > 0 && (
-            <div role="group" aria-label={t('books.design.scope')} className={`${segmentGroup(isDark)} max-w-full`}>
-              <button type="button" aria-pressed={scope === 'book'} className={segment(isDark, scope === 'book')} onClick={() => setScope('book')}>{t('books.design.wholeBook')}</button>
-              <button type="button" aria-pressed={scope === 'page'} className={`${segment(isDark, scope === 'page')} min-w-0`} onClick={() => setScope('page')}>
-                <span className="truncate">{t('books.design.thisPage', { page: pageLabel })}</span>
-              </button>
-            </div>
+      <div className={`lg:sticky lg:top-(--nav-h) z-30 flex flex-wrap items-center gap-3 rounded-2xl border px-3 py-2 backdrop-blur-xl ${isDark ? 'border-slate-800 bg-slate-950/85' : 'border-slate-200 bg-white/85'}`}>
+        {draft.objectIds.length > 0 ? (
+          <div role="group" aria-label={t('books.design.scope')} className={`${segmentGroup(isDark)} max-w-full`}>
+            <button type="button" aria-pressed={scope === 'book'} className={segment(isDark, scope === 'book')} onClick={() => setScope('book')}>{t('books.design.wholeBook')}</button>
+            <button type="button" aria-pressed={scope === 'page'} className={`${segment(isDark, scope === 'page')} min-w-0`} onClick={() => setScope('page')}>
+              <span className="truncate">{t('books.design.thisPage', { page: pageLabel })}</span>
+            </button>
+          </div>
+        ) : <span className={`text-sm ${quiet}`}>{t('books.objects', { count: draft.objectIds.length })}</span>}
+        {save.isError && <p role="alert" className="text-sm text-red-500">{t('books.saveFailed')}</p>}
+        <div className="ml-auto flex flex-wrap gap-2">
+          {isAdmin && (
+            <Button variant="secondary" onClick={() => save.mutate()} disabled={save.isPending || (!dirty && !isNew)}>
+              {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+              {t('books.save')}
+            </Button>
           )}
+          <Tip text={draft.objectIds.length === 0 ? t('books.printNeedsObject') : null} focusable={draft.objectIds.length === 0} below className="inline-flex rounded-xl">
+            <Button onClick={() => saveAndPrint()} disabled={save.isPending || draft.objectIds.length === 0 || (isNew && !isAdmin)}>
+              <Printer className="h-4 w-4" />
+              {t('books.print')}
+            </Button>
+          </Tip>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,21rem)] xl:grid-cols-[minmax(0,1fr)_28rem] 2xl:grid-cols-[minmax(0,1fr)_32rem]">
+        <div className="min-w-0 space-y-4">
           {scope === 'page' && draft.objectIds.length > 0 ? (
             <section className={panel} aria-labelledby="book-this-page" data-page-editor={page}>
               <h3 id="book-this-page" className={`font-display text-lg font-semibold ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>{pageLabel}</h3>
@@ -340,15 +382,37 @@ function BookForm({ id, saved, start }: { id: string; saved: Book | null; start:
             </section>
           ) : (
           <>
-          {/* 1. What is in it: everything else (the cover, the order) comes from these. */}
-          <section className={panel} aria-labelledby="book-step-objects">
-            <StepHeading n={1} id="book-step-objects" isDark={isDark}
-              note={draft.objectIds.length > 0 ? t('books.objects', { count: draft.objectIds.length }) : null}
-              action={draft.objectIds.length > 0 ? <Button variant="ghost" onClick={() => setClearing(true)}>{t('books.clear')}</Button> : null}
-            >
-              {t('books.steps.objects')}
-            </StepHeading>
+          {/* 1. The paper and its color, first so the preview shows the chosen tone straight away. */}
+          <BookStep id="paper" n={1} title={t('books.steps.paper')} summary={summaries.paper} open={openStep === 'paper'} onToggle={() => toggleStep('paper')}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className={subpanel}>
+                <h4 className={subheading}>{t('books.design.pageGroup')}</h4>
+                <Field label={to('objectStory.options.paper')} htmlFor="book-paper">
+                  <Select id="book-paper" value={draft.paper} onChange={e => edit({ paper: e.target.value as Draft['paper'] })}>
+                    {PAPERS.map(p => <option key={p.id} value={p.id}>{to(`objectStory.paper.${p.id}`)}</option>)}
+                  </Select>
+                </Field>
+                <Field label={t('books.design.margins')} htmlFor="book-margins">
+                  <Select id="book-margins" value={design.margins} onChange={e => { setMarginsTouched(true); setDesign({ margins: e.target.value as BookDesign['margins'] }); }}>
+                    {BOOK_MARGINS.map(m => <option key={m} value={m}>{t(`books.margins.${m}`)}</option>)}
+                  </Select>
+                </Field>
+              </div>
+              <div className={subpanel}>
+                <h4 className={subheading}>{t('books.design.colorGroup')}</h4>
+                <Field label={t('books.design.pageColor')} htmlFor="book-tone">
+                  <Select id="book-tone" value={draft.tone} onChange={e => { setToneTouched(true); edit({ tone: e.target.value as Draft['tone'] }); }}>
+                    <option value="light">{to('objectStory.tone.light')}</option>
+                    <option value="dark">{to('objectStory.tone.dark')}</option>
+                  </Select>
+                </Field>
+                {draft.tone === 'dark' && <Checkbox checked={design.tint} onChange={tint => setDesign({ tint })}>{t('books.design.tint')}</Checkbox>}
+              </div>
+            </div>
+          </BookStep>
 
+          {/* 2. What is in it: everything else (the cover, the order) comes from these. */}
+          <BookStep id="objects" n={2} title={t('books.steps.objects')} summary={summaries.objects} open={openStep === 'objects'} onToggle={() => toggleStep('objects')}>
             <ObjectPicker objects={pickable} onPick={oid => { setAdded(null); add([oid]); }} />
 
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -362,6 +426,10 @@ function BookForm({ id, saved, start }: { id: string; saved: Book | null; start:
               <p role="status" className={`text-sm empty:hidden ${quiet}`}>
                 {added === null ? '' : added > 0 ? t('books.added', { count: added }) : t('books.nothingNew')}
               </p>
+              {addCatalog.isError && <p role="alert" className="text-sm text-red-500">{t('books.catalogFailed')}</p>}
+              {draft.objectIds.length > 0 && (
+                <Button variant="ghost" className="ml-auto" onClick={() => setClearing(true)}>{t('books.clear')}</Button>
+              )}
             </div>
 
             {draft.order !== 'manual' && draft.objectIds.length > 1 && <p className={helper}>{t('books.sortedOnPrint')}</p>}
@@ -375,25 +443,40 @@ function BookForm({ id, saved, start }: { id: string; saved: Book | null; start:
                 onCover={oid => edit({ coverObjectId: oid, coverImageId: null, design: { ...design, coverFrame: null } })}
                 onMove={move}
                 onRemove={removeAt}
-                print={{ paper, design, pictureOf: oid => content.pictures.get(oid)?.main ?? null }}
+                print={{ paper, design, pictureOf: oid => content.pictures.get(oid)?.main ?? null, stateOf: content.pictureState }}
               />
             )}
-          </section>
+          </BookStep>
 
-          {/* 2. Its name, on the cover as it is typed. */}
-          <section className={panel} aria-labelledby="book-step-name">
-            <StepHeading n={2} id="book-step-name" isDark={isDark}>{t('books.steps.name')}</StepHeading>
+          {/* 3. Its name, on the cover as it is typed. */}
+          <BookStep id="name" n={3} title={t('books.steps.name')} summary={summaries.name} open={openStep === 'name'} onToggle={() => toggleStep('name')}>
             {nameFields}
-          </section>
+          </BookStep>
 
-          {/* 3. What every object's pages show. One object's can differ, under "This page". */}
-          <section className={panel} aria-labelledby="book-step-look">
-            <StepHeading n={3} id="book-step-look" isDark={isDark}>{t('books.steps.look')}</StepHeading>
-            <StylePicker value={design.style} onPick={style => edit({ design: withStyle(design, style), tone: styleTone(style) })} />
+          {/* 4. Its style, what sets the choices below and the page color. */}
+          <BookStep id="look" n={4} title={t('books.steps.look')} summary={summaries.look} open={openStep === 'look'} onToggle={() => toggleStep('look')}>
+            <StylePicker value={design.style} onPick={style => {
+              const next = withStyle(design, style);
+              edit({
+                design: {
+                  ...next,
+                  ...(marginsTouched ? { margins: design.margins } : {}),
+                  ...(pagesTouched ? { front: design.front, back: design.back } : {}),
+                },
+                tone: toneTouched ? draft.tone : styleTone(style),
+              });
+            }} />
             <p className={helper}>{t('books.design.styleHint')}</p>
-            <h4 className={`pt-2 font-display text-base font-semibold ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>{t('books.design.everyObject')}</h4>
-            <LookFields id="book" look={design.look} own={null} onChange={patch => setDesign({ look: { ...design.look, ...patch } })} />
+          </BookStep>
+
+          {/* 5. What every object's pages show. One object's can differ, under "This page". */}
+          <BookStep id="every" n={5} title={t('books.design.everyObject')} summary={summaries.every} open={openStep === 'every'} onToggle={() => toggleStep('every')}>
+            <LookFields id="book" look={design.look} own={null} collapsible onChange={patch => setDesign({ look: { ...design.look, ...patch } })} />
             {changed.length > 0 && <p className={helper}>{t('books.design.differs', { list: changed.map(content.nameOf).join(', ') })}</p>}
+          </BookStep>
+
+          {/* 6. How the objects are ordered and grouped. */}
+          <BookStep id="order" n={6} title={t('books.design.bookOrder')} summary={summaries.order} open={openStep === 'order'} onToggle={() => toggleStep('order')}>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label={t('books.fields.order')} htmlFor="book-order">
                 <Select id="book-order" value={draft.order} onChange={e => edit({ order: e.target.value as Draft['order'] })}>
@@ -407,59 +490,34 @@ function BookForm({ id, saved, start }: { id: string; saved: Book | null; start:
               </Field>
             </div>
             {groups.length > 0 && <div className="grid gap-4 sm:grid-cols-2">{groups.map(sectionField)}</div>}
-          </section>
+          </BookStep>
 
-          {/* 4. The pages round the objects. */}
-          <section className={panel} aria-labelledby="book-step-pages">
-            <StepHeading n={4} id="book-step-pages" isDark={isDark}>{t('books.steps.pages')}</StepHeading>
-            <PageList label={t('books.design.before')} all={BOOK_FRONT_PAGES} value={design.front} onChange={front => setDesign({ front })} more={fields} />
-            <PageList label={t('books.design.after')} all={BOOK_BACK_PAGES} value={backShown} onChange={setBack} more={fields} />
-          </section>
-
-          {/* 5. The paper. */}
-          <section className={panel} aria-labelledby="book-step-paper">
-            <StepHeading n={5} id="book-step-paper" isDark={isDark}>{t('books.steps.paper')}</StepHeading>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label={to('objectStory.options.paper')} htmlFor="book-paper">
-                <Select id="book-paper" value={draft.paper} onChange={e => edit({ paper: e.target.value as Draft['paper'] })}>
-                  {PAPERS.map(p => <option key={p.id} value={p.id}>{to(`objectStory.paper.${p.id}`)}</option>)}
-                </Select>
-              </Field>
-              <Field label={to('objectStory.options.tone')} htmlFor="book-tone">
-                <Select id="book-tone" value={draft.tone} onChange={e => edit({ tone: e.target.value as Draft['tone'] })}>
-                  <option value="light">{to('objectStory.tone.light')}</option>
-                  <option value="dark">{to('objectStory.tone.dark')}</option>
-                </Select>
-              </Field>
-              <Field label={t('books.design.margins')} htmlFor="book-margins">
-                <Select id="book-margins" value={design.margins} onChange={e => setDesign({ margins: e.target.value as BookDesign['margins'] })}>
-                  {BOOK_MARGINS.map(m => <option key={m} value={m}>{t(`books.margins.${m}`)}</option>)}
-                </Select>
-              </Field>
-            </div>
-            {draft.tone === 'dark' && <Checkbox checked={design.tint} onChange={tint => setDesign({ tint })}>{t('books.design.tint')}</Checkbox>}
-          </section>
+          {/* 7. The pages round the objects. */}
+          <BookStep id="pages" n={7} title={t('books.steps.pages')} summary={summaries.pages} open={openStep === 'pages'} onToggle={() => toggleStep('pages')}>
+            <PageList label={t('books.design.before')} all={BOOK_FRONT_PAGES} value={design.front} onChange={front => { setPagesTouched(true); setDesign({ front }); }} words={wordOf} more={fields} />
+            <PageList label={t('books.design.after')} all={BOOK_BACK_PAGES} value={backShown} onChange={setBack} words={wordOf} more={fields} />
+          </BookStep>
           </>
           )}
         </div>
 
         {/* The cover as it will print, kept in view beside the steps. After them in the page for the keyboard and a screen reader, first on a phone. */}
-        <aside className="order-first min-w-0 space-y-3 lg:order-none lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
+        <aside className="order-first min-w-0 space-y-3 lg:sticky lg:top-[calc(var(--nav-h)+4rem)] lg:order-none lg:max-h-[calc(100vh-9rem-var(--safe-top))] lg:overflow-y-auto">
           <PreviewBox paper={paper} onEnlarge={draft.objectIds.length > 0 ? () => setReviewing(true) : undefined}>
             {pageView}
           </PreviewBox>
+          <div className="flex justify-center">
+            <button type="button" aria-pressed={guides} onClick={() => setGuides(g => !g)}
+              className={`rounded-lg px-2 py-1 text-xs font-medium ${guides ? (isDark ? 'bg-slate-800 text-slate-100' : 'bg-slate-100 text-slate-900') : quiet}`}>
+              {t('books.preview.guides')}
+            </button>
+          </div>
           {draft.objectIds.length > 0 && (
             <p className={`text-center text-sm ${quiet}`}>
               {[t('books.objects', { count: draft.objectIds.length }), to(`objectStory.paper.${paper.id}`)].join(' · ')}
             </p>
           )}
           {draft.objectIds.length > 0 && stripView}
-          {draft.objectIds.length > 0 && scope === 'book' && (
-            <Button variant="secondary" size="sm" className="w-full" onClick={() => setScope('page')}>
-              <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-              {t('books.design.changePage')}
-            </Button>
-          )}
           {page === 'cover' && <BookCoverPictures pictures={content.coverPictures} picture={coverPicture} onPickPicture={pid => edit({ coverImageId: pid, design: { ...design, coverFrame: null } })} />}
           {page === 'cover' && softCover !== null && softCover < BOOK_SOFT_DPI && (
             <p data-soft-cover className={`text-center text-xs ${isDark ? 'text-amber-300' : 'text-amber-700'}`}>
@@ -495,20 +553,55 @@ function BookForm({ id, saved, start }: { id: string; saved: Book | null; start:
           onConfirm={guard.leave}
         />
       )}
+      {editingPage && editingWords && (
+        <TextEditModal
+          title={editingWords.label}
+          initial={editingWords.value}
+          hint={t('books.design.emptyPage')}
+          maxLength={editingWords.maxLength}
+          rows={editingWords.rows}
+          saveLabel={t('books.save')}
+          onCancel={() => setEditingPage(null)}
+          onSave={text => {
+            const value = text.trim() ? text : null;
+            if (value !== (editingWords.value || null)) editingWords.save(value);
+            setEditingPage(null);
+          }}
+        />
+      )}
     </div>
   );
 }
 
-/** A numbered step of the editor: the number, the heading, an optional quiet note (a count) and an action at the end. */
-function StepHeading({ n, id, isDark, note, action, children }: {
-  n: number; id: string; isDark: boolean; note?: string | null; action?: ReactNode; children: ReactNode;
+/** One numbered step of the editor: its header folds the step open and shut and keeps a summary when closed. */
+function BookStep({ id, n, title, summary, open, onToggle, action, children }: {
+  id: StepId; n: number; title: string; summary: string; open: boolean; onToggle: () => void; action?: ReactNode; children: ReactNode;
 }) {
+  const { isDark } = useTheme();
+  const headingId = `book-step-${id}`;
+  const bodyId = `book-step-${id}-body`;
   return (
-    <div className="flex min-h-10 items-center gap-3">
-      <span aria-hidden="true" className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-display text-sm font-semibold tabular-nums ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-600'}`}>{n}</span>
-      <h3 id={id} className={`font-display text-lg font-semibold ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>{children}</h3>
-      {note && <span className={`hidden text-sm tabular-nums sm:inline ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{note}</span>}
-      {action && <div className="ml-auto">{action}</div>}
-    </div>
+    <section className={`space-y-4 rounded-2xl border p-5 ${isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white'}`} aria-labelledby={headingId}>
+      <div className="flex min-w-0 items-center gap-3">
+        <h3 id={headingId} className="min-w-0 flex-1">
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={bodyId}
+            onClick={onToggle}
+            className="flex min-h-11 w-full min-w-0 items-center gap-3 rounded-xl text-left"
+          >
+            <span aria-hidden="true" className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-display text-sm font-semibold tabular-nums ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-600'}`}>{n}</span>
+            <span className="min-w-0 flex-1">
+              <span className={`block font-display text-lg font-semibold ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>{title}</span>
+              <span className={`mt-0.5 block truncate text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`} title={summary}>{summary}</span>
+            </span>
+            <ChevronDown className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+          </button>
+        </h3>
+        {action && <div className="shrink-0">{action}</div>}
+      </div>
+      <div id={bodyId} hidden={!open} className="space-y-4">{children}</div>
+    </section>
   );
 }

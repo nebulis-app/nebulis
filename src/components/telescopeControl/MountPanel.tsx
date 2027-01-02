@@ -124,7 +124,7 @@ export function MountPanel({ isDark, id, status, disabled, run, telemetry = null
       <div className={`mb-2 border-b pb-2 empty:hidden ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>{above}</div>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5">
-          <Compass className="h-4 w-4 shrink-0 text-accent-500" aria-hidden="true" />
+          <Compass className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
           <h2 className={`font-display text-[0.875rem] font-semibold tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>{t('telescopeControl.mount.title')}</h2>
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
             {mount.slewing && <Chip isDark={isDark} tone="accent">{t('telescopeControl.mount.slewing')}</Chip>}
@@ -219,6 +219,8 @@ export function GotoForm({ isDark, usable, run, id, onTargetChange, initialTarge
   const [pickedName, setPickedName] = useState<string | null>(initialTarget?.name ?? null);
   // The Moon, Sun or planet the position came from. It goes with the name: typing a position of one's own clears both.
   const [pickedSolar, setPickedSolar] = useState<SolarBodyId | null>(initialTarget?.solarBody ?? null);
+  // The picked entry's own type. Asking the catalog what is at that position instead can answer with a brighter neighbor.
+  const [pickedType, setPickedType] = useState<string | null>(initialTarget?.objectType ?? null);
   // How the pick looks in the card. Null for a pick that arrived as a bare name (Best right now), which the card builds itself.
   const [pickedInfo, setPickedInfo] = useState<PickedInfo | null>(null);
   // Most runs start from the search or Best now, so the position boxes stay folded until asked for.
@@ -257,13 +259,13 @@ export function GotoForm({ isDark, usable, run, id, onTargetChange, initialTarge
 
   function applyTypedPair(pair: { ra: number; dec: number }) {
     setRa(formatRaHms(pair.ra)); setDec(formatDecDms(pair.dec));
-    setPickedName(null); setPickedSolar(null); setPickedInfo(null);
+    setPickedName(null); setPickedSolar(null); setPickedType(null); setPickedInfo(null);
     setShowCoords(true); setSearch('');
   }
 
   useEffect(() => {
-    onTargetChange?.(raHours !== null && decDegrees !== null ? { ra: raHours, dec: decDegrees, name: pickedName, solarBody: pickedSolar } : null);
-  }, [raHours, decDegrees, pickedName, pickedSolar, onTargetChange]);
+    onTargetChange?.(raHours !== null && decDegrees !== null ? { ra: raHours, dec: decDegrees, name: pickedName, solarBody: pickedSolar, objectType: pickedType } : null);
+  }, [raHours, decDegrees, pickedName, pickedSolar, pickedType, onTargetChange]);
 
   // A pick replaces the search box with a card saying what was picked; the X forgets it and brings the search back.
   const card: PickedInfo | null = pickedName === null ? null : pickedInfo ?? (pickedSolar
@@ -272,7 +274,7 @@ export function GotoForm({ isDark, usable, run, id, onTargetChange, initialTarge
   const CardIcon = card?.solarKind ? SOLAR_ICON[card.solarKind] : null;
 
   function clearPick() {
-    setRa(''); setDec(''); setPickedName(null); setPickedSolar(null); setPickedInfo(null); setSearch('');
+    setRa(''); setDec(''); setPickedName(null); setPickedSolar(null); setPickedType(null); setPickedInfo(null); setSearch('');
   }
   const muted = isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-slate-800';
 
@@ -359,7 +361,7 @@ export function GotoForm({ isDark, usable, run, id, onTargetChange, initialTarge
                     <button
                       type="button"
                       className={`${buttonClasses(isDark)} w-full justify-start !gap-3 !py-1 text-left`}
-                      onClick={() => { setRa(formatRaHms(r.ra)); setDec(formatDecDms(r.dec)); setPickedName(r.name); setPickedSolar(r.id); setPickedInfo({ title: t(`telescopeControl.mission.native.solar.${r.id}`), subtitle: solarSummary({ ...r, altitudeDeg: null }, t), thumbUrl: null, solarKind: r.kind }); setSearch(''); }}
+                      onClick={() => { setRa(formatRaHms(r.ra)); setDec(formatDecDms(r.dec)); setPickedName(r.name); setPickedSolar(r.id); setPickedType(null); setPickedInfo({ title: t(`telescopeControl.mission.native.solar.${r.id}`), subtitle: solarSummary({ ...r, altitudeDeg: null }, t), thumbUrl: null, solarKind: r.kind }); setSearch(''); }}
                     >
                       <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ${isDark ? 'bg-slate-950 text-accent-400' : 'bg-slate-100 text-accent-600'}`}>
                         <Icon className="h-5 w-5" aria-hidden="true" />
@@ -383,7 +385,7 @@ export function GotoForm({ isDark, usable, run, id, onTargetChange, initialTarge
                   <button
                     type="button"
                     className={`${buttonClasses(isDark)} w-full justify-start !gap-3 !py-1 text-left`}
-                    onClick={() => { setRa(formatRaHms(r.ra)); setDec(formatDecDms(r.dec)); setPickedName(r.id); setPickedSolar(null); setPickedInfo({ title: commonName ?? r.id, subtitle: [...others, kind].filter(Boolean).join(' \u00b7 '), thumbUrl: getCatalogThumbnailUrl(r.id, r.majorAxisArcmin), solarKind: null }); setSearch(''); }}
+                    onClick={() => { setRa(formatRaHms(r.ra)); setDec(formatDecDms(r.dec)); setPickedName(r.id); setPickedSolar(null); setPickedType(r.type || null); setPickedInfo({ title: commonName ?? r.id, subtitle: [...others, kind].filter(Boolean).join(' \u00b7 '), thumbUrl: getCatalogThumbnailUrl(r.id, r.majorAxisArcmin), solarKind: null }); setSearch(''); }}
                   >
                     {/* The same sky picture the Planner shows, so the right object is picked at a glance. */}
                     <img
@@ -411,12 +413,12 @@ export function GotoForm({ isDark, usable, run, id, onTargetChange, initialTarge
       {showCoords && <div className="grid grid-cols-2 gap-2">
         <label className="text-xs">
           <span className={`mb-1 block opacity-70 ${MICRO_LABEL}`}>{t('telescopeControl.mount.ra')}</span>
-          <input value={ra} onChange={e => { setRa(e.target.value); setPickedName(null); setPickedSolar(null); setPickedInfo(null); }} placeholder={RA_EXAMPLE} className={`${inputClasses(isDark)} w-full font-mono`} />
+          <input value={ra} onChange={e => { setRa(e.target.value); setPickedName(null); setPickedSolar(null); setPickedType(null); setPickedInfo(null); }} placeholder={RA_EXAMPLE} className={`${inputClasses(isDark)} w-full font-mono`} />
           {raRead && raRead !== ra.trim() && <span className="mt-1 block font-display tabular-nums opacity-70" data-testid="goto-ra-read">= {raRead}</span>}
         </label>
         <label className="text-xs">
           <span className={`mb-1 block opacity-70 ${MICRO_LABEL}`}>{t('telescopeControl.mount.dec')}</span>
-          <input value={dec} onChange={e => { setDec(e.target.value); setPickedName(null); setPickedSolar(null); setPickedInfo(null); }} placeholder={DEC_EXAMPLE} className={`${inputClasses(isDark)} w-full font-mono`} />
+          <input value={dec} onChange={e => { setDec(e.target.value); setPickedName(null); setPickedSolar(null); setPickedType(null); setPickedInfo(null); }} placeholder={DEC_EXAMPLE} className={`${inputClasses(isDark)} w-full font-mono`} />
           {decRead && decRead !== dec.trim() && <span className="mt-1 block font-display tabular-nums opacity-70" data-testid="goto-dec-read">= {decRead}</span>}
         </label>
       </div>}

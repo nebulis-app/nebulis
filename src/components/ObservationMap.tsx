@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { useTheme } from '../hooks/useTheme';
 
 interface ObservationMapProps {
   lat: number;
@@ -11,6 +12,7 @@ interface ObservationMapProps {
 
 export function ObservationMap({ lat, lon, isDark }: ObservationMapProps) {
   const { t } = useTranslation('observations');
+  const { isNight } = useTheme();
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
 
@@ -67,8 +69,8 @@ export function ObservationMap({ lat, lon, isDark }: ObservationMapProps) {
         width: 24px;
         height: 24px;
         border-radius: 50%;
-        background: ${isDark ? '#6366f1' : '#4f46e5'};
-        border: 3px solid white;
+        background: ${isNight ? '#882222' : isDark ? '#6366f1' : '#4f46e5'};
+        border: 3px solid ${isNight ? '#f04444' : 'white'};
         box-shadow: 0 2px 8px rgba(0,0,0,0.3);
       "></div>`,
       iconSize: [24, 24],
@@ -94,7 +96,7 @@ export function ObservationMap({ lat, lon, isDark }: ObservationMapProps) {
       map.remove();
       mapInstanceRef.current = null;
     };
-  }, [lat, lon, isDark, t]);
+  }, [lat, lon, isDark, isNight, t]);
 
   return (
     <div className="relative w-full h-full" style={{ isolation: 'isolate', zIndex: 0 }}>

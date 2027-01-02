@@ -11,6 +11,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import type { TelescopeKind } from '../../../server/lib/types/telescopeKind';
+import { contentFor } from './fitsBytes';
 
 export interface DeviceFixture {
   root: string;
@@ -24,7 +25,7 @@ function mkTmp(tag: string): string {
 function write(root: string, relPath: string, contents: string): void {
   const abs = path.join(root, relPath);
   fs.mkdirSync(path.dirname(abs), { recursive: true });
-  fs.writeFileSync(abs, contents);
+  fs.writeFileSync(abs, contentFor(relPath, contents));
 }
 
 /** SeeStar: flat object folder under MyWorks, a stacked JPG + FITS, no subs. */

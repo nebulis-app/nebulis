@@ -23,7 +23,7 @@ import { formatTemp } from '../../lib/forecastScore';
 import { Tip } from '../ui/Tip';
 import { formatIntegration } from './objectStats';
 import { formatDate, formatNumber } from '../../lib/formatLocale';
-import type { SessionCaptureSummary, SessionWeather } from '../../types';
+import type { SessionWeather } from '../../types';
 import { useTheme } from '../../hooks/useTheme';
 import { nightSafeColor } from '../../lib/nightSafeColor';
 import { variantBadgeClass } from '../../lib/variantLabel';
@@ -46,15 +46,15 @@ export interface ObservationCardModel {
   weather: SessionWeather | null;
   /** "Mosaic", "Hα" and so on. Null for the base object's own nights. */
   variantLabel: string | null;
-  /** From the device sidecar. Null when this night recorded none. */
-  capture: SessionCaptureSummary | null;
+  /** Frames shot that night, from the server's night record. Null when it is not known. */
+  framesStacked?: number | null;
   telescope: { name: string; color: string } | null;
   hasNote: boolean;
   /** Optical train ("Reducer 0.75x · 456 mm"), shown after the telescope. */
   opticsLabel?: string | null;
   /** Groups nights shot through the same telescope + optical train. */
   rigKey?: string;
-  /** Integration the night recorded, for the per-rig totals. */
+  /** How long the night was shot, from the server's night record. Also feeds the per-rig totals. */
   integrationSec?: number | null;
 }
 
@@ -94,11 +94,12 @@ export function ObservationCard({ observation: o, isDark, tempUnit, onDelete }: 
     && o.stackedCount === 0 && o.processedCount === 0 && o.subFrameCount === 0 && (o.imageCount ?? 0) === 0;
   const facts: { key: string; icon: typeof Layers; text: string }[] = [];
 
-  if (o.capture?.integrationSec != null) {
-    facts.push({ key: 'integration', icon: Timer, text: formatIntegration(o.capture.integrationSec) });
+  if (o.integrationSec != null) {
+    facts.push({ key: 'integration', icon: Timer, text: formatIntegration(o.integrationSec) });
   }
-  if (o.capture?.framesStacked != null) {
-    facts.push({ key: 'frames', icon: Layers, text: t('objectDetail.observationCard.frames', { count: o.capture.framesStacked, formattedCount: formatNumber(o.capture.framesStacked) }) });
+  // A night whose sub-frames are all here would say the same number twice.
+  if (o.framesStacked != null && o.framesStacked !== o.subFrameCount) {
+    facts.push({ key: 'frames', icon: Layers, text: t('objectDetail.observationCard.frames', { count: o.framesStacked, formattedCount: formatNumber(o.framesStacked) }) });
   } else if (o.stackedCount > 0) {
     facts.push({ key: 'stacked', icon: Layers, text: t('objectDetail.observationCard.stacked', { count: o.stackedCount }) });
   }
@@ -218,7 +219,7 @@ export function ObservationCard({ observation: o, isDark, tempUnit, onDelete }: 
             onClick={e => { e.preventDefault(); onDelete(); }}
             aria-label={t('objectDetail.observationCard.deleteTitle')}
             className="rounded-lg bg-red-600/80 p-1.5 text-white opacity-0 transition
-              hover:bg-red-600 focus-visible:opacity-100 group-hover:opacity-100"
+              hover:bg-red-600 focus-visible:opacity-100 group-hover:opacity-100 touch:opacity-100"
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>

@@ -5,6 +5,7 @@
  * library (any supported telescope), and provides endpoints to trigger imports.
  */
 import { markGeometryEdited } from '../lib/annotate/geometryEdits.js';
+import { isUnreadablePicture } from '../lib/imageIntegrity.js';
 import { geometryEditSchema } from '../lib/annotate/geometryEditSchema.js';
 import { editedVariantTarget } from '../lib/library/editedVariant.js';
 import { LinkScanBodySchema, LinkCommitBodySchema, LinkPatchBodySchema } from '../lib/library/librarySourceSchemas.js';
@@ -15,6 +16,7 @@ import { EDITOR_PREVIEW_MAX_PX, renderEditorPreview } from '../lib/library/image
 const VERSION_THUMB_MAX_PX = 512;
 import { imageEditRequestSchema } from '../lib/library/imageEditSchema.js';
 import { ImageEditError, runImageEdit } from '../lib/library/imageEditService.js';
+import { ManualObservationBodySchema } from '../lib/library/manualObservationSchema.js';
 import { AnnotateInputError, carrySolutionThroughEdit, solutionBeforeEdit } from '../lib/annotate/annotateService.js';
 import { findSlideFocus } from '../lib/library/slideFocus.js';
 import type { GeometryEdit } from '../lib/annotate/wcs.js';
@@ -22,6 +24,7 @@ import { Router, Request, Response } from 'express';
 import { z } from 'zod';
 import { ImportBodySchema } from '../lib/library/importSchemas.js';
 import { getFilterAliasMap, normalizeFilterName } from '../lib/library/integration.js';
+import { familyNightCounts } from '../lib/library/picturedNights.js';
 import { requireAdmin } from '../middleware/auth.js';
 import { sessionsForObjectNight } from '../lib/seestar/sessionFigures.js';
 import { captureNights } from '../lib/asiair/captureLog.js';
@@ -71,7 +74,9 @@ import { isLibraryMigrating } from '../lib/libraryMaintenance.js';
 import { getLibraryIndexStatus, listMissingFiles, reconcileLibraryIndex } from '../lib/library/libraryIndex.js';
 import { healAllSessions } from '../lib/library/observations.js';
 import { acquireLibraryLock, libraryBusyRefusal, isLibraryBusy } from '../lib/libraryBusy.js';
-import { getSite } from '../lib/observingSites.js';
+import { getActiveSite, getSite } from '../lib/observingSites.js';
+import { hasPosition } from '../lib/frameAnalysis/siteFrames.js';
+import { buildSkyTrend } from '../lib/frameAnalysis/skyTrend.js';
 import { activeSiteTimeZone } from '../lib/siteTimeZone.js';
 import { StackingExportSchema } from '../lib/stackingExportSchema.js';
 import { ProcessingStatusBodySchema } from '../lib/processingStatusSchema.js';
@@ -80,6 +85,7 @@ import { plantSampleObject, purgeSampleObject } from '../lib/library/sampleLibra
 import sharp from '../lib/sharp-optional.js';
 import { assertSafeRaster } from '../lib/imageSniff.js';
 import { linkedThumbnailPath } from '../lib/linkedDerivatives.js';
+import { fitsProblem } from '../lib/fitsIntegrity.js';
 import { generateFitsThumbnail, fitsThumbnailIsStale, fitsThumbnailPath, hasFitsRender, type FitsThumbnailTier } from '../lib/fitsThumbnail.js';
 import { buildNightQueues, buildSessionReport, deletedFrameOf, forgetFrameAnalysis, keepDeletedFrame, measureLibraryFile, setFrameReview, setFrameReviews, FrameFileError, type FrameAnalysisRow } from '../lib/frameAnalysis/service.js';
 import { enqueueFrames, queueStateFor } from '../lib/frameAnalysis/queue.js';
@@ -89,7 +95,7 @@ import { buildStackingPlan, buildExportEntries, planLightFiles, exportFileName, 
 import { calibrationNeeds } from '../lib/library/calibrationNeeds.js';
 import { objectSignalToNoise } from '../lib/library/signalToNoise.js';
 import { generateTiffThumbnail, tiffThumbnailPath, type TiffThumbnailTier } from '../lib/tiffThumbnail.js';
-import { normalizeCatalogId, mimeTypeForExtension } from '../lib/telescopeFiles.js';
+import { normalizeCatalogId, mimeTypeForExtension, isPlausibleCalendarDate } from '../lib/telescopeFiles.js';
 import {
   runImport,
   runAllTelescopesImport,
@@ -103,10 +109,11 @@ import {
   claimImportLock,
   getLocalObjects,
   listObjectGroupingRows,
-  getLocalSessions,
+  getNightCards,
   getLocalFiles,
   resolveLocalFileForServe,
   getLocalObservations,
+  warmCalendar,
   getLocalObservationDetail,
   getObjectLocation,
   getLocalFitsHeader,
@@ -133,6 +140,7 @@ import {
   getAllLibraryImages,
   invalidateAllImagesCache,
   createManualObservation,
+  ObjectDeletedError,
   getGalleryImageRow,
   forgetGalleryImage,
   isMissingLibraryPicture,
@@ -161,6 +169,7 @@ import {
   replaceProcessedImageFile,
   restoreProcessedFileVersion,
   deleteProcessedImage,
+  dropMissingProcessedImages,
   getProcessedImageFile,
   isRenderableProcessedName,
   isFitsProcessedName,
@@ -206,6 +215,7 @@ import {
   UPLOAD_INCOMING_DIR,
   isValidTmpId,
   purgeImportTmpSession,
+  stagedRootFor,
   checkFreeSpace,
   isImportStagingBase,
 } from '../lib/library/importStaging.js';
@@ -283,9 +293,9 @@ const upload = multer({
 const router = Router();
 
 /**
- * True (after answering 409) when an import, an archive run, a restore or a linked scan holds the library. The deletes
- * and moves below are synchronous, so they cannot interleave with one another, but they can run between the awaits of
- * one of those operations and rewrite the rows or files it is working on.
+ * True (after answering 409) when an import, an archive run, a restore or a linked scan holds the library. The moves
+ * and single-file deletes below are synchronous, so they cannot interleave with one another, but they can run between
+ * the awaits of one of those operations and rewrite the rows or files it is working on.
  */
 function refuseWhileLibraryBusy(res: Response, action: string): boolean {
   if (!getImportStatus().running && !isLibraryBusy()) return false;
@@ -293,10 +303,41 @@ function refuseWhileLibraryBusy(res: Response, action: string): boolean {
   return true;
 }
 
+let lastDelete: Promise<void> = Promise.resolve();
+
+/**
+ * Runs a delete that takes a while, holding the library so nothing writes to the folders it is removing. Deletes wait
+ * for each other instead of being refused: the web app asks for several objects' sub-frames at once. 409 when anything
+ * else holds the library.
+ */
+function runDelete(res: Response, work: () => Promise<void>): Promise<void> {
+  const run = lastDelete.then(async () => {
+    if (refuseWhileLibraryBusy(res, 'delete')) return;
+    const release = acquireLibraryLock('delete');
+    if (release === null) {
+      sendImportBusy(res, 'An import is running. Wait for it to finish, then delete.');
+      return;
+    }
+    try {
+      await work();
+    } catch (err) {
+      if (err instanceof LinkedDeleteError) {
+        res.apiError(err.code === 'LINKED_SOURCE_UNAVAILABLE' ? 409 : 500, err.code, err.message);
+        return;
+      }
+      res.apiError(500, 'DELETE_FAILED', err instanceof Error ? err.message : 'Delete failed');
+    } finally {
+      release();
+    }
+  });
+  lastDelete = run.catch(() => {});
+  return run;
+}
+
 /** 409 for a request that could not take the shared library lock. */
 function sendImportBusy(res: Response, importMessage: string): void {
   const refusal = libraryBusyRefusal(importMessage);
-  res.apiError(409, refusal.code, refusal.message);
+  res.apiError(409, refusal.code, refusal.message, refusal.work ? { work: refusal.work } : undefined);
 }
 
 // ─── Library write guard ─────────────────────────────────────────────────────
@@ -397,8 +438,11 @@ const FolderCommitObjectSchema = z.object({
   skip: z.boolean().optional(),
   targetObjectId: z.string().min(1),
   targetFolderName: z.string().min(1),
-  // null = drop those files; a YYYY-MM-DD string = assign/merge.
-  sessionMap: z.record(z.string(), z.string().nullable()),
+  // null = drop those files; a YYYY-MM-DD string = assign/merge. The web wizard's cleared date field sends '',
+  // which drops them too.
+  sessionMap: z.record(z.string(), z.string()
+    .refine(v => v === '' || isPlausibleCalendarDate(v), 'That night is not a date on the calendar')
+    .nullable()),
 });
 
 const FolderCommitBodySchema = z.object({
@@ -985,16 +1029,16 @@ function linkSettings(body: { importSubFrames?: boolean; importFits?: boolean })
 
 function sendLinkError(res: Response, err: unknown, fallbackCode: string): void {
   if (err instanceof LinkSourceError) {
-    const status = err.code === 'SOURCE_NOT_FOUND' ? 404 : err.code === 'ALREADY_LINKED' || err.code === 'ALREADY_IMPORTED' ? 409 : 400;
+    const status = err.code === 'LINKED_SOURCE_NOT_FOUND' ? 404 : err.code === 'ALREADY_LINKED' || err.code === 'ALREADY_IMPORTED' ? 409 : 400;
     res.apiError(status, err.code, err.message);
     return;
   }
   res.apiError(500, fallbackCode, err instanceof Error ? err.message : 'Linked folder request failed');
 }
 
-router.get('/sources', requireAdmin, (_req: Request, res: Response) => {
+router.get('/sources', requireAdmin, async (_req: Request, res: Response) => {
   try {
-    res.apiSuccess({ sources: summarizeSources() });
+    res.apiSuccess({ sources: await summarizeSources() });
   } catch (err) {
     sendLinkError(res, err, 'SOURCES_FAILED');
   }
@@ -1085,10 +1129,18 @@ router.post('/sources/:id/rescan', requireAdmin, async (req: Request, res: Respo
 });
 
 router.delete('/sources/:id', requireAdmin, (req: Request, res: Response) => {
+  // A scan of this folder that is under way would write its files back after they were removed.
+  const release = acquireLibraryLock('linked-scan');
+  if (release === null) {
+    sendImportBusy(res, 'An import is running. Wait for it to finish, then unlink the folder.');
+    return;
+  }
   try {
     res.apiSuccess(deleteSource(String(req.params.id)));
   } catch (err) {
     sendLinkError(res, err, 'UNLINK_FAILED');
+  } finally {
+    release();
   }
 });
 
@@ -1139,7 +1191,10 @@ router.delete('/import/temp/:tmpId', requireAdmin, (req: Request, res: Response)
  * feed it straight into /import/scan → /import/commit.
  *
  * The client strips the top-level folder name from relative paths before
- * sending, so the temp dir IS the scan root (no extra nesting).
+ * sending and passes it as `folderName`. The files then go one level down, in a
+ * folder of that name, so the scan reads the same root it would have read on
+ * disk: loose files are named for the folder the person chose, not for the
+ * session's random id. A client that sends no name gets the session dir itself.
  */
 router.post('/import/upload-temp', requireAdmin, (req: Request, res: Response, next) => {
   const contentLengthHeader = req.headers['content-length'];
@@ -1228,8 +1283,9 @@ router.post('/import/upload-temp', requireAdmin, (req: Request, res: Response, n
     tmpDir = path.join(IMPORT_TMP_BASE, tmpId);
   }
 
+  const rootDir = stagedRootFor(tmpDir, req.body?.folderName);
   try {
-    fs.mkdirSync(tmpDir, { recursive: true });
+    fs.mkdirSync(rootDir, { recursive: true });
 
     for (let i = 0; i < files.length; i++) {
       const f = files[i];
@@ -1237,7 +1293,7 @@ router.post('/import/upload-temp', requireAdmin, (req: Request, res: Response, n
       // tmpDir (.. segments, absolute/leading-slash paths, backslash
       // separators, control chars). Unsafe entries are skipped, not written.
       const rawRel = relativePaths[i] || f.originalname;
-      const destAbs = stageUploadDestPath(tmpDir, rawRel);
+      const destAbs = stageUploadDestPath(rootDir, rawRel);
       if (!destAbs) {
         log.warn({ rawRel }, '[upload-temp] rejected unsafe upload path');
         try { fs.unlinkSync(f.path); } catch { /* ignore */ }
@@ -1266,7 +1322,7 @@ router.post('/import/upload-temp', requireAdmin, (req: Request, res: Response, n
     const totalMb = files.reduce((sum, f) => sum + f.size, 0) / (1024 * 1024);
     log.info({ fileCount: files.length, totalMb: totalMb.toFixed(1), ms }, '[upload-temp] upload complete');
     debugLog('upload', `upload complete — ${files.length} file(s), ${totalMb.toFixed(1)} MB, ${ms} ms`);
-    res.apiSuccess({ tmpPath: tmpDir, tmpId, fileCount: files.length });
+    res.apiSuccess({ tmpPath: rootDir, tmpId, fileCount: files.length });
   } catch (err) {
     // Only wipe the temp dir on the first batch (existingTmpId absent); for
     // subsequent batches, leave whatever was already placed there intact so the
@@ -1285,11 +1341,12 @@ router.post('/import/upload-temp', requireAdmin, (req: Request, res: Response, n
 // DEPRECATED: /library/observations and /library/observations/:objectId/:date
 // are duplicates of the canonical /observations routes. Use /observations instead.
 
-router.get('/observations', (_req: Request, res: Response) => {
+router.get('/observations', async (_req: Request, res: Response) => {
   res.setHeader('Deprecation', 'true');
   res.setHeader('Sunset', 'Sat, 01 Jan 2028 00:00:00 GMT');
   res.setHeader('Link', '</api/v1/observations>; rel="successor-version"');
   try {
+    await warmCalendar();
     res.apiSuccess(getLocalObservations());
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Failed to list observations';
@@ -1297,14 +1354,14 @@ router.get('/observations', (_req: Request, res: Response) => {
   }
 });
 
-router.get('/observations/:objectId/:date', (req: Request, res: Response) => {
+router.get('/observations/:objectId/:date', async (req: Request, res: Response) => {
   res.setHeader('Deprecation', 'true');
   res.setHeader('Sunset', 'Sat, 01 Jan 2028 00:00:00 GMT');
   res.setHeader('Link', '</api/v1/observations>; rel="successor-version"');
   const objectId = String(req.params.objectId);
   const date = String(req.params.date);
   try {
-    const detail = getLocalObservationDetail(objectId, date);
+    const detail = await getLocalObservationDetail(objectId, date);
     res.apiSuccess(detail);
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Failed to get observation detail';
@@ -1342,6 +1399,10 @@ function groupByVariants(objects: ReturnType<typeof getLocalObjects>) {
   const maxStr = (a: string | null | undefined, b: string | null | undefined) =>
     (a ?? '') >= (b ?? '') ? (a ?? null) : (b ?? null);
 
+  const families = [...groups.values()].filter(group => group.length > 1);
+  const familyNights = familyNightCounts(families.map(group => group.map(o => o.id)));
+  const nightsOfFamily = new Map(families.map((group, i) => [group, familyNights[i]]));
+
   const result: (typeof objects[0] & { variants: { objectId: string; label: string }[] })[] = [];
   for (const [key, group] of groups.entries()) {
     if (group.length === 1) {
@@ -1361,7 +1422,8 @@ function groupByVariants(objects: ReturnType<typeof getLocalObjects>) {
     // Aggregate recency and telescope coverage across the whole group so the
     // card's session/import sorts, telescope facet filter, and telescope dots
     // reflect every variant — not just the primary's own data.
-    const totalSessionCount = group.reduce((sum, o) => sum + (o.sessionCount ?? 0), 0);
+    // A night on which two folders of the object were shot is one night.
+    const totalSessionCount = nightsOfFamily.get(group) ?? group.reduce((sum, o) => sum + (o.sessionCount ?? 0), 0);
     const lastSessionDate = group.reduce<string | null>((acc, o) => maxStr(acc, o.lastSessionDate), null);
     const lastImport = group.reduce<string>((acc, o) => maxStr(acc, o.lastImport) ?? acc, primary.lastImport);
     const telescopeIds: string[] = [];
@@ -2003,7 +2065,7 @@ router.get('/builtin-art', (_req: Request, res: Response) => {
 
 // ─── Sessions ────────────────────────────────────────────────────────────────
 
-router.get('/objects/:objectId/sessions', (req: Request, res: Response) => {
+router.get('/objects/:objectId/sessions', async (req: Request, res: Response) => {
   const objectId = String(req.params.objectId);
   // `?includeVariants=true` merges sessions across the base object AND all
   // its variants (e.g. M31, M31_Mosaic, M31_Ha) — matching what the web UI
@@ -2013,7 +2075,7 @@ router.get('/objects/:objectId/sessions', (req: Request, res: Response) => {
   const includeVariants = req.query.includeVariants === 'true';
   try {
     if (!includeVariants) {
-      const sessions = getLocalSessions(objectId);
+      const sessions = await getNightCards(objectId);
       res.apiSuccess(sessions);
       return;
     }
@@ -2030,16 +2092,16 @@ router.get('/objects/:objectId/sessions', (req: Request, res: Response) => {
     // Fetch sessions for each id, annotate each session with which variant
     // it came from so the client can show a small "Mosaic" / "Ha" pill, then
     // sort newest-first to match the web view.
-    const merged = ids.flatMap(id => {
+    const merged = (await Promise.all(ids.map(async id => {
       const variantLabel = family && id !== family.id
         ? family.variants.find(v => v.objectId === id)?.label ?? null
         : null;
-      return getLocalSessions(id).map(s => ({
+      return (await getNightCards(id)).map(s => ({
         ...s,
         sourceObjectId: id,
         variantLabel,
       }));
-    });
+    }))).flat();
     merged.sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
     res.apiSuccess(merged);
   } catch (err) {
@@ -2135,43 +2197,27 @@ router.get('/objects/:objectId/linked-files', requireAdmin, (req: Request, res: 
   res.apiSuccess(summarizeLinkedFiles(String(req.params.objectId), queryString(req.query.date) || undefined));
 });
 
-router.delete('/objects/:objectId', requireAdmin, (req: Request, res: Response) => {
-  if (refuseWhileLibraryBusy(res, 'delete')) return;
+router.delete('/objects/:objectId', requireAdmin, async (req: Request, res: Response) => {
   const objectId = String(req.params.objectId);
-  try {
+  await runDelete(res, async () => {
     // Off by default: deleting an object drops it from Nebulis and leaves the
     // originals in a linked folder alone unless the user opted in.
     if (queryString(req.query.deleteLinkedFiles) === '1') deleteLinkedFilesFromDisk(getLinkedFileRows(objectId));
-    deleteLocalObject(objectId);
+    await deleteLocalObject(objectId);
     invalidateAllImagesCache();
     res.apiSuccess({ deleted: true, objectId });
-  } catch (err) {
-    if (err instanceof LinkedDeleteError) {
-      res.apiError(err.code === 'LINKED_SOURCE_UNAVAILABLE' ? 409 : 500, err.code, err.message);
-      return;
-    }
-    const message = err instanceof Error ? err.message : 'Delete failed';
-    res.apiError(500, 'DELETE_FAILED', message);
-  }
+  });
 });
 
-router.delete('/objects/:objectId/sessions/:date', requireAdmin, (req: Request, res: Response) => {
-  if (refuseWhileLibraryBusy(res, 'delete')) return;
+router.delete('/objects/:objectId/sessions/:date', requireAdmin, async (req: Request, res: Response) => {
   const objectId = String(req.params.objectId);
   const date = String(req.params.date);
-  try {
+  await runDelete(res, async () => {
     if (queryString(req.query.deleteLinkedFiles) === '1') deleteLinkedFilesFromDisk(getLinkedFileRows(objectId, date));
-    const { failed } = deleteLocalSession(objectId, date);
+    const { failed } = await deleteLocalSession(objectId, date);
     invalidateAllImagesCache();
     res.apiSuccess({ deleted: true, objectId, date, ...(failed.length > 0 ? { failed } : {}) });
-  } catch (err) {
-    if (err instanceof LinkedDeleteError) {
-      res.apiError(err.code === 'LINKED_SOURCE_UNAVAILABLE' ? 409 : 500, err.code, err.message);
-      return;
-    }
-    const message = err instanceof Error ? err.message : 'Delete failed';
-    res.apiError(500, 'DELETE_FAILED', message);
-  }
+  });
 });
 
 // ─── Restore from the trash ──────────────────────────────────────────────────
@@ -2183,7 +2229,7 @@ router.delete('/objects/:objectId/sessions/:date', requireAdmin, (req: Request, 
 // removed, which is exactly the distinction the confirm copy on the delete
 // dialogs now states plainly.
 
-router.post('/objects/:objectId/restore', requireAdmin, (req: Request, res: Response) => {
+router.post('/objects/:objectId/restore', requireAdmin, async (req: Request, res: Response) => {
   const objectId = String(req.params.objectId);
   try {
     const restored = restoreLocalObject(objectId);
@@ -2191,6 +2237,9 @@ router.post('/objects/:objectId/restore', requireAdmin, (req: Request, res: Resp
       res.apiError(404, 'NOT_FOUND', `"${objectId}" is not in the trash.`);
       return;
     }
+    // An object deleted before 2.4.0 kept its finished pictures' rows, with no files behind them.
+    await dropMissingProcessedImages(objectId);
+    invalidateAllImagesCache();
     res.apiSuccess({ restored: true, objectId });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Restore failed';
@@ -2214,23 +2263,12 @@ router.post('/objects/:objectId/sessions/:date/restore', requireAdmin, (req: Req
   }
 });
 
-router.delete('/objects/:objectId/sessions/:date/subframes', requireAdmin, (req: Request, res: Response) => {
-  const release = acquireLibraryLock('purge');
-  if (release === null) {
-    sendImportBusy(res, 'An import is running. Wait for it to finish, then delete.');
-    return;
-  }
+router.delete('/objects/:objectId/sessions/:date/subframes', requireAdmin, async (req: Request, res: Response) => {
   const objectId = String(req.params.objectId);
   const date = String(req.params.date);
-  try {
-    const result = deleteSessionSubFrames(objectId, date);
-    res.apiSuccess({ ...result, objectId, date });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Delete failed';
-    res.apiError(500, 'DELETE_FAILED', message);
-  } finally {
-    release();
-  }
+  await runDelete(res, async () => {
+    res.apiSuccess({ ...await deleteSessionSubFrames(objectId, date), objectId, date });
+  });
 });
 
 // ─── Move observation ────────────────────────────────────────────────────────
@@ -2366,6 +2404,29 @@ router.get('/objects/:objectId/sessions/:date/frame-analysis', async (req: Reque
 const NIGHT_KEY = /^\d{4}-\d{2}-\d{2}$/;
 /** More nights than any object has, so a bad link cannot ask for an unbounded amount of work. */
 const MAX_QUEUE_NIGHTS = 500;
+
+/**
+ * The sky over the nights shot at one site, from the background already measured on each sub: one series per setup, in
+ * magnitudes brighter than its darkest moonless night. The site's position places the Sun and Moon and is not in the answer.
+ */
+router.get('/sky-background', async (req: Request, res: Response) => {
+  const siteId = queryString(req.query.siteId) || null;
+  const site = siteId === null ? getActiveSite() : getSite(siteId);
+  if (!site) {
+    res.apiError(404, 'SITE_NOT_FOUND', 'Observing site not found');
+    return;
+  }
+  if (!hasPosition(site)) {
+    res.apiError(409, 'NO_SITE', 'This observing site has no position. Add one in Settings.');
+    return;
+  }
+  try {
+    res.apiSuccess(await buildSkyTrend(site));
+  } catch (err) {
+    log.error({ err }, 'Sky background over the nights failed');
+    res.apiError(500, 'SKY_TREND_FAILED', 'Could not read the sky background of your nights');
+  }
+});
 
 /**
  * The review queue of several nights of an object in one call: per night the counts and, per frame, only the path, the
@@ -2564,9 +2625,9 @@ router.post('/frame-analysis/retry', requireAdmin, (req: Request, res: Response)
  * The library's analysis in one read: how many frames are measured, how many are left, which ones have
  * given up. Admin only, like the rest of this group.
  */
-router.get('/frame-analysis/status', requireAdmin, (_req: Request, res: Response) => {
+router.get('/frame-analysis/status', requireAdmin, async (_req: Request, res: Response) => {
   try {
-    res.apiSuccess(frameAnalysisStatus());
+    res.apiSuccess(await frameAnalysisStatus());
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Failed to read the analysis status';
     res.apiError(500, 'FRAME_ANALYSIS_FAILED', message);
@@ -2582,10 +2643,10 @@ router.post('/frame-analysis/measure-all', requireAdmin, async (_req: Request, r
   try {
     if (!(await requireLibraryReachable(res))) return;
     if (isLibraryBusy()) {
-      res.apiError(409, 'LIBRARY_BUSY', 'The library is busy; try again when the import finishes');
+      sendImportBusy(res, 'The library is busy; try again when the import finishes');
       return;
     }
-    const backlog = pendingFrames(1200);
+    const backlog = await pendingFrames(1200);
     const queued = enqueueFrames(backlog);
     res.apiSuccess({ queued, pending: queueStateFor(backlog).pending, remaining: backlog.length - queued });
   } catch (err) {
@@ -2671,7 +2732,7 @@ router.get('/objects/:objectId/media', async (req: Request, res: Response) => {
     const userId = req.userId ?? '';
     const ids = resolveVariantIds(objectId, userId);
     const items = collectMediaItems(ids, new Set(getImageFavorites(userId)));
-    res.apiSuccess(buildObjectMedia(items, { ...rest, favorites: favorites === '1', stacksAsImages: stacks === 'images' }, nightRecords(ids)));
+    res.apiSuccess(buildObjectMedia(items, { ...rest, favorites: favorites === '1', stacksAsImages: stacks === 'images' }, await nightRecords(ids)));
   } catch (err) {
     res.apiError(500, 'LIST_FAILED', err instanceof Error ? err.message : 'Failed to list media');
   }
@@ -2930,7 +2991,9 @@ router.get('/fits-thumbnail', async (req: Request, res: Response) => {
     return;
   }
 
-  const tier: FitsThumbnailTier = renderTier(req.query.size);
+  // `look=viewer` is the web lightbox asking for the preview at the FITS viewer's own darker sky.
+  const size = renderTier(req.query.size);
+  const tier: FitsThumbnailTier = size === 'preview' && req.query.look === 'viewer' ? 'viewer' : size;
 
   // Only FITS files have a renderable thumbnail.
   if (!/\.f(?:it|its|ts)$/i.test(filePath)) {
@@ -2981,6 +3044,11 @@ router.get('/fits-thumbnail', async (req: Request, res: Response) => {
     res.send(data);
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'FITS thumbnail generation failed';
+    // The file is at fault, not the server: it is broken, or holds something that cannot be drawn.
+    if (await fitsProblem(absPath) || /^(?:Invalid FITS|FITS file has zero dimensions)/.test(msg)) {
+      res.apiError(422, 'FITS_DAMAGED', 'This FITS file is empty or damaged and cannot be shown.');
+      return;
+    }
     // See the /file/thumbnail route above — explicit text/plain so a `path`
     // value reflected into the error message is never eligible for the
     // browser to render as HTML.
@@ -3080,7 +3148,7 @@ router.get('/objects/:objectId/capture', (req: Request, res: Response) => {
   res.apiSuccess(result);
 });
 
-// ─── Integration stats (local sub-frames only) ───────────────────────────────
+// ─── Integration stats, per night ───────────────────────────────
 
 router.get('/objects/:objectId/integration', async (req: Request, res: Response) => {
   const objectId = String(req.params.objectId);
@@ -3095,9 +3163,8 @@ router.get('/objects/:objectId/integration', async (req: Request, res: Response)
 });
 
 // ─── Integration per filter + goals ──────────────────────────────────────────
-// See server/lib/library/integration.ts. Unlike /integration above (managed
-// files only, per night), this reads the libraryFiles table, so linked-folder
-// subs count, and groups by filter.
+// See server/lib/library/integration.ts. The same nights as /integration above,
+// grouped by filter, with the object's variants on request.
 
 const FilterNameSchema = z.string().trim().min(1).max(MAX_FILTER_NAME_LENGTH);
 
@@ -3881,13 +3948,23 @@ const manualUpload = multer({
     filename: (_req, file, cb) => cb(null, `manual_${Date.now()}_${path.basename(file.originalname)}`),
   }),
   limits: { fileSize: 200 * 1024 * 1024, fieldSize: 1 * 1024 * 1024 }, // 200 MB file, 1 MB fields
-  fileFilter: (_req, file, cb) => {
-    const allowed = /\.(jpg|jpeg|png)$/i;
-    cb(null, allowed.test(file.originalname));
+  fileFilter: (req, file, cb) => {
+    const allowed = /\.(jpg|jpeg|png)$/i.test(file.originalname);
+    // Refused by the route: skipping the file here alone saved the observation without its photo.
+    if (!allowed) req.__refusedImage = file.originalname;
+    cb(null, allowed);
   },
 });
 
 router.post('/manual-observations', requireAdmin, manualUpload.single('image'), (req: Request, res: Response) => {
+  // However this request ends, the received photo does not stay in the temp folder.
+  const received = req.file?.path;
+  if (received) res.on('finish', () => { fs.promises.rm(received, { force: true }).catch(() => { /* the OS clears its temp folder */ }); });
+  if (req.__refusedImage) {
+    res.apiError(415, 'UNSUPPORTED_IMAGE_TYPE', 'That photo is not a JPG or PNG, so nothing was saved. Convert it to JPG or PNG and try again.');
+    return;
+  }
+
   const { objectName, date, notes, telescopeId } = req.body || {};
 
   if (!objectName || typeof objectName !== 'string' || !objectName.trim()) {
@@ -3896,6 +3973,15 @@ router.post('/manual-observations', requireAdmin, manualUpload.single('image'), 
   }
   if (!date || typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     res.apiError(400, 'INVALID_DATE', 'date must be YYYY-MM-DD');
+    return;
+  }
+  if (!isPlausibleCalendarDate(date)) {
+    res.apiError(400, 'INVALID_DATE', 'That date is not on the calendar');
+    return;
+  }
+  const parsed = ManualObservationBodySchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.apiError(400, 'BAD_REQUEST', 'existingObjectId must be an object id');
     return;
   }
 
@@ -3908,8 +3994,12 @@ router.post('/manual-observations', requireAdmin, manualUpload.single('image'), 
     try {
       imageBuffer = fs.readFileSync(imageFile.path);
       imageExt = imageFile.originalname.split('.').pop()?.toLowerCase() || 'jpg';
-    } catch { /* ignore, treat as no image */ }
-    try { fs.unlinkSync(imageFile.path); } catch { /* ignore */ }
+    } catch (err) {
+      log.error({ err }, 'edited_image_read_failed');
+      res.locals.errorLogged = true;
+      res.apiError(500, 'IMAGE_READ_FAILED', 'The photo could not be read, so nothing was saved. Try again.');
+      return;
+    }
   }
 
   log.info(
@@ -3919,7 +4009,7 @@ router.post('/manual-observations', requireAdmin, manualUpload.single('image'), 
   );
   try {
     const telescopeIdValue = typeof telescopeId === 'string' && telescopeId.trim() ? telescopeId.trim() : null;
-    const result = createManualObservation(objectName.trim(), date, imageBuffer, imageExt, telescopeIdValue);
+    const result = createManualObservation(objectName.trim(), date, imageBuffer, imageExt, telescopeIdValue, parsed.data.existingObjectId);
     invalidateAllImagesCache();
 
     // Persist notes if provided. A night that already has a note keeps it and gets the new text after it.
@@ -3929,6 +4019,10 @@ router.post('/manual-observations', requireAdmin, manualUpload.single('image'), 
 
     res.apiSuccess(result);
   } catch (err) {
+    if (err instanceof ObjectDeletedError) {
+      res.apiError(409, err.code, err.message);
+      return;
+    }
     const message = err instanceof Error ? err.message : 'Failed to create observation';
     res.apiError(500, 'CREATE_FAILED', message);
   }
@@ -4283,6 +4377,16 @@ function singleFileUpload(upload: multer.Multer, field: string, maxSize: number)
   };
 }
 
+const UNREADABLE_MESSAGE = 'This file is not a readable picture. It may be empty, cut off or another kind of file.';
+
+/** Answers for an added picture that cannot be read, and removes the staged file. */
+async function refuseUnreadable(file: Express.Multer.File, res: Response): Promise<boolean> {
+  if (!(await isUnreadablePicture(file.originalname, file.path).catch(() => false))) return false;
+  await fs.promises.unlink(file.path).catch(() => { /* the temp folder is swept anyway */ });
+  res.apiError(422, 'UNREADABLE_IMAGE', UNREADABLE_MESSAGE);
+  return true;
+}
+
 /** The processed-image single POST, guarded. */
 const processedImageUpload = [
   rejectOversizedUpload(PROCESSED_IMAGE_MAX_BYTES),
@@ -4312,7 +4416,7 @@ router.get('/objects/:objectId/sessions/:date/processed-images', (req: Request, 
   res.apiSuccess(getProcessedImages(objectId, date).map(p => ({ ...p, isFavorite: favorites.has(p.path) })));
 });
 
-router.post('/objects/:objectId/sessions/:date/processed-images', requireAdmin, ...processedImageUpload, (req: Request, res: Response) => {
+router.post('/objects/:objectId/sessions/:date/processed-images', requireAdmin, ...processedImageUpload, async (req: Request, res: Response) => {
   const objectId = String(req.params.objectId);
   const date = String(req.params.date);
   const file = req.file;
@@ -4320,6 +4424,8 @@ router.post('/objects/:objectId/sessions/:date/processed-images', requireAdmin, 
     res.apiError(400, 'NO_IMAGE', 'No image file provided');
     return;
   }
+
+  if (await refuseUnreadable(file, res)) return;
 
   const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
   const notes = typeof req.body?.notes === 'string' ? req.body.notes.trim() : '';
@@ -4617,7 +4723,10 @@ router.get('/project-archives/:id', async (req: Request, res: Response) => {
     return;
   }
   res.download(file.filePath, file.name, err => {
-    if (err && !res.headersSent) res.status(500).send('Failed to send file');
+    if (err && !res.headersSent) {
+      log.error({ err, id }, 'project_archive_send_failed');
+      res.status(500).send('Failed to send file');
+    }
   });
 });
 
@@ -5083,13 +5192,15 @@ router.get('/processed-images/:id', async (req: Request, res: Response) => {
  *  Stored with date NULL (source stays 'user'), so it shows in the object's
  *  aggregate Processed Images section but under no single observation. No
  *  runId: combining nights is a per-session-upload concept. */
-router.post('/objects/:objectId/processed-images', requireAdmin, ...processedImageUpload, (req: Request, res: Response) => {
+router.post('/objects/:objectId/processed-images', requireAdmin, ...processedImageUpload, async (req: Request, res: Response) => {
   const objectId = String(req.params.objectId);
   const file = req.file;
   if (!file) {
     res.apiError(400, 'NO_IMAGE', 'No image file provided');
     return;
   }
+
+  if (await refuseUnreadable(file, res)) return;
 
   const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
   const notes = typeof req.body?.notes === 'string' ? req.body.notes.trim() : '';

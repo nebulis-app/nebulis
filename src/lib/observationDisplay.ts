@@ -1,6 +1,6 @@
 import type { ObservationSummary } from './api/observations';
-import { cleanCatalogId } from './utils';
-import { formatNumber } from './formatLocale';
+import { cleanCatalogId, formatObjectName } from './utils';
+import { formatNumber, formatDate } from './formatLocale';
 
 /**
  * What an observation's "Object" label should read: the common name, falling
@@ -18,14 +18,23 @@ export function resolveObjectLabel(obs: ObservationSummary): { display: string; 
   return { display: hasCommonName ? common : catalog, catalog };
 }
 
-/** `YYYY-MM-DD` rendered in the viewer's locale, without a timezone shift. */
+/**
+ * "M42 - Orion Nebula", as the calendar's entries read. A mosaic is filed in a folder of its own ("NGC1499_mosaic");
+ * that ending is left out of the name, and `mosaic` lets the page mark it instead.
+ */
+export function observationEntryLabel(obs: Pick<ObservationSummary, 'objectId' | 'objectName'>): { name: string; mosaic: boolean } {
+  const plain = (s: string) => cleanCatalogId(s).replace(/[_\s]+mosaic$/i, '');
+  return { name: formatObjectName(plain(obs.objectId), plain(obs.objectName)), mosaic: /[_\s]mosaic$/i.test(obs.objectId) };
+}
+
+/** `YYYY-MM-DD` rendered in the display language, without a timezone shift. */
 export function formatObservationDate(date: string): string {
   const [y, m, d] = date.split('-').map(Number);
   if (!y || !m || !d) return date;
   // Constructed as a local date, not parsed from the ISO string: `new
   // Date('2024-03-15')` is UTC midnight and renders as the 14th west of
   // Greenwich, which would show the wrong night.
-  return new Date(y, m - 1, d).toLocaleDateString(undefined, {
+  return formatDate(new Date(y, m - 1, d), {
     year: 'numeric', month: 'short', day: 'numeric',
   });
 }
@@ -102,4 +111,11 @@ export function formatDistanceLy(ly: number): string {
     return `${mly % 1 === 0 ? mly.toFixed(0) : mly.toFixed(2)} million ly`;
   }
   return `${formatNumber(ly)} ly`;
+}
+
+/** How big an object looks in the sky, "27′ × 4.6′", from the catalog's two axes in arcminutes. Null when it has none. */
+export function formatAngularSize(majorArcmin: number | null | undefined, minorArcmin: number | null | undefined): string | null {
+  const one = (a: number): string => (a < 1 ? `${formatNumber(a * 60, { maximumFractionDigits: 0 })}″`
+    : `${formatNumber(a, { maximumFractionDigits: a < 10 ? 1 : 0 })}′`);
+  return [majorArcmin, minorArcmin].flatMap(a => (a ? [one(a)] : [])).join(' × ') || null;
 }

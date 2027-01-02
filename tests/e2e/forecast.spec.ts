@@ -18,14 +18,14 @@ test.describe('Forecast Page', () => {
     await expect(page.getByRole('heading', { name: /sky forecast/i })).toBeVisible();
   });
 
-  test('shows tonight rating as the headline', async ({ page }) => {
-    await expect(
-      page.getByRole('heading', { name: /^(ideal|great|good|fair|poor|bad)$/i })
-    ).toBeVisible();
+  test('says what the night comes to, with the score under it', async ({ page }) => {
+    await expect(page.getByRole('heading', { level: 2, name: /^(clear |cloudy|no darkness|the clear part)/i })).toBeVisible();
+    // The dial: the number, with its word under it.
+    await expect(page.getByRole('tabpanel', { name: 'Tonight' })).toContainText(/\d+\s*(ideal|great|good|fair|poor|bad)/i);
   });
 
   test('shows the key times for tonight', async ({ page }) => {
-    await expect(page.getByText('Dark hours')).toBeVisible();
+    await expect(page.getByText('Imaging window')).toBeVisible();
     await expect(page.getByText('Sunset')).toBeVisible();
     await expect(page.getByText('Sunrise')).toBeVisible();
     await expect(page.getByText('Best window')).toBeVisible();
@@ -63,8 +63,8 @@ test.describe('Forecast Page', () => {
     // Scoped to the detail panel: "Clouds" also appears on the outlook cards.
     const detail = page.getByRole('region', { name: /conditions at/i });
     await expect(detail.getByText('Clouds')).toBeVisible();
-    await expect(detail.getByText('Seeing')).toBeVisible();
-    await expect(detail.getByText('Transparency')).toBeVisible();
+    await expect(detail.getByText('Haze', { exact: true })).toBeVisible();
+    await expect(detail.getByText('Upper wind')).toBeVisible();
     await expect(detail.getByText('Moon')).toBeVisible();
     await expect(page.getByRole('button', { name: /close hour detail/i })).toBeVisible();
   });
@@ -84,17 +84,12 @@ test.describe('Forecast Page', () => {
     await expect(page.getByRole('button', { name: /close hour detail/i })).toBeVisible();
   });
 
-  test('shows the nights ahead with wind and humidity', async ({ page }) => {
-    await expect(page.getByRole('heading', { name: /nights ahead/i })).toBeVisible();
-    await expect(page.getByText('Wind').first()).toBeVisible();
-    await expect(page.getByText('Humidity').first()).toBeVisible();
-    await expect(page.getByText('Precip').first()).toBeVisible();
-  });
-
-  test('does not repeat tonight in the outlook', async ({ page }) => {
-    // Tonight owns the hero, so the outlook starts at the next night.
-    const cards = page.getByText(/cloud cover through the night/i);
-    await expect(cards).toHaveCount(MOCK.forecast.nightRatings.length - 1);
+  test('shows a card for each night after tonight, with its clear hours and weather', async ({ page }) => {
+    await page.getByRole('tab', { name: 'Nights ahead' }).click();
+    // Tonight owns the hero, so the cards start at the next night.
+    await expect(page.getByText(/cloud cover through the night/i)).toHaveCount(MOCK.forecast.nightRatings.length - 1);
+    await expect(page.getByText(/^(Clear .+ to .+|No clear hours)$/).first()).toBeVisible();
+    for (const label of ['Humidity', 'Wind', 'Precip']) await expect(page.getByText(label, { exact: true }).first()).toBeVisible();
   });
 
   test('shows the observing site used for the forecast', async ({ page }) => {
@@ -102,8 +97,9 @@ test.describe('Forecast Page', () => {
   });
 
   test('shows the rating legend and data source', async ({ page }) => {
+    await page.getByText('Hour by hour', { exact: true }).click();
     await expect(page.getByText(/85\+ ideal/i)).toBeVisible();
-    await expect(page.getByText(/open-meteo/i)).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Open-Meteo' })).toBeVisible();
   });
 
   test('shows no-location warning when the site has no coordinates', async ({ page }) => {
@@ -144,7 +140,7 @@ test.describe('Forecast Page', () => {
 test.describe('Forecast Page: two-week outlook', () => {
   test('shows the two-week outlook from ensembles', async ({ page }) => {
     await mockAllRoutes(page);
-    await page.goto('/forecast');
+    await page.goto('/forecast?tab=ahead');
     const outlook = page.getByRole('region', { name: /two weeks ahead/i });
     await expect(outlook).toBeVisible();
     await expect(outlook.getByText(/103 model runs/)).toBeVisible();
@@ -158,7 +154,7 @@ test.describe('Forecast Page: two-week outlook', () => {
   test('a broken outlook leaves the rest of the page standing', async ({ page }) => {
     await mockAllRoutes(page);
     await page.route('**/api/forecast/outlook**', r => r.fulfill({ status: 502, contentType: 'application/json', body: JSON.stringify({ ok: false, error: { code: 'OUTLOOK_UNAVAILABLE', message: 'down' } }) }));
-    await page.goto('/forecast');
+    await page.goto('/forecast?tab=ahead');
     await expect(page.getByRole('heading', { name: /sky forecast/i })).toBeVisible();
     await expect(page.getByText(/long-range outlook is not available/i)).toBeVisible();
   });
@@ -185,7 +181,7 @@ test.describe('Forecast Page: ISS passes', () => {
   test('lists the visible passes: when, from where, how high, how bright, and the one fading into shadow', async ({ page }) => {
     await mockAllRoutes(page);
     await page.route('**/api/sky-events/iss-passes**', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(passes()) }));
-    await page.goto('/forecast');
+    await page.goto('/forecast?tab=events');
     const section = page.locator('[data-iss-passes]');
     await expect(section.getByRole('heading', { name: 'ISS passes' })).toBeVisible();
     await expect(section.locator('[data-iss-pass]')).toHaveCount(2);
@@ -198,7 +194,7 @@ test.describe('Forecast Page: ISS passes', () => {
   test('warns when the orbit data is old', async ({ page }) => {
     await mockAllRoutes(page);
     await page.route('**/api/sky-events/iss-passes**', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(passes(true)) }));
-    await page.goto('/forecast');
+    await page.goto('/forecast?tab=events');
     await expect(page.locator('[data-iss-passes]')).toContainText('The orbit data is 4 days old: times may be minutes off.');
   });
 });
@@ -235,7 +231,7 @@ test.describe('Forecast Page: ISS transits', () => {
       radiusAsked = new URL(r.request().url()).searchParams.get('radiusKm') ?? '';
       return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(transits()) });
     });
-    await page.goto('/forecast');
+    await page.goto('/forecast?tab=events');
     const section = page.locator('[data-iss-transits]');
     await expect(section.getByRole('heading', { name: 'ISS transits of the Moon and the Sun' })).toBeVisible();
     const moon = section.locator('[data-iss-transit="moon"]');
@@ -260,3 +256,137 @@ test.describe('Forecast Page: ISS transits', () => {
   });
 });
 
+
+test.describe('Forecast Page: tabs', () => {
+  test('opens on Tonight with the table folded away', async ({ page }) => {
+    await mockAllRoutes(page);
+    await page.goto('/forecast');
+    await expect(page.getByRole('tab', { name: 'Tonight' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('group', { name: /hourly sky conditions/i })).toBeVisible();
+    await expect(page.getByRole('region', { name: /two weeks ahead/i })).toHaveCount(0);
+    await expect(page.getByText(/85\+ ideal/i)).toBeHidden();
+  });
+
+  test('moves with the arrow keys and remembers the last tab', async ({ page }) => {
+    await mockAllRoutes(page);
+    await page.goto('/forecast');
+    await page.getByRole('tab', { name: 'Tonight' }).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByRole('tab', { name: 'Nights ahead' })).toBeFocused();
+    await page.keyboard.press('End');
+    await expect(page.getByRole('tabpanel', { name: 'Sky events' })).toBeVisible();
+    // Without the tab in the address, so only the setting can bring it back.
+    await page.goto('/forecast');
+    await expect(page.getByRole('tab', { name: 'Sky events' })).toHaveAttribute('aria-selected', 'true');
+    await page.goto('/forecast?tab=tonight');
+    await expect(page.getByRole('tab', { name: 'Tonight' })).toHaveAttribute('aria-selected', 'true');
+  });
+});
+
+test.describe('Your sky over the nights', () => {
+  const night = (date: string, mag: number, moonless = true) => ({
+    night: date, value: 0.016 * 10 ** (0.4 * mag), frames: 100, moonlessFrames: moonless ? 90 : 0, moonless,
+    moonUp: moonless ? 0 : 1, moonIllumination: moonless ? 0.05 : 0.99, targetAltitude: 62, magnitudesBrighter: mag,
+  });
+  const trend = {
+    frames: 400,
+    nights: 4,
+    setups: [{
+      key: 'h', camera: 'ZWO ASI585MC Air', focal: 605, filter: 'H', gain: null, binning: 2, unit: 'e/s/arcsec2',
+      nights: [night('2026-09-05', 0), night('2026-09-14', 0.07), night('2026-09-26', 2.32, false), night('2026-10-12', 0.1)],
+      darkest: { night: '2026-09-05', value: 0.016 }, trend: null,
+    }],
+  };
+
+  test.beforeEach(async ({ page }) => {
+    await mockAllRoutes(page);
+    await page.route('**/library/sky-background**', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(ok(trend)) }));
+    await page.goto('/forecast?tab=site');
+  });
+
+  test('sums the sky up in a sentence and explains the card on its info icon', async ({ page }) => {
+    const card = page.getByRole('region', { name: 'Your sky over the nights' });
+    await expect(card.getByText('Your moonless nights are steady: 0.1 mag between the best and the worst. Through your H filter, the full Moon makes the sky about 8× as bright.')).toBeVisible();
+    await expect(card.getByText(/3 moonless nights so far, over 37 days/)).toBeVisible();
+    await card.getByText('About Your sky over the nights').locator('..').hover();
+    const tip = page.getByRole('tooltip');
+    await expect(tip).toContainText('Your own sky, measured from the background in your frames, not a forecast.');
+    await expect(tip).toContainText('how much the Moon brightens it');
+  });
+
+  test('reads a night with the pointer or the arrow keys', async ({ page }) => {
+    const chart = page.getByRole('slider', { name: /^Sky background by night/ });
+    await chart.focus();
+    await page.keyboard.press('End');
+    await expect(chart).toHaveAttribute('aria-valuetext', /October 12, 2026: 1\.1× as bright/);
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.getByText('8.5× as bright', { exact: true })).toBeVisible();
+    await expect(page.getByText('Moon 99% lit')).toBeVisible();
+    // Anywhere on the chart picks the nearest night, so nights drawn close together can still be reached.
+    const box = (await chart.boundingBox())!;
+    await page.mouse.move(box.x + 20, box.y + box.height / 2);
+    await expect(page.getByText('Darkest', { exact: true })).toBeVisible();
+  });
+
+  test('tells the tapped night under the chart on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const chart = page.getByRole('slider', { name: /^Sky background by night/ });
+    await chart.scrollIntoViewIfNeeded();
+    const box = (await chart.boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(page.getByText('Sep 26 · 8.5× as bright · Moon 99% lit')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+  });
+
+  test('says when it could not be loaded, instead of vanishing', async ({ page }) => {
+    await page.route('**/library/sky-background**', r => r.fulfill({ status: 500, contentType: 'application/json', body: '{"ok":false,"error":{"code":"SKY_TREND_FAILED","message":"x"}}' }));
+    await page.reload();
+    await expect(page.getByRole('region', { name: 'Your sky over the nights' }).getByRole('alert')).toBeVisible();
+  });
+});
+
+test.describe('Forecast reliability', () => {
+  const model = (id: string, hits: number, correctClear: number, sameAs: string | null = null) => ({
+    model: id, hours: 80, nights: 12, hits, misses: 10 - hits, correctClear, falseAlarms: 70 - correctClear, accuracy: 0.8,
+    skill: (hits / 10 + correctClear / 70) / 2, sameAs, meanCloudWhenCloudy: 40, meanCloudWhenClear: 20,
+  });
+  const answer = {
+    maxCloudCover: 30, models: [model('best_match', 2, 45, 'icon_seamless'), model('ecmwf_ifs025', 8, 60), model('icon_seamless', 2, 45)],
+    best: 'ecmwf_ifs025', nights: 12, nightsBeforeArchive: 0, hours: 80, cloudyHours: 10, loading: null, fetchFailed: false, source: 'open-meteo-previous-runs',
+    night: { night: '2024-03-15', hours: [21, 22].map(h => ({ hour: `2024-03-15T${h}:00Z`, frames: 9, cloudyFrames: h === 21 ? 9 : 0, cloudy: h === 21, forecasts: { best_match: 50, icon_seamless: 50, ecmwf_ifs025: 20 } })) },
+  };
+  const fulfill = (data: unknown) => ({ status: 200, contentType: 'application/json', body: JSON.stringify(ok(data)) });
+
+  test('names the model that sees the clouds best, and fits a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await mockAllRoutes(page);
+    await page.route('**/forecast/verification**', r => r.fulfill(fulfill(answer)));
+    await page.goto('/forecast?tab=ahead');
+    const card = page.getByRole('region', { name: 'Forecast reliability' });
+    await expect(card.getByText(/^ECMWF sees the clouds best here: it caught 8 of 10 cloudy hours/)).toBeVisible();
+    await expect(card.getByText('used here', { exact: true })).toBeVisible();
+    await expect(card.getByRole('table')).toContainText('ECMWF');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+  });
+
+  test('looks again while the past forecasts are being fetched', async ({ page }) => {
+    await mockAllRoutes(page);
+    let asked = 0;
+    const waiting = { ...answer, models: answer.models.map(m => ({ ...m, skill: null })), best: null, loading: { done: 12, total: 40 } };
+    await page.route('**/forecast/verification**', r => r.fulfill(fulfill(++asked === 1 ? waiting : answer)));
+    await page.goto('/forecast?tab=ahead');
+    const card = page.getByRole('region', { name: 'Forecast reliability' });
+    await expect(card.getByText('Fetching past forecasts: 12 of 40 days.')).toBeVisible();
+    await expect(card.getByText(/^ECMWF sees the clouds best here/)).toBeVisible({ timeout: 10_000 });
+  });
+
+  test('puts the night\'s forecast beside its frames on the night\'s page', async ({ page }) => {
+    await mockAllRoutes(page);
+    await page.route('**/forecast/verification**', r => r.fulfill(fulfill(answer)));
+    await page.goto('/observations/M42/2024-03-15');
+    await page.getByRole('button', { name: 'All conditions' }).click();
+    await expect(page.getByText('Forecast the day before')).toBeVisible();
+    await expect(page.getByText('ECMWF, 20% cloud')).toBeVisible();
+    await expect(page.getByText('1 of 2 hours cloudy')).toBeVisible();
+  });
+});

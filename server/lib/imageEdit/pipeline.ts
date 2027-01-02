@@ -37,7 +37,7 @@ export interface Rendered { rgb: Uint16Array; width: number; height: number }
  * NebulisStacking package) carries the same number and its tests fail when the two differ. Regenerate the shared fixtures with
  * `npx tsx scripts/gen-processing-fixtures.ts`.
  */
-export const IMAGE_EDIT_VERSION = 9;
+export const IMAGE_EDIT_VERSION = 10;
 
 const MAX_PIXELS = 80_000_000;
 /** A linear picture's sky sits just above its darkest pixel; a stretched one's has been lifted well clear of it. */
@@ -106,7 +106,7 @@ function skyOf(samples: number[]): { median: number; madn: number } {
  * What `render` measures on a prepared picture and needs again for the next slider move, or for the gentle stretch of the same
  * one. Kept only as long as the picture is, whose planes are never changed once it is prepared.
  */
-interface Measured { core?: { key: string; image: LinearImage }; linked?: Sky[]; apart?: Sky[]; small: Map<string, Float32Array[]>; starPeak?: number }
+interface Measured { core?: { key: string; image: LinearImage }; linked?: Sky[]; apart?: Sky[]; small: Map<string, Float32Array[]> }
 type Sky = ReturnType<typeof skyOf>;
 const measured = new WeakMap<LinearImage, Measured>();
 function measuredOf(image: LinearImage): Measured {
@@ -621,34 +621,23 @@ function finishDetail(planes: Float32Array[], { width, height, rect, all }: Fram
   }
 }
 
-/** Stars put back on their own: the share of the layer's brightest value under which a pixel is not a star, which part of the stars sets white, and how far the curve bends at full strength. */
-const STAR_FLOOR = 0.02, STAR_QUANTILE = 0.9, STAR_MID_DEPTH = 0.45;
+/** How far Star brightness reaches: at 0 the stars get this share of the picture's own stretch (on a log scale), at 1 all of it. */
+const STAR_LEAST = 0.6;
 
-/** The linear brightness of a typical star core in the layer, which the stretch sets at white. Sampled on a fixed stride, so it is the same for every size of preview. */
-export function starPeak(layer: LinearImage): number {
-  const n = layer.planes[0].length, count = layer.planes.length;
-  const lum = (i: number): number => { let sum = 0; for (const p of layer.planes) sum += p[i]; return sum / count; };
-  let top = 0;
-  for (let i = 0; i < n; i++) top = Math.max(top, lum(i));
-  if (!(top > 0)) return 0;
-  const step = Math.max(1, Math.floor(n / 200_000)), values: number[] = [];
-  for (let i = 0; i < n; i += step) { const v = lum(i); if (v > STAR_FLOOR * top) values.push(v); }
-  if (values.length === 0) return top;
-  values.sort((a, b) => a - b);
-  return values[Math.floor(STAR_QUANTILE * (values.length - 1))];
-}
-
-/** Stretches the star layer's planes (already reduced to the picture's size) and lays them over the stretched starless planes as light does: the dark parts add nothing. `keep` is what Reduce stars leaves. */
-function putStarsBack(planes: Float32Array[], stars: Float32Array[], peak: number, putBack: number, keep: number): void {
-  if (!(peak > 0)) return;
-  const mid = 0.5 - STAR_MID_DEPTH * putBack;
-  for (let c = 0; c < planes.length; c++) {
-    const under = planes[c], over = stars[c];
-    for (let i = 0; i < under.length; i++) {
-      const lit = mtf(Math.min(1, Math.max(0, over[i] / peak)), mid) * keep;
-      under[i] = 1 - (1 - under[i]) * (1 - lit);
-    }
-  }
+/**
+ * Stretches the star layer's planes (already reduced to the picture's size) and lays them over the stretched starless planes as light
+ * does: the dark parts add nothing. The stars' curve comes from the picture's own, so faint stars show however hard the picture is
+ * stretched: a curve of its own strength left all but the brightest black. `keep` is what Reduce stars leaves.
+ */
+function putStarsBack(planes: Float32Array[], stars: Float32Array[], curves: Curve[], linked: boolean, putBack: number, keep: number): void {
+  const share = STAR_LEAST + (1 - STAR_LEAST) * putBack;
+  const own = curves.map(({ mid }): Curve => ({ black: 0, mid: 0.5 * (Math.min(0.5, mid) / 0.5) ** share }));
+  const over = stars.map((p, c) => p.map(v => v / (1 - curves[c].black)));
+  if (linked && over.length === 3) keepColor(over, own[0], 0);
+  else over.forEach((p, c) => { for (let i = 0; i < p.length; i++) p[i] = mtf(p[i], own[c].mid); });
+  planes.forEach((under, c) => {
+    for (let i = 0; i < under.length; i++) under[i] = 1 - (1 - under[i]) * (1 - Math.min(1, Math.max(0, over[c][i])) * keep);
+  });
 }
 
 const smoothstep = (a: number, b: number, v: number): number => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -733,8 +722,8 @@ function drawn(image: LinearImage, recipe: Recipe, curves: Curve[] | null, frame
   stretchPlanes(planes, curves, recipe.stretch);
   const { brightness, contrast, saturation, localContrast, veil } = recipe.adjust;
   if (localContrast > 0 || veil > 0) finishDetail(planes, frame, places, detailOf(image, frame.all, recipe, curves), recipe.adjust);
-  if (stars && image.starLayer && recipe.stars && recipe.stars.putBack !== null) {
-    putStarsBack(planes, stars, measuredOf(image).starPeak ??= starPeak(image.starLayer), recipe.stars.putBack, 1 - recipe.stars.reduce);
+  if (stars && curves && recipe.stretch && recipe.stars && recipe.stars.putBack !== null) {
+    putStarsBack(planes, stars, curves, recipe.stretch.linked, recipe.stars.putBack, 1 - recipe.stars.reduce);
   }
   // Brightness bends the middle and leaves black and white where they are.
   const bend = 0.5 - 0.35 * brightness, gain = 1 + 0.8 * contrast;

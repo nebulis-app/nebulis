@@ -5,6 +5,7 @@
  * `observingNightAnchor` in telescopeFiles.ts, the one home of the 07:00 rollover.
  */
 import type { getNightWindow } from './astroCalc.js';
+import { moonUpIntervals } from './moonTimes.js';
 import { zonedDateTimeToUtc } from './timezone.js';
 
 type Night = ReturnType<typeof getNightWindow>;
@@ -21,6 +22,16 @@ export function parseLocalNoon(yyyymmdd: string, timeZone?: string | null): Date
 /** The site's imaging window for the night (what "dark" means in the Planner), null when the site's settings leave none. */
 export function resolvePlannerDarkWindow(night: Night): { start: Date; end: Date } | null {
   return night.imaging ? { start: night.imaging.start, end: night.imaging.end } : null;
+}
+
+/**
+ * When the Moon is up around the timeline, for the Planner to trim to what it draws. Reaches well past both ends: the page
+ * pads its timeline, by hours on a short night, and an interval cut at sunrise would read there as a moonset.
+ */
+export function plannerMoonIntervals(timeline: { start: Date; end: Date }, lat: number, lon: number): Array<{ start: string; end: string }> {
+  const margin = 12 * 60 * 60_000;
+  return moonUpIntervals(new Date(timeline.start.getTime() - margin), new Date(timeline.end.getTime() + margin), lat, lon)
+    .map(m => ({ start: m.start.toISOString(), end: m.end.toISOString() }));
 }
 
 export function resolvePlannerTimelineWindow(night: Night): { start: Date; end: Date } | null {

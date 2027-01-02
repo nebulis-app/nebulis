@@ -46,6 +46,8 @@ export interface ImageEdit {
     solved: boolean;
     missing: ('dark' | 'flat' | 'bias')[];
   } | null;
+  /** A telescope's own stack, as its file name describes it. Null for any other picture. */
+  capture: { integrationSec: number; frames: number; filter: string | null } | null;
 }
 
 /** A part of the cropped picture, in shares of its width and height from the top left. */
@@ -95,7 +97,7 @@ export const getImageEdit = (imageId: string) => fetchJSON<ImageEdit>(url(imageI
 export const saveImageEdit = (imageId: string, recipe: Recipe) =>
   fetchJSON<{ saved: boolean }>(url(imageId), { method: 'PUT', body: JSON.stringify({ recipe }) });
 
-export const exportImageEdit = (imageId: string, recipe: Recipe, format: 'jpeg' | 'tiff') =>
+export const exportImageEdit = (imageId: string, recipe: Recipe, format: 'jpeg' | 'png' | 'tiff') =>
   fetchJSON<{ id: string; originalName: string }>(`${url(imageId)}/export`, { method: 'POST', body: JSON.stringify({ recipe, format }) });
 
 /** A tool the server is still running for this picture (null if it did not say which): ask again. */
@@ -137,7 +139,7 @@ export const deleteSnapshot = (imageId: string, id: string) =>
   fetchJSON<{ deleted: boolean }>(`${url(imageId)}/snapshots/${encodeURIComponent(id)}`, { method: 'DELETE' });
 
 export interface BatchItem { imageId: string; name: string; state: 'waiting' | 'working' | 'done' | 'failed'; error?: string; savedId?: string }
-export interface BatchJob { id: string; objectId: string; format: 'jpeg' | 'tiff'; items: BatchItem[]; finished: boolean }
-export const startBatch = (objectId: string, use: 'auto' | 'vivid' | { snapshotId: string }, format: 'jpeg' | 'tiff', imageIds?: string[]) =>
+export interface BatchJob { id: string; objectId: string; format: 'jpeg' | 'png' | 'tiff'; items: BatchItem[]; finished: boolean }
+export const startBatch = (objectId: string, use: 'auto' | 'vivid' | { snapshotId: string }, format: 'jpeg' | 'png' | 'tiff', imageIds?: string[]) =>
   fetchJSON<BatchJob>('/image-edits/batch', { method: 'POST', body: JSON.stringify({ objectId, use, format, imageIds }) });
 export const getBatch = (jobId: string) => fetchJSON<BatchJob>(`/image-edits/batch/${encodeURIComponent(jobId)}`);

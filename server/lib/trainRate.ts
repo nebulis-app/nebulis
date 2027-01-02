@@ -17,6 +17,8 @@ import { getRig, getUsedFilterNames } from './telescopeRig.js';
 import { getActiveProfiles, getProfileById } from './telescopes.js';
 import { isSeestarKind } from './types/telescopeKind.js';
 import { sessionDateForRow } from './library/libraryFiles.js';
+import { headerAndReviewNumbers, objectsWithFiles, readStored, rowsFingerprint, store } from './library/storedTotals.js';
+import { takeTurns } from './takeTurns.js';
 import { parseFilename, exposureSeconds } from './telescopeFiles.js';
 
 /** Fewer nights than this and there is no rate to speak of. */
@@ -37,22 +39,22 @@ export interface TelescopeNightRate {
 }
 
 interface SubRow {
+  telescopeId: string;
   fileName: string;
   captureDate: string | null;
   captureTime: string | null;
   sessionDateOverride: string | null;
-  sourceId: string | null;
   exposureSec: number | null;
   keep: number | null;
 }
 
 const subsStmt = db.prepare<[string], SubRow>(
-  `SELECT lf.fileName, lf.captureDate, lf.captureTime, lf.sessionDateOverride, lf.sourceId,
+  `SELECT lf.telescopeId, lf.fileName, lf.captureDate, lf.captureTime, lf.sessionDateOverride,
           h.exposureSec AS exposureSec, fr.keep AS keep
      FROM libraryFiles lf
      LEFT JOIN subFrameHeaderCache h ON h.relPath = lf.relPath
      LEFT JOIN frameReview fr ON fr.relPath = lf.relPath
-    WHERE lf.telescopeId = ? AND lf.role = 'sub'`,
+    WHERE lf.objectId = ? AND lf.role = 'sub' AND lf.telescopeId IS NOT NULL`,
 );
 
 function exposureOf(row: SubRow): number | null {
@@ -67,19 +69,45 @@ export function median(values: number[]): number | null {
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
-export function getTelescopeNightRate(telescopeId: string): TelescopeNightRate {
-  const perNight = new Map<string, number>();
-  let reviewed = 0;
-  let kept = 0;
-  for (const row of subsStmt.all(telescopeId)) {
+/** What one telescope brought into one object. */
+interface ObjectShare { telescopeId: string; nights: [night: string, seconds: number][]; reviewed: number; kept: number }
+
+/** One object's subs by telescope, stored until its files, their headers or their reviews change. */
+function objectShares(objectId: string): ObjectShare[] {
+  const fingerprint = rowsFingerprint(objectId, 'rate', ...headerAndReviewNumbers(objectId));
+  const stored = readStored(objectId, 'rate', fingerprint);
+  if (Array.isArray(stored)) return stored as ObjectShare[];
+  const byTelescope = new Map<string, { nights: Map<string, number>; reviewed: number; kept: number }>();
+  for (const row of subsStmt.all(objectId)) {
+    let share = byTelescope.get(row.telescopeId);
+    if (!share) byTelescope.set(row.telescopeId, share = { nights: new Map(), reviewed: 0, kept: 0 });
     if (row.keep !== null) {
-      reviewed++;
-      if (row.keep) kept++;
+      share.reviewed++;
+      if (row.keep) share.kept++;
     }
     const night = sessionDateForRow(row);
     const exposure = exposureOf(row);
     if (!night || exposure === null) continue;
-    perNight.set(night, (perNight.get(night) ?? 0) + exposure);
+    share.nights.set(night, (share.nights.get(night) ?? 0) + exposure);
+  }
+  const shares = [...byTelescope].map(([telescopeId, s]) => ({ telescopeId, nights: [...s.nights], reviewed: s.reviewed, kept: s.kept }));
+  store(objectId, 'rate', fingerprint, shares);
+  return shares;
+}
+
+export async function getTelescopeNightRate(telescopeId: string): Promise<TelescopeNightRate> {
+  const perNight = new Map<string, number>();
+  let reviewed = 0;
+  let kept = 0;
+  const turn = takeTurns();
+  for (const objectId of objectsWithFiles()) {
+    for (const share of objectShares(objectId)) {
+      if (share.telescopeId !== telescopeId) continue;
+      reviewed += share.reviewed;
+      kept += share.kept;
+      for (const [night, seconds] of share.nights) perNight.set(night, (perNight.get(night) ?? 0) + seconds);
+    }
+    await turn();
   }
   const nights = perNight.size;
   return {

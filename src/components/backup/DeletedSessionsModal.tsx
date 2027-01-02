@@ -80,7 +80,7 @@ export function DeletedSessionsModal({
     >
       <div className={`flex items-center justify-between border-b px-5 py-4 ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
         <h2 className={`font-display flex items-center gap-2 font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>
-          <Trash2 className="h-4 w-4 text-accent-500" />
+          <Trash2 className="h-4 w-4 text-slate-400" />
           {t('deletedSessionsModal.title')}
         </h2>
         <button

@@ -6,6 +6,8 @@ import {
 import { setUiSetting } from '../../lib/uiSettings';
 
 const POLL_MS = 1500;
+/** The asteroid service fails often and briefly: waits before asking again by itself. After the last one, only the button asks. */
+export const SOLAR_RETRY_MS = [30_000, 60_000, 120_000] as const;
 const EMPTY_IDS: ReadonlySet<string> = new Set();
 
 export type AnnotationLayer = 'notable' | 'solarSystem';
@@ -78,9 +80,16 @@ export function useImageAnnotations(path: string | null | undefined, enabled: bo
     queryKey: ['annotations-solar-system', path],
     queryFn: path ? () => getSolarSystemAnnotations(path) : skipToken,
     enabled: enabled && !!path && layers.solarSystem && exact,
-    staleTime: 10 * 60_000,
+    // A failure is worth asking about again as soon as the picture is opened again; an answer is not.
+    staleTime: q => (q.state.data?.status === 'unavailable' ? 0 : 10 * 60_000),
+    refetchOnWindowFocus: false,
+    refetchInterval: q => (q.state.data?.status === 'unavailable' && SOLAR_RETRY_MS[q.state.dataUpdateCount - 1]) || false,
     retry: false,
   });
+  // Null once the automatic tries are used up.
+  const solarState = path ? queryClient.getQueryState(['annotations-solar-system', path]) : undefined;
+  const solarWait = solarQuery.data?.status === 'unavailable' && solarState ? SOLAR_RETRY_MS[solarState.dataUpdateCount - 1] : undefined;
+  const solarNextTryAt = solarWait === undefined ? null : solarQuery.dataUpdatedAt + solarWait;
   const solarSystem = layers.solarSystem && exact ? solarQuery.data ?? null : null;
 
   /** The rings of every layer that is on: what the panel lists, the overlay draws and an export burns in. */
@@ -161,7 +170,10 @@ export function useImageAnnotations(path: string | null | undefined, enabled: bo
     setLayer,
     /** The asteroid and comet lookup for this picture, while that layer is on and the picture is solved. */
     solarSystem,
-    solarSystemLoading: layers.solarSystem && exact && solarQuery.isLoading,
+    solarSystemLoading: layers.solarSystem && exact && solarQuery.isFetching,
+    /** When a failed lookup asks again by itself (epoch ms), or null when it will not. */
+    solarSystemNextTryAt: solarNextTryAt,
+    retrySolarSystem: () => { void solarQuery.refetch(); },
     solarSystemError: layers.solarSystem && exact ? solarQuery.error : null,
     /** Notable objects in the frame, whether the layer is on or not, so the panel only offers the switch when it does something. */
     hasNotable: !!base?.annotations.some(a => a.layer === 'notable'),

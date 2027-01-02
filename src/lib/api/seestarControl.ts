@@ -131,6 +131,8 @@ export interface NowImaging {
   /** It was capturing and has been quiet for several exposures (not parked, not long over). */
   stalled?: { sinceS: number } | null;
   /** How far the mount is from the object's catalog position, arcminutes. */
+  /** The last go to or start failed and the mount has not moved since. */
+  aimUnconfirmed?: boolean;
   offsetArcmin: number | null;
   /** Set while the wide camera is capturing Star Trails; the card names that instead of an object. */
   wide?: { kind: 'startrails' | 'wide'; elapsedS: number | null } | null;
@@ -236,6 +238,8 @@ export interface NativeImagingState {
   watch: NativeRunWatch | null;
   /** The telescope's own stack counters, refreshed with the run monitor. */
   stack?: { stacked: number | null; dropped: number | null } | null;
+  /** Another app replaced the stack this server was following; the figures are the new one's. */
+  takenOver?: boolean;
   /** Set while the telescope shows a planet: what its controls are doing. */
   planet?: PlanetViewState | null;
 }
@@ -354,6 +358,7 @@ export interface ScopeSyncConfig {
   syncAfterManualRun: boolean;
   syncSubFrames: boolean;
   keepFramesSaved: boolean;
+  autoDeleteSubFrames: boolean;
 }
 /** Mirrors FrameSavingCheck in server/lib/seestar/native/frameSaving.ts. */
 export interface FrameSavingCheck {

@@ -8,6 +8,7 @@ import { isLinkedPath } from '../../lib/linkedPaths';
 import { LightboxFrame, LightboxPane } from '../lightbox/LightboxFrame';
 import { LightboxImage } from '../lightbox/LightboxImage';
 import { useZoomPan } from '../lightbox/useZoomPan';
+import { useFullPicture } from '../../hooks/useFullPicture';
 import { zoomControlsFromPan } from '../lightbox/zoomControls';
 import { useLightboxKeys } from '../lightbox/useLightboxKeys';
 import { useAdjacentPreload } from '../lightbox/useAdjacentPreload';
@@ -116,10 +117,12 @@ export function ImageViewer({
   // The picture's prior states, from the more menu. Open only for a picture the
   // server says has history, so the menu never carries an empty promise.
   const [historyOpen, setHistoryOpen] = useState(false);
-  const zp = useZoomPan(index);
+  const shown = images[index];
+  const fullPicture = useFullPicture(shown ? { name: shown.name, path: shown.path, url: shown.downloadUrl, previewUrl: shown.previewUrl } : null);
+  const zp = useZoomPan(index, fullPicture.size);
   const zoom = useMemo(() => zoomControlsFromPan(zp), [zp]);
 
-  const image = images[index];
+  const image = shown;
   const annotations = useImageAnnotations(image?.path, annotate, isAdmin);
   const selectedAnnotation = annotations.visibleData?.annotations.find(a => a.id === annotations.selectedId) ?? null;
   const dock = useDockReserve();
@@ -133,7 +136,7 @@ export function ImageViewer({
     wasFaded.current = estimateFaded;
   }, [estimateFaded, flash, t]);
 
-  // Display + preload the bounded 2048 px preview tier, never the raw original.
+  // Display + preload the bounded 2048 px preview tier, never the raw original (useFullPicture fetches that on zoom).
   // A processed TIFF master can be 100-200 MB and stalls the tab; even a large
   // stacked JPEG is a needless multi-MB decode. Download/Share still use
   // `downloadUrl` for the true file.
@@ -385,6 +388,7 @@ export function ImageViewer({
         >
           <LightboxImage
             src={image.previewUrl}
+            fullSrc={fullPicture.src}
             thumbSrc={image.thumbUrl}
             alt={image.objectName || image.name}
             zp={zp}

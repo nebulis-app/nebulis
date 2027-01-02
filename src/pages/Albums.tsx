@@ -22,6 +22,7 @@ import {
 import { SmartAlbumDialog } from '../components/share/SmartAlbumDialog';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { AlbumNameDialog } from '../components/share/AlbumNameDialog';
+import { useMutateOnce } from '../hooks/useMutateOnce';
 import { useTheme } from '../hooks/useTheme';
 import { buttonClass } from '../components/ui/buttonClass';
 import { useTabStatsSlot } from '../components/ui/tabStatsSlotContext';
@@ -98,6 +99,8 @@ export default function Albums() {
       open(album.id);
     },
   });
+  const createOnce = useMutateOnce(create);
+  const createSmartOnce = useMutateOnce(createSmart);
   const rename = useMutation({
     mutationFn: ({ id, title }: { id: string; title: string }) => updateAlbum(id, { title }),
     onSuccess: () => {
@@ -307,13 +310,13 @@ export default function Albums() {
         />
       )}
       {naming && (
-        <AlbumNameDialog heading={t('sharing.newAlbum')} confirmLabel={t('sharing.create')} pending={create.isPending} onClose={() => setNaming(false)} onConfirm={title => create.mutate(title)} />
+        <AlbumNameDialog heading={t('sharing.newAlbum')} confirmLabel={t('sharing.create')} pending={create.isPending} error={create.error} onClose={() => { create.reset(); setNaming(false); }} onConfirm={createOnce} />
       )}
       {namingSmart && (
-        <SmartAlbumDialog withName heading={t('sharing.smart.new')} confirmLabel={t('sharing.create')} pending={createSmart.isPending} error={createSmart.error} onClose={() => setNamingSmart(false)} onConfirm={(rules, title) => createSmart.mutate({ title, rules })} />
+        <SmartAlbumDialog withName heading={t('sharing.smart.new')} confirmLabel={t('sharing.create')} pending={createSmart.isPending} error={createSmart.error} onClose={() => setNamingSmart(false)} onConfirm={(rules, title) => createSmartOnce({ title, rules })} />
       )}
       {renaming && (
-        <AlbumNameDialog heading={t('sharing.renameAlbum')} confirmLabel={t('sharing.rename')} initialName={renaming.title} pending={rename.isPending} onClose={() => setRenaming(null)} onConfirm={title => rename.mutate({ id: renaming.id, title })} />
+        <AlbumNameDialog heading={t('sharing.renameAlbum')} confirmLabel={t('sharing.rename')} initialName={renaming.title} pending={rename.isPending} error={rename.error} onClose={() => { rename.reset(); setRenaming(null); }} onConfirm={title => rename.mutate({ id: renaming.id, title })} />
       )}
       {deleting && (
         <ConfirmModal

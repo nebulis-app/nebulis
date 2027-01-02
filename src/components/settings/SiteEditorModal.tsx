@@ -3,9 +3,10 @@ import { Tip } from '../ui/Tip';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { MapPin, Search, Loader2, X, CheckCircle2, AlertCircle } from 'lucide-react';
-import { createSite, updateSite, type ObservingSite, type ObservingSiteInput } from '../../lib/api/sites';
+import { createSite, lookupSiteBortle, updateSite, hasLocation as siteHasLocation, type ObservingSite, type ObservingSiteInput } from '../../lib/api/sites';
 import { fetchLocationInfo, searchLocations, type GeocodeSearchResult } from '../../lib/api/catalog';
 import { useClickOutside } from '../../hooks/useClickOutside';
+import { useMutateOnce } from '../../hooks/useMutateOnce';
 import { getInputClass, getLabelClass, getHelperClass, InfoTooltip } from './SettingsUI';
 import { Modal } from '../ui/Modal';
 import { SitePhotosSection } from './SitePhotosSection';
@@ -51,7 +52,7 @@ const WINDOW_DEPENDENT_QUERIES = [
 /**
  * Create/edit modal for a single observing site: name, coordinates
  * (searchable by place name or detected from the browser), timezone,
- * minimum altitude, and the imaging window (which twilight tonight starts
+ * minimum altitude, Bortle class (looked up unless one is chosen), and the imaging window (which twilight tonight starts
  * from, and how far to move either end). Pass `existing` to edit; omit to create.
  *
  * Horizon profile and the visible-sky mask are not edited here — the mask
@@ -70,7 +71,7 @@ export function SiteEditorModal({
   /** Opened on top of the site manager, so it must sit above that modal. */
   stacked?: boolean;
 }) {
-  const { t } = useTranslation('settings');
+  const { t } = useTranslation(['settings', 'forecast']);
   const queryClient = useQueryClient();
   const isEdit = !!existing;
   const inputClass = getInputClass(isDark);
@@ -82,6 +83,8 @@ export function SiteEditorModal({
   const [longitude, setLongitude] = useState<number | null>(existing?.longitude ?? null);
   const [timezone, setTimezone] = useState(existing?.timezone ?? '');
   const [minAlt, setMinAlt] = useState(existing?.minAlt ?? 20);
+  /** '' is Automatic: the class is looked up from satellite data. */
+  const [bortle, setBortle] = useState(existing?.bortleManual && existing.bortleClass != null ? String(existing.bortleClass) : '');
   const [darkness, setDarkness] = useState<'astronomical' | 'nautical'>(existing?.darkness ?? 'astronomical');
   const [startOffset, setStartOffset] = useState(existing?.windowStartOffsetMin ?? 0);
   const [endOffset, setEndOffset] = useState(existing?.windowEndOffsetMin ?? 0);
@@ -90,6 +93,10 @@ export function SiteEditorModal({
   const [detectError, setDetectError] = useState('');
 
   const hasLocation = latitude != null && longitude != null;
+  // The class already looked up, while it still belongs to the coordinates on screen.
+  const detectedClass = existing && !existing.bortleManual && existing.latitude === latitude && existing.longitude === longitude
+    ? existing.bortleClass
+    : null;
 
   // Tonight's window with these settings, worked out here from the site's coordinates so the numbers can be checked
   // before saving. Null without a location.
@@ -154,6 +161,7 @@ export function SiteEditorModal({
         longitude,
         timezone,
         minAlt,
+        ...(bortle === '' ? { bortleManual: false } : { bortleClass: Number(bortle), bortleManual: true }),
         darkness,
         windowStartOffsetMin: startOffset,
         windowEndOffsetMin: endOffset,
@@ -171,10 +179,19 @@ export function SiteEditorModal({
       if (windowChanged) {
         for (const key of WINDOW_DEPENDENT_QUERIES) queryClient.invalidateQueries({ queryKey: [key] });
       }
+      // In the background, so a slow or unreachable service never holds up the save. If it fails, the forecast asks again.
+      if (siteHasLocation(saved) && saved.bortleClass == null) {
+        void lookupSiteBortle(saved.id).then(() => {
+          queryClient.invalidateQueries({ queryKey: ['sites'] });
+          queryClient.invalidateQueries({ queryKey: ['active-site'] });
+        }, () => undefined);
+      }
+      queryClient.invalidateQueries({ queryKey: ['active-site'] });
       onClose(saved.id);
     },
     retry: false,
   });
+  const saveOnce = useMutateOnce(mutation);
 
   return (
     <Modal
@@ -197,6 +214,7 @@ export function SiteEditorModal({
           <button
             type="button"
             onClick={() => onClose()}
+            disabled={mutation.isPending}
             aria-label={t('siteEditorModal.close')}
             className={`p-2 rounded-lg transition ${isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-100'}`}
           >
@@ -335,6 +353,19 @@ export function SiteEditorModal({
             <p className={helperClass}>{t('siteEditorModal.minAltitudeHelp')}</p>
           </div>
 
+          <div>
+            <label htmlFor="site-editor-modal-bortle" className={labelClass}>{t('siteEditorModal.bortleLabel')}</label>
+            <Select id="site-editor-modal-bortle" value={bortle} onChange={e => setBortle(e.target.value)} isDark={isDark}>
+              <option value="">
+                {detectedClass != null ? t('siteEditorModal.bortleAutomaticValue', { class: detectedClass }) : t('siteEditorModal.bortleAutomatic')}
+              </option>
+              {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => (
+                <option key={n} value={n}>{`${n} · ${t(`forecast:tonightHero.bortle.${n}`)}`}</option>
+              ))}
+            </Select>
+            <p className={helperClass}>{t(bortle === '' ? 'siteEditorModal.bortleAutomaticHelp' : 'siteEditorModal.bortleChosenHelp')}</p>
+          </div>
+
           <fieldset>
             <legend className={labelClass}>
               <span className="inline-flex items-center gap-1.5">
@@ -381,13 +412,14 @@ export function SiteEditorModal({
           <button
             type="button"
             onClick={() => onClose()}
-            className={`px-4 py-2 rounded-xl text-sm font-medium transition ${isDark ? 'text-slate-300 hover:bg-slate-800' : 'text-slate-600 hover:bg-slate-100'}`}
+            disabled={mutation.isPending}
+            className={`px-4 py-2 rounded-xl text-sm font-medium transition disabled:text-action-off! ${isDark ? 'text-slate-300 hover:bg-slate-800' : 'text-slate-600 hover:bg-slate-100'}`}
           >
             {t('siteEditorModal.cancel')}
           </button>
           <button
             type="button"
-            onClick={() => mutation.mutate()}
+            onClick={() => saveOnce()}
             disabled={mutation.isPending}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium bg-action text-action-ink hover:bg-action-hover transition disabled:opacity-50"
           >
@@ -439,6 +471,7 @@ export function SiteLocationSearch({
     queryFn: () => searchLocations(debouncedQuery),
     enabled: debouncedQuery.trim().length >= 2,
     staleTime: 5 * 60_000,
+    retry: false,
   });
   const results: GeocodeSearchResult[] = searchQuery.data ?? [];
   const loading = searchQuery.isFetching;
@@ -534,7 +567,7 @@ export function SiteLocationSearch({
         >
           {!loading && results.length === 0 && (
             <li className={`px-3 py-2.5 text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-              {t('siteEditorModal.noMatches')}
+              {t(searchQuery.isError ? 'siteEditorModal.searchFailed' : 'siteEditorModal.noMatches')}
             </li>
           )}
           {results.map((r, i) => (

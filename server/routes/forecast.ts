@@ -11,7 +11,7 @@ import {
   forecastSiteKey,
 } from '../lib/forecastCache.js';
 import { getNightConditions } from '../lib/nightConditions.js';
-import { resolveSite, type ObservingSite } from '../lib/observingSites.js';
+import { getActiveSite, getSite, resolveSite, type ObservingSite } from '../lib/observingSites.js';
 import { forecastForSite } from '../lib/forecastForSite.js';
 import { burstyRateLimiter } from '../middleware/rateLimit.js';
 import {
@@ -22,6 +22,12 @@ import {
 } from '../lib/ensembleOutlook.js';
 import { windowPrefsOf } from '../lib/imagingWindow.js';
 import { timeZoneOrLocal } from '../lib/timezone.js';
+import { getForecastVerification } from '../lib/forecastVerification.js';
+import { getSiteClimate } from '../lib/siteClimate.js';
+import { SiteClimateQuerySchema } from '../lib/siteClimateSchemas.js';
+import { ForecastVerificationQuerySchema } from '../lib/forecastVerificationSchemas.js';
+import { hasPosition } from '../lib/frameAnalysis/siteFrames.js';
+import { log } from '../lib/logger.js';
 
 const router = Router();
 
@@ -188,6 +194,67 @@ router.get('/outlook', burstyRateLimiter, async (req: Request, res: Response) =>
     });
   } catch (err: unknown) {
     res.apiError(502, 'OUTLOOK_UNAVAILABLE', err instanceof Error ? err.message : 'Ensemble forecast unavailable');
+  }
+});
+
+/**
+ * GET /forecast/verification: each weather model's day-ahead cloud cover set against the frames shot at a site, hour by
+ * hour, and scored (lib/forecastVerification.ts). The first call for a site starts fetching the past forecasts in the
+ * background: `loading` says how far it got. The answer carries no coordinates.
+ */
+router.get('/verification', burstyRateLimiter, async (req: Request, res: Response) => {
+  const query = ForecastVerificationQuerySchema.safeParse(req.query);
+  if (!query.success) {
+    res.apiError(400, 'INVALID_QUERY', 'maxCloudCover must be between 0 and 100, and night a date such as 2026-09-05');
+    return;
+  }
+  const { siteId, maxCloudCover = DEFAULT_OUTLOOK_THRESHOLDS.maxCloudCover, night } = query.data;
+  const site = siteId === undefined ? getActiveSite() : getSite(siteId);
+  if (!site) {
+    res.apiError(404, 'SITE_NOT_FOUND', 'Observing site not found');
+    return;
+  }
+  if (!hasPosition(site)) {
+    res.apiError(409, 'NO_SITE', 'This observing site has no position. Add one in Settings.');
+    return;
+  }
+  try {
+    res.apiSuccess(await getForecastVerification(site, { maxCloudCover, night }));
+  } catch (err) {
+    log.error({ err }, 'Checking the forecasts against the frames failed');
+    res.apiError(500, 'VERIFICATION_FAILED', 'Could not check the forecasts against your frames');
+  }
+});
+
+/**
+ * GET /forecast/climate: how often the sky was clear at a saved site over the last ten complete years
+ * (lib/siteClimate.ts), with the outlook's definition of a clear night. With `ra` (hours) and `dec` (degrees), also the
+ * clear hours an object spent above the site's minimum altitude, and its best weeks. The first call for a site starts
+ * fetching the archive in the background: `loading` says how far it got. A position is not taken: every place asked for
+ * costs ten years of weather, which is fetched and kept for the user's own sites only.
+ */
+router.get('/climate', burstyRateLimiter, async (req: Request, res: Response) => {
+  const query = SiteClimateQuerySchema.safeParse(req.query);
+  if (!query.success) {
+    res.apiError(400, 'INVALID_QUERY', 'maxCloudCover must be between 0 and 100, and ra (0 to 24 hours) and dec (-90 to 90 degrees) go together');
+    return;
+  }
+  const { siteId, maxCloudCover = DEFAULT_OUTLOOK_THRESHOLDS.maxCloudCover, ra, dec } = query.data;
+  const site = siteId === undefined ? getActiveSite() : getSite(siteId);
+  if (!site) {
+    res.apiError(404, 'SITE_NOT_FOUND', 'Observing site not found');
+    return;
+  }
+  if (!hasPosition(site)) {
+    res.apiError(409, 'NO_SITE', 'This observing site has no position. Add one in Settings.');
+    return;
+  }
+  try {
+    const object = ra !== undefined && dec !== undefined ? { ra, dec } : null;
+    res.apiSuccess(await getSiteClimate(site, { ...DEFAULT_OUTLOOK_THRESHOLDS, maxCloudCover }, object));
+  } catch (err) {
+    log.error({ err }, 'Working out the site climate failed');
+    res.apiError(500, 'CLIMATE_FAILED', 'Could not work out the clear nights at this site');
   }
 });
 

@@ -22,12 +22,22 @@ import { safeObjectDir } from './importPaths.js';
  *  a route-level check to always stay in sync. */
 const MANUAL_OBSERVATION_IMAGE_EXTENSIONS = new Set(['jpg', 'jpeg', 'png']);
 
+/** The page that sent the save is about an object that has been deleted since it was opened. */
+export class ObjectDeletedError extends Error {
+  readonly code = 'OBJECT_DELETED';
+  constructor() {
+    super('This object was deleted, so nothing was saved. Restore it, or add the observation from the Library.');
+  }
+}
+
 export function createManualObservation(
   objectName: string,
   date: string,        // YYYY-MM-DD
   imageBuffer: Buffer | null,
   imageExt: string | null,  // 'jpg', 'png', etc. (without dot)
   telescopeId: string | null = null,
+  /** The object the caller's page is about. Without it, saving to a deleted object brings it back. */
+  existingObjectId?: string,
 ): { objectId: string; date: string } {
   const trimmedName = objectName.trim();
   const safeName = normalizeObjectId(trimmedName.replace(/[/\\<>:"|?*]/g, ''));
@@ -44,6 +54,9 @@ export function createManualObservation(
   // object's stored folder name (don't rename it out from under it); only a
   // brand-new object gets the catalog-preference treatment.
   const existingRow = stmts.getObject.get(objectId);
+  if (existingObjectId && (existingRow?.deleted || stmts.getObject.get(existingObjectId)?.deleted)) {
+    throw new ObjectDeletedError();
+  }
   const preferCaldwell = loadSettings().preferredCatalog === 'caldwell';
   const folderName = existingRow?.folderName || applyCatalogPreference(objectId, preferCaldwell);
 

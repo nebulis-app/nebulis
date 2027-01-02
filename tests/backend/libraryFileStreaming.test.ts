@@ -1,5 +1,5 @@
 /**
- * The unauthenticated media routes (/library/file, /library/processed-images/:id,
+ * The original-file routes (/library/file, /library/processed-images/:id,
  * /telescope/files) stream from disk instead of buffering the whole file, keep
  * every path inside the library, and answer 404/403/413 for what they refuse.
  */
@@ -75,7 +75,7 @@ describe('GET /library/file', () => {
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toContain('image/jpeg');
     expect(res.headers.get('content-disposition')).toBeNull();
-    expect(res.headers.get('cache-control')).toBe('public, max-age=3600');
+    expect(res.headers.get('cache-control')).toBe('private, max-age=3600');
     expect(res.headers.get('accept-ranges')).toBe('bytes');
     expect(Buffer.from(await res.arrayBuffer()).equals(JPEG_BYTES)).toBe(true);
   });

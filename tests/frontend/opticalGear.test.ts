@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GearItem } from '../../src/lib/api/gear';
-import { cameraForNight, filterNamesToLink, frameBand, gearBands, nightGearParts, rigGear, suggestCameraMatch, suggestFilterGear } from '../../src/lib/opticalGear';
+import { cameraForNight, filterNamesToLink, filterTypeOf, frameBand, gearBands, nightGearParts, rigGear, suggestCameraMatch, suggestFilterGear } from '../../src/lib/opticalGear';
 
 const item = (id: string, kind: GearItem['kind'], name: string, brand = '', specs: GearItem['specs'] = {}, telescopeId: string | null = null): GearItem => ({
   id, kind, name, brand, model: '', specs, telescopeId, notes: '', archivedAt: null, createdAt: '', updatedAt: '',
@@ -54,6 +54,23 @@ describe('optical configuration gear', () => {
     expect(suggestFilterGear('H', [d1, d2])?.id).toBe('d1');
     expect(suggestFilterGear('SII', [d1, d2])?.id).toBe('d2');
     expect(suggestFilterGear('OIII', [d1, d2])).toBeNull();
+  });
+
+  it('says what a filter passes: the owner first, then its name, then the frames', () => {
+    const type = (name: string, specs: GearItem['specs'] = {}) => filterTypeOf(filter('f', name, '', specs));
+    expect(type('SV220')).toBeNull();
+    expect(type('SV220', { type: 'dualBand' })).toBe('dualBand');
+    expect(type('L-eXtreme', { type: 'broadband' })).toBe('broadband');
+    expect(type('L-eXtreme')).toBe('dualBand');
+    expect(type('Ha 3nm')).toBe('narrowband');
+    expect(type('Ha/OIII 5nm')).toBe('dualBand');
+    expect(type('Mystery 7nm')).toBe('narrowband');
+    expect(type('L-Pro')).toBe('lightPollution');
+    expect(type('UV/IR cut')).toBe('uvir');
+    expect(type('Luminance')).toBe('broadband');
+    // A color camera's dual-band filter is often filed as "H": the filter's own name wins.
+    expect(type('D1', { frameName: 'H' })).toBe('dualBand');
+    expect(type('No idea', { frameName: 'H' })).toBe('narrowband');
   });
 
   it('offers the frame filter names, then those the rig filters carry that the frames no longer show', () => {

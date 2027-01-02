@@ -4,6 +4,8 @@ import { Trans, useTranslation } from 'react-i18next';
 import { AlertCircle, Info, RotateCcw } from 'lucide-react';
 import type { ImportSkip, ImportSkipReason } from '../lib/api/library';
 import { formatBytes } from '../lib/utils';
+import { formatNumber } from '../lib/formatLocale';
+import { skipReasonText } from '../lib/libText';
 
 /**
  * Skip reasons that turning on "Archive everything" actually rescues.
@@ -39,6 +41,8 @@ const ARCHIVE_RESCUABLE: Record<ImportSkipReason, boolean> = {
   'jpg-disabled': true,
   'fits-disabled': true,
   'videos-disabled': true,
+  'damaged-fits': false,
+  'damaged-image': false,
   'unsupported-type': true,
 };
 
@@ -49,7 +53,7 @@ const ARCHIVE_RESCUABLE: Record<ImportSkipReason, boolean> = {
  * which reads as the import losing files rather than as a setting doing its job.
  * Shared by the folder-import wizard (scan preview) and the backup status page
  * (telescope imports, live and historical) so all of them explain a gap in the
- * same words. The `label` text is server-authored: see SKIP_LABELS in
+ * same words. The wording is `skippedNotice.reasons` in library.json, in step with SKIP_LABELS in
  * server/lib/library/importFilter.ts.
  */
 export function SkippedNotice({
@@ -135,7 +139,7 @@ export function SkippedNotice({
               const canInspect = !canRestore && !!onInspect && (s.samples?.length ?? 0) > 0;
               return (
                 <li key={s.reason} className={isDark ? 'text-slate-400' : 'text-slate-500'}>
-                  {s.count.toLocaleString()} {s.label}
+                  {formatNumber(s.count)} {skipReasonText(s)}
                   {/* Size is omitted when it is 0, which means "not measured"
                       (a remote listing without sizes, or a history row written
                       before sizes were tallied) rather than "empty". */}
@@ -216,9 +220,9 @@ function SkippedPanel({
             const canInspect = !canRestore && !!onInspect && (s.samples?.length ?? 0) > 0;
             return (
               <tr key={s.reason}>
-                <td className={`py-2 pl-5 pr-3 first-letter:uppercase sm:pl-11 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>{s.label}</td>
+                <td className={`py-2 pl-5 pr-3 first-letter:uppercase sm:pl-11 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>{skipReasonText(s)}</td>
                 <td className={`w-px whitespace-nowrap px-3 py-2 text-right tabular-nums ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
-                  {s.count.toLocaleString()}
+                  {formatNumber(s.count)}
                   {/* On a phone the size sits under the count, so the reason keeps the width. */}
                   {s.bytes ? <span className={`block text-xs sm:hidden ${muted}`}>{formatBytes(s.bytes)}</span> : null}
                 </td>

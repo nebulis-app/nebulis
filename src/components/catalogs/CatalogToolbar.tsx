@@ -19,7 +19,8 @@ import { SORT_KEYS, STATUS_FILTERS, isSortKey } from '../../lib/catalogSort';
 import { everyMember } from '../../lib/unionList';
 import type { ByTypeStats, ObjectClass } from '../../lib/api/catalogs';
 import type { SortKey, StatusFilter } from '../../lib/catalogSort';
-import { FILTER_ON, TAB_ACTIVE, TAB_COUNT_ACTIVE, toolbarIdle } from '../filters/selection';
+import { FILTER_ON, TAB_ACTIVE, toolbarIdle } from '../filters/selection';
+import { TabCount } from '../ui/TabCount';
 
 export type { SortKey, StatusFilter };
 
@@ -94,7 +95,7 @@ export function CatalogToolbar({
 
   return (
     <div
-      className={`sticky top-16 z-20 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8
+      className={`sticky top-(--nav-h) z-20 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8
         border-b backdrop-blur-xl
         ${isDark ? 'border-slate-800 bg-slate-950/80' : 'border-slate-200 bg-slate-50/85'}`}
     >
@@ -120,11 +121,7 @@ export function CatalogToolbar({
                   }`}
               >
                 {t(FILTER_LABEL_KEYS[f])}
-                <span className={`rounded-full px-1.5 py-0.5 text-[0.6875rem] font-semibold tabular-nums ${
-                  active ? TAB_COUNT_ACTIVE : isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-600'
-                }`}>
-                  {counts[f]}
-                </span>
+                <TabCount active={active} isDark={isDark}>{counts[f]}</TabCount>
               </button>
             );
           })}

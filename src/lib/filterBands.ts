@@ -47,6 +47,10 @@ const NARROWBAND_TOKENS = new Set([
   'lp',
 ]);
 
+/** What a filter passes, as gear stores it (`specs.type`). Mirrors FILTER_TYPES in server/lib/gear.ts. */
+export const FILTER_TYPES = ['broadband', 'uvir', 'lightPollution', 'dualBand', 'triBand', 'narrowband', 'solar'] as const;
+export type FilterType = (typeof FILTER_TYPES)[number];
+
 /** Band of a filter by its name; null when the name says nothing (no filter,
  *  or a label the list above does not know). */
 export function bandForFilterName(name: string | null | undefined): FilterBand | null {

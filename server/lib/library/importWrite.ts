@@ -16,6 +16,7 @@ import path from 'path';
 import { smbCopyFileTo } from '../smb.js';
 import type { TelescopeProfile } from '../telescopes.js';
 import { debugLog } from '../debugLogger.js';
+import { damageReason, type DamageReason } from '../imageIntegrity.js';
 
 const FITS_RE = /\.f(?:it|its|ts)$/i;
 
@@ -136,6 +137,8 @@ export interface LibraryWriteCtx {
 export type LibraryWriteOutcome =
   | { status: 'new'; bytes: number; localPath: string }
   | { status: 'exists'; bytes: number; localPath: string }
+  /** A FITS file or picture that is certainly broken: nothing was saved, so the next run tries it again. */
+  | { status: 'damaged'; bytes: number; reason: DamageReason }
   | { status: 'error'; reason: string };
 
 /**
@@ -147,6 +150,7 @@ export type LibraryWriteOutcome =
  *   folder wizard's heal, now applied everywhere).
  * - Copies to `<dest>.tmp`, checks the size (transport sources only, matching
  *   the old telescope path), then renames.
+ * - Keeps out a FITS file that is certainly broken (fitsIntegrity.ts), leaving any copy already there.
  * - Enqueues a landed FITS file for thumbnailing when a queue was given.
  */
 export async function writeFileIntoLibrary(
@@ -188,6 +192,12 @@ export async function writeFileIntoLibrary(
       if (candidate.expectedSize != null && bytes !== candidate.expectedSize) {
         throw new Error(`Size mismatch: expected ${candidate.expectedSize}, got ${bytes} bytes`);
       }
+    }
+
+    const damage = await damageReason(localPath, tmpPath);
+    if (damage) {
+      await fs.promises.rm(tmpPath, { force: true });
+      return { status: 'damaged', bytes, reason: damage };
     }
 
     await fs.promises.rename(tmpPath, localPath);

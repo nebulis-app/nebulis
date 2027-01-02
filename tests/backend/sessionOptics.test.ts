@@ -35,7 +35,7 @@ import { exposureSeconds } from '../../server/lib/telescopeFiles';
 import {
   getLocalObservationDetail,
   getLocalObservations,
-  getLocalSessions,
+  getLocalSessions, getNightCards,
   reassignSessionTelescope,
   setSessionOptics,
 } from '../../server/lib/library/observations';
@@ -141,8 +141,8 @@ describe('sessions', () => {
     invalidateSessionFocal('M27', '2026-09-01');
   });
 
-  it('gives each night of the object page its optical train', () => {
-    const byDate = new Map(getLocalSessions('M27').map(s => [s.date, s]));
+  it('gives each night of the object page its optical train', async () => {
+    const byDate = new Map((await getNightCards('M27')).map(s => [s.date, s]));
     expect(byDate.get('2026-09-01')).toMatchObject({ telescopeName: 'Elendil', optics: { configName: 'Native', source: 'fits' } });
     expect(byDate.get('2026-09-02')).toMatchObject({ optics: { configName: 'Reducer 0.75x', source: 'fits', fileFocalMm: 457.5 } });
     expect(byDate.get('2026-09-03')).toMatchObject({ optics: { configId: null, source: null } });
@@ -186,9 +186,9 @@ describe('sessions', () => {
     }, { timeout: 5_000 });
   });
 
-  it('lets the user choose, refuses another telescope’s configuration, and resets on a telescope change', () => {
+  it('lets the user choose, refuses another telescope’s configuration, and resets on a telescope change', async () => {
     expect(setSessionOptics('M27', '2026-09-03', reducer.id)).toBe('ok');
-    expect(getLocalObservationDetail('M27', '2026-09-03')?.optics).toMatchObject({ configId: reducer.id, source: 'manual' });
+    expect((await getLocalObservationDetail('M27', '2026-09-03'))?.optics).toMatchObject({ configId: reducer.id, source: 'manual' });
     expect(setSessionOptics('M27', '2026-09-04', reducer.id)).toBe('wrong_telescope');
     expect(setSessionOptics('M27', '2099-01-01', null)).toBe('not_found');
 

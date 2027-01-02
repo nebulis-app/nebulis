@@ -25,6 +25,7 @@ import { getArchiveDir } from '../../server/lib/library/archiveFolders';
 import { clearAsiairRootCache } from '../../server/lib/walkers/asiairWalker';
 import { LIBRARY_DIR } from '../../server/lib/paths';
 import db from '../../server/lib/db';
+import { contentFor, stubFits } from './helpers/fitsBytes';
 
 /**
  * End-to-end proof that an ASIAIR tree round-trips through a real import: the
@@ -45,7 +46,7 @@ function seedShare(): string {
   const write = (rel: string, contents: string): void => {
     const abs = path.join(root, rel);
     fs.mkdirSync(path.dirname(abs), { recursive: true });
-    fs.writeFileSync(abs, contents);
+    fs.writeFileSync(abs, contentFor(rel, contents));
   };
   write(path.join('Autorun', 'Light', 'M42', LIGHT_1), 'asiair-light-1');
   write(path.join('Autorun', 'Light', 'M42', LIGHT_2), 'asiair-light-2');
@@ -175,7 +176,7 @@ describe('ASIAIR import', () => {
     const usbRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'nebulis-asiair-usb-'));
     const inner = path.join(usbRoot, 'ASIAir', 'Autorun', 'Light', 'M42');
     fs.mkdirSync(inner, { recursive: true });
-    fs.writeFileSync(path.join(inner, LIGHT_1), 'asiair-usb-light');
+    fs.writeFileSync(path.join(inner, LIGHT_1), stubFits('asiair-usb-light'));
     sharePath = usbRoot;
 
     await importShare();
@@ -192,7 +193,7 @@ describe('ASIAIR import', () => {
     const panel12 = 'Light_NGC 7000_1-2_300.0s_Bin1_Ha_gain100_20241015-231500_56.6deg_-10.0C_0001.fit';
     const write = (rel: string, name: string): void => {
       fs.mkdirSync(path.join(sharePath, rel), { recursive: true });
-      fs.writeFileSync(path.join(sharePath, rel, name), name);
+      fs.writeFileSync(path.join(sharePath, rel, name), stubFits(name));
     };
     write(path.join('Autorun', 'Light', 'NGC 7000'), plain);
     write(path.join('Plan', 'Light', 'NGC 7000_1-1'), panel11);
@@ -214,7 +215,7 @@ describe('ASIAIR import', () => {
     const panel12 = 'Light_NGC 7000_1-2_300.0s_Bin1_Ha_gain100_20241016-221500_56.6deg_-10.0C_0001.fit';
     const write = (rel: string, name: string): void => {
       fs.mkdirSync(path.join(sharePath, rel), { recursive: true });
-      fs.writeFileSync(path.join(sharePath, rel, name), name);
+      fs.writeFileSync(path.join(sharePath, rel, name), stubFits(name));
     };
     write(path.join('Autorun', 'Light', 'NGC 7000'), plain);
     write(path.join('Plan', 'Light', 'NGC 7000_1-1'), panel11);
@@ -243,7 +244,7 @@ describe('ASIAIR import', () => {
     const deleted = 'Light_IC 1396_1-1_300.0s_Bin1_Ha_gain100_20241016-222500_56.6deg_-10.0C_0002.fit';
     const dir = path.join(sharePath, 'Plan', 'Light', 'IC 1396_1-1');
     fs.mkdirSync(dir, { recursive: true });
-    for (const name of [kept, deleted]) fs.writeFileSync(path.join(dir, name), name);
+    for (const name of [kept, deleted]) fs.writeFileSync(path.join(dir, name), stubFits(name));
 
     // The old state: the panel frames under the plain target, one rejected and starred, the other's night deleted by the user.
     const profileId = await importShare();
@@ -252,7 +253,7 @@ describe('ASIAIR import', () => {
     const keptPath = rows.find(r => r.fileName === kept)!.relPath;
     db.prepare("INSERT INTO frameReview (relPath, keep, decidedAt) VALUES (?, 0, '2024-10-16T00:00:00Z')").run(keptPath);
     db.prepare("INSERT INTO imageFavorites (imagePath, userId) VALUES (?, '')").run(keptPath);
-    deleteLocalSession('IC1396', '2024-10-16');
+    await deleteLocalSession('IC1396', '2024-10-16');
 
     await importShare({ profileId });
 

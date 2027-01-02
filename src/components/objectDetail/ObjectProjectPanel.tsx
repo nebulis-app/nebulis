@@ -11,13 +11,11 @@ import { useCallback, useState, type ReactNode } from 'react';
 import { PanelOpenContext, type PanelOpenState } from './usePanelHalfOpen';
 import { useTheme } from '../../hooks/useTheme';
 
-export function ObjectProjectPanel({ children, stacked = false, sharedOpen = true }: {
+export function ObjectProjectPanel({ children, stacked = false }: {
   children: ReactNode;
   /** One column of halves, divided horizontally, for a narrow slot. Default is
    *  side by side from `md` up. */
   stacked?: boolean;
-  /** The halves open and close together. Off when the card holds one section, which keeps its own state. */
-  sharedOpen?: boolean;
 }) {
   const { isDark } = useTheme();
   const [manual, setManual] = useState<boolean | null>(null);
@@ -42,7 +40,7 @@ export function ObjectProjectPanel({ children, stacked = false, sharedOpen = tru
       <div
         className={`grid divide-y ${divider} ${stacked ? '' : `md:grid-cols-2 md:divide-x md:divide-y-0`}`}
       >
-        {sharedOpen ? <PanelOpenContext.Provider value={state}>{children}</PanelOpenContext.Provider> : children}
+        <PanelOpenContext.Provider value={state}>{children}</PanelOpenContext.Provider>
       </div>
     </section>
   );

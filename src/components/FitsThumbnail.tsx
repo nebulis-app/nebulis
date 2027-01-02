@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, memo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { RotateCw, AlertCircle } from 'lucide-react';
-import { parseFits, renderFitsThumbnail, type Colormap } from '../lib/fits';
+import { FitsDamagedError, parseFits, renderFitsThumbnail, unlessDamaged, type Colormap } from '../lib/fits';
 import { fetchBinary } from '../lib/api/client';
 
 interface FitsThumbnailProps {
@@ -70,7 +70,7 @@ export const FitsThumbnail = memo(function FitsThumbnail({
   const fitsQuery = useQuery({
     queryKey: ['fits-binary', url],
     queryFn: async ({ signal }) => parseFits(await fetchBinary(url, signal, t), t),
-    enabled: !useServerThumb && inView,
+    enabled: unlessDamaged(!useServerThumb && inView),
     staleTime: Infinity,
     retry: false,
   });
@@ -91,7 +91,8 @@ export const FitsThumbnail = memo(function FitsThumbnail({
       : fitsQuery.data
         ? 'done'
         : 'loading';
-  const error = fitsQuery.error instanceof Error ? fitsQuery.error.message : null;
+  // A tile has room for two words, so it never prints the error itself.
+  const damaged = fitsQuery.error instanceof FitsDamagedError;
 
   // Fast path: server has already rendered a small JPEG — no need to download
   // the full FITS file or do any client-side pixel work. On load failure, mark
@@ -130,10 +131,13 @@ export const FitsThumbnail = memo(function FitsThumbnail({
       )}
 
       {state === 'error' && (
-        <div className={`w-full h-full flex flex-col items-center justify-center gap-1 ${isDark ? 'bg-slate-900' : 'bg-slate-100'}`}>
-          <AlertCircle className={`w-4 h-4 ${isDark ? 'text-slate-600' : 'text-slate-400'}`} />
-          <span className={`text-[0.625rem] ${isDark ? 'text-slate-600' : 'text-slate-400'}`}>
-            {error ?? t('genericShort')}
+        <div
+          title={damaged ? t('fitsCorruptOrEmpty') : undefined}
+          className={`w-full h-full flex flex-col items-center justify-center gap-1 px-1 text-center leading-tight ${isDark ? 'bg-slate-900' : 'bg-slate-100'}`}
+        >
+          <AlertCircle className={`w-4 h-4 ${isDark ? 'text-slate-400' : 'text-slate-600'}`} />
+          <span className={`text-[0.625rem] ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+            {damaged ? t('damagedFileShort') : t('genericShort')}
           </span>
         </div>
       )}

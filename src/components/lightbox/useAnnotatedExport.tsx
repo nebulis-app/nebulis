@@ -90,7 +90,7 @@ export function useAnnotatedExport(o: Options) {
       className="w-full max-w-sm rounded-2xl bg-slate-900 p-5 text-white ring-1 ring-white/10"
     >
       <div className="flex items-center gap-2">
-        <Icon className="h-4 w-4 text-accent-400" aria-hidden="true" />
+        <Icon className="h-4 w-4 text-slate-400" aria-hidden="true" />
         <h2 className="font-display text-base font-semibold">
           {asking === 'share' ? t('annotate.export.shareTitle') : t('annotate.export.downloadTitle')}
         </h2>

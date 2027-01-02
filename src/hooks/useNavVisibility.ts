@@ -26,8 +26,8 @@ export type NavItemId =
 export const NAV_ITEMS: { id: NavItemId; labelKey: string }[] = [
   { id: 'home',          labelKey: 'nav.home' },
   { id: 'library',       labelKey: 'nav.library' },
-  { id: 'projects',      labelKey: 'nav.projects' },
   { id: 'observations',  labelKey: 'nav.observations' },
+  { id: 'projects',      labelKey: 'nav.projects' },
   { id: 'explore',       labelKey: 'nav.explore' },
   { id: 'forecast',      labelKey: 'nav.forecast' },
   { id: 'planner',       labelKey: 'nav.planner' },

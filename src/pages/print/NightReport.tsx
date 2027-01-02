@@ -48,7 +48,7 @@ export function NightReport() {
   const w = o?.weather;
   const span = [clock(o?.startTime ?? null), clock(o?.endTime ?? null)].filter(Boolean).join(' – ');
   const totalSec = perFilter.reduce((s, f) => s + f.exposureSec, 0) || o?.night?.integrationSec || 0;
-  const totalFrames = perFilter.reduce((s, f) => s + f.frames, 0) || o?.subFrameCount || 0;
+  const totalFrames = perFilter.reduce((s, f) => s + f.frames, 0) || o?.night?.framesStacked || o?.subFrameCount || 0;
   // The night's hardware, as the night page shows it: tube, reducer, camera and the filters, by their gear.
   const config = telescopes.data?.find(s => s.id === o?.telescopeId)?.opticalConfigs.find(c => c.id === o?.optics?.configId) ?? null;
   const hardware = nightGearParts(o?.telescopeId, config, gearList.data ?? [], o?.optics?.fileCamera ?? null, []).join(' · ');

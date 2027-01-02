@@ -25,7 +25,7 @@ export function BookCoverPictures({ pictures, picture, onPickPicture }: { pictur
   return (
     <fieldset className="min-w-0">
       <legend className={`mb-2 text-xs font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{t('books.fields.coverPicture')}</legend>
-      <div ref={row} className="relative -mx-1 flex gap-2 overflow-x-auto px-1 py-1">
+      <div ref={row} className="no-scrollbar relative -mx-1 flex gap-2 overflow-x-auto px-1 py-1">
         {pictures.map((p, i) => {
           const on = p.id === picture?.id;
           return (

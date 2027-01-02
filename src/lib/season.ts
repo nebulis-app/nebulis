@@ -14,6 +14,11 @@ export function presetRange(preset: Exclude<SeasonPreset, 'custom'>, today: Date
   return { from: localDateKey(start), to: localDateKey(today) };
 }
 
+/** The year the page opens on, before looking at what either holds: in January, the one that just ended. */
+export function openingPreset(today: Date): 'thisYear' | 'lastYear' {
+  return today.getMonth() === 0 ? 'lastYear' : 'thisYear';
+}
+
 export function presetOf(from: string, to: string, today: Date): SeasonPreset {
   for (const p of ['thisYear', 'lastYear', 'last12'] as const) {
     const r = presetRange(p, today);
@@ -49,4 +54,12 @@ export function rangeProblem(from: string, to: string): RangeProblem | null {
   // Both parse as UTC midnight, so the difference is a whole number of days whatever the zone.
   const days = (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000;
   return days > SEASON_MAX_DAYS ? 'tooLong' : null;
+}
+
+/** The newest picture of each object, newest first: several edits of one object would otherwise fill the first rows. */
+export function newestOfEachObject<T extends { objectId: string; addedAt: string }>(images: T[]): T[] {
+  const seen = new Set<string>();
+  return [...images]
+    .sort((a, b) => b.addedAt.localeCompare(a.addedAt))
+    .filter(i => !seen.has(i.objectId) && seen.add(i.objectId));
 }

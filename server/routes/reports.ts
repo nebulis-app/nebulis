@@ -1,18 +1,16 @@
 /**
- * Session Report Generator — all data read from local library only.
- * No SMB calls. Sub-frames must be imported first.
+ * Reports on a night and on an object. Frames and time come from the night record (lib/library/nightRecord.ts), so a
+ * report says what the object page says. Nothing is read from the telescope.
  */
-import { Router, Request, Response } from 'express';
 import path from 'path';
-import { getLibraryDir } from '../lib/libraryPath.js';
+import { Router, Request, Response } from 'express';
 import { getCatalogEntry } from '../lib/catalogLookup.js';
 import { getById as getDsoById } from '../lib/dsoCatalog.js';
 import { normalizeCatalogId } from '../lib/telescopeFiles.js';
-import { getObjectFolderName } from '../lib/localLibrary.js';
-import { getObjectLayout } from '../lib/library/libraryLayout.js';
-import { listIndexedEntries, objectFolderPresent } from '../lib/library/libraryIndex.js';
-import { resolverFor } from '../lib/library/libraryFiles.js';
-import { normalizeFilterName, getFilterAliasMap, NO_FILTER, readFitsValues, readSubFrameHeaders } from '../lib/library/integration.js';
+import { isFits, listObjectFiles, readFitsValues } from '../lib/library/integration.js';
+import { resolveLibraryFile } from '../lib/library/fileResolver.js';
+import { countedTotal, objectNights, type NightRecord } from '../lib/library/nightRecord.js';
+import { variantFamily } from '../lib/library/variants.js';
 import SunCalc from 'suncalc';
 import { activeSiteTimeZone } from '../lib/siteTimeZone.js';
 import { timeZoneOrLocal, zonedDateTimeToUtc } from '../lib/timezone.js';
@@ -20,85 +18,35 @@ import { escapeHtml } from '../lib/escapeHtml.js';
 
 const router = Router();
 
-// In-memory cache for integration stats
-const integrationCache = new Map<string, { result: unknown; cachedAt: number }>();
-const INTEGRATION_CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes
-const MAX_INTEGRATION_CACHE = 500;
-
-// Periodic GC — sweep expired entries on the same cadence as the TTL
-setInterval(() => {
-  const now = Date.now();
-  for (const [key, cached] of integrationCache) {
-    if (now - cached.cachedAt >= INTEGRATION_CACHE_TTL_MS) integrationCache.delete(key);
-  }
-}, INTEGRATION_CACHE_TTL_MS).unref?.();
-
-/** Files opened to find the sensor temperature, gain and start time, which the header cache does not hold. */
+/** Files opened to find the sensor temperature and gain, which the header cache does not hold. */
 const DETAIL_FILES = 5;
 
 interface SessionStats {
-  totalFrames: number;
-  totalExposureSec: number;
+  night: NightRecord;
   temperature: number | null;
   gain: number | null;
   filter: string | null;
-  dateObs: string | null;
 }
 
-/**
- * Read local FITS sub-frames for an object and compute session stats.
- * Looks in LIBRARY_DIR/objectId/ for .fit/.fits files matching the session date.
- */
 async function computeSessionStats(objectId: string, sessionDate: string): Promise<SessionStats | null> {
-  const LIBRARY_DIR = getLibraryDir();
-  // Contain the path — getObjectFolderName falls back to the raw objectId on a
-  // DB miss, so a crafted value can escape LIBRARY_DIR without this guard.
-  const objDir = path.resolve(LIBRARY_DIR, getObjectFolderName(objectId));
-  if (!objDir.startsWith(LIBRARY_DIR + path.sep)) return null;
-  if (!objectFolderPresent(objectId, objDir)) return null;
-
-  // Layout-aware, and session membership comes from the recorded rows rather
-  // than from re-parsing the name: a nested import keeps the device's own file
-  // names, which carry no date at all.
-  const identity = resolverFor(objectId);
-  const fitsFiles = listIndexedEntries(objectId, objDir, getObjectLayout(objectId))
-    .filter(e => /\.(fit|fits)$/i.test(e.fileName) && identity.session(e.relPath) === sessionDate)
-    .map(e => e.relPath);
-
-  if (fitsFiles.length === 0) return null;
-
+  const night = (await objectNights(objectId)).find(n => n.night === sessionDate);
+  if (!night || night.shotFrames === 0) return null;
   const stats: SessionStats = {
-    totalFrames: fitsFiles.length,
-    totalExposureSec: 0,
+    night,
     temperature: null,
     gain: null,
-    filter: null,
-    dateObs: null,
+    filter: [...new Set(night.parts.flatMap(p => (p.filter ? [p.filter] : [])))].sort().join(', ') || null,
   };
 
-  // Every filter seen that night, not just the first one: a night shot in Ha
-  // then OIII used to be reported as Ha only.
-  const filterAliases = getFilterAliasMap();
-  const filters = new Set<string>();
-
-  const folder = path.relative(LIBRARY_DIR, objDir);
-  for (const header of (await readSubFrameHeaders(fitsFiles.map(f => `${folder}/${f}`))).values()) {
-    if (!header) continue;
-    stats.totalExposureSec += header.exposureSec ?? 0;
-    const f = normalizeFilterName(header.rawFilter, filterAliases);
-    if (f !== NO_FILTER) filters.add(f);
-  }
-
-  for (const fname of fitsFiles.slice(0, DETAIL_FILES)) {
-    const values = await readFitsValues(path.join(objDir, fname));
+  const files = [...listObjectFiles(objectId)].filter(f => f.night === sessionDate && isFits(f.fileName)).slice(0, DETAIL_FILES);
+  for (const { relPath } of files) {
+    const file = resolveLibraryFile(relPath);
+    const values = file && await readFitsValues(file.abs);
     if (!values) continue;
     if (stats.temperature === null && values['CCD-TEMP']) stats.temperature = parseFloat(String(values['CCD-TEMP']));
     if (stats.gain === null && values['GAIN']) stats.gain = parseFloat(String(values['GAIN']));
-    if (stats.dateObs === null && values['DATE-OBS']) stats.dateObs = String(values['DATE-OBS']).trim();
-    if (stats.temperature !== null && stats.gain !== null && stats.dateObs !== null) break;
+    if (stats.temperature !== null && stats.gain !== null) break;
   }
-
-  if (filters.size > 0) stats.filter = [...filters].sort().join(', ');
   return stats;
 }
 
@@ -195,12 +143,13 @@ router.get('/session/:objectId/:sessionDate', async (req: Request, res: Response
     <div class="stats-grid">
       <div class="stat">
         <div class="stat-label">Total Integration</div>
-        <div class="stat-value good">${formatDuration(stats.totalExposureSec)}</div>
+        <div class="stat-value good">${stats.night.shotSec > 0 ? formatDuration(stats.night.shotSec) : 'Not known'}</div>
       </div>
       <div class="stat">
         <div class="stat-label">Total Frames</div>
-        <div class="stat-value">${stats.totalFrames}</div>
+        <div class="stat-value">${stats.night.shotFrames}</div>
       </div>
+      ${stats.night.hereFrames < stats.night.shotFrames ? `<div class="stat"><div class="stat-label">Sub-frames in the library</div><div class="stat-value">${stats.night.hereFrames}${stats.night.hereSec > 0 ? ` (${formatDuration(stats.night.hereSec)})` : ''}</div></div>` : ''}
       ${stats.gain != null ? `<div class="stat"><div class="stat-label">Gain</div><div class="stat-value">${stats.gain}</div></div>` : ''}
       ${stats.temperature != null ? `<div class="stat"><div class="stat-label">Sensor Temp</div><div class="stat-value">${stats.temperature}&deg;C</div></div>` : ''}
       ${stats.filter ? `<div class="stat"><div class="stat-label">Filter</div><div class="stat-value">${esc(stats.filter)}</div></div>` : ''}
@@ -208,7 +157,7 @@ router.get('/session/:objectId/:sessionDate', async (req: Request, res: Response
   </section>
   ` : `
   <section>
-    <p style="color:#64748b">No sub-frame data available for this session.</p>
+    <p style="color:#64748b">No imaging data available for this session.</p>
   </section>
   `}
 
@@ -221,83 +170,37 @@ router.get('/session/:objectId/:sessionDate', async (req: Request, res: Response
   res.send(html);
 });
 
-// GET /api/v1/reports/integration/:objectId
-// Aggregate total integration time across all sessions for an object (from local library)
+// GET /api/v1/reports/integration/:objectId?includeVariants=true
+// An object's nights with what was shot on each. The totals are the nights with a picture; the rest are named.
 router.get('/integration/:objectId', async (req: Request, res: Response) => {
-  const LIBRARY_DIR = getLibraryDir();
   const objectId = String(req.params.objectId);
-
-  // Serve from cache if fresh
-  const cached = integrationCache.get(objectId);
-  if (cached && Date.now() - cached.cachedAt < INTEGRATION_CACHE_TTL_MS) {
-    res.apiSuccess(cached.result);
-    return;
-  }
-
-  const objDir = path.resolve(LIBRARY_DIR, getObjectFolderName(objectId));
-  if (!objDir.startsWith(LIBRARY_DIR + path.sep)) {
+  // Files are found through the object's own row, so such an id reads nothing. It is still a mistake worth naming.
+  if (/^(\.\.)?([/\\]|$)/.test(path.normalize(objectId))) {
     res.apiError(400, 'INVALID_OBJECT_ID', 'Object id resolves outside the library');
     return;
   }
-  if (!objectFolderPresent(objectId, objDir)) {
-    const empty = { objectId, totalFrames: 0, totalExposureSec: 0, totalFormatted: '0s', sessions: [] };
-    if (integrationCache.size >= MAX_INTEGRATION_CACHE) {
-      const oldest = integrationCache.keys().next();
-      if (!oldest.done) integrationCache.delete(oldest.value);
-    }
-    integrationCache.set(objectId, { result: empty, cachedAt: Date.now() });
-    res.apiSuccess(empty);
-    return;
+  const ids = req.query.includeVariants === 'true' ? variantFamily(objectId) : [objectId];
+
+  const records = (await Promise.all(ids.map(objectNights))).flat();
+  const sessions = new Map<string, { date: string; frames: number; exposureSec: number; subFrames: number; subFrameSec: number }>();
+  for (const n of records) {
+    if (n.state !== 'pictured') continue;
+    const s = sessions.get(n.night) ?? { date: n.night, frames: 0, exposureSec: 0, subFrames: 0, subFrameSec: 0 };
+    s.frames += n.shotFrames;
+    s.exposureSec += n.shotSec;
+    s.subFrames += n.hereFrames;
+    s.subFrameSec += n.hereSec;
+    sessions.set(n.night, s);
   }
-
-  const integrationIdentity = resolverFor(objectId);
-  const fitsFiles = listIndexedEntries(objectId, objDir, getObjectLayout(objectId))
-    .filter(e => /\.(fit|fits)$/i.test(e.fileName));
-
-  // Group by session date (YYYYMMDD from filename)
-  const sessionMap = new Map<string, { frames: number; exposureSec: number }>();
-  let totalExposureSec = 0;
-
-  const folder = path.relative(LIBRARY_DIR, objDir);
-  const headers = await readSubFrameHeaders(fitsFiles.map(e => `${folder}/${e.relPath}`));
-  for (const entry of fitsFiles) {
-    // Prefer the recorded session; fall back to the digits in the name, which
-    // is all this had before and is still right for a flat legacy object.
-    const dateMatch = entry.fileName.match(/(\d{8})/);
-    const dateKey = integrationIdentity.session(entry.relPath)
-      ?? (dateMatch
-        ? `${dateMatch[1].slice(0, 4)}-${dateMatch[1].slice(4, 6)}-${dateMatch[1].slice(6, 8)}`
-        : 'unknown');
-
-    const header = headers.get(`${folder}/${entry.relPath}`);
-    if (!header) continue;
-    const exp = header.exposureSec ?? 10; // default 10s if missing
-
-    const session = sessionMap.get(dateKey) ?? { frames: 0, exposureSec: 0 };
-    session.frames++;
-    session.exposureSec += exp;
-    sessionMap.set(dateKey, session);
-    totalExposureSec += exp;
-  }
-
-  const sessions = Array.from(sessionMap.entries())
-    .map(([date, s]) => ({ date, ...s }))
-    .sort((a, b) => a.date.localeCompare(b.date));
-
-  const result = {
+  const total = countedTotal(records);
+  res.apiSuccess({
     objectId,
-    totalFrames: fitsFiles.length,
-    totalExposureSec: Math.round(totalExposureSec),
-    totalFormatted: formatDuration(totalExposureSec),
-    sessions,
-  };
-
-  if (integrationCache.size >= MAX_INTEGRATION_CACHE) {
-    const oldest = integrationCache.keys().next();
-    if (!oldest.done) integrationCache.delete(oldest.value);
-  }
-  integrationCache.set(objectId, { result, cachedAt: Date.now() });
-  res.apiSuccess(result);
+    totalFrames: total.frames,
+    totalExposureSec: Math.round(total.exposureSec),
+    totalFormatted: formatDuration(total.exposureSec),
+    sessions: [...sessions.values()].sort((a, b) => a.date.localeCompare(b.date)),
+    nightsWithoutPicture: [...new Set(records.map(n => n.night))].filter(n => !sessions.has(n)).sort(),
+  });
 });
 
 export { router as reportsRouter };

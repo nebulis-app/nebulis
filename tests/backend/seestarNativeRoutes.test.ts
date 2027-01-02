@@ -58,7 +58,7 @@ import { telescopeControlRouter } from '../../server/routes/telescopeControl';
 import { createProfile, updateSettingsData } from '../../server/lib/telescopes';
 import { cameraOwner, resetCameraClaims } from '../../server/lib/seestar/cameraGuard';
 import { getScopeLink } from '../../server/lib/seestar/scopeLink';
-import { adoptRunningStack, resetNativeImaging } from '../../server/lib/seestar/native/imagingService';
+import { adoptRunningStack, resetNativeImaging, stopTiming } from '../../server/lib/seestar/native/imagingService';
 import { resetNativeCentering } from '../../server/lib/seestar/native/centringJob';
 import { stackMonitorTiming, watchTiming } from '../../server/lib/seestar/native/watchdog';
 import { viewStartTiming } from '../../server/lib/seestar/native/autofocusService';
@@ -94,6 +94,10 @@ const behavior = {
   aimEnds: { state: 'complete' } as Record<string, unknown>,
   viewState: 'working',
   stopRefused: false,
+  /** The scope refuses, or accepts and ignores, a stop of the stack alone. A stop of the whole view still works. */
+  stackStop: 'works' as 'works' | 'refused' | 'ignored',
+  /** The scope accepts every stop and goes on stacking. */
+  neverStops: false,
   planState: null as string | null,
   /** The scope's own stack is running (its app state lists Stack as working). */
   stacking: false,
@@ -151,7 +155,16 @@ function handler(frame: Frame, s: FakeScope) {
     setTimeout(() => s.push({ Event: 'AutoFocus', state: 'complete' }), 15);
   }
   if (frame.method === 'scope_goto') setTimeout(() => s.push({ Event: 'ScopeGoto', state: 'complete' }), 15);
-  if (frame.method === 'iscope_stop_view' && (frame.params as { stage?: unknown } | undefined)?.stage === 'Stack') behavior.stacking = false;
+  if (frame.method === 'stop_func') behavior.planState = 'cancel';
+  if (frame.method === 'iscope_stop_view') {
+    const stage = (frame.params as { stage?: unknown } | undefined)?.stage;
+    if (stage === 'Stack' && behavior.stackStop === 'refused') return { code: 207, error: 'fail to operate' };
+    const works = stage === null || (stage === 'Stack' && behavior.stackStop === 'works');
+    if (works && !behavior.neverStops) {
+      behavior.stacking = false;
+      if (behavior.runningView?.Stack) behavior.runningView = { ...behavior.runningView, Stack: { ...(behavior.runningView.Stack as object), state: 'cancel' } };
+    }
+  }
   // A pending aim ends with the scope's own cancel event when it is stopped, as the firmware does.
   if (frame.method === 'iscope_stop_view' && behavior.aimPends) setTimeout(() => s.push({ Event: 'AutoGoto', state: 'cancel' }), 2);
   if (frame.method === 'iscope_start_view') {
@@ -165,6 +178,8 @@ function handler(frame: Frame, s: FakeScope) {
 
 beforeAll(async () => {
   watchTiming.intervalMs = 25;
+  stopTiming.settleMs = 60;
+  stopTiming.pollMs = 10;
   viewStartTiming.upMs = 150;
   viewStartTiming.pollMs = 10;
   viewStartTiming.firstFrameMs = 10;
@@ -200,6 +215,8 @@ afterEach(async () => {
   behavior.aimEnds = { state: 'complete' };
   behavior.viewState = 'working';
   behavior.stopRefused = false;
+  behavior.stackStop = 'works';
+  behavior.neverStops = false;
   behavior.planState = null;
   behavior.stacking = false;
   behavior.stackJob = null;
@@ -234,6 +251,13 @@ async function call(method: 'GET' | 'POST' | 'PUT', url: string, body?: unknown,
   return { status: res.status, json: await res.json() };
 }
 const sent = (): string[] => scope.received.map(f => f.method).filter(m => !['get_verify_str', 'verify_client', 'pi_is_verified', 'test_connection'].includes(m));
+/** The commands that do something. How often the state is read between them depends on how busy the machine is. */
+const commands = (): string[] => sent().filter(m => !m.includes('get_'));
+/** The state is read before the first thing that changes it. */
+const expectStateReadFirst = (first: string) => {
+  expect(sent()).toContain('get_device_state');
+  expect(sent().indexOf('get_device_state')).toBeLessThan(sent().indexOf(first));
+};
 const settle = (ms = 150) => new Promise(resolve => setTimeout(resolve, ms));
 
 describe('one controller at a time', () => {
@@ -316,6 +340,47 @@ describe('taking up a stack the server has no record of', () => {
     behavior.planState = 'working';
     expect(await adoptRunningStack(id, link)).toBe(false);
     expect(await runState()).toMatchObject({ running: false });
+  });
+
+  it('does not take a run up again while the telescope is still winding down after Stop', async () => {
+    behavior.runningView = stacking();
+    expect(await adoptRunningStack(id, getScopeLink('127.0.0.1'))).toBe(true);
+    // The run has gone on for a while, so nothing has looked for a stack lately.
+    vi.setSystemTime(new Date(Date.now() + 60_000));
+    behavior.neverStops = true;
+    expect((await call('POST', '/abort')).status).toBe(200);
+    // The telescope accepts the stop, then saves its picture for a few seconds and still reports the stack as working.
+    await runState();
+    await settle();
+    expect(await runState()).toMatchObject({ running: false, phase: 'stopped' });
+    expect(cameraOwner(id)).toBeNull();
+    // A stack that is still going long after that is really running, and the page has to say so.
+    vi.setSystemTime(new Date(Date.now() + 31_000));
+    await runState();
+    // The look reads the telescope in the background, which can take more than the default second while the whole suite runs.
+    await vi.waitFor(async () => expect(await runState()).toMatchObject({ running: true, phase: 'stacking' }), { timeout: 10_000 });
+  });
+
+  it('shows the count the telescope ended on after Stop, not the last one it happened to read', async () => {
+    behavior.runningView = stacking();
+    expect(await adoptRunningStack(id, getScopeLink('127.0.0.1'))).toBe(true);
+    behavior.runningView = stacking({ Stack: { state: 'working', stacked_frame: 27, dropped_frame: 2, Exposure: { exp_ms: 10_000 } } });
+    expect((await call('POST', '/native/imaging/stop')).json.data).toMatchObject({ phase: 'stopped', stack: { stacked: 27, dropped: 2 } });
+  });
+
+  it('says so when another app replaces the stack, and follows the new one', async () => {
+    const every = stackMonitorTiming.intervalMs;
+    stackMonitorTiming.intervalMs = 20;
+    try {
+      behavior.runningView = stacking();
+      expect(await adoptRunningStack(id, getScopeLink('127.0.0.1'))).toBe(true);
+      await settle(80);
+      behavior.runningView = stacking({ target_name: 'M31', Stack: { state: 'working', stacked_frame: 1, dropped_frame: 0, Exposure: { exp_ms: 10_000 } } });
+      await vi.waitFor(async () => expect(await runState()).toMatchObject({ running: true, target: 'M31', takenOver: true, stack: { stacked: 1 } }));
+    } finally {
+      stackMonitorTiming.intervalMs = every;
+      await call('POST', '/native/imaging/stop');
+    }
   });
 
   it('does not look while Nebulis is disconnected from the telescope', async () => {
@@ -853,7 +918,8 @@ describe('commands over the native channel', () => {
     const res = await call('POST', '/slew', { ra: 5.588, dec: -5.39 });
     expect(res.status).toBe(200);
     // After the command the page's status is read back, which over the native channel is a run of telemetry reads.
-    expect(sent().slice(0, 7)).toEqual(['iscope_get_app_state', 'get_device_state', 'iscope_get_app_state', 'set_setting', 'iscope_start_view', 'iscope_stop_view', 'scope_set_track_state']);
+    expect(commands().slice(0, 4)).toEqual(['set_setting', 'iscope_start_view', 'iscope_stop_view', 'scope_set_track_state']);
+    expectStateReadFirst('set_setting');
     expect(scope.received.find(f => f.method === 'scope_set_track_state')?.params).toBe(true);
     expect(scope.received.find(f => f.method === 'iscope_start_view')?.params).toMatchObject({ target_ra_dec: sky(5.588, -5.39) });
     // A bare scope_goto trusts the mount's pointing model and can land off target.
@@ -873,7 +939,8 @@ describe('commands over the native channel', () => {
   it('raises a folded arm before the go to', async () => {
     behavior.armClosed = true;
     expect((await call('POST', '/slew', { ra: 5.588, dec: -5.39 })).status).toBe(200);
-    expect(sent().slice(0, 5)).toEqual(['iscope_get_app_state', 'get_device_state', 'scope_move_to_horizon', 'iscope_get_app_state', 'set_setting']);
+    expect(commands().slice(0, 2)).toEqual(['scope_move_to_horizon', 'set_setting']);
+    expectStateReadFirst('scope_move_to_horizon');
   });
 
   it('sends tracking, focus, gain, filter and a nudge through the telescope\'s own commands', async () => {
@@ -1316,7 +1383,8 @@ describe('the telescope\'s own imaging', () => {
     behavior.stacking = true;
     expect((await call('POST', '/native/imaging', { target: { name: 'NGC7331', ra: 22.617, dec: 34.415 }, exposureS: 10 })).status).toBe(200);
     await settle();
-    expect(sent().slice(0, 5)).toEqual(['iscope_get_app_state', 'get_device_state', 'iscope_get_app_state', 'iscope_stop_view', 'set_setting']);
+    expect(commands().slice(0, 2)).toEqual(['iscope_stop_view', 'set_setting']);
+    expectStateReadFirst('iscope_stop_view');
     expect(scope.received.find(f => f.method === 'iscope_stop_view')?.params).toEqual({ stage: 'Stack' });
     expect(sent()).toContain('iscope_start_stack');
     expect((await call('GET', '/native/imaging')).json.data).toMatchObject({ running: true, phase: 'stacking' });
@@ -1366,6 +1434,16 @@ describe('the telescope\'s own imaging', () => {
     expect((await call('POST', '/native/dew-heater', { enabled: 'yes' })).status).toBe(422);
   });
 
+  it('turns the dew heater guard on during a plan the telescope runs by itself, and off again', async () => {
+    behavior.planState = 'working';
+    const on = await call('POST', '/native/dew-heater', { enabled: true });
+    expect(on.status).toBe(200);
+    expect(on.json.data).toMatchObject({ enabled: true, mode: 'plan' });
+    expect((await call('POST', '/native/dew-heater', { enabled: false })).json.data).toMatchObject({ enabled: false, phase: 'off' });
+    behavior.planState = 'complete';
+    expect((await call('POST', '/native/dew-heater', { enabled: true })).status).toBe(409);
+  });
+
   it('saves the dew heater settings and puts them back', async () => {
     expect((await call('GET', '/dew-heater/settings')).json.data.config).toMatchObject({ offOnArmClose: true, onMarginC: 3 });
     expect((await call('PUT', '/dew-heater/settings', { onMarginC: 4, offOnArmClose: false })).json.data.config).toMatchObject({ onMarginC: 4, offMarginC: 5, offOnArmClose: false });
@@ -1394,11 +1472,11 @@ describe('the telescope\'s own imaging', () => {
   });
 
   it('keeps the sync-after-imaging switches and refuses anything that is not a known boolean', async () => {
-    const off = { syncAfterPlanTarget: false, syncAfterManualRun: false, syncSubFrames: false, keepFramesSaved: true };
+    const off = { syncAfterPlanTarget: false, syncAfterManualRun: false, syncSubFrames: false, keepFramesSaved: true, autoDeleteSubFrames: false };
     const first = (await call('GET', '/sync-settings')).json.data;
     expect(first).toMatchObject({ config: off, defaults: off });
-    const saved = await call('PUT', '/sync-settings', { syncAfterManualRun: true, syncSubFrames: true });
-    expect(saved.json.data.config).toEqual({ ...off, syncAfterManualRun: true, syncSubFrames: true });
+    const saved = await call('PUT', '/sync-settings', { syncAfterManualRun: true, syncSubFrames: true, autoDeleteSubFrames: true });
+    expect(saved.json.data.config).toEqual({ ...off, syncAfterManualRun: true, syncSubFrames: true, autoDeleteSubFrames: true });
     expect((await call('GET', '/sync-settings')).json.data.config.syncSubFrames).toBe(true);
     expect((await call('PUT', '/sync-settings', { syncSubFrames: 'yes' })).status).toBe(422);
     expect((await call('PUT', '/sync-settings', { syncAfterPlanTarget: null })).status).toBe(422);
@@ -1444,11 +1522,9 @@ describe('the telescope\'s own imaging', () => {
     await settle();
 
     expect((await call('GET', '/native/imaging')).json.data).toMatchObject({ running: true, phase: 'stacking', target: 'M42', exposureS: 20 });
-    expect(sent().slice(0, 3)).toEqual(['iscope_get_app_state', 'get_device_state', 'iscope_get_app_state']);
-    // The commands, in order. The watch reads the state every 25 ms here, so on a slow machine a read lands between two of them.
     // get_setting is the frame-saving check, which finds this telescope already saving and writes nothing.
-    expect(sent().filter(m => m !== 'iscope_get_app_state' && m !== 'get_device_state' && m !== 'get_setting').slice(0, 5))
-      .toEqual(['set_setting', 'set_setting', 'iscope_start_view', 'scope_set_track_state', 'iscope_start_stack']);
+    expect(commands().slice(0, 5)).toEqual(['set_setting', 'set_setting', 'iscope_start_view', 'scope_set_track_state', 'iscope_start_stack']);
+    expectStateReadFirst('set_setting');
     expect(sent()).toContain('iscope_start_stack');
     expect(scope.received.find(f => f.method === 'scope_set_track_state')?.params).toBe(true);
     expect(scope.received.filter(f => f.method === 'set_setting').map(f => f.params)).toEqual([{ exp_ms: { stack_l: 20000 } }, { auto_af: true }]);
@@ -1515,6 +1591,57 @@ describe('stopping the telescope\'s imaging', () => {
     expect(stopped.json.data).toMatchObject({ running: false, phase: 'stopped', message: null });
     expect(scope.received.filter(f => f.method === 'iscope_stop_view').at(-1)?.params).toEqual({ stage: 'Stack' });
     expect(cameraOwner(id)).toBeNull();
+  });
+
+  const imageM42 = async () => {
+    await call('POST', '/native/imaging', { target: { name: 'M42', ra: 5.588, dec: -5.39 }, exposureS: 10 });
+    await settle();
+    behavior.stacking = true;
+  };
+  const stops = () => scope.received.filter(f => f.method === 'iscope_stop_view').map(f => (f.params as { stage: unknown }).stage);
+
+  it.each(['refused', 'ignored'] as const)('ends the whole view when a stop of the stack alone is %s', async how => {
+    await imageM42();
+    behavior.stackStop = how;
+    expect((await call('POST', '/native/imaging/stop')).json.data).toMatchObject({ running: false, phase: 'stopped' });
+    expect(stops()).toEqual(['Stack', null]);
+    expect(behavior.stacking).toBe(false);
+  });
+
+  it('says so when the telescope accepts every stop and goes on imaging', async () => {
+    await imageM42();
+    behavior.neverStops = true;
+    const res = await call('POST', '/native/imaging/stop');
+    expect(res.status).toBe(409);
+    expect(res.json.error?.code).toBe('STILL_IMAGING');
+    expect((await call('GET', '/native/imaging')).json.data).toMatchObject({ running: true, phase: 'stacking' });
+  });
+
+  it('Stop all says so when the telescope refuses it and goes on imaging', async () => {
+    await imageM42();
+    behavior.stopRefused = true;
+    const res = await call('POST', '/abort');
+    expect(res.status).toBe(409);
+    expect(res.json.error?.code).toBe('STOP_NOT_CONFIRMED');
+  });
+
+  it('Stop all does not complain about a refused command when nothing is running', async () => {
+    behavior.viewState = 'idle';
+    behavior.stopRefused = true;
+    expect((await call('POST', '/abort')).status).toBe(200);
+  });
+
+  it('stops the telescope\'s plan too, or it would go on to its next target', async () => {
+    behavior.planState = 'working';
+    behavior.stacking = false;
+    expect((await call('POST', '/native/imaging/stop')).status).toBe(200);
+    expect(scope.received.map(f => f.method)).toContain('stop_func');
+  });
+
+  it('works while another person holds the controls, as Stop all does', async () => {
+    await call('POST', '/native/imaging', { target: { name: 'M42', ra: 5.588, dec: -5.39 }, exposureS: 10 }, 'alice');
+    await settle();
+    expect((await call('POST', '/native/imaging/stop', undefined, 'bob')).status).toBe(200);
   });
 
   it('does not say stopped when the telescope refused the stop, and lets the person try again', async () => {

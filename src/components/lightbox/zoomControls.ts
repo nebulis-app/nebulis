@@ -24,7 +24,7 @@ export interface ZoomControls {
 const STEP = 1.25;
 
 /** Where the FITS stretch slider starts, and where it goes back to for each frame. */
-export const FITS_DEFAULT_STRETCH = 0.5;
+export const FITS_DEFAULT_STRETCH = 0.25;
 
 export function zoomControlsFromPan(zp: ZoomPan): ZoomControls {
   return {

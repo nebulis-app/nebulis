@@ -19,6 +19,7 @@ import { MoonDisk } from '../ui/MoonDisk';
 import { Fact, FactGrid, PanelEmpty, SessionPanel } from '../ui/Panel';
 import { cloudVerdict } from '../../lib/cloudVerdict';
 import type { SessionWeather } from '../../types';
+import { ForecastVsFrames } from './ForecastVsFrames';
 
 export interface SkyConditions {
   bortleClass?: number | null;
@@ -28,10 +29,15 @@ export interface SkyConditions {
   moonIllumination?: number | null;
 }
 
-export function ConditionsPanel({ weather, sky, tempUnit }: {
+export function ConditionsPanel({ weather, sky, tempUnit, night, siteId, bare = false }: {
   weather: SessionWeather | null | undefined;
   sky?: SkyConditions | null;
   tempUnit: 'celsius' | 'fahrenheit';
+  /** The observing night, YYYY-MM-DD, whose forecast is set against its frames. */
+  night: string;
+  siteId: string | null;
+  /** Inside a dialog that has the title and the surface. */
+  bare?: boolean;
 }) {
   const sun = useSunWording();
   const { isDark, isNight } = useTheme();
@@ -65,7 +71,7 @@ export function ConditionsPanel({ weather, sky, tempUnit }: {
   const rule = isDark ? 'border-slate-800' : 'border-slate-100';
 
   return (
-    <SessionPanel title={t('observationDetail.conditionsPanel.title')} icon={Cloud}>
+    <SessionPanel title={t('observationDetail.conditionsPanel.title')} icon={Cloud} hideHeader={bare} bare={bare}>
       {!weather && !hasSky && (
         <PanelEmpty>
           {t('observationDetail.conditionsPanel.empty', sun)}
@@ -140,6 +146,8 @@ export function ConditionsPanel({ weather, sky, tempUnit }: {
           {skyFacts.map(f => <Fact key={f.label} label={f.label} value={f.value} />)}
         </FactGrid>
       )}
+
+      <ForecastVsFrames night={night} siteId={siteId} className={`mt-4 border-t pt-4 ${rule}`} />
     </SessionPanel>
   );
 }

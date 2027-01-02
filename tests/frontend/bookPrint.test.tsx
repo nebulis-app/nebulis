@@ -5,10 +5,10 @@
  * the pictures were taken.
  */
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
-import { act } from 'react';
+import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { ApiRequestError } from '../../src/lib/api/client';
 import i18n from '../../src/i18n';
 import { ThemeProvider } from '../../src/hooks/useTheme';
@@ -109,13 +109,14 @@ afterEach(() => {
   host.remove();
 });
 
-async function render(path: string) {
+async function render(path: string, beside?: ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   root = createRoot(host);
   await act(async () => {
     root!.render(
       <QueryClientProvider client={client}>
         <ThemeProvider>
+          {beside}
           <MemoryRouter initialEntries={[path]}>
             <Routes>
               <Route path="/print/book/:id" element={<BookPrint />} />
@@ -127,6 +128,16 @@ async function render(path: string) {
     );
   });
   for (let i = 0; i < 8; i++) await act(async () => { await new Promise(r => setTimeout(r, 0)); });
+  return client;
+}
+
+const view = (name: 'One page' | 'Facing pages') => [...host.querySelectorAll('button')].find(x => x.textContent === name)!;
+const pause = (ms: number) => act(async () => { await new Promise(r => setTimeout(r, ms)); });
+
+/** Asks again and again, as the top bar does for the telescopes and alerts. */
+function Poller({ onAsk }: { onAsk: () => void }) {
+  useQuery({ queryKey: ['poll'], queryFn: async () => { onAsk(); await new Promise(r => setTimeout(r, 100)); return 1; }, refetchInterval: 900 });
+  return null;
 }
 
 /** Each line's pieces of text joined by a space: "Andromeda Galaxy M31 4". */
@@ -180,6 +191,20 @@ describe('a book printed', () => {
     const index = host.querySelector('[data-book-part="index"]');
     expect([...(index?.querySelectorAll('h3') ?? [])].map(h => h.textContent)).toEqual(['Andromeda', 'Cygnus', 'Ursa Major']);
     expect(lines(index)).toEqual(['Andromeda Galaxy M31 5', 'North America Nebula NGC7000 7', 'Pinwheel Galaxy M101 6']);
+  });
+
+  it('prints a picture contents with or without distances', async () => {
+    api.getLibraryObjects.mockResolvedValue([{ ...object('M31', 'Andromeda Galaxy', 'Andromeda'), distanceLy: 2537000 }]);
+    const design = { ...newDesign('photo'), contents: 'picturesPlain' as const };
+    api.getBook.mockResolvedValue({ ...BOOK, objectIds: ['M31'], design });
+    await render('/print/book/book-1');
+    const contents = () => host.querySelector('[data-book-part="contents"]')!.textContent ?? '';
+    expect(contents()).toContain('Andromeda Galaxy');
+    expect(contents()).not.toContain('light-years');
+    act(() => root?.unmount());
+    api.getBook.mockResolvedValue({ ...BOOK, objectIds: ['M31'], design: { ...design, contents: 'pictures' } });
+    await render('/print/book/book-1');
+    expect(contents()).toContain('light-years');
   });
 
   it('prints the catalog description, and credits Wikipedia only when its text is the one printed', async () => {
@@ -327,6 +352,29 @@ describe('a book printed', () => {
       const checks = [...host.querySelectorAll('[data-check]')].map(c => c.getAttribute('data-check'));
       expect(checks).toEqual(expect.arrayContaining(['title', 'noPicture', 'fewPages']));
     });
+
+    it('keeps the check on the page while the app asks the server for something else, or for the book again', async () => {
+      // jsdom never loads a picture, and the check waits for them.
+      api.getAllProcessedImagesForObject.mockImplementation(async () => []);
+      const asked = vi.fn();
+      const client = await render('/print/book/book-1', <Poller onAsk={asked} />);
+      const print = () => [...host.querySelectorAll('button')].find(x => x.textContent?.includes('Print'))!;
+      const shown = () => !!host.querySelector('[data-check]') && !host.querySelector('[data-check]')!.closest('.invisible');
+      for (let i = 0; i < 60 && !(shown() && !print().disabled); i++) await pause(50);
+      const before = asked.mock.calls.length;
+      const seen: string[] = [];
+      for (let i = 0; i < 50; i++) { await pause(50); seen.push(`${shown()} ${print().disabled}`); }
+      expect(asked.mock.calls.length).toBeGreaterThan(before);
+      expect([...new Set(seen)]).toEqual(['true false']);
+      // The book itself asked for again: Print waits, the check stays.
+      let answer = () => {};
+      api.getBook.mockImplementation(() => new Promise(r => { answer = () => r(BOOK); }));
+      act(() => { void client.invalidateQueries({ queryKey: ['book', 'book-1'] }); });
+      await pause(50);
+      expect(print().disabled).toBe(true);
+      expect(shown()).toBe(true);
+      await act(async () => { answer(); });
+    }, 15_000);
   });
 
   it.each(['photo', 'record', 'album'] as const)('never prints where the pictures were taken, nor file names (%s)', async style => {
@@ -356,6 +404,13 @@ describe('a book printed', () => {
     expect(host.querySelectorAll('[data-book-part="contents"] [class*="--paper-mark"]').length).toBe(8);
   });
 
+  it('starts from the print settings saved with the book', async () => {
+    api.getBook.mockResolvedValue({ ...BOOK, design: newDesign('photo') });
+    await render('/print/book/book-1');
+    // The photo style saves 3 mm of bleed with the book: A5 plus 6 mm each way.
+    expect(host.querySelector('style')!.textContent).toContain('size: 154mm 216mm');
+  });
+
   it('prints the cover alone, or the inside alone, and evens the count when asked', async () => {
     await render('/print/book/book-1?part=cover');
     expect([...host.querySelectorAll('[data-book-part]')].map(s => s.getAttribute('data-book-part'))).toEqual(['cover']);
@@ -372,6 +427,7 @@ describe('a book printed', () => {
 
   it('shows one page at a time, the one named by the editor page strip, and keeps the rest laid out', async () => {
     await render('/print/book/book-1#M101');
+    await act(async () => { view('One page').click(); });
     const out = (part: string) => host.querySelector(`[data-book-part="${part}"]`)!.className.includes('invisible');
     expect(out('M101')).toBe(false);
     expect(out('cover')).toBe(true);
@@ -382,6 +438,7 @@ describe('a book printed', () => {
 
   it('steps through the pages with the strip and the arrow keys', async () => {
     await render('/print/book/book-1');
+    await act(async () => { view('One page').click(); });
     const out = (part: string) => host.querySelector(`[data-book-part="${part}"]`)!.className.includes('invisible');
     expect(out('cover')).toBe(false);
     await act(async () => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); });
@@ -389,15 +446,35 @@ describe('a book printed', () => {
     expect(out('title')).toBe(false);
     await act(async () => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true })); });
     expect(out('cover')).toBe(false);
+    const nav = (label: string) => [...host.querySelectorAll('button')].find(b => b.textContent?.trim() === label)!;
+    await act(async () => { nav('Next page').click(); });
+    expect(out('title')).toBe(false);
+    await act(async () => { nav('Previous page').click(); });
+    expect(out('cover')).toBe(false);
     await act(async () => { (host.querySelector('button[aria-label="Show Index"]') as HTMLElement).click(); });
     expect(out('index')).toBe(false);
+  });
+
+  it('opens on facing pages, but on one page in a narrow window or for the cover alone', async () => {
+    await render('/print/book/book-1?part=cover');
+    expect(host.querySelector('[data-spread]')).toBeNull();
+    act(() => root!.unmount());
+    await render('/print/book/book-1');
+    expect(view('Facing pages').getAttribute('aria-pressed')).toBe('true');
+    act(() => root!.unmount());
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('max-width'), addEventListener() {}, removeEventListener() {} }));
+    try {
+      await render('/print/book/book-1');
+      expect(view('One page').getAttribute('aria-pressed')).toBe('true');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('shows facing pages as the book lies open, the cover alone on the right, and steps two pages at a time', async () => {
     await render('/print/book/book-1#M101');
     const faces = () => [...host.querySelectorAll('[data-spread] > *')].map(f => f.getAttribute('data-face'));
     const arrow = (key: string) => act(async () => { window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })); });
-    await act(async () => { [...host.querySelectorAll('button')].find(x => x.textContent === 'Facing pages')!.click(); });
     // Cover 1, title 2, contents 3, introduction 4, M31 5: M101 is page 6, on the left, facing NGC7000.
     expect(faces()).toEqual(['M101', 'NGC7000']);
     expect(host.querySelector('[data-face="M101"]')!.getAttribute('aria-label')).toBe('Page 6');
@@ -413,14 +490,13 @@ describe('a book printed', () => {
     await act(async () => { (host.querySelector('button[aria-label="Show Introduction"]') as HTMLElement).click(); });
     expect(faces()).toEqual(['intro', 'M31']);
     // Back to one page: the page gone to.
-    await act(async () => { [...host.querySelectorAll('button')].find(x => x.textContent === 'One page')!.click(); });
+    await act(async () => { view('One page').click(); });
     expect(host.querySelector('[data-spread]')).toBeNull();
     expect(host.querySelector('[data-book-part="intro"]')!.className.includes('invisible')).toBe(false);
   });
 
   it('numbers a facing page as printed, and leaves the title page and the closing page without one', async () => {
     await render('/print/book/book-1#title');
-    await act(async () => { [...host.querySelectorAll('button')].find(x => x.textContent === 'Facing pages')!.click(); });
     const number = (face: string) => host.querySelector(`[data-face="${face}"] > div.tabular-nums`)?.textContent ?? null;
     expect(number('title')).toBeNull();
     expect(number('contents')).toBe('3');
@@ -479,8 +555,15 @@ describe('a book printed', () => {
 describe('the book editor', () => {
   it('starts a new book with what the address brings, dropping objects no longer in the library', async () => {
     await render('/library/books/new?title=My%20Messier&object=M31&object=gone&object=M101&order=catalog&cover=M101');
+    const open = async (step: string) => {
+      const b = host.querySelector(`#book-step-${step} button[aria-expanded]`)!;
+      if (b.getAttribute('aria-expanded') !== 'true') await act(async () => { (b as HTMLElement).click(); });
+    };
+    await open('name');
     expect((host.querySelector('#book-title') as HTMLInputElement).value).toBe('My Messier');
+    await open('order');
     expect((host.querySelector('#book-order') as HTMLSelectElement).value).toBe('catalog');
+    await open('objects');
     expect(host.querySelector('[aria-label="Use Pinwheel Galaxy on the cover"]')!.getAttribute('aria-pressed')).toBe('true');
     expect(host.querySelector('[aria-label="Use Andromeda Galaxy on the cover"]')!.getAttribute('aria-pressed')).toBe('false');
     expect(lines(host.querySelector('[aria-labelledby="book-step-objects"] ol'))).toEqual([expect.stringContaining('Andromeda Galaxy'), expect.stringContaining('Pinwheel Galaxy')]);

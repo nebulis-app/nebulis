@@ -114,7 +114,7 @@ describe('control center panels', () => {
     // The rail shows the Wi-Fi quality word; the dBm figure is in the label for a screen reader and the tooltip.
     expect(markup).toContain('>Excellent<');
     expect(markup).toContain('-43 dBm');
-    expect(markup).toContain('>2<');
+    expect(markup).toContain('>1<');
     expectNoRawKeys(markup);
   });
 
@@ -132,10 +132,8 @@ describe('control center panels', () => {
   });
 
   it('lists what to check, worst first, with a way on to Setup', () => {
-    const markup = html(<ReadinessBoard isDark verdict={readiness.verdict} checks={readiness.checks} onSetup={() => undefined} />);
-    expect(markup).toContain('2 to check');
-    expect(markup).toContain('Arm');
-    expect(markup).toContain('The arm is folded down');
+    const markup = html(<ReadinessBoard isDark id="t1" siteName="Home" verdict={readiness.verdict} checks={readiness.checks} onSetup={() => undefined} />);
+    expect(markup).toContain('1 to check');
     expect(markup).toContain('1.05°');
     expect(markup).toContain('Open Setup');
     // What passes is folded away behind a toggle, not listed beside the problems.
@@ -143,12 +141,19 @@ describe('control center panels', () => {
     expectNoRawKeys(markup);
   });
 
+  it('offers the fix beside a clock or a position that is off', () => {
+    const off = evaluateReadiness({ telemetry: { ...TELEMETRY, clock: { ...TELEMETRY.clock, driftSeconds: 120 }, location: { latitude: 37.6, longitude: -97.9 } }, status, keyPresent: true, site: SITE });
+    const markup = html(<ReadinessBoard isDark id="t1" siteName="Home" verdict={off.verdict} checks={off.checks} onSetup={() => undefined} />);
+    for (const text of ['Sync clock', 'Send site location']) expect(markup).toContain(text);
+    expect(markup).toMatch(/(167 km|104 mi) from Home/);
+    expectNoRawKeys(markup);
+  });
+
   it('folds to a single line when everything is fine', () => {
     const fine = evaluateReadiness({ telemetry: { ...TELEMETRY, mount: { ...TELEMETRY.mount, armClosed: false }, polar: { ...TELEMETRY.polar!, totalDeg: 0.2 } }, status, keyPresent: true, site: SITE });
-    const markup = html(<ReadinessBoard isDark verdict={fine.verdict} checks={fine.checks} onSetup={() => undefined} />);
+    const markup = html(<ReadinessBoard isDark id="t1" siteName="Home" verdict={fine.verdict} checks={fine.checks} onSetup={() => undefined} />);
     expect(markup).toContain('Ready to image');
     expect(markup).toMatch(/Show \d+ passing checks/);
-    expect(markup).not.toContain('The arm is folded down');
     expect(markup).not.toContain('Connection to the telescope');
   });
 
@@ -172,6 +177,12 @@ describe('control center panels', () => {
     const events = html(<EventFeed events={TELEMETRY.events} />);
     for (const text of ['AutoFocus', 'PlateSolve', 'solve failed']) expect(events).toContain(text);
     expect(html(<EventFeed events={[]} />)).toContain('Nothing since Nebulis connected');
+  });
+
+  it('offers to free up space on the storage tile only to someone who may delete from the telescope', () => {
+    const panel = (onFreeUpSpace?: () => void) => html(<SystemPanel isDark id="t" telemetry={TELEMETRY} history={HISTORY} site={SITE} onFreeUpSpace={onFreeUpSpace} />);
+    expect(panel(() => {})).toContain('Free up space');
+    expect(panel()).not.toContain('Free up space');
   });
 
   it('shows the Setup panels, with the scope\'s own last polar alignment on the target', () => {
@@ -281,7 +292,7 @@ describe('control center panels', () => {
     for (const lang of ['de', 'es', 'fr', 'nl', 'it', 'pl', 'pt']) {
       await loadLanguage(lang);
       const markup = [
-        html(<ReadinessBoard isDark verdict={readiness.verdict} checks={readiness.checks} onSetup={() => undefined} />),
+        html(<ReadinessBoard isDark id="t1" siteName="Home" verdict={readiness.verdict} checks={readiness.checks} onSetup={() => undefined} />),
         html(<TelemetryStrip isDark telemetry={TELEMETRY} history={HISTORY} verdict={readiness.verdict} issues={issuesOf(readiness.checks)} onOpenReadiness={() => undefined} />),
         html(<TelemetryStrip layout="rail" isDark telemetry={TELEMETRY} history={HISTORY} verdict={readiness.verdict} issues={issuesOf(readiness.checks)} onOpenReadiness={() => undefined} />),
         html(<PointingPanel isDark telemetry={TELEMETRY} />),

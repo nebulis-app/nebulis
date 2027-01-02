@@ -305,3 +305,26 @@ describe('admin-only routes refuse a viewer and change nothing', () => {
     expect((await request(app).get('/')).body.data.map((p: { id: string }) => p.id)).toEqual([a.id]);
   });
 });
+
+describe('maintenance log dates', () => {
+  it('refuses a day that is not on the calendar, and saves nothing', async () => {
+    const { id } = await create();
+    for (const body of [{ date: '2026-02-30', kind: 'cleaning' }, { date: '2026-11-05', night: '2026-13-45', kind: 'cleaning' }]) {
+      const res = await request(app).post(`/${id}/maintenance`).send(body);
+      expect([res.status, res.body.error?.code]).toEqual([422, 'VALIDATION_ERROR']);
+    }
+    expect((await request(app).get(`/${id}/maintenance`)).body.data).toEqual([]);
+    const leap = await request(app).post(`/${id}/maintenance`).send({ date: '2028-02-29', kind: 'cleaning' });
+    expect(leap.status).toBe(200);
+    expect((await request(app).put(`/${id}/maintenance/${leap.body.data.id}`).send({ date: '2026-02-29' })).status).toBe(422);
+  });
+
+  it('lets an older entry with an impossible day be edited and corrected', async () => {
+    const { id } = await create();
+    const { body } = await request(app).post(`/${id}/maintenance`).send({ date: '2026-11-05', kind: 'cleaning' });
+    const entry = `/${id}/maintenance/${body.data.id}`;
+    db.prepare('UPDATE telescopeMaintenance SET date = ? WHERE id = ?').run('2026-02-30', body.data.id);
+    expect((await request(app).put(entry).send({ date: '2026-02-30', note: 'Lens' })).body.data).toMatchObject({ date: '2026-02-30', note: 'Lens' });
+    expect((await request(app).put(entry).send({ date: '2026-03-02' })).body.data.date).toBe('2026-03-02');
+  });
+});

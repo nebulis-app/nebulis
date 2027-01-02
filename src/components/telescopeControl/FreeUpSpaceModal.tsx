@@ -22,11 +22,11 @@ import { deleteScopeSubFolders, getScopeSubFolders, type ScopeSubFolder } from '
 interface Pending {
   names: string[];
   label: string;
-  files: number;
+  frames: number;
   bytes: number;
-  /** Files in the chosen folders that exist only on the telescope, and their size. */
+  /** Files in the chosen folders that exist only on the telescope, how many of them are sub-frames, and their size. */
   uncopied: number;
-  uncopiedBytes: number;
+  uncopiedFrames: number;
 }
 
 export function FreeUpSpaceModal({ id, onClose }: { id: string; onClose: () => void }) {
@@ -42,7 +42,7 @@ export function FreeUpSpaceModal({ id, onClose }: { id: string; onClose: () => v
   const importStatus = useQuery({ queryKey: ['seestar-subs-import', id], queryFn: getImportStatus, refetchInterval: 2000 });
   const importRunning = importStatus.data?.running === true;
 
-  // Folders the person ticked or unticked by hand. Anything not listed follows the default: ticked only when every file has a copy.
+  // Folders the person ticked or unticked by hand. Anything not listed follows the default: ticked only when no file is missing from the library.
   const [ticks, setTicks] = useState<Record<string, boolean>>({});
   const [syncAsked, setSyncAsked] = useState(false);
   const [syncDone, setSyncDone] = useState(false);
@@ -99,10 +99,10 @@ export function FreeUpSpaceModal({ id, onClose }: { id: string; onClose: () => v
   const selected = deletable.filter(isTicked);
   const anyUnsafe = folders.some(f => !f.hasFolders && f.notCopied > 0);
   const sumOf = (list: ScopeSubFolder[]) => ({
-    files: list.reduce((n, f) => n + f.files, 0),
+    frames: list.reduce((n, f) => n + f.frames, 0),
     bytes: list.reduce((n, f) => n + f.bytes, 0),
     uncopied: list.reduce((n, f) => n + f.notCopied, 0),
-    uncopiedBytes: list.reduce((n, f) => n + f.notCopiedBytes, 0),
+    uncopiedFrames: list.reduce((n, f) => n + f.framesNotCopied, 0),
   });
 
   const ask = (list: ScopeSubFolder[], label: string) => {
@@ -117,7 +117,7 @@ export function FreeUpSpaceModal({ id, onClose }: { id: string; onClose: () => v
         <div className={`mx-4 flex max-h-[85vh] w-full max-w-2xl flex-col rounded-3xl border shadow-2xl ${isDark ? 'border-slate-700 bg-slate-900' : 'border-slate-200 bg-white'}`}>
           <div className="border-b border-slate-500/10 px-5 py-4">
             <h3 className={`flex items-center gap-2 font-display text-lg font-semibold ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>
-              <HardDrive className="h-5 w-5 text-accent-500" aria-hidden="true" />
+              <HardDrive className="h-5 w-5 text-slate-400" aria-hidden="true" />
               {c('title')}
             </h3>
             <p className={`mt-1 text-sm ${muted}`}>{c('intro')}</p>
@@ -173,7 +173,7 @@ export function FreeUpSpaceModal({ id, onClose }: { id: string; onClose: () => v
                       <RefreshCw className={`h-4 w-4 ${scan.isFetching ? 'animate-spin' : ''}`} aria-hidden="true" />
                       {c('rescan')}
                     </button>
-                    <button type="button" className={buttonClasses(isDark, 'danger')} disabled={!canDelete || selected.length === 0} onClick={() => ask(selected, c('deleteSelected', { count: selected.length }))}>
+                    <button type="button" className={buttonClasses(isDark, 'danger')} disabled={!canDelete || selected.length === 0} onClick={() => ask(selected, selected[0].name)}>
                       <Trash2 className="h-4 w-4" aria-hidden="true" />
                       {c('deleteSelected', { count: selected.length })}
                     </button>
@@ -193,11 +193,11 @@ export function FreeUpSpaceModal({ id, onClose }: { id: string; onClose: () => v
                         />
                         <div className="min-w-0">
                           <p className="truncate text-sm font-medium">{f.name}</p>
-                          <p className={`text-xs ${muted}`}>{`${formatBytes(f.bytes)} · ${c('files', { count: f.files })}`}</p>
+                          <p className={`text-xs ${muted}`}>{`${c('frames', { count: f.frames })} · ${formatBytes(f.bytes)}`}</p>
                           {f.hasFolders && <p className="text-xs text-amber-500">{c('hasFolders')}</p>}
-                          {!f.hasFolders && f.files > 0 && (f.notCopied > 0
-                            ? <p className="text-xs text-amber-500">{c('someNotCopied', { count: f.notCopied, size: formatBytes(f.notCopiedBytes) })}</p>
-                            : <p className="text-xs text-emerald-500">{c('allCopied', { count: f.files })}</p>)}
+                          {!f.hasFolders && (f.notCopied > 0
+                            ? <p className="text-xs text-amber-500">{f.framesNotCopied > 0 ? c('someNotCopied', { count: f.framesNotCopied }) : c('otherNotCopied', { count: f.notCopied })}</p>
+                            : f.copied > 0 && <p className="text-xs text-emerald-500">{c('subsCopied')}</p>)}
                         </div>
                       </div>
                       <button type="button" className={buttonClasses(isDark, 'dangerOutline')} disabled={!canDelete || f.hasFolders} onClick={() => ask([f], f.name)}>
@@ -222,9 +222,10 @@ export function FreeUpSpaceModal({ id, onClose }: { id: string; onClose: () => v
           title={c('confirmTitle')}
           message={[
             pending.names.length === 1
-              ? c('confirmOne', { name: pending.label, size: formatBytes(pending.bytes), files: pending.files })
-              : c('confirmAll', { count: pending.names.length, size: formatBytes(pending.bytes), files: pending.files }),
-            pending.uncopied > 0 ? c('confirmUncopied', { count: pending.uncopied, size: formatBytes(pending.uncopiedBytes) }) : '',
+              ? c('confirmOne', { name: pending.label, size: formatBytes(pending.bytes), frames: pending.frames })
+              : c('confirmAll', { count: pending.names.length, size: formatBytes(pending.bytes), frames: pending.frames }),
+            pending.uncopiedFrames > 0 ? c('confirmUncopied', { count: pending.uncopiedFrames })
+              : pending.uncopied > 0 ? c('otherNotCopied', { count: pending.uncopied }) : '',
           ].filter(Boolean).join('\n\n')}
           confirmLabel={pending.uncopied > 0 ? c('confirmAnyway', { size: formatBytes(pending.bytes) }) : c('confirmButton', { size: formatBytes(pending.bytes) })}
           onConfirm={() => remove.mutate(pending.names)}

@@ -46,6 +46,8 @@ export interface PlanOutcome {
   plannedSec: number;
   achievedSec: number;
   frames: number;
+  /** The night's blocks could not be told apart: the status is for all of them together. Absent on older servers. */
+  sharedNight?: boolean;
 }
 
 export interface PlannedSessionCreate {

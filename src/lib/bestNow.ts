@@ -56,7 +56,7 @@ export function sizeFit(majorAxisArcmin: number | null | undefined, fovLongArcmi
 }
 
 /**
- * The catalog keeps some objects under two records with one name (the Rosette is NGC 2237 and NGC 2238), which would list it twice.
+ * The catalog can keep an object under two records with one name, which would list it twice.
  * Two galaxies that share a group's name, such as the Leo Triplet, are too far apart for their size to count as one.
  */
 export function sameObject(a: PlannerTarget, b: PlannerTarget): boolean {
@@ -100,9 +100,34 @@ export function bestNowKind(type: string | null | undefined): BestNowKind | null
   return null;
 }
 
+/** Where `nowMs` falls against the night the planner looked at. */
+export type BestNowSky = 'dark' | 'beforeDark' | 'afterDark';
+
+/**
+ * The stretch targets can be shot in: the site's dark window, or sunset to sunrise on a night that has none (high latitudes
+ * in summer), so the list still works there at night.
+ */
+export function bestNowWindow(
+  planner: { nightStart?: string | null; nightEnd?: string | null; timelineStart?: string | null; timelineEnd?: string | null } | undefined,
+): { darkStart: string | null; darkEnd: string | null } {
+  return {
+    darkStart: planner?.nightStart ?? planner?.timelineStart ?? null,
+    darkEnd: planner?.nightEnd ?? planner?.timelineEnd ?? null,
+  };
+}
+
+/** A window that is not known does not hold anything back. */
+export function bestNowSky(nowMs: number, darkStart?: string | null, darkEnd?: string | null): BestNowSky {
+  if (darkStart && nowMs < Date.parse(darkStart)) return 'beforeDark';
+  if (darkEnd && nowMs >= Date.parse(darkEnd)) return 'afterDark';
+  return 'dark';
+}
+
 export interface BestNowOptions {
   limit?: number;
   minAlt?: number;
+  /** Start of that window (its `nightStart`, or `timelineStart`). Nothing is offered before it, however high it stands. */
+  darkStart?: string | null;
   /**
    * End of the window the planner looked at (its `nightEnd`, or `timelineEnd` on a night with no dark). A `setsAt` equal to it is
    * the window closing, not the object setting.
@@ -120,11 +145,24 @@ export interface BestNowOptions {
 
 /**
  * The best objects to shoot now. `nowMs` is the time of the reading the altitudes came from.
+ * Nothing is offered outside the dark window.
  * Only what is above `minAlt` and stays there for BEST_NOW_MIN_LEFT_MIN more minutes is offered. Whatever is on the wishlist or has goal
  * time left comes first; inside each group the order is `bestNowScore`. Of two records for one object the better ranked stays.
  */
 export function selectBestNow(targets: readonly PlannerTarget[], nowMs: number, options: BestNowOptions = {}): BestNowRow[] {
-  const { limit = 8, minAlt = BEST_NOW_MIN_ALT, kinds = [], hideImaged = false, hasGoalTimeLeft, darkEnd, fovLongArcmin = BEST_NOW_DEFAULT_FOV_ARCMIN } = options;
+  const { limit = 8, minAlt = BEST_NOW_MIN_ALT, kinds = [], hideImaged = false, hasGoalTimeLeft, darkStart, darkEnd, fovLongArcmin = BEST_NOW_DEFAULT_FOV_ARCMIN } = options;
+  if (bestNowSky(nowMs, darkStart, darkEnd) !== 'dark') return [];
+  // With the server's ranking, its order and its own idea of what can be shot now; wishlist and goals do not jump it.
+  if (targets.some(t => t.best)) {
+    return targets
+      .filter(t => t.best?.nowRank != null && t.altNow >= minAlt)
+      .filter(t => kinds.length === 0 || kinds.includes(bestNowKind(t.type) as BestNowKind))
+      .filter(t => !hideImaged || !t.isAlreadyImaged)
+      .sort((a, b) => a.best!.nowRank! - b.best!.nowRank!)
+      .filter((target, i, sorted) => !sorted.slice(0, i).some(better => sameObject(better, target)))
+      .slice(0, limit)
+      .map(target => ({ target, phase: phaseOf(target, nowMs, darkEnd) }));
+  }
   return targets
     .filter(t => t.altNow >= minAlt && minutesLeftUp(t.setsAt, nowMs, darkEnd) >= BEST_NOW_MIN_LEFT_MIN)
     .filter(t => kinds.length === 0 || kinds.includes(bestNowKind(t.type) as BestNowKind))
@@ -134,4 +172,10 @@ export function selectBestNow(targets: readonly PlannerTarget[], nowMs: number, 
     .filter(({ target }, i, sorted) => !sorted.slice(0, i).some(better => sameObject(better.target, target)))
     .slice(0, limit)
     .map(({ target }) => ({ target, phase: phaseOf(target, nowMs, darkEnd) }));
+}
+
+/** Wishlist objects and ones with goal time left that are well placed now: shown apart, since they no longer lead the list. */
+export function selectWantedNow(targets: readonly PlannerTarget[], nowMs: number, options: BestNowOptions = {}): BestNowRow[] {
+  const wanted = targets.filter(t => t.best?.wellPlacedNow && (t.isInWishlist || (options.hasGoalTimeLeft?.(t) ?? false)));
+  return wanted.length === 0 ? [] : selectBestNow(wanted, nowMs, { ...options, limit: 3 });
 }

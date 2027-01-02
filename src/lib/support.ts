@@ -12,6 +12,8 @@
  */
 import { setUiSetting } from './uiSettings';
 export const COFFEE_URL = 'https://buymeacoffee.com/brent873';
+/** Where bugs and ideas go: GitHub's page for choosing a bug report or a feature request. */
+export const ISSUES_URL = 'https://github.com/nebulis-app/nebulis/issues/new/choose';
 
 export const SUPPORT_ASK_SEEN_KEY = 'nebulis_support_ask_seen';
 

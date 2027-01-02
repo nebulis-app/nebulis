@@ -22,7 +22,7 @@ import { pickDefaultTarget } from '../lib/telescopes.js';
 import { queryString, contentDispositionHeader } from '../lib/queryHelpers.js';
 import {
   getLocalObjects,
-  getLocalSessions,
+  getNightCards,
   getLocalFiles,
   getLocalThumbnail,
   deleteLocalFile,
@@ -32,6 +32,7 @@ import {
 import { getObjectLayout } from '../lib/library/libraryLayout.js';
 import { listIndexedEntries, objectFolderPresent } from '../lib/library/libraryIndex.js';
 import { resolverFor } from '../lib/library/libraryFiles.js';
+import { log } from '../lib/logger.js';
 
 const router = Router();
 
@@ -197,10 +198,10 @@ router.get('/objects/:objectId/thumbnail', async (req: Request, res: Response) =
 
 // ─── List sessions (from local library) ─────────────────────────────
 
-router.get('/objects/:objectId/sessions', (req: Request, res: Response) => {
+router.get('/objects/:objectId/sessions', async (req: Request, res: Response) => {
   try {
     const objectId = String(req.params.objectId);
-    const sessions = getLocalSessions(objectId);
+    const sessions = await getNightCards(objectId);
     const pagination = parsePagination(req);
     const result = paginate(sessions, pagination);
     res.apiSuccess(result.items, { pagination: result.pagination });
@@ -373,8 +374,7 @@ router.get('/files', async (req: Request, res: Response) => {
     }
 
     // The client path is "MyWorks/<library-relative path>". Containment is
-    // fileResolver.ts's job (the same check every other unauthenticated file
-    // route uses) rather than a string test here.
+    // fileResolver.ts's job (the same check every other file route uses) rather than a string test here.
     const relative = filePath.slice(BASE_PATH.length + 1); // strip "MyWorks/"
     const resolved = resolveLibraryFile(relative);
     if (!resolved) {
@@ -410,8 +410,10 @@ router.get('/files', async (req: Request, res: Response) => {
       contentType: mimeType,
       contentDisposition: contentDispositionHeader('inline', name),
     });
-  } catch {
-    // Unauthenticated route: do not echo the underlying error (it can carry absolute paths).
+  } catch (err) {
+    log.error({ err }, 'telescope_file_fetch_failed');
+    res.locals.errorLogged = true;
+    // Do not echo the underlying error (it can carry absolute paths).
     if (!res.headersSent) res.apiError(500, 'FETCH_FAILED', 'Failed to get file');
   }
 });

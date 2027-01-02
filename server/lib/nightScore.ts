@@ -17,9 +17,6 @@
 import { localParts } from './timezone.js';
 import type { ForecastHour } from './forecastCache.js';
 
-/** An hour scoring at least this counts as worth being outside for. */
-export const USABLE_SCORE = 55;
-
 /** Score bands, high to low. Mirrors SCORE_BANDS in src/lib/forecastScore.ts. */
 export const SCORE_BANDS = [
   { min: 85, label: 'Ideal' },
@@ -60,33 +57,36 @@ export interface NightScore {
   precipChance: number;
 }
 
-const SEEING_BASE: Record<number, number> = { 1: 1.0, 2: 0.75, 3: 0.5, 4: 0.2, 5: 0.0 };
+/**
+ * Moonlight relative to a full Moon, from the lit percentage (Krisciunas and Schaefer 1991). A half Moon gives 0.09 of the
+ * light, not 0.5, which is why the lit percentage itself is no use here.
+ */
+export function moonLight(litPercent: number): number {
+  const phase = (Math.acos(Math.min(1, Math.max(-1, (2 * litPercent) / 100 - 1))) * 180) / Math.PI;
+  return 10 ** (-0.4 * (0.026 * phase + 4e-9 * phase ** 4));
+}
+
+/** 0 at `from`, 1 at `to`, straight in between. An unknown value takes nothing away. */
+const ramp = (v: number | null | undefined, from: number, to: number): number =>
+  v == null ? 0 : Math.min(1, Math.max(0, (v - from) / (to - from)));
 
 /**
- * One hour, 0-100. Cloud 60%, seeing 20%, moon 20%, plus up to 10 for dry air.
- * The Moon only counts while it is dark and the Moon is above the horizon (`hour.moonUp`; an hour that does not say
- * counts as up).
- * Rain and wind are not in it: the clouds already say whether it will be
- * clear, and the forecast skill for both falls off faster than for cloud.
+ * One hour, 0-100: the share of clear sky, less what moonlight (up to 35%), haze (10%) and fast upper wind (5%) take from
+ * it. Clouds multiply everything else, so an overcast hour is 0 whatever the Moon does. The Moon only counts while it is
+ * dark and the Moon is above the horizon (`hour.moonUp`; an hour that does not say counts as up). `narrowband` scores the
+ * hour for a filter that keeps most moonlight out.
+ *
+ * Seeing, humidity, rain and ground wind are not in it: nothing we can fetch forecasts seeing well enough, and the clouds
+ * already say whether it will be clear.
  */
-export function hourScore(hour: ForecastHour, moonIllumination: number, isDark: boolean): number {
-  const cloud = 1 - hour.cloudCover / 100;
-
-  let seeing = hour.seeing != null ? (SEEING_BASE[hour.seeing] ?? 0.5) : 0.5;
-  if (hour.jetStream != null) {
-    const penalty = hour.jetStream < 40 ? 0 : hour.jetStream < 80 ? 0.12 : hour.jetStream < 120 ? 0.25 : 0.4;
-    seeing = Math.max(0, seeing - penalty);
-  }
-  if (hour.cape != null && hour.cape > 100) {
-    const penalty = hour.cape < 500 ? 0.05 : hour.cape < 1500 ? 0.1 : 0.15;
-    seeing = Math.max(0, seeing - penalty);
-  }
-
-  const moon = isDark && hour.moonUp !== false ? 1 - moonIllumination / 100 : 1.0;
-  const dryAir = Math.max(0, 1 - Math.max(0, hour.humidity - 40) / 60) * 0.1;
-
-  const raw = cloud * 0.6 + seeing * 0.2 + moon * 0.2 + dryAir;
-  return Math.round(Math.min(100, Math.max(0, raw * 100)));
+export function hourScore(hour: ForecastHour, moonIllumination: number, isDark: boolean, narrowband = false): number {
+  const clear = 1 - Math.min(100, Math.max(0, hour.cloudCover)) / 100;
+  const moon = isDark && hour.moonUp !== false ? moonLight(moonIllumination) : 0;
+  // Twilight is light in the sky too, on the same scale as the Moon (lib/imagingWindow.ts `twilightLight`). It is
+  // nothing from 15.5 degrees down, so a full dark night scores as it always has.
+  const sky = moon + (isDark ? hour.twilight ?? 0 : 0);
+  const quality = 1 - (narrowband ? 0.1 : 0.35) * sky - 0.1 * ramp(hour.aerosol, 0.15, 0.6) - 0.05 * ramp(hour.upperWind, 100, 200);
+  return Math.round(100 * clear * Math.max(0, quality));
 }
 
 function isDarkHour(time: string, input: NightScoreInput): boolean {
@@ -100,11 +100,14 @@ function isDarkHour(time: string, input: NightScoreInput): boolean {
  * Roll a night's hours into one score: the mean of the hourly scores over the
  * dark window (all the hours given when none fall inside it). Cloud cover is
  * used as forecast, with no smoothing. Averaging eleven hours smooths it
- * already. Returns null for an empty list.
+ * already. With no window there is no twilight to weigh either: what is left is the weather and the Moon. Returns
+ * null for an empty list.
  */
 export function scoreNightHours(hours: ForecastHour[], input: NightScoreInput): NightScore | null {
   if (hours.length === 0) return null;
-  const scored = hours.map((hour) => ({ hour, score: hourScore(hour, input.moonIllumination, isDarkHour(hour.time, input)) }));
+  const scored = hours.map((hour) => ({
+    hour, score: hourScore(input.darkWindow ? hour : { ...hour, twilight: 0 }, input.moonIllumination, isDarkHour(hour.time, input)),
+  }));
 
   const inWindow = input.darkWindow
     ? scored.filter(({ hour }) => {

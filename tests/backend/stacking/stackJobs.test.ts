@@ -53,6 +53,7 @@ import { recordLibraryFile } from '../../../server/lib/library/libraryFiles';
 import { deleteLocalObject, stmts } from '../../../server/lib/library/objects';
 import { getAllProcessedImagesForObject } from '../../../server/lib/library/processed';
 import { getProcessingRunsForObject } from '../../../server/lib/library/processingRuns';
+import { log } from '../../../server/lib/logger';
 import { LIBRARY_DIR } from '../../../server/lib/paths';
 import { cancelStack, getStack, listStacks, recoverStacksOnBoot, spaceNeeded, startStacks } from '../../../server/lib/stacking/stackJobs';
 import { planStacks, type StackSpec } from '../../../server/lib/stacking/stackPlan';
@@ -76,6 +77,22 @@ function object(frames = 6, header: Record<string, number> = {}): string {
     const name = `Light_${id}_10.0s_LP_${night.replaceAll('-', '')}-2200${String(i).padStart(2, '0')}.fit`;
     sky.writeFrame(path.join(dir, name), { degrees: i, dx: i, dy: -i }, { bayer: 'GRBG', noiseSeed: i, header });
     recordLibraryFile({ objectId: id, folderName: id, fileName: name, role: 'sub', captureDate: night, captureTime: '223000' });
+  }
+  return id;
+}
+/** An object whose frames all share one night but have two gains, one brighter and noisier than the other. */
+function mixedGainObject(bright = 6, dim = 4): string {
+  const id = `NGC${100 + ++count}`, dir = path.join(LIBRARY_DIR, id);
+  stmts.upsertObject.run(id, id, 0, new Date().toISOString(), 0, null, id, id, null, null, null, null, null, null, null);
+  fs.mkdirSync(dir, { recursive: true });
+  for (let i = 0; i < bright + dim; i++) {
+    const high = i >= bright, gain = high ? 200 : 126;
+    const name = `Light_${id}_10.0s_LP_${A.replaceAll('-', '')}-2200${String(i).padStart(2, '0')}.fit`;
+    sky.writeFrame(path.join(dir, name), { degrees: i, dx: i, dy: -i }, {
+      bayer: 'GRBG', noiseSeed: i, header: { GAIN: gain },
+      brightness: high ? 0.25 : 1, sky: high ? 400 : 1000, noise: high ? 18 : 30,
+    });
+    recordLibraryFile({ objectId: id, folderName: id, fileName: name, role: 'sub', captureDate: A, captureTime: '223000' });
   }
   return id;
 }
@@ -119,6 +136,17 @@ describe('stacks of an object', () => {
     expect(run.report!.fwhmPx).toBeGreaterThan(2);
     expect(run.report!.fwhmPx).toBeLessThan(7);
     expect(run.startedAt && run.finishedAt).toBeTruthy();
+  });
+
+  it('combines frames of different gains when asked, judging each gain on its own', async () => {
+    const id = mixedGainObject();
+    expect((await planStacks(id, [A])).stacks).toHaveLength(2);
+    const [spec] = (await planStacks(id, [A], { combineGains: true })).stacks;
+    expect(spec).toMatchObject({ gain: null, gains: [126, 200], combineGains: true, totalFrames: 10 });
+    const run = await ended((await startStacks(id, [A], [spec.id], 'auto', { combineGains: true }))[0]);
+    expect(run).toMatchObject({ state: 'done', error: null, combineGains: true, nights: [A] });
+    expect(run.report).toMatchObject({ framesUsed: 10, framesTotal: 10, leftOut: [], exposureSec: 100 });
+    expect(getAllProcessedImagesForObject(id)).toHaveLength(1);
   });
 
   it('leaves integration time, originals and the processed status as they were', async () => {
@@ -197,6 +225,36 @@ describe('stacks of an object', () => {
     expect((await ended(run)).report).toMatchObject({ framesUsed: 6, leftOut: [] });
     expect(seen.every(f => f.startsWith(path.join(STACKS, run.id)))).toBe(true);
     expect(run.report?.reference ?? getStack(run.id)!.report!.reference).toMatch(/^Light_/);
+  });
+
+  it('copies a frame again when the share drops for a moment, and leaves none out', async () => {
+    const id = object(), real = fs.promises.copyFile, failed = new Set<string>();
+    h.network = true;
+    const copy = vi.spyOn(fs.promises, 'copyFile').mockImplementation(async (from, to) => {
+      if (!failed.has(String(from))) { failed.add(String(from)); throw Object.assign(new Error('EIO: i/o error'), { code: 'EIO' }); }
+      await real(from, to);
+    });
+    try {
+      expect(await ended(await start(id))).toMatchObject({ state: 'done', report: { framesUsed: 6, leftOut: [] } });
+      expect(failed.size).toBe(6);
+    } finally { copy.mockRestore(); }
+  });
+
+  it('leaves out and logs a frame that cannot be copied after three tries', async () => {
+    const id = object(), bad = originals(id)[3], real = fs.promises.copyFile, warned = vi.spyOn(log, 'warn');
+    h.network = true;
+    let tries = 0;
+    const copy = vi.spyOn(fs.promises, 'copyFile').mockImplementation(async (from, to) => {
+      if (String(from) === bad) { tries++; throw Object.assign(new Error('EIO: i/o error'), { code: 'EIO' }); }
+      await real(from, to);
+    });
+    try {
+      const run = await ended(await start(id));
+      expect(run).toMatchObject({ state: 'done', report: { framesUsed: 5 } });
+      expect(run.report?.leftOut).toHaveLength(1);
+      expect(tries).toBe(3);
+      expect(warned).toHaveBeenCalledWith(expect.objectContaining({ frame: path.basename(bad) }), expect.stringContaining('could not be copied'));
+    } finally { copy.mockRestore(); warned.mockRestore(); }
   });
 
   it('refuses to start without room, with noSpace', async () => {
@@ -296,7 +354,7 @@ describe('stacks of an object', () => {
     h.after = () => { db.prepare('UPDATE libraryObjects SET deleted = 1 WHERE objectId = ?').run(id); };
     expect(await ended(await start(id))).toMatchObject({ state: 'failed', error: { code: 'objectGone' } });
     expectNothingLeft(id);
-    deleteLocalObject(id);
+    await deleteLocalObject(id);
   });
 
   it('writes the sky position into the stack when it is solved', async () => {

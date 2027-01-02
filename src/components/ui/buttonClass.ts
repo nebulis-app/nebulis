@@ -30,6 +30,10 @@ function off(variant: ButtonVariant, isDark: boolean): string {
   return `${edge} ${label}`;
 }
 
+/** An action set as a link, for the heading or last line of a panel where a filled button would be one box too many. */
+export const textLinkClass = (isDark: boolean) =>
+  `font-medium hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${isDark ? 'text-accent-400' : 'text-accent-700'}`;
+
 export function buttonClass(variant: ButtonVariant, size: ButtonSize, isDark: boolean, className = ''): string {
   // The weight is set per variant, not in BASE: two font-weight utilities on one element resolve by stylesheet
   // order, not class order, so a BASE weight silently beat the medium the secondary and ghost variants asked for.

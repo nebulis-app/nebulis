@@ -62,7 +62,7 @@ describe('linked folder refresh schedule', () => {
   it('stores the interval chosen at link time and reports it in the summary', async () => {
     const { sourceId } = await commitSource(makeRoot(), SETTINGS, { label: 'x', refreshIntervalMin: 1440 });
     expect(getLibrarySource(sourceId)?.refreshIntervalMin).toBe(1440);
-    expect(summarizeSources()[0]).toMatchObject({ id: sourceId, refreshIntervalMin: 1440 });
+    expect((await summarizeSources())[0]).toMatchObject({ id: sourceId, refreshIntervalMin: 1440 });
   });
 
   it('is due only once its interval has elapsed since the last scan', async () => {

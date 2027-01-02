@@ -10,6 +10,10 @@ const FEATURED_TILE: TileSize = 260;
 /** The first picture is the one to look at; this many more stand beside it, half its height each. */
 export const FEATURED_MAX = 3;
 
+/** Width ceiling for the multi-picture layouts, so the showcase does not grow with the whole page column on a wide
+ *  monitor. 64rem reaches the edge of the grid below it beside the cards, at the widest the page gets. */
+const FEATURED_MAX_WIDTH = 'max-w-[64rem]';
+
 /**
  * The finished pictures, large, above the grid of the telescope's own: of everything an object has, these are the
  * ones to look at first. One picture gets the room (two columns and two rows), and up to two more stand beside it
@@ -37,8 +41,8 @@ export function FeaturedProcessed({ items, total, onOpen, onToggleFavorite, onMa
   const layout = items.length === 1
     ? 'max-w-[640px]'
     : items.length === 2
-      ? 'grid grid-cols-2'
-      : 'grid grid-cols-2 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] md:grid-rows-[repeat(2,minmax(0,1fr))]';
+      ? `grid grid-cols-2 ${FEATURED_MAX_WIDTH}`
+      : `grid grid-cols-2 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] md:grid-rows-[repeat(2,minmax(0,1fr))] ${FEATURED_MAX_WIDTH}`;
 
   return (
     <section aria-label={t('objectMedia.featured.title')} className="space-y-2 pb-2">

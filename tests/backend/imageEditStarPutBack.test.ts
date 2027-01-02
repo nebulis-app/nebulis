@@ -63,6 +63,22 @@ describe('stretching the stars on their own and putting them back', () => {
     expect(at(none, 12, 12)).toBeLessThan(at(full, 20, 34));
   });
 
+  it('keeps a faint star in sight when the picture is stretched hard, and at 1 about as bright as with the picture', () => {
+    // As on a real stack of 150 minutes: a dark, clean sky, bright stars, and a faint star 1/200 as bright as them.
+    const sky = [0, 1, 2].map(c => Float32Array.from({ length: W * H }, (_, i) => 0.0056 + (((i % W) * 7 + Math.floor(i / W) * 3 + c) % 5) * 0.00005));
+    const stars = new Float32Array(W * H);
+    for (const [sx, sy, peak] of [[12, 12, 0.6], [20, 24, 0.4], [52, 10, 0.4], [8, 42, 0.003]]) {
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) stars[y * W + x] += peak * Math.exp(-((x - sx) ** 2 + (y - sy) ** 2) / 4);
+    }
+    const layer: LinearImage = { width: W, height: H, planes: [0, 1, 2].map(() => stars) };
+    const image: LinearImage = { width: W, height: H, planes: sky.map(p => p.map((v, i) => v + stars[i])) };
+    const shown = (putBack: number | null) => { const r = recipe(putBack === null ? null : { reduce: 0, method: 'starnet', putBack }); const o = render(prepare(image, r, undefined, layer), r, null); return at(o, 8, 42) - at(o, 40, 42); };
+    const together = shown(null);
+    expect(shown(0.7)).toBeGreaterThan(0.4 * together);
+    expect(shown(1)).toBeGreaterThan(0.8 * together);
+    expect(shown(0)).toBeLessThan(shown(0.7));
+  });
+
   it('a picture that is already stretched is left as it is', () => {
     const { image, layer } = scene();
     const r = RecipeSchema.parse({ stars: { reduce: 0, method: 'starnet', putBack: 0.5 }, stretch: null, adjust: { brightness: 0, contrast: 0, saturation: 1 } });

@@ -2,18 +2,19 @@
  * Night-shape helpers for the planner.
  *
  * Everything here answers a question the planner asks about a single night:
- * where the twilight bands fall, when the moon is up, which stretches of the
- * timeline are still empty, when a target sits highest, and how good the
+ * where the twilight bands fall, which stretches of the timeline are still
+ * empty, when a target sits highest, and how good the
  * weather is over the dark window. The scheduling geometry (pixels, snapping)
  * stays in components/planner/scheduleGeometry.ts; this file is pure time and
  * sky math so it can be unit tested without a DOM.
  */
 import SunCalc from 'suncalc';
 import { altAz } from './altaz';
-import { observerNoonAnchor } from './nightWindow';
+import { brightTimes, observerNoonAnchor } from './nightWindow';
 import { calculateVisibilityScore, formatTime, type DarkWindow, type TFunc } from './forecastScore';
 import { checkMoonProximity, type MoonVerdict } from './moonProximity';
-import type { ForecastHour } from './api/planner';
+import type { CloudAgreement, ForecastHour } from './api/planner';
+import { CLEAR_MAX_CLOUD, isClearHour, nightAgreement, nightVerdict, type NightVerdict } from './nightVerdict';
 import type { PlannedSession } from './api/plannedSessions';
 
 /** An interval on the timeline, in epoch milliseconds. */
@@ -41,6 +42,9 @@ export interface TwilightMarks {
   nauticalStart: Date | null;
   civilStart: Date | null;
   sunrise: Date | null;
+  /** The Sun 9 degrees down, for bright nights. */
+  brightEnd: Date | null;
+  brightStart: Date | null;
 }
 
 function validDate(d: unknown): Date | null {
@@ -153,7 +157,15 @@ export function twilightMarksFor(date: Date, lat: number, lon: number): Twilight
     nauticalStart: validDate(morning.nauticalDawn),
     civilStart: validDate(morning.dawn),
     sunrise: validDate(morning.sunrise),
+    brightEnd: validDate(brightTimes(evening).brightDusk),
+    brightStart: validDate(brightTimes(morning).brightDawn),
   };
+}
+
+/** Whether the Sun stays up through the night that follows `date` (the server's `sunStaysUp`): there is nothing to score then. */
+export function sunStaysUp(date: Date, lat: number, lon: number): boolean {
+  const lowest = SunCalc.getTimes(observerNoonAnchor(date, lon, 1), lat, lon).nadir;
+  return SunCalc.getPosition(lowest, lat, lon).altitude > (-0.833 * Math.PI) / 180;
 }
 
 /**
@@ -171,67 +183,6 @@ export function moonPhaseNameFor(phase: number): string {
   if (phase < 0.72) return 'Waning Gibbous';
   if (phase < 0.78) return 'Last Quarter';
   return 'Waning Crescent';
-}
-
-/** Moon altitude in degrees at an instant. */
-function moonAltitude(when: Date, lat: number, lon: number): number {
-  return (SunCalc.getMoonPosition(when, lat, lon).altitude * 180) / Math.PI;
-}
-
-/**
- * Stretches of [start, end] where the moon is above the horizon, found by
- * sampling and then refining each crossing by bisection so a rise time is
- * accurate to well under a minute rather than to the sample cadence.
- */
-export function moonUpIntervals(
-  start: Date,
-  end: Date,
-  lat: number,
-  lon: number,
-  stepMinutes = 10,
-): Interval[] {
-  const stepMs = Math.max(1, stepMinutes) * 60_000;
-  const startMs = start.getTime();
-  const endMs = end.getTime();
-  if (endMs <= startMs) return [];
-
-  const crossing = (loMs: number, hiMs: number): number => {
-    let lo = loMs;
-    let hi = hiMs;
-    for (let i = 0; i < 24 && hi - lo > 20_000; i++) {
-      const mid = (lo + hi) / 2;
-      if (moonAltitude(new Date(mid), lat, lon) >= 0) hi = mid;
-      else lo = mid;
-    }
-    return (lo + hi) / 2;
-  };
-
-  const intervals: Interval[] = [];
-  let wasUp = moonAltitude(start, lat, lon) >= 0;
-  let openedAt = wasUp ? startMs : null;
-
-  for (let t = startMs + stepMs; t <= endMs; t += stepMs) {
-    const isUp = moonAltitude(new Date(t), lat, lon) >= 0;
-    if (isUp === wasUp) continue;
-    if (isUp) {
-      // Rising: bisect between the last sample (down) and this one (up).
-      openedAt = crossing(t - stepMs, t);
-    } else if (openedAt != null) {
-      // Setting: the bisector expects lo=down, hi=up, so search the mirror.
-      let lo = t - stepMs;
-      let hi = t;
-      for (let i = 0; i < 24 && hi - lo > 20_000; i++) {
-        const mid = (lo + hi) / 2;
-        if (moonAltitude(new Date(mid), lat, lon) >= 0) lo = mid;
-        else hi = mid;
-      }
-      intervals.push({ start: openedAt, end: (lo + hi) / 2 });
-      openedAt = null;
-    }
-    wasUp = isUp;
-  }
-  if (openedAt != null) intervals.push({ start: openedAt, end: endMs });
-  return intervals;
 }
 
 /**
@@ -376,11 +327,36 @@ export function hoursInWindow(hourly: ForecastHour[], start: Date, end: Date, pa
   });
 }
 
+/** The hours of a night that never gets dark: half an hour either side of sunset to sunrise, ten hours at least, which is
+ *  what the Planner's timeline spans, so its strip and its hero score the same hours. Empty without a sunset. */
+export function noDarknessHours(hourly: ForecastHour[], date: Date, lat: number, lon: number): ForecastHour[] {
+  const sunset = SunCalc.getTimes(date, lat, lon).sunset.getTime();
+  const sunrise = SunCalc.getTimes(new Date(date.getTime() + 86_400_000), lat, lon).sunrise.getTime();
+  if (Number.isNaN(sunset) || Number.isNaN(sunrise)) return [];
+  const from = sunset - 1_800_000;
+  return hoursInWindow(hourly, new Date(from), new Date(Math.max(sunrise + 1_800_000, from + 10 * 3_600_000)), 0);
+}
+
 export interface NightConditions {
   /** Mean visibility score across the dark window, 0-100. */
   score: number;
-  /** Longest unbroken run of hours scoring at least `usableScore`. */
+  /** The same night through a narrowband filter, which keeps most moonlight out. */
+  narrowbandScore: number;
+  /** What the night comes to in one line, and how far to trust it. */
+  verdict: NightVerdict | null;
+  agreement: CloudAgreement | null;
+  /** True when the Moon is up for some of the dark hours, which is when a narrowband filter helps. */
+  moonInDark: boolean;
+  /** What to point at, from an hour typical of the clear ones. */
+  tip: string;
+  /** Longest unbroken run of clear hours. */
   bestWindow: { start: Date; end: Date; hours: number; avg: number } | null;
+  /** The night's best window when `nowMs` was given and it is over. `bestWindow` is then the next one, or null. */
+  passedWindow: { start: Date; end: Date } | null;
+  /** A single clear hour, when there is no two-hour run. */
+  bestHour: { start: Date; end: Date; score: number } | null;
+  /** The highest-scoring hour when no hour is clear; quiet secondary text. */
+  leastBadHour: { start: Date; end: Date; score: number } | null;
   /** What to do tonight, in a sentence: the hours worth using when only part of the night is, else the advice for an
    *  hour typical of the night. */
   advice: string | null;
@@ -390,13 +366,13 @@ export interface NightConditions {
   dewRisk: boolean;
 }
 
-const USABLE_SCORE = 55;
+export { CLEAR_MAX_CLOUD, isClearHour };
 /** A best window at least this share of the dark hours is the whole night, near enough. */
 const WHOLE_NIGHT_SHARE = 0.75;
 
 /**
  * Roll a night's forecast hours into the numbers the hero shows. Mirrors the
- * Sky Forecast hero exactly (same engine, same usable-run rule) so the two
+ * Sky Forecast hero exactly (same engine, same clear-hour rule) so the two
  * pages can never disagree about how good a night is.
  */
 export function scoreNight(
@@ -405,11 +381,14 @@ export function scoreNight(
   timeZone: string | undefined,
   darkWindow: DarkWindow | null,
   t: TFunc,
+  /** The time, for tonight: a window that is over is then reported as passed. The score stays the whole night's. */
+  nowMs?: number,
 ): NightConditions | null {
   if (hours.length === 0) return null;
   const scored = hours.map(h => ({
     hour: h,
     vis: calculateVisibilityScore(h, moonIllumination, timeZone, darkWindow, t),
+    narrowband: calculateVisibilityScore(h, moonIllumination, timeZone, darkWindow, t, false, true).score,
   }));
 
   const inWindow = darkWindow
@@ -421,10 +400,11 @@ export function scoreNight(
   const rated = inWindow.length > 0 ? inWindow : scored;
 
   const score = Math.round(rated.reduce((a, s) => a + s.vis.score, 0) / rated.length);
+  const narrowbandScore = Math.round(rated.reduce((a, s) => a + s.narrowband, 0) / rated.length);
   const cloudCover = Math.round(rated.reduce((a, s) => a + s.hour.cloudCover, 0) / rated.length);
   const dewRisk = rated.some(s => s.vis.dewWarning);
 
-  // Longest run of usable hours. A run beats one brilliant hour, because
+  // Longest run of clear hours. A run beats one brilliant hour, because
   // setting up for a single hour is rarely worth it. Pages pass different spans
   // of hours, so the run is looked for in the night's own: the dark window,
   // from the hour it opens in.
@@ -435,48 +415,86 @@ export function scoreNight(
       })
     : scored;
   const night = inNight.length > 0 ? inNight : scored;
-  let best: { from: number; to: number } | null = null;
+  const runs: { from: number; to: number }[] = [];
   let runStart: number | null = null;
   for (let i = 0; i <= night.length; i++) {
-    const usable = i < night.length && night[i].vis.score >= USABLE_SCORE;
-    if (usable && runStart == null) runStart = i;
-    if (!usable && runStart != null) {
-      const run = { from: runStart, to: i - 1 };
-      if (!best || run.to - run.from > best.to - best.from) best = run;
+    const clear = i < night.length && isClearHour(night[i].hour.cloudCover);
+    if (clear && runStart == null) runStart = i;
+    if (!clear && runStart != null) {
+      runs.push({ from: runStart, to: i - 1 });
       runStart = null;
     }
   }
-  const bestWindow = best && best.to !== best.from
-    ? (() => {
-        const slice = night.slice(best.from, best.to + 1);
-        // The hour the window opens in starts before it does.
-        const start = Math.max(new Date(slice[0].hour.time).getTime(), darkWindow?.start ?? -Infinity);
-        const end = new Date(slice[slice.length - 1].hour.time).getTime();
-        if (start >= end) return null;
-        return {
-          start: new Date(start),
-          end: new Date(end),
-          hours: Math.round((end - start) / 3_600_000),
-          avg: Math.round(slice.reduce((a, s) => a + s.vis.score, 0) / slice.length),
-        };
-      })()
-    : null;
+  const stretches = runs.flatMap(run => {
+    const slice = night.slice(run.from, run.to + 1);
+    // Each hourly bucket covers 30 minutes either side of its time, clipped to dark.
+    const start = Math.max(new Date(slice[0].hour.time).getTime() - 1_800_000, darkWindow?.start ?? -Infinity);
+    const end = Math.min(new Date(slice[slice.length - 1].hour.time).getTime() + 1_800_000, darkWindow?.end ?? Infinity);
+    if (start >= end) return [];
+    return [{
+      rows: slice.length,
+      start: new Date(start),
+      end: new Date(end),
+      hours: Math.round((end - start) / 3_600_000),
+      avg: Math.round(slice.reduce((a, s) => a + s.vis.score, 0) / slice.length),
+    }];
+  });
+  // A single clear hour is offered as the best hour, not as a window.
+  const windows = stretches.filter(w => w.rows > 1);
+  const longest = (list: typeof windows) => list.reduce<(typeof windows)[number] | null>((top, w) => (!top || w.rows > top.rows ? w : top), null);
+  const best = longest(windows);
+  const passed = best !== null && nowMs !== undefined && best.end.getTime() <= nowMs;
+  const shown = passed ? longest(windows.filter(w => w.end.getTime() > nowMs)) : best;
+  // Once the headline says the clear part has ended, nothing is offered or advised any more.
+  const verdict = nightVerdict(hours, darkWindow, nowMs);
+  const over = verdict?.kind === 'clearOver';
+  const bestWindow = over || !shown ? null : { start: shown.start, end: shown.end, hours: shown.hours, avg: shown.avg };
+  const gone = passed ? best : over ? stretches[stretches.length - 1] : undefined;
+  const passedWindow = gone ? { start: gone.start, end: gone.end } : null;
+  type NightHour = (typeof night)[number];
+  const singleHour = (rows: NightHour[]) => {
+    for (const s of [...rows].sort((a, b) => b.vis.score - a.vis.score)) {
+      const at = new Date(s.hour.time).getTime();
+      const start = Math.max(at - 1_800_000, darkWindow?.start ?? -Infinity);
+      const end = Math.min(at + 1_800_000, darkWindow?.end ?? Infinity);
+      if (start < end) return { start: new Date(start), end: new Date(end), score: s.vis.score };
+    }
+    return null;
+  };
+  // Hours that are over are not offered again once the night's window has passed.
+  const bestHour = over || bestWindow ? null : singleHour(night.filter(s => isClearHour(s.hour.cloudCover)
+    && (!passed || new Date(s.hour.time).getTime() + 1_800_000 > nowMs!)));
+  const leastBadHour = over || bestWindow || bestHour ? null : singleHour(night);
 
   // One hour from the middle of the night used to speak for all of it, so a clear evening before cloud at midnight read
   // "Stay inside" beside its own best window. The typical hour is the one whose score is nearest the night's.
-  const typical = rated.reduce((a, s) => (Math.abs(s.vis.score - score) < Math.abs(a.vis.score - score) ? s : a));
-  const partOfNight = best !== null && bestWindow !== null && best.to - best.from + 1 < rated.length * WHOLE_NIGHT_SHARE;
-  const advice = partOfNight
-    ? t('scoreRecommendation.partOfNight', {
-      ns: 'common',
-      start: formatTime(bestWindow.start.toISOString(), timeZone),
-      end: formatTime(bestWindow.end.toISOString(), timeZone),
-    })
-    : typical.vis.recommendation;
+  const nearest = (rows: typeof rated) => rows.reduce((a, s) => (Math.abs(s.vis.score - score) < Math.abs(a.vis.score - score) ? s : a));
+  const typical = nearest(rated);
+  const clearRows = rated.filter(s => isClearHour(s.hour.cloudCover));
+  const clock = (d: Date) => formatTime(d.toISOString(), timeZone);
+  let advice = typical.vis.recommendation;
+  if (shown && (passed || shown.rows < rated.length * WHOLE_NIGHT_SHARE)) {
+    advice = t('scoreRecommendation.partOfNight', { ns: 'common', start: clock(shown.start), end: clock(shown.end) });
+  } else if (passedWindow) {
+    advice = t('scoreRecommendation.windowPassed', { ns: 'common', end: clock(passedWindow.end) });
+  }
+
+  // The score does not count twilight, so on a night that never gets dark neither sentence about deep sky is said.
+  const typicalClear = nearest(clearRows.length > 0 ? clearRows : rated).vis.recommendation;
+  const promisesDark = verdict?.kind === 'noDarkness'
+    && ['darkSkies', 'excellent'].some(k => typicalClear === t(`scoreRecommendation.${k}`, { ns: 'common' }));
 
   return {
     score,
+    narrowbandScore,
+    verdict,
+    agreement: nightAgreement(hours, darkWindow),
+    moonInDark: moonIllumination > 0 && rated.some(s => s.hour.moonUp !== false),
+    tip: over || promisesDark ? '' : typicalClear,
     bestWindow,
+    passedWindow,
+    bestHour,
+    leastBadHour,
     advice,
     cloudCover,
     dewRisk,

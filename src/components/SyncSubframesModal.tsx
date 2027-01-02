@@ -5,6 +5,7 @@ import {
   WifiOff, RotateCw,
 } from 'lucide-react';
 import { syncSessionSubFrames, syncObjectSubFrames, getImportStatus, cancelImport, formatTransportSuffix, type ImportStatus } from '../lib/api/library';
+import { runWhenLibraryIsFree, WaitStoppedError } from '../lib/libraryWait';
 import { useTheme } from '../hooks/useTheme';
 import { Modal } from './ui/Modal';
 import { Tip } from './ui/Tip';
@@ -30,6 +31,8 @@ export function SyncSubframesModal({ objectId, sessionId, force = false, onCompl
   const [phase, setPhase] = useState<Phase>('starting');
   const [status, setStatus] = useState<ImportStatus | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  /** While waiting: what is using the library, as a sentence. */
+  const [waitingFor, setWaitingFor] = useState('');
   const [minimized, setMinimized] = useState(false);
   const [confirmingClose, setConfirmingClose] = useState(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -72,55 +75,28 @@ export function SyncSubframesModal({ objectId, sessionId, force = false, onCompl
 
   useEffect(() => {
     async function start() {
-      // If another sync is already running, wait for it to finish then retry.
-      // This handles the auto-import scheduler firing at the same moment.
-      let attempt = 0;
-      while (true) {
-        try {
+      // If the library is in use, wait for that to finish and try again. This
+      // handles the auto-import scheduler firing at the same moment.
+      try {
+        await runWhenLibraryIsFree(async () => {
           const sid = sessionIdRef.current;
           const opts = forceRef.current ? { force: true } : undefined;
           if (sid) await syncSessionSubFrames(objectIdRef.current, sid, opts);
           else await syncObjectSubFrames(objectIdRef.current, opts);
-          break; // lock acquired, sync started
-        } catch (err) {
-          if (canceledRef.current) return;
-          const msg = err instanceof Error ? err.message : '';
-          const isLocked = msg.toLowerCase().includes('already in progress');
-          if (isLocked && attempt < 20) {
-            attempt++;
-            setPhase('waiting');
-            // Poll until the running sync finishes, then retry. Self-rescheduling
-            // setTimeout (not setInterval) so a slow getImportStatus can't stack
-            // concurrent requests on the already-busy server, and a bail after 5
-            // consecutive failures so an unreachable server surfaces an error
-            // instead of waiting forever.
-            const finished = await new Promise<boolean>(resolve => {
-              let waitErrors = 0;
-              const tick = async () => {
-                if (canceledRef.current) { resolve(false); return; }
-                try {
-                  const s = await getImportStatus();
-                  waitErrors = 0;
-                  if (!s.running) { resolve(true); return; }
-                } catch {
-                  if (++waitErrors >= 5) { resolve(false); return; }
-                }
-                if (!canceledRef.current) setTimeout(tick, 2000);
-              };
-              setTimeout(tick, 2000);
-            });
+        }, {
+          isCanceled: () => canceledRef.current,
+          onWaiting: work => {
             if (canceledRef.current) return;
-            if (!finished) {
-              setPhase('error');
-              setErrorMsg(tRef.current('syncSubframesModal.lostConnectionWaiting'));
-              return;
-            }
-            continue;
-          }
-          setPhase('error');
-          setErrorMsg(msg || tRef.current('syncSubframesModal.startFailed'));
-          return;
-        }
+            setWaitingFor(work);
+            setPhase('waiting');
+          },
+        });
+      } catch (err) {
+        if (canceledRef.current) return;
+        setPhase('error');
+        if (err instanceof WaitStoppedError) setErrorMsg(tRef.current('syncSubframesModal.lostConnectionWaiting'));
+        else setErrorMsg((err instanceof Error ? err.message : '') || tRef.current('syncSubframesModal.startFailed'));
+        return;
       }
 
       if (canceledRef.current) return;
@@ -273,7 +249,7 @@ export function SyncSubframesModal({ objectId, sessionId, force = false, onCompl
           isDark ? 'border-slate-800' : 'border-slate-100'
         }`}>
           <div className="flex items-center gap-2.5">
-            <Download className={`w-4 h-4 ${isDark ? 'text-accent-400' : 'text-accent-600'}`} />
+            <Download className={`w-4 h-4 ${isDark ? 'text-slate-400' : 'text-slate-500'}`} />
             <h3 className={`font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>
               {t('syncSubframesModal.title')}
             </h3>
@@ -333,7 +309,7 @@ export function SyncSubframesModal({ objectId, sessionId, force = false, onCompl
                   {t('syncSubframesModal.waitingTitle')}
                 </p>
                 <p className={`text-xs mt-0.5 ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
-                  {t('syncSubframesModal.waitingHint')}
+                  {t('syncSubframesModal.waitingHint', { work: waitingFor })}
                 </p>
               </div>
             </div>

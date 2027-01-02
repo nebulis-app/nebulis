@@ -24,6 +24,8 @@ export interface CaptureMetric {
   label: string;
   /** Second line under the value, for context the number alone can't carry. */
   hint?: string;
+  /** The object page keeps hints in a tooltip. Set when this one has to be read there too. */
+  showHint?: boolean;
   /** 0-100. The renderer draws a thin bar under the cell. */
   bar?: number;
 }

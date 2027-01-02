@@ -114,6 +114,15 @@ const renderers: Record<string, Renderer> = {
   },
   frame_saving_turned_on: (e, t) => renderFrameSaving(e, t, 'systemLog.frameSavingTurnedOn'),
   frame_saving_failed: (e, t) => renderFrameSaving(e, t, 'systemLog.frameSavingFailed'),
+  sub_frames_auto_deleted: (e, t) => {
+    const name = str(e.metadata, 'telescopeName');
+    const count = num(e.metadata, 'folders');
+    const bytes = num(e.metadata, 'bytesFreed');
+    if (!name || count === null || bytes === null) return null;
+    const mb = bytes / 1_000_000;
+    const size = mb >= 1000 ? `${(mb / 1000).toFixed(1)} GB` : `${Math.round(mb)} MB`;
+    return t('systemLog.subFramesAutoDeleted', { name, count, size });
+  },
   folder_import_finished: (e, t) => renderSyncEvent(e, t),
   sync_finished: (e, t) => renderSyncEvent(e, t),
   rate_limited: (e, t) => {

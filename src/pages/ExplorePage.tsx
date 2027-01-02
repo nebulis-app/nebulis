@@ -124,7 +124,6 @@ export function ExplorePage() {
               night={night.night}
               dateLabel={night.dateLabel}
               upLabel={night.upLabel}
-              observerTimezone={categories.data?.observerTimezone ?? undefined}
               actions={actions}
               scheduledTimes={schedule.scheduledTimes}
               onOpenRow={(rows, id) => setSheet({ rows, id })}

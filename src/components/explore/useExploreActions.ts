@@ -41,15 +41,17 @@ export function useExploreActions(siteId: string | null) {
     [plan, progressFor],
   );
 
-  const planTonight = useCallback(async (row: ExploreRow) => {
+  /** The card's plan button. `night` is the other night Explore is showing; omitted means tonight. */
+  const planTonight = useCallback(async (row: ExploreRow, night?: { date: string; label: string }) => {
     setPlanning(row.id);
-    const result = await planOnNight(row);
+    const result = await planOnNight(row, night?.date);
     setPlanning(null);
     // A successful add is shown by the card's own "planned" state, which reads
     // the sessions back from the server. Only a refusal needs a note in place of
     // the button, because nothing on the card would change to say why.
     if (!result.ok) {
-      const text = result.reason === 'noRoom' ? t('explore.card.noRoom') : t('explore.card.planFailed');
+      const text = result.reason !== 'noRoom' ? t('explore.card.planFailed')
+        : night ? t('explore.card.noRoomOn', { date: night.label }) : t('explore.card.noRoom');
       setNotes(n => ({ ...n, [row.id]: text }));
       setTimeout(() => setNotes(n => {
         const next = { ...n };

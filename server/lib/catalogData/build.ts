@@ -11,6 +11,9 @@
  * the other build scripts do, so no server module opens the real database.
  */
 
+import { WORTH_TIERS } from '../best/constants.js';
+import { hoursClass } from '../best/neededHours.js';
+import { isNeverOffered, worthTier } from '../best/worth.js';
 import crypto from 'node:crypto';
 import zlib from 'node:zlib';
 
@@ -22,10 +25,17 @@ const strip = <T extends object>(o: T): T => Object.fromEntries(Object.entries(o
 
 /**
  * One row of planner-targets.json. Position 11 is the apps' "lookup only" flag (1), so it stays 0 here. New facts go at the end, where
- * older apps do not read: 12 is the short axis, 13 the catalog standing Plan My Night's rule 8 needs.
+ * older apps do not read: 12 is the short axis, 13 the catalog standing Plan My Night's rule 8 needs, 14 what "best" needs
+ * (lib/best): [brightness class broadband, narrowband, hours factor, brightness known, worth tier, never offered].
  */
+const bestFacts = (e: DsoEntry) => {
+  const broad = hoursClass(e, false);
+  const narrow = hoursClass(e, true);
+  return [broad.brightness, narrow.brightness, broad.factor, broad.brightnessKnown ? 1 : 0, WORTH_TIERS.indexOf(worthTier(e)), isNeverOffered(e) ? 1 : 0];
+};
+
 export const plannerRow = (e: DsoEntry) =>
-  [e.id, e.ngcName, e.name, e.type, e.typeCode, e.constellation, e.ra, e.dec, e.magnitude, e.majorAxisArcmin, e.commonNames, 0, e.minorAxisArcmin ?? null, standingOf(e.id)];
+  [e.id, e.ngcName, e.name, e.type, e.typeCode, e.constellation, e.ra, e.dec, e.magnitude, e.majorAxisArcmin, e.commonNames, 0, e.minorAxisArcmin ?? null, standingOf(e.id), bestFacts(e)];
 
 export async function buildCatalogData() {
   const cat = await import('../../data/catalog.js');

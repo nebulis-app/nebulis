@@ -52,9 +52,14 @@ describe('a run that goes past 07:00', () => {
     expect(night('Stacked_900_M31_30.0s_IRCUT_20240116-200000.jpg')).toBe('2024-01-16');
   });
 
-  it('does not move sub-frames or re-stacks, which have rules of their own', () => {
+  it('does not move sub-frames, which have rules of their own', () => {
     expect(night('Light_M31_30.0s_IRCUT_20240116-070030.fit')).toBe('2024-01-16');
-    expect(night('DSO_Stacked_1466_M 31_30.0s_20240116_075756.jpg')).toBe('2024-01-16');
+  });
+
+  it('files a morning re-stack on the night before, and one made later on its own day', () => {
+    expect(night('DSO_Stacked_1466_M 31_30.0s_20240116_075756.jpg')).toBe('2024-01-15');
+    expect(night('DSO_Stacked_12_M 31_10.0s_20240116_115959.jpg')).toBe('2024-01-15');
+    expect(night('DSO_Stacked_1466_M 31_30.0s_20240116_140000.jpg')).toBe('2024-01-16');
   });
 
   it('keeps a night the user chose when such a stack is renamed to it', () => {
@@ -73,6 +78,45 @@ describe('a run that goes past 07:00', () => {
 
     const dates = db.prepare<[string], { date: string }>('SELECT date FROM librarySessions WHERE objectId = ?').all('IC342').map(r => r.date);
     expect(dates).toEqual(['2026-11-10']);
+  });
+
+  /** A re-stack saved the morning after 2026-11-12, recorded as a night of its own. */
+  const seedRestack = (id: string, override?: string): string => {
+    const dir = seedObject(id);
+    const name = `DSO_Stacked_90_${id}_30.0s_20261113_081500.jpg`;
+    fs.writeFileSync(path.join(dir, name), 'x');
+    recordLibraryFiles([{ objectId: id, folderName: id, fileName: name, bytes: 1, ...(override ? { sessionDateOverride: override } : {}) }]);
+    stmts.addSession.run(id, '2026-11-13');
+    return id;
+  };
+  const datesOf = (id: string) => db.prepare<[string], { date: string }>('SELECT date FROM librarySessions WHERE objectId = ? ORDER BY date').all(id).map(r => r.date);
+  const note = (id: string, date: string, words: string) => db.prepare(
+    "INSERT INTO notes (id, objectId, date, notes, createdAt, updatedAt) VALUES (?, ?, ?, ?, 'x', 'x')").run(`${id}-${date}`, id, date, words);
+  const notesOf = (id: string) => db.prepare<[string], { date: string; notes: string }>('SELECT date, notes FROM notes WHERE objectId = ?').all(id);
+
+  it('moves a morning re-stack to the night before, with its note and finished picture', () => {
+    const id = seedRestack('NGC1893');
+    note(id, '2026-11-13', 'dew');
+    db.prepare("INSERT INTO sessionProcessedImages (id, objectId, date, filename, originalName, uploadedAt) VALUES ('p1', ?, '2026-11-13', 'p.jpg', 'p.jpg', 'x')").run(id);
+    healLateStackNights();
+    expect(datesOf(id)).toEqual(['2026-11-12']);
+    expect(notesOf(id)).toEqual([{ date: '2026-11-12', notes: 'dew' }]);
+    expect(db.prepare("SELECT date FROM sessionProcessedImages WHERE id = 'p1'").get()).toEqual({ date: '2026-11-12' });
+  });
+
+  it('keeps both notes when both days had one', () => {
+    const id = seedRestack('NGC2244');
+    stmts.addSession.run(id, '2026-11-12');
+    note(id, '2026-11-12', 'clear');
+    note(id, '2026-11-13', 'dew');
+    healLateStackNights();
+    expect(notesOf(id)).toEqual([{ date: '2026-11-12', notes: 'clear\n\ndew' }]);
+  });
+
+  it('leaves a re-stack on the night the user chose', () => {
+    const id = seedRestack('NGC7000', '2026-11-13');
+    healLateStackNights();
+    expect(datesOf(id)).toEqual(['2026-11-13']);
   });
 });
 
@@ -130,12 +174,12 @@ describe('a deleted night', () => {
     priorSessionDates: new Set(), hasPriorImport: true, targetDate: null, localFolder: null, recordedFiles: () => new Map(),
   } as ObjectPlanInput);
 
-  it('stays deleted when its files are later given another night', () => {
+  it('stays deleted when its files are later given another night', async () => {
     const dir = seedObject('M33');
     fs.writeFileSync(path.join(dir, name), 'abcde');
     recordLibraryFiles([{ objectId: 'M33', folderName: 'M33', fileName: name, bytes: 5 }]);
     stmts.addSession.run('M33', '2024-01-15');
-    deleteLocalSession('M33', '2024-01-15');
+    await deleteLocalSession('M33', '2024-01-15');
 
     // With grouping switched off the same file is listed under the 16th.
     expect(plan('2024-01-16', 5).files).toEqual([]);

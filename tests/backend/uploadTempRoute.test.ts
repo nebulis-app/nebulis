@@ -14,7 +14,8 @@ const TEST_DATA_DIR = vi.hoisted(() => {
 
 import request from 'supertest';
 import { libraryRouter } from '../../server/routes/library';
-import { IMPORT_TMP_BASE, UPLOAD_INCOMING_DIR } from '../../server/lib/library/importStaging';
+import { IMPORT_TMP_BASE, UPLOAD_INCOMING_DIR, removeStagedUpload } from '../../server/lib/library/importStaging';
+import { scanImportFolder } from '../../server/lib/library/folderScan';
 import { routeApp } from './helpers/routeApp';
 
 const app = routeApp(libraryRouter);
@@ -50,5 +51,35 @@ describe('POST /import/upload-temp', () => {
     expect(blockingCopy).not.toHaveBeenCalled();
     expect(fs.readFileSync(path.join(res.body.data.tmpPath, 'M31', 'light.fit'), 'utf8')).toBe('pixels');
     expect(fs.readdirSync(UPLOAD_INCOMING_DIR)).toEqual([]);
+  });
+});
+
+describe('the name of an uploaded folder', () => {
+  const send = (folderName: string, rel: string, tmpId?: string) => {
+    const req = request(app).post('/import/upload-temp').field('folderName', folderName).field('relativePaths', JSON.stringify([rel]));
+    if (tmpId) void req.field('tmpId', tmpId);
+    return req.attach('files', Buffer.from('pixels'), path.basename(rel));
+  };
+
+  it('is kept, so the scan sees the folder the person chose', async () => {
+    const first = await send('Audit M31', 'stacked.jpg');
+    const second = await send('Audit M31', 'lights/L_1.jpg', first.body.data.tmpId);
+
+    expect(first.body.data.tmpPath).toBe(path.join(IMPORT_TMP_BASE, first.body.data.tmpId, 'Audit M31'));
+    expect(second.body.data.tmpPath).toBe(first.body.data.tmpPath);
+    const scan = await scanImportFolder(first.body.data.tmpPath, { importJpg: true });
+    expect(scan.objects.map(o => [o.targetObjectId, o.fileCount])).toEqual([['M31', 2]]);
+  });
+
+  it.each(['..', '../..', 'a/b', ''])('ignores %j, which is not a folder name', async bad => {
+    const res = await send(bad, 'x.jpg');
+    expect(res.body.data.tmpPath).toBe(path.join(IMPORT_TMP_BASE, res.body.data.tmpId));
+  });
+
+  it('leaves nothing behind once the staged folder is cleaned up', async () => {
+    const res = await send('M31', 'x.jpg');
+    await removeStagedUpload(res.body.data.tmpPath);
+    expect(fs.existsSync(path.join(IMPORT_TMP_BASE, res.body.data.tmpId))).toBe(false);
+    expect(fs.existsSync(IMPORT_TMP_BASE)).toBe(true);
   });
 });

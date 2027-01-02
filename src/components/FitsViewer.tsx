@@ -4,9 +4,10 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { ZoomIn, ZoomOut, RotateCw, Contrast, Loader2 } from 'lucide-react';
 import { fetchBinary } from '../lib/api/client';
-import { parseFits, renderFitsToCanvas } from '../lib/fits';
+import { parseFits, renderFitsToCanvas, unlessDamaged } from '../lib/fits';
 import { FITS_GC_MS, fitsFrameSizeQuery } from './lightbox/prefetchFits';
 import { FITS_DEFAULT_STRETCH } from './lightbox/zoomControls';
+import { formatDateTime } from '../lib/formatLocale';
 
 interface FitsViewerProps {
   url: string;
@@ -39,17 +40,20 @@ interface FitsViewerProps {
  * canvas that replaces it will be. `object-fit: contain` keeps it in proportion even if that size is briefly wrong,
  * as it can be while the next frame's header is still loading.
  */
-function PreviewPicture({ src, frameW, frameH, zoom }: { src: string | undefined; frameW: number; frameH: number; zoom: number }) {
+function PreviewPicture({ src, frameW, frameH, zoom, onError }: {
+  src: string | undefined; frameW: number; frameH: number; zoom: number; onError: () => void;
+}) {
   // The frame size comes from the header and may not have arrived yet. The picture stays hidden until it is known, so it
   // does not appear at one size and then jump to another.
   if (frameW <= 0 || frameH <= 0) {
-    return <img src={src} alt="" draggable={false} className="select-none" style={{ display: 'block', maxWidth: '100%', maxHeight: '100%', visibility: 'hidden' }} />;
+    return <img src={src} alt="" draggable={false} onError={onError} className="select-none" style={{ display: 'block', maxWidth: '100%', maxHeight: '100%', visibility: 'hidden' }} />;
   }
   return (
     <img
       src={src}
       alt=""
       draggable={false}
+      onError={onError}
       className="flex-shrink-0 select-none"
       style={{ display: 'block', width: Math.round(frameW * zoom), height: Math.round(frameH * zoom), maxWidth: 'none', objectFit: 'contain' }}
     />
@@ -74,7 +78,7 @@ export function FitsViewer({
   const containerRef = useRef<HTMLDivElement>(null);
 
   // Internal stretch — only used when hideControls=false
-  const [internalStretch, setInternalStretch] = useState(0.5);
+  const [internalStretch, setInternalStretch] = useState(FITS_DEFAULT_STRETCH);
   const stretch = hideControls && externalStretch !== undefined ? externalStretch : internalStretch;
 
   // The preview is a small JPEG the server renders and caches. The real frame is a download of tens of megabytes that
@@ -94,7 +98,9 @@ export function FitsViewer({
   });
   const dims = dimsQuery.data ?? null;
   // Without the frame size a preview cannot be scaled like the real thing, so fall back to loading the frame.
-  const previewUsable = previewing && !!filePath && !dimsQuery.isError;
+  // A preview the server cannot draw gives way to the frame itself, which says what is wrong with it.
+  const [failedPreview, setFailedPreview] = useState<string | null>(null);
+  const previewUsable = previewing && !!filePath && !dimsQuery.isError && failedPreview !== previewUrl;
 
   const wantsFull = !previewUsable
     || (externalZoom !== undefined && externalZoom !== null)
@@ -108,7 +114,7 @@ export function FitsViewer({
   const fitsQuery = useQuery({
     queryKey: ['fits-binary', url],
     queryFn: async ({ signal }) => parseFits(await fetchBinary(url, signal, t), t),
-    enabled: wantsFull,
+    enabled: unlessDamaged(wantsFull),
     staleTime: Infinity,
     gcTime: FITS_GC_MS,
     retry: false,
@@ -273,7 +279,7 @@ export function FitsViewer({
     <div className={hideControls ? 'w-full h-full flex flex-col' : 'space-y-4'}>
       {/* Loading / error */}
       {(loading || error) && !fitsData && !showPreview && (
-        <div className={`flex items-center justify-center h-64 rounded-xl ${
+        <div className={`flex items-center justify-center h-64 rounded-xl px-6 text-center text-sm ${
           error
             ? isDark ? 'bg-slate-900 text-danger-500' : 'bg-red-50 text-danger-600'
             : isDark ? 'bg-slate-900' : 'bg-slate-100'
@@ -347,7 +353,7 @@ export function FitsViewer({
             const utc = raw.endsWith('Z') ? raw : raw + 'Z';
             return (
               <span className={`text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
-                {new Date(utc).toLocaleString()}
+                {formatDateTime(new Date(utc), { dateStyle: 'medium', timeStyle: 'medium' })}
               </span>
             );
           })()}
@@ -381,7 +387,7 @@ export function FitsViewer({
             }}
           />
         ) : (
-          <PreviewPicture src={previewUrl ?? undefined} frameW={frameW} frameH={frameH} zoom={zoom} />
+          <PreviewPicture src={previewUrl ?? undefined} frameW={frameW} frameH={frameH} zoom={zoom} onError={() => setFailedPreview(previewUrl ?? null)} />
         )}
 
         {showPreview && wantsFull && !error && (
@@ -391,7 +397,7 @@ export function FitsViewer({
           </div>
         )}
         {showPreview && error && (
-          <span className="absolute left-3 top-3 rounded-lg bg-red-900/80 px-2.5 py-1.5 text-xs text-red-300">{error}</span>
+          <span className="on-dark absolute left-3 top-3 rounded-lg bg-red-900/80 px-2.5 py-1.5 text-xs text-red-300">{error}</span>
         )}
 
       </div>

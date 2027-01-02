@@ -5,7 +5,9 @@ import {
   DEFAULT_MEDIA_QUERY,
   type MediaItem,
   type MediaQuery,
+  type NightRecords,
 } from '../../server/lib/library/objectMedia';
+import type { NightSetting } from '../../server/lib/library/nightRecord';
 
 const SEESTAR = { id: 't1', name: 'SeeStar S50', color: '#f59e0b' };
 const DWARF = { id: 't2', name: 'Dwarf 3', color: '#38bdf8' };
@@ -41,6 +43,22 @@ function item(over: Partial<MediaItem>): MediaItem {
 
 const q = (over: Partial<MediaQuery> = {}): MediaQuery => ({ ...DEFAULT_MEDIA_QUERY, ...over });
 
+type Shot = Partial<NightSetting> & { exposureSec: number | null; frames: number; here?: number };
+/** Night records with these settings, by `objectId|night`. `here` is how many of the frames are in the library. */
+function recordOf(nights: Record<string, Shot[]>): NightRecords {
+  return new Map(Object.entries(nights).map(([key, shots]) => {
+    const settings = shots.map(({ frames, here = 0, telescopeId = SEESTAR.id, filter = null, exposureSec }): NightSetting => ({
+      telescopeId, filter, exposureSec, shotFrames: frames, shotSec: frames * (exposureSec ?? 0), hereFrames: here, hereSec: here * (exposureSec ?? 0),
+    }));
+    const total = (of: (s: NightSetting) => number) => settings.reduce((sum, s) => sum + of(s), 0);
+    return [key, {
+      night: key.split('|')[1]!, state: 'pictured' as const, settings, unknownFrames: 0,
+      shotFrames: total(x => x.shotFrames), shotSec: total(x => x.shotSec), hereFrames: total(x => x.hereFrames), hereSec: total(x => x.hereSec),
+      parts: settings.map(x => ({ ...x, source: x.hereFrames >= x.shotFrames ? 'subs' as const : 'stacks' as const, unknownFrames: 0 })),
+    }];
+  }));
+}
+
 function sample(): MediaItem[] {
   const subs = Array.from({ length: 20 }, () =>
     item({ kind: 'sub', format: 'FITS', isImage: false, isFits: true, date: '2026-10-03', filter: 'Ha', frameCount: 1 }));
@@ -65,104 +83,68 @@ describe('formatLabel', () => {
   });
 });
 
-describe('stack-derived frames and integration', () => {
-  it('reads frames and integration from the stacked files when a night has no sub-frames, counting a stack once', () => {
-    const r = buildObjectMedia([
-      item({ kind: 'telescope', date: '2026-10-05', name: 'Stacked_120_M31_10.0s_IRCUT_20261005-220000.jpg', frameCount: 120, exposure: '10.0s' }),
-      item({ kind: 'telescope', date: '2026-10-05', name: 'Stacked_120_M31_10.0s_IRCUT_20261005-220000.fit', frameCount: 120, exposure: '10.0s', format: 'FITS', isImage: false, isFits: true }),
-      item({ kind: 'telescope', date: '2026-10-05', name: 'Stacked_30_M31_20.0s_IRCUT_20261005-230000.jpg', frameCount: 30, exposure: '20.0s' }),
-      item({ kind: 'processed', date: '2026-10-05', telescope: null }),
-    ], q({ group: 'night' }));
-    const night = r.groups.find(g => g.date === '2026-10-05');
-    expect(night).toMatchObject({ frames: 150, integrationSec: 1800, integrationSource: 'stacks', exposure: null, subCount: 0 });
+describe('the frames and time of a group come from the night record', () => {
+  const night = '2026-10-05';
+  const stackFile = (over: Partial<MediaItem> = {}) => item({ kind: 'telescope', date: night, frameCount: 999, exposure: '10.0s', ...over });
+  const subFile = (over: Partial<MediaItem> = {}) => item({ kind: 'sub', date: night, frameCount: 1, exposure: '10.0s', ...over });
+
+  it('takes the night as recorded, whatever the files here are named', () => {
+    const items = [stackFile(), subFile(), subFile(), item({ kind: 'processed', date: night, telescope: null })];
+    const [group] = buildObjectMedia(items, q(), recordOf({ [`M31|${night}`]: [{ exposureSec: 10, frames: 100, here: 2 }] })).groups;
+    expect(group).toMatchObject({ frames: 100, integrationSec: 1000, integrationSource: 'stacks', exposure: '10.0s', subCount: 2 });
   });
 
-  it('says nothing for a stack whose name carries no frame count', () => {
-    const r = buildObjectMedia([item({ kind: 'telescope', date: '2026-10-05', frameCount: null })], q({ group: 'night' }));
-    expect(r.groups[0]).toMatchObject({ frames: 0, integrationSec: null, integrationSource: null });
+  it('says where the figures come from, and names an exposure only when there is one', () => {
+    const [group] = buildObjectMedia([subFile()], q(), recordOf({ [`M31|${night}`]: [{ exposureSec: 10, frames: 3, here: 3 }, { exposureSec: 20, frames: 1, here: 1 }] })).groups;
+    expect(group).toMatchObject({ frames: 4, integrationSec: 50, integrationSource: 'subs', exposure: null });
   });
 
-  const partNight = (stackFrames: number) => [
-    ...Array.from({ length: 2 }, () => item({ kind: 'sub', date: '2026-10-05', frameCount: 1 })),
-    item({ kind: 'telescope', date: '2026-10-05', frameCount: stackFrames }),
-  ];
-
-  it('reads the stacks when only some of the night\'s sub-frames were synced', () => {
-    const [night] = buildObjectMedia(partNight(100), q({ group: 'night' })).groups;
-    expect(night).toMatchObject({ frames: 100, integrationSec: 1000, integrationSource: 'stacks', subCount: 2 });
+  it('names the exposure of the record, not the one in a file name that says something else', () => {
+    const [group] = buildObjectMedia([subFile()], q(), recordOf({ [`M31|${night}`]: [{ exposureSec: 20, frames: 1, here: 1 }] })).groups;
+    expect(group).toMatchObject({ exposure: '20s', integrationSec: 20 });
   });
 
-  it('keeps the sub-frames when they add up to more than the stack', () => {
-    const [night] = buildObjectMedia(partNight(1), q({ group: 'night' })).groups;
-    expect(night).toMatchObject({ frames: 2, integrationSec: 20, integrationSource: 'subs' });
+  it('counts frames whose exposure is not known, without time', () => {
+    const [group] = buildObjectMedia([subFile({ exposure: null })], q(), recordOf({ [`M31|${night}`]: [{ exposureSec: null, frames: 5, here: 5 }] })).groups;
+    expect(group).toMatchObject({ frames: 5, integrationSec: null, integrationSource: null, exposure: null });
   });
 
-  it("reads the device's own record of a night when it is the longer one", () => {
-    const record = new Map([['M31|2026-10-05', { frames: 45, integrationSec: 2700 }]]);
-    const items = [item({ kind: 'telescope', date: '2026-10-05', frameCount: null })];
-    for (const group of ['night', 'observation'] as const) {
-      const [night] = buildObjectMedia(items, q({ group }), record).groups;
-      expect(night).toMatchObject({ frames: 45, integrationSec: 2700, integrationSource: 'stacks' });
-    }
+  it('shows on the Sub-frames tab what is here', () => {
+    const [group] = buildObjectMedia([stackFile(), subFile()], q({ kind: 'sub' }), recordOf({ [`M31|${night}`]: [{ exposureSec: 10, frames: 100, here: 1 }] })).groups;
+    expect(group).toMatchObject({ frames: 1, integrationSec: 10, integrationSource: 'subs' });
   });
 
-  it('credits a re-stack with what is new, object by object', () => {
-    const stack = (objectId: string, name: string, frameCount: number) =>
-      item({ kind: 'telescope', objectId, date: '2026-10-05', name, frameCount });
-    const [night] = buildObjectMedia([
-      stack('M31', 'Stacked_120_M31_10.0s_IRCUT_20261005-220000.fit', 120),
-      stack('M31', 'DSO_Stacked_900_M31_10.0s_20261005_230000.fit', 900),
-      // The variant has only its re-stack for this night, so that is its record.
-      stack('M31_mosaic', 'DSO_Stacked_30_M31_10.0s_20261005_230000.fit', 30),
-    ], q({ group: 'night' })).groups;
-    expect(night).toMatchObject({ frames: 930, integrationSec: 9300 });
+  it('adds up the objects of a night, and names the ones its captures sit under', () => {
+    const items = [stackFile({ objectId: 'M31_mosaic' }), subFile({ objectId: 'M31_mosaic' }), item({ kind: 'processed', objectId: 'M31', date: night })];
+    const [group] = buildObjectMedia(items, q(), recordOf({
+      [`M31_mosaic|${night}`]: [{ exposureSec: 10, frames: 200, here: 1 }], [`M31|${night}`]: [],
+    })).groups;
+    expect(group).toMatchObject({ frames: 200, integrationSec: 2000, objectIds: ['M31_mosaic'] });
   });
 
-  it('credits a re-stack whose exposure group is only part of a night', () => {
-    const r = buildObjectMedia([
-      item({ kind: 'telescope', date: '2026-10-05', name: 'Stacked_10_M31_60.0s_IRCUT_20261005-220000.fit', frameCount: 10, exposure: '60s' }),
-      item({ kind: 'telescope', date: '2026-10-05', name: 'Stacked_20_M31_30.0s_IRCUT_20261005-230000.fit', frameCount: 20, exposure: '30s' }),
-      item({ kind: 'telescope', date: '2026-10-05', name: 'DSO_Stacked_20_M31_30.0s_20261006_030000.fit', frameCount: 20, exposure: '30s' }),
-    ], q({ group: 'observation' }));
-    expect(r.groups.reduce((n, g) => n + (g.integrationSec ?? 0), 0)).toBe(1200);
-    expect(r.groups.reduce((n, g) => n + g.frames, 0)).toBe(30);
-  });
+  describe('two telescopes and two filters', () => {
+    const records = recordOf({ [`M31|${night}`]: [
+      { exposureSec: 10, frames: 100, filter: 'Ha' }, { exposureSec: 10, frames: 50, filter: 'OIII' },
+      { exposureSec: 60, frames: 7, here: 7, telescopeId: DWARF.id, filter: 'Ha' },
+    ] });
+    const items = [
+      stackFile({ filter: 'Ha' }), stackFile({ filter: 'OIII' }),
+      ...Array.from({ length: 7 }, () => subFile({ telescope: DWARF, filter: 'H-alpha', exposure: '60s' })),
+    ];
+    const figures = (over: Partial<MediaQuery>) => Object.fromEntries(
+      buildObjectMedia(items, q(over), records).groups.map(g => [g.key, [g.frames, g.integrationSec]]));
 
-  it('shows no time for a re-stack that only repeats the night before', () => {
-    const r = buildObjectMedia([
-      item({ kind: 'telescope', date: '2026-10-05', name: 'Stacked_10_M31_10.0s_IRCUT_20261005-220000.fit', frameCount: 10 }),
-      item({ kind: 'telescope', date: '2026-10-06', name: 'DSO_Stacked_10_M31_10.0s_20261006_075300.fit', frameCount: 10 }),
-    ], q({ group: 'night' }));
-    expect(r.groups.map(g => [g.date, g.integrationSec])).toEqual([['2026-10-06', null], ['2026-10-05', 100]]);
-  });
-
-  it('works out each object of a night on its own, as the integration card does', () => {
-    const [night] = buildObjectMedia([
-      item({ kind: 'telescope', objectId: 'M31', date: '2026-10-05', frameCount: 100 }),
-      item({ kind: 'sub', objectId: 'M31_mosaic', date: '2026-10-05', frameCount: 200 }),
-    ], q({ group: 'night' })).groups;
-    // 1,000 s of stack for one and 2,000 s of sub-frames for the other. Not the larger of the two sums.
-    expect(night).toMatchObject({ frames: 300, integrationSec: 3000 });
-  });
-
-  it("names the objects a night's captures sit under, leaving finished pictures out", () => {
-    const [night] = buildObjectMedia([
-      item({ kind: 'sub', objectId: 'M31_mosaic', date: '2026-10-05' }),
-      item({ kind: 'sub', objectId: 'M31_mosaic', date: '2026-10-05' }),
-      item({ kind: 'processed', objectId: 'M31', date: '2026-10-05' }),
-    ], q({ group: 'night' })).groups;
-    expect(night.objectIds).toEqual(['M31_mosaic']);
-  });
-
-  it("takes the device's record over the stacks, as the integration card does", () => {
-    const record = new Map([['M31|2026-10-05', { frames: 50, integrationSec: 500 }]]);
-    const [night] = buildObjectMedia(
-      [item({ kind: 'telescope', date: '2026-10-05', frameCount: 100 })], q({ group: 'night' }), record,
-    ).groups;
-    expect(night).toMatchObject({ frames: 50, integrationSec: 500 });
+    it('divides them when the list is grouped or narrowed that way, and always adds up to the night', () => {
+      expect(figures({})).toEqual({ [night]: [157, 1920] });
+      expect(figures({ group: 'telescope' })).toEqual({ t1: [150, 1500], t2: [7, 420] });
+      expect(figures({ telescope: 't2' })).toEqual({ [night]: [7, 420] });
+      expect(figures({ filter: 'OIII' })).toEqual({ [night]: [50, 500] });
+      const byFilter = Object.values(figures({ group: 'filter' }));
+      expect(byFilter.reduce((sum, [frames]) => sum + frames!, 0)).toBe(157);
+      expect(figures({ group: 'filter' }).OIII).toEqual([50, 500]);
+    });
   });
 });
-
 
 describe('buildObjectMedia', () => {
   it('counts every kind, after filters, and sums to all', () => {
@@ -187,7 +169,6 @@ describe('buildObjectMedia', () => {
     expect(all.items.filter(i => i.kind === 'sub')).toHaveLength(6);
     const night = all.groups.find(g => g.key === '2026-10-03')!;
     expect(night.subCount).toBe(20);
-    expect(night.frames).toBe(20);
 
     const subs = buildObjectMedia(sample(), q({ kind: 'sub', subPreview: 6 }));
     expect(subs.items).toHaveLength(20);
@@ -280,7 +261,10 @@ describe('buildObjectMedia', () => {
     }
 
     it('splits one night into one group per exposure and keeps the night as the group date', () => {
-      const r = buildObjectMedia(twoSettings(), q({ group: 'observation' }));
+      const r = buildObjectMedia(twoSettings(), q({ group: 'observation' }), recordOf({
+        'M31|2026-10-03': [{ exposureSec: 30, frames: 3, here: 3 }, { exposureSec: 15, frames: 2, here: 2 }],
+        'M31|2026-10-04': [{ exposureSec: 30, frames: 1, here: 1 }],
+      }));
       const keys = r.groups.map(g => g.key);
       expect(keys).toEqual(expect.arrayContaining(['2026-10-03|30.0s', '2026-10-03|15.0s', '2026-10-04|30.0s', '2026-10-03|']));
       const thirty = r.groups.find(g => g.key === '2026-10-03|30.0s')!;
@@ -291,7 +275,7 @@ describe('buildObjectMedia', () => {
     it('shares the telescope\'s record of a night over its settings when only some sub-frames were copied', () => {
       const sub = (exposure: string) => item({ kind: 'sub', objectId: 'IC342', exposure, frameCount: 1, date: '2026-02-26' });
       const files = [sub('60s'), sub('60s'), sub('120s'), item({ kind: 'telescope', objectId: 'IC342', exposure: null, date: '2026-02-26' })];
-      const record = new Map([['IC342|2026-02-26', { frames: 84, integrationSec: 6240, runs: [{ exposureSec: 60, frames: 64 }, { exposureSec: 120, frames: 20 }] }]]);
+      const record = recordOf({ 'IC342|2026-02-26': [{ exposureSec: 60, frames: 64, here: 2 }, { exposureSec: 120, frames: 20, here: 1 }] });
       const groups = buildObjectMedia(files, q({ group: 'observation' }), record).groups;
       expect(groups.find(g => g.key === '2026-02-26|60s')).toMatchObject({ frames: 64, integrationSec: 3840, exposure: '60s', subCount: 2 });
       expect(groups.find(g => g.key === '2026-02-26|120s')).toMatchObject({ frames: 20, integrationSec: 2400, exposure: '120s' });
@@ -303,21 +287,10 @@ describe('buildObjectMedia', () => {
         item({ kind: 'sub', exposure: '60s', frameCount: 1, date: '2026-02-26' }),
         item({ kind: 'telescope', exposure: null, date: '2026-02-26' }),
       ];
-      const record = new Map([['M31|2026-02-26', { frames: 30, integrationSec: 1200, runs: [{ exposureSec: 60, frames: 10 }, { exposureSec: 30, frames: 20 }] }]]);
+      const record = recordOf({ 'M31|2026-02-26': [{ exposureSec: 60, frames: 10, here: 1 }, { exposureSec: 30, frames: 20 }] });
       const groups = buildObjectMedia(files, q({ group: 'observation' }), record).groups;
       expect(groups.find(g => g.key === '2026-02-26|60s')).toMatchObject({ frames: 10, integrationSec: 600 });
       expect(groups.find(g => g.key === '2026-02-26|')).toMatchObject({ frames: 20, integrationSec: 600 });
-    });
-
-    it('adds up to the same night as the list by night', () => {
-      const files = [
-        ...Array.from({ length: 10 }, () => item({ kind: 'sub', exposure: '10.0s', frameCount: 1, date: '2026-02-26' })),
-        ...Array.from({ length: 10 }, () => item({ kind: 'sub', exposure: '30.0s', frameCount: 1, date: '2026-02-26' })),
-        item({ kind: 'telescope', exposure: '10.0s', frameCount: 20, date: '2026-02-26' }),
-      ];
-      const total = (group: 'night' | 'observation') => buildObjectMedia(files, q({ group })).groups.reduce((n, g) => n + (g.integrationSec ?? 0), 0);
-      expect(total('night')).toBe(400);
-      expect(total('observation')).toBe(400);
     });
 
     it('still reports one night per date', () => {

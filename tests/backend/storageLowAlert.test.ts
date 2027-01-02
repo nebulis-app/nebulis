@@ -81,13 +81,12 @@ describe('the storage check', () => {
 });
 
 describe('the alert text', () => {
-  it('names the telescope, the minutes and the free space in every language', () => {
+  it('names the telescope, when it fills up and the free space in every language', () => {
     for (const lang of ['en', 'fr', 'de', 'es', 'nl', 'it', 'pl', 'pt'] as const) {
-      const m = formatAlert({ type: 'storage.low', occurredAt: '2026-11-19T03:00:00Z', data: { telescopeName: 'Seestar', minutes: 8, freeGb: 1.8 } }, lang);
+      const m = formatAlert({ type: 'storage.low', occurredAt: '2026-11-19T03:00:00Z', data: { telescopeName: 'Seestar', minutes: 8, freeGb: 1.8, timeZone: 'America/Chicago' } }, lang);
       expect(m.title, lang).toContain('Seestar');
-      expect(m.body, lang).toContain('8');
+      expect(m.title, lang).toContain('21:08');
       expect(m.body, lang).toContain('1.8');
-      expect(m.lead, lang).toBe(m.body);
     }
   });
 });

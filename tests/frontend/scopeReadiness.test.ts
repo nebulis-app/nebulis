@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ScopeTelemetry } from '../../src/lib/api/seestarScope';
 import type { SeestarStatus } from '../../src/lib/api/seestarControl';
-import { batteryMinutesLeft, evaluateReadiness, freeGb, issuesOf, separationDegrees, type CheckId } from '../../src/lib/scopeReadiness';
+import { batteryMinutesLeft, evaluateReadiness, freeGb, issuesOf, passingOf, separationDegrees, type CheckId } from '../../src/lib/scopeReadiness';
 
 function telemetry(patch: Partial<ScopeTelemetry> = {}): ScopeTelemetry {
   return {
@@ -37,7 +37,7 @@ describe('scope readiness', () => {
     const { verdict, checks } = run(telemetry());
     expect(verdict).toBe('ready');
     expect(checks.every(c => c.level === 'ok')).toBe(true);
-    expect(checks.map(c => c.id)).toEqual(expect.arrayContaining(['link', 'control', 'battery', 'storage', 'wifi', 'arm', 'polar', 'filter', 'clock', 'thermal', 'location']));
+    expect(checks.map(c => c.id)).toEqual(expect.arrayContaining(['link', 'control', 'battery', 'storage', 'wifi', 'polar', 'filter', 'clock', 'thermal', 'location']));
   });
 
   it('asks for the key before the control channel can be judged', () => {
@@ -79,8 +79,18 @@ describe('scope readiness', () => {
     expect([cpu(45), cpu(72), cpu(50, true)]).toEqual(['ok', 'warn', 'fail']);
   });
 
-  it('warns when the arm is folded, and fails on the Dark filter', () => {
-    expect(levelOf(run(telemetry({ mount: { armClosed: true, eqMode: false, tracking: false, moveType: null } })).checks, 'arm')).toBe('warn');
+  it('leaves the arm out, since every start raises it', () => {
+    expect(run(telemetry({ mount: { armClosed: true, eqMode: false, tracking: false, moveType: null } })).verdict).toBe('ready');
+  });
+
+  it('lists the clock, the position and the two links only when they need a look', () => {
+    expect(passingOf(run(telemetry()).checks).map(c => c.id)).toEqual(['battery', 'storage', 'wifi', 'polar', 'filter', 'thermal']);
+    const off = run(telemetry({ clock: { iso: null, timeZone: null, driftSeconds: 120 }, location: { latitude: 37.6, longitude: -97.9 } })).checks;
+    expect(issuesOf(off).map(c => c.id)).toEqual(['clock', 'location']);
+    expect(off.find(c => c.id === 'location')?.awayKm).toBeCloseTo(166.8, 1);
+  });
+
+  it('fails on the Dark filter', () => {
     expect(levelOf(run(telemetry({ filterWheel: { names: ['dark', 'IRCUT', 'LP'], position: 0, exposureSec: [] } })).checks, 'filter')).toBe('fail');
   });
 
@@ -109,9 +119,9 @@ describe('scope readiness', () => {
   });
 
   it('is blocked by any failure, and lists failures before warnings', () => {
-    const result = run(telemetry({ power: { ...telemetry().power, batteryPercent: 10, charging: false }, mount: { armClosed: true, eqMode: false, tracking: false, moveType: null } }));
+    const result = run(telemetry({ power: { ...telemetry().power, batteryPercent: 10, charging: false }, clock: { iso: null, timeZone: null, driftSeconds: 120 } }));
     expect(result.verdict).toBe('blocked');
-    expect(issuesOf(result.checks).map(c => c.id)).toEqual(['battery', 'arm']);
+    expect(issuesOf(result.checks).map(c => c.id)).toEqual(['battery', 'clock']);
   });
 
   it('has no verdict when it has nothing to go on', () => {

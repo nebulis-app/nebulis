@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import sharp from './sharp-optional.js';
 import { renderFits } from './fitsRender.js';
+import { VIEWER_TARGET_BG } from './mtfStretch.js';
 import { renderOffThread } from './stacking/renderOffThread.js';
 
 // Bumped when the rendering pipeline changes so stale thumbnails regenerate.
@@ -25,12 +26,13 @@ import { renderOffThread } from './stacking/renderOffThread.js';
 //     replaced picks up the fix by opening the page, without anyone deleting a
 //     folder by hand.
 //
-// Three size tiers share the same pipeline:
+// The tiers share the same pipeline:
 //   - 'thumb'   256px, for grid/list previews (generated eagerly on import).
 //   - 'preview' 1024px, for a full-screen preview that still avoids shipping
 //     the multi-MB FITS to a phone. Generated lazily on first request.
+//   - 'viewer'  the preview at the FITS viewer's darker sky, so it matches the frame that replaces it.
 //   - 'print'   up to 4096px, for a page of a printed book. Generated when a book first prints the picture.
-export type FitsThumbnailTier = 'thumb' | 'preview' | 'print';
+export type FitsThumbnailTier = 'thumb' | 'preview' | 'viewer' | 'print';
 
 // Exposed so route handlers can put it in the URL's query string. The
 // `/fits-thumbnail` route is served with a long-lived `Cache-Control`, so a
@@ -45,9 +47,10 @@ const WORTH_A_WORKER = 8 * 1024 * 1024;
 /** The longest side of a picture rendered for print: about 350 dpi over the height of a Letter page. */
 export const PRINT_RENDER_PX = 4096;
 
-const TIERS: Record<FitsThumbnailTier, { size: number; suffix: string }> = {
+const TIERS: Record<FitsThumbnailTier, { size: number; suffix: string; targetBg?: number }> = {
   thumb: { size: 256, suffix: `.${FITS_THUMBNAIL_PIPELINE_VERSION}.jpg` },
   preview: { size: 1024, suffix: `.preview.${FITS_THUMBNAIL_PIPELINE_VERSION}.jpg` },
+  viewer: { size: 1024, suffix: `.viewer.${FITS_THUMBNAIL_PIPELINE_VERSION}.jpg`, targetBg: VIEWER_TARGET_BG },
   print: { size: PRINT_RENDER_PX, suffix: `.print.${FITS_THUMBNAIL_PIPELINE_VERSION}.jpg` },
 };
 
@@ -64,7 +67,7 @@ export function fitsThumbnailRelName(fileName: string, tier: FitsThumbnailTier =
 /**
  * Remove the thumbnails of a FITS file that an older pipeline version left in its `.thumbs/` folder. A version
  * bump changes the file name, so the old renders are never read again and would otherwise stay forever. Only this
- * file's own `.v<N>.jpg` / `.preview.v<N>.jpg` / `.print.v<N>.jpg` renders of another version are touched. Best-effort: a thumbnail
+ * file's own `.v<N>.jpg` / `.preview.v<N>.jpg` / `.viewer.v<N>.jpg` / `.print.v<N>.jpg` renders of another version are touched. Best-effort: a thumbnail
  * that cannot be removed is a few kilobytes, never a reason to fail the render that just succeeded.
  */
 export function purgeStaleFitsThumbnails(fitsPath: string): number {
@@ -80,7 +83,7 @@ export function purgeStaleFitsThumbnails(fitsPath: string): number {
   const prefix = `${base}.`;
   for (const name of entries) {
     if (!name.startsWith(prefix)) continue;
-    const m = /^(?:(?:preview|print)\.)?v(\d+)\.jpg$/.exec(name.slice(prefix.length));
+    const m = /^(?:(?:preview|viewer|print)\.)?v(\d+)\.jpg$/.exec(name.slice(prefix.length));
     if (!m || `v${m[1]}` === FITS_THUMBNAIL_PIPELINE_VERSION) continue;
     try {
       fs.unlinkSync(path.join(dir, name));
@@ -231,15 +234,15 @@ export async function generateFitsThumbnail(
   // being recorded as already rendered while the picture still holds the old bytes.
   const sourceStat = await fs.promises.stat(fitsPath);
 
-  const size = TIERS[tier].size;
+  const { size, targetBg } = TIERS[tier];
 
   // A file whose name says "stack" is looked at, so it is averaged in full; anything else is a raw sub-frame and
   // is read sparsely.
   const sparse = tier !== 'print' && !/stack/i.test(path.basename(fitsPath));
   // Reading every pixel of a large stack takes seconds, so a worker does it. The read itself is async: a synchronous read of a
   // 50 MB frame (or any frame on a network or USB volume) held the event loop, and with it every other request.
-  const { rgb, width, height } = (!sparse && sourceStat.size >= WORTH_A_WORKER ? await renderOffThread(fitsPath, size) : null)
-    ?? renderFits(await fs.promises.readFile(fitsPath), size, sparse);
+  const { rgb, width, height } = (!sparse && sourceStat.size >= WORTH_A_WORKER ? await renderOffThread(fitsPath, size, targetBg) : null)
+    ?? renderFits(await fs.promises.readFile(fitsPath), size, sparse, targetBg);
 
   await saveRender(rgb, width, height, thumbPath, tier === 'print' ? 94 : 85);
   await writeRenderStamp(thumbPath, sourceStat);

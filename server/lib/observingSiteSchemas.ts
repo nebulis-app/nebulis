@@ -24,6 +24,8 @@ export const SiteBodySchema = z.object({
   visibleSkyMap: z.array(z.boolean()).length(SKY_MAP_CELLS).optional()
     .describe('32 azimuth slices by 8 elevation bands; true where the sky is visible. Omit to keep the stored mask'),
   bortleClass: z.number().int().min(1).max(9).nullable().optional(),
+  bortleManual: z.boolean().optional()
+    .describe('True when a person chose the Bortle class, false to have it looked up. Omit it and a class that differs from the stored one counts as chosen'),
   darkness: z.enum(DARKNESS_LEVELS).optional()
     .describe('Imaging window: the twilight it starts from. Astronomical falls back to nautical where the sky never gets that dark'),
   windowStartOffsetMin: z.number().int().min(WINDOW_OFFSET_MIN).max(WINDOW_OFFSET_MAX).optional()
@@ -54,6 +56,7 @@ export const ObservingSiteSchema = z.object({
   horizonProfile: z.array(z.number()).length(36),
   visibleSkyMap: z.array(z.boolean()).describe('Empty when no mask has been drawn, which means the whole sky is visible'),
   bortleClass: z.number().int().nullable(),
+  bortleManual: z.boolean().describe('True when a person chose the class; a looked-up one is cleared when the coordinates change'),
   darkness: z.enum(DARKNESS_LEVELS).describe('Imaging window: the twilight it starts from'),
   windowStartOffsetMin: z.number().int().describe('Imaging window: minutes after dusk the window opens'),
   windowEndOffsetMin: z.number().int().describe('Imaging window: minutes before dawn the window closes'),

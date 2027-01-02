@@ -9,6 +9,7 @@ import { useTheme } from '../hooks/useTheme';
 import { formatBytes } from '../lib/utils';
 import { formatDate as formatLocaleDate, formatNumber } from '../lib/formatLocale';
 import { InfoTooltip, Sec } from './settings/SettingsUI';
+import { CopyPath } from './settings/PathListModal';
 import { isSeestarKind, toTelescopeKind } from '../lib/telescopePresets';
 
 function formatDate(dateStr: string | null): string {
@@ -96,10 +97,11 @@ function PathRow({ label, path, iconClass, isDark }: { label: string; path: stri
   return (
     <div className={`flex items-center gap-3 p-3 rounded-xl ${isDark ? 'bg-slate-800' : 'bg-slate-50'}`}>
       <FolderOpen className={`w-4 h-4 shrink-0 ${iconClass}`} />
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1">
         <p className={`text-xs font-medium ${isDark ? 'text-slate-300' : 'text-slate-500'}`}>{label}</p>
         <p className={`text-sm font-mono truncate ${isDark ? 'text-slate-300' : 'text-slate-700'}`} title={path}>{path}</p>
       </div>
+      <CopyPath path={path} isDark={isDark} raised />
     </div>
   );
 }

@@ -22,18 +22,34 @@ import db from '../db.js';
 import { getLibraryDir, getDefaultLibraryDir, isLibraryPinned } from '../libraryPath.js';
 import { probePath, directoryHoldsNothing } from '../fsProbe.js';
 import { findLayoutDrift, reconcileLayoutFromDisk } from './libraryLayout.js';
-import { countFlatObjects } from './libraryRenest.js';
+import { listFlatObjects } from './libraryRenest.js';
 import { findDuplicateSessionFiles, fixDuplicateSessionFiles, type DuplicateRepair } from './duplicateSessions.js';
 import { deleteLibraryFileRow } from './libraryFiles.js';
 import { refreshObjectFileCount } from './observations.js';
+import { collectFromWindows } from './fileWindows.js';
 import { invalidateAllImagesCache } from './gallery.js';
 import { deleteProcessedImage } from './processed.js';
+import { findUnknownFolders, type UnknownFolders } from './unknownFolders.js';
+import { checkDatabase } from '../databaseCheck.js';
 
 export interface MissingObject {
   objectId: string;
   folderName: string;
   /** File records still attached. They are stale by definition: the folder is gone. */
   fileRecords: number;
+}
+
+/** One affected file or folder; `path` is relative to the library folder. */
+export interface AffectedPath { objectId: string; path: string }
+
+/** What each count refers to, so the page can show it without a second scan. Each list is capped at
+ *  AFFECTED_LIST_CAP; the counts are exact. Duplicates have their own listing (duplicateSessions.ts). */
+export interface AffectedPaths {
+  staleRecords: AffectedPath[];
+  missingProcessed: AffectedPath[];
+  missingObjects: AffectedPath[];
+  layoutDrift: AffectedPath[];
+  flatObjects: AffectedPath[];
 }
 
 export interface LibraryAnalysis {
@@ -50,6 +66,11 @@ export interface LibraryAnalysis {
   /** Paths that could not be checked, so are excluded from every count above. A
    *  non-zero value means a repair will refuse until it is resolved. */
   unreadable: number;
+  affected: AffectedPaths;
+  /** Library folders no object uses. */
+  unknownFolders: UnknownFolders;
+  /** How many faults SQLite found in the database file. */
+  databaseFaults: number;
   ranAt: string;
 }
 
@@ -72,13 +93,26 @@ export async function pinnedLibraryLooksUnmounted(): Promise<boolean> {
 const STAT_BATCH = 64;
 /** Cap the object list in the payload; the count is still exact. */
 const MISSING_OBJECT_LIST_CAP = 50;
+/** Most paths listed per category. */
+export const AFFECTED_LIST_CAP = 500;
+
+function affectedList<T extends { objectId: string }>(rows: T[], pathOf: (row: T) => string): AffectedPath[] {
+  return rows
+    .map(row => ({ objectId: row.objectId, path: pathOf(row) }))
+    .sort((a, b) => a.objectId.localeCompare(b.objectId, 'en', { numeric: true }) || a.path.localeCompare(b.path, 'en', { numeric: true }))
+    .slice(0, AFFECTED_LIST_CAP);
+}
+
+const folderOf = (o: { objectId: string; folderName: string | null }): string => o.folderName || o.objectId;
 
 interface FileRow { objectId: string; relPath: string }
+const copiedRowsStmt = db.prepare<[number, number], FileRow>(
+  'SELECT objectId, relPath FROM libraryFiles NOT INDEXED WHERE id > ? AND id <= ? AND sourceId IS NULL',
+);
+const countRecordsStmt = db.prepare<[string], { n: number }>('SELECT COUNT(*) AS n FROM libraryFiles WHERE objectId = ?');
 
 async function findStaleRows(): Promise<{ stale: FileRow[]; unreadable: number }> {
-  const rows = db
-    .prepare<[], FileRow>('SELECT objectId, relPath FROM libraryFiles WHERE sourceId IS NULL')
-    .all();
+  const rows = await collectFromWindows((above, upTo) => copiedRowsStmt.all(above, upTo), Infinity, 'oldest');
   if (rows.length > 0 && await pinnedLibraryLooksUnmounted()) return { stale: [], unreadable: rows.length };
   const root = getLibraryDir();
   const stale: FileRow[] = [];
@@ -104,9 +138,8 @@ async function findStaleRows(): Promise<{ stale: FileRow[]; unreadable: number }
 async function findMissingObjects(): Promise<{ missing: MissingObject[]; unreadable: number }> {
   const root = getLibraryDir();
   const objs = db
-    .prepare<[], { objectId: string; folderName: string; fileRecords: number }>(
-      `SELECT o.objectId, o.folderName,
-              (SELECT COUNT(*) FROM libraryFiles f WHERE f.objectId = o.objectId) AS fileRecords
+    .prepare<[], { objectId: string; folderName: string }>(
+      `SELECT o.objectId, o.folderName
        FROM libraryObjects o
        WHERE o.deleted = 0
          AND NOT EXISTS (SELECT 1 FROM libraryFiles f WHERE f.objectId = o.objectId AND f.sourceId IS NOT NULL)
@@ -124,7 +157,7 @@ async function findMissingObjects(): Promise<{ missing: MissingObject[]; unreada
     const batch = objs.slice(i, i + STAT_BATCH);
     const results = await Promise.all(batch.map(o => probePath(path.join(root, o.folderName || o.objectId))));
     batch.forEach((o, j) => {
-      if (results[j] === 'missing') missing.push(o);
+      if (results[j] === 'missing') missing.push({ ...o, fileRecords: countRecordsStmt.get(o.objectId)?.n ?? 0 });
       else if (results[j] === 'error') unreadable++;
     });
   }
@@ -165,18 +198,30 @@ export async function analyzeLibrary(): Promise<LibraryAnalysis> {
   ]);
   const { stale } = staleResult;
   const { missing } = missingResult;
+  const drifted = await findLayoutDrift();
+  const flat = listFlatObjects();
+  const [unknownFolders, databaseFaults] = await Promise.all([findUnknownFolders(), checkDatabase()]);
   return {
     staleRecords: { count: stale.length, objects: new Set(stale.map(r => r.objectId)).size },
     missingObjects: missing.slice(0, MISSING_OBJECT_LIST_CAP),
     missingObjectCount: missing.length,
-    layoutDrift: findLayoutDrift().length,
-    flatObjects: countFlatObjects(),
+    layoutDrift: drifted.length,
+    flatObjects: flat.length,
     duplicateFiles: (({ count, objects, bytes }) => ({ count, objects, bytes }))(await findDuplicateSessionFiles()),
     missingProcessed: {
       count: processedResult.missing.length,
       objects: new Set(processedResult.missing.map(r => r.objectId)).size,
     },
     unreadable: staleResult.unreadable + missingResult.unreadable + processedResult.unreadable,
+    affected: {
+      staleRecords: affectedList(stale, r => r.relPath),
+      missingProcessed: affectedList(processedResult.missing, r => path.posix.join(folderOf(r), 'processed', r.filename)),
+      missingObjects: affectedList(missing, folderOf),
+      layoutDrift: affectedList(drifted, folderOf),
+      flatObjects: affectedList(flat, folderOf),
+    },
+    unknownFolders,
+    databaseFaults: databaseFaults.length,
     ranAt: new Date().toISOString(),
   };
 }
@@ -218,8 +263,8 @@ export async function fixMissingObjects(): Promise<{ retired: number }> {
   return { retired: missing.length };
 }
 
-export function fixLayoutDrift(): { fixed: number } {
-  return { fixed: reconcileLayoutFromDisk() };
+export async function fixLayoutDrift(): Promise<{ fixed: number }> {
+  return { fixed: await reconcileLayoutFromDisk() };
 }
 
 /** Delete the second copy of each file stored twice, after verifying the bytes match. */

@@ -44,7 +44,7 @@ describe('ControlIntro', () => {
     expect(text).toContain('every Seestar model');
     expect(text).toContain('firmware 7.18 or later');
     expect(text).toContain('native controls');
-    expect(document.body.querySelector('a[href="mailto:support@nebulis.app"]')).not.toBeNull();
+    expect(document.body.querySelector('a[href="https://github.com/nebulis-app/nebulis/issues/new/choose"]')).not.toBeNull();
   });
 
   it('records it once when closed, and the About button reopens it without saving again', async () => {

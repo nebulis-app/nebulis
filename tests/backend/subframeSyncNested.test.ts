@@ -27,6 +27,7 @@ import { getLibraryFilesForObject } from '../../server/lib/library/libraryFiles'
 import { createProfile, updateSettingsData } from '../../server/lib/telescopes';
 import { LIBRARY_DIR } from '../../server/lib/paths';
 import db from '../../server/lib/db';
+import { stubFits } from './helpers/fitsBytes';
 
 // Same fixture shape as nestedLayout.test.ts: a real Dwarf session folder name,
 // which is what makes the imported object nested (every new Dwarf/SeeStar
@@ -43,7 +44,7 @@ function seedDevice(): string {
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'stacked.jpg'), 'stack-bytes');
   // Numbered sub-frame — matches dwarfWalker's isSub heuristic (/^\d{3,4}[_-]/).
-  fs.writeFileSync(path.join(dir, '0001_frame.fits'), 'sub-frame-bytes');
+  fs.writeFileSync(path.join(dir, '0001_frame.fits'), stubFits('sub-frame-bytes'));
   return root;
 }
 

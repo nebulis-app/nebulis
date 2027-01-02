@@ -26,6 +26,7 @@ import { computeAltitudeCurve, peakAltitude } from '../../lib/altaz';
 import { computeBestImagingWindow } from '../../lib/bestImagingWindow';
 import { nightWindowFor, plannerToday } from '../../lib/nightWindow';
 import { windowPrefsOf } from '../../lib/imagingWindow';
+import { useNowMinute } from '../../hooks/useNowMinute';
 import { useTheme } from '../../hooks/useTheme';
 import { getSites, type ObservingSite } from '../../lib/api/sites';
 import { formatHm } from '../../lib/timeFormat';
@@ -123,20 +124,28 @@ export function TonightPanel({ raHours, decDegrees, objectType, site: activeSite
    * noon-to-noon window instead would report a peak that happens in daylight,
    * which is true and useless.
    */
+  const nowMs = useNowMinute();
   const tonight = useMemo(() => {
     if (!hasEverything) return null;
     const night = nightWindowFor(plannerToday(new Date(), siteTimezone), lat, lon, windowPrefs);
-    if (!night) return { night: null, peakAlt: null, peakAt: null, minutesAbove: 0 };
+    if (!night) return { night: null, peakAtStart: false, peakAlt: null, peakAt: null, minutesAbove: 0, aboveUntil: null, underWay: false, peakOver: false };
+    const underWay = nowMs > night.start.getTime() && nowMs < night.end.getTime();
 
     // The peak comes from the same function the chart below uses, over the same window (`peakWithin`), so the sentence
     // and the chart's caption always name one minute.
     const peak = peakAltitude(raHours, decDegrees, lat, lon, night.start, night.end);
+    // Once it is dark only the hours still ahead count: the ones that are over cannot be imaged.
     let above = 0;
+    let aboveUntil: Date | null = null;
     for (const s of computeAltitudeCurve(raHours, decDegrees, lat, lon, night.start, night.end, 1)) {
-      if (s.alt >= minAlt) above += 1;
+      if (s.alt < minAlt || (underWay && s.time.getTime() < nowMs)) continue;
+      above += 1;
+      aboveUntil = s.time;
     }
-    return { night, peakAlt: peak?.alt ?? -90, peakAt: peak?.time ?? null, minutesAbove: above };
-  }, [hasEverything, raHours, decDegrees, lat, lon, minAlt, siteTimezone, windowPrefs]);
+    // Already past its high point when the night starts, so it only sinks from there: "climbs to" would be wrong.
+    const peakAtStart = !!peak && peak.time.getTime() - night.start.getTime() < 60_000;
+    return { night, peakAtStart, peakAlt: peak?.alt ?? -90, peakAt: peak?.time ?? null, minutesAbove: above, aboveUntil, underWay, peakOver: underWay && !!peak && peak.time.getTime() < nowMs };
+  }, [hasEverything, raHours, decDegrees, lat, lon, minAlt, siteTimezone, windowPrefs, nowMs]);
 
   // How lit the Moon is in the middle of tonight's darkness.
   const moonIllumination = useMemo(() => {
@@ -195,6 +204,13 @@ export function TonightPanel({ raHours, decDegrees, objectType, site: activeSite
   const up = peakAlt != null && peakAlt > 0;
   const worthIt = tonight != null && tonight.minutesAbove > 0;
 
+  const longSeason = season && season.months.filter(m => m.best).length > 6
+    ? {
+        top: season.months.reduce((a, b) => (b.usableHours > a.usableHours ? b : a)).label,
+        except: season.months.filter(m => !m.best).map(m => m.label).join(', '),
+      }
+    : null;
+
   return (
     <TonightShell
       hero={hero}
@@ -240,10 +256,21 @@ export function TonightPanel({ raHours, decDegrees, objectType, site: activeSite
         <p>
           {noDarkness ? (
             t('objectDetail.tonightPanel.noDarkness')
+          ) : tonight?.peakOver && peakAt && peakAlt != null && peakAlt >= minAlt ? (
+            <Trans
+              i18nKey={worthIt ? 'objectDetail.tonightPanel.stillUp' : 'objectDetail.tonightPanel.overTonight'}
+              ns="library"
+              values={{ deg: Math.round(peakAlt), minAlt, time: formatHm(peakAt, site?.timezone), until: tonight.aboveUntil ? formatHm(tonight.aboveUntil, site?.timezone) : '' }}
+              components={{
+                1: <span className="font-semibold tabular-nums" />,
+                3: <span className="font-semibold tabular-nums" />,
+                5: <span className="font-semibold tabular-nums" />,
+              }}
+            />
           ) : worthIt && peakAt && peakAlt != null ? (
             // site's timezone, not the viewer's — a plan made for a remote site is read in that site's night
             <Trans
-              i18nKey="objectDetail.tonightPanel.climbsTo"
+              i18nKey={tonight.peakAtStart ? 'objectDetail.tonightPanel.highestAtStart' : 'objectDetail.tonightPanel.climbsTo'}
               ns="library"
               values={{ deg: Math.round(peakAlt), time: formatHm(peakAt, site?.timezone) }}
               components={{
@@ -291,23 +318,29 @@ export function TonightPanel({ raHours, decDegrees, objectType, site: activeSite
         <Fact
           forceDark={hero}
           label={t('objectDetail.tonightPanel.aboveLabel', { minAlt })}
-          value={worthIt ? formatHoursMinutes(tonight.minutesAbove) : t('objectDetail.tonightPanel.noneTonight')}
+          value={worthIt
+            ? tonight.underWay
+              ? t('objectDetail.tonightPanel.timeLeft', { duration: formatHoursMinutes(tonight.minutesAbove) })
+              : formatHoursMinutes(tonight.minutesAbove)
+            : t(tonight?.underWay && peakAlt != null && peakAlt >= minAlt ? 'objectDetail.tonightPanel.noneLeft' : 'objectDetail.tonightPanel.noneTonight')}
           hint={t('objectDetail.tonightPanel.aboveHint', { siteName: site?.name ?? t('objectDetail.tonightPanel.thisSite') })}
         />
         <Fact
           forceDark={hero}
-          label={t('objectDetail.tonightPanel.bestMonths')}
-          // A run longer than half the year ("May to Feb") says nothing useful as a range; the point is that it is
-          // nearly always up. Its hint still names the months that are left out.
-          value={season?.windowStart
-            ? (season.windowStart === season.windowEnd
-                ? season.windowStart
-                : season.months.filter(m => m.best).length > 6
-                  ? t('objectDetail.tonightPanel.mostOfYear')
+          // A run longer than half the year ("May to Feb") says nothing useful as a range, so it names the one month the
+          // object is up longest instead. Its hint still names the months that are left out.
+          label={t(longSeason ? 'objectDetail.tonightPanel.bestMonth' : 'objectDetail.tonightPanel.bestMonths')}
+          value={longSeason
+            ? longSeason.top
+            : season?.windowStart
+              ? (season.windowStart === season.windowEnd
+                  ? season.windowStart
                   : t('objectDetail.tonightPanel.monthsRange', { start: season.windowStart, end: season.windowEnd }))
-            : season && !season.everVisible ? t('objectDetail.tonightPanel.neverWellPlaced') : t('objectDetail.tonightPanel.unknown')}
-          hint={season?.windowStart && season.months.filter(m => m.best).length > 6 && season.months.some(m => !m.best)
-            ? t('objectDetail.tonightPanel.mostOfYearHint', { months: season.months.filter(m => !m.best).map(m => m.label).join(', ') })
+              : season && !season.everVisible ? t('objectDetail.tonightPanel.neverWellPlaced') : t('objectDetail.tonightPanel.unknown')}
+          hint={longSeason
+            ? longSeason.except
+              ? t('objectDetail.tonightPanel.bestMonthHint', { months: longSeason.except })
+              : t('objectDetail.tonightPanel.bestMonthAllYearHint')
             : t('objectDetail.tonightPanel.bestMonthsHint')}
         />
       </FactGrid>

@@ -13,12 +13,13 @@
  * left as dead space. The canvas is dark in every theme: it is a picture of
  * the night, like the Sky Forecast hero.
  */
+import { nightLeftFrom } from '../../lib/tonightLeft';
 import { Tip } from '../ui/Tip';
 import { formatHourLabel } from '../../lib/timeFormat';
 import { browserHourCycle } from '../../lib/formatLocale';
 import { forwardRef, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useDroppable } from '@dnd-kit/core';
-import { Moon, Plus } from 'lucide-react';
+import { Copy, Loader2, Moon, Plus } from 'lucide-react';
 import { getCatalogThumbnailUrl } from '../../lib/catalogImage';
 import { Trans, useTranslation } from 'react-i18next';
 import { formatObjectName } from '../../lib/utils';
@@ -87,12 +88,20 @@ interface ScheduleTimelineProps {
   suggestions?: GapSuggestion[];
   /** Adds one suggestion inside the stretch it was offered in. */
   onAddSuggestion?: (id: string, gap: NightGap) => void;
+  /** Copies the previous night's blocks onto this one, offered in the empty night beside the suggestions. */
+  onCopyPrevNight?: () => void;
+  /** True while the previous night is being copied. */
+  copyingPrevNight?: boolean;
+  /** Blocks on the previous night; the copy is offered only when there is something to copy. */
+  prevNightCount?: number;
   /** Minutes booked inside the dark window, summarized in the header. */
   plannedMinutes?: number;
   targetCount?: number;
   /** The forecast's longest usable run, named in the header rather than
    *  described in a panel above the canvas it applies to. */
   bestWindow?: { start: Date; end: Date } | null;
+  /** The best run when it is over; `bestWindow` is then the next one, or null. */
+  passedWindow?: { start: Date; end: Date } | null;
   onDelete: (id: number) => void;
   onResize: (id: number, edge: 'top' | 'bottom', deltaMinutes: number, commit: boolean) => void;
   /** Open the details popup (altitude curve, sky-survey image, blurb) for a block. */
@@ -190,9 +199,13 @@ export const ScheduleTimeline = forwardRef<HTMLDivElement, ScheduleTimelineProps
     onFillGap,
     suggestions = [],
     onAddSuggestion,
+    onCopyPrevNight,
+    copyingPrevNight = false,
+    prevNightCount = 0,
     plannedMinutes = 0,
     targetCount = 0,
     bestWindow,
+    passedWindow,
     onDelete,
     onResize,
     onShowDetails,
@@ -245,6 +258,18 @@ export const ScheduleTimeline = forwardRef<HTMLDivElement, ScheduleTimelineProps
     return () => clearInterval(id);
   }, []);
   const nowInWindow = nowMs > startMs && nowMs < nightEnd.getTime();
+
+  // A night that is under way opens an hour before the clock. The pane settles over several measurements, so the place is
+  // kept while the scale changes, until someone scrolls or another night opens.
+  const opened = useRef<{ night: number; at: number; top: number } | null>(null);
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el || viewportHeight === 0) return;
+    if (opened.current?.night !== startMs) opened.current = { night: startMs, at: nowInWindow ? Math.max(startMs, nowMs - 60 * 60_000) : startMs, top: el.scrollTop };
+    if (Math.abs(el.scrollTop - opened.current.top) > 1) return;
+    el.scrollTop = ((opened.current.at - startMs) / 60_000) * pxPerMinute;
+    opened.current.top = el.scrollTop;
+  }, [viewportHeight, startMs, nowInWindow, nowMs, pxPerMinute]);
 
   // Keep the page's pointer-to-time math in sync with the rendered scale.
   useEffect(() => {
@@ -301,24 +326,28 @@ export const ScheduleTimeline = forwardRef<HTMLDivElement, ScheduleTimelineProps
   };
 
   const background = twilightGradientCss(twilight, startMs, totalMs, 'to bottom', isNight, !isDark && !isNight);
-  const darkMinutes = darkStart && darkEnd ? Math.max(0, Math.round(minutesBetween(darkStart, darkEnd))) : 0;
+  // Once it is dark, the plan is measured against the dark that is left.
+  const isUnderWay = !!darkStart && !!darkEnd && nowMs > darkStart.getTime() && nowMs < darkEnd.getTime();
+  const darkMinutes = darkStart && darkEnd ? Math.max(0, Math.round(minutesBetween(new Date(nightLeftFrom(darkStart.getTime(), darkEnd.getTime(), nowMs)), darkEnd))) : 0;
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden">
       {/* One slim row: how much of the dark is booked, as a bar and a number.
           The title and the dark window are not repeated here, because the
           dashed window and the hour ticks below already draw them. */}
-      <div className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-white/10 px-4 py-2 backdrop-blur ${isDark || isNight ? 'bg-slate-950/80' : 'bg-[#56729f]'}`}>
-        <div className="flex min-w-0 items-center gap-3">
+      {/* The actions stay at the top right: the summary wraps inside its own group, and only when there is
+          no room for both (a phone) do they take a second line, still on the right. */}
+      <div className={`flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-white/10 px-4 py-2 backdrop-blur ${isDark || isNight ? 'bg-slate-950/80' : 'bg-[#56729f]'}`}>
+        <div className="flex min-w-0 flex-1 basis-64 flex-wrap items-center gap-x-4 gap-y-1">
           {darkMinutes > 0 && (
-            <>
+            <div className="flex min-w-0 items-center gap-3">
               <span
                 role="progressbar"
                 aria-label={t('scheduleTimeline.nightSchedule')}
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={Math.min(100, Math.round((plannedMinutes / darkMinutes) * 100))}
-                className="h-2 w-40 shrink-0 overflow-hidden rounded-full bg-white/15"
+                className="h-2 w-24 sm:w-40 shrink-0 overflow-hidden rounded-full bg-white/15"
               >
                 <span
                   className="block h-full rounded-full bg-accent-500 transition-[width]"
@@ -327,22 +356,24 @@ export const ScheduleTimeline = forwardRef<HTMLDivElement, ScheduleTimelineProps
               </span>
               <span className={`truncate text-xs tabular-nums ${headText}`}>
                 <Trans
-                  i18nKey="scheduleTimeline.plannedOfDark"
+                  i18nKey={isUnderWay ? 'scheduleTimeline.plannedOfLeft' : 'scheduleTimeline.plannedOfDark'}
                   ns="planner"
                   values={{ planned: formatDuration(plannedMinutes), dark: formatDuration(darkMinutes) }}
                   components={{ 1: <span className="font-semibold text-white" /> }}
                 />
                 {targetCount > 0 && ` · ${t('scheduleTimeline.targetCount', { count: targetCount })}`}
               </span>
-            </>
+            </div>
           )}
-        </div>
-        <div className={`flex items-center gap-3 text-xs tabular-nums ${headText}`}>
-          {bestWindow && (
-            <span className="hidden md:inline">
-              {t('scheduleTimeline.clearest', { start: fmtHm(bestWindow.start), end: fmtHm(bestWindow.end) })}
+          {(bestWindow || passedWindow) && (
+            <span className={`hidden text-xs tabular-nums md:inline ${headText}`}>
+              {bestWindow
+                ? t(passedWindow ? 'scheduleTimeline.clearestNext' : 'scheduleTimeline.clearest', { start: fmtHm(bestWindow.start), end: fmtHm(bestWindow.end) })
+                : passedWindow && t('scheduleTimeline.clearestPassed', { end: fmtHm(passedWindow.end) })}
             </span>
           )}
+        </div>
+        <div className={`ml-auto flex items-center gap-3 text-xs ${headText}`}>
           {headerActions}
         </div>
       </div>
@@ -413,7 +444,7 @@ export const ScheduleTimeline = forwardRef<HTMLDivElement, ScheduleTimelineProps
                 className="pointer-events-none absolute right-0 flex items-center gap-1 pr-3"
                 style={{ top: `${yFor(e.at)}px`, transform: 'translateY(-50%)' }}
               >
-                <span className="rounded-full bg-slate-950/70 px-2 py-0.5 text-[0.625rem] text-amber-200/80 tabular-nums ring-1 ring-inset ring-amber-200/20">
+                <span className="on-dark rounded-full bg-slate-950/70 px-2 py-0.5 text-[0.625rem] text-amber-200/80 tabular-nums ring-1 ring-inset ring-amber-200/20">
                   <Moon className="mr-1 inline h-2.5 w-2.5" />
                   {e.label} {fmtHm(new Date(e.at))}
                 </span>
@@ -439,6 +470,17 @@ export const ScheduleTimeline = forwardRef<HTMLDivElement, ScheduleTimelineProps
             );
           })}
 
+          {/* The hours that are over: shaded and named, so nobody plans into them. The blocks on them stay readable. */}
+          {nowInWindow && (
+            <div
+              data-testid="past-hours"
+              className={`pointer-events-none absolute inset-x-0 top-0 flex items-end justify-center overflow-hidden ${isNight ? 'bg-black/50' : isDark ? 'bg-slate-950/60' : 'bg-slate-950/25'}`}
+              style={{ height: `${yFor(nowMs)}px` }}
+            >
+              {yFor(nowMs) > 40 && <span className={`mb-4 text-[0.6875rem] font-medium ${dimText}`}>{t('scheduleTimeline.past')}</span>}
+            </div>
+          )}
+
           {/* Empty stretches of the dark window, offered rather than left blank. The whole stretch still opens the auto-planner when
               clicked; the label inside is the real button for the keyboard. Targets worth putting here show as outlined chips (always when
               the night is empty, on hover once something is planned) and add in one click, inside this stretch. */}
@@ -450,6 +492,10 @@ export const ScheduleTimeline = forwardRef<HTMLDivElement, ScheduleTimelineProps
             const offered = onAddSuggestion && height > 150
               ? [...suggestions].sort((x, y) => Number(peaksIn(y)) - Number(peaksIn(x))).slice(0, 3)
               : [];
+            // An empty night is one stretch, so the whole-night copy is offered once here rather than in the
+            // small gaps of a night that already has blocks. It stays visible when the previous night is empty,
+            // switched off with a note, so the action can be found before a plan exists to copy.
+            const canCopyPrev = !!onCopyPrevNight && sessions.length === 0 && height > 150;
             return (
               <div
                 key={`gap-${gap.start}`}
@@ -474,7 +520,7 @@ export const ScheduleTimeline = forwardRef<HTMLDivElement, ScheduleTimelineProps
                   <span className={`hidden transition sm:inline ${sessions.length === 0 ? '' : 'opacity-0 group-hover:opacity-100'}`}>{t('scheduleTimeline.fillIt')}</span>
                 </button>
                 {offered.length > 0 && (
-                  <div className={`flex max-w-full flex-col items-center gap-2 px-3 transition ${sessions.length === 0 ? '' : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100'}`}>
+                  <div className={`flex max-w-full flex-col items-center gap-2 px-3 transition ${sessions.length === 0 ? '' : 'opacity-0 group-hover:opacity-100 touch:opacity-100 group-focus-within:opacity-100'}`}>
                     <span className="text-[0.6875rem] text-white/50">{t('scheduleTimeline.suggested')}</span>
                     <div className="flex flex-wrap items-center justify-center gap-2">
                       {offered.map(sug => (
@@ -501,6 +547,25 @@ export const ScheduleTimeline = forwardRef<HTMLDivElement, ScheduleTimelineProps
                       ))}
                     </div>
                   </div>
+                )}
+                {canCopyPrev && (
+                  <Tip
+                    text={prevNightCount > 0 ? t('plannerActions.copyLastNightTitle') : t('scheduleTimeline.copyPrevNightNone')}
+                    describe={false}
+                    className="inline-flex"
+                  >
+                    <button
+                      type="button"
+                      onClick={(e) => { e.stopPropagation(); onCopyPrevNight?.(); }}
+                      disabled={copyingPrevNight || prevNightCount === 0}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-slate-950/40 px-3 py-1 text-[0.6875rem] font-medium text-white/90 transition hover:border-accent-400 hover:bg-accent-400/10 hover:text-accent-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-400/60 disabled:opacity-60 disabled:hover:border-white/25 disabled:hover:bg-slate-950/40 disabled:hover:text-white/90"
+                    >
+                      {copyingPrevNight
+                        ? <Loader2 className="h-3 w-3 shrink-0 animate-spin" />
+                        : <Copy className="h-3 w-3 shrink-0" />}
+                      {copyingPrevNight ? t('plannerActions.copying') : t('scheduleTimeline.copyPrevNight')}
+                    </button>
+                  </Tip>
                 )}
               </div>
             );

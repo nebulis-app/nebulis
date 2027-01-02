@@ -19,7 +19,7 @@ export function HistogramPanel({ blob }: { blob: Blob | null }) {
   const path = (values: number[]) => `M0,100 ${values.map((v, i) => `L${i},${(100 - Math.min(1, Math.sqrt(v) / top) * 96).toFixed(1)}`).join(' ')} L${BINS - 1},100 Z`;
   return (
     <figure className="shrink-0 space-y-1">
-      <div className="rounded-xl bg-slate-950 p-1.5">
+      <div className="on-dark rounded-xl bg-slate-950 p-1.5">
         <svg viewBox={`0 0 ${BINS - 1} 100`} preserveAspectRatio="none" role="img" aria-label={t('edit.histogram')} className="block h-20 w-full">
           {[0.25, 0.5, 0.75].map(x => <line key={x} x1={x * BINS} x2={x * BINS} y1="0" y2="100" stroke="currentColor" className="text-slate-700" vectorEffect="non-scaling-stroke" />)}
           {histogram?.channels.map((values, c) => <path key={COLORS[c]} d={path(values)} fill="currentColor" fillOpacity="0.25" stroke="currentColor" strokeWidth="1" vectorEffect="non-scaling-stroke" className={COLORS[c]} />)}

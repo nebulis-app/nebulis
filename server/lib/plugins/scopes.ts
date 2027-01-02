@@ -12,6 +12,7 @@
 
 export const PLUGIN_SCOPES = [
   'library:read',
+  'files:read',
   'location:read',
   'planner:read',
   'forecast:read',
@@ -46,6 +47,11 @@ export const SCOPE_RULES: Readonly<Record<PluginScope, readonly Rule[]>> = {
     r('GET', `/notes/object/${SEG}`),
     r('GET', `/notes/object/${SEG}/${SEG}`),
     r('GET', `/object-notes/${SEG}`),
+  ],
+  'files:read': [
+    // A file's own bytes can say where it was taken (FITS SITELAT/SITELONG, EXIF GPS). Needs `location:read` too.
+    r('GET', '/library/file', ['location:read']),
+    r('GET', `/library/processed-images/${SEG}`, ['location:read']),
   ],
   'location:read': [
     r('GET', '/sites'),

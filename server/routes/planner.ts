@@ -26,7 +26,10 @@
 import { PlannerPreferencesSchema } from '../lib/plannerPreferences.js';
 import { Router, Request, Response } from 'express';
 import { z } from 'zod';
-import { resolveSite, getActiveSite } from '../lib/observingSites.js';
+import { resolveSite, getActiveSite, type ObservingSite } from '../lib/observingSites.js';
+import { planBestNight } from '../lib/best/planRequest.js';
+import { rankSiteOf, rankTonight } from '../lib/best/rank.js';
+import { bestRuleOn } from '../lib/best/switch.js';
 import { windowPrefsKey, windowPrefsOf, type ImagingWindowPrefs } from '../lib/imagingWindow.js';
 import { getAll as getWishlistAll } from '../lib/wishlist.js';
 import { getLocalObjects } from '../lib/localLibrary.js';
@@ -59,7 +62,7 @@ import { SmallBodyInputError, aboveFloor, addToWatchlist, bodyNights, listSmallB
 import { canShootNarrowband } from '../lib/trainRate.js';
 import { createBlockBandResolver } from '../lib/blockBand.js';
 import { getProfileById } from '../lib/telescopes.js';
-import { checkMoonProximity, moonThresholdForIllumination, moonVerdictFor } from '../lib/moonProximity.js';
+import { blockVerdictFor, checkMoonProximity, moonThresholdForIllumination } from '../lib/moonProximity.js';
 import { checkBlockVisibility, type VisibleSkyMap } from '../lib/visibilityCheck.js';
 import { computeBestTonightScore } from '../lib/bestTonightScore.js';
 import { showpieceScore } from '../lib/explore/showpiece.js';
@@ -67,7 +70,7 @@ import { tonightRank } from '../lib/explore/rank.js';
 import { buildMoonTrack, moonPenaltyFor } from '../lib/tonightMoon.js';
 import SunCalc from 'suncalc';
 import { WishlistPatchBodySchema } from '../lib/wishlistSchemas.js';
-import { parseLocalNoon, resolvePlannerDarkWindow, resolvePlannerTimelineWindow } from '../lib/plannerNight.js';
+import { parseLocalNoon, plannerMoonIntervals, resolvePlannerDarkWindow, resolvePlannerTimelineWindow } from '../lib/plannerNight.js';
 import { SiteBodySchema } from '../lib/observingSiteSchemas.js';
 import { PanelPlanBodySchema } from '../lib/seestar/panelPlan.js';
 import { logRecordingBody, subsDeleteBody, telescopePlanBody } from '../lib/seestar/controlSchemas.js';
@@ -80,6 +83,8 @@ import { BatchBodySchema as ImageEditBatchBodySchema } from '../lib/imageEdit/sc
 const router = Router();
 
 const PlannerTonightQuerySchema = z.object({
+  /** The telescope each target's fit, filter and hours are judged for; omitted: the first in use. */
+  telescopeId: z.string().max(200).optional(),
   type: z.string().optional(),
   minAlt: z.coerce.number().optional(),
   /** Local calendar date YYYY-MM-DD whose night we are planning. Defaults to
@@ -154,6 +159,45 @@ function plannerCacheKey(
 ): string {
   const hp = horizonProfile ? horizonProfile.join(',') : '';
   return `${lat}:${lon}:${observerTimezone}:${dateParam ?? 'today'}:${minAlt}:${typeFilter ?? ''}:${hp}:${windowPrefsKey(window)}`;
+}
+
+interface RankRequest {
+  userId: string;
+  telescopeId?: string;
+  /** False where it does not get dark: nothing is offered. */
+  night: boolean;
+  site: ObservingSite & { latitude: number; longitude: number };
+  minAlt: number;
+  start: Date;
+  end: Date;
+  now?: Date;
+}
+
+type RankablePayload = { targets: { id: string; bestTonightScore: number; tonightRank: number }[] };
+
+/**
+ * Adds the ranking's answer to each target (lib/best). `tonightRank` and `bestTonightScore` then carry the same score,
+ * so an app that only knows those follows the new order.
+ */
+async function withBest<T extends { id: string; bestTonightScore: number; tonightRank: number }>(
+  payload: { targets: T[] }, r: RankRequest,
+): Promise<object> {
+  if (!bestRuleOn()) return payload;
+  if (!r.night) return { ...payload, targets: [], totalVisible: 0, noDark: true };
+  const saved = rankSiteOf(r.site)!;
+  const ranking = await rankTonight({
+    site: { ...saved, minAlt: r.minAlt }, savedSite: saved, start: r.start, end: r.end,
+    userId: r.userId, telescopeId: r.telescopeId, now: r.now,
+  });
+  return {
+    ...payload,
+    bestTelescope: ranking.telescope.id ? { id: ranking.telescope.id, name: ranking.telescope.name } : null,
+    targets: payload.targets.map(t => {
+      const best = ranking.byId.get(t.id);
+      const score = (best?.score ?? 0) / 100;
+      return { ...t, bestTonightScore: score, tonightRank: score, ...(best ? { best } : {}) };
+    }),
+  };
 }
 
 // ─── Comets and bright asteroids (JPL Horizons, opt-in) ─────────────────────
@@ -342,6 +386,7 @@ router.get('/tonight', async (req: Request, res: Response) => {
       timelineEnd: null,
       moonIllumination: 0,
       moonPhase: 'Unknown',
+      moonUpIntervals: [],
       observerTimezone: null,
       siteId: site.isTransient ? null : site.id,
       siteName: site.name,
@@ -385,6 +430,7 @@ router.get('/tonight', async (req: Request, res: Response) => {
       timelineEnd: null,
       moonIllumination: Math.round(moonData.fraction * 100),
       moonPhase: moonPhaseName(moonData.phase),
+      moonUpIntervals: [],
       observerLat: lat,
       observerLon: lon,
       observerTimezone,
@@ -405,6 +451,8 @@ router.get('/tonight', async (req: Request, res: Response) => {
   const moonData = SunCalc.getMoonIllumination(moonSampleAt);
   const moonIllumination = Math.round(moonData.fraction * 100);
   const moonPhase = moonPhaseName(moonData.phase);
+  // Drawn and labeled as they are, so the Planner shows the forecast's moonrise. Scores use the Moon's position instead.
+  const moonUp = plannerMoonIntervals(timelineWindow, lat, lon);
 
   // altNow/azNow only mean "now" when the user is actually viewing tonight.
   // For any other date, anchor to the night midpoint so the "Up now" filter
@@ -426,6 +474,7 @@ router.get('/tonight', async (req: Request, res: Response) => {
       timelineEnd: timelineWindow.end.toISOString(),
       moonIllumination,
       moonPhase,
+      moonUpIntervals: moonUp,
       observerLat: lat,
       observerLon: lon,
       observerTimezone,
@@ -449,9 +498,15 @@ router.get('/tonight', async (req: Request, res: Response) => {
   // fully captures which site was used — a distinct site sharing coordinates
   // with another still differs on horizonProfile/minAlt and so gets its own key.
   const cacheKey = plannerCacheKey(lat, lon, observerTimezone, dateParam, minAlt, typeFilter, horizonProfile, windowPrefs);
+  // The answer below is the same for everyone; who is asking, and with which telescope, is added to it afterwards.
+  const rank: RankRequest = {
+    userId: req.userId ?? 'default', telescopeId: queryParsed.data.telescopeId, night: !!darkWindow,
+    site: { ...site, latitude: lat, longitude: lon }, minAlt, start: planningStart, end: planningEnd,
+    now: dateParam ? undefined : now,
+  };
   const cached = plannerCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) {
-    res.apiSuccess(cached.payload);
+    res.apiSuccess(await withBest(cached.payload as RankablePayload, rank));
     return;
   }
 
@@ -542,6 +597,7 @@ router.get('/tonight', async (req: Request, res: Response) => {
     timelineEnd: timelineWindow.end.toISOString(),
     moonIllumination,
     moonPhase,
+    moonUpIntervals: moonUp,
     observerLat: lat,
     observerLon: lon,
     observerTimezone,
@@ -560,7 +616,7 @@ router.get('/tonight', async (req: Request, res: Response) => {
   }
   plannerCache.set(cacheKey, { payload, expiresAt: Date.now() + ttl });
 
-  res.apiSuccess(payload);
+  res.apiSuccess(await withBest(payload, rank));
 });
 
 // GET /api/v1/planner/curve/:objectId
@@ -598,7 +654,7 @@ router.get('/curve/:objectId', async (req: Request, res: Response) => {
   }
 
   const anchor = observingNightAnchor(new Date(), observerTimezone);
-  const night = getNightWindow(anchor, lat, lon);
+  const night = getNightWindow(anchor, lat, lon, windowPrefsOf(site));
   const timelineWindow = resolvePlannerTimelineWindow(night);
   if (!timelineWindow) {
     res.apiError(422, 'NO_PLANNING_WINDOW', 'No sunset-to-sunrise planning window occurs for this location tonight');
@@ -652,7 +708,9 @@ const AutoPlanBodySchema = z.object({
   observerLon: z.number().min(-180).max(180),
   windowStart: z.string().datetime(),
   windowEnd: z.string().datetime(),
-  slotMinutes: z.number().positive(),
+  /** The longest a block may be. Omitted: each block is as long as its object needs. */
+  // Nullable too: Android writes an absent length as null.
+  slotMinutes: z.number().positive().nullable().optional().transform(v => v ?? undefined),
   maxObjects: z.number().int().positive(),
   minAlt: z.number(),
   moonIllumination: z.number().min(0).max(100),
@@ -745,9 +803,9 @@ router.post('/plan', async (req: Request, res: Response) => {
   const indexedHours = forecast ? indexForecastHours(forecast.hours) : null;
   const maxCloudCover = body.maxCloudCover ?? DEFAULT_MAX_CLOUD_COVER;
 
-  const { blocks, skippedSlots, goalsComplete } = generateNightPlanDetailed({
+  const request = {
     skyQuality: indexedHours
-      ? (start, end) => slotSkyQuality(indexedHours, start, end, maxCloudCover)
+      ? (start: Date, end: Date) => slotSkyQuality(indexedHours, start, end, maxCloudCover)
       : undefined,
     targets: body.targets,
     observerLat: body.observerLat,
@@ -767,7 +825,12 @@ router.post('/plan', async (req: Request, res: Response) => {
     narrowbandCapable,
     preferNarrowbandOnBrightMoon: telescope != null && narrowbandCapable,
     preferences: body.preferences,
-  });
+  };
+  const planned = bestRuleOn()
+    ? await planBestNight({ ...request, userId: req.userId ?? 'default', telescopeId: telescope?.id })
+    // Today's planner fills equal slots, so it needs a length.
+    : { ...generateNightPlanDetailed({ ...request, slotMinutes: body.slotMinutes ?? 90 }), finished: null, notWorthIt: false };
+  const { blocks, skippedSlots, goalsComplete } = planned;
 
   res.apiSuccess(
     blocks.map(b => ({
@@ -798,6 +861,8 @@ router.post('/plan', async (req: Request, res: Response) => {
       },
       narrowbandCapable,
       telescopeId: telescope?.id ?? null,
+      // Additive: what was left out for having its hours, and whether the night is worth setting up for at all.
+      ...(planned.finished ? { stepsAside: planned.finished.map(t => ({ id: t.id, name: t.name })), notWorthIt: planned.notWorthIt } : {}),
       goals: {
         requested: body.favorGoals === true,
         complete: goalsComplete.map(t => ({ id: t.id, name: t.name })),
@@ -862,12 +927,12 @@ router.post('/verdict', (req: Request, res: Response) => {
     const moon = checkMoonProximity(item.ra, item.dec, body.observerLat, body.observerLon, start, end, body.moonIllumination, 5, body.timeZone, band);
     // Same closest approach against the narrowband tolerance: lets the client
     // say "narrowband would be fine" on a broadband or unset block.
-    const narrowbandVerdict = moonVerdictFor(moon.minSeparation, moonThresholdForIllumination(body.moonIllumination, 'narrowband'));
+    const narrowbandVerdict = blockVerdictFor(moon.minSeparation, moonThresholdForIllumination(body.moonIllumination, 'narrowband'), body.moonIllumination);
     const visibility = checkBlockVisibility(item.ra, item.dec, body.observerLat, body.observerLon, start, end, skyMap, 5, body.timeZone);
     return {
       id: item.id,
       moon: {
-        verdict: moon.verdict,
+        verdict: blockVerdictFor(moon.minSeparation, moon.threshold, body.moonIllumination),
         minSeparation: moon.minSeparation,
         threshold: Math.round(moon.threshold * 10) / 10,
         worstAt: moon.worstAt?.toISOString() ?? null,

@@ -199,7 +199,7 @@ export const ObjectCard = memo(function ObjectCard({ object, isDark, telescopes,
           <button
             onClick={(e) => { e.preventDefault(); e.stopPropagation(); favMutation.mutate({ objectId: object.id, next: !favorited }); }}
             className={`p-1.5 rounded-full bg-black/30 backdrop-blur-sm hover:bg-black/50 transition-all ${
-              favorited ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+              favorited ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 touch:opacity-100'
             }`}
             aria-label={favorited ? t('objectCard.removeFromFavorites') : t('objectCard.addToFavorites')}
           >
@@ -233,7 +233,7 @@ export const ObjectCard = memo(function ObjectCard({ object, isDark, telescopes,
           )}
           {object.processingStatus && object.processingStatus !== 'unprocessed' && (
             <span
-              className={`px-2 py-1 rounded-full text-[0.6875rem] font-medium leading-none whitespace-nowrap backdrop-blur-sm ring-1 ring-inset ${
+              className={`px-2 py-1 rounded-full text-[0.6875rem] font-medium leading-none whitespace-nowrap backdrop-blur-sm ring-1 ring-inset on-dark ${
                 object.processingStatus === 'processing'
                   ? 'bg-amber-500/20 text-amber-300 ring-amber-400/30'
                   : 'bg-emerald-500/20 text-emerald-300 ring-emerald-400/30'

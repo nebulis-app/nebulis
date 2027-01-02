@@ -50,7 +50,8 @@
     "gallery": "Galerij",
     "slideshow": "Diavoorstelling",
     "organization": "Indeling",
-    "processing": "Verwerking",
+    "analysis": "Analyse",
+    "processing": "Stacken en bewerken",
     "maintenance": "Onderhoud",
     "catalogs": "Catalogusgegevens",
     "sites": "Waarnemingslocaties",
@@ -68,6 +69,9 @@
     "saveFailed": "Opslaan mislukt: {{error}}",
     "unknownError": "Onbekende fout",
     "unsavedChanges": "Niet-opgeslagen wijzigingen",
+    "leaveTitle": "Verlaten zonder op te slaan?",
+    "leaveMessage": "Je wijzigingen in deze instellingen zijn niet opgeslagen.",
+    "leave": "Verlaten",
     "discard": "Wijzigingen verwerpen",
     "saveChanges": "Wijzigingen opslaan"
   },
@@ -227,7 +231,9 @@
     "syncCompleted_one": "Synchronisatie ({{trigger}}) van {{origin}} voltooid: {{count}} nieuw bestand.",
     "syncCompleted_other": "Synchronisatie ({{trigger}}) van {{origin}} voltooid: {{count}} nieuwe bestanden.",
     "frameSavingTurnedOn": "Elk beeld opslaan aangezet op {{name}} {{before}}, zodat de subframes worden opgeslagen.",
-    "frameSavingFailed": "Kon Elk beeld opslaan niet aanzetten op {{name}} {{before}}: {{error}}. De subframes worden mogelijk niet opgeslagen."
+    "frameSavingFailed": "Kon Elk beeld opslaan niet aanzetten op {{name}} {{before}}: {{error}}. De subframes worden mogelijk niet opgeslagen.",
+    "subFramesAutoDeleted_one": "{{size}} vrijgemaakt op {{name}} door 1 oude subframe-map te verwijderen die al in je bibliotheek stond.",
+    "subFramesAutoDeleted_other": "{{size}} vrijgemaakt op {{name}} door {{count}} oude subframe-mappen te verwijderen die al in je bibliotheek stonden."
   },
   "nightlyMaintenance": {
     "title": "Nachtelijk onderhoud",
@@ -277,7 +283,8 @@
     "story2": "Nebulis is die app. De app neemt het tijdrovende werk over: afbeeldingen van je telescoop ophalen, ordenen en koppelen aan catalogusobjecten. Zo houd je meer tijd over om waar te nemen en ben je minder tijd kwijt aan bestandsbeheer.",
     "creatorByline": "Brent, maker van Nebulis",
     "feedbackTitle": "Feedback",
-    "feedbackBefore": "Een fout gevonden of een idee voor een functie? Mail naar",
+    "feedbackBefore": "Een fout gevonden of een idee voor een functie?",
+    "openIssue": "Maak een issue aan op GitHub",
     "supportTitle": "Steun Nebulis",
     "supportDescription": "Nebulis is gratis en ik bouw het in mijn vrije tijd. Heb je er iets aan, dan waardeer ik een kopje koffie altijd.",
     "qrAlt": "QR-code naar de Buy Me a Coffee-pagina",
@@ -407,12 +414,12 @@
         "description": "De gestackte signaal-ruisverhouding van het heldere deel van een object die als schoon resultaat telt. De objectpagina toont per filter de resterende uren om die te halen. Gemeten door de frame-analyse: verhoog het voor zwakke nevels."
       },
       "solarSystem": {
-        "label": "Planetoïden en kometen",
+        "label": "Planetoïden en kometen in foto's benoemen",
         "description": "Annoteren kan de planetoïden en kometen tonen die bij de opname in beeld stonden. Daarvoor wordt de gratis dienst SkyBoT van het IMCCE (Parijs) gevraagd naar de hemelpositie en opnametijd van de foto, alleen als u de laag in de viewer aanzet, en het antwoord wordt bewaard. Vereist een astrometrisch opgeloste foto met bekende opnametijd."
       },
       "comets": {
-        "label": "Kometen en planetoïden in de planner",
-        "description": "De planner kan kometen en heldere planetoïden voorstellen: de objecten die u toevoegt op het tabblad Kometen en de kometen die al in uw bibliotheek staan. Hij vraagt de gratis dienst Horizons van NASA's JPL waar elk object de komende twee weken vanaf uw locatie staat, één keer per dag per komeet, en bewaart het antwoord."
+        "label": "Kometen en planetoïden voorstellen",
+        "description": "De planner kan kometen en heldere planetoïden voorstellen: de objecten die u toevoegt op het tabblad Kometen en de kometen die al in uw bibliotheek staan. Hij vraagt de gratis dienst Horizons van NASA's JPL waar elk object de komende twee weken vanaf uw locatie staat, één keer per dag per komeet, en bewaart het antwoord. Eén keuze voor de hele server."
       }
     },
     "calibration": {
@@ -437,9 +444,9 @@
       "saveFailed": "De aliassen konden niet worden opgeslagen.",
       "chained": "“{{target}}” is zelf een alias, van “{{next}}”. Aliassen worden maar één keer toegepast, dus bestanden met de naam “{{alias}}” tellen als “{{target}}”: laat deze naar “{{next}}” wijzen om ze samen te tellen."
     },
-    "processing": {
-      "title": "Verwerking",
-      "description": "Wat er na het importeren op je beelden wordt uitgevoerd."
+    "analysis": {
+      "title": "Analyse",
+      "description": "Wat Nebulis over je frames en foto's uitzoekt, vanzelf of als je erom vraagt."
     }
   },
   "softwareUpdate": {
@@ -594,17 +601,32 @@
       "sevenTimer": "Verwachtingen voor seeing en transparantie tijdens opnamenachten",
       "sunCalc": "Maanfase, schemering en posities van zon en maan voor je locaties",
       "esri": "Kaarttegels voor de weergave van waarneemlocaties",
-      "darkskysites": "Bepaalt de Bortle-klasse van je waarneemlocatie uit de maandelijkse samengestelde VIIRS-satellietbeelden. Nebulis verstuurt de coördinaten van de geselecteerde waarneemlocatie en bewaart het antwoord 24 uur in de cache.",
+      "darkskysites": "Bepaalt de Bortle-klasse van je waarneemlocatie uit de maandelijkse samengestelde VIIRS-satellietbeelden. Nebulis verstuurt de coördinaten van een waarneemlocatie wanneer je een nieuwe of verplaatste locatie opslaat of de weersverwachting ervan opent, tenzij je de klasse zelf hebt gekozen. Het antwoord blijft 24 uur in de cache.",
       "sdss": "Reservebeelden van de hemel als de DSS2-survey niet bereikbaar is. Dekt maar een deel van de hemel.",
       "legacySurvey": "Tweede reserve voor beelden van de hemel waar SDSS geen dekking heeft. Dekt maar een deel van de hemel.",
       "nominatim": "Zet de coördinaten van je waarneemlocatie om in een plaatsnaam.",
       "nebulisDownloads": "Catalogus-pakketten en app-updates. Nebulis controleert hier op nieuwe versies en downloadt ze hier.",
       "nebulisPush": "Bezorgt iPhone-meldingen, alleen als je ze inschakelt.",
       "skybot": "Posities van planetoïden en kometen op een gegeven tijdstip, voor de laag Planetoïden en kometen van Annoteren",
-      "horizons": "Posities en voorspelde helderheid van kometen en planetoïden vanaf uw locatie, voor het tabblad Kometen van de planner"
+      "horizons": "Posities en voorspelde helderheid van kometen en planetoïden vanaf uw locatie, voor het tabblad Kometen van de planner",
+      "gaia": "Sterkleuren voor bewerken, opgezocht voor het stuk hemel in een beeld. Uit te zetten.",
+      "celestrak": "Baangegevens van het ruimtestation en andere satellieten",
+      "astap": "De plate solver en zijn sterrendatabase, gedownload wanneer je ze installeert",
+      "skyview": "Reservebeelden van de hemel als de DSS2-survey niet bereikbaar is",
+      "panstarrs": "Tweede reserve voor hemelbeelden",
+      "stellarium": "Ster- en hemeltegels voor de Stellarium-hemelpagina, die ook haar lettertypen van Google Fonts laadt"
     }
   },
   "siteManager": {
+    "columns": {
+      "site": "Locatie",
+      "coordinates": "Coördinaten",
+      "bortle": "Bortle",
+      "minAlt": "Min. hoogte",
+      "sky": "Hemel",
+      "mapped": "In kaart",
+      "notMapped": "Niet in kaart"
+    },
     "actionsFor": "Meer acties voor {{name}}",
     "genericSaveError": "De waarneemlocatie kon niet worden opgeslagen. Probeer het opnieuw en controleer het systeemlogboek als het blijft mislukken.",
     "deleteSiteTitle": "Waarneemlocatie verwijderen",
@@ -617,7 +639,7 @@
     "skyMapped": "hemel in kaart gebracht",
     "setVisibleSky": "Zichtbare hemel instellen",
     "setAsDefault": "Als standaard instellen",
-    "skyNotMapped": "Hemel niet in kaart gebracht",
+    "skyNotMapped": "hemel niet in kaart gebracht",
     "bortle": "Bortle {{class}}",
     "mapAria": "Kaart van je waarneemlocaties",
     "edit": "Bewerken",
@@ -707,6 +729,7 @@
     "moveComplete": "Verplaatsing voltooid",
     "moveCompleteBefore": "Je bibliotheek staat nu in",
     "moveCompleteAfter": "Open een paar waarnemingen om te controleren of alles klopt. De oude kopie staat nog op de oorspronkelijke locatie en is niet verwijderd. Nadat je de nieuwe locatie hebt gecontroleerd, kun je de oude kopie zelf verwijderen op:",
+    "moveSetAside": "Een oudere kopie die al in die map stond, is hernoemd, niet verwijderd:",
     "gotIt": "Begrepen",
     "adopted": {
       "title": "Bestaande bibliotheek verbonden",
@@ -861,9 +884,11 @@
     "deletePermanently": "Permanent verwijderen",
     "wifiFtp": "Wifi (FTP)",
     "wifiSmb": "Wifi (SMB)",
-    "pillOffline": "{{detail}}: geconfigureerd, maar deze {{noun}} is momenteel niet bereikbaar",
+    "pillOffline": "{{detail}}: geconfigureerd, maar deze telescoop is momenteel niet bereikbaar",
+    "pillOffline_server": "{{detail}}: geconfigureerd, maar deze server is momenteel niet bereikbaar",
     "pillPinned": "{{detail}}: handmatig vastgezet als de te gebruiken verbindingsmethode",
-    "pillActive": "{{detail}}: actieve verbindingsmethode voor deze {{noun}} op dit moment",
+    "pillActive": "{{detail}}: actieve verbindingsmethode voor deze telescoop op dit moment",
+    "pillActive_server": "{{detail}}: actieve verbindingsmethode voor deze server op dit moment",
     "pillInactive": "{{detail}}: geconfigureerd maar momenteel niet de actieve verbindingsmethode",
     "controlTelescope": "Deze telescoop bedienen",
     "trends": "Verloop over de nachten"
@@ -1043,6 +1068,17 @@
       "cameraAny": "Elke camera",
       "filters": "Filters",
       "filtersHelp": "Koppel elke filternaam uit je opnamen aan het filter in je wiel.",
+      "filterType": "Wat {{filter}} doorlaat",
+      "filterTypeUnset": "Kies type",
+      "filterTypes": {
+        "broadband": "Breedband",
+        "uvir": "UV/IR-cut",
+        "lightPollution": "Lichtvervuiling",
+        "dualBand": "Dubbelband",
+        "triBand": "Driebands",
+        "narrowband": "Smalband",
+        "solar": "Zon"
+      },
       "noFilters": "Nog geen filternaam in de opnamen van deze telescoop.",
       "frames_one": "{{count}} opname",
       "frames_other": "{{count}} opnamen",
@@ -1157,6 +1193,11 @@
     "useCurrentLocation": "Gebruik huidige locatie",
     "clear": "Wissen",
     "detected": "Gedetecteerd",
+    "bortleLabel": "Lichtvervuiling (Bortle-klasse)",
+    "bortleAutomatic": "Automatisch",
+    "bortleAutomaticValue": "Automatisch (Bortle {{class}})",
+    "bortleAutomaticHelp": "Wordt bij het opslaan bepaald uit satellietgegevens. De coördinaten van de locatie worden daarvoor naar darkskysites.com gestuurd.",
+    "bortleChosenHelp": "Je keuze blijft bewaard, ook als je de locatie verplaatst.",
     "minAltitudeLabel": "Minimale hoogte",
     "minAltitudeHelp": "De Planner verbergt voor deze locatie objecten die onder deze hoogte blijven.",
     "cancel": "Annuleren",
@@ -1167,6 +1208,7 @@
     "clearLocation": "Locatie wissen",
     "searchHelp": "Typ een stad om de coördinaten en tijdzone automatisch in te vullen",
     "noMatches": "Geen overeenkomsten gevonden",
+    "searchFailed": "Zoeken lukt niet. Controleer de internetverbinding van de server.",
     "photosLabel": "Foto's",
     "photosHelp": "Afbeeldingen van deze locatie, als eigen geheugensteun. Je kunt ze ook toevoegen vanuit de iPhone- en iPad-app.",
     "photosAdd": "Foto's toevoegen",
@@ -1277,6 +1319,7 @@
     "destinationPlaceholder": "/Volumes/Archive",
     "state": {
       "unconfigured": "Er is geen archiefschijf geconfigureerd.",
+      "missing": "Deze map bestaat niet. Sluit de schijf aan of controleer het pad.",
       "absent": "Deze map bevat nog geen archief en kan als nieuw archief worden geregistreerd.",
       "match": "Dit is je archiefschijf.",
       "foreign": "Deze schijf bevat al een ander archief. Als je de schijf registreert, wordt de bestaande registratie vervangen.",
@@ -1566,7 +1609,7 @@
     "rescanOffline": "De map kon niet worden bereikt, dus er is niets gewijzigd.",
     "rescanFailed": "Opnieuw scannen mislukt",
     "unlinkFailed": "Deze map kon niet worden ontkoppeld",
-    "unlinkConfirm": "Deze map ontkoppelen? De bijbehorende objecten verdwijnen uit je bibliotheek, tenzij ze notities, favorieten of bestanden uit een andere bron hebben. Je bestanden op schijf blijven ongewijzigd.",
+    "unlinkConfirm": "Deze map ontkoppelen? De bijbehorende objecten verdwijnen uit je bibliotheek, tenzij ze notities, favorieten, voltooide foto's, projecten of bestanden uit een andere bron hebben. Je bestanden op schijf blijven ongewijzigd.",
     "unlinkConfirmButton": "Ontkoppelen",
     "keepLinked": "Gekoppeld houden",
     "removeMissing": "Nu verwijderen",
@@ -1649,12 +1692,13 @@
     "scan": "Bibliotheek analyseren",
     "rescan": "Opnieuw analyseren",
     "scanning": "Analyseren…",
-    "intro": "Controleert je bibliotheek op ontbrekende bestanden, objecten zonder map en verschillen in mapindeling. Er wordt niets gewijzigd totdat je een herstelknop gebruikt.",
+    "intro": "Controleert ontbrekende, beschadigde en dubbele bestanden, objecten en mappen die niet meer overeenkomen, en een beschadigde database. Er wordt niets gewijzigd tot je op een knop drukt.",
     "failed": "Er is iets misgegaan",
+    "view": "Lijst bekijken",
     "repaired": "{{count}} item(s) hersteld.",
     "unreadable_one": "1 bestand of map kon niet worden gecontroleerd. Dit wordt hierboven niet meegeteld en de herstelacties hierboven zijn uitgeschakeld. Controleer of je bibliotheekschijf goed werkt en scan opnieuw.",
     "unreadable_other": "{{count}} bestanden of mappen konden niet worden gecontroleerd. Deze worden hierboven niet meegeteld en de herstelacties hierboven zijn uitgeschakeld. Controleer of je bibliotheekschijf goed werkt en scan opnieuw.",
-    "note": "Reparaties verwijderen alleen records, met één uitzondering: Dubbelen verwijderen wist de tweede kopie van een bestand nadat is bevestigd dat die identiek is aan de bewaarde. Objecten waarvan de map weg is gaan naar de prullenbak en kunnen worden hersteld.",
+    "note": "Reparaties verwijderen alleen records, behalve wanneer je een verwijdering bevestigt: Dubbelen verwijderen wist de tweede kopie van een bestand nadat is vastgesteld dat die identiek is aan de bewaarde, en Beschadigde bestanden verwijderen haalt die bestanden van de schijf. Objecten waarvan de map weg is gaan naar de prullenbak en kunnen worden hersteld.",
     "stale": {
       "title": "Ontbrekende bestanden",
       "detail": "Databasevermeldingen voor bestanden die niet meer op schijf staan, verdeeld over {{objects}} object(en).",
@@ -1668,8 +1712,7 @@
     "missing": {
       "title": "Objecten zonder map",
       "detail": "Objecten die nog in de bibliotheek staan, maar waarvan de map ontbreekt.",
-      "fix": "Naar de prullenbak verplaatsen",
-      "list": "Objecten: {{names}}"
+      "fix": "Naar de prullenbak verplaatsen"
     },
     "drift": {
       "title": "Geregistreerde mapindeling klopt niet",
@@ -1680,19 +1723,52 @@
       "title": "Dubbele bestanden",
       "detail": "Dezelfde opname staat in twee mappen van één object, bij {{objects}} objecten. Opruimen behoudt de door de telescoop benoemde kopie en verwijdert de andere zodra de bytes aantoonbaar identiek zijn.",
       "fix": "Dubbelen verwijderen",
-      "view": "Dubbelen bekijken",
-      "loading": "Laden…",
-      "hide": "Lijst verbergen",
       "listIntro": "{{count}} bestand(en) zouden worden verwijderd. Dezelfde lijst staat in het serverlogboek.",
       "truncated": "De eerste {{shown}} worden getoond.",
       "remove": "Verwijderen",
-      "keep": "Behouden"
+      "keep": "Behouden",
+      "confirmTitle": "Dubbele bestanden verwijderen?",
+      "confirmBody": "{{size}} wordt definitief verwijderd, in totaal {{count}} bestand(en). Elk bestand wordt vergeleken met de kopie die blijft, en blijft behouden als ze verschillen."
     },
     "flat": {
       "title": "Objecten zonder indeling per nacht",
       "detail": "Bestanden die nog niet in mappen per waarneemnacht zijn ingedeeld. Opnieuw indelen verplaatst de bestanden.",
       "progress": "Opnieuw indelen… {{done}} / {{total}}",
       "fix": "Opnieuw indelen"
+    },
+    "damaged": {
+      "title": "Beschadigde bestanden",
+      "detail": "Bestanden die leeg of afgekapt zijn, of geen echte FITS zijn. Alleen bestanden met een ongebruikelijke grootte voor hun nacht worden geopend.",
+      "progress": "{{done}} van {{total}} gecontroleerd…",
+      "failed": "De controle kon niet worden voltooid. Analyseer opnieuw om het nog eens te proberen.",
+      "listIntro": "Nebulis kan deze bestanden niet herstellen. Beschadigde bestanden verwijderen haalt ze van de schijf en uit de bibliotheek; staat een bestand nog op de telescoop, dan kun je het daarvandaan terugkopiëren.",
+      "fix": "Beschadigde bestanden verwijderen",
+      "confirmTitle": "Beschadigde bestanden verwijderen?",
+      "confirmBody": "{{count}} beschadigde bestand(en) worden definitief van de schijf verwijderd en hun records verwijderd. Staat er nog een kopie op de telescoop, synchroniseer of kopieer die dan daarvandaan terug.",
+      "deleted": "{{count}} beschadigde bestand(en) verwijderd.",
+      "empty": "Leeg bestand",
+      "truncated": "Afgekapt",
+      "notFits": "Geen FITS-bestand"
+    },
+    "unknown": {
+      "title": "Mappen zonder object",
+      "detail": "Mappen in je bibliotheek die door geen enkel object worden gebruikt, waardoor hun bestanden niet in Nebulis verschijnen.",
+      "listIntro": "Bij het toevoegen blijven de bestanden staan waar ze staan. Er wordt niets gekopieerd of verplaatst.",
+      "addedAs": "Wordt toegevoegd als {{object}}.",
+      "inLibrary": "{{object}} staat al in de bibliotheek, in de map {{folder}}.",
+      "inTrash": "{{object}} ligt in de prullenbak. Zet het daar eerst terug.",
+      "atLeast": "Minstens {{size}}",
+      "add": "Aan bibliotheek toevoegen",
+      "adding": "Toevoegen…",
+      "ignore": "Negeren",
+      "ignored": "Genegeerde mappen",
+      "unignore": "Niet meer negeren"
+    },
+    "database": {
+      "title": "Databasecontrole",
+      "sound": "De database met je notities, nachten en instellingen is in orde.",
+      "damaged": "De database is beschadigd. Zet een back-up terug van vóór de beschadiging.",
+      "fix": "Databaseback-ups openen"
     }
   },
   "apiKeys": {
@@ -1807,7 +1883,7 @@
         "dew": {
           "short": "Dauwwaarschuwing",
           "label": "Dauwwaarschuwing",
-          "help": "Wordt vlak voor de verwachte dauw verstuurd, één keer per nacht, alleen op nachten die helder genoeg zijn om te fotograferen. Kies hieronder hoe ver van tevoren."
+          "help": "Wordt één keer per nacht verstuurd, vlak voor de verwachte dauw, als een Seestar of ASIAIR opneemt of als je iets hebt gepland. Elke andere telescoop heeft een plan nodig. Niet als de dauwverwarming van de telescoop aan staat. Kies hieronder hoe ver van tevoren."
         },
         "watchdog": {
           "short": "Nachtwaker",
@@ -1824,7 +1900,7 @@
         "finished": {
           "short": "Import klaar",
           "label": "Import voltooid",
-          "help": "Als een import nieuwe bestanden oplevert, met de betrokken objecten."
+          "help": "Nieuwe bestanden, met hun objecten. Automatische imports komen als één samenvatting, voor een nacht na 7:00. Webhooks krijgen elke import."
         },
         "failed": {
           "short": "Import mislukt",
@@ -1937,7 +2013,8 @@
         "sent": "melding verstuurd",
         "not_clear_enough": "onder het minimum, niet verstuurd",
         "no_forecast": "geen verwachting beschikbaar",
-        "no_dark_window": "vannacht geen astronomische duisternis",
+        "no_dark_window": "vannacht geen opnamevenster",
+        "bright_night": "een lichte nacht, dus geen melding",
         "no_site": "stel eerst de positie van de actieve locatie in",
         "preview": "alleen voorbeeld"
       },
@@ -2025,7 +2102,7 @@
       "before": "Nebulis heeft de verbindingssleutel uit het bestand van de Seestar-app nodig. Je importeert die één keer.",
       "whyTitle": "Waarom het zo werkt",
       "why": "Er waren meerdere manieren om dit te bouwen. Nebulis gebruikt de eigen, ingebouwde bediening van de Seestar, omdat die aanpak de minste nadelen had. Er komen meer functies en de opzet kan nog veranderen.",
-      "bugs": "Een fout gevonden? Mail naar"
+      "bugs": "Een fout gevonden?"
     },
     "notFound": "Telescoop niet gevonden.",
     "cardError": "Deze kaart kon niet worden getoond. De rest van de pagina werkt nog.",
@@ -2253,6 +2330,7 @@
         "goalValue": "{{done}} van {{goal}}"
       },
       "imagingNow": "Neemt nu op",
+      "aimUnconfirmed": "Richting niet bevestigd",
       "pointingAt": "Wijst naar",
       "pointingHint": "Het catalogusobject het dichtst bij het midden van waar de montering heen wijst. De telescoop schrijft nu geen opnamen weg.",
       "starTrails": "Sterrensporen",
@@ -2437,8 +2515,8 @@
     },
     "history": {
       "freeSubs": {
-        "present": "De telescoop bevat nog {{size}} aan subframes van dit doel ({{count}} bestanden).",
-        "notCopied": "{{count}} van die bestanden hebben nog geen kopie in je bibliotheek.",
+        "present": "Losse opnames van dit doel nog op de telescoop: {{count}}, {{size}}.",
+        "notCopied": "{{count}} daarvan staan alleen op de telescoop.",
         "button": "{{size}} vrijmaken",
         "confirm": "Deze subframes van de telescoop verwijderen? Dit kan niet ongedaan worden gemaakt.",
         "delete": "{{size}} verwijderen",
@@ -2701,6 +2779,7 @@
         "show": "{{count}} geslaagde controles tonen",
         "allPass": "Alle {{count}} controles geslaagd",
         "openSetup": "Instellen openen",
+        "awayFromSite": "{{distance}} van {{site}}",
         "checks": {
           "link": {
             "title": "Verbinding met de telescoop",
@@ -2724,10 +2803,6 @@
             "title": "Wi-Fi-signaal",
             "hint": "Een zwak signaal verliest beelden en opdrachten. Zet de telescoop en de router dichter bij elkaar."
           },
-          "arm": {
-            "title": "Arm",
-            "hint": "De arm is ingeklapt. Open hem voordat je gaat fotograferen."
-          },
           "polar": {
             "title": "Pooluitlijning",
             "hint": "Voer de pooluitlijning bij Instellen uit of herhaal haar voor scherpe lange belichtingen."
@@ -2738,7 +2813,7 @@
           },
           "clock": {
             "title": "Klok van de telescoop",
-            "hint": "De klok loopt niet goed, en dat stoort het richten en volgen. Synchroniseer hem via de Seestar-app."
+            "hint": "De klok loopt niet goed, en dat stoort het richten en volgen."
           },
           "thermal": {
             "title": "Temperatuur",
@@ -2750,7 +2825,7 @@
           },
           "location": {
             "title": "Positie van de telescoop",
-            "hint": "De telescoop denkt ergens anders te staan dan je waarneemlocatie. Corrigeer de locatie in de Seestar-app."
+            "hint": "De telescoop denkt ergens anders te staan dan je waarneemlocatie, en dat stoort het richten en volgen."
           }
         }
       },
@@ -2870,28 +2945,31 @@
         "scanFailed": "De opslag van de telescoop kon niet worden gelezen: {{message}}",
         "rescan": "Opnieuw scannen",
         "none": "Geen mappen met losse opnames op de telescoop. Niets om vrij te maken.",
-        "total": "Mappen: {{count}}, {{size}}",
-        "files": "Bestanden: {{count}}",
+        "total_one": "Op de Seestar: {{count}} map, {{size}}",
+        "total_other": "Op de Seestar: {{count}} mappen, {{size}}",
+        "frames_one": "{{count}} losse opname",
+        "frames_other": "{{count}} losse opnames",
         "delete": "Verwijderen",
         "hasFolders": "Bevat andere mappen en blijft daarom ongemoeid.",
         "confirmTitle": "Van de Seestar verwijderen?",
-        "confirmOne": "Dit verwijdert {{name}} definitief van de Seestar: {{size}} in {{files}} bestanden. Dit kan niet ongedaan worden gemaakt.",
-        "confirmAll": "Dit verwijdert {{count}} mappen definitief van de Seestar: {{size}} in {{files}} bestanden. Dit kan niet ongedaan worden gemaakt.",
+        "confirmOne": "Dit verwijdert {{name}} definitief van de Seestar: {{size}}, losse opnames: {{frames}}. Dit kan niet ongedaan worden gemaakt.",
+        "confirmAll": "Dit verwijdert {{count}} mappen definitief van de Seestar: {{size}}, losse opnames: {{frames}}. Dit kan niet ongedaan worden gemaakt.",
         "confirmButton": "{{size}} verwijderen",
         "freed": "{{size}} vrijgemaakt op de Seestar.",
         "failedFolder": "{{name}}: {{error}}",
         "notFound": "is niet gevonden op de telescoop",
         "busyImport": "Er loopt een synchronisatie. Verwijderen kan daarna.",
         "close": "Sluiten",
-        "allCopied_one": "Dit bestand staat in je bibliotheek.",
-        "allCopied_other": "Alle {{count}} bestanden staan in je bibliotheek.",
-        "someNotCopied_one": "{{count}} bestand ({{size}}) staat niet in je bibliotheek. Verwijderen haalt de enige kopie weg.",
-        "someNotCopied_other": "{{count}} bestanden ({{size}}) staan niet in je bibliotheek. Verwijderen haalt de enige kopieën weg.",
+        "subsCopied": "Gekopieerd naar Nebulis.",
+        "someNotCopied_one": "{{count}} losse opname staat alleen op de Seestar. Verwijderen betekent verlies.",
+        "someNotCopied_other": "{{count}} losse opnames staan alleen op de Seestar. Verwijderen betekent verlies.",
+        "otherNotCopied_one": "{{count}} ander bestand staat alleen op de Seestar. Verwijderen betekent verlies.",
+        "otherNotCopied_other": "{{count}} andere bestanden staan alleen op de Seestar. Verwijderen betekent verlies.",
         "select": "{{name}} selecteren",
-        "deleteSelected": "Selectie verwijderen ({{count}})",
-        "untickedHint": "Mappen met bestanden die niet in je bibliotheek staan, zijn eerst niet aangevinkt. Je kunt ze nog steeds selecteren en verwijderen.",
-        "confirmUncopied_one": "{{count}} van deze bestanden staat niet in je bibliotheek ({{size}}). Verwijderen haalt de enige kopie weg.",
-        "confirmUncopied_other": "{{count}} van deze bestanden staan niet in je bibliotheek ({{size}}). Verwijderen haalt de enige kopieën weg.",
+        "deleteSelected": "{{count}} van Seestar verwijderen",
+        "untickedHint": "Mappen met iets dat alleen op de Seestar staat, zijn eerst niet aangevinkt. Je kunt ze nog steeds selecteren en verwijderen.",
+        "confirmUncopied_one": "{{count}} van die losse opnames staat alleen op de Seestar. Verwijderen betekent verlies.",
+        "confirmUncopied_other": "{{count}} van die losse opnames staan alleen op de Seestar. Verwijderen betekent verlies.",
         "confirmAnyway": "Toch verwijderen ({{size}})"
       },
       "events": {
@@ -2990,6 +3068,10 @@
           "keepFramesSaved": {
             "label": "Zorgen dat de telescoop elk beeld opslaat",
             "hint": "Voordat een plan, mozaïek of sessie begint, zet dit Elk beeld opslaan op de telescoop aan als die geen beelden opslaat. Het live mozaïek en de beeldbeoordeling worden ermee gemaakt. Ze nemen ruimte in op de telescoop."
+          },
+          "autoDeleteSubFrames": {
+            "label": "Ruimte op de telescoop vrijmaken tijdens opnemen",
+            "hint": "Terwijl de telescoop opneemt en de opslag bijna vol is, verwijdert dit de oudste subframe-mappen waarvan de bestanden al in je bibliotheek staan. Alleen mappen waarvan elk bestand is gekopieerd worden verwijderd, nooit de map die nu wordt opgenomen."
           }
         },
         "frameSaving": {
@@ -3156,6 +3238,9 @@
     "center": {
       "sideBySide": "Naast elkaar",
       "sideBySideTest": "Naast elkaar (zelfde telescoop, test)",
+      "fullControls": "Volledige bediening",
+      "imageOnly": "Alleen beeld",
+      "exitImageOnly": "Alleen beeld sluiten",
       "singleView": "Enkele weergave",
       "switcher": "Telescopen",
       "online": "Online",
@@ -3427,7 +3512,9 @@
             "stopFailed": "Het plan kon niet worden gestopt om opnieuw scherp te stellen. Controleer de telescoop."
           }
         },
-        "stopImaging": "Opname stoppen"
+        "stopImaging": "Opname stoppen",
+        "takenOver": "Iets anders heeft een nieuwe stapel op de telescoop gestart. De opname die hier begon, is beëindigd.",
+        "stopFailed": "De opname is mogelijk niet gestopt. {{message}}"
       },
       "method": {
         "label": "Opname",
@@ -3443,6 +3530,8 @@
       "noLocation": "Stel je waarneemlocatie in om te zien wat nu de moeite waard is.",
       "failed": "De lijst kon niet worden geladen. Probeer het zo opnieuw.",
       "none": "Er staat nu niets de moeite waard boven de horizongrens.",
+      "notDarkYet": "Het is nog niet donker. Het wordt donker om {{time}}.",
+      "darkOver": "Het is niet meer donker. Kijk vanavond opnieuw.",
       "imaged": "Opgenomen",
       "details": "Details tonen",
       "close": "Sluiten",
@@ -3474,9 +3563,12 @@
       "notReady": "Verbind de telescoop en open de arm om dit te gebruiken.",
       "parked": "De arm is gesloten. Open hem om te fotograferen.",
       "busy": "De telescoop is al aan het opnemen. Stop eerst die opname om iets anders vast te leggen.",
-      "imageNow": "Nu opnemen"
+      "imageNow": "Nu opnemen",
+      "wanted": "Verlanglijst en doelen, nu gunstig geplaatst",
+      "allTargets": "Alle doelen"
     },
     "bar": {
+      "siteTime": "Tijd op locatie ({{zone}})",
       "label": "Wat de telescoop doet",
       "stopAll": "Alles stoppen",
       "stopHint": "Stopt alles wat de telescoop doet: bewegen, scherpstellen, opnemen en elk plan.",
@@ -3899,6 +3991,7 @@
     "activityKept": "Aanroepen worden 7 dagen bewaard.",
     "scope": {
       "library_read": "Bibliotheek: objecten, nachten, integratie, notities",
+      "files_read": "Originele bestanden (vereist ook Locaties)",
       "location_read": "Locaties: waarneemlocaties en waar nachten zijn opgenomen",
       "planner_read": "Plannen en verlanglijst",
       "forecast_read": "Vastgelegd weer (vereist ook Locaties)",
@@ -3911,17 +4004,98 @@
     "checkAgain": "Opnieuw controleren",
     "checking": "Zoeken…",
     "failed": "De programma’s konden niet worden gezocht.",
-    "ready": "Klaar",
+    "solverReady": "Platesolver ASTAP klaar",
+    "solverMissing": "Platesolver ASTAP nog niet geïnstalleerd. Nebulis installeert hem zodra hij voor het eerst nodig is.",
+    "changePath": "Pad wijzigen",
     "notFound": "Niet gevonden",
     "found": "Gevonden, versie {{version}}",
     "graxpertUses": "Betere verwijdering van de achtergrond.",
     "starnetUses": "Sterren verwijderen voor Sterren verkleinen bij het bewerken van een afbeelding. Installeer het zelf; Nebulis levert het niet mee.",
-    "astapUses": "Plate solving. Nebulis installeert dit zelf.",
     "starColors": "Sterkleuren online opzoeken",
     "starColorsUses": "Kleuren afstemmen op de Gaia-catalogus vraagt het Gaia-archief van ESA om de sterren in het veld van een afbeelding. Alleen de positie aan de hemel en de grootte van het veld worden verstuurd. Uit blijft de gewone sterbalans.",
     "pathLabel": "Pad naar {{name}}",
     "pathPlaceholder": "Volledig pad naar het programma, als Nebulis het niet vindt",
     "save": "Pad opslaan",
     "download": "Downloaden"
+  },
+  "bestTargets": {
+    "title": "Beste doelen",
+    "description": "Waar \"beste\" op let, in elke lijst en in Plan mijn nacht. Wordt bij je account bewaard.",
+    "saveFailed": "Die keuze kon niet worden opgeslagen.",
+    "moreOptions": "Meer opties",
+    "quality": {
+      "label": "Beeldkwaliteit",
+      "description": "Hoe af een opname moet zijn voordat Nebulis hem klaar noemt.",
+      "options": {
+        "quick": "Snelle blik",
+        "clean": "Schoon",
+        "deep": "Diep",
+        "showpiece": "Pronkstuk"
+      }
+    },
+    "nightStyle": {
+      "label": "Soort nacht",
+      "description": "De nacht aan een paar objecten besteden, of meer van de hemel zien.",
+      "options": {
+        "deeper": "Minder, dieper",
+        "lighter": "Meer, korter"
+      }
+    },
+    "lean": {
+      "label": "Voorkeur voor",
+      "description": "Objecten waaraan je begonnen bent, of die je nooit hebt vastgelegd.",
+      "options": {
+        "started": "Afmaken wat ik begon",
+        "none": "Geen voorkeur",
+        "new": "Iets nieuws"
+      }
+    },
+    "moonless": {
+      "label": "Nachten zonder maan",
+      "description": "In donkere nachten komen sterrenstelsels het best uit.",
+      "options": {
+        "none": "Geen voorkeur",
+        "galaxies": "Bewaren voor sterrenstelsels"
+      }
+    },
+    "objects": {
+      "label": "Objecten",
+      "description": "Begin met de bekende, of kijk verder.",
+      "options": {
+        "famous": "Bekende eerst",
+        "surprise": "Verras me"
+      }
+    },
+    "countStacked": {
+      "label": "Gestackte uren meetellen",
+      "description": "Tijd die alleen uit stacks bekend is meetellen voor een afgeronde opname. Eén keuze voor de hele server."
+    },
+    "goalsBy": {
+      "label": "Doelen beoordelen op",
+      "description": "Of een doel gehaald wordt met opnametijd of met signaal-ruisverhouding.",
+      "options": {
+        "time": "Tijd",
+        "snr": "Signaal-ruis"
+      }
+    },
+    "framing": {
+      "label": "Kadrering",
+      "description": "Hoe belangrijk het is dat een object in het beeldveld van je telescoop past.",
+      "options": {
+        "strict": "Streng",
+        "normal": "Normaal",
+        "mosaics": "Mozaïeken toestaan"
+      }
+    }
+  },
+  "builtInTools": {
+    "title": "Ingebouwde hulpmiddelen",
+    "description": "Zet stacken of bewerken uit als je dat in een ander programma doet. Niets van wat je hebt gemaakt wordt verwijderd.",
+    "stacking": "Stacken in Nebulis",
+    "stackingOn": "Projecten en nachten hebben een knop Stacken die de bewaarde opnamen combineert.",
+    "stackingOff": "Exporteren om te stacken vervangt Stacken, met mappen klaar voor PixInsight of Siril.",
+    "processing": "Bewerken in Nebulis",
+    "processingOn": "Stacks hebben een knop Bewerken die de beeldbewerker opent.",
+    "processingOff": "De knop Bewerken is verborgen. Je kunt elke stack en foto nog steeds downloaden."
   }
 }

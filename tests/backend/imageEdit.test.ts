@@ -228,6 +228,23 @@ describe('runImageEdit', () => {
     }
   });
 
+  it('makes no new night on an impossible date, but still saves into one the library already has', async () => {
+    const save = (target: 'library' | 'processed') => runImageEdit(imageEditRequestSchema.parse({
+      source: { kind: 'telescope', path: REL }, save: { mode: 'new', target, objectId: 'M31', date: '2026-02-30' },
+    }));
+    for (const target of ['library', 'processed'] as const) await expect(save(target)).rejects.toMatchObject({ status: 400 });
+    const madeObject = db.prepare("INSERT OR IGNORE INTO libraryObjects (objectId, folderName, lastImport) VALUES ('M31', 'M31', 'x')").run().changes > 0;
+    db.prepare('INSERT INTO librarySessions (objectId, date) VALUES (?, ?)').run('M31', '2026-02-30');
+    try {
+      const result = await save('processed');
+      expect(result.kind).toBe('processed');
+      if (result.kind === 'processed') deleteProcessedImage(result.id);
+    } finally {
+      db.prepare('DELETE FROM librarySessions WHERE objectId = ? AND date = ?').run('M31', '2026-02-30');
+      if (madeObject) db.prepare("DELETE FROM libraryObjects WHERE objectId = 'M31'").run();
+    }
+  });
+
   it('saves a new processed image, then overwrites it in place', async () => {
     const created = await runImageEdit(imageEditRequestSchema.parse({
       source: { kind: 'telescope', path: REL }, title: 'M31 tweaked', adjust: { brightness: 10 },

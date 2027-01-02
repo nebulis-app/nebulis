@@ -1,5 +1,5 @@
 import type { ArchiveConfig, ArchiveConfigPatch, ArchiveScheduleMode, ScheduleView } from '../../lib/api/storage';
-import { formatTimeAuto } from '../../lib/formatLocale';
+import { formatTimeAuto, formatDateTime } from '../../lib/formatLocale';
 
 type TFunc = (key: string, opts?: Record<string, unknown>) => string;
 
@@ -191,12 +191,7 @@ export function buildArchiveSummary(t: TFunc, form: ArchiveConfig, destination: 
 /** An instant as a short date and time in `timeZone`. A zone Intl rejects falls back to
  *  the browser's own instead of throwing in a render. */
 export function formatInZone(iso: string, timeZone: string): string {
-  const options: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' };
-  try {
-    return new Date(iso).toLocaleString(undefined, { ...options, timeZone });
-  } catch {
-    return new Date(iso).toLocaleString(undefined, options);
-  }
+  return formatDateTime(new Date(iso), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }, timeZone);
 }
 
 /**

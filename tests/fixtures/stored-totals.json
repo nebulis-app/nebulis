@@ -1,0 +1,380 @@
+{
+  "calendar": {
+    "version": 4,
+    "totals": {
+      "M31": {
+        "nights": [
+          {
+            "date": "2026-09-01",
+            "start": "20260901-220000",
+            "end": "20260902-020000",
+            "fileCount": 6,
+            "stackedCount": 1,
+            "fitsCount": 5,
+            "subFrameCount": 4,
+            "mosaicPreviewFile": null,
+            "stackedImageFile": "Stacked_5_M31_10.0s_IRCUT_20260901-230500.jpg",
+            "thumbnailFile": "Stacked_5_M31_10.0s_IRCUT_20260901-230500_thn.jpg"
+          },
+          {
+            "date": "2026-08-30",
+            "start": "20260902-220000",
+            "end": "20260902-220000",
+            "fileCount": 1,
+            "stackedCount": 0,
+            "fitsCount": 1,
+            "subFrameCount": 1,
+            "mosaicPreviewFile": null,
+            "stackedImageFile": null,
+            "thumbnailFile": null
+          },
+          {
+            "date": "2026-09-02",
+            "start": "20260902-220100",
+            "end": "20260902-220100",
+            "fileCount": 1,
+            "stackedCount": 0,
+            "fitsCount": 1,
+            "subFrameCount": 1,
+            "mosaicPreviewFile": null,
+            "stackedImageFile": null,
+            "thumbnailFile": null
+          }
+        ],
+        "telescopes": [
+          [
+            "2026-09-01",
+            "telescope-1"
+          ],
+          [
+            "2026-08-30",
+            "telescope-2"
+          ],
+          [
+            "2026-09-02",
+            "telescope-2"
+          ]
+        ]
+      },
+      "M42": {
+        "nights": [
+          {
+            "date": "2026-09-01",
+            "start": "20260901-210000",
+            "end": "20260901-211000",
+            "fileCount": 3,
+            "stackedCount": 1,
+            "fitsCount": 2,
+            "subFrameCount": 2,
+            "mosaicPreviewFile": null,
+            "stackedImageFile": "@src/linked-1/Stacked_2_M42_10.0s_IRCUT_20260901-211000.jpg",
+            "thumbnailFile": null
+          }
+        ],
+        "telescopes": [
+          [
+            "2026-09-01",
+            "telescope-1"
+          ]
+        ]
+      }
+    }
+  },
+  "goodHours": {
+    "version": 1,
+    "totals": {
+      "M31": [
+        {
+          "telescopeId": "telescope-1",
+          "measured": 0.002457053274822496,
+          "estimated": 0
+        },
+        {
+          "telescopeId": "telescope-2",
+          "measured": 0.0017113014531676069,
+          "estimated": 0
+        }
+      ],
+      "M42": [
+        {
+          "telescopeId": "telescope-1",
+          "measured": 0,
+          "estimated": 0
+        }
+      ]
+    }
+  },
+  "linked": {
+    "version": 1,
+    "totals": {
+      "M31": [],
+      "M42": [
+        {
+          "sourceId": "linked-1",
+          "files": 3,
+          "bytes": 153,
+          "missing": 0
+        }
+      ]
+    }
+  },
+  "pictured": {
+    "version": 2,
+    "totals": {
+      "M31": [
+        "2026-08-30",
+        "2026-09-01",
+        "2026-09-02"
+      ],
+      "M42": [
+        "2026-09-01"
+      ]
+    }
+  },
+  "rate": {
+    "version": 1,
+    "totals": {
+      "M31": [
+        {
+          "telescopeId": "telescope-1",
+          "nights": [
+            [
+              "2026-09-01",
+              80
+            ]
+          ],
+          "reviewed": 2,
+          "kept": 1
+        },
+        {
+          "telescopeId": "telescope-2",
+          "nights": [
+            [
+              "2026-08-30",
+              20
+            ],
+            [
+              "2026-09-02",
+              20
+            ]
+          ],
+          "reviewed": 0,
+          "kept": 0
+        }
+      ],
+      "M42": [
+        {
+          "telescopeId": "telescope-1",
+          "nights": [
+            [
+              "2026-09-01",
+              20
+            ]
+          ],
+          "reviewed": 0,
+          "kept": 0
+        }
+      ]
+    }
+  },
+  "record": {
+    "version": 5,
+    "totals": {
+      "M31": [
+        {
+          "night": "2026-08-30",
+          "state": "pictured",
+          "shotFrames": 1,
+          "shotSec": 20,
+          "hereFrames": 1,
+          "hereSec": 20,
+          "unknownFrames": 0,
+          "parts": [
+            {
+              "telescopeId": "telescope-2",
+              "filter": "IRCUT",
+              "source": "subs",
+              "shotFrames": 1,
+              "shotSec": 20,
+              "hereFrames": 1,
+              "hereSec": 20,
+              "unknownFrames": 0
+            }
+          ],
+          "settings": [
+            {
+              "telescopeId": "telescope-2",
+              "filter": "IRCUT",
+              "exposureSec": 20,
+              "shotFrames": 1,
+              "shotSec": 20,
+              "hereFrames": 1,
+              "hereSec": 20
+            }
+          ]
+        },
+        {
+          "night": "2026-09-01",
+          "state": "pictured",
+          "shotFrames": 4,
+          "shotSec": 70,
+          "hereFrames": 4,
+          "hereSec": 70,
+          "unknownFrames": 0,
+          "parts": [
+            {
+              "telescopeId": "telescope-1",
+              "filter": "IRCUT",
+              "source": "subs",
+              "shotFrames": 2,
+              "shotSec": 40,
+              "hereFrames": 2,
+              "hereSec": 40,
+              "unknownFrames": 0
+            },
+            {
+              "telescopeId": "telescope-1",
+              "filter": "LP",
+              "source": "subs",
+              "shotFrames": 2,
+              "shotSec": 30,
+              "hereFrames": 2,
+              "hereSec": 30,
+              "unknownFrames": 0
+            }
+          ],
+          "settings": [
+            {
+              "telescopeId": "telescope-1",
+              "filter": "IRCUT",
+              "exposureSec": 10,
+              "shotFrames": 1,
+              "shotSec": 10,
+              "hereFrames": 1,
+              "hereSec": 10
+            },
+            {
+              "telescopeId": "telescope-1",
+              "filter": "IRCUT",
+              "exposureSec": 30,
+              "shotFrames": 1,
+              "shotSec": 30,
+              "hereFrames": 1,
+              "hereSec": 30
+            },
+            {
+              "telescopeId": "telescope-1",
+              "filter": "LP",
+              "exposureSec": 10,
+              "shotFrames": 1,
+              "shotSec": 10,
+              "hereFrames": 1,
+              "hereSec": 10
+            },
+            {
+              "telescopeId": "telescope-1",
+              "filter": "LP",
+              "exposureSec": 20,
+              "shotFrames": 1,
+              "shotSec": 20,
+              "hereFrames": 1,
+              "hereSec": 20
+            }
+          ]
+        },
+        {
+          "night": "2026-09-02",
+          "state": "pictured",
+          "shotFrames": 1,
+          "shotSec": 20,
+          "hereFrames": 1,
+          "hereSec": 20,
+          "unknownFrames": 0,
+          "parts": [
+            {
+              "telescopeId": "telescope-2",
+              "filter": "IRCUT",
+              "source": "subs",
+              "shotFrames": 1,
+              "shotSec": 20,
+              "hereFrames": 1,
+              "hereSec": 20,
+              "unknownFrames": 0
+            }
+          ],
+          "settings": [
+            {
+              "telescopeId": "telescope-2",
+              "filter": "IRCUT",
+              "exposureSec": 20,
+              "shotFrames": 1,
+              "shotSec": 20,
+              "hereFrames": 1,
+              "hereSec": 20
+            }
+          ]
+        }
+      ],
+      "M42": [
+        {
+          "night": "2026-09-01",
+          "state": "pictured",
+          "shotFrames": 2,
+          "shotSec": 20,
+          "hereFrames": 2,
+          "hereSec": 20,
+          "unknownFrames": 0,
+          "parts": [
+            {
+              "telescopeId": "telescope-1",
+              "filter": "IRCUT",
+              "source": "subs",
+              "shotFrames": 2,
+              "shotSec": 20,
+              "hereFrames": 2,
+              "hereSec": 20,
+              "unknownFrames": 0
+            }
+          ],
+          "settings": [
+            {
+              "telescopeId": "telescope-1",
+              "filter": "IRCUT",
+              "exposureSec": 10,
+              "shotFrames": 2,
+              "shotSec": 20,
+              "hereFrames": 2,
+              "hereSec": 20
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "roles": {
+    "version": 1,
+    "totals": {
+      "M31": {
+        "stacked": 2,
+        "subs": 6
+      },
+      "M42": {
+        "stacked": 1,
+        "subs": 2
+      }
+    }
+  },
+  "size": {
+    "version": 1,
+    "totals": {
+      "M31": {
+        "size": 2120,
+        "fileCount": 9
+      },
+      "M42": {
+        "size": 0,
+        "fileCount": 0
+      }
+    }
+  }
+}

@@ -14,6 +14,7 @@ import { getScopeLink } from '../seestar/scopeLink.js';
 import { getTelemetry } from '../seestar/telemetry.js';
 import { savingVolumeFreeMb } from '../seestar/planRunPreflight.js';
 import { storageForecastFor } from '../seestar/storageForecast.js';
+import { activeKnownTimeZone } from '../siteTimeZone.js';
 import { log } from '../logger.js';
 
 /** Warn at this many minutes of imaging left. */
@@ -63,7 +64,7 @@ export async function runStorageLowChecks(now: number = Date.now()): Promise<num
       emitAlert({
         type: 'storage.low',
         occurredAt: new Date(now).toISOString(),
-        data: { telescopeName: profile.name, minutes: minutesLeft, freeGb: freeMb / 1024 },
+        data: { telescopeName: profile.name, minutes: minutesLeft, freeGb: freeMb / 1024, timeZone: activeKnownTimeZone() },
       });
       sent++;
     }

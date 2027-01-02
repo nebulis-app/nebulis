@@ -13,17 +13,15 @@
  * same numbers are in a table for screen readers.
  */
 import { useState } from 'react';
-import { useQuery, skipToken } from '@tanstack/react-query';
 import { Moon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { getForecastOutlook, type OutlookNight } from '../../lib/api/planner';
+import type { OutlookNight } from '../../lib/api/planner';
+import { useOutlook } from '../../hooks/useOutlook';
 import { formatDate } from '../../lib/formatLocale';
 
 interface Props {
   siteId: string | null;
   isDark: boolean;
-  /** The page accent (hex), already adjusted for night/space themes. */
-  accent: string;
 }
 
 /** Nights from this index on are past a week: shown faded. */
@@ -38,14 +36,9 @@ function dayLabel(date: string, options: Intl.DateTimeFormatOptions): string {
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 
-export function EnsembleOutlook({ siteId, isDark, accent }: Props) {
+export function EnsembleOutlook({ siteId, isDark }: Props) {
   const { t } = useTranslation('forecast');
-  const { data, isLoading, isError } = useQuery({
-    queryKey: ['forecast-outlook', siteId],
-    queryFn: siteId ? () => getForecastOutlook(siteId) : skipToken,
-    staleTime: 30 * 60_000,
-    retry: 1,
-  });
+  const { data, isLoading, isError } = useOutlook(siteId);
   const [focus, setFocus] = useState<string | null>(null);
 
   const surface = isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200';
@@ -56,12 +49,8 @@ export function EnsembleOutlook({ siteId, isDark, accent }: Props) {
 
   if (!siteId) return null;
 
-  // A response of another shape (an older server, a proxy page, a test mock
-  // of the detailed forecast) counts as "unavailable", never as a crash: the
-  // outlook sits on the forecast page and must not take it down.
-  const usable = !!data && Array.isArray(data.nights) && Array.isArray(data.models);
-  const nights = usable ? data.nights : [];
-  const totalRuns = usable ? data.models.reduce((a, m) => a + m.members, 0) : 0;
+  const nights = data?.nights ?? [];
+  const totalRuns = data?.models.reduce((a, m) => a + m.members, 0) ?? 0;
   // The detail line follows hover/focus, and otherwise shows the best night.
   const best = nights.reduce<OutlookNight | null>(
     (b, n) => (n.clearProbability !== null && (!b || n.clearProbability > (b.clearProbability ?? -1)) ? n : b), null);
@@ -87,7 +76,7 @@ export function EnsembleOutlook({ siteId, isDark, accent }: Props) {
         <h2 id="ensemble-outlook-title" className={`font-display text-lg font-semibold ${primary}`}>
           {t('outlook.title')}
         </h2>
-        {usable && (
+        {data && (
           <span className={`text-xs ${muted}`}>
             {t('outlook.basis', { runs: totalRuns, models: data.models.filter(m => m.members > 0).map(m => m.label).join(', ') })}
           </span>
@@ -135,12 +124,10 @@ export function EnsembleOutlook({ siteId, isDark, accent }: Props) {
                         <span className={`w-full border-t border-dashed ${isDark ? 'border-slate-700' : 'border-slate-300'}`} />
                       ) : (
                         <span
-                          className="w-full rounded-t-lg transition-[height]"
+                          className="chart-bar w-full rounded-t-lg transition-[height]"
                           style={{
                             height: `${Math.max(p * 100, 2)}%`,
-                            // A cool neutral for every night and the page accent only on the one in focus, so the chart points at one
-                            // answer. Mustard turned to olive when it was simply faded, and read as dirt against the dark panel.
-                            backgroundColor: shown?.date === n.date ? accent : isDark ? '#a3a5ad' : '#a6a7af',
+                            // The night in focus is the solid bar in the tinted column; the others stand back.
                             opacity: shown?.date === n.date ? 1 : faded ? 0.28 : 0.5,
                           }}
                         />

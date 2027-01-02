@@ -54,7 +54,9 @@ export function momentsOf(nights: NightTotal[], from: string, to: string, telesc
   const inRange = ordered.filter(within);
   if (inRange.length > 1) {
     const longest = inRange.reduce((a, b) => (b.exposureSec > a.exposureSec ? b : a));
-    moments.push({ kind: 'longestNight', night: longest.night, objectId: longest.objectId, exposureSec: Math.round(longest.exposureSec) });
+    if (longest.exposureSec > 0) {
+      moments.push({ kind: 'longestNight', night: longest.night, objectId: longest.objectId, exposureSec: Math.round(longest.exposureSec) });
+    }
   }
 
   const seen = new Set<string>();
@@ -76,14 +78,14 @@ export function momentsOf(nights: NightTotal[], from: string, to: string, telesc
 
 export interface HighlightInput {
   /** The period's imaged objects. */
-  objects: { objectId: string; name: string; exposureSec: number; nights: number; thumbnailUrl: string }[];
+  objects: { objectId: string; name: string; exposureSec: number; nights: number; thumbnailUrl: string; previewUrl: string; isReference: boolean }[];
   /** The processed pictures added in the period. */
   images: { objectId: string; objectName: string; path: string; addedAt: string; url: string | null; previewUrl: string | null }[];
   bestNights: { night: string; score: number | null; objects: { objectId: string; name: string }[] }[];
   favorites: ReadonlySet<string>;
 }
 
-export type Highlight = { objectId: string; objectName: string; url: string; previewUrl: string; favorite: boolean } & (
+export type Highlight = { objectId: string; objectName: string; url: string; previewUrl: string; favorite: boolean; isReference: boolean } & (
   | { kind: 'mostTime'; exposureSec: number }
   | { kind: 'mostNights'; nights: number }
   | { kind: 'favorite' }
@@ -102,13 +104,13 @@ export function highlightsOf({ objects, images, bestNights, favorites }: Highlig
   const used = new Set<string>();
   const tiles: Highlight[] = [];
 
-  /** A favorite picture of the object, else its newest of the period, else its library thumbnail. */
+  /** A favorite picture of the object, else its newest of the period, else the object's own picture. */
   const pictureOf = (objectId: string) => {
     const own = shown.filter(i => i.objectId === objectId);
     const pick = own.find(i => favorites.has(i.path)) ?? own[0];
-    if (pick) return { url: pick.url, previewUrl: pick.previewUrl, favorite: favorites.has(pick.path) };
-    const thumb = objects.find(o => o.objectId === objectId)?.thumbnailUrl;
-    return thumb ? { url: thumb, previewUrl: thumb, favorite: false } : null;
+    if (pick) return { url: pick.url, previewUrl: pick.previewUrl, favorite: favorites.has(pick.path), isReference: false };
+    const object = objects.find(o => o.objectId === objectId);
+    return object ? { url: object.thumbnailUrl, previewUrl: object.previewUrl, favorite: false, isReference: object.isReference } : null;
   };
   const add = (objectId: string, objectName: string, reason: { kind: 'mostTime'; exposureSec: number } | { kind: 'mostNights'; nights: number } | { kind: 'bestNight'; night: string; score: number }) => {
     const picture = pictureOf(objectId);
@@ -118,7 +120,7 @@ export function highlightsOf({ objects, images, bestNights, favorites }: Highlig
   };
 
   const byTime = [...objects].sort((a, b) => b.exposureSec - a.exposureSec)[0];
-  if (byTime) add(byTime.objectId, byTime.name, { kind: 'mostTime', exposureSec: byTime.exposureSec });
+  if (byTime && byTime.exposureSec > 0) add(byTime.objectId, byTime.name, { kind: 'mostTime', exposureSec: byTime.exposureSec });
 
   const byNights = [...objects].filter(o => !used.has(o.objectId) && o.nights > 1).sort((a, b) => b.nights - a.nights || b.exposureSec - a.exposureSec)[0];
   if (byNights) add(byNights.objectId, byNights.name, { kind: 'mostNights', nights: byNights.nights });
@@ -126,7 +128,7 @@ export function highlightsOf({ objects, images, bestNights, favorites }: Highlig
   const loved = shown.find(i => favorites.has(i.path) && !used.has(i.objectId));
   if (loved) {
     used.add(loved.objectId);
-    tiles.push({ kind: 'favorite', objectId: loved.objectId, objectName: loved.objectName, url: loved.url, previewUrl: loved.previewUrl, favorite: true });
+    tiles.push({ kind: 'favorite', objectId: loved.objectId, objectName: loved.objectName, url: loved.url, previewUrl: loved.previewUrl, favorite: true, isReference: false });
   }
 
   const best = bestNights.reduce<HighlightInput['bestNights'][number] | null>((top, n) => (n.score !== null && (top === null || n.score > (top.score ?? -1)) ? n : top), null);
@@ -135,7 +137,7 @@ export function highlightsOf({ objects, images, bestNights, favorites }: Highlig
 
   if (tiles.length === 0 && shown[0]) {
     const { objectId, objectName, url, previewUrl, path } = shown[0];
-    tiles.push({ kind: 'latest', objectId, objectName, url, previewUrl, favorite: favorites.has(path) });
+    tiles.push({ kind: 'latest', objectId, objectName, url, previewUrl, favorite: favorites.has(path), isReference: false });
   }
   return tiles;
 }

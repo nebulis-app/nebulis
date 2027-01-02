@@ -613,3 +613,50 @@ describe('what auto-import takes for a plugged-in telescope', () => {
     expect(detectDrives).not.toHaveBeenCalled();
   });
 });
+
+describe('a USB telescope whose drive is not plugged in', () => {
+  const syncNow = async (p: TelescopeProfile) => {
+    expect(claimImportLock()).toBe(true);
+    await runImport(undefined, undefined, { telescopeId: p.id, manual: true });
+    return getImportStatus();
+  };
+  const unplugged = () => path.join(H.dir, `unplugged-${++n}`);
+
+  it('fails the sync and names the path, instead of finishing with no files', async () => {
+    const at = unplugged();
+    const status = await syncNow(telescope('Porch', at));
+    expect(status.running).toBe(false);
+    expect(status.error).toContain('Porch');
+    expect(status.error).toContain(at);
+  });
+
+  it('says the same when that USB connection is pinned', async () => {
+    const at = unplugged();
+    const p = telescope('Porch', at);
+    const [usb] = db.prepare<[string], { id: string }>('SELECT id FROM telescopeTransports WHERE profileId = ?').all(p.id);
+    db.prepare('UPDATE telescopeProfiles SET pinnedTransportId = ? WHERE id = ?').run(usb.id, p.id);
+    invalidateActiveTransportCache(p.id);
+    expect((await syncNow(getProfileById(p.id)!)).error).toContain(at);
+  });
+
+  it('says the same for a telescope saved before connections had their own rows', async () => {
+    const at = unplugged();
+    const p = telescope('Porch', at);
+    db.prepare('DELETE FROM telescopeTransports WHERE profileId = ?').run(p.id);
+    db.prepare("UPDATE telescopeProfiles SET connectionType = 'local', localPath = ? WHERE id = ?").run(at, p.id);
+    invalidateActiveTransportCache(p.id);
+    expect((await syncNow(getProfileById(p.id)!)).error).toContain(at);
+  });
+
+  it('fails when the saved path is inside the telescope\'s folder rather than above it', async () => {
+    const p = telescope('Porch', path.join(makeDrive(), 'MyWorks'));
+    db.prepare('UPDATE telescopeProfiles SET trackDeviceIdentity = 0 WHERE id = ?').run(p.id);
+    expect((await syncNow(getProfileById(p.id)!)).error).toContain('MyWorks');
+  });
+
+  it('still uses Wi-Fi when there is one', async () => {
+    const p = telescope('Porch', unplugged());
+    addTransport(p.id, { kind: 'smb', hostname: '192.0.2.10' });
+    expect(await prepareActiveTransport(p)).toMatchObject({ error: null, transport: { kind: 'smb' } });
+  });
+});

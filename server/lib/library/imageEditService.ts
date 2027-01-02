@@ -7,9 +7,11 @@ import os from 'os';
 import path from 'path';
 import { randomUUID } from 'crypto';
 import { isErrnoException } from '../errors.js';
+import { isPlausibleCalendarDate } from '../calendarDate.js';
 import { markGeometryEdited } from '../annotate/geometryEdits.js';
 import { carrySolutionThroughEdit, solutionBeforeEdit } from '../annotate/annotateService.js';
 import { resolveLibraryFile } from './fileResolver.js';
+import { stmts as objectStmts } from './objects.js';
 import { addProcessedImage, getProcessedImageFile, getProcessedImageRecord, processedImageMimeType, replaceProcessedImageFile } from './processed.js';
 import { replaceLibraryFile, ReplaceFileError } from './replaceFile.js';
 import { editedVariantTarget } from './editedVariant.js';
@@ -75,6 +77,9 @@ export async function runImageEdit(request: ImageEditRequest, overlay?: Buffer):
     if (request.source.kind === 'telescope' && source.sourceId !== null && !save.confirmLinked) {
       throw new ImageEditError(409, 'LINKED_REPLACE_UNCONFIRMED', 'This file is in a linked folder. Confirm that Nebulis may rewrite it.');
     }
+  } else if (save.date && !isPlausibleCalendarDate(save.date) && !objectStmts.getSession.get(save.objectId, save.date)) {
+    // A night the library already holds under an impossible date still takes pictures; a new one is not made.
+    throw new ImageEditError(400, 'INVALID_REQUEST', 'That night is not a date on the calendar');
   }
 
   const tmp = path.join(os.tmpdir(), `imageedit_${randomUUID()}.${ext}`);

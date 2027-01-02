@@ -60,6 +60,8 @@ export const AlertDetailsPatchSchema = z.object({
     .describe('Only ISS passes reaching at least this altitude, degrees'),
   issTransitRadiusKm: z.number().int().min(ISS_TRANSIT_RADIUS_MIN_KM).max(ISS_TRANSIT_RADIUS_MAX_KM).optional()
     .describe('Only ISS transits whose center line passes within this distance of the site, km'),
+  timeSensitive: z.boolean().optional()
+    .describe('iPhone: let urgent alerts come through Sleep and other Focus modes (Time Sensitive)'),
 });
 
 export const AlertChannelBodySchema = z.object({
@@ -83,6 +85,7 @@ export const AlertDeviceRegistrationSchema = z.object({
   credential: z.string().min(1).max(200),
   name: z.string().trim().min(1).max(100),
   language: z.enum(ALERT_LANGUAGES).nullable().optional(),
+  uses24Hour: z.boolean().optional().describe('Whether the phone shows a 24-hour clock; alert times follow it'),
 }).superRefine((value, ctx) => {
   const android = value.platform === 'android';
   const valid = android ? /^[A-Za-z0-9:_-]{64,500}$/.test(value.token) : /^[0-9a-fA-F]{64,200}$/.test(value.token);
@@ -100,6 +103,13 @@ export const AlertDevicePatchSchema = z.object({
   events: z.array(z.enum(ALERT_EVENTS)).max(ALERT_EVENTS.length).optional(),
   details: AlertDetailsPatchSchema.optional(),
   enabled: z.boolean().optional(),
+});
+
+/** A button under an alert: stop this for the rest of the night. */
+export const AlertDeviceMuteSchema = z.object({
+  key: z.string().regex(/^[A-Za-z0-9._:-]{1,64}$/).describe('The mute key the alert carried'),
+  pressedAt: z.iso.datetime({ offset: true }).nullable().optional()
+    .describe('When the button was pressed, if that was not now. A press from a night that is over mutes nothing'),
 });
 
 export const AlertConfigBodySchema = z.object({
@@ -123,6 +133,8 @@ export const AlertDetailsSchema = z.object({
   issLeadMinutes: z.number().int(),
   issMinAltitude: z.number().int(),
   issTransitRadiusKm: z.number().int(),
+  timeSensitive: z.boolean(),
+  clock24: z.boolean(),
 });
 
 export const AlertChannelSchema = z.object({
@@ -213,7 +225,7 @@ export const AlertClearNightCheckSchema = z.object({
   checkedAt: z.string(),
   result: AlertClearNightDataSchema.nullable(),
   sent: z.boolean(),
-  reason: z.enum(['sent', 'not_clear_enough', 'no_forecast', 'no_dark_window', 'no_site', 'preview']),
+  reason: z.enum(['sent', 'not_clear_enough', 'no_forecast', 'no_dark_window', 'bright_night', 'no_site', 'preview']),
 });
 
 export const AlertNextClearNightCheckSchema = z.object({
@@ -251,6 +263,10 @@ export const AlertPhonesResultSchema = z.object({
 
 export const AlertDewPhonesResultSchema = AlertPhonesResultSchema.extend({
   sample: z.boolean().describe('True when the real forecast had no dew risk, so example times were sent'),
+});
+
+export const AlertMuteResultSchema = z.object({
+  until: z.string().describe('When the mute ends: the next 07:00 at the observing site'),
 });
 
 export const AlertDeletedSchema = z.object({ deleted: z.literal(true) });

@@ -75,7 +75,7 @@ export const ImageCard = memo(function ImageCard({ image, isDark, onOpen, onTogg
           type="button"
           onClick={() => onToggleFavorite(image)}
           aria-label={image.isFavorite ? t('imageCard.removeFromFavorites') : t('imageCard.addToFavorites')}
-          className={`group/fav rounded-full p-2 outline-none ${image.isFavorite ? 'opacity-100' : 'max-md:opacity-100 opacity-0 group-hover:opacity-100 focus-visible:opacity-100'}`}
+          className={`group/fav rounded-full p-2 outline-none ${image.isFavorite ? 'opacity-100' : 'max-md:opacity-100 opacity-0 group-hover:opacity-100 touch:opacity-100 focus-visible:opacity-100'}`}
         >
           <span
             className={`flex rounded-full p-1 backdrop-blur-sm transition-all group-focus-visible/fav:ring-2 group-focus-visible/fav:ring-accent-500/60 ${

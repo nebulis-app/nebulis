@@ -54,8 +54,8 @@ function planRequestBody(target: Record<string, unknown>) {
     targets: [target],
     observerLat: 40,
     observerLon: -74,
-    windowStart: '2026-01-01T02:00:00.000Z',
-    windowEnd: '2026-01-01T04:00:00.000Z',
+    windowStart: '2026-01-18T02:00:00.000Z',
+    windowEnd: '2026-01-18T04:00:00.000Z',
     slotMinutes: 60,
     maxObjects: 1,
     minAlt: 10,
@@ -128,7 +128,7 @@ describe('POST /planner/plan — visibleSkyMap tolerates an unconfigured site', 
 });
 
 describe('POST /planner/verdict — same schema tolerances as /plan', () => {
-  const verdictItem = { id: '1', ra: 12, dec: 65, start: '2026-01-01T02:00:00.000Z', end: '2026-01-01T03:00:00.000Z' };
+  const verdictItem = { id: '1', ra: 12, dec: 65, start: '2026-01-18T02:00:00.000Z', end: '2026-01-18T03:00:00.000Z' };
 
   it('accepts an empty visibleSkyMap array', async () => {
     const res = await fetch(`${baseUrl}/planner/verdict`, {
@@ -165,19 +165,19 @@ describe('POST /planner/plan — useForecast', () => {
   }
 
   it('skips cloudy slots and reports them in meta.weather', async () => {
-    seedForecast({ '2026-01-01T02:00:00Z': 95, '2026-01-01T03:00:00Z': 5 });
+    seedForecast({ '2026-01-18T02:00:00Z': 95, '2026-01-18T03:00:00Z': 5 });
     const body = await plan({ useForecast: true });
     expect(body.data).toHaveLength(1);
-    expect(body.data[0].start).toBe('2026-01-01T03:00:00.000Z');
+    expect(body.data[0].start).toBe('2026-01-18T03:00:00.000Z');
     expect(body.data[0].sky.cloudCover).toBe(5);
     expect(body.meta.weather).toMatchObject({
       requested: true, used: true, maxCloudCover: 60,
-      skippedSlots: [{ start: '2026-01-01T02:00:00.000Z', end: '2026-01-01T03:00:00.000Z', cloudCover: 95 }],
+      skippedSlots: [{ start: '2026-01-18T02:00:00.000Z', end: '2026-01-18T03:00:00.000Z', cloudCover: 95 }],
     });
   });
 
   it('honors maxCloudCover and leaves the plan unchanged when useForecast is off', async () => {
-    seedForecast({ '2026-01-01T02:00:00Z': 95, '2026-01-01T03:00:00Z': 5 });
+    seedForecast({ '2026-01-18T02:00:00Z': 95, '2026-01-18T03:00:00Z': 5 });
     expect((await plan({ useForecast: true, maxCloudCover: 100 })).data).toHaveLength(2);
     const off = await plan({});
     expect(off.data).toHaveLength(2);
@@ -199,9 +199,20 @@ describe('POST /planner/verdict — filter band', () => {
     return (await res.json()).data[0].moon;
   };
 
+  const judged100 = async () => {
+    const res = await fetch(`${baseUrl}/planner/verdict`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ items: [item], observerLat: 40.7128, observerLon: -74.006, moonIllumination: 100, timeZone: 'UTC' }),
+    });
+    return (await res.json()).data[0].moon;
+  };
+
   it('checks an unset block as broadband and says narrowband would be fine', async () => {
-    expect(await verdict()).toMatchObject({ verdict: 'warning', band: 'broadband', narrowbandVerdict: 'ok' });
-    expect(await verdict(null)).toMatchObject({ verdict: 'warning', band: 'broadband' });
+    expect(await verdict()).toMatchObject({ verdict: 'caution', band: 'broadband', narrowbandVerdict: 'ok' });
+    expect(await verdict(null)).toMatchObject({ verdict: 'caution', band: 'broadband' });
+    // About 34 degrees from the Moon: red under a full one, where Plan My Night keeps 35.
+    expect((await judged100()).verdict).toBe('warning');
   });
 
   it('judges a block with no filter by the one its object is usually shot through, when that can be shot', async () => {
@@ -215,8 +226,8 @@ describe('POST /planner/verdict — filter band', () => {
       return (await res.json()).data[0].moon;
     };
     expect(await judged({ objectId: 'NGC7380' })).toMatchObject({ verdict: 'ok', band: 'narrowband' });
-    expect(await judged({ objectId: 'M31' })).toMatchObject({ verdict: 'warning', band: 'broadband' });
-    expect(await judged({ objectId: 'NGC7380', band: 'broadband' })).toMatchObject({ verdict: 'warning', band: 'broadband' });
+    expect(await judged({ objectId: 'M31' })).toMatchObject({ verdict: 'caution', band: 'broadband' });
+    expect(await judged({ objectId: 'NGC7380', band: 'broadband' })).toMatchObject({ verdict: 'caution', band: 'broadband' });
     expect(await judged({ objectId: 'NGC7380' }, { narrowbandCapable: false })).toMatchObject({ band: 'broadband' });
     // No Gear and no telescope that shoots narrowband: nothing is assumed.
     expect(await judged({ objectId: 'NGC7380' }, {})).toMatchObject({ band: 'broadband' });

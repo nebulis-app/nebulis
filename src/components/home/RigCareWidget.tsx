@@ -11,10 +11,11 @@ import { AlertTriangle, CheckCircle2, Info } from 'lucide-react';
 import type { HomeData } from './useHomeData';
 import type { WidgetSize } from './homeWidgets';
 import { LoadError } from './LoadError';
+import { StatGrid, type Stat } from './StatGrid';
 import { getRigTrends, rigTrendsKey } from '../../lib/api/rigTrends';
 import { rigInsights, type Insight } from '../../lib/rigInsights';
 import { isSeestarKind } from '../../lib/telescopePresets';
-import { formatRelativeDuration } from '../../lib/formatLocale';
+import { formatNumber, formatRelativeDuration } from '../../lib/formatLocale';
 import { localDateKey } from '../../lib/nightWindow';
 import { insightVars } from '../rigTrends/insightVars';
 
@@ -41,8 +42,15 @@ function ScopeCare({ id, name, color, tall }: { id: string; name: string; color:
     const top = LEVEL_ORDER.flatMap(level => insights.filter(i => i.level === level))[0] ?? null;
     const last = [...(data.maintenance ?? [])].sort((a, b) => b.date.localeCompare(a.date))[0] ?? null;
     const daysSince = last ? Math.max(0, Math.round((Date.parse(`${localDateKey(new Date(now))}T12:00:00`) - Date.parse(`${last.date}T12:00:00`)) / DAY_MS)) : null;
-    return { top, last, daysSince, measured: nights.some(n => n.frames !== null) };
+    const measured = nights.filter(n => n.frames !== null).sort((a, b) => b.night.localeCompare(a.night));
+    return { top, last, daysSince, measured: measured.length, latest: measured[0]?.frames ?? null };
   }, [trends.data, now]);
+
+  // With nothing to warn about, the newest measured night's numbers stand in for the advice.
+  const numbers: Stat[] = view && !view.top && view.latest ? [
+    ...(view.latest.fwhmArcsec != null ? [{ label: tObs('rigTrends.charts.fwhm'), value: `${formatNumber(view.latest.fwhmArcsec, { maximumFractionDigits: 1 })}″` }] : []),
+    ...(view.latest.elongation != null ? [{ label: tObs('rigTrends.charts.elongation'), value: formatNumber(view.latest.elongation, { maximumFractionDigits: 2 }) }] : []),
+  ] : [];
 
   const Icon = view?.top ? ICONS[view.top.level] : Info;
   return (
@@ -60,9 +68,10 @@ function ScopeCare({ id, name, color, tall }: { id: string; name: string; color:
               <span className="block truncate text-[0.8125rem] font-semibold leading-tight text-slate-100">
                 {view.top ? tObs(`rigTrends.insights.${view.top.key}.title`, insightVars(tObs, view.top)) : t(view.measured ? 'widgets.rigCare.steady' : 'widgets.rigCare.notEnough')}
               </span>
-              {view.top && tall && <span className="mt-0.5 line-clamp-3 block text-[0.6875rem] leading-snug text-slate-400">{tObs(`rigTrends.insights.${view.top.key}.advice`, insightVars(tObs, view.top))}</span>}
+              {view.top && <span className={`mt-0.5 text-[0.6875rem] leading-snug text-slate-400 ${tall ? 'line-clamp-3' : 'line-clamp-2'}`}>{tObs(`rigTrends.insights.${view.top.key}.advice`, insightVars(tObs, view.top))}</span>}
             </span>
           </span>
+          <StatGrid stats={numbers} columns={2} />
           <span className="truncate text-[0.6875rem] text-slate-400">
             {view.last && view.daysSince !== null
               ? t('widgets.rigCare.lastService', { kind: tObs(`rigTrends.maintenance.kinds.${view.last.kind}`), when: formatRelativeDuration(view.daysSince, 'day') })

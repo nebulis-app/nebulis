@@ -115,7 +115,7 @@ export const WishlistCard = memo(function WishlistCard({
   const scheduleNightLabel = target?.maxAltTime ? formatPlannerDate(new Date(target.maxAltTime)) : null;
 
   const altColor = target == null ? undefined
-    : target.maxAlt >= 60 ? 'text-emerald-500'
+    : target.maxAlt >= 60 ? (isDark ? 'text-emerald-500' : 'text-emerald-700')
     : target.maxAlt >= 30 ? (isDark ? 'text-slate-200' : 'text-slate-700')
     : 'text-amber-500';
 
@@ -189,12 +189,12 @@ export const WishlistCard = memo(function WishlistCard({
             className={`flex h-5 w-5 items-center justify-center rounded-lg border transition focus-visible:opacity-100 ${
               selected
                 ? 'border-white bg-white text-slate-900 opacity-100'
-                : 'border-white/60 bg-black/40 text-transparent opacity-100 hover:border-white sm:opacity-0 sm:group-hover:opacity-100'
+                : 'border-white/60 bg-black/40 text-transparent opacity-100 hover:border-white sm:opacity-0 sm:group-hover:opacity-100 sm:touch:opacity-100'
             }`}
           >
             <Check className="h-3 w-3" strokeWidth={3} />
           </button>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-950/70 px-2 py-0.5 text-[0.6875rem] font-medium text-white ring-1 ring-inset ring-white/15">
+          <span className="on-dark inline-flex items-center gap-1.5 rounded-full bg-slate-950/70 px-2 py-0.5 text-[0.6875rem] font-medium text-white ring-1 ring-inset ring-white/15">
             <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${target ? 'bg-emerald-400' : 'bg-slate-500'}`} aria-hidden="true" />
             {target ? tCatalogs('explore.visibility.tonight') : t('wishlistPanel.notVisibleTonight')}
           </span>
@@ -204,7 +204,7 @@ export const WishlistCard = memo(function WishlistCard({
               describe={false}
               className="inline-flex"
             >
-              <span className="inline-flex items-center gap-1 rounded-full bg-slate-950/70 px-2 py-0.5 text-[0.6875rem] font-medium text-emerald-300 ring-1 ring-inset ring-white/15">
+              <span className="on-dark inline-flex items-center gap-1 rounded-full bg-slate-950/70 px-2 py-0.5 text-[0.6875rem] font-medium text-emerald-300 ring-1 ring-inset ring-white/15">
                 <Check className="h-3 w-3" strokeWidth={3} />
                 {scheduledLabel ?? t('wishlistPanel.scheduled')}
               </span>

@@ -53,7 +53,7 @@ export function SupportNebulisModal({ isOpen, onClose, fromMenu = false }: Props
     <Modal isOpen={isOpen} onClose={finish} title={t('supportAsk.title')} className="w-full max-w-2xl">
       <div className={`rounded-3xl border shadow-xl overflow-hidden flex flex-col max-h-[90vh] ${bg} ${border}`}>
         <div className={`flex items-center gap-4 px-6 py-5 border-b ${divider} ${hero}`}>
-          <div className={`shrink-0 flex items-center justify-center w-11 h-11 rounded-xl ${isDark ? 'bg-accent-500/15 text-accent-400' : 'bg-accent-100 text-accent-700'}`}>
+          <div className={`shrink-0 flex items-center justify-center w-11 h-11 rounded-xl ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-600'}`}>
             <Coffee className="w-5 h-5" />
           </div>
           <h2 className={`flex-1 min-w-0 text-xl font-bold tracking-tight ${heading}`}>{t('supportAsk.title')}</h2>

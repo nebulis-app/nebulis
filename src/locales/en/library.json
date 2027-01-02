@@ -109,9 +109,9 @@
     },
     "status": {
       "expired": "Expired",
-      "expiredTitle": "Older than the configured validity window (Settings → Library → Dark/bias validity). Consider re-shooting and deleting this set.",
+      "expiredTitle": "Older than the configured validity window (Settings → Telescopes → Dark/bias validity). Consider re-shooting and deleting this set.",
       "valid": "Valid",
-      "validTitle": "Within the configured validity window (Settings → Library → Dark/bias validity).",
+      "validTitle": "Within the configured validity window (Settings → Telescopes → Dark/bias validity).",
       "unknown": "Unknown",
       "unknownTitle": "No capture date could be read from these filenames, so validity can't be checked."
     },
@@ -413,6 +413,8 @@
       "nights_other": "Nights",
       "observationsHint_one": "{{count}} observation",
       "observationsHint_other": "{{count}} observations",
+      "withoutPictureHint_one": "{{count}} more without a picture",
+      "withoutPictureHint_other": "{{count}} more without a picture",
       "notMeasured": "Not measured",
       "notMeasuredHint": "No sidecar, synced sub-frames or frame counts in the stacked file names to add up.",
       "frames": "Frames",
@@ -463,21 +465,27 @@
       "setSite": "Set an observing site in <1>Settings</1> to see when this is up.",
       "chooseSite": "Choose a site",
       "previewFrom": "Preview from",
-      "noDarkness": "No astronomical darkness tonight at this site.",
+      "noDarkness": "No imaging window tonight at this site.",
       "climbsTo": "Climbs to <1>{{deg}}°</1> around <3>{{time}}</3>.",
+      "highestAtStart": "Best at nightfall: <1>{{deg}}°</1> at <3>{{time}}</3>.",
+      "stillUp": "Highest at <3>{{time}}</3>. Still above {{minAlt}}° until <5>{{until}}</5>.",
+      "overTonight": "Too low for the rest of tonight. It was highest at <3>{{time}}</3>, <1>{{deg}}°</1> up.",
+      "timeLeft": "{{duration}} left",
+      "noneLeft": "None left tonight",
       "risesButLow": "Rises tonight, but stays under your {{minAlt}}° minimum, so it is not worth setting up for.",
       "belowHorizon": "Below the horizon all night from here.",
       "aboveLabel": "Above {{minAlt}}°",
       "noneTonight": "None tonight",
-      "aboveHint": "How long the object stays over your minimum altitude during tonight's astronomical darkness, at {{siteName}}.",
+      "aboveHint": "How long the object stays over your minimum altitude during tonight’s imaging window, at {{siteName}}.",
       "thisSite": "this site",
       "bestMonths": "Best months",
       "monthsRange": "{{start}} to {{end}}",
       "neverWellPlaced": "Never well placed",
       "unknown": "Unknown",
       "bestMonthsHint": "The months when this object stays above your minimum altitude in the dark at least half as long as in its best month.",
-      "mostOfYear": "Most of the year",
-      "mostOfYearHint": "Up long enough after dark in every month except {{months}}."
+      "bestMonth": "Best month",
+      "bestMonthHint": "Up longest after dark this month. Also well placed in every month except {{months}}.",
+      "bestMonthAllYearHint": "Up longest after dark this month, and well placed all year."
     },
     "trashModal": {
       "dateUnknown": "Date unknown",
@@ -501,6 +509,7 @@
       "download": "Download",
       "setAsGallery": "Set as gallery image",
       "delete": "Delete",
+      "deleteFailed": "The picture could not be deleted.",
       "dwarfRestack": "DWARF Restack",
       "noSpecificSession": "No specific session",
       "combinesNights": "Combines {{count}} nights: {{list}}",
@@ -573,6 +582,9 @@
         "basisSurface": "Mean surface brightness {{sb}} mag/arcsec², so rated {{brightness}}.",
         "basisType": "No size or magnitude in the catalog, so rated {{brightness}} from the object type.",
         "dualBand": "Dual-band",
+        "filterWhyLabel": "Why this filter",
+        "filterWhyDualBand": "This object gives off mostly hydrogen and oxygen light. {{filter}} lets that through and blocks much of the sky glow.",
+        "filterWhyBroadband": "This object’s light covers the whole spectrum, so a dual-band filter would block much of it.",
         "unnamedDualBand": "Assumes a dual-band filter. Name the row after the one you use.",
         "bands": {
           "narrowband": "narrowband",
@@ -610,10 +622,14 @@
         "only": "Signal-to-noise {{snr}} of {{goal}}",
         "how": "Estimated from {{measured}} of {{frames}} frames measured by Frame Analysis: each frame says how far the object's brighter part stands out of the sky's noise, and a stack adds them as the root of the sum of their squares. Frames you rejected, and those graded bad, are left out.",
         "rate": "One more hour with this filter brings about {{perHour}} on its own.",
-        "goalWhere": "The goal, {{goal}}, is set in Settings → Library.",
+        "goalWhere": "The goal, {{goal}}, is set in Settings → Library → Analysis.",
         "far": "Signal-to-noise {{snr}} of {{goal}} · over {{hours}} h more",
         "farWhy": "Over 100 hours usually means the object is very faint in this filter, or larger than the frame, where it barely stands out of what surrounds it."
-      }
+      },
+      "perPanel_one": "{{count}} panel: {{total}} in all, about {{each}} for it",
+      "perPanel_other": "{{count}} panels: {{total}} in all, about {{each}} per panel",
+      "perPanelGoal_one": "Per panel, over {{count}} panel ({{total}} in all)",
+      "perPanelGoal_other": "Per panel, over {{count}} panels ({{total}} in all)"
     },
     "projectArchivesSection": {
       "heading": "Processing files",
@@ -621,21 +637,24 @@
       "countArchived_other": "{{count}} archived",
       "noneYet": "None yet",
       "add": "Add",
-      "emptyHint": "No processing files yet. Save your Siril or PixInsight work (process icons, masters, logs) as a .zip so you can revisit or resume it later.",
+      "emptyHint": "Save your Siril or PixInsight work (process icons, masters, logs) as a .zip, up to 20 GB, so you can resume it later.",
       "uploadZip": "Upload project .zip",
       "adminOnlyUpload": "Sign in as an admin to upload.",
       "download": "Download",
       "delete": "Delete",
       "confirmDeleteTitle": "Delete project archive?",
       "confirmDeleteMessage": "This will permanently delete the uploaded project archive. This cannot be undone.",
-      "confirmDeleteConfirmLabel": "Delete"
+      "confirmDeleteConfirmLabel": "Delete",
+      "emptyTitle": "No processing files yet",
+      "choose": "Choose a .zip",
+      "orDrop": "or drop it here"
     },
     "uploadProjectArchiveModal": {
       "title": "Upload processing file",
       "closeDisabledHint": "Use Cancel below to stop the upload",
       "close": "Close",
       "onlyZipError": "Only .zip archives are accepted.",
-      "dropHere": "Drop your project .zip here or click to browse",
+      "dropHere": "Drop your .zip here or click to browse",
       "acceptedFormatsHint": "Process icons, masters, logs. Whatever Siril or PixInsight exported. Up to 20 GB.",
       "titleLabel": "Title (optional)",
       "titlePlaceholder": "e.g. HOO integration, v2",
@@ -736,9 +755,55 @@
       "skipped_one": "{{count}} file with an unsafe name was left out.",
       "skipped_other": "{{count}} files with unsafe names were left out.",
       "truncated": "The archive has more files than can be listed."
+    },
+    "climate": {
+      "title": "Season, with the weather",
+      "bestWeeks": "Best weeks",
+      "bestHours": "Clear hours in those weeks",
+      "hoursPerYear": "Clear hours a year",
+      "hours": "{{hours}} h",
+      "week": "Week of {{from}}: {{hours}} clear hours a night.",
+      "chartLabel": "Clear hours a night, week by week",
+      "basis": "Years of weather used: {{years}}. Counts hours with {{cloud}}% cloud or less and the object above {{minAlt}}°.",
+      "never": "It had no clear hours above {{minAlt}}° at this site.",
+      "unavailable": "The weather archive could not be fetched. Check back in half an hour.",
+      "loading": "Working it out...",
+      "fetching": "Fetching the weather archive: {{done}} of {{total}} years.",
+      "thisWeek": "This week: about {{hours}} clear hours a night."
+    },
+    "cards": {
+      "showAllProjects_one": "Show all {{count}} projects",
+      "showAllProjects_other": "Show all {{count}} projects",
+      "showAllFilters_one": "Show all {{count}} filters",
+      "showAllFilters_other": "Show all {{count}} filters",
+      "showFewer": "Show fewer",
+      "toReview_one": "{{count}} frame to review",
+      "toReview_other": "{{count}} frames to review",
+      "noProjects": "A project groups the nights of one picture you are working on.",
+      "goalsTitle": "Integration goals",
+      "close": "Close",
+      "facts": "Facts",
+      "more": "More about this object",
+      "nextNight": "Next good night",
+      "planIt": "Plan it",
+      "forecast": "Forecast",
+      "checking": "Checking the forecast...",
+      "clear": "Clear {{from}} to {{to}}",
+      "above": "{{time}} above {{alt}}°",
+      "moonDown": "The Moon stays down all night",
+      "moonRises": "The Moon stays down until about {{time}}",
+      "moonSets": "The Moon sets at about {{time}}",
+      "moonUp": "The Moon is up all night, {{percent}}% lit",
+      "noNight_one": "None on the next night",
+      "noNight_other": "None in the next {{count}} nights"
     }
   },
   "galleryPage": {
+    "browseByType": "Browse by type",
+    "backToTypes": "Back to types",
+    "allImages": "All Images",
+    "pictureCount_one": "{{count}} picture",
+    "pictureCount_other": "{{count}} pictures",
     "sortNameAsc": "Name (A–Z)",
     "sortNameDesc": "Name (Z–A)",
     "sortDateDesc": "Newest first",
@@ -1001,7 +1066,25 @@
     "showLabel": "Show the {{label}}",
     "archiveHintAll": "Turning on <1>Archive everything</1> would bring these across, adding about {{size}}.",
     "archiveHintSome": "Turning on <1>Archive everything</1> would bring {{count}} of them across, adding about {{size}}.",
-    "showFiles": "Files"
+    "showFiles": "Files",
+    "reasons": {
+      "not-a-real-file": "hidden or system files",
+      "processing-artifact": "telescope processing artifacts",
+      "failed-frame": "frames the telescope rejected while stacking",
+      "non-observation-folder": "folders that hold no observations (calibration frames, restacks, daytime photos)",
+      "undecodable-session-folder": "files in session folders Nebulis could not read a target and date from",
+      "deleted-session": "files belonging to sessions you deleted, which are never re-imported",
+      "date-dropped": "files left without a session date in the review step",
+      "sub-frames-disabled": "sub-frames, because \"Include subframes\" is off",
+      "sub-folder-preview": "preview images inside sub-frame folders",
+      "thumbnails-disabled": "thumbnails, because thumbnail import is off",
+      "jpg-disabled": "JPG images, because JPG import is off",
+      "fits-disabled": "FITS images, because FITS import is off",
+      "videos-disabled": "videos, because video import is off",
+      "damaged-fits": "damaged FITS files (empty, not FITS, or cut short)",
+      "damaged-image": "damaged pictures (empty or cut short)",
+      "unsupported-type": "files of a type Nebulis cannot import"
+    }
   },
   "telescopeCard": {
     "notConfigured": "This telescope has no connection configured yet",
@@ -1063,8 +1146,8 @@
     "truncatedWarning": "This folder has a very large number of files, so the scan stopped early. Import what's shown, then scan again to pick up the rest.",
     "archivedFolders_one": "{{count}} folder that holds no observations will be copied to your library's archive rather than imported as objects: <1>{{names}}</1>",
     "archivedFolders_other": "{{count}} folders that hold no observations will be copied to your library's archive rather than imported as objects: <1>{{names}}</1>",
-    "waitingTitle": "Waiting for the current import to finish…",
-    "waitingHint": "Another import is running right now. This import will start automatically once it's done.",
+    "waitingTitle": "Waiting for the library to be free…",
+    "waitingHint": "{{work}} This import starts by itself when that is done.",
     "importSummary": "Importing <1>{{files}}</1> into <3>{{sessions}}</3> across {{objects}}.",
     "filesCount_one": "{{count}} file",
     "filesCount_other": "{{count}} files",
@@ -1079,7 +1162,7 @@
     "cancelling": "Canceling…",
     "cancelImport": "Cancel import",
     "importCancelledError": "Import canceled",
-    "lostConnectionWaiting": "Lost connection while waiting for the running import to finish.",
+    "lostConnectionWaiting": "Lost the connection to Nebulis while waiting.",
     "done": "Done",
     "importComplete": "Import complete",
     "filesImported": "{{files}} imported into your library across {{objects}}.",
@@ -1193,6 +1276,7 @@
     "discardUnsavedEdits": "Discard unsaved edits?"
   },
   "imageEditorModal": {
+    "discardUnsaved": "Discard your edits?",
     "header": {
       "close": "Close",
       "title": "Edit Image",
@@ -1434,7 +1518,8 @@
     "jumpForward_other": "Jump forward {{count}} images"
   },
   "lightboxImage": {
-    "loadFailed": "This image could not be loaded."
+    "loadFailed": "This image could not be loaded.",
+    "loadingFull": "Loading the full size…"
   },
   "lightboxFrame": {
     "zoomOutTitle": "Zoom out (−)",
@@ -1544,6 +1629,12 @@
     "uploadComplete": "Upload complete",
     "dropDifferentFolder": "Drop a different folder, or click to pick one",
     "dropFolderHere": "Drop a folder here, or click to choose one",
+    "readFolderFailed": "That folder could not be read, so nothing was chosen. Click the box to choose it instead, or check that your browser may open it.",
+    "emptyFolder": "There are no files in that folder.",
+    "nothingUsable_one": "The {{count}} file in this folder cannot be imported. Nebulis imports FITS, JPG, PNG and TIFF pictures, and AVI, MP4 and MOV videos.",
+    "nothingUsable_other": "None of the {{count}} files in this folder can be imported. Nebulis imports FITS, JPG, PNG and TIFF pictures, and AVI, MP4 and MOV videos.",
+    "leftOut_one": "{{count}} file will be left out: a type Nebulis does not import, or a frame the telescope marked as failed.",
+    "leftOut_other": "{{count}} files will be left out: types Nebulis does not import, or frames the telescope marked as failed.",
     "readingFolder": "Reading folder...",
     "acceptedFormatsHint": "FITS, JPG, PNG, TIFF accepted",
     "includeSubframes": "Include sub-frames",
@@ -1602,6 +1693,7 @@
     "backToDrop": "Back to drag and drop",
     "notMatched": "Nebulis could not match that folder on this computer. Pick it here instead, and it can be linked or copied without any upload.",
     "notMatchedNamed": "Nebulis could not match \"{{name}}\" on this computer. Pick it here instead, and it can be linked or copied without any upload.",
+    "uploadAnyway": "Upload these files instead",
     "titleLink": "Link a folder",
     "reviewLink": "Review",
     "step3NameLink": "Review & link",
@@ -1801,11 +1893,8 @@
     "group": {
       "hideFits": "Hide FITS files",
       "showFits": "Show FITS files",
-      "hideFitsShort": "Hide",
-      "showFitsShort": "Show",
       "openFits_one": "Open FITS file",
       "openFits_other": "Open {{count}} FITS files",
-      "fitsFiles": "FITS files",
       "across": "Across nights",
       "across_sun": "Across days",
       "projects": "Processing files",
@@ -1825,8 +1914,11 @@
       "frames_other": "{{count}} frames",
       "framesExposure": "{{count}} × {{exposure}}",
       "integration": "{{time}} integration",
-      "mosaicPanels": "Mosaic panels",
-      "showMore": "Show {{n}} more"
+      "showMore": "Show {{n}} more",
+      "fitsCount_one": "{{count}} FITS file",
+      "fitsCount_other": "{{count}} FITS files",
+      "panelsCount_one": "{{count}} mosaic panel",
+      "panelsCount_other": "{{count}} mosaic panels"
     },
     "tile": {
       "markUnprocessed": "Mark as unprocessed",
@@ -1876,14 +1968,7 @@
       "title_other": "{{count}} nights",
       "titleDays_one": "{{count}} day",
       "titleDays_other": "{{count}} days",
-      "allNights": "All {{count}} nights",
-      "allDays": "All {{count}} days",
-      "goals": "Goals",
-      "done": "{{done}} of {{goal}}",
-      "fromStacks": "Progress is read from the stacked files until sub-frames are synced.",
-      "noGoal": "No goal set. A goal turns the nights above into progress.",
-      "noGoalWithTotal": "{{total}} so far, no goal set.",
-      "setGoal": "Set a goal"
+      "done": "{{done}} of {{goal}}"
     },
     "nightIndex": {
       "title": "{{frames}} frames over {{nights}} nights · {{toDecide}} still need a decision",
@@ -1932,6 +2017,9 @@
       "noNotes_sun": "No notes for this day.",
       "openPage": "Open the night page",
       "openPage_sun": "Open the day page"
+    },
+    "picture": {
+      "added": "Added {{date}}"
     }
   },
   "annotate": {
@@ -2006,9 +2094,13 @@
     "solarSystem": {
       "loading": "Asking IMCCE SkyBoT…",
       "inexact": "Needs a plate-solved picture: an estimated field is too loose for points.",
-      "disabled": "Turn on Asteroids and comets in Settings → Library first.",
+      "disabled": "Turn on “Label asteroids and comets in pictures” in Settings → Library → Analysis first.",
       "noTime": "No single capture time is known for this picture (an integration of several nights, or an export without a FITS file beside it).",
-      "unavailable": "SkyBoT could not be reached. Try again later.",
+      "failing": "The asteroid service (SkyBoT) is not answering properly. This is not a fault in your picture or your server.",
+      "unreachable": "The Nebulis server could not connect to the asteroid service (SkyBoT). Check its internet connection.",
+      "retryIn": "Trying again in {{seconds}} s.",
+      "tryNow": "Try now",
+      "lookupFailed": "The lookup failed. Try again.",
       "none": "No asteroid or comet brighter than magnitude 20.",
       "found_one": "{{count}} asteroid or comet.",
       "found_other": "{{count}} asteroids and comets.",

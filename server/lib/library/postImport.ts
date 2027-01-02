@@ -28,6 +28,7 @@
  * import path. tests/backend/postImportGuard.test.ts fails if a stage function
  * is called from anywhere else.
  */
+import { refreshGoodHours } from '../best/haveHours.js';
 import { log } from '../logger.js';
 import { enrichObjectData } from './objects.js';
 import { enqueueSessionWeatherBackfill, healAllSessions, healObjectSessions } from './observations.js';
@@ -199,6 +200,11 @@ export function runPostImport(opts: PostImportOptions): PostImportHandle {
         await stage(reason, 'integration-totals', async () => {
           const r = await refreshIntegrationTotals(withNewFiles);
           log.info({ reason, objects: r.objects }, '[post-import] integration totals: %d object(s)', r.objects);
+        });
+        // After the totals, which say what the stacks hold beyond the sub-frames. The ranking of targets reads it.
+        await stage(reason, 'good-hours', async () => {
+          const r = await refreshGoodHours(withNewFiles);
+          log.info({ reason, ...r }, '[post-import] good hours: %d object(s), %d worked out', r.objects, r.changed);
         });
         // After the headers: the exposure comes from them. A sweep covers every session, which is also the backfill.
         await stage(reason, 'session-figures', async () => {

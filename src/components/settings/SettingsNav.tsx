@@ -44,12 +44,12 @@ export function SettingsNav({
   const hasUpdateAvailable = updateStatus?.updateAvailable ?? false;
 
   return (
-      <nav className="sticky top-24 w-56 shrink-0 self-start">
+      <nav className="sticky top-[calc(var(--nav-h)+2rem)] w-56 shrink-0 self-start">
         <div className="mb-4 px-0.5">
           <SettingsSearch isDark={isDark} isAdmin={isAdmin} onSelect={onSearchSelect} />
         </div>
         {/* Scrolls on its own when the window is too short for the whole list, since a sticky sidebar cannot scroll with the page. */}
-        <ul className="max-h-[calc(100dvh-10.5rem)] space-y-0.5 overflow-y-auto">
+        <ul className="max-h-[calc(100dvh-10.5rem-var(--safe-top))] space-y-0.5 overflow-y-auto">
           {visible.map((group, index) => {
             const startsSection = index > 0 && group.section !== visible[index - 1].section;
             const sectionLabelKey = SETTINGS_SECTION_LABELS[group.section];

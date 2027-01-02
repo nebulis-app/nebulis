@@ -5,6 +5,7 @@ import { formatDuration } from '../../lib/captureMetrics';
 import { NATIVE_IMAGING_KEY } from './ops/helpers';
 import { PICTURE_GLASS } from './pictureGlass';
 import { FrameChip } from './RunOverlays';
+import { stackFigures } from '../../lib/stackFigures';
 import { STREAM_SAFETY_POLL_MS, useStreamLive } from '../../hooks/useControlStream';
 
 interface Props {
@@ -42,20 +43,17 @@ export function PictureStatsOverlay({ id, name, canControl, showFigures = true }
   const stats: Stat[] = [];
   const stacked = stack?.stacked ?? null;
   const dropped = stack?.dropped ?? null;
-  if (stacked !== null) {
-    stats.push({ label: t('telescopeControl.stage.framesStacked'), value: String(stacked), note: dropped ? t('telescopeControl.stage.dropped', { count: dropped }) : undefined });
-  } else if (session) {
-    stats.push({ label: t('telescopeControl.stage.framesStacked'), value: String(session.frames) });
+  const { frames, integrationS } = stackFigures({ running, stacked, exposureS, session });
+  if (frames !== null) {
+    stats.push({ label: t('telescopeControl.stage.framesStacked'), value: String(frames), note: dropped ? t('telescopeControl.stage.dropped', { count: dropped }) : undefined });
   }
-  // The live stack's own integration is what it has stacked so far; the share's total counts every frame the scope has written.
-  const integrationS = stacked !== null && exposureS !== null ? stacked * exposureS : session?.integrationS ?? null;
   if (integrationS !== null && integrationS > 0) stats.push({ label: t('telescopeControl.target.integration'), value: formatDuration(integrationS) });
   if (exposureS !== null) stats.push({ label: t('telescopeControl.target.exposure'), value: t('telescopeControl.capture.seconds', { count: exposureS }) });
   if (fwhm !== null) stats.push({ label: t('telescopeControl.health.starSize'), value: t('telescopeControl.health.px', { value: fwhm.toFixed(1) }) });
 
   if (!name && stats.length === 0) return null;
   const live = running || session !== null;
-  const state = live ? t('telescopeControl.target.imagingNow') : t('telescopeControl.target.pointingAt');
+  const state = live ? t('telescopeControl.target.imagingNow') : share.data?.aimUnconfirmed ? t('telescopeControl.target.aimUnconfirmed') : t('telescopeControl.target.pointingAt');
 
   // Frosted glass: the picture shows through, blurred, so the text reads on any sky without a dark band over the stars.
   const GLASS = `rounded-xl ${PICTURE_GLASS}`;

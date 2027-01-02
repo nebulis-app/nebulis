@@ -34,7 +34,7 @@ export function CatalogTile({ id, stats, locationSet, night = null }: Props) {
         className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
       />
       <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/10" />
-      <div className="absolute inset-x-0 bottom-0 p-4">
+      <div className="on-dark absolute inset-x-0 bottom-0 p-4">
         <h3 className="font-display text-xl font-bold leading-tight text-white drop-shadow sm:text-2xl">{label}</h3>
         <p className="mt-0.5 line-clamp-1 text-xs text-white/70">{t(`explore.catalogBlurb.${id}`)}</p>
         {stats && (

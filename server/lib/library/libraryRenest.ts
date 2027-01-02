@@ -405,6 +405,13 @@ export function countFlatObjects(): number {
   ).get()?.n ?? 0;
 }
 
+/** The objects behind that count, for the Library health list. */
+export function listFlatObjects(): Array<{ objectId: string; folderName: string | null }> {
+  return db.prepare<[], { objectId: string; folderName: string | null }>(
+    `SELECT o.objectId, o.folderName FROM libraryObjects o WHERE ${FLAT_OBJECT_FILTER} ORDER BY o.objectId`,
+  ).all();
+}
+
 /** Give the event loop a turn between objects. renestObjectUnlocked() moves
  *  files with synchronous fs calls (matching the rest of this module — see
  *  the EXDEV fallback note above), so without an explicit yield here a

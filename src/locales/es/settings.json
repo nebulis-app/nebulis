@@ -50,7 +50,8 @@
     "gallery": "Galería",
     "slideshow": "Presentación",
     "organization": "Organización",
-    "processing": "Procesamiento",
+    "analysis": "Análisis",
+    "processing": "Apilado y procesado",
     "maintenance": "Mantenimiento",
     "catalogs": "Datos de catálogo",
     "sites": "Sitios de observación",
@@ -68,6 +69,9 @@
     "saveFailed": "Error al guardar: {{error}}",
     "unknownError": "Error desconocido",
     "unsavedChanges": "Cambios sin guardar",
+    "leaveTitle": "¿Salir sin guardar?",
+    "leaveMessage": "Los cambios en estos ajustes no se han guardado.",
+    "leave": "Salir",
     "discard": "Descartar",
     "saveChanges": "Guardar cambios"
   },
@@ -227,7 +231,9 @@
     "syncCompleted_one": "Sincronización {{trigger}} desde {{origin}} completada: {{count}} archivo nuevo.",
     "syncCompleted_other": "Sincronización {{trigger}} desde {{origin}} completada: {{count}} archivos nuevos.",
     "frameSavingTurnedOn": "Se activó Guardar cada fotograma en {{name}} {{before}}, para que se guarden sus subframes.",
-    "frameSavingFailed": "No se pudo activar Guardar cada fotograma en {{name}} {{before}}: {{error}}. Puede que sus subframes no se guarden."
+    "frameSavingFailed": "No se pudo activar Guardar cada fotograma en {{name}} {{before}}: {{error}}. Puede que sus subframes no se guarden.",
+    "subFramesAutoDeleted_one": "Se liberaron {{size}} en {{name}} al eliminar 1 carpeta antigua de subframes que ya estaba en tu biblioteca.",
+    "subFramesAutoDeleted_other": "Se liberaron {{size}} en {{name}} al eliminar {{count}} carpetas antiguas de subframes que ya estaban en tu biblioteca."
   },
   "nightlyMaintenance": {
     "title": "Mantenimiento nocturno",
@@ -277,7 +283,8 @@
     "story2": "Nebulis es esa aplicación. Hace la parte tediosa, saca las imágenes de tu telescopio, las organiza y las compara con catálogos, para que puedas dedicar más tiempo a observar y menos a gestionar archivos.",
     "creatorByline": "Brent, creador de Nebulis",
     "feedbackTitle": "Comentarios",
-    "feedbackBefore": "¿Encontraste un error, o tienes una idea para una función? Escribe a",
+    "feedbackBefore": "¿Encontraste un error, o tienes una idea para una función?",
+    "openIssue": "Abre una incidencia en GitHub",
     "supportTitle": "Apoya a Nebulis",
     "supportDescription": "Nebulis es gratuito y está hecho en mi tiempo libre. Si te resulta útil, un café siempre se agradece.",
     "qrAlt": "Código QR a la página Buy Me a Coffee",
@@ -407,12 +414,12 @@
         "description": "La relación señal/ruido apilada de la parte más brillante de un objeto que cuenta como un resultado limpio. La página del objeto muestra las horas que faltan por filtro para alcanzarla. Medida por el análisis de fotogramas: súbela para nebulosas débiles."
       },
       "solarSystem": {
-        "label": "Asteroides y cometas",
+        "label": "Etiquetar asteroides y cometas en las imágenes",
         "description": "Anotar puede mostrar los asteroides y cometas que había en una imagen cuando se tomó. Consulta al servicio gratuito SkyBoT del IMCCE (París) la posición en el cielo y la hora de captura de la imagen, solo cuando activa la capa en el visor, y guarda la respuesta. Requiere una imagen con resolución astrométrica y hora de captura conocida."
       },
       "comets": {
-        "label": "Cometas y asteroides en el planificador",
-        "description": "El planificador puede sugerir cometas y asteroides brillantes: los que añada en su pestaña Cometas y los cometas que ya están en su biblioteca. Pregunta al servicio gratuito Horizons del JPL de la NASA dónde estará cada uno desde su sitio durante las próximas dos semanas, una vez al día por cometa, y guarda la respuesta."
+        "label": "Sugerir cometas y asteroides",
+        "description": "El planificador puede sugerir cometas y asteroides brillantes: los que añada en su pestaña Cometas y los cometas que ya están en su biblioteca. Pregunta al servicio gratuito Horizons del JPL de la NASA dónde estará cada uno desde su sitio durante las próximas dos semanas, una vez al día por cometa, y guarda la respuesta. Vale para todo el servidor."
       }
     },
     "calibration": {
@@ -437,9 +444,9 @@
       "saveFailed": "No se pudieron guardar los alias.",
       "chained": "«{{target}}» es a su vez un alias, de «{{next}}». Los alias se aplican una sola vez, así que los archivos llamados «{{alias}}» cuentan como «{{target}}»: apunta este a «{{next}}» para contarlos juntos."
     },
-    "processing": {
-      "title": "Procesamiento",
-      "description": "Qué se ejecuta sobre tus fotogramas tras importarlos."
+    "analysis": {
+      "title": "Análisis",
+      "description": "Lo que Nebulis averigua sobre tus fotogramas e imágenes, por su cuenta o cuando lo pides."
     }
   },
   "softwareUpdate": {
@@ -594,17 +601,32 @@
       "sevenTimer": "Pronósticos de seeing y transparencia para noches de fotografiado",
       "sunCalc": "Fase lunar, crepúsculo y posiciones del sol y la luna para tus sitios",
       "esri": "Teselas de mapa para el visor de ubicaciones de observación",
-      "darkskysites": "Devuelve la clase Bortle de tu ubicación a partir del compuesto satelital VIIRS mensual. Nebulis envía las coordenadas del lugar de observación seleccionado y guarda la respuesta en caché durante 24 horas.",
+      "darkskysites": "Devuelve la clase Bortle de tu ubicación a partir del compuesto satelital VIIRS mensual. Nebulis envía las coordenadas de un lugar de observación cuando guardas uno nuevo o cambiado de lugar, o abres su previsión, salvo que hayas elegido tú la clase. La respuesta se guarda en caché durante 24 horas.",
       "sdss": "Imágenes del cielo de respaldo cuando no se puede acceder al sondeo DSS2. Cubre solo parte del cielo.",
       "legacySurvey": "Segundo respaldo de imágenes del cielo donde SDSS no tiene cobertura. Cubre solo parte del cielo.",
       "nominatim": "Convierte las coordenadas de tu lugar de observación en un nombre de lugar.",
       "nebulisDownloads": "Paquetes de catálogo y actualizaciones de la app. Nebulis comprueba aquí si hay versiones nuevas y las descarga desde aquí.",
       "nebulisPush": "Entrega las alertas al iPhone, solo si las activas.",
       "skybot": "Posiciones de asteroides y cometas en un momento dado, para la capa Asteroides y cometas de Anotar",
-      "horizons": "Posiciones y brillo previsto de cometas y asteroides desde su sitio, para la pestaña Cometas del planificador"
+      "horizons": "Posiciones y brillo previsto de cometas y asteroides desde su sitio, para la pestaña Cometas del planificador",
+      "gaia": "Colores de estrellas para Procesar, consultados para la zona del cielo de una imagen. Se puede desactivar.",
+      "celestrak": "Datos orbitales de la estación espacial y otros satélites",
+      "astap": "El plate solver y su base de estrellas, descargados cuando los instalas",
+      "skyview": "Imágenes del cielo de respaldo cuando no se puede acceder al sondeo DSS2",
+      "panstarrs": "Segundo respaldo para imágenes del cielo",
+      "stellarium": "Teselas de estrellas y cielo para la página de Stellarium, que además carga sus fuentes de Google Fonts"
     }
   },
   "siteManager": {
+    "columns": {
+      "site": "Sitio",
+      "coordinates": "Coordenadas",
+      "bortle": "Bortle",
+      "minAlt": "Alt. mín.",
+      "sky": "Cielo visible",
+      "mapped": "Mapeado",
+      "notMapped": "Sin mapear"
+    },
     "actionsFor": "Más acciones para {{name}}",
     "genericSaveError": "Ese sitio no se pudo guardar. Inténtalo de nuevo, y revisa el registro del sistema si sigue fallando.",
     "deleteSiteTitle": "Eliminar sitio de observación",
@@ -617,7 +639,7 @@
     "skyMapped": "cielo mapeado",
     "setVisibleSky": "Configurar cielo visible",
     "setAsDefault": "Establecer como predeterminado",
-    "skyNotMapped": "Cielo sin mapear",
+    "skyNotMapped": "cielo sin mapear",
     "bortle": "Bortle {{class}}",
     "mapAria": "Mapa de tus sitios de observación",
     "edit": "Editar",
@@ -707,6 +729,7 @@
     "moveComplete": "Traslado completo",
     "moveCompleteBefore": "Tu biblioteca ahora vive en",
     "moveCompleteAfter": "Abre algunas observaciones para confirmar que todo se ve bien. La copia antigua se dejó en su sitio y no se eliminó. Una vez que hayas verificado la nueva ubicación, puedes eliminar tú mismo la copia antigua en:",
+    "moveSetAside": "Se cambió el nombre de una copia anterior que ya estaba en esa carpeta, sin eliminarla:",
     "gotIt": "Entendido",
     "adopted": {
       "title": "Biblioteca existente conectada",
@@ -861,9 +884,11 @@
     "deletePermanently": "Eliminar permanentemente",
     "wifiFtp": "Wi-Fi (FTP)",
     "wifiSmb": "Wi-Fi (SMB)",
-    "pillOffline": "{{detail}}: configurado, pero este {{noun}} no es accesible ahora mismo",
+    "pillOffline": "{{detail}}: configurado, pero este telescopio no es accesible ahora mismo",
+    "pillOffline_server": "{{detail}}: configurado, pero este servidor no es accesible ahora mismo",
     "pillPinned": "{{detail}}: fijado manualmente como el transporte a usar",
-    "pillActive": "{{detail}}: transporte activo para este {{noun}} ahora mismo",
+    "pillActive": "{{detail}}: transporte activo para este telescopio ahora mismo",
+    "pillActive_server": "{{detail}}: transporte activo para este servidor ahora mismo",
     "pillInactive": "{{detail}}: configurado pero no es el transporte activo ahora mismo",
     "controlTelescope": "Controlar este telescopio",
     "trends": "Tendencias a lo largo de las noches"
@@ -1043,6 +1068,17 @@
       "cameraAny": "Cualquier cámara",
       "filters": "Filtros",
       "filtersHelp": "Asocia cada nombre de filtro de tus tomas con el filtro de tu rueda.",
+      "filterType": "Qué deja pasar {{filter}}",
+      "filterTypeUnset": "Elegir tipo",
+      "filterTypes": {
+        "broadband": "Banda ancha",
+        "uvir": "Corte UV/IR",
+        "lightPollution": "Contaminación lumínica",
+        "dualBand": "Doble banda",
+        "triBand": "Triple banda",
+        "narrowband": "Banda estrecha",
+        "solar": "Solar"
+      },
       "noFilters": "Aún no hay nombres de filtro en las tomas de este telescopio.",
       "frames_one": "{{count}} toma",
       "frames_other": "{{count}} tomas",
@@ -1157,6 +1193,11 @@
     "useCurrentLocation": "Usar ubicación actual",
     "clear": "Borrar",
     "detected": "Detectado",
+    "bortleLabel": "Contaminación lumínica (clase Bortle)",
+    "bortleAutomatic": "Automática",
+    "bortleAutomaticValue": "Automática (Bortle {{class}})",
+    "bortleAutomaticHelp": "Se obtiene de datos satelitales al guardar. Para ello se envían las coordenadas del sitio a darkskysites.com.",
+    "bortleChosenHelp": "Tu elección se conserva aunque cambies el sitio de lugar.",
     "minAltitudeLabel": "Altitud mínima",
     "minAltitudeHelp": "El Planificador oculta objetivos por debajo de esta altitud para este sitio.",
     "cancel": "Cancelar",
@@ -1167,6 +1208,7 @@
     "clearLocation": "Borrar ubicación",
     "searchHelp": "Escribe una ciudad para autocompletar coordenadas y zona horaria",
     "noMatches": "No se encontraron coincidencias",
+    "searchFailed": "No se pudo buscar. Comprueba la conexión a internet del servidor.",
     "photosLabel": "Fotos",
     "photosHelp": "Imágenes de este sitio, para tu propia referencia. También puedes añadirlas desde la app para iPhone y iPad.",
     "photosAdd": "Añadir fotos",
@@ -1277,6 +1319,7 @@
     "destinationPlaceholder": "/Volumes/Archivo",
     "state": {
       "unconfigured": "No hay ningún disco de archivo configurado.",
+      "missing": "Esta carpeta no existe. Conecta el disco o comprueba la ruta.",
       "absent": "Todavía no hay ningún archivo en esta carpeta, así que puede adoptarse como uno nuevo.",
       "match": "Este es tu disco de archivo.",
       "foreign": "Este disco ya contiene otro archivo. Al adoptarlo se reemplazará ese registro.",
@@ -1566,7 +1609,7 @@
     "rescanOffline": "No se pudo acceder a la carpeta, así que no se cambió nada.",
     "rescanFailed": "Falló el nuevo análisis",
     "unlinkFailed": "No se pudo desvincular esta carpeta",
-    "unlinkConfirm": "¿Desvincular esta carpeta? Sus objetos salen de tu biblioteca salvo que tengan notas, favoritos o archivos de otra fuente. Tus archivos en disco no se tocan.",
+    "unlinkConfirm": "¿Desvincular esta carpeta? Sus objetos salen de tu biblioteca salvo que tengan notas, favoritos, imágenes terminadas, proyectos o archivos de otra fuente. Tus archivos en disco no se tocan.",
     "unlinkConfirmButton": "Desvincular",
     "keepLinked": "Mantener vinculada",
     "removeMissing": "Eliminar ahora",
@@ -1649,12 +1692,13 @@
     "scan": "Analizar biblioteca",
     "rescan": "Analizar de nuevo",
     "scanning": "Analizando…",
-    "intro": "Busca archivos que faltan, objetos cuya carpeta ya no existe y desajustes de estructura. No se cambia nada hasta que pulses un botón de reparación.",
+    "intro": "Comprueba archivos, objetos y carpetas que faltan, están dañados o duplicados y ya no coinciden, y una base de datos dañada. No se cambia nada hasta que pulses un botón.",
     "failed": "Algo salió mal",
+    "view": "Ver lista",
     "repaired": "Se repararon {{count}} elemento(s).",
     "unreadable_one": "No se pudo comprobar 1 archivo o carpeta, así que no se cuenta arriba y las reparaciones de arriba están desactivadas. Comprueba que la unidad de la biblioteca esté en buen estado y vuelve a analizar.",
     "unreadable_other": "No se pudieron comprobar {{count}} archivos o carpetas, así que no se cuentan arriba y las reparaciones de arriba están desactivadas. Comprueba que la unidad de la biblioteca esté en buen estado y vuelve a analizar.",
-    "note": "Las reparaciones solo eliminan registros, con una excepción: Eliminar duplicados borra la segunda copia de un archivo tras confirmar que es idéntica a la que se conserva. Los objetos sin carpeta van a la papelera y se pueden restaurar.",
+    "note": "Las reparaciones solo eliminan registros, salvo cuando confirmas una eliminación: Eliminar duplicados borra la segunda copia de un archivo tras comprobar que es idéntica a la que se conserva, y Eliminar archivos dañados los quita del disco. Los objetos sin carpeta van a la papelera y se pueden restaurar.",
     "stale": {
       "title": "Archivos que faltan",
       "detail": "Registros de archivos que ya no están en disco, en {{objects}} objeto(s).",
@@ -1668,8 +1712,7 @@
     "missing": {
       "title": "Objetos sin carpeta",
       "detail": "Objetos que siguen listados pero cuya carpeta ya no existe.",
-      "fix": "Mover a la papelera",
-      "list": "Objetos: {{names}}"
+      "fix": "Mover a la papelera"
     },
     "drift": {
       "title": "Indicador de estructura incorrecto",
@@ -1680,19 +1723,52 @@
       "title": "Archivos duplicados",
       "detail": "La misma captura guardada en dos carpetas de un objeto, en {{objects}} objetos. Al limpiar se conserva la copia con el nombre del telescopio y se elimina la otra una vez verificado que los bytes son idénticos.",
       "fix": "Eliminar duplicados",
-      "view": "Ver duplicados",
-      "loading": "Cargando…",
-      "hide": "Ocultar lista",
       "listIntro": "Se eliminarían {{count}} archivo(s). La misma lista se escribe en el registro del servidor.",
       "truncated": "Se muestran los primeros {{shown}}.",
       "remove": "Eliminar",
-      "keep": "Conservar"
+      "keep": "Conservar",
+      "confirmTitle": "¿Eliminar los archivos duplicados?",
+      "confirmBody": "Se eliminarán {{size}} de forma definitiva, {{count}} archivo(s) en total. Cada archivo se compara con la copia que se queda y se conserva si son distintos."
     },
     "flat": {
       "title": "Objetos con estructura plana",
       "detail": "Archivos aún sin ordenar por noche. Reorganizar mueve archivos.",
       "progress": "Reorganizando… {{done}} / {{total}}",
       "fix": "Reorganizar"
+    },
+    "damaged": {
+      "title": "Archivos dañados",
+      "detail": "Archivos vacíos, cortados o que no son FITS de verdad. Solo se abren los que tienen un tamaño inusual para su noche.",
+      "progress": "Comprobando {{done}} de {{total}}…",
+      "failed": "La comprobación no pudo terminar. Vuelve a analizar para reintentarlo.",
+      "listIntro": "Nebulis no puede reparar estos archivos. Eliminar archivos dañados los quita del disco y de la biblioteca; si un archivo sigue en el telescopio, puedes volver a copiarlo desde allí.",
+      "fix": "Eliminar archivos dañados",
+      "confirmTitle": "¿Eliminar archivos dañados?",
+      "confirmBody": "{{count}} archivo(s) dañado(s) se eliminarán del disco para siempre y se borrarán sus registros. Si queda una copia en el telescopio, vuelve a sincronizarla o copiarla desde allí.",
+      "deleted": "Se eliminaron {{count}} archivo(s) dañado(s).",
+      "empty": "Archivo vacío",
+      "truncated": "Cortado",
+      "notFits": "No es un archivo FITS"
+    },
+    "unknown": {
+      "title": "Carpetas sin objeto",
+      "detail": "Carpetas de tu biblioteca que ningún objeto usa, por lo que sus archivos no aparecen en Nebulis.",
+      "listIntro": "Al añadir una carpeta, sus archivos se quedan donde están. No se copia ni se mueve nada.",
+      "addedAs": "Se añadiría como {{object}}.",
+      "inLibrary": "{{object}} ya está en la biblioteca, en la carpeta {{folder}}.",
+      "inTrash": "{{object}} está en la papelera. Restáuralo allí primero.",
+      "atLeast": "Al menos {{size}}",
+      "add": "Añadir a la biblioteca",
+      "adding": "Añadiendo…",
+      "ignore": "Ignorar",
+      "ignored": "Carpetas ignoradas",
+      "unignore": "Dejar de ignorar"
+    },
+    "database": {
+      "title": "Base de datos",
+      "sound": "La base de datos con tus notas, noches y ajustes está en buen estado.",
+      "damaged": "La base de datos está dañada. Restaura una copia de seguridad anterior al daño.",
+      "fix": "Abrir copias de seguridad"
     }
   },
   "featuresSection": {
@@ -1807,7 +1883,7 @@
         "dew": {
           "short": "Aviso de rocío",
           "label": "Aviso de rocío",
-          "help": "Se envía poco antes de que se espere el rocío, una vez por noche, solo en noches lo bastante despejadas para fotografiar. Elija abajo con cuánta antelación."
+          "help": "Se envía una vez por noche, poco antes de que se espere el rocío, si un Seestar o ASIAIR está capturando o si tiene algo planificado. Cualquier otro telescopio necesita un plan. No se envía si el calefactor anticondensación del telescopio está encendido. Elija abajo con cuánta antelación."
         },
         "watchdog": {
           "short": "Vigilante nocturno",
@@ -1824,7 +1900,7 @@
         "finished": {
           "short": "Importación lista",
           "label": "Importación terminada",
-          "help": "Cuando una importación trae archivos nuevos, con los objetos afectados."
+          "help": "Los archivos nuevos, con sus objetos. Las importaciones automáticas llegan en un solo resumen, después de las 7:00 para una noche. Los webhooks reciben cada importación."
         },
         "failed": {
           "short": "Importación fallida",
@@ -1937,7 +2013,8 @@
         "sent": "alerta enviada",
         "not_clear_enough": "por debajo del mínimo, no enviada",
         "no_forecast": "no hay previsión disponible",
-        "no_dark_window": "no hay oscuridad astronómica esta noche",
+        "no_dark_window": "no hay ventana de captura esta noche",
+        "bright_night": "noche luminosa, así que no hay aviso",
         "no_site": "defina primero la ubicación del sitio activo",
         "preview": "solo vista previa"
       },
@@ -2025,7 +2102,7 @@
       "before": "Nebulis necesita la clave de conexión del archivo de la app de Seestar. La importas una sola vez.",
       "whyTitle": "Por qué funciona así",
       "why": "Había varias formas de hacerlo. Nebulis usa los controles nativos del propio Seestar porque ese enfoque tenía menos inconvenientes. Llegarán más funciones y el diseño puede cambiar.",
-      "bugs": "¿Has encontrado un error? Escribe a"
+      "bugs": "¿Has encontrado un error?"
     },
     "notFound": "No se encontró el telescopio.",
     "cardError": "No se pudo mostrar esta tarjeta. El resto de la página sigue funcionando.",
@@ -2253,6 +2330,7 @@
         "goalValue": "{{done}} de {{goal}}"
       },
       "imagingNow": "Captando ahora",
+      "aimUnconfirmed": "Puntería sin confirmar",
       "pointingAt": "Apuntando a",
       "pointingHint": "El objeto del catálogo más cercano al centro de hacia donde apunta la montura. El telescopio no está guardando fotogramas ahora.",
       "starTrails": "Trazas estelares",
@@ -2437,8 +2515,8 @@
     },
     "history": {
       "freeSubs": {
-        "present": "El telescopio aún guarda {{size}} de subfotogramas de este objetivo ({{count}} archivos).",
-        "notCopied": "{{count}} de esos archivos aún no tienen copia en tu biblioteca.",
+        "present": "Fotogramas de este objetivo que siguen en el telescopio: {{count}}, {{size}}.",
+        "notCopied": "{{count}} de ellos están solo en el telescopio.",
         "button": "Liberar {{size}}",
         "confirm": "¿Borrar estos subfotogramas del telescopio? No se puede deshacer.",
         "delete": "Borrar {{size}}",
@@ -2701,6 +2779,7 @@
         "show": "Mostrar {{count}} comprobaciones superadas",
         "allPass": "Las {{count}} comprobaciones están bien",
         "openSetup": "Abrir Configuración",
+        "awayFromSite": "a {{distance}} de {{site}}",
         "checks": {
           "link": {
             "title": "Conexión con el telescopio",
@@ -2724,10 +2803,6 @@
             "title": "Señal Wi-Fi",
             "hint": "Una señal débil pierde fotogramas y órdenes. Acerca el telescopio o el router."
           },
-          "arm": {
-            "title": "Brazo",
-            "hint": "El brazo está plegado. Ábrelo antes de fotografiar."
-          },
           "polar": {
             "title": "Alineación polar",
             "hint": "Haz o repite la alineación polar en Configuración para exposiciones largas nítidas."
@@ -2738,7 +2813,7 @@
           },
           "clock": {
             "title": "Reloj del telescopio",
-            "hint": "El reloj está desajustado, y eso altera el apuntado y el seguimiento. Sincronízalo desde la app Seestar."
+            "hint": "El reloj está desajustado, y eso altera el apuntado y el seguimiento."
           },
           "thermal": {
             "title": "Temperatura",
@@ -2750,7 +2825,7 @@
           },
           "location": {
             "title": "Posición del telescopio",
-            "hint": "El telescopio cree estar en un lugar distinto al de tu sitio de observación. Corrige su ubicación en la app Seestar."
+            "hint": "El telescopio cree estar en un lugar distinto al de tu sitio de observación, y eso altera el apuntado y el seguimiento."
           }
         }
       },
@@ -2870,28 +2945,31 @@
         "scanFailed": "No se pudo leer el almacenamiento del telescopio: {{message}}",
         "rescan": "Analizar de nuevo",
         "none": "No hay carpetas de fotogramas en el telescopio. Nada que liberar.",
-        "total": "Carpetas: {{count}}, {{size}}",
-        "files": "Archivos: {{count}}",
+        "total_one": "En el Seestar: {{count}} carpeta, {{size}}",
+        "total_other": "En el Seestar: {{count}} carpetas, {{size}}",
+        "frames_one": "{{count}} fotograma",
+        "frames_other": "{{count}} fotogramas",
         "delete": "Borrar",
         "hasFolders": "Contiene otras carpetas, así que no se toca.",
         "confirmTitle": "¿Borrar del Seestar?",
-        "confirmOne": "Esto borra {{name}} del Seestar de forma permanente: {{size}} en {{files}} archivos. No se puede deshacer.",
-        "confirmAll": "Esto borra {{count}} carpetas del Seestar de forma permanente: {{size}} en {{files}} archivos. No se puede deshacer.",
+        "confirmOne": "Esto borra {{name}} del Seestar de forma permanente: {{size}}, fotogramas: {{frames}}. No se puede deshacer.",
+        "confirmAll": "Esto borra {{count}} carpetas del Seestar de forma permanente: {{size}}, fotogramas: {{frames}}. No se puede deshacer.",
         "confirmButton": "Borrar {{size}}",
         "freed": "Se liberaron {{size}} en el Seestar.",
         "failedFolder": "{{name}}: {{error}}",
         "notFound": "no se encontró en el telescopio",
         "busyImport": "Hay una sincronización en curso. Podrás borrar cuando termine.",
         "close": "Cerrar",
-        "allCopied_one": "Este archivo está en tu biblioteca.",
-        "allCopied_other": "Los {{count}} archivos están en tu biblioteca.",
-        "someNotCopied_one": "{{count}} archivo ({{size}}) no está en tu biblioteca. Al eliminarlo se pierde la única copia.",
-        "someNotCopied_other": "{{count}} archivos ({{size}}) no están en tu biblioteca. Al eliminarlos se pierden las únicas copias.",
+        "subsCopied": "Copiado a Nebulis.",
+        "someNotCopied_one": "{{count}} fotograma está solo en el Seestar. Si lo borras, se pierde.",
+        "someNotCopied_other": "{{count}} fotogramas están solo en el Seestar. Si los borras, se pierden.",
+        "otherNotCopied_one": "{{count}} archivo más está solo en el Seestar. Si lo borras, se pierde.",
+        "otherNotCopied_other": "{{count}} archivos más están solo en el Seestar. Si los borras, se pierden.",
         "select": "Seleccionar {{name}}",
-        "deleteSelected": "Eliminar seleccionadas ({{count}})",
-        "untickedHint": "Las carpetas con archivos que no están en tu biblioteca empiezan sin marcar. Aun así, puedes seleccionarlas y eliminarlas.",
-        "confirmUncopied_one": "{{count}} de estos archivos no está en tu biblioteca ({{size}}). Al eliminarlo se pierde la única copia.",
-        "confirmUncopied_other": "{{count}} de estos archivos no están en tu biblioteca ({{size}}). Al eliminarlos se pierden las únicas copias.",
+        "deleteSelected": "Borrar {{count}} del Seestar",
+        "untickedHint": "Las carpetas con algo que solo está en el Seestar empiezan sin marcar. Aun así, puedes seleccionarlas y borrarlas.",
+        "confirmUncopied_one": "{{count}} de esos fotogramas está solo en el Seestar. Si lo borras, se pierde.",
+        "confirmUncopied_other": "{{count}} de esos fotogramas están solo en el Seestar. Si los borras, se pierden.",
         "confirmAnyway": "Eliminar de todos modos ({{size}})"
       },
       "events": {
@@ -2990,6 +3068,10 @@
           "keepFramesSaved": {
             "label": "Asegurarse de que el telescopio guarde cada fotograma",
             "hint": "Antes de que empiece un plan, un mosaico o una sesión, activa Guardar cada fotograma en el telescopio si no está guardando ninguno. El mosaico en vivo y la revisión de fotogramas se crean a partir de ellos. Ocupan espacio en el telescopio."
+          },
+          "autoDeleteSubFrames": {
+            "label": "Liberar espacio del telescopio mientras captura",
+            "hint": "Mientras el telescopio captura y su almacenamiento está casi lleno, elimina las carpetas de subframes más antiguas cuyos archivos ya están en tu biblioteca. Solo se eliminan carpetas con todos los archivos copiados, nunca la que se está capturando."
           }
         },
         "frameSaving": {
@@ -3156,6 +3238,9 @@
     "center": {
       "sideBySide": "Lado a lado",
       "sideBySideTest": "Lado a lado (mismo telescopio, prueba)",
+      "fullControls": "Controles completos",
+      "imageOnly": "Solo imagen",
+      "exitImageOnly": "Salir de solo imagen",
       "singleView": "Vista única",
       "switcher": "Telescopios",
       "online": "En línea",
@@ -3427,7 +3512,9 @@
             "stopFailed": "No se pudo detener el plan para reenfocar. Revisa el telescopio."
           }
         },
-        "stopImaging": "Detener captura"
+        "stopImaging": "Detener captura",
+        "takenOver": "Otra aplicación inició un nuevo apilado en el telescopio. La sesión iniciada aquí ha terminado.",
+        "stopFailed": "Es posible que la captura no se haya detenido. {{message}}"
       },
       "method": {
         "label": "Captura",
@@ -3443,6 +3530,8 @@
       "noLocation": "Define tu lugar de observación para ver qué merece la pena ahora.",
       "failed": "No se pudo cargar la lista. Inténtalo de nuevo en un momento.",
       "none": "Ahora mismo no hay nada que merezca la pena sobre el límite del horizonte.",
+      "notDarkYet": "Todavía no es de noche. Oscurece a las {{time}}.",
+      "darkOver": "Ya no está oscuro. Vuelve a mirar esta tarde.",
       "imaged": "Fotografiado",
       "details": "Ver detalles",
       "close": "Cerrar",
@@ -3474,9 +3563,12 @@
       "notReady": "Conecta el telescopio y abre su brazo para usar esto.",
       "parked": "El brazo está cerrado. Ábrelo para fotografiar.",
       "busy": "El telescopio ya está captando. Detén esa captura primero para fotografiar otra cosa.",
-      "imageNow": "Fotografiar ahora"
+      "imageNow": "Fotografiar ahora",
+      "wanted": "Lista de deseos y objetivos, bien situados ahora",
+      "allTargets": "Todos los objetivos"
     },
     "bar": {
+      "siteTime": "Hora del lugar ({{zone}})",
       "label": "Lo que está haciendo el telescopio",
       "stopAll": "Detener todo",
       "stopHint": "Detiene todo lo que hace el telescopio: movimiento, enfoque, captura y cualquier plan.",
@@ -3899,6 +3991,7 @@
     "activityKept": "Las llamadas se guardan 7 días.",
     "scope": {
       "library_read": "Biblioteca: objetos, noches, integración, notas",
+      "files_read": "Archivos originales (necesita también Ubicaciones)",
       "location_read": "Ubicaciones: sitios de observación y dónde se tomaron las noches",
       "planner_read": "Planes y lista de deseos",
       "forecast_read": "Tiempo registrado (necesita también Ubicaciones)",
@@ -3911,17 +4004,98 @@
     "checkAgain": "Comprobar de nuevo",
     "checking": "Buscando…",
     "failed": "No se pudieron buscar las herramientas.",
-    "ready": "Listo",
+    "solverReady": "Resolutor ASTAP listo",
+    "solverMissing": "El resolutor ASTAP aún no está instalado. Nebulis lo instala la primera vez que hace falta.",
+    "changePath": "Cambiar ruta",
     "notFound": "No encontrado",
     "found": "Encontrado, versión {{version}}",
     "graxpertUses": "Mejor eliminación del fondo.",
     "starnetUses": "Elimina estrellas para Reducir estrellas al procesar una imagen. Instálalo tú; Nebulis no lo incluye.",
-    "astapUses": "Resolución astrométrica. Nebulis lo instala por sí mismo.",
     "starColors": "Buscar colores de estrellas en línea",
     "starColorsUses": "Igualar los colores con el catálogo Gaia consulta el archivo Gaia de la ESA para las estrellas del campo de una imagen. Solo envía la posición en el cielo y el tamaño del campo. Desactivado, se mantiene el balance de estrellas habitual.",
     "pathLabel": "Ruta de {{name}}",
     "pathPlaceholder": "Ruta completa del programa, si Nebulis no lo encuentra",
     "save": "Guardar ruta",
     "download": "Descargar"
+  },
+  "bestTargets": {
+    "title": "Mejores objetivos",
+    "description": "Qué prioriza «lo mejor» en todas las listas y en Planear mi noche. Se guarda con tu cuenta.",
+    "saveFailed": "No se pudo guardar la elección.",
+    "moreOptions": "Más opciones",
+    "quality": {
+      "label": "Calidad de imagen",
+      "description": "Cuánto debe avanzar una imagen antes de que Nebulis la dé por terminada.",
+      "options": {
+        "quick": "Vistazo rápido",
+        "clean": "Limpia",
+        "deep": "Profunda",
+        "showpiece": "De exposición"
+      }
+    },
+    "nightStyle": {
+      "label": "Estilo de noche",
+      "description": "Dedica la noche a pocos objetos o recorre más cielo.",
+      "options": {
+        "deeper": "Menos, más a fondo",
+        "lighter": "Más, más breves"
+      }
+    },
+    "lean": {
+      "label": "Dar preferencia a",
+      "description": "Objetos que ya empezaste o que nunca has fotografiado.",
+      "options": {
+        "started": "Terminar lo empezado",
+        "none": "Sin preferencia",
+        "new": "Algo nuevo"
+      }
+    },
+    "moonless": {
+      "label": "Noches sin Luna",
+      "description": "En las noches oscuras las galaxias salen mejor.",
+      "options": {
+        "none": "Sin preferencia",
+        "galaxies": "Reservar para galaxias"
+      }
+    },
+    "objects": {
+      "label": "Objetos",
+      "description": "Empieza por los famosos o busca más allá.",
+      "options": {
+        "famous": "Famosos primero",
+        "surprise": "Sorpréndeme"
+      }
+    },
+    "countStacked": {
+      "label": "Contar las horas apiladas",
+      "description": "Cuenta para una imagen terminada el tiempo que solo se conoce por apilados. Vale para todo el servidor."
+    },
+    "goalsBy": {
+      "label": "Valorar objetivos por",
+      "description": "Si un objetivo se cumple por tiempo o por señal/ruido.",
+      "options": {
+        "time": "Tiempo",
+        "snr": "Señal/ruido"
+      }
+    },
+    "framing": {
+      "label": "Encuadre",
+      "description": "Cuánto importa que un objeto quepa en el campo de tu telescopio.",
+      "options": {
+        "strict": "Estricto",
+        "normal": "Normal",
+        "mosaics": "Permitir mosaicos"
+      }
+    }
+  },
+  "builtInTools": {
+    "title": "Herramientas integradas",
+    "description": "Desactiva Apilar o Procesar si haces ese trabajo en otro programa. No se elimina nada de lo que has creado.",
+    "stacking": "Apilar en Nebulis",
+    "stackingOn": "Los proyectos y las noches tienen un botón Apilar que combina las tomas que conservas.",
+    "stackingOff": "Exportar para apilar sustituye a Apilar, con carpetas listas para PixInsight o Siril.",
+    "processing": "Procesar en Nebulis",
+    "processingOn": "Los apilados tienen un botón Procesar que abre el editor de imágenes.",
+    "processingOff": "El botón Procesar está oculto. Sigues pudiendo descargar todos los apilados e imágenes."
   }
 }

@@ -3,7 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ArrowRight, Star, TriangleAlert, X } from 'lucide-react';
 import { useTheme } from '../../hooks/useTheme';
 import { Tip } from '../ui/Tip';
-import { getLibraryObjectThumbnailUrl } from '../../lib/api/library';
+import { ReferenceLabel } from '../ui/ReferenceLabel';
+import { getLibraryFileThumbnailUrl, getLibraryObjectThumbnailUrl } from '../../lib/api/library';
+import { parseBuiltinSentinel, parseSourceSentinel } from '../../lib/catalogImage';
+import { DWARF_STARTRAILS_OBJECT_TYPE } from '../../lib/dwarfStartrails';
+import { smallPicture, type PictureState } from '../../hooks/useBookContent';
 import { usePictureSize } from '../../hooks/usePictureSize';
 import type { Paper, StoryPicture } from '../../lib/objectStory';
 import { frameOf, lookOf, type BookDesign } from '../../lib/bookDesign';
@@ -19,7 +23,7 @@ interface Props {
   onMove: (index: number, by: -1 | 1) => void;
   onRemove: (objectId: string) => void;
   /** How the objects print and with which main picture, for the resolution check. */
-  print: { paper: Paper; design: BookDesign; pictureOf: (objectId: string) => StoryPicture | null };
+  print: { paper: Paper; design: BookDesign; pictureOf: (objectId: string) => StoryPicture | null; stateOf: (objectId: string) => PictureState };
 }
 
 /** An icon-only button with its name as a tooltip as well (docs/DESIGN.md, "Tooltips"). */
@@ -49,13 +53,31 @@ function SoftPicture({ objectId, print }: { objectId: string; print: Props['prin
   if (dpi === null || dpi >= BOOK_SOFT_DPI) return null;
   return (
     <Tip text={t('books.resolution.chapter', { dpi, soft: BOOK_SOFT_DPI })} focusable className="absolute bottom-2 right-2 inline-flex">
-      <span data-soft-picture className="inline-flex items-center gap-1 rounded-full bg-slate-950/70 px-2 py-0.5 text-[11px] font-medium text-white ring-1 ring-inset ring-white/15">
+      <span data-soft-picture className="on-dark inline-flex items-center gap-1 rounded-full bg-slate-950/70 px-2 py-0.5 text-[11px] font-medium text-white ring-1 ring-inset ring-white/15">
         <TriangleAlert className="h-3 w-3 text-amber-300" aria-hidden="true" />
         {/* A phone's tile has no room for the words beside the Cover label. */}
         <span className="max-sm:sr-only">{t('books.resolution.low')}</span>
       </span>
     </Tip>
   );
+}
+
+/**
+ * What a tile shows: the picture that prints, which is always the user's own, and only without one the catalog's photo.
+ * Null while their pictures are still being asked for, so a tile does not change under the reader.
+ */
+function tilePicture(o: AstroObject, print: Props['print']): { src: string; isReference: boolean } | null {
+  const state = print.stateOf(o.id);
+  if (state === 'pending') return null;
+  const printed = print.pictureOf(o.id);
+  if (printed) return { src: smallPicture(printed, 320), isReference: false };
+  const cover = o.galleryImage ?? null;
+  const isCatalog = !cover || !!parseSourceSentinel(cover);
+  if (!isCatalog && !o.galleryImageUserSet && !parseBuiltinSentinel(cover)) return { src: getLibraryFileThumbnailUrl(cover, 320, 320), isReference: false };
+  return {
+    src: getLibraryObjectThumbnailUrl(o.id, 320, 320, o.galleryImageVersion ?? cover),
+    isReference: isCatalog && state === 'known' && o.type !== DWARF_STARTRAILS_OBJECT_TYPE,
+  };
 }
 
 /**
@@ -74,14 +96,16 @@ export function BookObjectTiles({ objectIds, byId, coverObjectId, onCover, onMov
         const o = byId.get(oid);
         const name = o?.name ?? oid;
         const isCover = coverObjectId === oid;
+        const picture = o ? tilePicture(o, print) : null;
         return (
           <li key={oid} className={`flex flex-col overflow-hidden rounded-2xl border ${isDark ? 'border-slate-800 bg-slate-950/40' : 'border-slate-200 bg-slate-50'}`}>
             <div className={`relative aspect-square ${isDark ? 'bg-slate-800' : 'bg-slate-200'}`}>
-              {o && <img src={getLibraryObjectThumbnailUrl(oid, 320, 320, o.galleryImageVersion ?? o.galleryImage)} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />}
+              {picture && <img src={picture.src} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />}
               <span className="absolute left-2 top-2 rounded-full bg-slate-950/70 px-2 py-0.5 text-[11px] font-medium tabular-nums text-white ring-1 ring-inset ring-white/15">{i + 1}</span>
-              {isCover && (
-                <span className="absolute bottom-2 left-2 rounded-full bg-slate-950/70 px-2 py-0.5 text-[11px] font-medium text-white ring-1 ring-inset ring-white/15">{t('books.preview.badge')}</span>
-              )}
+              <div className="absolute bottom-2 left-2 flex max-w-[calc(100%-1rem)] flex-wrap gap-1">
+                {isCover && <span className="on-dark rounded-full bg-slate-950/70 px-2 py-0.5 text-[11px] font-medium text-white ring-1 ring-inset ring-white/15">{t('books.preview.badge')}</span>}
+                {picture?.isReference && <ReferenceLabel />}
+              </div>
               {o && <SoftPicture objectId={oid} print={print} />}
               <div className="absolute right-2 top-2 flex gap-1">
                 {o && (

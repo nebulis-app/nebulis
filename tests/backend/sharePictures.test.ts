@@ -52,7 +52,7 @@ describe('pictures of one object', () => {
     const out = await renderShareImage(stack.id);
     expect((await sharp(out.display).metadata()).exif).toBeUndefined();
 
-    const entry = shareImageManifest(out.picture);
+    const entry = await shareImageManifest(out.picture);
     expect(entry).toMatchObject({ capturedOn: '2026-12-03', designation: 'M42' });
     expect(entry.title).toBe(entry.objectName);
     expect(JSON.stringify(entry)).not.toContain('Stacked_');

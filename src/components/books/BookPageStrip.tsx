@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { ChevronLeft, ChevronRight, Maximize2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../hooks/useTheme';
@@ -18,6 +19,8 @@ interface Props {
   onSelect: (page: string) => void;
   /** Opens the print view at that page; null when it cannot be opened (a new book someone else would have to save). */
   onOpenFull: ((page: string) => void) | null;
+  /** Larger, labeled buttons for moving between pages, where there is room (the full-page print view). */
+  prominentNav?: boolean;
 }
 
 /** A line of text on a small page, drawn as a bar. */
@@ -64,7 +67,7 @@ function Face({ page }: { page: StripPage }) {
  * large page above; the arrows step through them, and "Open full preview" goes to the print view
  * (pages/print/BookPrint.tsx) at the one shown.
  */
-export function BookPageStrip({ tone, paper, pages, current, onSelect, onOpenFull }: Props) {
+export function BookPageStrip({ tone, paper, pages, current, onSelect, onOpenFull, prominentNav = false }: Props) {
   const { t } = useTranslation('catalogs');
   const { isDark } = useTheme();
   const quiet = isDark ? 'text-slate-400' : 'text-slate-500';
@@ -72,29 +75,51 @@ export function BookPageStrip({ tone, paper, pages, current, onSelect, onOpenFul
 
   const at = Math.max(0, pages.findIndex(p => p.key === current));
   const step = (by: -1 | 1) => onSelect(pages[at + by].key);
+  // Keep the current thumbnail visible: stepping past the edge scrolls the row to it.
+  const row = useRef<HTMLOListElement>(null);
+  useLayoutEffect(() => {
+    const el = row.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!row.current || !el) return;
+    const { offsetLeft: left, offsetWidth: width } = el;
+    const { scrollLeft, clientWidth } = row.current;
+    if (left < scrollLeft || left + width > scrollLeft + clientWidth) row.current.scrollLeft = left - (clientWidth - width) / 2;
+  }, [current, pages.length]);
   const arrow = `flex h-9 w-9 items-center justify-center rounded-lg disabled:opacity-30 ${isDark ? 'text-slate-300 hover:bg-slate-800' : 'text-slate-600 hover:bg-slate-100'}`;
   const ring = isDark ? 'ring-slate-100' : 'ring-slate-800';
   if (pages.length === 0) return null;
 
   return (
     <section aria-labelledby="book-pages-heading" className="min-w-0 space-y-2">
-      <div className="flex items-center justify-between gap-2">
+      <div className={`flex items-center justify-between gap-2 ${prominentNav ? 'flex-wrap' : ''}`}>
         <div className="min-w-0">
           <h4 id="book-pages-heading" className={`text-xs font-medium ${quiet}`}>{t('books.pages.heading')}</h4>
           <p role="status" className={`truncate text-sm tabular-nums ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
             {pages[at].label} <span className={quiet}>{t('books.pages.position', { n: at + 1, total: pages.length })}</span>
           </p>
         </div>
-        <div className="flex shrink-0">
-          <Tip text={t('books.pages.previous')} describe={false} className="inline-flex">
-            <button type="button" className={arrow} disabled={at === 0} onClick={() => step(-1)} aria-label={t('books.pages.previous')}><ChevronLeft className="h-4 w-4" aria-hidden="true" /></button>
-          </Tip>
-          <Tip text={t('books.pages.next')} describe={false} className="inline-flex">
-            <button type="button" className={arrow} disabled={at === pages.length - 1} onClick={() => step(1)} aria-label={t('books.pages.next')}><ChevronRight className="h-4 w-4" aria-hidden="true" /></button>
-          </Tip>
-        </div>
+        {prominentNav ? (
+          <div className="flex shrink-0 items-center gap-2">
+            <Button variant="secondary" onClick={() => step(-1)} disabled={at === 0}>
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+              {t('books.pages.previous')}
+            </Button>
+            <Button variant="secondary" onClick={() => step(1)} disabled={at === pages.length - 1}>
+              {t('books.pages.next')}
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+            </Button>
+          </div>
+        ) : (
+          <div className="flex shrink-0">
+            <Tip text={t('books.pages.previous')} describe={false} className="inline-flex">
+              <button type="button" className={arrow} disabled={at === 0} onClick={() => step(-1)} aria-label={t('books.pages.previous')}><ChevronLeft className="h-4 w-4" aria-hidden="true" /></button>
+            </Tip>
+            <Tip text={t('books.pages.next')} describe={false} className="inline-flex">
+              <button type="button" className={arrow} disabled={at === pages.length - 1} onClick={() => step(1)} aria-label={t('books.pages.next')}><ChevronRight className="h-4 w-4" aria-hidden="true" /></button>
+            </Tip>
+          </div>
+        )}
       </div>
-      <ol className="flex gap-2 overflow-x-auto p-1 pb-2">
+      <ol ref={row} className="no-scrollbar flex gap-2 overflow-x-auto p-1 pb-2">
         {pages.map(p => {
           const on = p.key === current;
           return (

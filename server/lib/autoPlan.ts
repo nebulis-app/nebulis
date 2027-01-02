@@ -202,7 +202,7 @@ export interface PlanBlock {
   sky: SlotSkyQuality | null;
 }
 
-function matchesFocus(t: PlanCandidate, focus: AutoPlanFocus): boolean {
+export function matchesFocus(t: PlanCandidate, focus: AutoPlanFocus): boolean {
   if (focus === 'all') return true;
   if (focus === 'galaxies') return typeInClass(t.type, 'galaxy');
   if (focus === 'nebulas' || focus === 'nebulae') return typeInClass(t.type, 'nebula');
@@ -230,11 +230,11 @@ function goalOpen(g: GoalProgress, prefs: PlannerPreferences): boolean {
 }
 
 /** Goals still open; [] when there are none or all are reached. */
-function openGoals(t: PlanCandidate, prefs: PlannerPreferences): GoalProgress[] {
+export function openGoals(t: PlanCandidate, prefs: PlannerPreferences): GoalProgress[] {
   return (t.goals ?? []).filter(g => g.goalSec > 0 && goalOpen(g, prefs));
 }
 
-function goalsComplete(t: PlanCandidate, prefs: PlannerPreferences): boolean {
+export function goalsComplete(t: PlanCandidate, prefs: PlannerPreferences): boolean {
   const goals = (t.goals ?? []).filter(g => g.goalSec > 0);
   return goals.length > 0 && goals.every(g => !goalOpen(g, prefs));
 }
@@ -256,7 +256,7 @@ export function pickGoal(allowed: GoalProgress[], prefs: PlannerPreferences = re
 
 /** A filter's band by its name; unknown names count as broadband, the
  *  cautious reading (same rule as src/lib/filterSuggestion.ts). */
-function bandOfGoal(g: GoalProgress): FilterBand {
+export function bandOfGoal(g: GoalProgress): FilterBand {
   return bandForFilterName(g.filter) ?? 'broadband';
 }
 

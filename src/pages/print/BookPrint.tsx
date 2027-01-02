@@ -2,12 +2,14 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProp
 import { Checkbox } from '../../components/ui/Checkbox';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useIsFetching, useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Loader2, Printer } from 'lucide-react';
+import { useIsFetching, useMutation, useQuery, useQueryClient, type Query } from '@tanstack/react-query';
+import { ArrowLeft, Loader2, Printer, Save } from 'lucide-react';
 import { Select } from '../../components/ui/Select';
 import { Button } from '../../components/ui/Button';
+import { Tip } from '../../components/ui/Tip';
 import { segment, segmentGroup } from '../../components/filters/selection';
 import { useTheme } from '../../hooks/useTheme';
+import { useAuth } from '../../contexts/AuthContext';
 import { getInputClass } from '../../components/ui/formClasses';
 import { BookPageStrip } from '../../components/books/BookPageStrip';
 import { stripPages } from '../../components/books/stripPages';
@@ -18,7 +20,8 @@ import { BookPrintCheck, type LowRes } from '../../components/print/book/BookPri
 import { useBookContent } from '../../hooks/useBookContent';
 import { failedQueries, isNotFound } from '../../lib/failedQuery';
 import { QueryFailure } from '../../components/ui/QueryFailure';
-import { getBook } from '../../lib/api/books';
+import { getBook, updateBook } from '../../lib/api/books';
+import { DEFAULT_PRODUCTION, productionOf, type BookProduction } from '../../lib/bookDesign';
 import { nightLabel } from '../../lib/objectStory';
 import { bookIssues, placePieces, type BookPiece, type PlacedPiece } from '../../lib/bookPlan';
 import {
@@ -49,14 +52,22 @@ export function BookPrint() {
   const { t: tc } = useTranslation('common');
   const navigate = useNavigate();
   const { isDark } = useTheme();
+  const { isAdmin } = useAuth();
+  const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
-  const shop = parsePrintShop(params);
-  const setShop = (patch: Partial<PrintShop>) => setParams(printShopToParams({ ...shop, ...patch }), { replace: true });
 
   const book = useQuery({ queryKey: ['book', id], queryFn: () => getBook(id), retry: false });
   const b = book.data;
   const content = useBookContent(b);
   const { design, paper, objects, observations, facts, coverPicture, coverObject } = content;
+  const savedShop: BookProduction = design ? productionOf(design) : { ...DEFAULT_PRODUCTION };
+  const shop = parsePrintShop(params, savedShop);
+  const setShop = (patch: Partial<PrintShop>) => setParams(printShopToParams({ ...shop, ...patch }, savedShop), { replace: true });
+  const saveShop = useMutation({
+    mutationFn: () => updateBook(id, { design: { ...design!, production: { ...savedShop, ...shop } } }),
+    onSuccess: updated => queryClient.setQueryData(['book', id], updated),
+  });
+  const shopSaved = design && Object.entries(shop).every(([key, value]) => savedShop[key as keyof PrintShop] === value);
   const dark = b?.tone === 'dark';
   // The day the book is printed, in the viewer's own zone: fixed when the page opens.
   const [printedOn] = useState(() => new Date());
@@ -93,8 +104,8 @@ export function BookPrint() {
   const spineGuess = estimateSpineMm(insidePages + (insidePages % 2));
   const spineMm = shop.spineMm ?? spineGuess;
 
-  const fetching = useIsFetching();
-  const { settled, lowRes } = useSettled(fetching === 0, [fetching, pages, keys.length, shop.part]);
+  const fetching = useIsFetching({ predicate: notPolled });
+  const { settled, checked, lowRes } = useSettled(fetching === 0, [fetching, pages, keys.length, shop.part]);
   // Opened from a page in the editor's strip (#cover, #contents, #intro, #index or an object id): that page is shown.
   const { hash } = useLocation();
   const [picked, setPicked] = useState<{ hash: string; key: string } | null>(null);
@@ -105,9 +116,16 @@ export function BookPrint() {
 
   // Facing pages: the book as it lies open, two printed pages side by side. Pages are counted from the layout, so a
   // chapter's picture page can face its details; the place in the book is a page number, not a part.
-  const [facingChoice, setFacing] = useState(false);
-  const facing = facingChoice && !wrap;
-  const [atPage, setAtPage] = useState(1);
+  // It opens this way where two pages fit and there is more than the cover to see. Read once: a print dialog changes
+  // the window's width as the media queries see it.
+  const [narrow] = useState(() => window.matchMedia?.('(max-width: 767px)').matches ?? false);
+  const [facingChoice, setFacing] = useState<boolean | null>(null);
+  const facing = (facingChoice ?? (!narrow && shop.part !== 'cover')) && !wrap;
+  const firstPageOf = (key: string) => (key === 'cover' ? 1 : pageOf(key));
+  // Until one is gone to, the page the address names, which moves as the pages before it are counted.
+  const [pickedPage, setPickedPage] = useState<{ hash: string; page: number } | null>(null);
+  const atPage = pickedPage && pickedPage.hash === hash ? pickedPage.page : firstPageOf(onePage);
+  const setAtPage = (page: number) => setPickedPage({ hash, page });
   const sheets: BookSheet[] = [
     ...bookSheets(showInside ? placed.map(p => ({ key: p.piece.key, pages: p.pages })) : [], TITLE_PAGE, showCover),
   ];
@@ -119,7 +137,6 @@ export function BookPrint() {
   // The page gone to (from the strip, or the left one when stepping), which one page shows when facing is turned off.
   const spreadKey = [sheetAt(atPage), leftSheet, rightSheet].find(x => x && x.key !== 'blank')?.key ?? navKeys[0];
   const shown = facing ? spreadKey : onePage;
-  const firstPageOf = (key: string) => (key === 'cover' ? 1 : pageOf(key));
   const showFacing = (on: boolean) => {
     if (on) setAtPage(firstPageOf(onePage));
     else setCurrent(spreadKey);
@@ -189,7 +206,7 @@ export function BookPrint() {
     ...Object.fromEntries(placed.map(({ piece }) => [piece.key, <BookPageContent piece={piece} book={b} content={content} design={design} pageOf={pageOf} printedOn={printedOn} />])),
   };
   const issues = !b || !design ? [] : bookIssues({
-    design, title: b.title, defaultTitle: t('books.defaultTitle'), placed, nameOf: content.nameOf, bleedMm: shop.bleedMm, printedPages: insidePages + (wrap || showCover ? 1 : 0) + blanks,
+    design, title: b.title, defaultTitle: t('books.defaultTitle'), placed, nameOf: content.nameOf, bleedMm: shop.bleedMm, printedPages: insidePages + (wrap || showCover ? 1 : 0) + blanks, dark,
   });
 
   // Every page is a sheet drawn here, edge to edge: the @page margins are 0, as Chrome prints nothing in them but its
@@ -240,11 +257,12 @@ export function BookPrint() {
             </span>
           )}
           {settled && <span className="text-xs text-slate-500">{t('books.shop.pages', { count: printedPages + blanks })}</span>}
-          <span className="text-xs text-slate-500">{tc('print.hint')}</span>
-          <Button onClick={() => window.print()} disabled={loading || !settled}>
-            <Printer className="h-4 w-4" />
-            {tc('print.print')}
-          </Button>
+          <Tip text={tc('print.hint')} className="inline-flex">
+            <Button onClick={() => window.print()} disabled={loading || !settled}>
+              <Printer className="h-4 w-4" />
+              {tc('print.print')}
+            </Button>
+          </Tip>
         </div>
       </div>
 
@@ -289,19 +307,31 @@ export function BookPrint() {
             {t('books.shop.mm')}
           </label>
         )}
+        {isAdmin && design && !shopSaved && (
+          <Button variant="secondary" size="sm" onClick={() => saveShop.mutate()} disabled={saveShop.isPending}>
+            {saveShop.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+            {t('books.save')}
+          </Button>
+        )}
       </fieldset>
       {wrap && (
         <p className="text-xs text-slate-500 print:hidden">
           {t('books.shop.spineHint', { mm: spineGuess, count: insidePages + (insidePages % 2) })}
         </p>
       )}
-      {settled && <BookPrintCheck issues={shop.part === 'cover' ? issues.filter(i => i.kind === 'title') : issues} lowRes={lowRes} />}
+      {ready && (
+        // Its room is kept while the pages are first counted, and it stays while they are counted again, so the page
+        // below does not move.
+        <div className={checked ? '' : 'invisible'}>
+          <BookPrintCheck issues={shop.part === 'cover' ? issues.filter(i => i.kind === 'title') : issues} lowRes={lowRes} />
+        </div>
+      )}
 
       {loading || !b || !design ? <Loader2 className="h-5 w-5 animate-spin text-slate-400" /> : (
         <>
         <div
           ref={stageRef}
-          className="h-[calc(100vh-21rem)] min-h-[24rem] overflow-auto rounded-xl bg-slate-500/10 p-3 print:h-auto print:min-h-0 print:overflow-visible print:bg-transparent print:p-0"
+          className="h-[calc(100dvh-38rem)] min-h-[10rem] overflow-hidden rounded-xl bg-slate-500/10 p-3 print:h-auto print:min-h-0 print:overflow-visible print:bg-transparent print:p-0"
         >
         <div
           className="mx-auto h-[calc(var(--doc-h)*var(--fit))] w-[calc(var(--shown-w)*var(--fit))] print:h-auto print:w-auto"
@@ -335,16 +365,20 @@ export function BookPrint() {
               style={{ '--wrap-w': `${2 * paper.widthMm + spineMm}mm`, ...tinted(content.tint()) } as CSSProperties}
             >
               <div className="absolute inset-0 flex print:inset-[var(--slug)]">
-                <div data-wrap-back className="relative h-full w-[calc(var(--paper-w)_+_var(--bleed))] shrink-0">
-                  <p className={`absolute inset-x-0 bottom-[calc(var(--bleed)_+_16mm)] text-center text-[9pt] ${quiet}`}>
-                    {[t('books.ends.objects', { count: facts.objects }), facts.first && facts.last ? (facts.first === facts.last ? nightLabel(facts.first) : `${nightLabel(facts.first)} – ${nightLabel(facts.last)}`) : null].filter(Boolean).join(' · ')}
-                  </p>
+                <div data-wrap-back className="relative h-full w-[calc(var(--paper-w)_+_var(--bleed))] shrink-0 px-[calc(var(--bleed)_+_16mm)] py-[calc(var(--bleed)_+_20mm)]">
+                  {design.backText?.trim() ? (
+                    <p className="whitespace-pre-line text-[11pt] leading-relaxed">{design.backText}</p>
+                  ) : (
+                    <p className={`absolute inset-x-0 bottom-[calc(var(--bleed)_+_16mm)] text-center text-[9pt] ${quiet}`}>
+                      {[t('books.ends.objects', { count: facts.objects }), facts.first && facts.last ? (facts.first === facts.last ? nightLabel(facts.first) : `${nightLabel(facts.first)} – ${nightLabel(facts.last)}`) : null].filter(Boolean).join(' · ')}
+                    </p>
+                  )}
                 </div>
                 <div data-wrap-spine className="flex h-full shrink-0 items-center justify-center overflow-hidden" style={{ width: `${spineMm}mm` }}>
                   {spineMm >= BOOK_SPINE_TEXT_MM && (
                     // Read from top to bottom, as English book spines are.
                     <p className="max-h-[calc(var(--paper-h)_-_30mm)] overflow-hidden whitespace-nowrap font-display font-bold leading-none [writing-mode:vertical-rl]" style={{ fontSize: `${Math.min(spineMm * 0.5, 6)}mm` }}>
-                      {b.title}
+                      {design.spineText?.trim() || b.title}
                     </p>
                   )}
                 </div>
@@ -417,6 +451,7 @@ export function BookPrint() {
             current={shown}
             onSelect={select}
             onOpenFull={null}
+            prominentNav
           />
         </div>
         )}
@@ -662,12 +697,16 @@ function isPicture(el: HTMLElement): boolean {
   return imgs.length > 0 && (el.textContent ?? '').trim().length <= imgs.length * 24;
 }
 
+/** Not a request asked again on a timer: those are the top bar's (telescopes, alerts), never the book's. */
+const notPolled = (query: Query) => !query.observers.some(o => o.options.refetchInterval);
+
 /**
- * True once nothing is being fetched (`idle`) and every picture on the page has loaded, checked again whenever `deps`
+ * `settled` once nothing is being fetched (`idle`) and every picture on the page has loaded, checked again whenever `deps`
  * change. Then also lists the pictures that would look soft, under BOOK_SOFT_DPI at the size they take on the page
- * (the editor warns at the same line): each picture once, on the cover or in its chapter, at its lowest.
+ * (the editor warns at the same line): each picture once, on the cover or in its chapter, at its lowest. `checked` and
+ * that list stay from the last time while it is checked again.
  */
-function useSettled(idle: boolean, deps: unknown[]): { settled: boolean; lowRes: LowRes[] } {
+function useSettled(idle: boolean, deps: unknown[]): { settled: boolean; checked: boolean; lowRes: LowRes[] } {
   const key = JSON.stringify(deps);
   const [state, setState] = useState<{ key: string; lowRes: LowRes[] } | null>(null);
   useEffect(() => {
@@ -696,7 +735,7 @@ function useSettled(idle: boolean, deps: unknown[]): { settled: boolean; lowRes:
   }, [key]);
   // A chapter still being fetched has nothing to load yet, so loaded pictures alone would call it ready too soon.
   const settled = idle && state?.key === key;
-  return { settled, lowRes: settled ? state!.lowRes : [] };
+  return { settled, checked: state !== null, lowRes: state?.lowRes ?? [] };
 }
 
 /** A picture's dots per inch in the box it takes, allowing for one turned on its side or shown whole in a larger box (BookPicture). */

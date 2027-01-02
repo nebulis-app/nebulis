@@ -157,35 +157,53 @@ function Contents({ content, design, pageOf }: PageProps) {
   const start = (id: string, group: string | null, i: number) => design.sections !== 'none' && content.planned[i - 1]?.group !== group
     ? <li key={`group-${id}`} data-keep="next" className="break-after-avoid pt-3 font-display text-[12pt] font-semibold">{sectionTitle(design, group ?? '', t)}</li> : null;
 
-  if (design.contents === 'pictures') {
+  const pageNumber = (page: number | null) => (page !== null ? <span className="text-[10pt] tabular-nums text-[var(--paper-quiet)]">{page}</span> : <span aria-hidden="true" />);
+  const textRow = (p: BookPiece) => {
+    const page = at(p.key);
+    return (
+      <li key={p.key} data-keep className="flex break-inside-avoid items-baseline gap-2">
+        <span>{label(p)}</span>
+        {page !== null && <span className="min-w-4 flex-1 border-b border-dotted border-[var(--paper-rule)]" aria-hidden="true" />}
+        {pageNumber(page)}
+      </li>
+    );
+  };
+
+  if (design.contents === 'pictures' || design.contents === 'picturesPlain') {
+    const withDistances = design.contents === 'pictures';
     return (
       <>
         <Heading>{t('books.contents')}</Heading>
+        {front.length > 0 && (
+          <ol className="space-y-1.5">{front.map(textRow)}</ol>
+        )}
         <ol>
           {content.planned.flatMap((o, i) => {
             const object = content.chapters.find(c => c.id === o.id)!;
             const main = content.pictures.get(o.id)?.main;
-            const page = at(o.id);
-            const line = [
-              object.distanceLy ? to('objectStory.lightYears', { value: formatNumber(object.distanceLy, { maximumFractionDigits: 0 }) }) : object.type,
-              page !== null ? t('books.onPage', { page }) : null,
-            ].filter(Boolean).join(', ');
+            const line = !withDistances ? null : object.distanceLy
+              ? to('objectStory.lightYears', { value: formatNumber(object.distanceLy, { maximumFractionDigits: 0 }) })
+              : object.type;
             return [start(o.id, o.group, i), (
-              <li key={o.id} data-keep className="flex break-inside-avoid items-center gap-[7mm] pb-[5mm]">
+              <li key={o.id} data-keep className="grid break-inside-avoid grid-cols-[24mm_minmax(0,1fr)_auto] items-start gap-x-[7mm] pb-[5mm]">
                 <span className="relative block h-[24mm] w-[24mm] shrink-0">
                   {main && <BookPicture src={smallPicture(main, 600)} alt="" frame={frameOf(design, o.id, main.id)} />}
                 </span>
-                <span>
+                <span className="min-w-0">
                   <span className="block font-display text-[16pt] leading-tight">{content.nameOf(o.id)}</span>
-                  <span className="mt-1 block text-[10pt] text-[var(--paper-quiet)]">{line}</span>
+                  {line && <span className="mt-1 block text-[10pt] text-[var(--paper-quiet)]">{line}</span>}
                 </span>
+                <span className="pt-[1mm]">{pageNumber(at(o.id))}</span>
               </li>
             )];
           })}
         </ol>
-        <ol className="mt-3 space-y-1">
-          {[...front, ...back].map(p => <TocLine key={p.key} label={label(p)} page={at(p.key)} />)}
-        </ol>
+        {back.length > 0 && (
+          <>
+            <h3 className="mb-1.5 mt-[8mm] break-after-avoid text-[9pt] font-semibold text-[var(--paper-quiet)]" data-keep="next">{t('books.design.after')}</h3>
+            <ol className="space-y-1.5">{back.map(textRow)}</ol>
+          </>
+        )}
       </>
     );
   }

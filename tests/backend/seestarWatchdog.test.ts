@@ -91,6 +91,40 @@ describe('stack monitor', () => {
     expect(ended).toBe(false);
   });
 
+  const job = (stacked: number, target = 'M 42') => ({ View: { state: 'working', target_name: target, Stack: { state: 'working', stacked_frame: stacked, dropped_frame: 0 } } });
+  /** Runs the monitor over these replies, the last one for good, and says whether it saw somebody else's stack. */
+  const replacedBy = async (...replies: unknown[]): Promise<boolean> => {
+    let replaced = false;
+    let next = 0;
+    const stop = startStackMonitor({
+      link: fakeLink(() => replies[Math.min(next++, replies.length - 1)]), isCurrent: () => true, 
+      onEnded: () => undefined, onReplaced: () => { replaced = true; },
+    });
+    await wait(60);
+    stop();
+    return replaced;
+  };
+
+  it('notices a stack another app started: the count goes back, or the target changes', async () => {
+    expect(await replacedBy(job(12), job(1))).toBe(true);
+    expect(await replacedBy(job(2), job(3, 'M 31'))).toBe(true);
+  });
+
+  it('takes its own stack for its own', async () => {
+    expect(await replacedBy(job(2), job(2), job(3))).toBe(false);
+    expect(await replacedBy(job(2, 'Target'), job(3, ''))).toBe(false);
+  });
+
+  it('reads the frame counts more often than it judges the stack', async () => {
+    stackMonitorTiming.intervalMs = 10_000;
+    stackMonitorTiming.countsIntervalMs = 5;
+    const readings: Array<number | null> = [];
+    const stop = startStackMonitor({ link: fakeLink(() => job(7)), isCurrent: () => true, onEnded: () => undefined, onReading: r => readings.push(r.stacked) });
+    await wait(30);
+    stop();
+    expect(readings[0]).toBe(7);
+  });
+
   it('says nothing while the telescope does not answer', async () => {
     let ended = false;
     const link = { request: async () => { throw new Error('no answer'); } } as unknown as ScopeLink;

@@ -38,9 +38,10 @@ function objectsWithFiles(): Set<string> {
   );
 }
 
-export async function reconcileAdoptedLibrary(): Promise<AdoptReconcileResult> {
+/** `lockHeld`: the caller already holds the library lock for the whole move. */
+export async function reconcileAdoptedLibrary({ lockHeld = false }: { lockHeld?: boolean } = {}): Promise<AdoptReconcileResult> {
   const result: AdoptReconcileResult = { registeredObjects: 0, retiredObjects: 0, staleRecordsRemoved: 0, skipped: null };
-  const release = acquireLibraryLock('repair');
+  const release = lockHeld ? () => {} : acquireLibraryLock('repair');
   if (release === null) {
     result.skipped = 'An import is running. Run the library health repairs once it finishes.';
     return result;

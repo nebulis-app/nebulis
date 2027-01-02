@@ -9,6 +9,8 @@
  */
 import { logEvent } from '../systemLog.js';
 import { emitAlert } from '../alerts/delivery.js';
+import { noteAutomaticImport, noteQuietCheck } from '../alerts/importDigest.js';
+import type { ImportAlertData } from '../alerts/types.js';
 import { stmts } from './objects.js';
 import { refreshSessionFocals } from './sessionOptics.js';
 import type { ImportStatus, TouchedObject, TouchedSession } from './importTypes.js';
@@ -126,22 +128,32 @@ export function writeImportHistory(status: ImportStatus, acc: ImportHistoryAccum
  * `import.finished` when a run brought new files, `import.failed` when it
  * ended on an error. A canceled run, or a scheduled tick that found nothing,
  * sends nothing: alerts are for things worth a look.
+ *
+ * An import Nebulis started itself goes to webhooks at once, and to people in
+ * one summary with the others of that night (alerts/importDigest.ts).
  */
 function alertImport(acc: ImportHistoryAccumulators, status: ImportStatus, newFilesCount: number): void {
+  if (newFilesCount === 0 && (status.cancelled || !status.error)) {
+    if (!status.manual && !status.cancelled) noteQuietCheck(status.telescopeName);
+    return;
+  }
+  const now = new Date();
+  const data: ImportAlertData = {
+    source: acc.source,
+    telescopeName: status.telescopeName,
+    newFiles: newFilesCount,
+    objects: Array.from(acc.objectsTouched.values()).map(o => ({ objectId: o.objectId, name: o.name, isNew: o.isNew })),
+    sessions: Array.from(acc.sessionsTouched.values()).map(s => ({ objectId: s.objectId, objectName: s.objectName, date: s.date })),
+    manual: status.manual,
+    error: status.error || null,
+  };
+  // An automatic run that stopped part way still copied these files, and the next run skips them, so they are counted now.
+  if (!status.manual && newFilesCount > 0) noteAutomaticImport({ ...data, error: null }, now);
   if (status.cancelled) return;
-  const type = status.error ? 'import.failed' : newFilesCount > 0 ? 'import.finished' : null;
-  if (!type) return;
-  emitAlert({
-    type,
-    occurredAt: new Date().toISOString(),
-    data: {
-      source: acc.source,
-      telescopeName: status.telescopeName,
-      newFiles: newFilesCount,
-      objects: Array.from(acc.objectsTouched.values()).map(o => ({ objectId: o.objectId, name: o.name, isNew: o.isNew })),
-      sessions: Array.from(acc.sessionsTouched.values()).map(s => ({ objectId: s.objectId, objectName: s.objectName, date: s.date })),
-      manual: status.manual,
-      error: status.error || null,
-    },
-  });
+  const event = { type: status.error ? 'import.failed' as const : 'import.finished' as const, occurredAt: now.toISOString(), data };
+  if (status.error || status.manual) {
+    emitAlert(event);
+    return;
+  }
+  emitAlert(event, 'webhooks');
 }

@@ -112,6 +112,7 @@ import {
   noDwarfSessionFoldersError,
   noDwarfSessionFolderForDateError,
 } from '../../server/lib/library/importListing';
+import { stubFits } from './helpers/fitsBytes';
 
 function tmpDir(prefix: string): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
@@ -148,7 +149,7 @@ describe('bug 1: a folder import saves each object with its files', () => {
     fs.writeFileSync(path.join(root, 'M42', 'Stacked_10_M42_30.0s_IRCUT_20240115-220000.jpg'), 'jpg');
     // Calibration folders are always archived, so this guarantees the archive pass runs.
     fs.mkdirSync(path.join(root, 'CALI_FRAME'));
-    fs.writeFileSync(path.join(root, 'CALI_FRAME', 'dark_001.fits'), 'fits');
+    fs.writeFileSync(path.join(root, 'CALI_FRAME', 'dark_001.fits'), stubFits('fits'));
     archiveControl.fail = true;
 
     await commitFolderImport({
@@ -309,7 +310,7 @@ describe('bug 5: a canceled sub-frame sync still records what it downloaded', ()
     fs.mkdirSync(path.join(deviceRoot, 'M13_sub'));
     // More frames than the local transport's six parallel copies, so some are still queued at the cancel.
     const frames = Array.from({ length: 10 }, (_, i) => `Light_M13_10.0s_IRCUT_20260621-12${String(i).padStart(2, '0')}00.fit`);
-    for (const f of frames) fs.writeFileSync(path.join(deviceRoot, 'M13_sub', f), `bytes-${f}`);
+    for (const f of frames) fs.writeFileSync(path.join(deviceRoot, 'M13_sub', f), stubFits(`bytes-${f}`));
     const profile = createProfile({ name: 'Bug5 scope', kind: 'other', connectionType: 'local', localPath: deviceRoot, autoImportEnabled: false });
 
     // Hold every copy until the cancel is sent, so the in-flight ones land and the queued ones do not.
@@ -353,10 +354,10 @@ describe('bug 7: archive downloads are atomic', () => {
   function setup() {
     const deviceRoot = tmpDir('review-bug7-device-');
     fs.mkdirSync(path.join(deviceRoot, 'CALI_FRAME'));
-    fs.writeFileSync(path.join(deviceRoot, 'CALI_FRAME', 'dark_001.fits'), 'dark-frame-bytes');
+    fs.writeFileSync(path.join(deviceRoot, 'CALI_FRAME', 'dark_001.fits'), stubFits('dark-frame-bytes'));
     const profile = createProfile({ name: 'Bug7 scope', kind: 'other', connectionType: 'local', localPath: deviceRoot, autoImportEnabled: false });
     const archiveDir = tmpDir('review-bug7-archive-');
-    const candidate = { remotePath: 'CALI_FRAME/dark_001.fits', relPath: 'CALI_FRAME/dark_001.fits', size: 'dark-frame-bytes'.length };
+    const candidate = { remotePath: 'CALI_FRAME/dark_001.fits', relPath: 'CALI_FRAME/dark_001.fits', size: stubFits('dark-frame-bytes').length };
     return { profile, archiveDir, candidate };
   }
 
@@ -364,7 +365,7 @@ describe('bug 7: archive downloads are atomic', () => {
     const { profile, archiveDir, candidate } = setup();
     const result = await downloadToArchive(profile, [candidate], archiveDir);
     expect(result).toMatchObject({ copied: 1, failed: 0 });
-    expect(fs.readFileSync(path.join(archiveDir, 'CALI_FRAME', 'dark_001.fits'), 'utf8')).toBe('dark-frame-bytes');
+    expect(fs.readFileSync(path.join(archiveDir, 'CALI_FRAME', 'dark_001.fits'), 'utf8')).toBe(stubFits('dark-frame-bytes').toString());
     expect(filesUnder(archiveDir)).toEqual(['dark_001.fits']);
   });
 
@@ -427,7 +428,7 @@ describe('bug 4: one run id per operation, and a cancel is not lost', () => {
     fs.mkdirSync(path.join(deviceRoot, 'M27_sub'));
     const night1 = 'Light_M27_10.0s_IRCUT_20260701-120000.fit';
     const night2 = 'Light_M27_10.0s_IRCUT_20260702-120000.fit';
-    for (const f of [night1, night2]) fs.writeFileSync(path.join(deviceRoot, 'M27_sub', f), `bytes-${f}`);
+    for (const f of [night1, night2]) fs.writeFileSync(path.join(deviceRoot, 'M27_sub', f), stubFits(`bytes-${f}`));
     const profile = createProfile({ name: 'Bug4 nights', kind: 'other', connectionType: 'local', localPath: deviceRoot, autoImportEnabled: false });
     stmts.upsertObject.run('M27', 'M27', 0, new Date().toISOString(), 0, null, null, null, null, null, null, null, null, null, null);
     stmts.addSession.run('M27', '2026-07-01');
@@ -521,7 +522,7 @@ describe('perf: a sync that finds nothing new does no writes for that object', (
     fs.mkdirSync(path.join(deviceRoot, 'M16'));
     const name1 = 'Stacked_10_M16_30.0s_IRCUT_20240501-220000.jpg';
     const name2 = 'Stacked_11_M16_30.0s_IRCUT_20240501-221000.jpg';
-    fs.writeFileSync(path.join(deviceRoot, 'M16', name1), 'one');
+    fs.writeFileSync(path.join(deviceRoot, 'M16', name1), stubFits('one'));
     fs.writeFileSync(path.join(deviceRoot, 'M16', name2), 'two!');
     const profile = createProfile({ name: 'Perf scope', kind: 'other', connectionType: 'local', localPath: deviceRoot, autoImportEnabled: false });
     const sync = async () => {
@@ -630,7 +631,7 @@ describe('bug 5 (last branch): sync-all records its nights when another run take
     fs.mkdirSync(path.join(deviceRoot, 'M3_sub'));
     const n1 = 'Light_M3_10.0s_IRCUT_20260801-120000.fit';
     const n2 = 'Light_M3_10.0s_IRCUT_20260802-120000.fit';
-    for (const f of [n1, n2]) fs.writeFileSync(path.join(deviceRoot, 'M3_sub', f), `bytes-${f}`);
+    for (const f of [n1, n2]) fs.writeFileSync(path.join(deviceRoot, 'M3_sub', f), stubFits(`bytes-${f}`));
     const profile = createProfile({ name: 'Lost lock scope', kind: 'other', connectionType: 'local', localPath: deviceRoot, autoImportEnabled: false });
     stmts.upsertObject.run('M3', 'M3', 0, new Date().toISOString(), 0, null, null, null, null, null, null, null, null, null, null);
     stmts.addSession.run('M3', '2026-08-01');
@@ -661,7 +662,7 @@ describe('perf: "sync all sub-frames" lists the device once, not once per night'
     fs.mkdirSync(path.join(deviceRoot, 'M71_sub'));
     const nights = ['20260901', '20260902', '20260903'];
     const frames = nights.map(n => `Light_M71_10.0s_IRCUT_${n}-120000.fit`);
-    for (const f of frames) fs.writeFileSync(path.join(deviceRoot, 'M71_sub', f), `bytes-${f}`);
+    for (const f of frames) fs.writeFileSync(path.join(deviceRoot, 'M71_sub', f), stubFits(`bytes-${f}`));
     const profile = createProfile({ name: 'Listing scope', kind: 'other', connectionType: 'local', localPath: deviceRoot, autoImportEnabled: false });
     stmts.upsertObject.run('M71', 'M71', 0, new Date().toISOString(), 0, null, null, null, null, null, null, null, null, null, null);
     for (const n of nights) stmts.addSession.run('M71', `${n.slice(0, 4)}-${n.slice(4, 6)}-${n.slice(6)}`);

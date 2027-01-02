@@ -29,8 +29,12 @@ vi.mock('../../src/lib/api/library', async original => ({
   getLibraryObjects: () => Promise.resolve([
     { id: 'NGC7293', name: 'Helix Nebula', catalogId: 'NGC7293' },
     { id: 'IC1396', name: 'Elephant Trunk Nebula', catalogId: 'IC1396' },
-    { id: 'M33', name: 'Triangulum Galaxy', catalogId: 'M33' },
+    { id: 'M33', name: 'Triangulum Galaxy', catalogId: 'M33', distanceLy: 2700000 },
   ]),
+}));
+vi.mock('../../src/lib/api/catalog', async original => ({
+  ...(await original<object>()),
+  getCatalogEntry: (id: string) => Promise.resolve({ id, name: id, description: 'Catalog story for editing.' }),
 }));
 vi.mock('../../src/lib/api/observations', async original => ({
   ...(await original<object>()),
@@ -98,6 +102,12 @@ async function click(el: Element | null | undefined) {
   await flush();
 }
 const button = (text: string) => [...document.querySelectorAll('button')].find(b => b.textContent?.trim() === text);
+const stepButton = (step: string) => document.querySelector<HTMLButtonElement>(`#book-step-${step} button[aria-expanded]`)!;
+async function openStep(step: string) {
+  const b = stepButton(step);
+  if (b.getAttribute('aria-expanded') !== 'true') await click(b);
+}
+const dialogButton = (text: string) => [...document.querySelector('[role=dialog]')!.querySelectorAll('button')].find(b => b.textContent?.trim() === text)!;
 
 describe('finding an object for a book', () => {
   it('adds the object whose row is clicked, and closes the list', async () => {
@@ -141,6 +151,7 @@ describe('finding an object for a book', () => {
 describe('adding several', () => {
   it('reports how many were added, and when there was nothing new', async () => {
     await render('?object=M33');
+    await openStep('objects');
     await click(button('Add several'));
     await click(button('Everything imaged'));
     expect(listed()).toHaveLength(3);
@@ -154,6 +165,7 @@ describe('adding several', () => {
 describe('removing', () => {
   it('asks before clearing the list', async () => {
     await render('?object=M33&object=IC1396');
+    await openStep('objects');
     await click(button('Remove all'));
     expect(listed()).toHaveLength(2);
     const dialog = document.querySelector('[role=dialog], [role=alertdialog]');
@@ -163,6 +175,7 @@ describe('removing', () => {
 
   it('names the object on each row control', async () => {
     await render('?object=M33');
+    await openStep('objects');
     expect(document.querySelector('[aria-label="Remove Triangulum Galaxy from the book"]')).not.toBeNull();
     expect(document.querySelector('[aria-label="Move Triangulum Galaxy later"]')).not.toBeNull();
     expect(document.querySelector('[aria-label="Use Triangulum Galaxy on the cover"]')).not.toBeNull();
@@ -180,6 +193,7 @@ describe('leaving', () => {
 
   it('asks first when there are unsaved changes', async () => {
     await render();
+    await openStep('name');
     await type(document.querySelector<HTMLInputElement>('#book-subtitle')!, 'My winter');
     await click(back());
     expect(document.body.textContent).toContain('Leave without saving?');
@@ -222,6 +236,7 @@ describe('the cover', () => {
 
   it('moves to the object whose star is pressed', async () => {
     await render('?object=NGC7293&object=M33');
+    await openStep('objects');
     await click(star('Triangulum Galaxy'));
     expect(star('Triangulum Galaxy').getAttribute('aria-pressed')).toBe('true');
     expect(star('Helix Nebula').getAttribute('aria-pressed')).toBe('false');
@@ -229,6 +244,7 @@ describe('the cover', () => {
 
   it('shows the title and subtitle as they are typed', async () => {
     await render('?object=M33');
+    await openStep('name');
     await type(document.querySelector<HTMLInputElement>('#book-title')!, 'Winter skies');
     await type(document.querySelector<HTMLInputElement>('#book-subtitle')!, 'From the backyard');
     expect(preview().textContent).toContain('Winter skies');
@@ -241,6 +257,7 @@ describe('the pages before and after the objects', () => {
 
   it('can be left out, put back and moved', async () => {
     await render('?object=M33');
+    await openStep('pages');
     const pages = () => [...document.querySelectorAll('[aria-labelledby="book-pages-heading"] ol button')].map(b => b.getAttribute('aria-label'));
     expect(pages()).toEqual(['Show Cover', 'Show Title page', 'Show Contents', 'Show M33', 'Show About this book']);
     await click(row('Contents').querySelector('input'));
@@ -253,9 +270,12 @@ describe('the pages before and after the objects', () => {
 
   it('prints an introduction once something is written', async () => {
     await render('?object=M33');
-    const field = document.querySelector<HTMLTextAreaElement>('#book-intro')!;
-    expect(field.closest('div')!.textContent).toContain('Not printed while it is empty');
+    await openStep('pages');
+    const intro = row('Introduction');
+    await click([...intro.querySelectorAll('button')].find(b => b.textContent?.trim() === 'Edit'));
+    const field = document.querySelector<HTMLTextAreaElement>('[role=dialog] textarea')!;
     await type(field, 'Hello');
+    await click(dialogButton('Save'));
     expect(document.querySelector('[aria-label="Show Introduction"]')).not.toBeNull();
   });
 });
@@ -264,7 +284,7 @@ describe('one object’s own pages', () => {
   it('change that object only, and go back to the book', async () => {
     await render('?object=NGC7293&object=M33');
     await click(document.querySelector('[aria-label="Show M33"]'));
-    await click(button('Change this page'));
+    await click([...document.querySelectorAll('button')].find(b => b.textContent?.startsWith('This page')));
     const chip = (name: string) => [...document.querySelectorAll('[data-page-editor] button[aria-pressed]')].find(b => b.textContent === name)!;
     expect(chip('Full page').getAttribute('aria-pressed')).toBe('true');
     expect(document.querySelector('[aria-label="Layout: use book default"]')).toBeNull();
@@ -272,8 +292,9 @@ describe('one object’s own pages', () => {
     expect(chip('Words only').getAttribute('aria-pressed')).toBe('true');
     await type(document.querySelector<HTMLInputElement>('#object-name')!, 'The Triangulum');
     await click(button('Whole book'));
+    await openStep('every');
     expect(document.body.textContent).toContain('Set differently on their own page: The Triangulum.');
-    expect([...document.querySelectorAll('[aria-labelledby="book-step-look"] button[aria-pressed=true]')].map(b => b.textContent)).toContain('Full page');
+    expect([...document.querySelectorAll('[aria-labelledby="book-step-every"] button[aria-pressed=true]')].map(b => b.textContent)).toContain('Full page');
     await click([...document.querySelectorAll('button')].find(b => b.textContent?.startsWith('This page')));
     await click(document.querySelector('[aria-label="Layout: use book default"]'));
     expect(chip('Full page').getAttribute('aria-pressed')).toBe('true');
@@ -281,11 +302,48 @@ describe('one object’s own pages', () => {
     expect(document.querySelector<HTMLInputElement>('#object-name')!.value).toBe('');
   });
 
+  it('prefills an object’s opening line and story, and edits them for this book only', async () => {
+    await render('?object=M33&object=NGC7293');
+    await click(document.querySelector('[aria-label="Show M33"]'));
+    await click([...document.querySelectorAll('button')].find(b => b.textContent?.startsWith('This page')));
+    await flush();
+    const field = (label: string) => document.querySelector(`[role=group][aria-label="${label}"]`)!;
+    const edit = (label: string) => field(label).querySelector<HTMLButtonElement>('button')!;
+    const dialog = () => document.querySelector<HTMLElement>('[role=dialog]')!;
+    const area = () => dialog().querySelector<HTMLTextAreaElement>('textarea')!;
+    const save = () => click([...dialog().querySelectorAll('button')].find(b => b.textContent?.trim() === 'Save'));
+
+    expect(field('Opening line').textContent).toContain('The light in this picture traveled about 2.7 million years to get here.');
+    await click(edit('Opening line'));
+    expect(area().value).toBe('The light in this picture traveled about 2.7 million years to get here.');
+    await type(area(), 'The light set out long before us.');
+    await save();
+    expect(document.querySelector('[role=dialog]')).toBeNull();
+    expect(field('Opening line').textContent).toContain('The light set out long before us.');
+    await click(edit('Opening line'));
+    expect(area().value).toBe('The light set out long before us.');
+
+    await click(button('Cancel'));
+    expect(field('Story').textContent).toContain('Catalog story for editing.');
+    await click(edit('Story'));
+    expect(area().value).toBe('Catalog story for editing.');
+    await type(area(), 'Our own words about M33.');
+    await save();
+    expect(field('Story').textContent).toContain('Our own words about M33.');
+    // The book's other object still shows the catalog's text.
+    await click(button('Whole book'));
+    await click(document.querySelector('[aria-label="Show NGC7293"]'));
+    await click([...document.querySelectorAll('button')].find(b => b.textContent?.startsWith('This page')));
+    await flush();
+    expect(field('Story').textContent).toContain('Catalog story for editing.');
+    expect(field('Story').textContent).not.toContain('Our own words about M33.');
+  });
+
   it('take pictures by hand, in the order chosen, with a caption and a crop', async () => {
     shelf.pictures = { M33: [stack('one', '2026-10-01'), stack('two', '2026-10-02')] };
     await render('?object=M33');
     await click(document.querySelector('[aria-label="Show M33"]'));
-    await click(button('Change this page'));
+    await click([...document.querySelectorAll('button')].find(b => b.textContent?.startsWith('This page')));
     const printed = () => document.querySelectorAll('[data-printed-picture]').length;
     expect(printed()).toBe(1);
     await click(document.querySelector('[data-page-editor] [aria-label^="Add "]'));
@@ -293,8 +351,12 @@ describe('one object’s own pages', () => {
     // Chosen by hand: how many is no longer a question.
     expect(document.querySelector('#object-pictures')).toBeNull();
     await click(document.querySelector('[data-page-editor] [aria-label^="Crop "]'));
+    expect(document.querySelector('[role=dialog]')).not.toBeNull();
+    expect(document.querySelectorAll('[role=dialog] input[type="range"]')).toHaveLength(3);
     await click(button('Turn'));
     expect(document.querySelector<HTMLImageElement>('[data-picture-framer] img')!.style.transform).toContain('rotate(90deg)');
+    await click(button('Cancel'));
+    expect(document.querySelector('[role=dialog]')).toBeNull();
     await click(document.querySelector('[aria-label="Pictures: use book default"]'));
     expect(printed()).toBe(1);
     expect(document.querySelector('#object-pictures')).not.toBeNull();
@@ -302,16 +364,105 @@ describe('one object’s own pages', () => {
 });
 
 describe('the style', () => {
+  it('puts the paper settings first so the tone shows in the preview straight away', async () => {
+    await render('?object=M33');
+    const paper = document.querySelector('#book-step-paper')!;
+    const objects = document.querySelector('#book-step-objects')!;
+    expect(paper.compareDocumentPosition(objects) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const preview = () => document.querySelector('[role=img][aria-label="Cover preview"]')!;
+    expect(preview().getAttribute('data-tone')).toBe('dark');
+    const tone = document.querySelector<HTMLSelectElement>('#book-tone')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(tone, 'light');
+      tone.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    expect(preview().getAttribute('data-tone')).toBe('light');
+  });
+
+  it('toggles safe-area and gutter guides over the preview', async () => {
+    await render('?object=M33');
+    expect(document.querySelector('[data-preview-guides]')).toBeNull();
+    await click(button('Guides'));
+    expect(document.querySelector('[data-preview-guides]')).not.toBeNull();
+  });
+
+  it('shows a picture of each layout and explains the chosen one', async () => {
+    await render('?object=M33');
+    await openStep('every');
+    const layout = document.querySelector('[role=group][aria-label="Layout"]')!;
+    expect([...layout.querySelectorAll('button')].map(b => b.textContent)).toEqual([
+      'Full page', 'Whole frame', 'Two pages', 'Picture grid', 'Picture with details', 'Words only',
+    ]);
+    expect(layout.textContent).toContain('The picture fills the page. Its edges may be cropped.');
+    await click([...layout.querySelectorAll('button')].find(b => b.textContent === 'Two pages'));
+    expect(layout.textContent).toContain('One picture across two facing pages. Best for wide pictures.');
+  });
+
+  it('keeps a chosen page color and margins when switching style later', async () => {
+    await render('?object=M33');
+    await openStep('look');
+    await click([...document.querySelectorAll<HTMLButtonElement>('[aria-label="Style"] button')].find(b => b.textContent!.startsWith('Observing record')));
+    await openStep('paper');
+    const tone = document.querySelector<HTMLSelectElement>('#book-tone')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(tone, 'dark');
+      tone.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await openStep('look');
+    await click([...document.querySelectorAll<HTMLButtonElement>('[aria-label="Style"] button')].find(b => b.textContent!.startsWith('Simple album')));
+    expect(stepButton('paper').textContent).toContain('Dark page');
+  });
+
   it('starts a new book as a photo book, and sets the choices and the paper with it', async () => {
     await render('?object=M33');
+    await openStep('look');
     const style = (name: string) => [...document.querySelectorAll<HTMLButtonElement>('[aria-label="Style"] button')].find(b => b.textContent!.startsWith(name))!;
     expect(style('Photo book').getAttribute('aria-pressed')).toBe('true');
-    expect(document.querySelector<HTMLSelectElement>('#book-tone')!.value).toBe('dark');
+    await openStep('name');
     await type(document.querySelector<HTMLInputElement>('#book-author')!, 'A. Stargazer');
+    await openStep('look');
     await click(style('Observing record'));
-    expect(document.querySelector<HTMLSelectElement>('#book-tone')!.value).toBe('light');
-    expect([...document.querySelectorAll('[aria-labelledby="book-step-look"] button[aria-pressed=true]')].map(b => b.textContent)).toEqual(expect.arrayContaining(['Picture with details', 'Full list']));
+    expect(stepButton('paper').textContent).toContain('Light page');
+    const everySummary = stepButton('every').textContent ?? '';
+    expect(everySummary).toContain('Picture with details');
+    expect(everySummary).toContain('Full list');
+    await openStep('name');
     expect(document.querySelector<HTMLInputElement>('#book-author')!.value).toBe('A. Stargazer');
+  });
+});
+
+describe('the editor steps', () => {
+  it('folds the steps, opens one at a time, and keeps a summary when closed', async () => {
+    await render('?object=M33');
+    expect(stepButton('paper').getAttribute('aria-expanded')).toBe('true');
+    expect(document.querySelector('#book-step-objects-body')!.hasAttribute('hidden')).toBe(true);
+    expect(stepButton('objects').textContent).toContain('1 object');
+    await openStep('objects');
+    expect(document.querySelector('#book-step-objects-body')!.hasAttribute('hidden')).toBe(false);
+    expect(stepButton('paper').getAttribute('aria-expanded')).toBe('false');
+    expect(stepButton('paper').textContent).toContain('A4 page');
+    expect(stepButton('paper').textContent).toContain('Dark page');
+  });
+
+  it('keeps Also show, Nights and Facts folded behind summaries', async () => {
+    await render('?object=M33');
+    await openStep('every');
+    const every = () => document.querySelector('[aria-labelledby="book-step-every"]')!;
+    const boxes = () => [...every().querySelectorAll('label')].map(l => l.textContent?.trim());
+    expect(boxes()).not.toContain('Opening line');
+    expect(every().textContent).toContain('Opening line, Story, Captions');
+    await click([...every().querySelectorAll('button')].find(b => b.textContent?.startsWith('Also show')));
+    expect(boxes()).toContain('Opening line');
+  });
+
+  it('edits words of an opening or closing page in a dialog and shows them on the row', async () => {
+    await render('?object=M33');
+    await openStep('pages');
+    const row = (name: string) => [...document.querySelectorAll('[aria-labelledby="book-step-pages"] li')].find(li => li.querySelector('label')?.textContent?.trim() === name)!;
+    await click([...row('Dedication').querySelectorAll('button')].find(b => b.textContent?.trim() === 'Edit'));
+    await type(document.querySelector<HTMLTextAreaElement>('[role=dialog] textarea')!, 'For everyone who looks up.');
+    await click(dialogButton('Save'));
+    expect(row('Dedication').textContent).toContain('For everyone who looks up.');
   });
 });
 
@@ -323,7 +474,11 @@ describe('the page strip', () => {
   it('lists the parts in the order they print, and follows the introduction', async () => {
     await render('?object=NGC7293&object=M33');
     expect(pages()).toEqual(['Show Cover', 'Show Title page', 'Show Contents', 'Show NGC7293', 'Show M33', 'Show About this book']);
-    await type(document.querySelector<HTMLTextAreaElement>('#book-intro')!, 'Hello');
+    await openStep('pages');
+    const intro = [...document.querySelectorAll('[aria-labelledby="book-step-pages"] li')].find(li => li.querySelector('label')?.textContent?.trim() === 'Introduction')!;
+    await click([...intro.querySelectorAll('button')].find(b => b.textContent?.trim() === 'Edit'));
+    await type(document.querySelector<HTMLTextAreaElement>('[role=dialog] textarea')!, 'Hello');
+    await click(dialogButton('Save'));
     expect(pages()).toContain('Show Introduction');
   });
 
@@ -361,6 +516,7 @@ describe('the page strip', () => {
     await render('?object=NGC7293&object=M33');
     await click(page('NGC7293'));
     expect(document.querySelector('[role=img][aria-label="Cover preview"]')).toBeNull();
+    await openStep('objects');
     await click(document.querySelector('[aria-label="Remove Helix Nebula from the book"]'));
     expect(document.querySelector('[role=img][aria-label="Cover preview"]')).not.toBeNull();
   });
@@ -395,6 +551,7 @@ describe('pictures side by side', () => {
       });
     };
     await render('?object=M33');
+    await openStep('every');
     await choose(document.querySelector<HTMLSelectElement>('#book-pictures')!, '4');
     expect(document.querySelector('#book-arrange')).toBeNull();
     await click(button('Picture with details'));
@@ -409,9 +566,10 @@ describe('picture resolution', () => {
 
   it('marks a tile whose picture prints soft on the paper chosen, and only that one', async () => {
     shelf.pictures = { NGC7293: [stack('NGC7293')], M33: [stack('M33')] };
-    // Filling an A4 page: a 1600 x 2560 picture prints at about 194 dpi, 640 x 480 at about 41.
-    shelf.sizes = { 'NGC7293/stack.jpg': { width: 1600, height: 2560 }, 'M33/stack.jpg': { width: 640, height: 480 } };
+    // A4 at 2000 x 3000 prints at about 242 dpi; 640 x 480 at about 41.
+    shelf.sizes = { 'NGC7293/stack.jpg': { width: 2000, height: 3000 }, 'M33/stack.jpg': { width: 640, height: 480 } };
     await render('?object=NGC7293&object=M33');
+    await openStep('objects');
     await flush();
     expect(soft()).toHaveLength(1);
     expect(soft()[0]).toContain('Triangulum Galaxy');
@@ -433,5 +591,20 @@ describe('picture resolution', () => {
     await flush();
     expect(document.querySelector('[data-soft-picture]')).toBeNull();
     expect(document.querySelector('[data-soft-cover]')).toBeNull();
+  });
+});
+
+describe('the picture on a tile', () => {
+  const tile = (name: string) => [...document.querySelectorAll('[aria-labelledby="book-step-objects"] ol li')].find(li => li.textContent?.includes(name))!;
+
+  it('is the user\'s own when they have one, and a labeled catalog photo when they do not', async () => {
+    shelf.pictures = { M33: [stack('M33')] };
+    await render('?object=NGC7293&object=M33');
+    await openStep('objects');
+    await flush();
+    expect(decodeURIComponent(tile('Triangulum Galaxy').querySelector('img')!.src)).toContain('M33/stack.jpg');
+    expect(tile('Triangulum Galaxy').querySelector('[data-reference-picture]')).toBeNull();
+    expect(tile('Helix Nebula').querySelector('img')!.src).toContain('/objects/NGC7293/thumbnail');
+    expect(tile('Helix Nebula').querySelector('[data-reference-picture]')?.textContent).toBe('Reference picture');
   });
 });

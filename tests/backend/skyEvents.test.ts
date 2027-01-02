@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import http from 'http';
 import type { AddressInfo } from 'net';
 import express from 'express';
+import SunCalc from 'suncalc';
 import skyEventsJson from '../../server/data/sky-events.json';
 import { apiEnvelope } from '../../server/middleware/apiEnvelope';
 import { skyEventsRouter } from '../../server/routes/skyEvents';
@@ -197,6 +198,18 @@ describe('judging events from a site', () => {
     expect(sep).toBeGreaterThan(Number(e.details.separationDeg));
     expect(e.local.bestTime).toBeDefined();
     expect(new Date(e.local.bestTime!).getTime()).not.toBe(new Date(e.peak).getTime());
+  });
+
+  it('says so when a pairing is seen in twilight, and calls the sky dark only when it is', () => {
+    const pairings = listSkyEvents({ from: new Date('2026-10-01T00:00:00Z'), to: new Date('2027-12-31T00:00:00Z'), site: PHOENIX })
+      .filter((e) => e.kind === 'conjunction' && /apart/.test(e.local.reason));
+    const sun = (iso: string) => (SunCalc.getPosition(new Date(iso), PHOENIX.latitude, PHOENIX.longitude).altitude * 180) / Math.PI;
+    const twilight = pairings.filter((e) => sun(e.local.bestTime!) > -18);
+    const dark = pairings.filter((e) => sun(e.local.bestTime!) <= -18);
+    expect(twilight.length).toBeGreaterThan(0);
+    expect(dark.length).toBeGreaterThan(0);
+    for (const e of twilight) expect(e.local.reason).toMatch(/closest outside daylight\. The sky is in twilight then/);
+    for (const e of dark) expect(e.local.reason).toMatch(/closest while the sky is dark/);
   });
 
   it('counts the hours the Moon is up, not the hours it is not', () => {

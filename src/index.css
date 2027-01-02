@@ -3,6 +3,17 @@
 @source "../src";
 @source "../index.html";
 
+/* A touch screen has no hover: a control revealed by `group-hover:` is shown there with `touch:`. */
+@custom-variant touch (@media (hover: none));
+
+/* An iPhone Home Screen app draws the page under the status bar. The top bar pads itself by that inset, and
+   whatever sticks under the bar uses --nav-h. */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --nav-h: calc(4rem + var(--safe-top));
+}
+.app-nav { padding-top: var(--safe-top); }
+
 @theme {
   /* White lettering and marks over a photograph or a dark stage. Unlike --color-white, the light theme leaves it white. */
   --color-on-dark: #ffffff;
@@ -207,6 +218,55 @@ html {
 }
 .light .sky-stage .filter-on { color: var(--color-accent-400); }
 
+/* Status text in the light theme. The 300 to 600 steps were chosen for dark surfaces and are under 4.5 to 1 on white,
+   so text takes one darker shade per hue. Only text: fills, dots and borders keep their colors. Anything drawn on a
+   dark surface (a photograph, the sky map, a dark chip) is left bright: mark it, or the box around it, `on-dark`. */
+.light :is(.text-red-300, .text-red-400, .text-red-500, .text-red-600) { color: #b91c1c; }
+.light :is(.text-emerald-300, .text-emerald-400, .text-emerald-500, .text-emerald-600) { color: #047857; }
+.light :is(.text-amber-300, .text-amber-400, .text-amber-500, .text-amber-600) { color: #92400e; }
+.light :is(.text-teal-300, .text-teal-400) { color: #0f766e; }
+.light :is(.text-orange-400, .text-orange-500) { color: #c2410c; }
+.light :is(.text-blue-400, .text-blue-500) { color: #1d4ed8; }
+.light :is(.text-sky-400) { color: #0369a1; }
+.light :is(.on-dark, .on-photo, .sky-stage) .text-red-300,
+.light .on-dark.text-red-300 { color: var(--color-red-300, currentColor); }
+.light :is(.on-dark, .on-photo, .sky-stage) .text-red-400,
+.light .on-dark.text-red-400 { color: var(--color-red-400, currentColor); }
+.light :is(.on-dark, .on-photo, .sky-stage) .text-red-500,
+.light .on-dark.text-red-500 { color: var(--color-red-500, currentColor); }
+.light :is(.on-dark, .on-photo, .sky-stage) .text-red-600,
+.light .on-dark.text-red-600 { color: var(--color-red-600, currentColor); }
+.light :is(.on-dark, .on-photo, .sky-stage) .text-emerald-300,
+.light .on-dark.text-emerald-300 { color: var(--color-emerald-300, currentColor); }
+.light :is(.on-dark, .on-photo, .sky-stage) .text-emerald-400,
+.light .on-dark.text-emerald-400 { color: var(--color-emerald-400, currentColor); }
+.light :is(.on-dark, .on-photo, .sky-stage) .text-emerald-500,
+.light .on-dark.text-emerald-500 { color: var(--color-emerald-500, currentColor); }
+.light :is(.on-dark, .on-photo, .sky-stage) .text-emerald-600,
+.light .on-dark.text-emerald-600 { color: var(--color-emerald-600, currentColor); }
+.light :is(.on-dark, .on-photo, .sky-stage) .text-amber-300,
+.light .on-dark.text-amber-300 { color: var(--color-amber-300, currentColor); }
+.light :is(.on-dark, .on-photo, .sky-stage) .text-amber-400,
+.light .on-dark.text-amber-400 { color: var(--color-amber-400, currentColor); }
+.light :is(.on-dark, .on-photo, .sky-stage) .text-amber-500,
+.light .on-dark.text-amber-500 { color: var(--color-amber-500, currentColor); }
+.light :is(.on-dark, .on-photo, .sky-stage) .text-amber-600,
+.light .on-dark.text-amber-600 { color: var(--color-amber-600, currentColor); }
+.light :is(.on-dark, .on-photo, .sky-stage) .text-teal-300,
+.light .on-dark.text-teal-300 { color: var(--color-teal-300, currentColor); }
+.light :is(.on-dark, .on-photo, .sky-stage) .text-teal-400,
+.light .on-dark.text-teal-400 { color: var(--color-teal-400, currentColor); }
+.light :is(.on-dark, .on-photo, .sky-stage) .text-orange-400,
+.light .on-dark.text-orange-400 { color: var(--color-orange-400, currentColor); }
+.light :is(.on-dark, .on-photo, .sky-stage) .text-orange-500,
+.light .on-dark.text-orange-500 { color: var(--color-orange-500, currentColor); }
+.light :is(.on-dark, .on-photo, .sky-stage) .text-blue-400,
+.light .on-dark.text-blue-400 { color: var(--color-blue-400, currentColor); }
+.light :is(.on-dark, .on-photo, .sky-stage) .text-blue-500,
+.light .on-dark.text-blue-500 { color: var(--color-blue-500, currentColor); }
+.light :is(.on-dark, .on-photo, .sky-stage) .text-sky-400,
+.light .on-dark.text-sky-400 { color: var(--color-sky-400, currentColor); }
+
 .light body {
   background-color: var(--color-slate-50);
   color: var(--color-slate-800);
@@ -294,16 +354,23 @@ html {
 .light .home-board .text-slate-300 { color: #2c2c2f; }
 .light .home-board .text-slate-400 { color: #55565d; }
 .light .home-board .text-slate-500 { color: #66676f; }
-.light .home-board .text-emerald-300,
-.light .home-board .text-emerald-400,
-.light .home-board .text-emerald-500 { color: #047857; }
-.light .home-board .text-teal-300,
-.light .home-board .text-teal-400 { color: #0f766e; }
-.light .home-board .text-amber-300,
-.light .home-board .text-amber-400 { color: #b45309; }
-.light .home-board .text-orange-400,
-.light .home-board .text-orange-500 { color: #c2410c; }
-.light .home-board .text-red-400 { color: #dc2626; }
+
+/* A soft banner's quiet lines are written as half-strength white, which here is half-strength ink: about 3:1. */
+.light .hero-soft .text-white\/50,
+.light .hero-soft .text-white\/40 { color: var(--color-slate-400); }
+
+/* The count on a toolbar toggle is faded on dark surfaces; on a white button that fade cannot be read. */
+.light .toolbar-count { opacity: 0.85; }
+/* Bars that compare amounts (docs/DESIGN.md, Chart bars). Neutral: amber is for what can be acted on or is live. */
+.chart-bar { background-color: #8b8d96; }
+.light .chart-bar { background-color: #66676f; }
+.space .chart-bar { background-color: #7b93b3; }
+.night .chart-bar { background-color: #8b1a1a; }
+/* The best run in a climate chart (best stretch, best months, best weeks): a quiet accent tint, not a full action-amber fill. */
+.chart-bar-best { background-color: color-mix(in srgb, var(--color-accent-500) 45%, transparent); }
+.light .chart-bar-best { background-color: color-mix(in srgb, var(--color-accent-500) 45%, transparent); }
+.space .chart-bar-best { background-color: color-mix(in srgb, var(--color-accent-500) 45%, transparent); }
+.night .chart-bar-best { background-color: #cc3434; }
 
 /* Glass drawn over a photograph inside a soft banner or the image viewer (the nav arrows, the position count, the annotation panels). The
    picture is dark whatever the theme, so these stay dark glass with white text: this puts the colors back to the dark theme's values. */
@@ -998,6 +1065,25 @@ html.space::before {
 .night :is(input, textarea)::placeholder { color: var(--night-muted); }
 .night .text-white\/50, .night .text-white\/45 { color: var(--night-label); }
 .night .text-white\/80 { color: var(--night-50); }
+/* A sentence in the muted color, as under a settings title, is read, not scanned: 4.5:1. The fallback keeps print ink. */
+.night p.text-slate-500:is(.text-sm, .text-base, .text-\[0\.8125rem\]) { color: var(--night-muted, var(--color-slate-500)); }
+/* A quiet amber button's label is red on a red tint: a thinner tint keeps it at 4.5:1. */
+.night .bg-accent-400\/15 { background-color: color-mix(in srgb, var(--night-100) 9%, transparent); }
+.night .toolbar-count { opacity: 1; }
+/* Leaflet draws its own white controls and blue links, which no token reaches. */
+/* Seen until the map's tiles arrive, and whenever they do not. */
+.night .leaflet-container { background: #0a0000; }
+.night .leaflet-bar a,
+.night .leaflet-bar a.leaflet-disabled,
+.night .leaflet-container .leaflet-control-attribution,
+.night .leaflet-popup-content-wrapper,
+.night .leaflet-popup-tip,
+.night .leaflet-tooltip { background: #1a0505; border-color: #3a0c0c; color: var(--night-text); }
+.night .leaflet-container .leaflet-control-attribution a,
+.night .leaflet-container a.leaflet-popup-close-button { color: var(--night-text); }
+/* Leaflet forces its flag on with !important. */
+.night .leaflet-control-attribution .leaflet-attribution-flag { display: none !important; }
+.night .leaflet-tooltip::before { border-top-color: #1a0505; }
 /* The browser picks the unfilled part of its own slider by itself, and next to red it picks white. */
 .night input[type='range'].accent-accent-500 { appearance: none; height: 4px; border-radius: 9999px; background: var(--night-700); }
 .night input[type='range'].accent-accent-500::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; border-radius: 9999px; background: var(--night-300); }
@@ -1444,6 +1530,22 @@ body[data-image-editing] [role="dialog"]:has([data-lightbox-pane]) {
   [data-print-document] { position: absolute; inset: 0 auto auto 0; width: 100%; }
   [data-print-document] * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
+/* The sheet is paper, so its colors are fixed: ink that reaches 4.5:1 on white, whatever the theme makes of the same
+   tokens. Without this, Night turned the sheet near black under dark ink (1.12:1) and printed it that way too. */
+[data-print-document] {
+  --night-text: initial; --night-muted: initial; --night-label: initial;
+  --color-white: #ffffff;
+  --color-slate-100: #f1f5f9; --color-slate-200: #e2e8f0; --color-slate-300: #cbd5e1; --color-slate-400: #64748b;
+  --color-slate-500: #475569; --color-slate-600: #475569; --color-slate-800: #1e293b; --color-slate-900: #0f172a;
+  --color-emerald-600: #059669; --color-emerald-700: #047857;
+  --color-amber-600: #d97706; --color-amber-700: #b45309;
+  --color-red-600: #dc2626; --color-red-700: #b91c1c;
+  --color-sky-600: #0284c7; --color-sky-700: #0369a1;
+}
+.night [data-print-document] { background-color: #ffffff; }
+.night [data-print-document] .border-slate-200 { border-color: #e2e8f0; }
+.space [data-print-document] .text-slate-400 { color: #64748b; }
+.space [data-print-document] :is(.text-slate-500, .text-slate-600) { color: #475569; }
 
 /* Pages made to keep (the object page and the book of objects): their own two papers, in colors no theme remaps, so what
    prints is the same from every theme. On screen Night still puts the whole sheet in the red ladder. */
@@ -1460,7 +1562,7 @@ body[data-image-editing] [role="dialog"]:has([data-lightbox-pane]) {
 [data-book-style='photo'] .font-display.text-\[12pt\] { font-weight: 500; letter-spacing: 0; }
 .night [data-tone] img { filter: none; }
 @media screen {
-  .night [data-tone] { filter: sepia(1) brightness(0.58) saturate(3.2) hue-rotate(-24deg) contrast(1.06); }
+  .night [data-tone], .night [data-print-document] { filter: sepia(1) brightness(0.58) saturate(3.2) hue-rotate(-24deg) contrast(1.06); }
 }
 @media print {
   /* A dark page is dark to the edge of every sheet, past the end of the text too. */
@@ -1475,6 +1577,22 @@ body[data-image-editing] [role="dialog"]:has([data-lightbox-pane]) {
   body:has([data-season-print]) * { visibility: hidden; }
   /* As specific as the hiding rule above (body:has() *), or it would hide the page too. */
   body:has([data-season-print]) [data-season-print], body:has([data-season-print]) [data-season-print] * { visibility: visible; }
-  [data-season-print] { position: absolute; inset: 0 auto auto 0; width: 100%; background: #fff !important; }
+  [data-season-print] {
+    position: absolute; inset: 0 auto auto 0; width: 100%; background: #fff !important;
+    /* Night turns white red, and the themes each have their own grays: on paper these are fixed, as in a report above. */
+    --color-white: #ffffff;
+    --color-slate-100: #f1f5f9; --color-slate-200: #e2e8f0; --color-slate-300: #cbd5e1; --color-slate-400: #64748b;
+    --color-slate-500: #475569; --color-slate-600: #475569;
+    --color-slate-800: #1e293b; --color-slate-900: #0f172a;
+    --color-emerald-600: #059669; --color-emerald-700: #047857;
+    --color-sky-600: #0284c7; --color-sky-700: #0369a1;
+  }
+  /* Paper needs no red light: from Night the bars and the pictures print in their real colors, as from Dark. */
+  .night [data-season-print] { --color-emerald-500: oklch(69.6% 0.17 162.48); --color-sky-500: oklch(68.5% 0.169 237.323); }
+  .night [data-season-print] .bg-accent-500 { background-color: #f59e0b; }
+  html [data-season-print] .chart-bar { background-color: #64748b; }
+  .night [data-season-print] img { filter: none; }
   [data-season-print] * { color: #0f172a !important; border-color: #cbd5e1 !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  /* A caption lies on a dark photograph, on paper too. */
+  [data-season-print] figcaption, [data-season-print] figcaption * { color: #fff !important; }
 }

@@ -6,14 +6,18 @@
 import { randomUUID } from 'crypto';
 import db from './db.js';
 import { isDiscTarget } from './discTargets.js';
-import { getIntegrationBreakdownAsync, getIntegrationGoals, listSubFrames } from './library/integration.js';
-import { stmts as objectStmts } from './library/objects.js';
-import { getAllProcessedImagesForObject, type ProcessedImageRecord } from './library/processed.js';
+import { isUngradedObject } from './ungradedObjects.js';
+import { getIntegrationGoals } from './library/integration.js';
+import { goalTime } from './library/goalTime.js';
+import { objectNights, type NightRecord } from './library/nightRecord.js';
+import { followProjects, stmts as objectStmts } from './library/objects.js';
+import { takeTurns } from './takeTurns.js';
+import { getAllProcessedImagesForObject, isFitsProcessedName, type ProcessedImageRecord } from './library/processed.js';
 import type { ProjectPatchBody, ProjectPostBody } from './projectSchemas.js';
 
-/** The first match wins: finished, planning (no nights), collecting (goals not met), ready (a night to stack), stacked.
- *  What is left has nights but no sub-frames here and no picture. */
-export type ProjectStatus = 'finished' | 'planning' | 'collecting' | 'needsSubs' | 'ready' | 'stacked';
+/** The first match wins: finished, planning (no nights), collecting (goals not met), ready (a night to stack), then
+ *  pictureReady (the final picture is current) or stacked. What is left has nights but no sub-frames here and no picture. */
+export type ProjectStatus = 'finished' | 'planning' | 'collecting' | 'needsSubs' | 'ready' | 'stacked' | 'pictureReady';
 
 export interface GoalFigures {
   goalSec: number;
@@ -37,8 +41,12 @@ export interface ProjectSummary {
   finishedAt: string | null;
   includeNewNights: boolean;
   nights: string[];
-  subFrames: number;
+  /** Frames and time shot, from the sub-frames here or the telescope's own record (library/nightRecord.ts). */
+  frames: number;
   exposureSec: number;
+  /** The sub-frames in the library, which are what can be stacked, and their time. */
+  subFrames: number;
+  subFrameSec: number;
   unstackedNights: number;
   goal: GoalFigures | null;
   pictureUrl: string | null;
@@ -48,15 +56,23 @@ export interface ProjectSummary {
 export interface ProjectNight {
   date: string;
   included: boolean;
-  subFrames: number;
+  /** Frames and time shot, from the sub-frames here or the telescope's own record (library/nightRecord.ts). */
+  frames: number;
   exposureSec: number;
+  /** The sub-frames in the library, which are what can be stacked, and their time. */
+  subFrames: number;
+  subFrameSec: number;
   filters: string[];
   pictured: boolean;
 }
 
 export interface ProjectDetail extends ProjectSummary {
+  /** False for captures that are never stacked: the page offers no Stack or Export for stacking. */
+  stackable: boolean;
   notes: string;
   finalImageId: string | null;
+  /** The final picture is an edit (not a FITS) and no FITS stack is newer, so nothing is left to process. */
+  finalIsCurrent: boolean;
   objectNights: ProjectNight[];
   pictures: ProcessedImageRecord[];
 }
@@ -65,10 +81,24 @@ export interface LooseObject {
   objectId: string;
   objectName: string;
   nights: string[];
-  subFrames: number;
+  /** Frames and time shot, from the sub-frames here or the telescope's own record (library/nightRecord.ts). */
+  frames: number;
   exposureSec: number;
+  /** The sub-frames in the library, which are what can be stacked, and their time. */
+  subFrames: number;
+  subFrameSec: number;
   goals: FilterGoal[];
   projects: { id: string; name: string }[];
+}
+
+/** An object whose loose nights have no sub-frames here. The figures are what was shot. */
+export type NoSubsObject = Pick<LooseObject, 'objectId' | 'objectName' | 'nights' | 'frames' | 'exposureSec'>;
+
+export interface LooseObjects {
+  total: number;
+  objects: LooseObject[];
+  noSubsTotal: number;
+  noSubs: NoSubsObject[];
 }
 
 export class ProjectError extends Error {
@@ -102,10 +132,8 @@ const stmts = {
   nights: db.prepare<[string], { date: string; included: number }>('SELECT date, included FROM projectNights WHERE projectId = ?'),
   setNight: db.prepare(`INSERT INTO projectNights (projectId, date, included) VALUES (?, ?, ?)
     ON CONFLICT(projectId, date) DO UPDATE SET included = excluded.included`),
-  sessionDates: db.prepare<[string], { date: string }>('SELECT date FROM librarySessions WHERE objectId = ?'),
-  objectsWithData: db.prepare<[], { objectId: string }>(
-    `SELECT objectId FROM libraryObjects WHERE deleted = 0 AND (
-       objectId IN (SELECT objectId FROM librarySessions) OR objectId IN (SELECT objectId FROM objectIntegrationGoals))`,
+  objectsWithNights: db.prepare<[], { objectId: string }>(
+    'SELECT objectId FROM libraryObjects WHERE deleted = 0 AND objectId IN (SELECT objectId FROM librarySessions)',
   ),
 };
 
@@ -118,13 +146,15 @@ function liveObject(objectId: string): { objectName: string } | null {
   return { objectName: row.objectName || objectId };
 }
 
-/** Sub-frames per night. From the library index, so an indexed object costs no disk reads. */
-function subFramesByNight(objectId: string): Map<string, number> {
-  const out = new Map<string, number>();
-  for (const { night } of listSubFrames(objectId)) {
-    if (NIGHT.test(night)) out.set(night, (out.get(night) ?? 0) + 1);
-  }
-  return out;
+/** The nights a project can hold: those the object page counts, which have a picture or frames here. */
+function countedNights(records: readonly NightRecord[]): NightRecord[] {
+  return records.filter(n => n.state === 'pictured' && NIGHT.test(n.night));
+}
+
+/** What a set of nights adds up to. */
+function sumOf(nights: readonly Pick<ProjectNight, 'frames' | 'exposureSec' | 'subFrames' | 'subFrameSec'>[]) {
+  const sum = (of: 'frames' | 'exposureSec' | 'subFrames' | 'subFrameSec') => nights.reduce((s, n) => s + n[of], 0);
+  return { frames: sum('frames'), exposureSec: sum('exposureSec'), subFrames: sum('subFrames'), subFrameSec: sum('subFrameSec') };
 }
 
 /** The nights any picture was made from: the night it is filed under, and those of its processing run. */
@@ -144,43 +174,32 @@ interface ObjectFacts {
   pictures: ProcessedImageRecord[];
 }
 
-/** Everything a project shows that belongs to its object. Hours and goals come from the same stored totals as the
- *  object page, so the two agree. */
+/** Everything a project shows that belongs to its object. */
 async function objectFacts(objectId: string): Promise<ObjectFacts> {
-  const breakdown = await getIntegrationBreakdownAsync(objectId);
-  const subs = subFramesByNight(objectId);
+  const records = await objectNights(objectId);
   const pictures = getAllProcessedImagesForObject(objectId);
   const pictured = picturedNights(pictures);
-  const deleted = new Set(objectStmts.getDeletedSessions.all(objectId).map(r => r.date));
 
-  const exposure = new Map<string, { sec: number; filters: Set<string> }>();
-  for (const f of breakdown.filters) {
-    for (const n of f.nights) {
-      const night = exposure.get(n.date) ?? { sec: 0, filters: new Set<string>() };
-      night.sec += n.exposureSec;
-      if (f.filter) night.filters.add(f.filter);
-      exposure.set(n.date, night);
-    }
-  }
-  const dates = new Set([...subs.keys(), ...exposure.keys(), ...stmts.sessionDates.all(objectId).map(r => r.date)]);
-  const nights = [...dates]
-    .filter(d => NIGHT.test(d) && !deleted.has(d))
-    .sort((a, b) => b.localeCompare(a))
-    .map(date => ({
-      date,
-      subFrames: subs.get(date) ?? 0,
-      exposureSec: exposure.get(date)?.sec ?? 0,
-      filters: [...(exposure.get(date)?.filters ?? [])].sort(),
-      pictured: pictured.has(date),
-    }));
+  const nights = countedNights(records).reverse().map(n => ({
+    date: n.night,
+    frames: n.shotFrames,
+    exposureSec: n.shotSec,
+    subFrames: n.hereFrames,
+    subFrameSec: n.hereSec,
+    filters: [...new Set(n.parts.flatMap(p => (p.filter ? [p.filter] : [])))].sort(),
+    pictured: pictured.has(n.night),
+  }));
 
-  const goaled = breakdown.filters.flatMap(f => (f.goalSec === null ? [] : [{ goalSec: f.goalSec, have: f.exposureSec }]));
-  const goal = goaled.length === 0 ? null : {
-    goalSec: goaled.reduce((s, f) => s + f.goalSec, 0),
-    doneSec: goaled.reduce((s, f) => s + Math.min(f.have, f.goalSec), 0),
-    leftSec: goaled.reduce((s, f) => s + Math.max(0, f.goalSec - f.have), 0),
+  // Goals count all the object's time, also of sub-frames with no date.
+  const parts = records.filter(n => n.state === 'pictured').flatMap(n => n.parts);
+  const goals = getIntegrationGoals(objectId).map(g => ({
+    ...g, doneSec: goalTime(parts.filter(p => p.filter === g.filter), g.goalSec).sec,
+  }));
+  const goal = goals.length === 0 ? null : {
+    goalSec: goals.reduce((s, g) => s + g.goalSec, 0),
+    doneSec: goals.reduce((s, g) => s + Math.min(g.doneSec, g.goalSec), 0),
+    leftSec: goals.reduce((s, g) => s + Math.max(0, g.goalSec - g.doneSec), 0),
   };
-  const goals = breakdown.filters.flatMap(f => (f.goalSec === null ? [] : [{ filter: f.filter, goalSec: f.goalSec, doneSec: f.exposureSec }]));
   return { nights, goal, goals, pictures };
 }
 
@@ -189,12 +208,20 @@ function projectNights(row: Row, facts: ObjectFacts): ProjectNight[] {
   return facts.nights.map(n => ({ ...n, included: chosen.get(n.date) ?? row.includeNewNights === 1 }));
 }
 
-function statusOf(row: Row, included: ProjectNight[], unstacked: number, goal: GoalFigures | null): ProjectStatus {
+function isCurrent(final: ProcessedImageRecord | null, pictures: ProcessedImageRecord[]): boolean {
+  if (!final || isFitsProcessedName(final.path)) return false;
+  const added = (p: ProcessedImageRecord) => p.createdAt ?? p.uploadedAt;
+  return !pictures.some(p => isFitsProcessedName(p.path) && added(p) > added(final));
+}
+
+function statusOf(row: Row, included: ProjectNight[], unstacked: number, goal: GoalFigures | null, finalIsCurrent: boolean, stackable: boolean): ProjectStatus {
   if (row.finishedAt) return 'finished';
   if (included.length === 0) return 'planning';
   if (goal && goal.leftSec > 0) return 'collecting';
   if (unstacked > 0) return 'ready';
-  return included.some(n => n.pictured) ? 'stacked' : 'needsSubs';
+  // Without a picture there is nothing to do but collect: sub-frames would not help what cannot be stacked.
+  if (!included.some(n => n.pictured)) return stackable ? 'needsSubs' : 'collecting';
+  return finalIsCurrent ? 'pictureReady' : 'stacked';
 }
 
 function build(row: Row, objectName: string, facts: ObjectFacts): ProjectDetail {
@@ -203,27 +230,33 @@ function build(row: Row, objectName: string, facts: ObjectFacts): ProjectDetail 
   const dates = new Set(included.map(n => n.date));
   const final = facts.pictures.find(p => p.id === row.finalImageId) ?? null;
   const pictures = facts.pictures.filter(p => p === final || [p.date, ...(p.runDates ?? [])].some(d => d !== null && dates.has(d)));
-  // A JPG or PNG has no thumbnail of its own: its preview is the small copy.
-  const shown = (p: ProcessedImageRecord) => p.thumbUrl ?? p.previewUrl;
-  const newest = [...pictures].sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt)).find(shown);
-  const unstacked = included.filter(n => n.subFrames > 0 && !n.pictured).length;
+  // The preview, not `thumbUrl`: a FITS thumbnail is 256 px, a blur across a card.
+  const shown = (p: ProcessedImageRecord) => p.previewUrl;
+  // A JPG or PNG is usually the finished edit and a FITS a stack still to be processed, so a FITS is the last resort.
+  const byAge = pictures.filter(shown).sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt));
+  const newest = byAge.find(p => !isFitsProcessedName(p.path)) ?? byAge[0];
+  // Wide captures (Star Trails, Milky Way, Meteors) are never stacked, whatever frames they hold.
+  const stackable = !isUngradedObject(row.objectId);
+  const unstacked = stackable ? included.filter(n => n.subFrames > 0 && !n.pictured).length : 0;
+  const finalIsCurrent = isCurrent(final, pictures);
   return {
     id: row.id,
     objectId: row.objectId,
     objectName,
     name: row.name,
-    status: statusOf(row, included, unstacked, facts.goal),
+    status: statusOf(row, included, unstacked, facts.goal, finalIsCurrent, stackable),
     finishedAt: row.finishedAt,
     includeNewNights: row.includeNewNights === 1,
     nights: included.map(n => n.date),
-    subFrames: included.reduce((s, n) => s + n.subFrames, 0),
-    exposureSec: included.reduce((s, n) => s + n.exposureSec, 0),
+    ...sumOf(included),
     unstackedNights: unstacked,
     goal: facts.goal,
     pictureUrl: (final && shown(final)) ?? (newest && shown(newest)) ?? null,
     updatedAt: row.updatedAt,
     notes: row.notes,
     finalImageId: final?.id ?? null,
+    finalIsCurrent,
+    stackable,
     objectNights,
     pictures,
   };
@@ -232,7 +265,8 @@ function build(row: Row, objectName: string, facts: ObjectFacts): ProjectDetail 
 function summaryOf(d: ProjectDetail): ProjectSummary {
   return {
     id: d.id, objectId: d.objectId, objectName: d.objectName, name: d.name, status: d.status, finishedAt: d.finishedAt,
-    includeNewNights: d.includeNewNights, nights: d.nights, subFrames: d.subFrames, exposureSec: d.exposureSec,
+    includeNewNights: d.includeNewNights, nights: d.nights, frames: d.frames, exposureSec: d.exposureSec,
+    subFrames: d.subFrames, subFrameSec: d.subFrameSec,
     unstackedNights: d.unstackedNights, goal: d.goal, pictureUrl: d.pictureUrl, updatedAt: d.updatedAt,
   };
 }
@@ -281,6 +315,7 @@ export async function createProject(body: ProjectPostBody): Promise<ProjectDetai
     });
     // Every night there is now gets a row, so the switch only ever decides nights that arrive later.
     for (const date of known) stmts.setNight.run(id, date, chosen.has(date) ? 1 : 0);
+    followProjects(body.objectId);
   })();
   return getProject(id);
 }
@@ -307,6 +342,7 @@ export async function updateProject(id: string, patch: ProjectPatchBody): Promis
       finishedAt: patch.finished === undefined ? row.finishedAt : patch.finished ? row.finishedAt ?? now : null,
       updatedAt: now,
     });
+    if (patch.finished === false) followProjects(row.objectId);
   })();
   return getProject(id);
 }
@@ -326,50 +362,67 @@ export async function setProjectNights(id: string, dates: string[], included: bo
 /** Removes the project only. The frames, pictures, stacks and goals are the object's and stay. */
 export function deleteProject(id: string): boolean {
   return db.transaction(() => {
+    const row = stmts.byId.get(id);
+    if (!row) return false;
     stmts.removeNights.run(id);
-    return stmts.remove.run(id).changes > 0;
+    stmts.remove.run(id);
+    followProjects(row.objectId);
+    return true;
   })();
 }
 
-/** Objects with sub-frames no project holds, or a goal still short and no project. Newest data first. */
-export async function listLooseObjects(limit: number): Promise<{ total: number; objects: LooseObject[] }> {
+/**
+ * Objects with sub-frames here on nights no project holds, newest first. Those whose loose nights have no sub-frames
+ * here cannot be stacked, so they are listed apart in `noSubs`. `limit` applies to each list.
+ */
+export async function listLooseObjects(limit: number): Promise<LooseObjects> {
   const projects = new Map<string, Row[]>();
   for (const row of stmts.all.all()) projects.set(row.objectId, [...projects.get(row.objectId) ?? [], row]);
 
-  const found: { objectId: string; objectName: string; loose: Map<string, number>; rows: Row[] }[] = [];
-  for (const { objectId } of stmts.objectsWithData.all()) {
+  const found: { objectId: string; objectName: string; loose: Set<string>; rows: Row[] }[] = [];
+  const noSubs: NoSubsObject[] = [];
+  const turn = takeTurns();
+  for (const { objectId } of stmts.objectsWithNights.all()) {
     const object = liveObject(objectId);
     if (!object) continue;
     const rows = projects.get(objectId) ?? [];
-    const loose = subFramesByNight(objectId);
+    let loose = countedNights(await objectNights(objectId)).filter(n => n.shotFrames > 0);
+    // The first time after a change reads the object's files, so other requests get a turn between objects.
+    await turn();
     for (const row of rows) {
       const chosen = new Map(stmts.nights.all(row.id).map(n => [n.date, n.included === 1]));
-      for (const date of [...loose.keys()]) if (chosen.get(date) ?? row.includeNewNights === 1) loose.delete(date);
+      loose = loose.filter(n => !(chosen.get(n.night) ?? row.includeNewNights === 1));
     }
-    // A goal alone lists an object only while nothing is being made of it.
-    const goalOnly = rows.length === 0 && getIntegrationGoals(objectId).length > 0;
-    if (loose.size > 0 || goalOnly) found.push({ objectId, objectName: object.objectName, loose, rows });
+    const here = loose.filter(n => n.hereFrames > 0);
+    if (here.length > 0) {
+      found.push({ objectId, objectName: object.objectName, loose: new Set(here.map(n => n.night)), rows });
+    } else if (loose.length > 0) {
+      noSubs.push({
+        objectId,
+        objectName: object.objectName,
+        nights: loose.map(n => n.night).sort().reverse(),
+        frames: loose.reduce((s, n) => s + n.shotFrames, 0),
+        exposureSec: loose.reduce((s, n) => s + n.shotSec, 0),
+      });
+    }
   }
-  const newest = (nights: Map<string, number>) => [...nights.keys()].sort().at(-1) ?? '';
+  const newest = (nights: Iterable<string>) => [...nights].sort().at(-1) ?? '';
   found.sort((a, b) => newest(b.loose).localeCompare(newest(a.loose)) || a.objectName.localeCompare(b.objectName));
+  noSubs.sort((a, b) => newest(b.nights).localeCompare(newest(a.nights)) || a.objectName.localeCompare(b.objectName));
 
   const objects: LooseObject[] = [];
-  let total = found.length;
   // Hours and goal progress are worked out for the rows shown only.
-  for (const item of found) {
-    if (objects.length >= limit) break;
+  for (const item of found.slice(0, limit)) {
     const facts = await objectFacts(item.objectId);
-    if (item.loose.size === 0 && (!facts.goal || facts.goal.leftSec <= 0)) { total--; continue; }
     const nights = facts.nights.filter(n => item.loose.has(n.date));
     objects.push({
       objectId: item.objectId,
       objectName: item.objectName,
       nights: nights.map(n => n.date),
-      subFrames: nights.reduce((s, n) => s + n.subFrames, 0),
-      exposureSec: nights.reduce((s, n) => s + n.exposureSec, 0),
+      ...sumOf(nights),
       goals: facts.goals,
       projects: item.rows.filter(r => !r.finishedAt).map(r => ({ id: r.id, name: r.name })),
     });
   }
-  return { total, objects };
+  return { total: found.length, objects, noSubsTotal: noSubs.length, noSubs: noSubs.slice(0, limit) };
 }

@@ -209,7 +209,7 @@
       "luminance": {
         "label": "Luminantie- of clearfilter",
         "short": "Lum",
-        "rationale": "Begin met luminantie voor detail. Voeg Ha of OIII alleen toe bij sterke lichtvervuiling of als je meer contrast wilt."
+        "rationale": "Neem luminantie op voor detail en daarna RGB voor kleur. Een sterrenstelsel straalt over het hele spectrum, dus smalbandfilters houden het meeste licht tegen. Ha voegt alleen de stervormingsgebieden toe."
       },
       "ha-dual": {
         "label": "Ha of dualbandfilter",
@@ -238,7 +238,7 @@
     "close": "Sluiten",
     "title": "Vannacht plannen · {{catalogLabel}}",
     "subtitle": "De nog niet gefotografeerde {{catalogLabel}}-objecten die het hoogst aan de hemel staan in de nacht van {{nightLabel}}, met voldoende afstand tot de maan ({{moonPct}}% verlicht). Kies het aantal objecten en we verdelen ze over de donkere periode.",
-    "noDarkWindow": "Voor je locatie is momenteel geen donkere periode beschikbaar.",
+    "noDarkWindow": "Voor je locatie is momenteel geen opnamevenster beschikbaar.",
     "allImagedNiceWork": "Je hebt alle objecten in deze catalogus al gefotografeerd. Goed gedaan.",
     "noPlannableCoords": "Geen van de resterende objecten in deze catalogus heeft bruikbare coördinaten voor een planning.",
     "howManyObjects": "Hoeveel objecten?",
@@ -416,7 +416,7 @@
       "placeholder": "Zoek een naam of nummer: Pelikaan, M42, NGC 7000, C14, Sh2-155",
       "clear": "Zoekopdracht wissen",
       "results": "Zoekresultaten",
-      "bestOfConstellation": "Beste objecten in {{name}}",
+      "bestOfConstellation": "Toppers in {{name}}",
       "constellationCount_one": "{{count}} object",
       "constellationCount_other": "{{count}} objecten",
       "noResults": "Niets gevonden voor \"{{query}}\"",
@@ -449,6 +449,11 @@
       "scheduledAt": "Vannacht: {{range}}",
       "notUpTonight": "Vannacht niet zichtbaar vanaf jouw locatie",
       "noRoom": "Vannacht geen vrij tijdvak",
+      "planOn": "Plan {{date}}",
+      "addAnotherOnTitle": "Nog een blok toevoegen op het hoogste vrije punt op {{date}}",
+      "scheduledOn": "Op {{date}}: {{range}}",
+      "notUpOn": "Niet zichtbaar op {{date}} vanaf je locatie",
+      "noRoomOn": "Geen vrij tijdvak op {{date}}",
       "planFailed": "Plannen mislukt",
       "openPlanner": "Openen in de planner",
       "openPlannerNamed": "{{name}} tonen in de planner"
@@ -515,21 +520,7 @@
       "configOption": "{{name}} · {{focal}} mm",
       "loading": "Zoeken wat vannacht bij deze opstelling past…",
       "empty": "Vannacht past vanaf je locatie niets goed bij {{name}}.",
-      "noOptics": "{{name}} heeft nog geen optische configuratie, dus wat in zijn beeldveld past is niet te beoordelen: dit zijn de beste doelen van vannacht, met zijn integratiedoelen eerst. Voeg er een toe in Instellingen → Telescopen.",
-      "why": {
-        "goal": "Bezig: doel {{filter}}, nog {{left}}",
-        "goalNoFilter": "Bezig: nog {{left}} tot het doel",
-        "started_one": "{{count}} nacht al met deze opstelling",
-        "started_other": "{{count}} nachten al met deze opstelling",
-        "up": "Zichtbaar {{range}}, {{hours}} u",
-        "upFlip": "Zichtbaar {{range}}, {{hours}} u, meridiaanflip om {{flip}} ({{pause}} min)",
-        "narrowband": "Smalband: gaat bij een maan van {{moon}} %",
-        "narrowbandThrough": "Smalband met {{filters}}: gaat bij een maan van {{moon}} %",
-        "dark": "Breedband in een donkere nacht",
-        "darkThrough": "Breedband met {{filters}} in een donkere nacht",
-        "broadbandMoon": "Breedband: maan {{moon}} %, op {{separation}}°",
-        "broadbandMoonDown": "Breedband: de maan van {{moon}} % is ondertussen onder"
-      }
+      "noOptics": "{{name}} heeft nog geen optische configuratie, dus wat in zijn beeldveld past is niet te beoordelen: dit zijn de beste doelen van vannacht, met zijn integratiedoelen eerst. Voeg er een toe in Instellingen → Telescopen."
     },
     "browse": {
       "title": "Bladeren per soort",
@@ -537,7 +528,7 @@
     },
     "results": {
       "forQuery": "Resultaten voor \"{{query}}\"",
-      "inConstellation": "Het beste in {{name}}",
+      "inConstellation": "Toppers in {{name}}",
       "all": "Alles",
       "count": "{{formatted}} objecten",
       "loading": "Laden",
@@ -579,7 +570,7 @@
       "catalogAll": "Alle catalogi"
     },
     "sort": {
-      "best": "Beste",
+      "best": "Toppers",
       "tonight": "Beste vannacht",
       "bright": "Helderste",
       "large": "Grootste",
@@ -605,7 +596,7 @@
       "plan": "Plannen",
       "planned": "Gepland",
       "noRoom": "Geen vrij tijdvak",
-      "noWindow": "Geen donker venster",
+      "noWindow": "Geen opnamevenster",
       "failed": "Plannen mislukt",
       "geometryNote": "Alleen gebaseerd op hoogte en maan. Bekijk de voorspelling voor bewolking.",
       "openPlanner": "Planner openen",
@@ -742,7 +733,8 @@
       "label": "Voorbeeld van de omslag",
       "badge": "Omslag",
       "useAsCover": "{{name}} op de omslag zetten",
-      "noCover": "Geen afbeelding op de omslag. Druk op de ster bij een object om zijn afbeelding daar te zetten."
+      "noCover": "Geen afbeelding op de omslag. Druk op de ster bij een object om zijn afbeelding daar te zetten.",
+      "guides": "Hulplijnen"
     },
     "moveEarlier": "{{name}} naar voren",
     "moveLater": "{{name}} naar achteren",
@@ -855,6 +847,9 @@
       "introductionText": "Tekst van de inleiding",
       "authorText": "Een paar woorden over jou",
       "closingText": "Tekst van de slotzin",
+      "backText": "Achterkanttekst",
+      "spineText": "Rugtekst",
+      "spineHint": "Leeg drukt de titel.",
       "emptyPage": "Wordt niet afgedrukt zolang het leeg is.",
       "contentsAs": "Inhoud als",
       "indexBy": "Register gesorteerd",
@@ -865,6 +860,10 @@
       "sectionTitle": "Titel van het deel: {{name}}",
       "margins": "Zijmarges",
       "tint": "Geef de pagina’s van elk object de kleur van de hemel op de foto",
+      "bookOrder": "Volgorde en secties",
+      "pageGroup": "Pagina",
+      "colorGroup": "Kleur",
+      "pageColor": "Pagina kleur",
       "coverTitle": "Titel op de omslag",
       "crop": "Uitsnede"
     },
@@ -925,7 +924,8 @@
     },
     "contentsAs": {
       "list": "Een lijst",
-      "pictures": "Foto’s met afstanden"
+      "pictures": "Foto’s met afstanden",
+      "picturesPlain": "Foto’s zonder afstanden"
     },
     "sections": {
       "none": "Geen delen",

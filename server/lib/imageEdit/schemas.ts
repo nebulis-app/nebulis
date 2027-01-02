@@ -110,6 +110,6 @@ export const BatchBodySchema = z.object({
   /** Only these pictures. Left out, every FITS picture of the object. */
   imageIds: z.array(z.string().min(1)).max(200).optional(),
   use: z.union([z.literal('auto'), z.literal('vivid'), z.object({ snapshotId: z.string().min(1) })]),
-  format: z.enum(['jpeg', 'tiff']),
+  format: z.enum(['jpeg', 'png', 'tiff']),
 });
-export const ExportBodySchema = z.object({ recipe: RecipeSchema, format: z.enum(['jpeg', 'tiff']) });
+export const ExportBodySchema = z.object({ recipe: RecipeSchema, format: z.enum(['jpeg', 'png', 'tiff']) });

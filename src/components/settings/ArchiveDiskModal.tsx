@@ -149,7 +149,8 @@ export function ArchiveDiskModal({ isDark, onClose }: { isDark: boolean; onClose
         for (let start = 0; start < items.length; start += RESTORE_BATCH) {
           const result = await restoreArchivedFiles(items.slice(start, start + RESTORE_BATCH));
           restored += result.restored;
-          created += result.createdObjects;
+          // A deleted object that comes back is "revived", one the library never had is "created": both were added back.
+          created += result.createdObjects + result.revivedObjects;
           failed += result.failures.length;
         }
       }

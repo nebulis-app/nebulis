@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../hooks/useTheme';
 import { pageTabClass } from '../ui/pageTabClass';
 import { TabStatsSlot, TabStatsSlotProvider } from '../ui/TabStatsSlot';
+import { TabbedPageHeader } from '../ui/TabbedPageHeader';
 
 const TABS = [
   { to: '/library', labelKey: 'nav.objects' },
@@ -28,19 +29,21 @@ export function LibraryLayout() {
   return (
     <TabStatsSlotProvider>
     <div className="space-y-6">
-      <header className={`-mt-3 flex flex-wrap items-center gap-x-6 border-b ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
-        <h1 className={`font-display w-full text-2xl font-bold tracking-tight md:w-auto ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>
-          {t('nav.library')}
-        </h1>
-        <nav aria-label={t('nav.libraryViews')} className="-mb-px flex items-center gap-1 self-end">
-          {TABS.map(({ to, labelKey }) => (
-            <Link key={to} to={to} aria-current={isActive(to) ? 'page' : undefined} className={pageTabClass(isActive(to), isDark)}>
-              {t(labelKey)}
-            </Link>
-          ))}
-        </nav>
+      <TabbedPageHeader
+        title={t('nav.library')}
+        isDark={isDark}
+        tabs={(
+          <nav aria-label={t('nav.libraryViews')} className="flex items-center gap-1">
+            {TABS.map(({ to, labelKey }) => (
+              <Link key={to} to={to} aria-current={isActive(to) ? 'page' : undefined} className={pageTabClass(isActive(to), isDark)}>
+                {t(labelKey)}
+              </Link>
+            ))}
+          </nav>
+        )}
+      >
         <TabStatsSlot />
-      </header>
+      </TabbedPageHeader>
       {/* Its own boundary, so the header stays put while a tab's code loads. */}
       <Suspense fallback={null}>
         <Outlet />

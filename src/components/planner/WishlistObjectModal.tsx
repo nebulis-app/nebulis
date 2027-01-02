@@ -9,6 +9,7 @@
  * lookup by id (same technique WishlistList's "when is this visible" toggle
  * already uses).
  */
+import { ObjectBest } from '../best/ObjectBest';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Tip } from '../ui/Tip';
 import { useQuery } from '@tanstack/react-query';
@@ -23,7 +24,7 @@ import { filterRecommendations } from '../../lib/filterRecommendations';
 import { bandForObjectType } from '../../lib/filterBands';
 import { FilterRecommendationPanel } from '../ui/FilterRecommendationPanel';
 import { BestImagingChart } from '../ui/BestImagingChart';
-import { AltitudeChart } from '../AltitudeChart';
+import { TonightAltitudeChart } from '../TonightAltitudeChart';
 import { FramingModal } from '../catalogs/FramingModal';
 import { FRAMING_MOSAIC_ENABLED } from '../../lib/framingMosaic';
 import { useResolvedFov } from '../../hooks/useResolvedFov';
@@ -74,6 +75,8 @@ interface Props {
   target?: PlannerTarget;
   isImaged: boolean;
   libraryObjectId: string | null;
+  /** The site the popup is about; omitted: the server's active one. */
+  siteId?: string | null;
   observerLat: number | null;
   observerLon: number | null;
   minAlt: number;
@@ -108,6 +111,7 @@ export function WishlistObjectModal({
   target,
   isImaged,
   libraryObjectId,
+  siteId = null,
   observerLat,
   observerLon,
   minAlt,
@@ -253,7 +257,7 @@ export function WishlistObjectModal({
   const { data: site } = useQuery({ queryKey: ['active-site'], queryFn: getActiveSite, staleTime: 60_000 });
   const goalType = (info?.type || item.type)?.trim();
   const suggestionTarget = goalType
-    ? { objectType: goalType, magnitude: item.magnitude, majorAxisArcmin: item.majorAxisArcmin, bortleClass: site?.bortleClass ?? null }
+    ? { objectType: goalType, magnitude: item.magnitude, majorAxisArcmin: item.majorAxisArcmin, minorAxisArcmin: item.minorAxisArcmin ?? null, bortleClass: site?.bortleClass ?? null }
     : null;
 
   const borderColor = isDark ? 'border-slate-700/40' : 'border-slate-200';
@@ -399,7 +403,7 @@ export function WishlistObjectModal({
               <div className={filterRec && tonightAltitudeAvailable ? 'grid grid-cols-1 sm:grid-cols-2 gap-4' : ''}>
                 {filterRec && <FilterRecommendationPanel recommendations={filterRec} isDark={isDark} bare className="sm:pt-3" />}
                 {tonightAltitudeAvailable && (
-                  <AltitudeChart
+                  <TonightAltitudeChart
                     ra={ra}
                     dec={dec}
                     lat={observerLat}
@@ -414,6 +418,8 @@ export function WishlistObjectModal({
                 )}
               </div>
             )}
+
+            <ObjectBest objectId={item.objectId} siteId={siteId} />
 
             {target && (
               <div className={`flex items-start gap-2 text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>

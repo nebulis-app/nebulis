@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, SquareStack, X } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { useBuiltInTools } from '../../hooks/useBuiltInTools';
 import { stacksKey, useStacks } from '../../hooks/useStacks';
 import { useTheme } from '../../hooks/useTheme';
 import { PROJECTS_QUERY_KEY } from '../../lib/api/projects';
@@ -35,6 +36,7 @@ export function StackProgress({ objectId, objectName, night, inCard = false, onS
   const { isAdmin } = useAuth();
   const queryClient = useQueryClient();
   const { runs, active } = useStacks(objectId);
+  const { stacking } = useBuiltInTools();
   const [now] = useState(() => Date.now());
   const [, redraw] = useState(0);
 
@@ -128,7 +130,7 @@ export function StackProgress({ objectId, objectName, night, inCard = false, onS
                   {t('stackingExport.cancel')}
                 </button>
               )}
-              {failed && isAdmin && <button type="button" className={quiet} onClick={() => onStackAgain(run)}>{t('stacking.again')}</button>}
+              {failed && isAdmin && stacking && <button type="button" className={quiet} onClick={() => onStackAgain(run)}>{t('stacking.again')}</button>}
             </div>
             {failed && (
               <Tip text={t('stacking.dismiss')} describe={false} className="inline-flex">

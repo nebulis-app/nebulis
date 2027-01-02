@@ -9,6 +9,7 @@ import {
   downloadDebugLog,
 } from '../../lib/api/settings';
 import { Sec, Row } from './SettingsUI';
+import { Button } from '../ui/Button';
 
 export function DebugLoggingSection({ isDark }: { isDark: boolean }) {
   const { t } = useTranslation('settings');
@@ -97,14 +98,10 @@ export function DebugLoggingSection({ isDark }: { isDark: boolean }) {
         isDark={isDark}
       >
         <div className="flex flex-col items-end gap-2">
-          <button
-            onClick={handleDownload}
-            disabled={!hasLog || downloading}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-150 disabled:opacity-40 disabled:cursor-not-allowed bg-slate-600 text-white hover:bg-slate-500"
-          >
+          <Button variant="secondary" onClick={handleDownload} disabled={!hasLog || downloading}>
             {downloading ? <RotateCw className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
             {t('dangerSection.debugLogging.downloadButton')}
-          </button>
+          </Button>
           {downloadError && (
             <p className="flex items-center gap-1.5 text-xs text-red-500">
               <AlertCircle className="w-3.5 h-3.5" />

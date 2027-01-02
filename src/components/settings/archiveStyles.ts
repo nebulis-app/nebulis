@@ -40,6 +40,7 @@ export function archiveStyles(isDark: boolean) {
 export const STATE_ICON: Record<ArchiveDestinationState, LucideIcon> = {
   unconfigured: HardDrive,
   'invalid-path': AlertTriangle,
+  missing: AlertTriangle,
   // A share that is configured and not connected. Drawn as a server rather than a
   // drive, because that is what the user has to go and check.
   offline: Server,
@@ -61,6 +62,7 @@ export function stateColor(state: ArchiveDestinationState | null, isDark: boolea
     case 'invalid':
     case 'unreadable':
     case 'invalid-path':
+    case 'missing':
       return isDark ? 'text-red-400' : 'text-red-700';
     default:
       return isDark ? 'text-slate-500' : 'text-slate-400';
@@ -69,5 +71,5 @@ export function stateColor(state: ArchiveDestinationState | null, isDark: boolea
 
 /** The states a run or an adopt would be refused in, so the wizard does not walk on. */
 export function isUnusableState(state: ArchiveDestinationState | null): boolean {
-  return state === 'invalid' || state === 'unreadable' || state === 'invalid-path' || state === 'offline';
+  return state === 'invalid' || state === 'unreadable' || state === 'invalid-path' || state === 'offline' || state === 'missing';
 }

@@ -12,6 +12,7 @@ import { browserTimeZone, isKnownTimeZone, nextOffsetChange } from '../../lib/ti
 import { TimeZonePicker, TimeZoneNote } from '../ui/TimeZonePicker';
 import { House, Library, Calendar, CloudMoon, Crosshair, Map as MapIcon, Compass, Aperture, NotebookPen, Telescope, GripVertical, FolderKanban } from 'lucide-react';
 import { Select } from '../ui/Select';
+import { Button } from '../ui/Button';
 
 const NAV_ITEM_ICONS: Record<NavItemId, React.ReactNode> = {
   home:          <House className="w-4 h-4" />,
@@ -158,16 +159,9 @@ export function GeneralSection({
             <span className={`w-10 text-right text-[0.8125rem] tabular-nums ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
               {Math.round(shownScale * 100)}%
             </span>
-            <button
-              type="button"
-              onClick={() => { setScaleDraft(null); setUiScale(1); }}
-              disabled={shownScale === 1}
-              className={`rounded-lg px-2.5 py-1 text-xs font-medium transition disabled:opacity-40 ${
-                isDark ? 'text-slate-300 hover:bg-slate-800' : 'text-slate-600 hover:bg-slate-100'
-              }`}
-            >
+            <Button variant="ghost" size="sm" onClick={() => { setScaleDraft(null); setUiScale(1); }} disabled={shownScale === 1}>
               {tSettings('appearance.uiScale.reset')}
-            </button>
+            </Button>
           </div>
         </Row>
         <Row

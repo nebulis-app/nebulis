@@ -206,7 +206,9 @@ const appSettingsStmts = {
     annotateSolarSystem = ?,
     cometEphemerides = ?,
     snrGoal = ?,
-    libraryNewDays = ?
+    libraryNewDays = ?,
+    stackingEnabled = ?,
+    processingEnabled = ?
     WHERE id = 1`),
   setApiKey: db.prepare('UPDATE appSettings SET apiKey = ? WHERE id = 1'),
 };
@@ -352,6 +354,8 @@ interface AppSettingsRow {
   cometEphemerides: number;
   snrGoal: number;
   libraryNewDays: number;
+  stackingEnabled: number;
+  processingEnabled: number;
 }
 
 const isFiniteNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -433,6 +437,8 @@ function rowToSettings(row: AppSettingsRow): Record<string, unknown> {
     cometEphemerides: Boolean(row.cometEphemerides ?? 0),
     snrGoal: typeof row.snrGoal === 'number' && row.snrGoal > 0 ? row.snrGoal : 100,
     libraryNewDays: typeof row.libraryNewDays === 'number' && row.libraryNewDays >= 0 ? row.libraryNewDays : 7,
+    stackingEnabled: Boolean(row.stackingEnabled ?? 1),
+    processingEnabled: Boolean(row.processingEnabled ?? 1),
   };
 }
 
@@ -500,6 +506,8 @@ function saveSettingsRow(data: Record<string, unknown>): void {
     boolToInt(data.cometEphemerides, 0),
     num(data.snrGoal, 100),
     num(data.libraryNewDays, 7),
+    boolToInt(data.stackingEnabled, 1),
+    boolToInt(data.processingEnabled, 1),
   );
   settingsCache = null;
 }
@@ -653,6 +661,50 @@ export function createProfile(data: Partial<TelescopeProfile>): TelescopeProfile
   return profile;
 }
 
+const NETWORK_FIELDS = ['hostname', 'shareName', 'username', 'password'] as const;
+
+/**
+ * Carry a connection changed on the profile (Edit Telescope) over to its transport row, which is what imports read.
+ *
+ * Only what this save changed is carried. Every save used to copy all of the profile's connection columns onto every
+ * transport, so turning auto-import off put back an address the person had since corrected under Manage connections.
+ * The other direction, a transport edit reaching these columns, is `updateTransport`'s.
+ */
+function mirrorConnectionEdits(id: string, before: TelescopeProfile, after: TelescopeProfile): void {
+  const transports = getTransportsForProfile(id);
+  const switched = before.connectionType !== after.connectionType;
+  // A telescope saved before connections had their own rows gets one on its next save, whatever that save changed.
+  const mayAdd = (kind: TransportKind, changed: boolean) =>
+    after.connectionType === kind && !transports.some(t => t.kind === kind) && (changed || switched || transports.length === 0);
+
+  const edits = Object.fromEntries(NETWORK_FIELDS.filter(f => before[f] !== after[f]).map(f => [f, after[f]]));
+  const changed = Object.keys(edits).length > 0;
+  for (const kind of ['smb', 'ftp'] as const) {
+    const ofKind = transports.filter(t => t.kind === kind);
+    // With two of a kind, the one the profile stands for is the one at the address it had.
+    const target = ofKind.find(t => t.hostname === before.hostname) ?? ofKind[0];
+    // FTP has no shares, so the share name is left off those rows.
+    const forKind = kind === 'ftp' ? { ...edits, shareName: '' } : edits;
+    if (target && changed) updateTransport(target.id, forKind);
+    if (after.hostname && mayAdd(kind, changed)) {
+      addTransport(id, {
+        kind,
+        hostname: after.hostname,
+        shareName: kind === 'ftp' ? '' : after.shareName,
+        username: after.username,
+        password: after.password,
+      });
+    }
+  }
+
+  const pathChanged = before.localPath !== after.localPath;
+  if (!after.localPath) return;
+  const locals = transports.filter(t => t.kind === 'local');
+  const target = locals.find(t => t.localPath === before.localPath) ?? locals[0];
+  if (target && pathChanged) updateTransport(target.id, { localPath: after.localPath });
+  if (mayAdd('local', pathChanged)) addTransport(id, { kind: 'local', localPath: after.localPath });
+}
+
 export function updateProfile(id: string, data: Partial<TelescopeProfile>): TelescopeProfile | null {
   const existing = profileStmts.getById.get(id);
   if (!existing) return null;
@@ -686,69 +738,7 @@ export function updateProfile(id: string, data: Partial<TelescopeProfile>): Tele
     id
   );
 
-  // Keep the transports table in sync with the legacy mirror columns. Without
-  // this, editing IP/share/credentials via the modal updates the profile but
-  // the transport row stays stale — and the import pipeline reads from the
-  // transports table, so the edits silently wouldn't take effect.
-  //
-  // Strategy: for each kind ('smb', 'ftp', 'local') the user has connection
-  // data for, find the matching transport rows and patch them. If a kind has
-  // no transport row yet, only create one when its fields are populated *and*
-  // it matches the saved `connectionType` — otherwise we'd spawn empty rows
-  // every time someone edits a Seestar that only uses one transport.
-  const transports = getTransportsForProfile(id);
-  const smbTransports = transports.filter(t => t.kind === 'smb');
-  const ftpTransports = transports.filter(t => t.kind === 'ftp');
-  const localTransports = transports.filter(t => t.kind === 'local');
-
-  if (updated.hostname || updated.shareName || updated.username || updated.password) {
-    for (const t of smbTransports) {
-      updateTransport(t.id, {
-        hostname: updated.hostname,
-        shareName: updated.shareName,
-        username: updated.username,
-        password: updated.password,
-      });
-    }
-    if (smbTransports.length === 0 && updated.connectionType === 'smb') {
-      addTransport(id, {
-        kind: 'smb',
-        hostname: updated.hostname,
-        shareName: updated.shareName,
-        username: updated.username,
-        password: updated.password,
-      });
-    }
-  }
-  // FTP transports carry only host + credentials. shareName is meaningless on
-  // FTP (there are no shares) and the storage root is auto-detected, so it is
-  // left empty rather than mirroring the SMB default onto the row.
-  if (updated.hostname) {
-    for (const t of ftpTransports) {
-      updateTransport(t.id, {
-        hostname: updated.hostname,
-        username: updated.username,
-        password: updated.password,
-      });
-    }
-    if (ftpTransports.length === 0 && updated.connectionType === 'ftp') {
-      addTransport(id, {
-        kind: 'ftp',
-        hostname: updated.hostname,
-        shareName: '',
-        username: updated.username,
-        password: updated.password,
-      });
-    }
-  }
-  if (updated.localPath) {
-    for (const t of localTransports) {
-      updateTransport(t.id, { localPath: updated.localPath });
-    }
-    if (localTransports.length === 0 && updated.connectionType === 'local') {
-      addTransport(id, { kind: 'local', localPath: updated.localPath });
-    }
-  }
+  mirrorConnectionEdits(id, rowToProfile(existing), updated);
 
   const refreshed = profileStmts.getById.get(id);
   return refreshed ? rowToProfile(refreshed) : null;

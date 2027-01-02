@@ -45,6 +45,8 @@ export interface ObservingSite {
    *  no mask has been drawn (which the visibility check reads as "all visible"). */
   visibleSkyMap: boolean[];
   bortleClass: number | null;
+  /** True when a person chose the class. A chosen class is never looked up again or cleared on its own. */
+  bortleManual: boolean;
   /** Imaging window (lib/imagingWindow.ts): the twilight it starts from, and minutes after that dusk it opens and
    *  before that dawn it closes. Defaults to the astronomical night. */
   darkness: DarknessLevel;
@@ -68,6 +70,7 @@ interface ObservingSiteRow {
   horizonProfile: string;
   visibleSkyMap: string;
   bortleClass: number | null;
+  bortleManual: number;
   darkness: string | null;
   windowStartOffsetMin: number | null;
   windowEndOffsetMin: number | null;
@@ -90,13 +93,13 @@ const stmts = {
   insert: db.prepare(
     `INSERT INTO observingSites
        (id, name, latitude, longitude, timezone, minAlt, horizonProfile,
-        visibleSkyMap, bortleClass, darkness, windowStartOffsetMin, windowEndOffsetMin, isDefault, sortOrder, createdAt)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        visibleSkyMap, bortleClass, bortleManual, darkness, windowStartOffsetMin, windowEndOffsetMin, isDefault, sortOrder, createdAt)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ),
   update: db.prepare(
     `UPDATE observingSites
         SET name = ?, latitude = ?, longitude = ?, timezone = ?, minAlt = ?,
-            horizonProfile = ?, visibleSkyMap = ?, bortleClass = ?,
+            horizonProfile = ?, visibleSkyMap = ?, bortleClass = ?, bortleManual = ?,
             darkness = ?, windowStartOffsetMin = ?, windowEndOffsetMin = ?, sortOrder = ?
       WHERE id = ?`,
   ),
@@ -156,6 +159,7 @@ function rowToSite(row: ObservingSiteRow): ObservingSite {
     horizonProfile: parseHorizonProfile(row.horizonProfile),
     visibleSkyMap: parseVisibleSkyMap(row.visibleSkyMap),
     bortleClass: row.bortleClass,
+    bortleManual: row.bortleManual === 1,
     darkness: window.darkness,
     windowStartOffsetMin: window.startOffsetMin,
     windowEndOffsetMin: window.endOffsetMin,
@@ -294,6 +298,12 @@ function serializeSkyMap(v: unknown): string {
 }
 
 export function createSite(data: Partial<ObservingSite>): ObservingSite {
+  const placeholder = emptyPlaceholder();
+  if (placeholder && coordOrNull(data.latitude, 90) !== null && coordOrNull(data.longitude, 180) !== null) {
+    const filled = updateSite(placeholder.id, data);
+    if (filled) return filled;
+  }
+
   const id = randomUUID();
   const isFirst = (stmts.count.get()?.c ?? 0) === 0;
   // The first site is always the default — there has to be one, and the unique
@@ -315,6 +325,7 @@ export function createSite(data: Partial<ObservingSite>): ObservingSite {
       serializeHorizon(data.horizonProfile),
       serializeSkyMap(data.visibleSkyMap),
       isFiniteNumber(data.bortleClass) ? Math.round(data.bortleClass) : null,
+      isFiniteNumber(data.bortleClass) && data.bortleManual !== false ? 1 : 0,
       isDarknessLevel(data.darkness) ? data.darkness : 'astronomical',
       clampOffset(data.windowStartOffsetMin),
       clampOffset(data.windowEndOffsetMin),
@@ -330,22 +341,52 @@ export function createSite(data: Partial<ObservingSite>): ObservingSite {
   return created;
 }
 
+/** The site made at first start, while it is still the only one and has no place. The first real site fills it in,
+ *  or it would stay the default and every page would go on asking for a location. */
+function emptyPlaceholder(): ObservingSite | null {
+  const [only, ...others] = listSites();
+  return only && others.length === 0 && only.name === 'My Location' && only.latitude === null && only.longitude === null
+    ? only
+    : null;
+}
+
+/**
+ * The Bortle class an update leaves behind, and whether a person chose it.
+ *
+ * `bortleManual` says so outright. Without it (the native apps send the whole site back on any edit) a class that differs
+ * from the stored one was chosen, and an unchanged one keeps its origin. A looked-up class belongs to its coordinates, so
+ * moving the site clears it for the next lookup; a chosen one stays.
+ */
+function bortleAfterUpdate(current: ObservingSite, data: Partial<ObservingSite>, moved: boolean): { value: number | null; manual: boolean } {
+  const sent = data.bortleClass === undefined ? undefined : isFiniteNumber(data.bortleClass) ? Math.round(data.bortleClass) : null;
+  const changed = sent !== undefined && sent !== current.bortleClass;
+  const value = sent === undefined ? current.bortleClass : sent;
+  const manual = value !== null && (data.bortleManual ?? (changed || current.bortleManual));
+  if (manual) return { value, manual };
+  const backToAutomatic = current.bortleManual && sent === undefined;
+  return { value: backToAutomatic || (moved && !changed) ? null : value, manual: false };
+}
+
 /** Patch a site. Absent keys are left alone. `isDefault` is ignored here —
  *  use `setDefaultSite` so the clear-then-set stays one transaction. */
 export function updateSite(id: string, data: Partial<ObservingSite>): ObservingSite | null {
   const current = getSite(id);
   if (!current) return null;
   const merged = { ...current, ...data };
+  const latitude = coordOrNull(merged.latitude, 90);
+  const longitude = coordOrNull(merged.longitude, 180);
+  const bortle = bortleAfterUpdate(current, data, latitude !== current.latitude || longitude !== current.longitude);
 
   stmts.update.run(
     (typeof merged.name === 'string' && merged.name.trim()) || current.name,
-    coordOrNull(merged.latitude, 90),
-    coordOrNull(merged.longitude, 180),
+    latitude,
+    longitude,
     typeof merged.timezone === 'string' ? merged.timezone : '',
     clampMinAlt(merged.minAlt),
     serializeHorizon(merged.horizonProfile),
     serializeSkyMap(merged.visibleSkyMap),
-    isFiniteNumber(merged.bortleClass) ? Math.round(merged.bortleClass) : null,
+    bortle.value,
+    bortle.manual ? 1 : 0,
     isDarknessLevel(merged.darkness) ? merged.darkness : current.darkness,
     clampOffset(merged.windowStartOffsetMin),
     clampOffset(merged.windowEndOffsetMin),

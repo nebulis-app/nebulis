@@ -30,8 +30,9 @@ describe('post-import pipeline guard', () => {
     { call: 'warmSubFrameHeaders(', allowed: ['lib/library/postImport.ts', 'lib/library/integration.ts'] },
     { call: 'refreshIntegrationTotals(', allowed: ['lib/library/postImport.ts', 'lib/library/integration.ts'] },
     { call: 'enqueueSessionWeatherBackfill(', allowed: ['lib/library/postImport.ts', 'lib/library/observations.ts'] },
-    // The library index pass. The Rescan route is a user asking for one directly, not an import path.
-    { call: 'reconcileLibraryIndex(', allowed: ['lib/library/postImport.ts', 'lib/library/libraryIndex.ts', 'routes/library.ts'] },
+    // The library index pass. The Rescan route is a user asking for one directly, not an import path. Adding an unknown
+    // folder has to read it first, to know whether there is anything to add; it then runs the pipeline (checked below).
+    { call: 'reconcileLibraryIndex(', allowed: ['lib/library/postImport.ts', 'lib/library/libraryIndex.ts', 'lib/library/unknownFolders.ts', 'routes/library.ts'] },
     { call: 'refreshSessionLibraryFigures(', allowed: ['lib/library/postImport.ts', 'lib/seestar/sessionFigures.ts', 'lib/seestar/scopeRecorder.ts'] },
     { call: 'measureNightlyFrames(', allowed: ['lib/library/postImport.ts', 'lib/frameAnalysis/autoMeasure.ts'] },
     { call: 'resolveObjectSessionCoords(', allowed: ['lib/library/postImport.ts', 'lib/library/sessionLocation.ts'] },
@@ -56,6 +57,7 @@ describe('post-import pipeline guard', () => {
       expect(read('lib/library/import.ts')).toContain(`reason: '${reason}'`);
     }
     expect(read('lib/library/manualObservation.ts')).toContain("reason: 'manual-observation'");
+    expect(read('lib/library/unknownFolders.ts')).toContain("reason: 'adopt-library'");
   });
 
   it('archive restore and adopting a library run it', () => {

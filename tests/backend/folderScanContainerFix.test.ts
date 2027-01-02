@@ -3,6 +3,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { scanImportFolder } from '../../server/lib/library/folderScan';
+import { contentFor } from './helpers/fitsBytes';
 
 const SETTINGS = { importJpg: true, importFits: true, importSubFrames: true, importThumbnails: true };
 const roots: string[] = [];
@@ -14,7 +15,7 @@ afterAll(() => {
 function write(root: string, rel: string, size = 50): void {
   const abs = path.join(root, rel);
   fs.mkdirSync(path.dirname(abs), { recursive: true });
-  fs.writeFileSync(abs, 'x'.repeat(size));
+  fs.writeFileSync(abs, contentFor(rel, 'x'.repeat(size)));
 }
 
 /** The reporter's layout: MyWorks/<device>/<catalog group>/<object>/<object>_sub */

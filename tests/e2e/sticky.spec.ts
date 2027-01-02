@@ -51,7 +51,7 @@ test.describe('sticky elements', () => {
   test('the bar back to all settings on a phone stays under the nav', async ({ page }) => {
     // /settings alone is the list of pages; the bar is on each page opened from it.
     await open(page, '/settings?tab=general', 390, 844);
-    const bar = page.locator('div.sticky.top-16').filter({ has: page.getByRole('button', { name: 'All settings' }) });
+    const bar = page.locator('div.sticky[class*="top-(--nav-h)"]').filter({ has: page.getByRole('button', { name: 'All settings' }) });
     await expect(bar).toBeVisible();
     await scrollTo(page, 400);
     const box = (await bar.boundingBox())!;
@@ -69,7 +69,7 @@ test.describe('sticky elements', () => {
     }));
     await page.route('**/api/catalogs/messier/progress', r => r.fulfill(json(ok({ catalog: 'messier', label: 'Messier', total: 110, imagedCount: 0, imagedInFrameCount: 0, byType: {}, objects }))));
     await page.goto('/catalogs/messier');
-    const toolbar = page.locator('div.sticky.top-16').first();
+    const toolbar = page.locator('div.sticky[class*="top-(--nav-h)"]').first();
     await expect(toolbar).toBeVisible();
     const before = (await toolbar.boundingBox())!;
     await scrollTo(page, 900);

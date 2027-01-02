@@ -65,6 +65,7 @@ export const OBJECT_ID_TABLES = [
   // The library index's per-folder modification times follow the object, so a quick pass can still skip them.
   'libraryDirScan',
   'captureInfo',
+  'departedStacks',
   'notes',
   'objectNotes',
   'wishlist',

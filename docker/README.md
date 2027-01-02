@@ -1,9 +1,8 @@
 # Nebulis
 
-Self-hosted astrophotography planning & telescope control server. Runs the
-Nebulis web app (single-page UI + REST API) from one container: plan deep-sky
-targets, browse the sky map, manage observation notes, and connect to telescopes
-(Dwarf, Seestar, and RTSP/SMB sources) on your local network.
+Keeps the pictures from your smart telescope in one library, sorted by object and night, and helps you plan the
+next clear night. The web app and its API run from one container. Works with ZWO Seestar, DWARFLAB and ZWO ASIAIR,
+and with any SMB share on your local network.
 
 - **Image:** `ghcr.io/nebulis-app/nebulis`
 - **Architectures:** `linux/amd64`, `linux/arm64`
@@ -48,7 +47,7 @@ services:
       # Optional: expose plugged-in Dwarf USB drives to the container.
       # macOS host: add /Volumes under Docker Desktop → Settings → Resources →
       # File Sharing first. Linux host: use /media or /mnt instead of /Volumes.
-      - /Volumes:/media:ro
+      # - /Volumes:/media:ro
       # Optional: keep imported images on a separate disk (see below).
       # - /mnt/user/astrophotos:/library
     environment:

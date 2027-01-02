@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Search, CalendarDays, ImagePlus, StickyNote, Loader2, X, Upload, CheckCircle2, Telescope as TelescopeIcon } from 'lucide-react';
@@ -9,6 +9,10 @@ import { listTelescopes } from '../../lib/api/telescopes';
 import { useTheme } from '../../hooks/useTheme';
 import { Select } from '../ui/Select';
 import { DateField } from '../ui/DateField';
+import { nightOf } from '../../lib/logbook';
+
+/** What the server stores, by file name: a browser gives HEIC no type at all on some systems. */
+const STORABLE_PHOTO = /\.(?:jpe?g|png)$/i;
 
 export interface NewObservationResult {
   objectId: string;
@@ -22,20 +26,28 @@ export interface NewObservationResult {
  * both entry points stay identical without duplicating ~200 lines of state.
  *
  * When `onCancel` is provided a Cancel button renders beside Save (modal use).
+ * `onDirtyChange` says whether anything was entered, so the dialog can ask before it closes.
  */
 export function NewObservationForm({
   prefilledObjectId = '',
   prefilledObjectName = '',
+  existingObjectId,
   onSuccess,
   onCancel,
+  onDirtyChange,
 }: {
   prefilledObjectId?: string;
   prefilledObjectName?: string;
+  /** The library object whose page opened the form. */
+  existingObjectId?: string;
   onSuccess: (result: NewObservationResult) => void;
   onCancel?: () => void;
+  onDirtyChange?: (dirty: boolean) => void;
 }) {
   const { isDark } = useTheme();
   const { t } = useTranslation('observations');
+  // Held from when the form opened: a page that learns of the deletion while it is open must still be refused.
+  const [openedOn] = useState(existingObjectId);
 
   const [objectQuery, setObjectQuery] = useState(prefilledObjectName || prefilledObjectId);
   const [selectedObject, setSelectedObject] = useState<DsoEntry | null>(null);
@@ -44,10 +56,13 @@ export function NewObservationForm({
 
   const now = new Date();
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  const [date, setDate] = useState(today);
+  // After midnight the night under way is still the evening before, as in the Logbook.
+  const [startNight] = useState(() => nightOf(now));
+  const [date, setDate] = useState(startNight);
   const [notes, setNotes] = useState('');
   const [image, setImage] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [photoRefused, setPhotoRefused] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [telescopeId, setTelescopeId] = useState('');
 
@@ -67,6 +82,13 @@ export function NewObservationForm({
   // True when opened from an existing object (object is locked)
   const isObjectLocked = !!(prefilledObjectId || prefilledObjectName);
   const effectiveObjectName = selectedObject?.id || manualObjectName;
+
+  const isDirty = notes.trim() !== '' || image !== null || telescopeId !== '' || date !== startNight
+    || (!isObjectLocked && objectQuery.trim() !== '');
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+    return () => onDirtyChange?.(false);
+  }, [isDirty, onDirtyChange]);
 
   // React Query for DSO search
   const { data: searchData, isFetching: isSearching } = useQuery({
@@ -108,6 +130,9 @@ export function NewObservationForm({
   };
 
   const setImageFile = (file: File) => {
+    const storable = STORABLE_PHOTO.test(file.name);
+    setPhotoRefused(!storable);
+    if (!storable) return;
     setImage(file);
     const reader = new FileReader();
     reader.onload = e => {
@@ -120,19 +145,20 @@ export function NewObservationForm({
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) setImageFile(file);
+    e.target.value = ''; // so choosing the same file again is noticed
   };
 
-  const handleDrop = useCallback((e: React.DragEvent) => {
+  const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setIsDragging(false);
     const file = e.dataTransfer.files[0];
-    if (file && file.type.startsWith('image/')) setImageFile(file);
-  }, []);
+    if (file) setImageFile(file);
+  };
 
   const queryClient = useQueryClient();
   const submitMutation = useMutation({
     mutationFn: (params: { objectName: string; date: string; notes?: string; image: File | null; telescopeId?: string }) =>
-      createManualObservation(params),
+      createManualObservation({ ...params, existingObjectId: openedOn }),
     onSuccess: (result) => {
       // The server may have added to this night's note: a copy read earlier must not be shown, or saved over it.
       queryClient.removeQueries({ queryKey: ['note', result.objectId, result.date] });
@@ -255,31 +281,31 @@ export function NewObservationForm({
                 type="button"
                 onClick={() => { setImage(null); setImagePreview(null); }}
                 aria-label={t('newObservationForm.removeImage')}
-                className="p-1.5 rounded-lg bg-black/60 text-white max-md:opacity-100 opacity-0 group-hover:opacity-100 transition"
+                className="p-1.5 rounded-lg bg-black/60 text-white max-md:opacity-100 opacity-0 group-hover:opacity-100 touch:opacity-100 transition"
               >
                 <X className="w-4 h-4" />
               </button>
             </Tip>
           </div>
         ) : (
-          <div
+          <button type="button"
             onDragOver={e => { e.preventDefault(); setIsDragging(true); }}
             onDragLeave={() => setIsDragging(false)}
             onDrop={handleDrop}
             onClick={() => fileInputRef.current?.click()}
-            className={`relative flex flex-col items-center justify-center gap-3 h-40 rounded-xl border-2 border-dashed cursor-pointer transition-all ${
+            className={`w-full relative flex flex-col items-center justify-center gap-3 h-40 rounded-xl border-2 border-dashed cursor-pointer transition-all ${
               isDragging
                 ? isDark ? 'border-accent-500 bg-accent-500/10' : 'border-accent-400 bg-accent-50'
                 : isDark ? 'border-slate-700 hover:border-slate-600 hover:bg-slate-800/50' : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50'
             }`}
           >
             <Upload className={`w-8 h-8 ${isDark ? 'text-slate-600' : 'text-slate-300'}`} />
-            <p className={`text-sm text-center ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+            <span className={`block text-sm text-center ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
               {t('newObservationForm.dropImageHere')} <span className="text-accent-500 font-medium">{t('newObservationForm.browse')}</span>
               <br />
               <span className="text-xs">{t('newObservationForm.imageFormatsHint')}</span>
-            </p>
-          </div>
+            </span>
+          </button>
         )}
         <input
           ref={fileInputRef}
@@ -288,6 +314,9 @@ export function NewObservationForm({
           className="hidden"
           onChange={handleFileChange}
         />
+        {photoRefused && (
+          <p role="alert" className={`text-sm ${isDark ? 'text-rose-400' : 'text-rose-600'}`}>{t('newObservationForm.imageTypeRefused')}</p>
+        )}
       </div>
 
       {/* Telescope */}

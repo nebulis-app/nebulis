@@ -58,16 +58,16 @@ function getSiblingIndex() {
  *  common name. Two designations are two objects, so they never lend text. */
 const DESIGNATION = /^(ngc|ic|m|c|sh2?|caldwell|messier|b|lbn|ldn|abell|arp|vdb|barnard)[\s-]*\d/i;
 
-/** "NGC6995" -> "NGC 6995", for prose. */
+/** "NGC4568" -> "NGC 4568", for prose. */
 function spacedId(id: string): string {
   return id.replace(/^(NGC|IC)(\d+)$/i, '$1 $2');
 }
 
 /**
  * A description borrowed from another object that carries the same common name,
- * for an object with no prose of its own. NGC6995 is a 12' knot of the Eastern
- * Veil and shares that name with NGC6992, which has a curated paragraph; the
- * pair were otherwise looked up by catalog id alone, so the knot showed none.
+ * for an object with no prose of its own, such as one galaxy of a named pair
+ * when only the other has a curated paragraph. Every shipped record that shares
+ * a name has its own text today, so this is a fallback for new ones.
  *
  * Only used as the last resort, so it never replaces real data. The borrowed
  * text is introduced with a line saying how the two relate, because it speaks

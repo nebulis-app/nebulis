@@ -5,8 +5,10 @@
  * detail panel all read one implementation. The maths is unchanged from the
  * original page-local version; only its home moved.
  */
+import type { NoWindowReason } from './imagingWindow';
 import type { ForecastHour } from './api/planner';
 import { formatClock } from './formatLocale';
+import type { NightVerdict } from './nightVerdict';
 
 /** The band label and recommendation sentence both live in common.json (not
  *  forecast.json/planner.json) since this scoring engine is shared by the
@@ -23,7 +25,8 @@ export interface VisibilityResult {
   /** Raw hex for SVG fills, glows, and gradients that cannot use a class. */
   hex: string;
   recommendation: string;
-  breakdown: { clouds: number; seeing: number; moon: number; transparency: number };
+  /** Each 0-100, where 100 costs the hour nothing. */
+  breakdown: { clouds: number; moon: number; haze: number; upperWind: number };
   dewWarning: boolean;
 }
 
@@ -116,6 +119,21 @@ export function scoreBgColor(score: number, isDark: boolean, isNight = false): s
   return isDark ? 'bg-red-500/5 border-red-500/20' : 'bg-red-50/50 border-red-100';
 }
 
+/** Moonlight relative to a full Moon, from the lit percentage (Krisciunas and Schaefer 1991). Half lit is 0.09, not 0.5. */
+export function moonLight(litPercent: number): number {
+  const phase = (Math.acos(Math.min(1, Math.max(-1, (2 * litPercent) / 100 - 1))) * 180) / Math.PI;
+  return 10 ** (-0.4 * (0.026 * phase + 4e-9 * phase ** 4));
+}
+
+/** 0 at `from`, 1 at `to`, straight in between. An unknown value takes nothing away. */
+const ramp = (v: number | null | undefined, from: number, to: number): number =>
+  v == null ? 0 : Math.min(1, Math.max(0, (v - from) / (to - from)));
+
+/**
+ * How good an hour is, 0-100: the share of clear sky, less what moonlight, haze and fast upper wind take from it. Clouds
+ * multiply everything else, so an overcast hour is 0 whatever the Moon does. The server's `hourScore`
+ * (server/lib/nightScore.ts) is the same formula; nightScoreParity.test.ts holds the two together.
+ */
 export function calculateVisibilityScore(
   hour: ForecastHour,
   moonIllumination: number,
@@ -123,30 +141,12 @@ export function calculateVisibilityScore(
   darkWindow: DarkWindow | null | undefined,
   t: TFunc,
   isNightTheme = false,
+  /** For a filter that keeps most moonlight out. */
+  narrowband = false,
 ): VisibilityResult {
-  // Cloud Cover (60% weight): 0% = 1.0, 100% = 0.0
-  const cloudScore = 1 - hour.cloudCover / 100;
+  const clear = 1 - Math.min(100, Math.max(0, hour.cloudCover)) / 100;
 
-  // Seeing (20% weight): base from 7Timer (interpolated), then apply jet stream + CAPE modifiers.
-  // Jet stream (500hPa wind): the primary physical driver of atmospheric seeing.
-  //   <40 km/h = minimal penalty, >120 km/h = severe.
-  // CAPE: atmospheric instability. >500 J/kg means turbulent, convective air column.
-  const seeingMap: Record<number, number> = { 1: 1.0, 2: 0.75, 3: 0.5, 4: 0.2, 5: 0.0 };
-  let seeingScore = hour.seeing != null ? (seeingMap[hour.seeing] ?? 0.5) : 0.5;
-
-  if (hour.jetStream != null) {
-    const jsPenalty = hour.jetStream < 40 ? 0
-      : hour.jetStream < 80 ? 0.12
-      : hour.jetStream < 120 ? 0.25
-      : 0.40;
-    seeingScore = Math.max(0, seeingScore - jsPenalty);
-  }
-  if (hour.cape != null && hour.cape > 100) {
-    const capePenalty = hour.cape < 500 ? 0.05 : hour.cape < 1500 ? 0.10 : 0.15;
-    seeingScore = Math.max(0, seeingScore - capePenalty);
-  }
-
-  // Moon (20% weight): penalty for high illumination, but only while it's
+  // The Moon counts only while it's
   // actually dark and the Moon is above the horizon. Prefer the real dark window (astronomical/nautical twilight)
   // so deep-winter early-dark and high-summer pre-dawn hours are classed
   // correctly; fall back to a fixed 19:00-05:00 band if no window is known.
@@ -158,17 +158,17 @@ export function calculateVisibilityScore(
         return hourOfDay >= 19 || hourOfDay <= 5;
       })();
   const moonDown = isNight && hour.moonUp === false;
-  const moonPenalty = isNight && !moonDown ? (1 - moonIllumination / 100) : 1.0;
-
-  // Transparency bonus: based on humidity (high humidity = poor transparency)
-  const humidityPenalty = Math.max(0, 1 - Math.max(0, hour.humidity - 40) / 60);
-  const transparencyBonus = humidityPenalty * 0.1; // up to 10% bonus
+  const moon = isNight && !moonDown ? moonLight(moonIllumination) : 0;
+  const haze = ramp(hour.aerosol, 0.15, 0.6);
+  const upperWind = ramp(hour.upperWind, 100, 200);
 
   // Dew risk: temp within 3°C of dew point means equipment may dew over
   const dewWarning = (hour.temperature - hour.dewPoint) < 3;
 
-  const raw = (cloudScore * 0.6) + (seeingScore * 0.2) + (moonPenalty * 0.2) + transparencyBonus;
-  const score = Math.round(Math.min(100, Math.max(0, raw * 100)));
+  // Twilight counts on the Moon's scale, and only inside a dark window (the server's `hourScore`).
+  const twilight = darkWindow && isNight ? hour.twilight ?? 0 : 0;
+  const quality = 1 - (narrowband ? 0.1 : 0.35) * (moon + twilight) - 0.1 * haze - 0.05 * upperWind;
+  const score = Math.round(100 * clear * Math.max(0, quality));
 
   const band = bandFor(score, isNightTheme);
 
@@ -177,13 +177,16 @@ export function calculateVisibilityScore(
     label: t(band.labelKey, { ns: 'common' }),
     color: band.color,
     hex: band.hex,
-    recommendation: getRecommendation(score, hour, moonDown ? 0 : moonIllumination, t),
+    // A clear hour in bright twilight scores low, but nothing is wrong with the sky: say what it is good for instead.
+    recommendation: twilight > 0.5 && score < 55 && hour.cloudCover <= 30
+      ? t('scoreRecommendation.brightNight', { ns: 'common' })
+      : getRecommendation(score, hour, moonDown ? 0 : moonIllumination, t),
     dewWarning,
     breakdown: {
-      clouds: Math.round(cloudScore * 100),
-      seeing: Math.round(seeingScore * 100),
-      moon: Math.round(moonPenalty * 100),
-      transparency: Math.round(humidityPenalty * 100),
+      clouds: Math.round(clear * 100),
+      moon: Math.round((1 - moon) * 100),
+      haze: Math.round((1 - haze) * 100),
+      upperWind: Math.round((1 - upperWind) * 100),
     },
   };
 }
@@ -274,4 +277,22 @@ export function moonUpSpans(
   return spans
     .map(([a, b]): [number, number] => [Math.max(t0, a), Math.min(t1, b)])
     .filter(([a, b]) => b > a);
+}
+
+/** The night in one line (`nightVerdict`), in the viewer's language. */
+export function verdictText(
+  verdict: NightVerdict, timeZone: string | undefined, t: TFunc, reason?: NoWindowReason | null,
+  /** A bright night: a clear one is not to be read as a dark one. */
+  bright?: boolean,
+): string {
+  const clock = (ms: number) => formatTime(new Date(ms).toISOString(), timeZone);
+  const key = `nightVerdict.${verdict.kind}`;
+  if (bright && ['clearAll', 'clearFromTo', 'clearParts'].includes(verdict.kind)) return t('nightVerdict.brightClear', { ns: 'common' });
+  switch (verdict.kind) {
+    case 'clearFromTo': return t(key, { ns: 'common', from: clock(verdict.from), to: clock(verdict.to) });
+    case 'clearParts': return t(key, { ns: 'common', hours: verdict.hours });
+    case 'clearOver': return t(key, { ns: 'common', time: clock(verdict.at) });
+    case 'noDarkness': return t(reason === 'sun_up' ? 'nightVerdict.sunUp' : reason === 'settings' ? 'nightVerdict.noWindowSettings' : key, { ns: 'common' });
+    default: return t(key, { ns: 'common' });
+  }
 }

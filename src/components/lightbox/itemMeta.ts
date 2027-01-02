@@ -1,6 +1,8 @@
 import { formatBytes } from '../../lib/utils';
 import { formatDuration } from '../../lib/captureMetrics';
 import type { SessionFile, ProcessedImage } from '../../types';
+import { formatDateTime } from '../../lib/formatLocale';
+import { libText } from '../../lib/libText';
 
 /**
  * Turns a capture file into something readable in the viewer header.
@@ -14,19 +16,21 @@ import type { SessionFile, ProcessedImage } from '../../types';
  * filename belongs underneath it.
  */
 
-const STACKED_LABEL: Record<SessionFile['fileType'], string | null> = {
-  stacked: 'Stacked',
-  sub: 'Sub-frame',
-  thumbnail: 'Thumbnail',
-  video: 'Video',
-  other: null,
-};
+function fileKindLabel(type: SessionFile['fileType']): string | null {
+  switch (type) {
+    case 'stacked': return libText('media.stacked');
+    case 'sub': return libText('media.subFrame');
+    case 'thumbnail': return libText('media.thumbnail');
+    case 'video': return libText('media.video');
+    case 'other': return null;
+  }
+}
 
 export function formatTimestamp(ts: string | null): string | null {
   if (!ts) return null;
   const d = new Date(ts.endsWith('Z') || /[+-]\d{2}:?\d{2}$/.test(ts) ? ts : `${ts}Z`);
   if (Number.isNaN(d.getTime())) return null;
-  return d.toLocaleString(undefined, {
+  return formatDateTime(d, {
     month: 'short', day: 'numeric', year: 'numeric',
     hour: '2-digit', minute: '2-digit',
   });
@@ -50,7 +54,7 @@ function exposureSeconds(exposure: string): number | null {
 }
 
 export function sessionFileMeta(file: SessionFile, objectName?: string): ItemMeta {
-  const kind = STACKED_LABEL[file.fileType];
+  const kind = fileKindLabel(file.fileType);
 
   // Prefer a human title over the filename when we know enough to build one.
   const titleParts: string[] = [];
@@ -67,9 +71,9 @@ export function sessionFileMeta(file: SessionFile, objectName?: string): ItemMet
   if (file.frameCount && file.exposure) {
     const secs = exposureSeconds(file.exposure);
     facts.push(`${file.frameCount} × ${file.exposure}`);
-    if (secs) facts.push(`${formatDuration(file.frameCount * secs)} total`);
+    if (secs) facts.push(libText('media.total', { duration: formatDuration(file.frameCount * secs) }));
   } else if (file.frameCount) {
-    facts.push(`${file.frameCount} subs`);
+    facts.push(libText('media.subs', { count: file.frameCount }));
   } else if (file.exposure) {
     facts.push(file.exposure);
   }
@@ -88,7 +92,7 @@ export function sessionFileMeta(file: SessionFile, objectName?: string): ItemMet
 export function processedImageMeta(img: ProcessedImage): ItemMeta {
   const facts: string[] = [];
   const when = formatTimestamp(img.uploadedAt);
-  if (img.runDates && img.runDates.length > 1) facts.push(`${img.runDates.length} nights`);
+  if (img.runDates && img.runDates.length > 1) facts.push(libText('media.nights', { count: img.runDates.length }));
   if (when) facts.push(when);
   if (img.size) facts.push(formatBytes(img.size));
 

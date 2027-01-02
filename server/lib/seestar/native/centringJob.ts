@@ -91,6 +91,12 @@ export function nativeCenteringState(id: string, now: number = Date.now()): Cent
   return { ...job.state, steps: [] };
 }
 
+/** The last go to and whether it failed, kept until the next one. Null while one runs or when there has been none. */
+export function lastCenteringAttempt(id: string): { failed: boolean; endedAtMs: number } | null {
+  const job = jobs.get(id);
+  return job && job.endedAtMs !== null ? { failed: job.state.phase === 'failed', endedAtMs: job.endedAtMs } : null;
+}
+
 export function nativeCenteringRunning(id: string): boolean {
   return jobs.get(id)?.state.running === true;
 }

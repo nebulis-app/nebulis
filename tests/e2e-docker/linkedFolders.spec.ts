@@ -102,20 +102,19 @@ test('the Sun is imaged by day, so its page says Days', async ({ page }) => {
   await expect(page.getByRole('link', { name: /Open day/ })).toHaveCount(1);
 });
 
-/** The observation page folds its object, conditions and map panels away until opened. */
-async function openSessionDetails(page: Page): Promise<void> {
-  const toggle = page.getByRole('button', { name: /^Session details/ });
-  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+/** The full conditions of a night open from its banner. */
+async function openConditions(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'All conditions' }).click();
 }
 
 test("a Sun observation says day on its own page, and a deep-sky night still says night", async ({ page }) => {
   await openApp(page, token, '/observations/Sun/2026-10-06');
-  await openSessionDetails(page);
+  await openConditions(page);
   await expect(page.getByText(/No conditions were recorded for this day\./)).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(/recorded for this night/)).toHaveCount(0);
 
   await openApp(page, token, '/observations/M31/2026-10-04');
-  await openSessionDetails(page);
+  await openConditions(page);
   await expect(page.getByText(/No conditions were recorded for this night\./)).toBeVisible({ timeout: 30_000 });
 });
 

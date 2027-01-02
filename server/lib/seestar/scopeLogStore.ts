@@ -415,9 +415,12 @@ export function setSessionPicture(sessionId: string, fileName: string): void {
   db.prepare('UPDATE scopeLogSessions SET picture = ? WHERE id = ?').run(fileName, sessionId);
 }
 
-/** Records the filter the wheel was on when the session began. Only the first call counts, so a later move cannot rewrite it. */
-export function setSessionFilter(sessionId: string, filterName: string): void {
-  db.prepare('UPDATE scopeLogSessions SET filterName = ? WHERE id = ? AND filterName IS NULL').run(filterName, sessionId);
+/**
+ * Records the filter a session's light came through. A reading taken while the scope is stacking replaces what is there; one taken
+ * earlier only fills a blank, because the wheel may not have turned yet.
+ */
+export function setSessionFilter(sessionId: string, filterName: string, stacking = false): void {
+  db.prepare(`UPDATE scopeLogSessions SET filterName = ? WHERE id = ?${stacking ? '' : ' AND filterName IS NULL'}`).run(filterName, sessionId);
 }
 
 /** Records the polar alignment the scope held when the session began. Only the first call counts. */

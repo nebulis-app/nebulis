@@ -4,9 +4,10 @@
     "title": "{{verdict}} night to image.",
     "titleNoForecast": "Your night at a glance.",
     "summary": "{{advice}}",
-    "summaryNoAdvice": "The night is yours to plan.",
     "dark": "Astronomical dark",
     "best": "Best window",
+    "nextWindow": "Next window",
+    "windowPassed": "Passed",
     "moon": "Moon",
     "darkSub": "{{hours}}h of dark sky",
     "moonSub": "{{phase}} · sets {{time}}",
@@ -27,7 +28,8 @@
   },
   "board": {
     "count": "{{count}} of {{max}} widgets",
-    "customize": "Edit dashboard",
+    "widgetCount_one": "{{count}} widget",
+    "widgetCount_other": "{{count}} widgets",
     "done": "Done",
     "add": "Add widget",
     "remove": "Remove {{name}}",
@@ -35,7 +37,7 @@
     "moveLater": "Move later",
     "size": "Size",
     "open": "Open full page",
-    "customizeBoard": "Edit dashboard",
+    "customizeBoard": "Edit widgets",
     "addTitle": "Add a widget",
     "addSubtitle": "{{count}} of {{max}} placed",
     "search": "Search widgets",
@@ -72,28 +74,34 @@
       "imaging": "Telescope",
       "custom": "Custom layout",
       "migrated": "My dashboard",
-      "modified": "Modified",
-      "save": "Save",
-      "saveAs": "Save as…",
       "saveShort": "Save",
       "rename": "Rename",
       "delete": "Delete",
       "deleteConfirm": "Delete",
-      "revert": "Revert changes",
       "nameLabel": "Name",
       "taken": "You already have a dashboard with that name.",
       "full": "You can keep up to {{max}} dashboards. Delete one to save another.",
       "saveAsTitle": "Save as a new dashboard",
       "builtInHint": "{{name}} is built in and can’t be changed. Name your version to keep it.",
-      "notNow": "Not now",
       "renameTitle": "Rename dashboard",
       "deleteTitle": "Delete “{{name}}”?",
       "deleteBody": "The dashboard is removed and Home goes back to Tonight.",
+      "deleteBodyOther": "The dashboard is removed. The one you have open stays as it is.",
       "copyName": "{{name}} copy",
       "openedToast": "Opened {{name}}",
       "savedToast": "Saved {{name}}",
       "deletedToast": "Deleted {{name}}",
-      "revertedToast": "Changes reverted"
+      "keepEditing": "Keep editing",
+      "discardedToast": "Changes discarded",
+      "fullWhileEditing": "You already have {{max}} dashboards. Choose Cancel, then delete one to make room.",
+      "new": "New dashboard",
+      "startFrom": "Start from",
+      "startCopy": "A copy of {{name}}",
+      "startBlank": "Blank",
+      "create": "Create",
+      "duplicate": "Duplicate",
+      "rowOptions": "{{name}} options",
+      "customizeCopy": "Customize a copy"
     },
     "cancel": "Cancel"
   },
@@ -163,6 +171,7 @@
       "backup": "Backup",
       "online": "Online",
       "offline": "Offline",
+      "offlineNamed": "{{name}} offline",
       "none": "Not set up",
       "running": "Syncing",
       "never": "Never",
@@ -197,9 +206,12 @@
       "rises": "Rises {{time}}",
       "sets": "Sets {{time}}"
     },
+    "targetScore": {
+      "label": "Target score",
+      "hint": "How good a target this is tonight, out of 100. It counts how high it gets, how long it is up, its brightness and size, the Moon, and how rewarding it is to shoot. The weather is not included."
+    },
     "suggested": {
       "title": "Suggested target",
-      "eyebrow": "Suggested for your catalog",
       "add": "Add to wishlist",
       "added": "In wishlist",
       "empty": "No new target to suggest.",
@@ -252,7 +264,7 @@
     },
     "hourly": {
       "title": "Hour by hour",
-      "empty": "No dark hours in tonight's forecast."
+      "empty": "No forecast hours in tonight’s imaging window."
     },
     "targetGrid": {
       "title": "Tonight's targets",
@@ -268,7 +280,7 @@
       "planned": "{{name}} is planned tonight",
       "done": "{{name}} planned {{start}}–{{end}}",
       "noRoom": "No free time left tonight for {{name}}.",
-      "noWindow": "No dark window tonight.",
+      "noWindow": "No imaging window tonight.",
       "failed": "{{name}} could not be planned."
     },
     "control": {

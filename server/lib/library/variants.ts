@@ -4,7 +4,7 @@
 import { resolveCanonicalId } from '../catalogAliases.js';
 import { cometKey } from './movingObject.js';
 import { listObjectGroupingRows } from './objects.js';
-import { getLocalSessions } from './observations.js';
+import { objectNights } from './nightRecord.js';
 
 const VARIANT_LABELS: Record<string, string> = {
   mosaic: 'Mosaic', mosaick: 'Mosaic', mosiac: 'Mosaic',
@@ -32,17 +32,24 @@ export function variantGroupKey(id: string, catalogId: string): string {
   return cometKey(catalogId) ?? cometKey(id) ?? resolveCanonicalId(catalogId);
 }
 
-/** What the same night holds in the object's other folders: the object page adds these to the night, the night's own
- *  page shows them beside its figures. */
-export function nightInVariants(objectId: string, date: string) {
+/** The object and the other folders that hold it. */
+export function variantFamily(objectId: string): string[] {
   const rows = listObjectGroupingRows();
   const self = rows.find(r => r.id === objectId);
-  if (!self) return [];
+  if (!self) return [objectId];
   const key = variantGroupKey(self.id, self.catalogId);
-  return rows.filter(r => r.id !== objectId && variantGroupKey(r.id, r.catalogId) === key).flatMap(r => {
-    const s = getLocalSessions(r.id).find(x => x.date === date && x.hasPicture);
-    return s && (s.integrationSec || s.framesStacked)
-      ? [{ objectId: r.id, label: extractVariantLabel(r.id) ?? r.id, integrationSec: s.integrationSec, framesStacked: s.framesStacked }]
-      : [];
-  });
+  return [objectId, ...rows.filter(r => r.id !== objectId && variantGroupKey(r.id, r.catalogId) === key).map(r => r.id)];
+}
+
+/** What the same night holds in the object's other folders: the object page adds these to the night, the night's own
+ *  page shows them beside its figures. */
+export async function nightInVariants(objectId: string, date: string) {
+  const out: { objectId: string; label: string; integrationSec: number | null; framesStacked: number | null }[] = [];
+  for (const id of variantFamily(objectId).slice(1)) {
+    const n = (await objectNights(id)).find(x => x.night === date && x.state === 'pictured');
+    if (n && n.shotFrames > 0) {
+      out.push({ objectId: id, label: extractVariantLabel(id) ?? id, integrationSec: n.shotSec || null, framesStacked: n.shotFrames });
+    }
+  }
+  return out;
 }

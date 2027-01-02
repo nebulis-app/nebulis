@@ -161,7 +161,7 @@ export function RigTrends() {
               onClick={() => setRange(r)}
               className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${
                 range === r
-                  ? isDark ? 'bg-slate-700 text-slate-100' : 'bg-slate-800 text-white'
+                  ? isDark ? 'chip-selected bg-slate-700 text-slate-100' : 'bg-slate-800 text-white'
                   : isDark ? 'text-slate-400 hover:bg-slate-800' : 'text-slate-500 hover:bg-slate-100'
               }`}
             >

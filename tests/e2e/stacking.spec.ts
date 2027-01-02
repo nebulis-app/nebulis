@@ -8,14 +8,14 @@ import { mockAllRoutes, mockViewerAuth, MOCK, json, ok } from './fixtures/mocks'
  */
 
 const planned = (over: Record<string, unknown> = {}) => ({
-  id: 'lp', filter: 'LP', rigLabel: null, panel: null, gain: 80, binning: 1, exposures: [{ seconds: 30, frames: 285 }],
+  id: 'lp', filter: 'LP', rigLabel: null, panel: null, gain: 80, gains: [80], combineGains: false, binning: 1, exposures: [{ seconds: 30, frames: 285 }],
   nights: ['2024-02-10', '2024-03-15'], totalFrames: 285, shotFrames: 310, exposureSec: 8550,
   calibration: { dark: 'matched', flat: 'missing', bias: 'notNeeded' }, bytesNeeded: 2_100_000_000, ...over,
 });
 
 const aRun = (over: Record<string, unknown> = {}) => ({
   id: 'run-1', objectId: 'M42', specId: 'lp', nights: ['2024-02-10', '2024-03-15'], filter: 'LP', panel: null, rigLabel: null,
-  rejection: 'auto', state: 'running', stage: 'aligning', done: 120, total: 285, error: null, report: null, processedId: null,
+  rejection: 'auto', combineGains: false, state: 'running', stage: 'aligning', done: 120, total: 285, error: null, report: null, processedId: null,
   createdAt: new Date().toISOString(), startedAt: new Date().toISOString(), finishedAt: null, ...over,
 });
 
@@ -92,14 +92,57 @@ test.describe('Stack', () => {
     await expect(dialog.getByText('Flats: none found').first()).toBeVisible();
     await expect(dialog.getByText('Needs about 2.10 GB free while it works.')).toBeVisible();
     await dialog.getByRole('group', { name: /Nights/ }).getByRole('checkbox').last().click();
-    await expect.poll(() => state.posts.filter(p => p.path === 'plan').at(-1)?.body).toEqual({ dates: ['2024-03-15'] });
+    await expect.poll(() => state.posts.filter(p => p.path === 'plan').at(-1)?.body).toEqual({ dates: ['2024-03-15'], combineGains: false });
     await dialog.getByRole('checkbox', { name: /IRCUT/ }).click();
     await dialog.getByRole('button', { name: 'Stronger' }).click();
     await dialog.getByRole('button', { name: 'Stack', exact: true }).click();
     await expect(dialog).toHaveCount(0);
-    expect(state.posts.find(p => p.path === 'start')?.body).toEqual({ dates: ['2024-03-15'], stackIds: ['lp'], rejection: 'strict' });
+    expect(state.posts.find(p => p.path === 'start')?.body).toEqual({ dates: ['2024-03-15'], stackIds: ['lp'], rejection: 'strict', combineGains: false });
     await expect(page.getByText(/^Stacking Feb 10, 2024 and Mar 15, 2024: aligning, 120 of 285$/)).toBeVisible();
     await expect(page.getByRole('progressbar', { name: /Stacking/ })).toHaveAttribute('aria-valuenow', '42');
+  });
+
+  test('explains what outlier rejection and each level does', async ({ page }) => {
+    await mockStacks(page);
+    const dialog = await openDialog(page);
+    await dialog.getByText('Outlier rejection', { exact: true }).hover();
+    const tip = page.getByRole('tooltip');
+    await expect(tip).toContainText('Auto (3σ)');
+    await expect(tip).toContainText('Stronger (2.5σ)');
+    await expect(tip).toContainText('Off:');
+  });
+
+  test('combines gains into one stack when asked, and explains the setting', async ({ page }) => {
+    const state = await mockStacks(page);
+    await page.route('**/api/library/objects/M42/stacks/plan', async r => {
+      const body = r.request().postDataJSON() as { combineGains?: boolean };
+      state.posts.push({ path: 'plan', body });
+      const stacks = body.combineGains
+        ? [planned({ id: 'both', gain: null, gains: [126, 200], combineGains: true, totalFrames: 420, shotFrames: 450 })]
+        : [planned({ id: 'g126', gain: 126, gains: [126] }), planned({ id: 'g200', gain: 200, gains: [200], totalFrames: 105, shotFrames: 120 })];
+      return r.fulfill(json(ok({ stacks, unmeasured: 0, bytesFree: 100_000_000_000 })));
+    });
+    const dialog = await openDialog(page);
+    await expect(dialog.getByText(/gain 126/)).toBeVisible();
+    await expect(dialog.getByText(/gain 200/)).toBeVisible();
+
+    await dialog.getByText('Combine gains', { exact: true }).hover();
+    await expect(page.getByRole('tooltip')).toContainText('different gains into one stack');
+
+    await dialog.getByRole('checkbox', { name: /Combine gains/ }).click();
+    await expect.poll(() => state.posts.filter(p => p.path === 'plan').at(-1)?.body).toEqual({ dates: ['2024-02-10', '2024-03-15'], combineGains: true });
+    await expect(dialog.getByText(/gains 126 \+ 200/)).toBeVisible();
+    await expect(dialog.getByRole('checkbox', { name: /gains 126/ })).toBeVisible();
+
+    await dialog.getByRole('button', { name: 'Stack', exact: true }).click();
+    expect(state.posts.find(p => p.path === 'start')?.body).toEqual({ dates: ['2024-02-10', '2024-03-15'], stackIds: ['both'], rejection: 'auto', combineGains: true });
+  });
+
+  test('grays out Combine gains when there is only one gain to stack', async ({ page }) => {
+    await mockStacks(page);
+    const dialog = await openDialog(page);
+    await expect(dialog.getByText(/gain 80/).first()).toBeVisible();
+    await expect(dialog.getByRole('checkbox', { name: /Combine gains/ })).toBeDisabled();
   });
 
   test('a viewer sees the progress but no Stack or Cancel', async ({ page }) => {
@@ -211,7 +254,7 @@ test.describe('Stack', () => {
     const sub = { ...MOCK.sessionFiles[0], name: 'Light_M42_30.0s_LP_20240315-210000.fit', path: 'M42/Light_M42_30.0s_LP_20240315-210000.fit', fileType: 'sub' };
     await page.route('**/api/library/observations/**', r => r.fulfill(json(ok({ ...MOCK.observationDetail, files: [sub] }))));
     await page.goto('/observations/M42/2024-03-15');
-    await page.getByRole('button', { name: 'Stack', exact: true }).click();
+    await page.getByRole('button', { name: /^Stack/ }).click();
     const dialog = page.getByRole('dialog', { name: /^Stack / });
     await expect(dialog.getByRole('group', { name: /Nights/ }).getByRole('checkbox', { checked: true })).toHaveCount(1);
   });
@@ -227,7 +270,7 @@ test.describe('Stack', () => {
     await page.route('**/api/library/observations/**', r => r.fulfill(json(ok(MOCK.observationDetail))));
     await page.goto('/observations/M42/2024-03-15');
     await expect(page.getByRole('tab', { name: /^Processed/ })).toContainText('0');
-    await page.getByRole('tab', { name: /^Images/ }).click();
+    await page.getByRole('tab', { name: /^All/ }).click();
     const tile = page.getByRole('img', { name: picture.originalName });
     await expect(tile).toBeVisible();
     await expect(page.getByText('Stacked by Nebulis')).toBeVisible();
@@ -273,10 +316,30 @@ test.describe('Stack', () => {
       await expect(page.getByRole('region', { name: 'Stacks' })).toHaveCount(1);
       expect(await where()).toBe(start);
       // On the other tabs it is at the top of their content.
-      await page.getByRole('tab', { name: /^Images/ }).click();
+      await page.getByRole('tab', { name: /^All/ }).click();
       await expect(page.getByRole('region', { name: 'Stacks' }).getByText(/aligning, 120 of 285/)).toBeVisible();
       expect(await where()).toBe(start);
     });
+
+    // Lining the stars up from frame to frame would remove the trails.
+    for (const starTrails of [true, false]) {
+      test(`${starTrails ? 'star trails offer neither Stack nor Export' : 'a nebula offers both'}, on the night page and in the object banner`, async ({ page }) => {
+        const type = starTrails ? 'Star Trails' : 'Emission Nebula';
+        await page.route('**/api/library/objects', r => r.fulfill(json(ok(MOCK.objects.map(o => (o.id === 'M42' ? { ...o, type } : o))))));
+        await page.route('**/api/catalog/M42/info', r => r.fulfill(json(ok({ id: 'M42', name: 'M42', type }))));
+        await page.route('**/api/library/objects/M42/frame-analysis/nights**', r => r.fulfill(json(ok({ nights: MOCK.sessions.map(m => ({ ...night('keep'), date: m.date })) }))));
+        const actions = await openTab(page, 'keep');
+        await expect(page.getByText(type).first()).toBeVisible();
+        await expect(actions.getByRole('button', { name: 'Stack', exact: true })).toHaveCount(starTrails ? 0 : 1);
+        await expect(page.getByRole('button', { name: /^(Stack( \d+ frames?)?|Export for stacking)$/ })).toHaveCount(starTrails ? 0 : 2);
+
+        const reviewed = page.waitForResponse('**/frame-analysis/nights**');
+        await page.goto('/object/M42?view=media');
+        await reviewed;
+        await expect(page.getByRole('button', { name: starTrails ? 'Add observation' : 'Export for stacking', exact: true }).first()).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Export for stacking' })).toHaveCount(starTrails ? 0 : 1);
+      });
+    }
 
     test('is not offered to a viewer', async ({ page }) => {
       await mockViewerAuth(page);

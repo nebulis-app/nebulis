@@ -30,7 +30,7 @@ export interface FrameMoreItem {
 
 const MENU_WIDTH = 240;
 
-export function FrameMoreMenu({ items, label, text, filled = false, overDialog = false, tip = true }: {
+export function FrameMoreMenu({ items, label, text, filled = false, bare = false, overDialog = false, tip = true }: {
   items: FrameMoreItem[];
   /** The menu's accessible name, for a use other than a night's "⋯". */
   label?: string;
@@ -38,6 +38,8 @@ export function FrameMoreMenu({ items, label, text, filled = false, overDialog =
   text?: string;
   /** Drawn as a secondary Button (40px, filled) so it sits in a row of them. */
   filled?: boolean;
+  /** No border, for a menu on every row of a list. */
+  bare?: boolean;
   /** The button can sit inside a Modal (z-90), so the menu has to be drawn above it. */
   overDialog?: boolean;
   /** False leaves the "⋯" without a tooltip: on a phone a tap pins the bubble over the row behind the menu. */
@@ -153,6 +155,7 @@ export function FrameMoreMenu({ items, label, text, filled = false, overDialog =
             aria-label={name}
             className={filled
               ? buttonClass('secondary', 'md', isDark, 'w-10 !px-0')
+              : bare ? buttonClass('ghost', 'sm', isDark, 'w-8 !px-0')
               : `flex h-[1.875rem] w-[1.875rem] items-center justify-center rounded-lg border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${
                 isDark ? 'border-slate-700 text-slate-300 hover:bg-slate-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50'
               }`}

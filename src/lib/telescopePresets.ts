@@ -4,7 +4,7 @@
  * Picking a `TelescopeKind` in the Add Telescope modal pre-fills the
  * `model`, `shareName`, `username`, and a help blurb so the user only has
  * to type the IP. Selecting `other` clears the share name and exposes a
- * "Generic SMB Layout" docs panel so the user can still import from any
+ * "Custom SMB sources" Help topic so the user can still import from any
  * SMB-attached camera that follows the documented folder convention.
  *
  * If you add a new vendor, also update the import pipeline if its folder
@@ -12,6 +12,7 @@
  */
 
 import { isOneOf } from './typeGuards';
+import { libText } from './libText';
 
 // Keep in sync with server/lib/types/telescopeKind.ts — these cannot share a source without a monorepo.
 export const TELESCOPE_KINDS = ['seestar-s50', 'seestar-s50-pro', 'seestar-s30', 'seestar-s30-pro', 'dwarf-3', 'dwarf-2', 'dwarf-mini', 'asiair', 'other'] as const;
@@ -52,60 +53,70 @@ interface TelescopePreset {
  *  In station mode (joined to a home router) the address comes from DHCP. */
 export const DWARF_AP_HOST = '192.168.88.1';
 
+/** The help texts are functions, and the presets read them through getters, so they follow the display language. */
+
 /** Help for Dwarf address field. Same for all three models. */
-const DWARF_ADDRESS_HELP: HelpBlock = {
-  headline: 'Dwarf telescopes use FTP, not SMB.',
-  body: 'Connect to telescope Wi-Fi and leave the address at 192.168.88.1.',
-  tips: ['On station mode, enter the address your router gave it instead.'],
-};
+const dwarfAddressHelp = (): HelpBlock => ({
+  headline: libText('telescope.dwarfFtp'),
+  body: libText('telescope.dwarfWifi', { address: DWARF_AP_HOST }),
+  tips: [libText('telescope.dwarfStation')],
+});
+
+/** The share name ZWO uses on every SeeStar and on ASIAIR. */
+const ZWO_SHARE = 'EMMC Images';
+
+const seestarShareHelp = (): HelpBlock => ({
+  headline: libText('telescope.keepShareName', { name: ZWO_SHARE }),
+  body: libText('telescope.seestarShare'),
+});
+
+const asiairShareHelp = (): HelpBlock => ({
+  headline: libText('telescope.keepShareName', { name: ZWO_SHARE }),
+  body: libText('telescope.asiairShare'),
+  tips: [libText('telescope.asiairNoFtp'), libText('telescope.asiairSubs')],
+});
+
+const otherShareHelp = (): HelpBlock => ({
+  headline: libText('telescope.otherShare'),
+  body: libText('telescope.otherSubfolder'),
+  tips: [libText('telescope.otherLayout')],
+});
 
 export const TELESCOPE_PRESETS: Record<TelescopeKind, TelescopePreset> = {
   'seestar-s50': {
     kind: 'seestar-s50',
     label: 'ZWO SeeStar S50',
     model: 'SeeStar S50',
-    shareName: 'EMMC Images',
+    shareName: ZWO_SHARE,
     username: 'guest',
-    shareHelp: {
-      headline: 'Leave this as "EMMC Images".',
-      body: 'SeeStar publishes its photo storage under that name with guest access.',
-    },
+    get shareHelp() { return seestarShareHelp(); },
     defaultHostname: '',
   },
   'seestar-s50-pro': {
     kind: 'seestar-s50-pro',
     label: 'ZWO SeeStar S50 Pro',
     model: 'SeeStar S50 Pro',
-    shareName: 'EMMC Images',
+    shareName: ZWO_SHARE,
     username: 'guest',
-    shareHelp: {
-      headline: 'Leave this as "EMMC Images".',
-      body: 'SeeStar publishes its photo storage under that name with guest access.',
-    },
+    get shareHelp() { return seestarShareHelp(); },
     defaultHostname: '',
   },
   'seestar-s30': {
     kind: 'seestar-s30',
     label: 'ZWO SeeStar S30',
     model: 'SeeStar S30',
-    shareName: 'EMMC Images',
+    shareName: ZWO_SHARE,
     username: 'guest',
-    shareHelp: {
-      headline: 'Leave this as "EMMC Images".',
-      body: 'SeeStar publishes its photo storage under that name with guest access.',
-    },
+    get shareHelp() { return seestarShareHelp(); },
     defaultHostname: '',
   },
   'seestar-s30-pro': {
     kind: 'seestar-s30-pro',
     label: 'ZWO SeeStar S30 Pro',
     model: 'SeeStar S30 Pro',
-    shareName: 'EMMC Images',
+    shareName: ZWO_SHARE,
     username: 'guest',
-    shareHelp: {
-      headline: 'Leave this as "EMMC Images".',
-      body: 'SeeStar publishes its photo storage under that name with guest access.',
-    },
+    get shareHelp() { return seestarShareHelp(); },
     defaultHostname: '',
   },
   'dwarf-3': {
@@ -114,7 +125,7 @@ export const TELESCOPE_PRESETS: Record<TelescopeKind, TelescopePreset> = {
     model: 'Dwarf 3',
     shareName: '',
     username: 'anonymous',
-    addressHelp: DWARF_ADDRESS_HELP,
+    get addressHelp() { return dwarfAddressHelp(); },
     defaultHostname: DWARF_AP_HOST,
   },
   'dwarf-2': {
@@ -123,7 +134,7 @@ export const TELESCOPE_PRESETS: Record<TelescopeKind, TelescopePreset> = {
     model: 'Dwarf II',
     shareName: '',
     username: 'anonymous',
-    addressHelp: DWARF_ADDRESS_HELP,
+    get addressHelp() { return dwarfAddressHelp(); },
     defaultHostname: DWARF_AP_HOST,
   },
   'dwarf-mini': {
@@ -132,7 +143,7 @@ export const TELESCOPE_PRESETS: Record<TelescopeKind, TelescopePreset> = {
     model: 'Dwarf Mini',
     shareName: '',
     username: 'anonymous',
-    addressHelp: DWARF_ADDRESS_HELP,
+    get addressHelp() { return dwarfAddressHelp(); },
     defaultHostname: DWARF_AP_HOST,
   },
   'asiair': {
@@ -140,29 +151,18 @@ export const TELESCOPE_PRESETS: Record<TelescopeKind, TelescopePreset> = {
     label: 'ZWO ASIAIR',
     model: 'ASIAIR',
     // ZWO uses the same share name on ASIAIR as on SeeStar.
-    shareName: 'EMMC Images',
+    shareName: ZWO_SHARE,
     username: 'guest',
-    shareHelp: {
-      headline: 'Leave this as "EMMC Images".',
-      body: 'ASIAIR publishes its storage under that name with guest access, read-only.',
-      tips: [
-        'ASIAIR has no FTP server. Use the share, or plug its USB stick into this machine.',
-        'Frames import as sub-frames, since ASIAIR only stacks in Live mode.',
-      ],
-    },
+    get shareHelp() { return asiairShareHelp(); },
     defaultHostname: '',
   },
   'other': {
     kind: 'other',
-    label: 'Other (custom SMB share)',
+    get label() { return libText('telescope.other'); },
     model: 'Custom',
     shareName: '',
     username: '',
-    shareHelp: {
-      headline: 'Enter the share name on its own.',
-      body: 'Use "share/folder" to start inside a subfolder. Do not paste a full smb:// address.',
-      tips: ['See "Generic SMB Layout" for the folder layout Nebulis expects.'],
-    },
+    get shareHelp() { return otherShareHelp(); },
     defaultHostname: '',
   },
 };
@@ -190,14 +190,6 @@ export function isSeestarKind(kind: TelescopeKind): boolean {
  *  in sync with server/lib/types/telescopeKind.ts. */
 export function isAsiairKind(kind: TelescopeKind): boolean {
   return kind === 'asiair';
-}
-
-/** What to call this device in a sentence. The `other` kind is a NAS or a PC
- *  sharing a folder, so calling it a telescope reads as nonsense to whoever
- *  chose that option. Mirrors deviceNoun in server/lib/deviceWording.ts, which
- *  words the connection errors; keep the two in step. */
-export function deviceNoun(kind: TelescopeKind | null | undefined): string {
-  return kind === 'other' ? 'server' : 'telescope';
 }
 
 /** Narrows a bare string (DOM select value, API payload) to a TelescopeKind.

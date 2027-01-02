@@ -6,12 +6,15 @@ import { Hourglass, ChevronRight, ChevronDown, Pencil, Plus, X, Loader2, AlertTr
 import { useTheme } from '../../hooks/useTheme';
 import {
   getIntegrationByFilter,
+  goalExposureOf,
   getObjectSignalToNoise,
   saveIntegrationGoals,
   type FilterIntegration,
   type FilterSignalToNoise,
   type IntegrationGoal,
 } from '../../lib/api/library';
+import { Button } from '../ui/Button';
+import { textLinkClass } from '../ui/buttonClass';
 import { Tip } from '../ui/Tip';
 import { formatDuration } from '../../lib/captureMetrics';
 import { formatDate } from '../../lib/formatLocale';
@@ -58,8 +61,11 @@ export function ObjectIntegrationSection({
   autoEdit = false,
   fallbackIntegrationSec = null,
   compact = false,
-  lead,
+  totalSec = 0,
+  footer,
+  ownOnly = false,
   startFolded = false,
+  onEditDone,
 }: {
   objectId: string;
   isAdmin: boolean;
@@ -73,24 +79,32 @@ export function ObjectIntegrationSection({
   /** Integration known without sub-frames (the device sidecar or the stacked files' names): shown in the summary so
    *  an object with eight stacks and no synced subs does not read "None yet". */
   fallbackIntegrationSec?: number | null;
-  /** For a narrow column: tighter padding, and the summary drops under the heading instead of being cut off. */
+  /** A section of a narrow panel: no surface or icons, the total large under the heading, and the goals behind a link. */
   compact?: boolean;
-  /** Shown at the top inside the card, above the heading (the project page's next step). */
-  lead?: ReactNode;
+  /** The total to show when `compact`, which the page counts itself. */
+  totalSec?: number;
+  /** Shown under the total when `compact`, open or folded (the project page's goal bar and where the time is). */
+  footer?: ReactNode;
+  /** Count this object only, without its mosaic or filter versions, as a project does. */
+  ownOnly?: boolean;
   /** Open only once asked, for a page where the summary under the heading is enough. */
   startFolded?: boolean;
+  /** Only the goal editor, for a dialog that has its own heading: called when the goals are saved or left. Use with
+   *  `autoEdit`. */
+  onEditDone?: () => void;
 }) {
   const { isDark } = useTheme();
   const { t } = useTranslation('library');
   const queryClient = useQueryClient();
 
   const { data, isLoading } = useQuery({
-    queryKey: ['integration-by-filter', objectId],
-    queryFn: () => getIntegrationByFilter(objectId),
+    queryKey: ownOnly ? ['integration-by-filter', objectId, 'own'] : ['integration-by-filter', objectId],
+    queryFn: () => getIntegrationByFilter(objectId, !ownOnly),
     enabled: !!objectId,
   });
 
   const filters = data?.filters ?? [];
+  const objectFilters = filters.flatMap(f => (f.filter !== null && f.frames > 0 ? [f.filter] : []));
   const hasContent = filters.length > 0;
   // Signal-to-noise reached per filter: read only once the integration is, and only where there are frames.
   const { data: snr } = useQuery({
@@ -146,8 +160,8 @@ export function ObjectIntegrationSection({
     startEditing();
   }
   useEffect(() => {
-    if (autoEdit && editing) rootRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  }, [autoEdit, editing]);
+    if (autoEdit && editing && !onEditDone) rootRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, [autoEdit, editing, onEditDone]);
 
   const addDraft = () => {
     setDrafts(d => [...(d ?? []), { key: `new-${Date.now()}`, filter: '', hours: '', isNew: true }]);
@@ -209,6 +223,7 @@ export function ObjectIntegrationSection({
       await queryClient.invalidateQueries({ queryKey: ['integration-by-filter', objectId] });
       await queryClient.invalidateQueries({ queryKey: ['integration-progress'] });
       setDrafts(null);
+      onEditDone?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : t('objectDetail.integrationSection.saveFailed'));
     } finally {
@@ -239,36 +254,54 @@ export function ObjectIntegrationSection({
       ? t('objectDetail.integrationSection.summaryFromStacks', { total: formatDuration(fallbackIntegrationSec) })
       : t('objectDetail.integrationSection.notMeasured');
 
+  // Folded on a page that already shows the total: the time per filter, which is what the total does not say.
+  const shot = shown.filter(f => f.frames > 0);
+  const split = startFolded && !isOpen && shot.length > 1
+    ? shot.map(f => `${filterLabel(f.filter)} ${formatDuration(f.exposureSec)}`).join(' · ')
+    : null;
+  // Under the large total: which filters it is made of.
+  const compactSummary = totalSec <= 0 ? t('objectDetail.integrationSection.notMeasured') : split ?? (shot.length === 1 ? filterLabel(shot[0].filter) : '');
+
   return (
-    <div ref={rootRef} className={bare
+    <div ref={rootRef} className={bare || compact
       ? 'min-w-0'
       : `rounded-2xl border ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'}`}>
-      {lead && <div className={`border-b ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>{lead}</div>}
-      <div className={`flex items-center gap-2 ${compact ? 'p-3.5' : 'p-4 min-h-[68px]'} ${isOpen ? `border-b ${isDark ? 'border-slate-800' : 'border-slate-200'}` : ''}`}>
+      {!onEditDone && <div className={isOpen ? `border-b ${isDark ? 'border-slate-800' : 'border-slate-200'}` : ''}>
+      <div className={`flex items-center gap-2 ${compact ? 'px-4 pt-4' : 'p-4 min-h-[68px]'}`}>
         <button
           type="button"
           onClick={() => setManualOpen(!isOpen)}
           aria-expanded={isOpen}
-          className={`flex items-center gap-x-2 flex-1 min-w-0 text-left ${compact ? 'flex-wrap' : ''}`}
+          className={`flex items-center gap-x-2 flex-1 min-w-0 text-left ${compact ? 'flex-row-reverse justify-end' : ''}`}
         >
           {isOpen
             ? <ChevronDown className={`w-4 h-4 shrink-0 ${muted}`} />
             : <ChevronRight className={`w-4 h-4 shrink-0 ${muted}`} />}
-          <Hourglass className={`w-4 h-4 shrink-0 ${isDark ? 'text-accent-400' : 'text-accent-600'}`} />
+          {!compact && <Hourglass className={`w-4 h-4 shrink-0 ${isDark ? 'text-slate-400' : 'text-slate-500'}`} />}
           <span className={`text-sm font-semibold ${strong}`}>
             {t('objectDetail.integrationSection.heading')}
           </span>
-          <span className={`text-xs ${muted} ${compact ? 'basis-full pl-[2.25rem]' : 'truncate'}`}>{isLoading ? '…' : summary}</span>
+          {!compact && <span className={`text-xs ${muted} truncate`}>{isLoading ? '…' : split ?? summary}</span>}
         </button>
         {isAdmin && !editing && (
-          <button type="button" onClick={startEditing} className={buttonCls}>
-            <Pencil className="w-3.5 h-3.5" />
+          <button type="button" onClick={startEditing} className={compact ? `shrink-0 rounded-lg py-1 text-xs ${textLinkClass(isDark)}` : buttonCls}>
+            {!compact && <Pencil className="w-3.5 h-3.5" />}
             {hasGoals ? t('objectDetail.integrationSection.editGoals') : t('objectDetail.integrationSection.setGoal')}
           </button>
         )}
       </div>
+      {compact && (
+        <div className="space-y-2 px-4 pb-4 pt-1">
+          <div>
+            {totalSec > 0 && <p className={`font-display text-2xl font-bold tabular-nums ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>{formatDuration(totalSec)}</p>}
+            {!isLoading && compactSummary && <p className={`text-xs tabular-nums ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{compactSummary}</p>}
+          </div>
+          {footer}
+        </div>
+      )}
+      </div>}
 
-      {isOpen && !editing && (
+      {isOpen && !editing && !onEditDone && (
         <>
           {!hasContent && !isLoading && (
             <p className={`p-4 text-sm ${subtle}`}>
@@ -301,7 +334,7 @@ export function ObjectIntegrationSection({
       )}
 
       {isOpen && editing && (
-        <div className="p-4 space-y-3">
+        <div className={`space-y-3 ${onEditDone ? '' : 'p-4'}`}>
           <p className={`text-xs ${muted}`}>{t('objectDetail.integrationSection.editHint')}</p>
           {suggestionTarget && !suggesting && (
             <button type="button" onClick={() => setSuggesting(true)} className={buttonCls}>
@@ -312,7 +345,7 @@ export function ObjectIntegrationSection({
           {suggestionTarget && suggesting && (
             <IntegrationSuggestionPanel
               target={suggestionTarget}
-              defaultRig={filters.some(f => f.filter !== null) ? 'mono' : 'color'}
+              objectFilters={objectFilters}
               onApply={applySuggestion}
               onClose={() => setSuggesting(false)}
             />
@@ -361,29 +394,28 @@ export function ObjectIntegrationSection({
             </div>
           ))}
           {error && <p className={`text-xs ${isDark ? 'text-red-400' : 'text-red-600'}`}>{error}</p>}
-          <div className="flex items-center gap-2 pt-1">
-            <button type="button" onClick={addDraft} className={buttonCls}>
-              <Plus className="w-3.5 h-3.5" />
-              {t('objectDetail.integrationSection.addFilter')}
-            </button>
-            {drafts.filter(d => (parseHours(d.hours) ?? 0) > 0).length > 1 && (
-              <button type="button" onClick={clearAllDrafts} className={buttonCls}>
-                {t('objectDetail.integrationSection.clearAll')}
-              </button>
-            )}
-            <div className="flex-1" />
-            <button type="button" onClick={() => { setDrafts(null); setError(null); }} disabled={saving} className={buttonCls}>
-              {t('objectDetail.integrationSection.cancel')}
-            </button>
-            <button
-              type="button"
-              onClick={() => void save()}
-              disabled={saving}
-              className="shrink-0 inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-xl bg-action text-action-ink hover:bg-action-hover transition disabled:opacity-50"
-            >
-              {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-              {t('objectDetail.integrationSection.save')}
-            </button>
+          {/* The card can be a 272px column, a phone or the full page, so the row wraps instead of trusting `compact`. */}
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="secondary" size="sm" onClick={addDraft}>
+                <Plus className="w-3.5 h-3.5" />
+                {t('objectDetail.integrationSection.addFilter')}
+              </Button>
+              {drafts.filter(d => (parseHours(d.hours) ?? 0) > 0).length > 1 && (
+                <Button variant="secondary" size="sm" onClick={clearAllDrafts}>
+                  {t('objectDetail.integrationSection.clearAll')}
+                </Button>
+              )}
+            </div>
+            <div className="ml-auto flex items-center gap-2">
+              <Button variant="secondary" size="sm" onClick={() => { setDrafts(null); setError(null); onEditDone?.(); }} disabled={saving}>
+                {t('objectDetail.integrationSection.cancel')}
+              </Button>
+              <Button size="sm" onClick={() => void save()} disabled={saving}>
+                {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                {t('objectDetail.integrationSection.save')}
+              </Button>
+            </div>
           </div>
         </div>
       )}
@@ -409,9 +441,12 @@ function FilterRow({
   onToggle: () => void;
 }) {
   const { t } = useTranslation('library');
-  const pct = row.goalSec ? Math.min(100, Math.round((row.exposureSec / row.goalSec) * 100)) : null;
+  // A goal is the depth every panel of a mosaic needs, so a mosaic counts what each panel has.
+  const toward = goalExposureOf(row);
+  const pct = row.goalSec ? Math.min(100, Math.round((toward / row.goalSec) * 100)) : null;
   const done = pct !== null && pct >= 100;
-  const remaining = row.goalSec ? Math.max(0, row.goalSec - row.exposureSec) : 0;
+  const remaining = row.goalSec ? Math.max(0, row.goalSec - toward) : 0;
+  const panels = row.panels && row.panels > 1 ? row.panels : 0;
   const hasNights = row.nights.length > 0;
 
   return (
@@ -429,12 +464,19 @@ function FilterRow({
           </span>
           <span className="flex-1" />
           <span className={`text-sm tabular-nums ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-            {formatDuration(row.exposureSec)}
+            {formatDuration(panels && row.goalSec ? toward : row.exposureSec)}
             {row.goalSec ? (
               <span className={isDark ? 'text-slate-500' : 'text-slate-400'}> / {formatDuration(row.goalSec)}</span>
             ) : null}
           </span>
         </div>
+        {panels > 0 && (
+          <p className={`mt-0.5 text-[0.6875rem] ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+            {t(row.goalSec ? 'objectDetail.integrationSection.perPanelGoal' : 'objectDetail.integrationSection.perPanel', {
+              count: panels, each: formatDuration(toward), total: formatDuration(row.exposureSec),
+            })}
+          </p>
+        )}
         {pct !== null && (
           <>
             <div
@@ -491,7 +533,7 @@ function hoursText(hours: number): string {
  * How far this filter's stack is from a clean result: the signal-to-noise reached against the goal, and the hours of
  * exposure still needed at the rate this filter's frames bring. The tooltip says how it is worked out.
  */
-function SnrLine({ snr, isDark }: { snr: FilterSignalToNoise; isDark: boolean }) {
+export function SnrLine({ snr, isDark }: { snr: FilterSignalToNoise; isDark: boolean }) {
   const { t } = useTranslation('library');
   const reached = snr.hoursLeft === 0;
   const tip = [

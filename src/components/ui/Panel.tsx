@@ -11,28 +11,29 @@ import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { useTheme } from '../../hooks/useTheme';
 
-export function SessionPanel({ title, icon: Icon, aside, children, className = '', hideHeader = false }: {
+export function SessionPanel({ title, icon: Icon, aside, children, className = '', hideHeader = false, bare = false }: {
   title: string;
   icon: LucideIcon;
   /** Leave out the heading row, for a panel whose caller already shows the
    *  title (the object page's collapsible About). */
   hideHeader?: boolean;
+  /** No border or surface, for a panel inside a dialog that has its own. */
+  bare?: boolean;
   /** Right-hand slot in the heading row, for a count or a small control. */
   aside?: ReactNode;
   children: ReactNode;
   className?: string;
 }) {
   const { isDark } = useTheme();
-  const accentText = 'text-accent-500';
 
   return (
     <section
-      className={`flex flex-col rounded-2xl border p-5 ${
-        isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white'
+      className={`flex flex-col ${
+        bare ? '' : `rounded-2xl border p-5 ${isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white'}`
       } ${className}`}
     >
       {!hideHeader && <div className="mb-4 flex items-center gap-2">
-        <Icon className={`h-4 w-4 shrink-0 ${accentText}`} />
+        <Icon className="h-4 w-4 shrink-0 text-slate-400" />
         <h2 className={`font-display text-[0.875rem] font-semibold tracking-tight ${
           isDark ? 'text-white' : 'text-slate-900'
         }`}>

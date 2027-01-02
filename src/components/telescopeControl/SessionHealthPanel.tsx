@@ -6,6 +6,7 @@ import { Tip } from '../ui/Tip';
 import { MICRO_LABEL } from './styles';
 import { differentObjects, healthIsOfRun } from '../../lib/controlOwner';
 import { getSeestarHealth, type HealthFrame, type HealthReason, type SessionHealth } from '../../lib/api/seestarControl';
+import { useControlClock } from '../../hooks/useControlClock';
 
 interface Props {
   isDark: boolean;
@@ -78,7 +79,6 @@ function Trend({ frames, pick, baseline, label, unit }: {
   );
 }
 
-const clock = (iso: string): string => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
 function reasonText(reason: HealthReason, t: (key: string, opts?: Record<string, unknown>) => string): string {
   switch (reason.code) {
@@ -94,6 +94,7 @@ function reasonText(reason: HealthReason, t: (key: string, opts?: Record<string,
  * plain verdict (focus drift, cloud, stretched stars). Shown only while the telescope's share has frames to measure.
  */
 export function SessionHealthPanel({ isDark, id, fast = false, ended = false, run = null, pointingAt = null }: Props) {
+  const { clock } = useControlClock();
   const { t } = useTranslation('settings');
   const health = useQuery({
     queryKey: ['seestar-health', id],
@@ -125,7 +126,7 @@ export function SessionHealthPanel({ isDark, id, fast = false, ended = false, ru
         code: r.code, text: data.run?.dawnAt && (r.code === 'clouds' || r.code === 'noStars') ? t('telescopeControl.health.reasons.dawn') : reasonText(r, t),
       }));
   const dawnAt = whole?.dawnAt ?? null;
-  if (dawnAt) reasons.push({ code: 'dawn', text: t('telescopeControl.health.run.dawn', { time: clock(dawnAt) }) });
+  if (dawnAt) reasons.push({ code: 'dawn', text: t('telescopeControl.health.run.dawn', { time: clock(new Date(dawnAt)) }) });
   // What the chip stands for and how to read the charts, for whoever asks.
   const about = [
     status === 'good' && reasons.length === 0 ? t('telescopeControl.health.steady') : null,
@@ -136,7 +137,7 @@ export function SessionHealthPanel({ isDark, id, fast = false, ended = false, ru
   const chip = (
     <span className="inline-flex items-center gap-2">
     {/* A finished session says when, so it is not read as what the telescope is on now. */}
-    {ended && lastFrame && <span className="text-xs tabular-nums opacity-70">{clock(lastFrame.at)}</span>}
+    {ended && lastFrame && <span className="text-xs tabular-nums opacity-70">{clock(new Date(lastFrame.at))}</span>}
     {/* A run that was all after dawn has no grade, and is not being measured either. */}
     {!(whole && status === 'unknown' && dawnAt) && <Tip text={about} focusable className="inline-flex">
       <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${STATUS_TONE[status]}`}>{t(`telescopeControl.health.status.${status}`)}</span>

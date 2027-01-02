@@ -179,8 +179,8 @@ export type BookIssue =
 export const BOOK_FEWEST_PAGES = 20;
 
 /** What to look at before the book goes to a printer. Soft pictures are found apart, as they are measured on the page. */
-export function bookIssues({ design, title, defaultTitle, placed, nameOf, bleedMm, printedPages }: {
-  design: BookDesign; title: string; defaultTitle: string; placed: PlacedPiece[]; nameOf: (id: string) => string; bleedMm: number; printedPages: number;
+export function bookIssues({ design, title, defaultTitle, placed, nameOf, bleedMm, printedPages, dark = false }: {
+  design: BookDesign; title: string; defaultTitle: string; placed: PlacedPiece[]; nameOf: (id: string) => string; bleedMm: number; printedPages: number; dark?: boolean;
 }): BookIssue[] {
   const out: BookIssue[] = [];
   if (!title.trim() || title.trim() === defaultTitle) out.push({ kind: 'title' });
@@ -192,6 +192,8 @@ export function bookIssues({ design, title, defaultTitle, placed, nameOf, bleedM
   if (long.length) out.push({ kind: 'longText', names: long.map(p => nameOf((p.piece as { objectId: string }).objectId)) });
   if (printedPages > 0 && printedPages < BOOK_FEWEST_PAGES) out.push({ kind: 'fewPages', pages: printedPages });
   if (printedPages % 2 === 1) out.push({ kind: 'oddPages', pages: printedPages });
-  if (bleedMm === 0 && placed.some(p => p.piece.kind === 'picture' && p.piece.view !== 'whole')) out.push({ kind: 'bleed' });
+  // A dark book prints its page background to the trim edge, so it needs a bleed even without a full-page picture.
+  const fullPage = placed.some(p => p.piece.kind === 'picture' && p.piece.view !== 'whole');
+  if (bleedMm === 0 && (fullPage || (dark && placed.length > 0))) out.push({ kind: 'bleed' });
   return out;
 }

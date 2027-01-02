@@ -574,3 +574,41 @@ describe('listMissingFiles', () => {
     expect(listMissingFiles()).toEqual({ files: [], total: 0 });
   });
 });
+
+describe('the missing-files list and the status counts on a large library', () => {
+  // On a cold disk, looking up every managed row took 38 seconds, with the whole server waiting.
+  it('never look up the row of each managed file', () => {
+    const prepare = vi.spyOn(db, 'prepare');
+    let queries: string[];
+    try {
+      listMissingFiles();
+      getLibraryIndexStatus();
+      queries = prepare.mock.calls.map(call => String(call[0])).filter(sql => sql.includes('FROM libraryFiles'));
+    } finally {
+      prepare.mockRestore();
+    }
+    expect(queries.length).toBeGreaterThanOrEqual(4);
+    for (const sql of queries) {
+      const params = sql.includes('?') ? [1] : [];
+      const plan = db.prepare<unknown[], { detail: string }>(`EXPLAIN QUERY PLAN ${sql}`).all(...params).map(r => r.detail).join('; ');
+      expect(plan, sql).toMatch(/USING INDEX idx_libraryFiles_missing|USING COVERING INDEX/);
+    }
+  });
+
+  it('counts present and missing files, and leaves linked files out of both', async () => {
+    const m31 = seedObject('M31');
+    for (let n = 1; n <= 3; n++) put(m31, FLAT_STACK(n));
+    await reconcileLibraryIndex({ full: true });
+    fs.rmSync(path.join(m31, FLAT_STACK(1)));
+    await reconcileLibraryIndex({ full: true });
+    const linked = db.prepare(
+      `INSERT INTO libraryFiles (objectId, relPath, fileName, originalName, role, importedAt, sourceId, missingSince)
+       VALUES ('M31', ?, 'a.fit', 'a.fit', 'sub', '2026-07-05T00:00:00Z', 'linked-1', ?)`,
+    );
+    linked.run('linked/present.fit', null);
+    linked.run('linked/gone.fit', '2026-07-06T00:00:00Z');
+
+    expect(getLibraryIndexStatus()).toMatchObject({ filesIndexed: 2, filesMissing: 1 });
+    expect(listMissingFiles()).toMatchObject({ total: 1, files: [{ relPath: `M31/${FLAT_STACK(1)}` }] });
+  });
+});

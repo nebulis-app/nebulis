@@ -2,9 +2,8 @@
  * "Best tonight" on Explore -> Discover: one row with a telescope picker.
  *
  * - A telescope picked: what that telescope, in one optical configuration, should shoot tonight, and why
- *   (GET /explore/rig-tonight). Objects in progress come first when they fit; each card says why it is there: the
- *   goal it serves, how long it is up (with the meridian flip for a rig that flips), and the filter tonight's Moon
- *   suits. "Open in Planner" also points the Planner's framing at this rig, so the object is framed and its flip
+ *   (GET /explore/rig-tonight). The order is the server's ranking; a card says only how much is left on
+ *   something started, and the object itself says why it is there. "Open in Planner" also points the Planner's framing at this rig, so the object is framed and its flip
  *   marked for the telescope it was suggested for.
  * - "Any telescope", or no telescope added: the best targets from the site (GET /explore/best-tonight), framed for
  *   the telescope the framing follows.
@@ -20,11 +19,9 @@ import { ArrowRight, Telescope } from 'lucide-react';
 import { useTheme } from '../../hooks/useTheme';
 import { usePlannerPreferences } from '../../hooks/usePlannerPreferences';
 import { listTelescopes } from '../../lib/api/telescopes';
-import { getBestTonight, getRigTonight, type ExploreRow, type RigTonightReason } from '../../lib/api/explore';
+import { getBestTonight, getRigTonight, type ExploreRow, } from '../../lib/api/explore';
 import { readFovSetup, telescopeIdOfFovProfile, telescopeProfileOptionId, writeFovSetup, type ResolvedFov } from '../../lib/telescopeFov';
-import { formatHm } from '../../lib/timeFormat';
 import { setUiSetting } from '../../lib/uiSettings';
-import { formatDuration } from '../../lib/captureMetrics';
 import { Select } from '../ui/Select';
 import { QueryFailure } from '../ui/QueryFailure';
 import { failedQueries } from '../../lib/failedQuery';
@@ -71,13 +68,12 @@ interface Props {
   /** "Sat, Oct 11" when Explore is showing another night than tonight. */
   dateLabel?: string | null;
   upLabel?: string;
-  observerTimezone?: string;
   actions: ReturnType<typeof useExploreActions>;
   scheduledTimes: Map<string, string>;
   onOpenRow: (rows: ExploreRow[], id: string) => void;
 }
 
-export function BestTonightRail({ siteId, sitesReady, fov, night, dateLabel, upLabel, observerTimezone, actions, scheduledTimes, onOpenRow }: Props) {
+export function BestTonightRail({ siteId, sitesReady, fov, night, dateLabel, upLabel, actions, scheduledTimes, onOpenRow }: Props) {
   const { t } = useTranslation('catalogs');
   const { isDark } = useTheme();
   const navigate = useNavigate();
@@ -137,17 +133,11 @@ export function BestTonightRail({ siteId, sitesReady, fov, night, dateLabel, upL
   if (query.data && !query.data.locationSet) return null;
   const rigData = rig.data;
   const rows: ExploreRow[] = (isAny ? best.data?.results : rigData?.results) ?? [];
-  const reasons = new Map((isAny ? [] : rigData?.results ?? []).map(r => [r.id, r.rig]));
   // With no telescope to pick, an empty site list hides the row, as it always has.
   if (isAny && active.length === 0 && query.isSuccess && rows.length === 0) return null;
 
   const scope = active.find(s => s.id === telescopeId);
   const configs = isAny ? [] : (rigData?.configs ?? scope?.opticalConfigs?.map(c => ({ id: c.id, name: c.name, focalLengthMm: c.focalLengthMm })) ?? []);
-
-  const reasonFor = (id: string) => {
-    const reason = reasons.get(id);
-    return reason ? <RigWhy reason={reason} moonIllumination={rigData?.moonIllumination ?? null} timeZone={observerTimezone} /> : undefined;
-  };
 
   const heading = `font-display text-lg font-semibold ${isDark ? 'text-slate-100' : 'text-slate-900'}`;
   const subtle = isDark ? 'text-slate-400' : 'text-slate-500';
@@ -225,7 +215,8 @@ export function BestTonightRail({ siteId, sitesReady, fov, night, dateLabel, upL
               inWishlist={actions.wishlist.idSet.has(row.id)}
               onOpen={() => onOpenRow(rows, row.id)}
               onAdd={() => actions.addRow(row)}
-              onPlanTonight={() => void actions.planTonight(row)}
+              onPlanTonight={() => void actions.planTonight(row, night && dateLabel ? { date: night, label: dateLabel } : undefined)}
+              planDate={dateLabel}
               onOpenPlanner={() => {
                 // The Planner frames and marks flips for the telescope its framing follows: make it this one.
                 if (telescopeId) writeFovSetup({ ...readFovSetup(), profileId: telescopeProfileOptionId(telescopeId, rigData?.telescope.configId ?? null) });
@@ -235,48 +226,10 @@ export function BestTonightRail({ siteId, sitesReady, fov, night, dateLabel, upL
               planning={actions.planning === row.id}
               planNote={actions.notes[row.id]}
               scheduledLabel={scheduledTimes.get(row.id)}
-              why={reasonFor(row.id)}
             />
           ))}
         </div>
       )}
     </section>
-  );
-}
-
-/** The card's reasons, one short line each: the goal or past nights, the hours up, the filter. */
-export function RigWhy({ reason, moonIllumination, timeZone }: { reason: RigTonightReason; moonIllumination: number | null; timeZone?: string }) {
-  const { t } = useTranslation('catalogs');
-  const lines: string[] = [];
-  if (reason.goal) {
-    const left = formatDuration(reason.goal.remainingSec);
-    lines.push(reason.goal.filter
-      ? t('explore.rig.why.goal', { filter: reason.goal.filter, left })
-      : t('explore.rig.why.goalNoFilter', { left }));
-  } else if (reason.nightsWithRig > 0) {
-    lines.push(t('explore.rig.why.started', { count: reason.nightsWithRig }));
-  }
-  const range = `${formatHm(new Date(reason.usableFrom), timeZone)}–${formatHm(new Date(reason.usableTo), timeZone)}`;
-  const hours = reason.usableHours.toFixed(1);
-  lines.push(reason.flip
-    ? t('explore.rig.why.upFlip', { range, hours, flip: formatHm(new Date(reason.flip.at), timeZone), pause: reason.flip.pauseMinutes })
-    : t('explore.rig.why.up', { range, hours }));
-  const through = reason.filters.length > 0 ? reason.filters.slice(0, 2).join(', ') : null;
-  const moon = moonIllumination ?? 0;
-  if (reason.band === 'narrowband') {
-    lines.push(through
-      ? t('explore.rig.why.narrowbandThrough', { filters: through, moon })
-      : t('explore.rig.why.narrowband', { moon }));
-  } else if (moon < 30) {
-    lines.push(through ? t('explore.rig.why.darkThrough', { filters: through }) : t('explore.rig.why.dark'));
-  } else {
-    lines.push(reason.moonSeparation !== null
-      ? t('explore.rig.why.broadbandMoon', { moon, separation: Math.round(reason.moonSeparation) })
-      : t('explore.rig.why.broadbandMoonDown', { moon }));
-  }
-  return (
-    <ul className="space-y-0.5">
-      {lines.map(line => <li key={line} className="leading-snug">{line}</li>)}
-    </ul>
   );
 }

@@ -20,3 +20,14 @@ export function isDiscTarget(objectId: string): boolean {
   const name = objectId.toLowerCase().replace(/_(photo|video)s?$/, '');
   return DISC_TARGET_KEYS.has(name.replace(/[^a-z]/g, ''));
 }
+
+/** The wide camera's captures, by object type. Never stacked. A copy of the types in `server/lib/ungradedObjects.ts`. */
+export function isWideCaptureType(type: string | undefined): boolean {
+  return type === 'Star Trails' || type === 'Milky Way' || type === 'Meteors';
+}
+
+/** Why a night is not graded (`server/lib/ungradedObjects.ts`), as a key in the `observations` namespace. The server
+ *  says whether it is; anything it leaves ungraded that is not a disc is a wide capture. */
+export function notGradedKey(objectId: string) {
+  return isDiscTarget(objectId) ? 'observationDetail.frameReview.notGraded' : 'observationDetail.frameReview.notGradedWide';
+}

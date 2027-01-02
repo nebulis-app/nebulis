@@ -38,7 +38,7 @@ export function SiteManagerModal({ isDark, onClose, startAdding = false }: { isD
           <X className="w-4 h-4" aria-hidden="true" />
         </button>
       </div>
-      <div className="p-5 overflow-y-auto">
+      <div className="overflow-y-auto">
         <SiteManagerList isDark={isDark} startAdding={startAdding} />
       </div>
     </Modal>

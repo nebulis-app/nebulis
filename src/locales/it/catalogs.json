@@ -209,7 +209,7 @@
       "luminance": {
         "label": "Luminanza o filtro clear",
         "short": "Lum",
-        "rationale": "Inizia con la luminanza per i dettagli, poi aggiungi Ha o OIII solo se il tuo cielo è molto inquinato dalla luce o vuoi più contrasto."
+        "rationale": "Riprendi la luminanza per i dettagli, poi l'RGB per il colore. Una galassia brilla su tutto lo spettro, quindi i filtri a banda stretta bloccano gran parte della sua luce. L'Ha aggiunge solo le sue regioni di formazione stellare."
       },
       "ha-dual": {
         "label": "Ha o dual-band a banda stretta",
@@ -238,7 +238,7 @@
     "close": "Chiudi",
     "title": "Pianifica stanotte · {{catalogLabel}}",
     "subtitle": "Gli oggetti {{catalogLabel}} che non hai ancora ripreso e che salgono più in alto nella notte del {{nightLabel}}, scelti per stare lontani dalla Luna (illuminata al {{moonPct}}%). Scegli quanti includerne e li distribuiremo nella finestra di buio.",
-    "noDarkWindow": "Al momento non c'è nessuna finestra di buio disponibile per la tua posizione.",
+    "noDarkWindow": "Al momento non c’è una finestra di ripresa disponibile per la tua posizione.",
     "allImagedNiceWork": "Hai già ripreso tutti gli oggetti di questo catalogo. Ottimo lavoro.",
     "noPlannableCoords": "Nessuno degli oggetti rimanenti di questo catalogo ha coordinate utilizzabili per pianificare.",
     "howManyObjects": "Quanti oggetti?",
@@ -416,7 +416,7 @@
       "placeholder": "Cerca un nome o un numero: Pellicano, M42, NGC 7000, C14, Sh2-155",
       "clear": "Cancella la ricerca",
       "results": "Risultati della ricerca",
-      "bestOfConstellation": "I migliori oggetti in {{name}}",
+      "bestOfConstellation": "In evidenza in {{name}}",
       "constellationCount_one": "{{count}} oggetto",
       "constellationCount_other": "{{count}} oggetti",
       "noResults": "Nessun risultato per \"{{query}}\"",
@@ -449,6 +449,11 @@
       "scheduledAt": "Stanotte: {{range}}",
       "notUpTonight": "Non visibile stanotte dal tuo sito",
       "noRoom": "Nessuno spazio libero stanotte",
+      "planOn": "Pianifica {{date}}",
+      "addAnotherOnTitle": "Aggiungi un altro blocco nel punto libero più alto il {{date}}",
+      "scheduledOn": "Il {{date}}: {{range}}",
+      "notUpOn": "Non visibile il {{date}} dal tuo sito",
+      "noRoomOn": "Nessuno spazio libero il {{date}}",
       "planFailed": "Impossibile pianificare",
       "openPlanner": "Apri nel Pianificatore",
       "openPlannerNamed": "Mostra {{name}} nel Pianificatore"
@@ -515,21 +520,7 @@
       "configOption": "{{name}} · {{focal}} mm",
       "loading": "Cerco cosa si adatta stanotte a questa strumentazione…",
       "empty": "Stanotte dal tuo sito nulla si adatta bene a {{name}}.",
-      "noOptics": "{{name}} non ha ancora una configurazione ottica, quindi non si può dire cosa entra nel suo campo: ecco i soggetti migliori di stanotte, con i suoi obiettivi per primi. Aggiungine una in Impostazioni → Telescopi.",
-      "why": {
-        "goal": "In corso: obiettivo {{filter}}, mancano {{left}}",
-        "goalNoFilter": "In corso: mancano {{left}} al suo obiettivo",
-        "started_one": "Ripreso {{count}} notte con questa strumentazione",
-        "started_other": "Ripreso {{count}} notti con questa strumentazione",
-        "up": "Visibile {{range}}, {{hours}} h",
-        "upFlip": "Visibile {{range}}, {{hours}} h, flip alle {{flip}} ({{pause}} min)",
-        "narrowband": "Banda stretta: va bene con la Luna al {{moon}} %",
-        "narrowbandThrough": "Banda stretta con {{filters}}: va bene con la Luna al {{moon}} %",
-        "dark": "Banda larga in una notte buia",
-        "darkThrough": "Banda larga con {{filters}} in una notte buia",
-        "broadbandMoon": "Banda larga: Luna al {{moon}} %, a {{separation}}°",
-        "broadbandMoonDown": "Banda larga: la Luna al {{moon}} % è sotto l'orizzonte mentre l'oggetto è visibile"
-      }
+      "noOptics": "{{name}} non ha ancora una configurazione ottica, quindi non si può dire cosa entra nel suo campo: ecco i soggetti migliori di stanotte, con i suoi obiettivi per primi. Aggiungine una in Impostazioni → Telescopi."
     },
     "browse": {
       "title": "Sfoglia per tipo",
@@ -537,7 +528,7 @@
     },
     "results": {
       "forQuery": "Risultati per \"{{query}}\"",
-      "inConstellation": "I migliori in {{name}}",
+      "inConstellation": "In evidenza in {{name}}",
       "all": "Tutto",
       "count": "{{formatted}} oggetti",
       "loading": "Caricamento",
@@ -579,7 +570,7 @@
       "catalogAll": "Tutti i cataloghi"
     },
     "sort": {
-      "best": "Migliori",
+      "best": "In evidenza",
       "tonight": "Migliori stanotte",
       "bright": "Più luminosi",
       "large": "Più grandi",
@@ -605,7 +596,7 @@
       "plan": "Pianifica",
       "planned": "Pianificato",
       "noRoom": "Nessuno spazio libero",
-      "noWindow": "Nessuna finestra di buio",
+      "noWindow": "Nessuna finestra di ripresa",
       "failed": "Impossibile pianificare",
       "geometryNote": "Basato solo sull'altezza e sulla Luna. Controlla le previsioni per le nuvole.",
       "openPlanner": "Apri il Pianificatore",
@@ -744,7 +735,8 @@
       "label": "Anteprima della copertina",
       "badge": "Copertina",
       "useAsCover": "Usa {{name}} in copertina",
-      "noCover": "Nessuna immagine in copertina. Premi la stella di un oggetto per metterci la sua immagine."
+      "noCover": "Nessuna immagine in copertina. Premi la stella di un oggetto per metterci la sua immagine.",
+      "guides": "Guide"
     },
     "moveEarlier": "Sposta {{name}} prima",
     "moveLater": "Sposta {{name}} dopo",
@@ -859,6 +851,9 @@
       "introductionText": "Testo dell’introduzione",
       "authorText": "Qualche parola su di te",
       "closingText": "Testo della frase finale",
+      "backText": "Testo del retro",
+      "spineText": "Testo del dorso",
+      "spineHint": "Vuoto stampa il titolo.",
       "emptyPage": "Non viene stampato finché è vuoto.",
       "contentsAs": "Sommario come",
       "indexBy": "Indice ordinato",
@@ -869,6 +864,10 @@
       "sectionTitle": "Titolo della sezione: {{name}}",
       "margins": "Margini laterali",
       "tint": "Colora le pagine di ogni oggetto con il cielo della sua immagine",
+      "bookOrder": "Ordine e sezioni",
+      "pageGroup": "Pagina",
+      "colorGroup": "Colore",
+      "pageColor": "Colore pagina",
       "coverTitle": "Titolo in copertina",
       "crop": "Ritaglio"
     },
@@ -929,7 +928,8 @@
     },
     "contentsAs": {
       "list": "Un elenco",
-      "pictures": "Immagini con le distanze"
+      "pictures": "Immagini con le distanze",
+      "picturesPlain": "Immagini senza le distanze"
     },
     "sections": {
       "none": "Nessuna sezione",

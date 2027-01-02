@@ -1,4 +1,7 @@
 {
+  "details" : {
+    "timeSensitive" : true
+  },
   "enabled" : true,
   "events" : [
     "night.clear",

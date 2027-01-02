@@ -26,6 +26,7 @@ import {
   updateAlertChannel,
   updateAlertDevice,
 } from '../lib/alerts/store.js';
+import { muteForTonight } from '../lib/alerts/mute.js';
 import { pushRelayUrl, sendToChannel, sendToDevice } from '../lib/alerts/delivery.js';
 import { lastClearNightCheck, nextClearNightCheck, runClearNightCheck } from '../lib/alerts/clearNight.js';
 import { getActiveSite } from '../lib/observingSites.js';
@@ -43,6 +44,7 @@ import {
   AlertChannelBodySchema,
   AlertChannelPatchSchema,
   AlertConfigBodySchema,
+  AlertDeviceMuteSchema,
   AlertDevicePatchSchema,
   AlertDeviceRegistrationSchema,
   type AlertChannelView,
@@ -158,9 +160,9 @@ router.get('/push-info', (_req: Request, res: Response) => {
 router.post('/devices', (req: Request, res: Response) => {
   const parsed = AlertDeviceRegistrationSchema.safeParse(req.body);
   if (!parsed.success) return invalid(res, parsed.error);
-  const { token, platform, env, credential, name, language } = parsed.data;
+  const { token, platform, env, credential, name, language, uses24Hour } = parsed.data;
   const devicePlatform: AlertDevicePlatform = platform === 'android' ? 'android' : 'ios';
-  const { device, created } = registerAlertDevice({ token, platform: devicePlatform, apnsEnv: env, credential, name, language });
+  const { device, created } = registerAlertDevice({ token, platform: devicePlatform, apnsEnv: env, credential, name, language, uses24Hour });
   res.status(created ? 201 : 200);
   res.apiSuccess(presentDevice(device));
 });
@@ -194,6 +196,20 @@ router.delete('/devices/:id', (req: Request, res: Response) => {
   res.apiSuccess({ deleted: true });
 });
 
+// A button under an alert on that phone: not tonight.
+router.post('/devices/:id/mute', (req: Request, res: Response) => {
+  const parsed = AlertDeviceMuteSchema.safeParse(req.body);
+  if (!parsed.success) return invalid(res, parsed.error);
+  const device = getAlertDevice(String(req.params.id));
+  if (!device) {
+    res.apiError(404, 'NOT_FOUND', 'Phone not found');
+    return;
+  }
+  const now = new Date();
+  const pressedAt = parsed.data.pressedAt ? new Date(parsed.data.pressedAt) : now;
+  res.apiSuccess({ until: muteForTonight(device.id, parsed.data.key, now, pressedAt) });
+});
+
 router.post('/devices/:id/test', async (req: Request, res: Response) => {
   const device = getAlertDevice(String(req.params.id));
   if (!device) {
@@ -218,7 +234,7 @@ router.post('/clear-night/preview', async (_req: Request, res: Response) => {
 
 /** Sends one event per phone and says how it went: how many got it, and any that did not, by name and with the reason. */
 async function sendToEachPhone(phones: AlertDevice[], eventFor: (d: AlertDevice) => AlertEvent) {
-  const outcomes = await Promise.all(phones.map(async d => ({ d, result: await sendToDevice(d, eventFor(d)) })));
+  const outcomes = await Promise.all(phones.map(async d => ({ d, result: await sendToDevice(d, eventFor(d), { evenIfMuted: true }) })));
   const failed = outcomes
     .filter(o => !o.result.ok)
     .map(o => ({ name: o.d.name, error: getAlertDevice(o.d.id) === null ? 'Apple no longer accepts notifications from this phone.' : (o.result.error ?? '') }));

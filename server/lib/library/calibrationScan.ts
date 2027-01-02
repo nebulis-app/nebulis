@@ -129,7 +129,7 @@ export interface CalibrationSettingsGroup {
    *  file in the bundle has neither. */
   capturedAt: string | null;
   /** True once this bundle is older than the configured calibration expiry
-   *  (Settings → Library → "Dark/bias validity", 180 days by default) —
+   *  (Settings → Telescopes → "Dark/bias validity", 180 days by default) —
    *  bias/dark only (resolved via `frameType ?? group.type`, so a `mixed`
    *  group's own dark/bias rows are checked same as a standalone Darks/Bias
    *  group's), and only when `capturedAt` is known (an unknown capture date

@@ -28,7 +28,7 @@ const session = (over: Partial<ScopeLogSession> = {}): ScopeLogSession => ({
 
 const scan = (folders: ScopeSubFolderScan['folders']): ScopeSubFolderScan => ({ folders, totalBytes: folders.reduce((n, f) => n + f.bytes, 0), syncsSubFrames: true });
 const folder = (name: string, over: Partial<ScopeSubFolderScan['folders'][number]> = {}) => ({
-  name, files: 150, bytes: 2_500_000_000, hasFolders: false, copied: 150, notCopied: 0, notCopiedBytes: 0, ...over,
+  name, files: 150, frames: 50, bytes: 2_500_000_000, hasFolders: false, copied: 150, notCopied: 0, framesNotCopied: 0, notCopiedBytes: 0, ...over,
 });
 
 function open(s: ScopeLogSession, scanned: ScopeSubFolderScan) {
@@ -51,26 +51,26 @@ const button = (label: RegExp) => [...document.body.querySelectorAll('button')].
 describe('freeing a synced target\'s sub-frames from its session', () => {
   it('offers it when the library has the session and the telescope still holds that target\'s folder', () => {
     open(session(), scan([folder('NGC 925_sub'), folder('M31_sub')]));
-    expect(text()).toContain("The telescope still holds 2.50 GB of this target's sub-frames (150 files).");
+    expect(text()).toContain("Sub-frames of this target still on the telescope: 50, 2.50 GB.");
     expect(button(/Free up 2\.50 GB/)).toBeDefined();
   });
 
   it('says so when some files have no copy in the library', () => {
-    open(session(), scan([folder('NGC 925_sub', { notCopied: 12 })]));
-    expect(text()).toContain('12 of those files have no copy in your library yet.');
+    open(session(), scan([folder('NGC 925_sub', { notCopied: 12, framesNotCopied: 12 })]));
+    expect(text()).toContain('12 of them are only on the telescope.');
   });
 
   it('is not offered before the session is in the library, or when the telescope holds no such folder', () => {
     open(session({ inLibrary: false }), scan([folder('NGC 925_sub')]));
-    expect(text()).not.toContain('still holds');
+    expect(text()).not.toContain('still on the telescope');
     document.body.innerHTML = '';
     open(session(), scan([folder('M31_sub')]));
-    expect(text()).not.toContain('still holds');
+    expect(text()).not.toContain('still on the telescope');
   });
 
   it('never offers a folder that holds another folder', () => {
     open(session(), scan([folder('NGC 925_sub', { hasFolders: true })]));
-    expect(text()).not.toContain('still holds');
+    expect(text()).not.toContain('still on the telescope');
   });
 
   it('asks again with the size, then deletes exactly that folder', async () => {

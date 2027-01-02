@@ -301,8 +301,8 @@ export function RowGroup({
         isDark ? 'bg-slate-950/40 border-slate-800' : 'bg-slate-50/70 border-slate-100'
       }`}
     >
-      <div className={`text-[0.625rem] font-semibold ${
-        isDark ? 'text-slate-500' : 'text-slate-400'
+      <div className={`text-[0.8125rem] font-semibold ${
+        isDark ? 'text-slate-100' : 'text-slate-900'
       }`}>
         {label}
       </div>
@@ -338,7 +338,7 @@ export function Seg<T extends string>({
     <div
       data-segmented
       {...(label ? { role: 'group', 'aria-label': label } : {})}
-      className={`${segmentGroup(isDark)} ${disabled ? 'opacity-60' : ''}`}
+      className={`${segmentGroup(isDark)} max-w-full flex-wrap ${disabled ? 'opacity-60' : ''}`}
     >
       {options.map(opt => {
         const active = opt.id === value;
@@ -435,5 +435,48 @@ export function AddListButton({
       <Plus className="h-4 w-4" />
       {children}
     </button>
+  );
+}
+
+/**
+ * A whole-number box that lets you finish typing. A number in range counts at once. An empty box, or one out of range,
+ * is settled when you leave it: empty becomes `fallback`, anything else is held to the range.
+ */
+export function WholeNumberInput({
+  value, onChange, min, max, fallback, step = 1, label, className,
+}: {
+  value: number;
+  onChange: (value: number) => void;
+  min: number;
+  max: number;
+  fallback: number;
+  step?: number;
+  label: string;
+  className: string;
+}) {
+  // What is being typed; null shows the stored number.
+  const [draft, setDraft] = useState<string | null>(null);
+  return (
+    <input
+      type="number"
+      inputMode="numeric"
+      aria-label={label}
+      min={min}
+      max={max}
+      step={step}
+      value={draft ?? value}
+      onChange={e => {
+        setDraft(e.target.value);
+        const n = parseInt(e.target.value, 10);
+        if (n >= min && n <= max) onChange(n);
+      }}
+      onBlur={() => {
+        if (draft === null) return;
+        const n = parseInt(draft, 10);
+        onChange(Number.isNaN(n) ? fallback : Math.min(max, Math.max(min, n)));
+        setDraft(null);
+      }}
+      className={className}
+    />
   );
 }

@@ -254,53 +254,63 @@ function collectSessionFiles(
  * deferred, `isLibraryAvailable()`-gated boot path as the other repairs.
  * Idempotent. Returns the number of objects flipped.
  */
-export function reconcileLayoutFromDisk(): number {
-  const drifted = findLayoutDrift();
-  for (const objectId of drifted) setObjectLayout(objectId, 'nested');
-  return drifted.length;
+export async function reconcileLayoutFromDisk(): Promise<number> {
+  let fixed = 0;
+  for (const object of storedAsFlatStmt.all()) {
+    // Set right after the look at the folder, not once every folder was seen: an import may be adding files meanwhile.
+    if (await isNestedOnDisk(object)) { setObjectLayout(object.objectId, 'nested'); fixed++; }
+  }
+  return fixed;
+}
+
+/** The same check for a few objects, for a caller that has just taken away the rows that said they need no conversion. */
+export async function reconcileObjectLayouts(objectIds: readonly string[]): Promise<void> {
+  for (const objectId of objectIds) {
+    const object = storedAsFlatByIdStmt.get(objectId);
+    if (object && await isNestedOnDisk(object)) setObjectLayout(objectId, 'nested');
+  }
 }
 
 /** Objects stored as flat whose folder is unambiguously nested. The read-only
  *  half of reconcileLayoutFromDisk, so the library analysis can report the
  *  drift before anything is changed. */
-export function findLayoutDrift(): string[] {
-  const libraryDir = getLibraryDir();
-  const flatObjects = db
-    .prepare<[], { objectId: string; folderName: string | null }>(
-      "SELECT objectId, folderName FROM libraryObjects WHERE deleted = 0 AND (layout IS NULL OR layout != 'nested')",
-    )
-    .all();
-
-  const hasManagedFiles = db.prepare<[string], { one: number }>(
-    'SELECT 1 AS one FROM libraryFiles WHERE objectId = ? AND sourceId IS NULL LIMIT 1',
-  );
-
-  const drifted: string[] = [];
-  for (const { objectId, folderName } of flatObjects) {
-    const objDir = path.join(libraryDir, folderName || objectId);
-    let entries: fs.Dirent[];
-    try {
-      entries = fs.readdirSync(objDir, { withFileTypes: true });
-    } catch (err) {
-      // No folder at all is "nothing to lay out". Any other error (permissions,
-      // a share timing out) is not evidence of anything, so leave it alone.
-      if (errnoCode(err) !== 'ENOENT') continue;
-      entries = [];
-    }
-    if (entries.some(e => e.isFile() && isRealFile(e.name))) continue; // loose root files → still flat
-    let sessionDirUnreadable = false;
-    const hasNestedRealFile = entries.some(e => {
-      if (!e.isDirectory() || !isSessionFolderEntry(e.name)) return false;
-      try {
-        return fs.readdirSync(path.join(objDir, e.name)).some(f => isRealFile(f));
-      } catch {
-        sessionDirUnreadable = true;
-        return false;
-      }
-    });
-    if (hasNestedRealFile) { drifted.push(objectId); continue; }
-    // Empty: no real file anywhere we could read, and no copied file on record.
-    if (!sessionDirUnreadable && !hasManagedFiles.get(objectId)) drifted.push(objectId);
-  }
+export async function findLayoutDrift(): Promise<FlatObject[]> {
+  const drifted: FlatObject[] = [];
+  for (const object of storedAsFlatStmt.all()) if (await isNestedOnDisk(object)) drifted.push(object);
   return drifted;
+}
+
+export interface FlatObject { objectId: string; folderName: string | null }
+const storedAsFlatStmt = db.prepare<[], FlatObject>(
+  "SELECT objectId, folderName FROM libraryObjects WHERE deleted = 0 AND (layout IS NULL OR layout != 'nested')",
+);
+const storedAsFlatByIdStmt = db.prepare<[string], FlatObject>(
+  "SELECT objectId, folderName FROM libraryObjects WHERE objectId = ? AND deleted = 0 AND (layout IS NULL OR layout != 'nested')",
+);
+const hasManagedFilesStmt = db.prepare<[string], { one: number }>(
+  'SELECT 1 AS one FROM libraryFiles WHERE objectId = ? AND sourceId IS NULL LIMIT 1',
+);
+
+async function isNestedOnDisk({ objectId, folderName }: FlatObject): Promise<boolean> {
+  const objDir = path.join(getLibraryDir(), folderName || objectId);
+  let entries: fs.Dirent[] = [];
+  try {
+    entries = await fs.promises.readdir(objDir, { withFileTypes: true });
+  } catch (err) {
+    // No folder at all is "nothing to lay out". Any other error (permissions,
+    // a share timing out) is not evidence of anything, so leave it alone.
+    if (errnoCode(err) !== 'ENOENT') return false;
+  }
+  if (entries.some(e => e.isFile() && isRealFile(e.name))) return false; // loose root files → still flat
+  let sessionDirUnreadable = false;
+  for (const e of entries) {
+    if (!e.isDirectory() || !isSessionFolderEntry(e.name)) continue;
+    try {
+      if ((await fs.promises.readdir(path.join(objDir, e.name))).some(f => isRealFile(f))) return true;
+    } catch {
+      sessionDirUnreadable = true;
+    }
+  }
+  // Empty: no real file anywhere we could read, and no copied file on record.
+  return !sessionDirUnreadable && !hasManagedFilesStmt.get(objectId);
 }

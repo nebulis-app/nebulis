@@ -3,6 +3,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { writeFileIntoLibrary, copyTransportFile } from '../../server/lib/library/importWrite';
+import { stubFits } from './helpers/fitsBytes';
 import type { TelescopeProfile } from '../../server/lib/telescopes';
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'nebulis-importwrite-test-'));
@@ -27,58 +28,58 @@ beforeEach(() => {
 
 describe('writeFileIntoLibrary', () => {
   it('copies a new transport file and reports it as new', async () => {
-    fs.writeFileSync(path.join(srcDir, 'a.fit'), 'hello-fits');
+    fs.writeFileSync(path.join(srcDir, 'a.jpg'), 'hello-fits');
     const out = await writeFileIntoLibrary(
-      { source: 'a.fit', destRel: 'a.fit', expectedSize: 10, sourceKind: 'transport' },
+      { source: 'a.jpg', destRel: 'a.jpg', expectedSize: 10, sourceKind: 'transport' },
       { profile: localProfile(srcDir), objectDir: objDir },
     );
     expect(out.status).toBe('new');
     expect(out).toMatchObject({ bytes: 10 });
-    expect(fs.readFileSync(path.join(objDir, 'a.fit'), 'utf8')).toBe('hello-fits');
-    expect(fs.existsSync(path.join(objDir, 'a.fit.tmp'))).toBe(false);
+    expect(fs.readFileSync(path.join(objDir, 'a.jpg'), 'utf8')).toBe('hello-fits');
+    expect(fs.existsSync(path.join(objDir, 'a.jpg.tmp'))).toBe(false);
   });
 
   it('skips a file already present at the expected size', async () => {
-    fs.writeFileSync(path.join(srcDir, 'a.fit'), 'hello-fits');
-    fs.writeFileSync(path.join(objDir, 'a.fit'), 'hello-fits');
+    fs.writeFileSync(path.join(srcDir, 'a.jpg'), 'hello-fits');
+    fs.writeFileSync(path.join(objDir, 'a.jpg'), 'hello-fits');
     const out = await writeFileIntoLibrary(
-      { source: 'a.fit', destRel: 'a.fit', expectedSize: 10, sourceKind: 'transport' },
+      { source: 'a.jpg', destRel: 'a.jpg', expectedSize: 10, sourceKind: 'transport' },
       { profile: localProfile(srcDir), objectDir: objDir },
     );
-    expect(out).toEqual({ status: 'exists', bytes: 10, localPath: path.join(objDir, 'a.fit') });
+    expect(out).toEqual({ status: 'exists', bytes: 10, localPath: path.join(objDir, 'a.jpg') });
   });
 
   it('replaces a complete-looking copy when the caller forces a re-download', async () => {
-    fs.writeFileSync(path.join(srcDir, 'a.fit'), 'hello-fits');
-    fs.writeFileSync(path.join(objDir, 'a.fit'), 'other-data'); // same length, wrong frame
+    fs.writeFileSync(path.join(srcDir, 'a.jpg'), 'hello-fits');
+    fs.writeFileSync(path.join(objDir, 'a.jpg'), 'other-data'); // same length, wrong frame
     const out = await writeFileIntoLibrary(
-      { source: 'a.fit', destRel: 'a.fit', expectedSize: 10, sourceKind: 'transport' },
+      { source: 'a.jpg', destRel: 'a.jpg', expectedSize: 10, sourceKind: 'transport' },
       { profile: localProfile(srcDir), objectDir: objDir, force: true },
     );
     expect(out.status).toBe('new');
-    expect(fs.readFileSync(path.join(objDir, 'a.fit'), 'utf8')).toBe('hello-fits');
+    expect(fs.readFileSync(path.join(objDir, 'a.jpg'), 'utf8')).toBe('hello-fits');
   });
 
   it('leaves the existing copy in place when a forced re-download fails', async () => {
-    fs.writeFileSync(path.join(srcDir, 'a.fit'), 'hello');
-    fs.writeFileSync(path.join(objDir, 'a.fit'), 'other-data');
+    fs.writeFileSync(path.join(srcDir, 'a.jpg'), 'hello');
+    fs.writeFileSync(path.join(objDir, 'a.jpg'), 'other-data');
     const out = await writeFileIntoLibrary(
-      { source: 'a.fit', destRel: 'a.fit', expectedSize: 10, sourceKind: 'transport' },
+      { source: 'a.jpg', destRel: 'a.jpg', expectedSize: 10, sourceKind: 'transport' },
       { profile: localProfile(srcDir), objectDir: objDir, force: true },
     );
     expect(out.status).toBe('error');
-    expect(fs.readFileSync(path.join(objDir, 'a.fit'), 'utf8')).toBe('other-data');
+    expect(fs.readFileSync(path.join(objDir, 'a.jpg'), 'utf8')).toBe('other-data');
   });
 
   it('heals a truncated file from a prior interrupted run', async () => {
-    fs.writeFileSync(path.join(srcDir, 'a.fit'), 'hello-fits');   // 10 bytes
-    fs.writeFileSync(path.join(objDir, 'a.fit'), 'hel');          // partial
+    fs.writeFileSync(path.join(srcDir, 'a.jpg'), 'hello-fits');   // 10 bytes
+    fs.writeFileSync(path.join(objDir, 'a.jpg'), 'hel');          // partial
     const out = await writeFileIntoLibrary(
-      { source: 'a.fit', destRel: 'a.fit', expectedSize: 10, sourceKind: 'transport' },
+      { source: 'a.jpg', destRel: 'a.jpg', expectedSize: 10, sourceKind: 'transport' },
       { profile: localProfile(srcDir), objectDir: objDir },
     );
     expect(out.status).toBe('new');
-    expect(fs.readFileSync(path.join(objDir, 'a.fit'), 'utf8')).toBe('hello-fits');
+    expect(fs.readFileSync(path.join(objDir, 'a.jpg'), 'utf8')).toBe('hello-fits');
   });
 
   // B2 from the 2026-11-12 critical review: a picture rotated or edited in Nebulis gets new
@@ -105,42 +106,42 @@ describe('writeFileIntoLibrary', () => {
   });
 
   it('still heals when the recorded size matches neither the disk nor the scope', async () => {
-    fs.writeFileSync(path.join(srcDir, 'a.fit'), 'hello-fits');   // 10 bytes
-    fs.writeFileSync(path.join(objDir, 'a.fit'), 'hel');          // 3, row claims 10
+    fs.writeFileSync(path.join(srcDir, 'a.jpg'), 'hello-fits');   // 10 bytes
+    fs.writeFileSync(path.join(objDir, 'a.jpg'), 'hel');          // 3, row claims 10
     const out = await writeFileIntoLibrary(
-      { source: 'a.fit', destRel: 'a.fit', expectedSize: 10, knownLocalBytes: 10, sourceKind: 'transport' },
+      { source: 'a.jpg', destRel: 'a.jpg', expectedSize: 10, knownLocalBytes: 10, sourceKind: 'transport' },
       { profile: localProfile(srcDir), objectDir: objDir },
     );
     expect(out.status).toBe('new');
-    expect(fs.readFileSync(path.join(objDir, 'a.fit'), 'utf8')).toBe('hello-fits');
+    expect(fs.readFileSync(path.join(objDir, 'a.jpg'), 'utf8')).toBe('hello-fits');
   });
 
   it('rejects a size mismatch on a transport copy and leaves no tmp file', async () => {
-    fs.writeFileSync(path.join(srcDir, 'a.fit'), 'hello-fits');
+    fs.writeFileSync(path.join(srcDir, 'a.jpg'), 'hello-fits');
     const out = await writeFileIntoLibrary(
-      { source: 'a.fit', destRel: 'a.fit', expectedSize: 999, sourceKind: 'transport' },
+      { source: 'a.jpg', destRel: 'a.jpg', expectedSize: 999, sourceKind: 'transport' },
       { profile: localProfile(srcDir), objectDir: objDir },
     );
     expect(out.status).toBe('error');
     expect((out as { reason: string }).reason).toMatch(/size mismatch/i);
-    expect(fs.existsSync(path.join(objDir, 'a.fit'))).toBe(false);
-    expect(fs.existsSync(path.join(objDir, 'a.fit.tmp'))).toBe(false);
+    expect(fs.existsSync(path.join(objDir, 'a.jpg'))).toBe(false);
+    expect(fs.existsSync(path.join(objDir, 'a.jpg.tmp'))).toBe(false);
   });
 
   it('does not size-check a localCopy (folder wizard) — the source is trusted', async () => {
-    fs.writeFileSync(path.join(srcDir, 'a.fit'), 'hello-fits');
+    fs.writeFileSync(path.join(srcDir, 'a.jpg'), 'hello-fits');
     const out = await writeFileIntoLibrary(
-      { source: path.join(srcDir, 'a.fit'), destRel: 's/a.fit', expectedSize: 999, sourceKind: 'localCopy' },
+      { source: path.join(srcDir, 'a.jpg'), destRel: 's/a.jpg', expectedSize: 999, sourceKind: 'localCopy' },
       { objectDir: objDir },
     );
     expect(out.status).toBe('new');
     expect((out as { bytes: number }).bytes).toBe(10);
-    expect(fs.existsSync(path.join(objDir, 's', 'a.fit'))).toBe(true);
+    expect(fs.existsSync(path.join(objDir, 's', 'a.jpg'))).toBe(true);
   });
 
   it('refuses a destination that escapes the object directory', async () => {
     const out = await writeFileIntoLibrary(
-      { source: path.join(srcDir, 'a.fit'), destRel: '../evil.fit', sourceKind: 'localCopy' },
+      { source: path.join(srcDir, 'a.jpg'), destRel: '../evil.fit', sourceKind: 'localCopy' },
       { objectDir: objDir },
     );
     expect(out.status).toBe('error');
@@ -148,7 +149,7 @@ describe('writeFileIntoLibrary', () => {
   });
 
   it('enqueues a landed FITS for thumbnailing, but not a JPEG', async () => {
-    fs.writeFileSync(path.join(srcDir, 'a.fit'), 'x');
+    fs.writeFileSync(path.join(srcDir, 'a.fit'), stubFits('x'));
     fs.writeFileSync(path.join(srcDir, 'b.jpg'), 'y');
     const pushed: string[] = [];
     const ctx = { profile: localProfile(srcDir), objectDir: objDir, thumbnailQueue: { push: (p: string) => pushed.push(path.basename(p)) } };

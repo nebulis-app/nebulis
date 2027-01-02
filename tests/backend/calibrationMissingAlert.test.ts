@@ -129,8 +129,8 @@ describe('the evening check', () => {
     expect(await runCalibrationMissingAlert(EVENING, sources(tonight))).toBe(1);
     expect(received[0]!.body).toMatchObject({
       event: 'calibration.missing',
-      title: 'Calibration missing for NGC 7000 tonight',
-      message: 'Darks: 300 s, gain 100, offset 50, -10 °C, ZWO ASI2600MM Pro (for NGC 7000)\nFlats: OIII, 90°, RedCat 51, ZWO ASI2600MM Pro (for NGC 7000)',
+      title: 'Calibration missing for tonight',
+      message: 'Darks: 300 s, gain 100, offset 50, −10 °C, ZWO ASI2600MM Pro (for NGC 7000)\nFlats: OIII, 90°, RedCat 51, ZWO ASI2600MM Pro (for NGC 7000)',
     });
     expect(await runCalibrationMissingAlert(new Date(EVENING.getTime() + 3600_000), sources(tonight))).toBe(0);
     expect(received).toHaveLength(1);
@@ -179,6 +179,6 @@ describe('the message', () => {
       expect(m.body).toContain('NGC 7000, IC 5070');
       expect(m.body).toContain('bin 2');
     }
-    expect(formatAlert({ type: 'calibration.missing', occurredAt: '2026-11-28T00:00:00Z', data }, 'en').title).toBe('Calibration missing for tonight');
+    expect(formatAlert({ type: 'calibration.missing', occurredAt: '2026-11-28T00:00:00Z', data }, 'en').title).toBe('No flat darks or bias for tonight');
   });
 });

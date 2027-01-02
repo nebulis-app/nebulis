@@ -24,8 +24,9 @@ export interface ReelFeature {
   screenshot: string;
   /** Extra screens for a feature that spans more than one page. Shown side by
    *  side on the card and as tabs in the full-size view, in this order. `label`
-   *  is a key under the feature's help.json group. Replaces `screenshot`. */
-  shots?: { file: string; label: string }[];
+   *  is a key under the feature's help.json group. Replaces `screenshot`. `center` crops that one around its middle on the
+   *  card, for a dialog in the middle of the window. */
+  shots?: { file: string; label: string; center?: boolean }[];
   /** Crop side-by-side `shots` around their middle instead of the top left. */
   centerShots?: boolean;
 }
@@ -37,12 +38,14 @@ export interface ReelConfig {
   /** Folder under `public/whatsnew/`, e.g. `v2-2`. */
   dir: string;
   features: ReelFeature[];
+  /** Shows one line under the cards for smaller news, from `alsoNew.label` and `alsoNew.text` in the reel's copy. */
+  alsoNew?: boolean;
 }
 
 type Translate = (key: string, opts?: Record<string, unknown>) => string;
 
 /** Every screen a feature shows: its `shots`, or its single `screenshot`. */
-function screensOf(feature: ReelFeature): { file: string; label?: string }[] {
+function screensOf(feature: ReelFeature): { file: string; label?: string; center?: boolean }[] {
   return feature.shots?.length ? feature.shots : [{ file: feature.screenshot }];
 }
 
@@ -70,7 +73,7 @@ function FeatureCard({ config, feature, isDark, onExpand, t }: { config: ReelCon
                 <img
                   src={`/whatsnew/${config.dir}/${screen.file}`}
                   alt={screen.label ? t(`${config.ns}.${feature.key}.${screen.label}`) : title}
-                  className={`w-full h-full object-cover ${screens.length > 1 && !feature.centerShots ? 'object-left-top' : ''}`}
+                  className={`w-full h-full object-cover ${screens.length > 1 && !feature.centerShots && !screen.center ? 'object-left-top' : ''}`}
                   loading="lazy"
                   onError={() => setImgFailed(true)}
                 />
@@ -86,7 +89,7 @@ function FeatureCard({ config, feature, isDark, onExpand, t }: { config: ReelCon
       </div>
       <div className="p-3.5">
         <div className="flex items-center gap-2 mb-1.5">
-          <Icon className={`w-4 h-4 shrink-0 ${isDark ? 'text-accent-400' : 'text-accent-600'}`} />
+          <Icon className={`w-4 h-4 shrink-0 ${isDark ? 'text-slate-400' : 'text-slate-500'}`} />
           <h3 className={`text-sm font-semibold ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>{title}</h3>
         </div>
         <p className={`text-xs leading-relaxed ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
@@ -232,7 +235,12 @@ export function WhatsNewReel({ config, isOpen, onClose, onAcknowledge, acknowled
               <FeatureCard key={f.key} config={config} feature={f} isDark={isDark} onExpand={index => setLightboxFeature({ feature: f, index })} t={t} />
             ))}
           </div>
-
+          {config.alsoNew && (
+            <p className={`text-sm leading-relaxed ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+              <strong className={`font-semibold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>{t(`${config.ns}.alsoNew.label`)}</strong>{' '}
+              {t(`${config.ns}.alsoNew.text`)}
+            </p>
+          )}
         </div>
 
         {/* Footer */}

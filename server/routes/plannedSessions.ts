@@ -35,6 +35,7 @@ import { getProfileById } from '../lib/telescopes.js';
 import * as DwarfSchedule from '../lib/dwarfSchedule/service.js';
 import { DwarfExportError } from '../lib/dwarfSchedule/service.js';
 import { DwarfExportBodySchema } from '../lib/dwarfSchedule/schemas.js';
+import { isPlausibleCalendarDate } from '../lib/calendarDate.js';
 
 const router = Router();
 
@@ -57,10 +58,10 @@ const DAY_MS = 86_400_000;
  * sees all of its blocks (that decides whether subs are split by time).
  * Best-effort: a library error yields `outcome: null`, never a failed list.
  */
-function withOutcomes(
+async function withOutcomes(
   sessions: PlannedSessions.PlannedSession[],
   range: { from: string; to: string } | null,
-): (PlannedSessions.PlannedSession & { outcome: PlanOutcome | null })[] {
+): Promise<(PlannedSessions.PlannedSession & { outcome: PlanOutcome | null })[]> {
   if (sessions.length === 0) return [];
   let outcomes = new Map<number, PlanOutcome>();
   try {
@@ -70,7 +71,7 @@ function withOutcomes(
         new Date(Date.parse(range.to) + DAY_MS).toISOString(),
       )
       : sessions;
-    outcomes = computePlanOutcomes(context, {
+    outcomes = await computePlanOutcomes(context, {
       timeZone: observerTimeZone(),
       skippedIds: new Set(context.filter(s => s.skipped).map(s => s.id)),
     });
@@ -142,7 +143,7 @@ function sendDwarfError(res: Response, err: unknown): void {
   res.apiError(500, 'DWARF_FAILED', message);
 }
 
-router.get('/', (req: Request, res: Response) => {
+router.get('/', async (req: Request, res: Response) => {
   const parsed = ListQuerySchema.safeParse(req.query);
   if (!parsed.success) {
     res.apiError(422, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? 'Invalid query parameters');
@@ -151,21 +152,21 @@ router.get('/', (req: Request, res: Response) => {
   const { from, to, outcomes } = parsed.data;
   const range = from && to ? { from, to } : null;
   const sessions = range ? PlannedSessions.getInRange(range.from, range.to) : PlannedSessions.getAll();
-  const rows = outcomes === '0' ? sessions : withOutcomes(sessions, range);
+  const rows = outcomes === '0' ? sessions : await withOutcomes(sessions, range);
   // Derived on read, never stored: whether the telescope's LP filter goes in when this block is sent in a plan.
   res.apiSuccess(rows.map(row => ({ ...row, lightPollutionFilter: wantsLightPollutionFilter(row) })));
 });
 
 const NightsQuerySchema = z.object({
-  from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  from: z.string().refine(isPlausibleCalendarDate),
+  to: z.string().refine(isPlausibleCalendarDate),
 });
 
 // Declared before '/:id' routes; the path is static so there is no clash.
-router.get('/nights', (req: Request, res: Response) => {
+router.get('/nights', async (req: Request, res: Response) => {
   const parsed = NightsQuerySchema.safeParse(req.query);
   if (!parsed.success || parsed.data.to < parsed.data.from) {
-    res.apiError(422, 'VALIDATION_ERROR', 'from and to must be YYYY-MM-DD dates, from <= to');
+    res.apiError(422, 'VALIDATION_ERROR', 'from and to must be real YYYY-MM-DD dates, from <= to');
     return;
   }
   const { from, to } = parsed.data;
@@ -177,7 +178,7 @@ router.get('/nights', (req: Request, res: Response) => {
     new Date(Date.parse(`${to}T00:00:00Z`) + 2 * DAY_MS).toISOString(),
   );
   try {
-    const outcomes = computePlanOutcomes(sessions, {
+    const outcomes = await computePlanOutcomes(sessions, {
       timeZone,
       skippedIds: new Set(sessions.filter(s => s.skipped).map(s => s.id)),
     });

@@ -44,7 +44,7 @@ export function ImageCompareModal({ leftFile, rightFile, onClose, isDark }: Imag
         isDark ? 'border-slate-800 bg-slate-950' : 'border-slate-200 bg-white'
       }`}>
         <div className="flex items-center gap-3">
-          <Columns className="w-5 h-5 text-accent-500" />
+          <Columns className="w-5 h-5 text-slate-400" />
           <span className={`font-semibold text-sm ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
             {t('imageCompareModal.title')}
           </span>

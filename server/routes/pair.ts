@@ -21,6 +21,7 @@ import {
 } from '../lib/devicePairing.js';
 import { getInstanceId } from '../lib/instanceId.js';
 import { getLanIP, isLoopbackHost } from '../lib/lanAddress.js';
+import { log } from '../lib/logger.js';
 
 const router = Router();
 
@@ -116,7 +117,9 @@ router.post('/qr', async (req: Request, res: Response) => {
       margin: 1,
       width: 512,
     });
-  } catch {
+  } catch (err) {
+    log.error({ err }, 'pair_qr_failed');
+    res.locals.errorLogged = true;
     res.apiError(500, 'QR_FAILED', 'Could not generate the QR code. Please try again.');
     return;
   }

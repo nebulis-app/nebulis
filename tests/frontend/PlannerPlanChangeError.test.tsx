@@ -31,7 +31,15 @@ vi.mock('../../src/lib/api/sites', async (importOriginal) => {
 });
 vi.mock('../../src/lib/api/planner', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../src/lib/api/planner')>()),
-  getPlannerTargets: async () => ({ targets: [], observerTimezone: 'UTC', moonIllumination: 0, locationSet: true }),
+  // Circumpolar from the site, so it is up whenever the test runs.
+  getPlannerTargets: async () => ({
+    targets: [{
+      id: 'NGC188', ngcName: 'NGC188', name: 'NGC188', type: 'Open Cluster', typeCode: 'OCl', constellation: 'Cepheus', magnitude: 8,
+      majorAxisArcmin: 15, ra: 0.8, dec: 85.3, commonNames: [], altNow: 40, azNow: 0, maxAlt: 45, maxAltTime: null, risesAt: null,
+      setsAt: null, isInWishlist: false, isAlreadyImaged: false, libraryObjectId: null,
+    }],
+    observerTimezone: 'UTC', moonIllumination: 0, locationSet: true,
+  }),
 }));
 vi.mock('../../src/contexts/AuthContext', () => ({ useAuth: () => ({ isAdmin: true, isViewer: false }) }));
 
@@ -101,5 +109,22 @@ describe('a refused plan change', () => {
     act(() => remove()!.click());
     await settle();
     expect(alerts()).not.toContain(MESSAGE);
+  });
+});
+
+describe('the plus button', () => {
+  it('plans a target once when it is pressed twice quickly', async () => {
+    sessions.createPlannedSession.mockReset().mockImplementation(() => new Promise(() => {}));
+    await openWithOneBlock();
+    const plus = document.querySelector<HTMLButtonElement>('[aria-label="Add NGC188 to the plan"]');
+    expect(plus).not.toBeNull();
+    act(() => { plus!.click(); plus!.click(); });
+    await settle();
+    expect(sessions.createPlannedSession).toHaveBeenCalledTimes(1);
+    // A double click by hand: the second press comes after the first block is on the night.
+    await settle();
+    act(() => document.querySelector<HTMLButtonElement>('[aria-label="Add NGC188 to the plan"]')?.click());
+    await settle();
+    expect(sessions.createPlannedSession).toHaveBeenCalledTimes(1);
   });
 });

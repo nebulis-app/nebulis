@@ -22,6 +22,7 @@ import { scanImportFolder } from '../../server/lib/library/folderScan';
 import { getAllProcessedImagesForObject } from '../../server/lib/library/processed';
 import { getRestackArchiveDir } from '../../server/lib/library/archiveFolders';
 import { createProfile } from '../../server/lib/telescopes';
+import { stubFits } from './helpers/fitsBytes';
 
 afterAll(() => {
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true });
@@ -119,7 +120,7 @@ describe('RESTACKED — live sync', () => {
     fs.writeFileSync(path.join(deviceRoot, 'Astronomy', 'RESTACKED', restackSub, 'stacked.jpg'), 'megastack-bytes');
     fs.writeFileSync(
       path.join(deviceRoot, 'Astronomy', 'RESTACKED', restackSub, 'stacked-16_C 27_Astro_20250709-010411641.fits'),
-      'fits-bytes',
+      stubFits('fits-bytes'),
     );
     fs.writeFileSync(
       path.join(deviceRoot, 'Astronomy', 'RESTACKED', restackSub, 'shotsInfo.json'),
@@ -339,7 +340,7 @@ describe('RESTACKED — folder-import wizard', () => {
     fs.writeFileSync(path.join(root, 'RESTACKED', restackSub, 'stacked.jpg'), 'megastack-bytes');
     fs.writeFileSync(
       path.join(root, 'RESTACKED', restackSub, 'stacked-16_C 27_Astro_20250709-010411641.fits'),
-      'fits-bytes',
+      stubFits('fits-bytes'),
     );
     fs.writeFileSync(
       path.join(root, 'RESTACKED', restackSub, 'shotsInfo.json'),
@@ -524,7 +525,7 @@ function seedRestackSource(prefix: string, caldwell: string): { root: string; su
   const subDir = path.join(root, 'RESTACKED', sub);
   fs.mkdirSync(subDir, { recursive: true });
   fs.writeFileSync(path.join(subDir, 'stacked.jpg'), 'megastack-bytes');
-  fs.writeFileSync(path.join(subDir, `stacked-16_${caldwell}_Astro_20250709-010411641.fits`), 'fits-bytes');
+  fs.writeFileSync(path.join(subDir, `stacked-16_${caldwell}_Astro_20250709-010411641.fits`), stubFits('fits-bytes'));
   fs.writeFileSync(path.join(subDir, 'shotsInfo.json'), JSON.stringify({ RA: 20.2, DEC: 38.3, target: caldwell }));
   return { root, subDir };
 }

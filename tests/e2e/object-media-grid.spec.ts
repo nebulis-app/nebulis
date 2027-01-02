@@ -34,7 +34,7 @@ const tiles = (page: Page) => page.getByRole('button', { name: /Nov 2, 2026$/ })
 test('mosaic panels are folded below the pictures and open on request', async ({ page }) => {
   await open(page, 1280, 3, 4);
   await expect(tiles(page)).toHaveCount(3);
-  const fold = page.getByRole('button', { name: /Mosaic panels · 4/ });
+  const fold = page.getByRole('button', { name: '4 mosaic panels' });
   await expect(fold).toHaveAttribute('aria-expanded', 'false');
   await fold.click();
   await expect(tiles(page)).toHaveCount(7);
@@ -43,7 +43,7 @@ test('mosaic panels are folded below the pictures and open on request', async ({
 test('an object with nothing but panels shows them', async ({ page }) => {
   await open(page, 1280, 0, 4);
   await expect(tiles(page)).toHaveCount(4);
-  await expect(page.getByRole('button', { name: /Mosaic panels/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /mosaic panels/ })).toHaveCount(0);
 });
 
 test('a phone shows two pictures to a row and the first twelve', async ({ page }) => {

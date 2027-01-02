@@ -7,6 +7,7 @@ import { isRenderableProcessed, isFitsProcessed, processedFormatLabel, PROCESSED
 import { getAllProcessedImagesForObject, deleteObjectProcessedImage, setGalleryImage, uploadObjectProcessedImage, getLibraryFileThumbnailUrl, type LibraryImage } from '../../lib/api/library';
 import type { GalleryItem } from '../GalleryModal';
 import { ImageViewer } from '../gallery/ImageViewer';
+import { ConfirmModal } from '../ConfirmModal';
 import { ObjectImageEditor } from './ObjectImageEditor';
 import { editRequestFor, type ObjectEditRequest } from './objectEditRequest';
 import { FitsThumbnail } from '../FitsThumbnail';
@@ -128,15 +129,20 @@ export function ObjectProcessedSection({
     finally { setSettingGalleryId(null); }
   }, [objectId, settingGalleryId, queryClient]);
 
+  // The grid's trash button asks first; the viewer has its own question.
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState('');
   const handleDelete = useCallback(async (id: string) => {
     if (!objectId || deletingId) return;
     setDeletingId(id);
+    setDeleteError('');
     try {
       await deleteObjectProcessedImage(objectId, id);
       await queryClient.invalidateQueries({ queryKey: ['processed-images-all', objectId] });
-    } catch { /* best-effort */ }
-    finally { setDeletingId(null); }
-  }, [objectId, deletingId, queryClient]);
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : t('objectDetail.processedSection.deleteFailed'));
+    } finally { setDeletingId(null); }
+  }, [objectId, deletingId, queryClient, t]);
 
   const galleryItems: GalleryItem[] = images.map(img => ({ kind: 'processed', img }));
 
@@ -161,7 +167,7 @@ export function ObjectProcessedSection({
           {isOpen
             ? <ChevronDown className={`w-4 h-4 shrink-0 ${isDark ? 'text-slate-500' : 'text-slate-400'}`} />
             : <ChevronRight className={`w-4 h-4 shrink-0 ${isDark ? 'text-slate-500' : 'text-slate-400'}`} />}
-          <Sparkles className={`w-4 h-4 shrink-0 ${isDark ? 'text-accent-400' : 'text-accent-600'}`} />
+          <Sparkles className={`w-4 h-4 shrink-0 ${isDark ? 'text-slate-400' : 'text-slate-500'}`} />
           <span className={`text-sm font-semibold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>{t('objectDetail.processedSection.heading')}</span>
           <span className={`text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
             {hasImages ? t('objectDetail.processedSection.countAcross', { count: images.length }) : t('objectDetail.processedSection.noneYet')}
@@ -233,14 +239,14 @@ export function ObjectProcessedSection({
                         </div>
                       )}
 
-                      <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-start justify-end gap-1 p-2">
+                      <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 touch:opacity-100 touch:bg-transparent transition-opacity flex flex-wrap content-start items-start justify-end gap-1 p-2">
                         <Tip text={t('objectDetail.processedSection.download')} describe={false} className="inline-flex">
                           <a
                             href={img.url}
                             download={img.originalName}
                             onClick={e => e.stopPropagation()}
                             aria-label={t('objectDetail.processedSection.download')}
-                            className="p-1.5 rounded-lg bg-white/20 text-white hover:bg-white/30 transition"
+                            className="p-1.5 rounded-lg bg-white/20 touch:bg-black/60 text-white hover:bg-white/30 transition"
                           >
                             <Download className="w-3.5 h-3.5" />
                           </a>
@@ -252,7 +258,7 @@ export function ObjectProcessedSection({
                               onClick={e => { e.stopPropagation(); handleSetAsGallery(img); }}
                               disabled={!!settingGalleryId}
                               aria-label={t('objectDetail.processedSection.setAsGallery')}
-                              className="p-1.5 rounded-lg bg-white/20 text-white hover:bg-white/30 transition disabled:opacity-50"
+                              className="p-1.5 rounded-lg bg-white/20 touch:bg-black/60 text-white hover:bg-white/30 transition disabled:opacity-50"
                             >
                               {settingGalleryId === img.id
                                 ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -264,7 +270,7 @@ export function ObjectProcessedSection({
                           <Tip text={t('objectDetail.processedSection.delete')} describe={false} className="inline-flex">
                             <button
                               type="button"
-                              onClick={e => { e.stopPropagation(); handleDelete(img.id); }}
+                              onClick={e => { e.stopPropagation(); setConfirmDeleteId(img.id); }}
                               disabled={!!deletingId}
                               aria-label={t('objectDetail.processedSection.delete')}
                               className="p-1.5 rounded-lg bg-red-500/80 text-white hover:bg-red-500 transition disabled:opacity-50"
@@ -325,12 +331,27 @@ export function ObjectProcessedSection({
             </div>
           )}
 
+          {deleteError && <p role="alert" className={`px-4 pb-3 text-sm ${isDark ? 'text-red-400' : 'text-red-700'}`}>{deleteError}</p>}
+
           {hasImages && isAdmin && (
             <div className={`px-4 pb-4 pt-0`}>
               <ObjectProcessedUploader objectId={objectId} isDark={isDark} compact />
             </div>
           )}
         </>
+      )}
+
+      {confirmDeleteId && (
+        <ConfirmModal
+          title={t('observations:observationDetail.page.deleteImageTitle')}
+          message={t('observations:observationDetail.page.deleteImageMessage')}
+          confirmLabel={t('objectDetail.processedSection.delete')}
+          onCancel={() => setConfirmDeleteId(null)}
+          onConfirm={() => {
+            void handleDelete(confirmDeleteId);
+            setConfirmDeleteId(null);
+          }}
+        />
       )}
 
       {viewerIndex !== null && viewerImages.length > 0 && (
@@ -417,8 +438,8 @@ function ObjectProcessedUploader({
 
   return (
     <div className="space-y-2">
-      <div
-        className={`rounded-xl border-2 border-dashed transition cursor-pointer ${
+      <button type="button"
+        className={`block w-full rounded-xl border-2 border-dashed transition cursor-pointer ${
           isDragging
             ? isDark ? 'border-accent-500/60 bg-accent-500/10' : 'border-accent-400 bg-accent-50'
             : isDark ? 'border-slate-700 hover:border-slate-600' : 'border-slate-200 hover:border-slate-300'
@@ -433,26 +454,26 @@ function ObjectProcessedUploader({
           if (f) void handleFile(f);
         }}
       >
-        <div className={`flex items-center justify-center gap-2 ${compact ? '' : 'flex-col'}`}>
+        <span className={`flex items-center justify-center gap-2 ${compact ? '' : 'flex-col'}`}>
           {isUploading ? (
             <Loader2 className={`w-5 h-5 animate-spin ${isDark ? 'text-slate-400' : 'text-slate-500'}`} />
           ) : (
             <ImagePlus className={`${compact ? 'w-4 h-4' : 'w-6 h-6'} ${isDark ? 'text-slate-500' : 'text-slate-400'}`} />
           )}
-          <p className={`text-sm font-medium ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+          <span className={`block text-sm font-medium ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
             {isUploading
               ? t('objectDetail.processedUploader.uploading')
               : compact
                 ? t('objectDetail.processedUploader.addAnother')
                 : t('objectDetail.processedUploader.dropHint')}
-          </p>
+          </span>
           {!compact && !isUploading && (
-            <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-400'}`}>
+            <span className={`block text-xs ${isDark ? 'text-slate-400' : 'text-slate-400'}`}>
               {t('objectDetail.processedUploader.formatsHint')}
-            </p>
+            </span>
           )}
-        </div>
-      </div>
+        </span>
+      </button>
       <input
         ref={fileInputRef}
         type="file"

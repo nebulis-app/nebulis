@@ -1,22 +1,20 @@
- 
 /**
- * The sky on the night of a session, for the hero: the object's altitude over
- * that night with the stretch you were imaging shaded, and the two things that
- * most often explain how the night went, cloud and Moon.
- *
- * A faint tint over the hero, which is dark in every theme, the same as the
- * object hero's Tonight panel: an eyebrow title like the one above the
- * object's name, and the chart blending into the gradient. The Details section below keeps the full weather table; this
- * is the part worth seeing next to the title.
+ * The sky on the night of a session, for the hero: the object's altitude over that night with the imaging shaded, and
+ * the weather and Moon that most often explain how it went. The whole session is shaded lightly and the part whose
+ * frames are in the library strongly, so a partly synced night does not read as a short one.
  */
 import { useTranslation } from 'react-i18next';
+import SunCalc from 'suncalc';
 import { useSunWording } from '../objectMedia/solarObjectContext';
-import { Telescope } from 'lucide-react';
 import { AltitudeChart } from '../AltitudeChart';
 import { cloudVerdict } from '../../lib/cloudVerdict';
+import { formatWind } from '../../lib/forecastScore';
+import { moonSeparationAt } from '../../lib/moonProximity';
 import { useTheme } from '../../hooks/useTheme';
+import { useWindUnit } from '../../hooks/useWindUnit';
+import type { SessionWeather } from '../../types';
 
-interface Props {
+export interface NightSky {
   /** Decimal hours. */
   raHours: number;
   /** Decimal degrees. */
@@ -27,75 +25,124 @@ interface Props {
   timeZone?: string;
   /** When the first frame was taken. Picks the night. */
   start: Date;
-  /** The stretches the synced subframes show the telescope was actually
-   *  capturing. Null when there are none to read, and the shading falls back
-   *  to the span from `start` to `end`. */
-  captureSpans: { start: Date; end: Date }[] | null;
   /** When the last frame was. Null when the session is a single moment. */
   end: Date | null;
-  /** Already formatted "20:14 - 23:41". */
-  timeRange: string | null;
-  cloudCover: number | null | undefined;
-  moonIllumination: number | null | undefined;
-  minAlt?: number;
 }
 
-export function SessionNightPanel({
-  raHours, decDegrees, lat, lon, timeZone, start, end, captureSpans, timeRange, cloudCover, moonIllumination, minAlt = 20,
-}: Props) {
+interface Props {
+  /** Null when the place, the time or the object's position is not known: the panel then has no chart. */
+  sky: NightSky | null;
+  /** When the sub-frames in the library were taken. Null when there are none. */
+  captureSpans: { start: Date; end: Date }[] | null;
+  /** The telescope imaged for longer than the frames in the library show. */
+  partlySynced: boolean;
+  weather: SessionWeather | null | undefined;
+  tempUnit: 'celsius' | 'fahrenheit';
+  moonIllumination: number | null | undefined;
+  onAllConditions: () => void;
+}
+
+export function SessionNightPanel({ sky, captureSpans, partlySynced, weather, tempUnit, moonIllumination, onAllConditions }: Props) {
   const sun = useSunWording();
   const { t } = useTranslation('observations');
-  const { isNight } = useTheme();
+  const { isNight, isDark } = useTheme();
+  const windUnit = useWindUnit();
 
-  // Mid-session is the fairest single moment to quote an altitude at.
-  const focusAt = end && end > start ? new Date((start.getTime() + end.getTime()) / 2) : start;
-  const verdict = cloudCover != null ? cloudVerdict(cloudCover, t, isNight) : null;
+  const end = sky?.end && sky.end > sky.start ? sky.end : null;
+  // Mid-session is the fairest single moment to judge the altitude and the Moon at.
+  const middle = sky ? (end ? new Date((sky.start.getTime() + end.getTime()) / 2) : sky.start) : null;
+
+  let moon: string | null = null;
+  if (sky && middle) {
+    const lit = Math.round(SunCalc.getMoonIllumination(middle).fraction * 100);
+    const { separation, moonUp } = moonSeparationAt(sky.raHours, sky.decDegrees, sky.lat, sky.lon, middle);
+    moon = moonUp
+      ? t('observationDetail.nightFacts.moonUp', { percent: lit, degrees: Math.round(separation) })
+      : t('observationDetail.nightFacts.moonDown', { percent: lit });
+  } else if (moonIllumination != null) {
+    moon = t('observationDetail.nightPanel.moon', { percent: Math.round(moonIllumination) });
+  }
+
+  const cloud = weather?.cloudCover;
+  const facts = [
+    cloud != null && { label: t('observationDetail.conditionsPanel.cloudCover'), value: `${cloudVerdict(cloud, t, isNight).label}, ${Math.round(cloud)}%` },
+    weather?.temperature != null && {
+      label: t('observationDetail.conditionsPanel.airTemp'),
+      value: tempUnit === 'fahrenheit' ? `${Math.round(weather.temperature * 9 / 5 + 32)}°F` : `${Math.round(weather.temperature)}°C`,
+    },
+    weather?.windSpeed != null && { label: t('observationDetail.conditionsPanel.wind'), value: formatWind(weather.windSpeed, windUnit) },
+    weather?.humidity != null && { label: t('observationDetail.conditionsPanel.humidity'), value: `${Math.round(weather.humidity)}%` },
+  ].filter((f): f is { label: string; value: string } => !!f);
+
+  const imaged = sky && end ? [{ start: sky.start, end }] : undefined;
+  const legend = !imaged && !captureSpans ? []
+    : partlySynced && captureSpans
+      ? [{ strong: false, text: t('observationDetail.nightPage.imaged') }, { strong: true, text: t('observationDetail.nightPage.framesHere') }]
+      : captureSpans
+        ? [{ strong: true, text: t('observationDetail.nightPage.imagedAll') }]
+        : [{ strong: false, text: t('observationDetail.nightPage.imaged') }];
 
   return (
     <section className="rounded-2xl bg-white/[0.03] p-4 ring-1 ring-inset ring-white/[0.07]">
-      <div className="mb-3 flex items-center gap-2">
-        <Telescope className="h-3.5 w-3.5 shrink-0 text-white/40" />
-        <h2 className="text-[0.6875rem] font-medium text-white/50">
-          {t('observationDetail.nightPanel.title', sun)}
-        </h2>
-      </div>
+      <h2 className="mb-2 text-[0.6875rem] font-medium text-white/50">
+        {t('observationDetail.nightPanel.title', sun)}
+      </h2>
 
-      <AltitudeChart
-        ra={raHours}
-        dec={decDegrees}
-        lat={lat}
-        lon={lon}
-        timeZone={timeZone}
-        minAlt={minAlt}
-        moonIllumination={moonIllumination ?? undefined}
-        at={start}
-        focusAt={focusAt}
-        highlights={captureSpans ?? (end && end > start ? [{ start, end }] : undefined)}
-        highlightTone={captureSpans ? 'green' : 'amber'}
-        isDark
-        bare
-        viewWidth={380}
-        viewHeight={96}
-      />
+      {sky && middle && (
+        <>
+          <AltitudeChart
+            ra={sky.raHours}
+            dec={sky.decDegrees}
+            lat={sky.lat}
+            lon={sky.lon}
+            timeZone={sky.timeZone}
+            minAlt={20}
+            moonIllumination={moonIllumination ?? undefined}
+            at={sky.start}
+            focusAt={middle}
+            highlights={partlySynced ? imaged : captureSpans ? undefined : imaged}
+            highlightTone="green"
+            strongHighlights={captureSpans ?? undefined}
+            // The real theme: the chart draws onto the banner, which is pale on Light.
+            isDark={isDark}
+            bare
+            viewWidth={380}
+            viewHeight={96}
+          />
+          {legend.length > 0 && (
+            <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[0.6875rem] text-white/70">
+              {legend.map(({ strong, text }) => (
+                <li key={text} className="inline-flex items-center gap-1.5">
+                  <span className={`h-2 w-3 rounded-full ${isNight ? (strong ? 'bg-red-300' : 'bg-red-300/40') : strong ? 'bg-emerald-400/80' : 'bg-emerald-400/30'}`} aria-hidden="true" />
+                  {text}
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
 
-      <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[0.75rem] text-white/70">
-        {timeRange && (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] px-2.5 py-1 ring-1 ring-inset ring-white/10 tabular-nums">
-            <span className={`h-2 w-2 rounded-full ${captureSpans ? 'bg-emerald-400/70' : 'bg-amber-400/70'}`} aria-hidden="true" />
-            {t('observationDetail.nightPanel.imaged', { range: timeRange })}
-          </span>
-        )}
-        {verdict && cloudCover != null && (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] px-2.5 py-1 ring-1 ring-inset ring-white/10">
-            <span className="h-2 w-2 rounded-full" style={{ backgroundColor: verdict.hex }} aria-hidden="true" />
-            {t('observationDetail.nightPanel.cloud', { label: verdict.label, percent: Math.round(cloudCover) })}
-          </span>
-        )}
-        {moonIllumination != null && (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] px-2.5 py-1 ring-1 ring-inset ring-white/10 tabular-nums">
-            {t('observationDetail.nightPanel.moon', { percent: Math.round(moonIllumination) })}
-          </span>
-        )}
+      {facts.length > 0 ? (
+        <dl className={`grid grid-cols-2 gap-x-3 gap-y-2.5 sm:grid-cols-4 ${sky ? 'mt-3 border-t border-white/10 pt-3' : 'mt-3'}`}>
+          {facts.map(({ label, value }) => (
+            <div key={label} className="min-w-0">
+              <dt className="truncate text-[0.6875rem] text-white/50">{label}</dt>
+              <dd className="mt-0.5 text-[0.8125rem] font-medium text-white/90 tabular-nums">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : <p className="mt-3 text-[0.8125rem] text-white/60">{t('observationDetail.nightPage.noWeather')}</p>}
+
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 text-xs text-white/70">
+        <span className="tabular-nums">{moon}</span>
+        <button
+          type="button"
+          onClick={onAllConditions}
+          className="-mx-2 inline-flex min-h-8 items-center rounded-lg px-2 font-medium text-white/90 underline-offset-2 hover:underline pointer-coarse:min-h-11
+            focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+        >
+          {t('observationDetail.nightPage.allConditions')}
+        </button>
       </div>
     </section>
   );

@@ -83,8 +83,8 @@ describe('ImagingWindow', () => {
     expect(html).toContain(escaped(COPY.title));
     expect(html).toContain(escaped(COPY.astronomicalDark));
     for (const col of [
-      COPY.colTime, COPY.colScore, COPY.colClouds, COPY.colSeeing,
-      COPY.colMoon, COPY.colHumidity, COPY.colWind, COPY.colTemp, COPY.colMargin, COPY.colJet, COPY.colPrecip,
+      COPY.colTime, COPY.colScore, COPY.colClouds, COPY.colGusts,
+      COPY.colMoon, COPY.colHumidity, COPY.colWind, COPY.colTemp, COPY.colMargin, COPY.colUpperWind, COPY.colPrecip,
     ]) {
       expect(html, col).toContain(col);
     }

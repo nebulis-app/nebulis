@@ -30,7 +30,7 @@ const CODES: Record<string, readonly string[]> = {
 const LOCALES = path.join(__dirname, '../../src/locales');
 
 const aRun = (over: Partial<StackRun> = {}): StackRun => ({
-  id: 'run-1', objectId: 'M42', specId: 'lp', nights: ['2026-12-07'], filter: 'LP', panel: null, rigLabel: null, rejection: 'auto',
+  id: 'run-1', objectId: 'M42', specId: 'lp', nights: ['2026-12-07'], filter: 'LP', panel: null, rigLabel: null, rejection: 'auto', combineGains: false,
   state: 'running', stage: 'aligning', done: 1, total: 3, error: null, report: null, processedId: null,
   createdAt: '2026-12-08T01:00:00Z', startedAt: '2026-12-08T01:00:00Z', finishedAt: null, ...over,
 });

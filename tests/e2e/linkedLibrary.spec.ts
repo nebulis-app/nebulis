@@ -298,6 +298,33 @@ test.describe('Linked folders', () => {
     await expect(page.getByText('Drop a folder here, or click to choose one')).toBeVisible();
   });
 
+  test('same computer: files that were not matched can still be uploaded', async ({ page }) => {
+    // A folder Nebulis may not read, or one renamed since: the folder browser cannot help, and was the only way on.
+    await page.unroute('**/api/storage/client-locality');
+    await page.route('**/api/storage/client-locality', r =>
+      r.fulfill(json(ok({ sameMachine: true, serverName: 'astro-mac' }))));
+    await page.route('**/api/storage/locate-folder', r => r.fulfill(json(ok({ path: null }))));
+    await page.route('**/api/storage/volumes', r => r.fulfill(json(ok({ volumes: [] }))));
+
+    await page.goto('/library');
+    await dismissWhatsNew(page);
+    await startImport(page, 'upload');
+    await page.locator('input[type=file]').setInputFiles('tests/e2e/fixtures');
+    await expect(page.getByText(/could not match "fixtures" on this computer/)).toBeVisible();
+    await page.getByRole('button', { name: 'Upload these files instead' }).click();
+
+    // Straight to the options: the files are already picked. Back returns to the choice.
+    await expect(page.getByText('What should come in?')).toBeVisible();
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await expect(page.getByText(/could not match "fixtures" on this computer/)).toBeVisible();
+    await page.getByRole('button', { name: 'Upload these files instead' }).click();
+    await page.getByRole('button', { name: 'Next' }).click();
+
+    await expect(page.getByRole('radio')).toHaveCount(1);
+    await expect(page.getByRole('radio', { name: /Upload from this device/ })).toBeChecked();
+    await expect(page.getByRole('button', { name: 'Upload & review' })).toBeEnabled();
+  });
+
   test('same computer: a miss that lands before the locality answer still reaches the folder browser', async ({ page }) => {
     // The lookup misses while "is this the server's own computer?" is still
     // unanswered. The dialog used to decide at that moment, choose "not the

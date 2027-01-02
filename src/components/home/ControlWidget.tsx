@@ -9,6 +9,8 @@ import { useQuery } from '@tanstack/react-query';
 import type { HomeData } from './useHomeData';
 import type { WidgetSize } from './homeWidgets';
 import { LoadError } from './LoadError';
+import { StatGrid, type Stat } from './StatGrid';
+import { formatBytesCompact } from '../../lib/utils';
 import { getDewHeater, getNativeImaging, getSeestarTarget } from '../../lib/api/seestarControl';
 import { getScopeTelemetry } from '../../lib/api/seestarScope';
 import { isSeestarKind } from '../../lib/telescopePresets';
@@ -17,8 +19,6 @@ import { NATIVE_IMAGING_KEY } from '../telescopeControl/ops/helpers';
 import { DEW_HEATER_KEY } from '../telescopeControl/DewHeaterStatus';
 
 const POLL_MS = 10_000;
-
-interface Stat { label: string; value: string; tone?: string }
 
 function ScopeCard({ id, name, color, isAdmin, size }: { id: string; name: string; color: string; isAdmin: boolean; size: WidgetSize }) {
   const { t } = useTranslation('home');
@@ -61,6 +61,12 @@ function ScopeCard({ id, name, color, isAdmin, size }: { id: string; name: strin
     });
   }
 
+  const volumes = telemetry.data?.storage?.volumes ?? [];
+  const volume = volumes.find(v => v.name === telemetry.data?.storage?.current) ?? volumes[0];
+  if (volume?.freeMb != null) {
+    stats.push({ label: t('widgets.health.storage'), value: t('widgets.health.free', { size: formatBytesCompact(volume.freeMb * 1_000_000) }), tone: (volume.usedPercent ?? 0) >= 90 ? 'text-accent-400' : undefined });
+  }
+
   const loading = target.isPending && native.isPending;
   const state = stalled ? 'stalled' : imaging ? 'imaging' : 'idle';
   const wide = size.w >= 4;
@@ -82,16 +88,7 @@ function ScopeCard({ id, name, color, isAdmin, size }: { id: string; name: strin
           {imaging && subject ? subject : t('widgets.control.notImaging')}
         </span>
       )}
-      {shown.length > 0 && (
-        <span className={`grid gap-x-3 gap-y-1 ${wide ? 'grid-cols-4' : 'grid-cols-2'}`}>
-          {shown.map(s => (
-            <span key={s.label} className="min-w-0">
-              <span className="block truncate text-[0.625rem] uppercase tracking-wide text-slate-400">{s.label}</span>
-              <span className={`block truncate text-[0.75rem] font-semibold ${s.tone ?? 'text-slate-200'}`}>{s.value}</span>
-            </span>
-          ))}
-        </span>
-      )}
+      <StatGrid stats={shown} columns={wide ? 4 : 2} />
     </Link>
   );
 }
@@ -106,19 +103,19 @@ export function ControlWidget({ data, size }: { data: HomeData; size: WidgetSize
       <Link to="/settings?tab=hardware" className="font-medium text-accent-500 hover:text-accent-400">{t('widgets.control.add')}</Link>
     </div>;
   }
-  const online = scopes.filter(s => s.online);
-  if (online.length === 0) {
-    return <Link to={`/control/${encodeURIComponent(scopes[0].id)}`} className="flex h-full flex-col justify-center gap-1">
-      <span className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-slate-600" aria-hidden="true" /><span className="truncate text-[0.6875rem] font-semibold text-slate-300">{scopes[0].name}</span></span>
-      <span className="text-[0.6875rem] text-slate-500">{t('widgets.control.offline')}</span>
-    </Link>;
-  }
-  // Two telescopes side by side on a wide tile; otherwise the first one that is on.
-  const shown = size.w >= 6 ? online.slice(0, 2) : online.slice(0, 1);
+  // Two telescopes side by side on a wide tile, the ones that are on first; otherwise one.
+  const shown = [...scopes.filter(s => s.online), ...scopes.filter(s => !s.online)].slice(0, size.w >= 6 ? 2 : 1);
   const cardSize = shown.length > 1 ? { ...size, w: Math.floor(size.w / 2) } : size;
   return (
     <div className={`grid h-full gap-4 ${shown.length > 1 ? 'grid-cols-2' : ''}`}>
-      {shown.map(s => <ScopeCard key={s.id} id={s.id} name={s.name} color={s.color} isAdmin={data.isAdmin} size={cardSize} />)}
+      {shown.map(s => s.online
+        ? <ScopeCard key={s.id} id={s.id} name={s.name} color={s.color} isAdmin={data.isAdmin} size={cardSize} />
+        : (
+          <Link key={s.id} to={`/control/${encodeURIComponent(s.id)}`} className="flex h-full min-w-0 flex-col justify-center gap-1">
+            <span className="flex items-center gap-2"><span className="h-2 w-2 shrink-0 rounded-full bg-slate-600" aria-hidden="true" /><span className="truncate text-[0.6875rem] font-semibold text-slate-300">{s.name}</span></span>
+            <span className="text-[0.6875rem] text-slate-500">{t('widgets.control.offline')}</span>
+          </Link>
+        ))}
     </div>
   );
 }

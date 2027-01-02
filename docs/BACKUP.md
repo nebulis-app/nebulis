@@ -120,6 +120,24 @@ A database backup brings back notes, accounts and settings, but no pictures. Fol
 version. Then restore the pictures from the archive with **Settings → Storage → Archive →
 Browse archive**.
 
+## If Nebulis says it cannot open its database
+
+From 2.4.0 on, Nebulis does not start on a database that is damaged, or that is missing from
+a data folder it has used before. It shows a page that says which it is and names your newest
+backup, and it changes nothing. Every other page, and the phone and TV apps, wait until this is fixed.
+
+1. Stop Nebulis.
+2. In the data folder, move `nebulis.db`, `nebulis.db-wal` and `nebulis.db-shm` somewhere
+   else, if they are there.
+3. Copy the newest file in `backups/` into the data folder and name the copy `nebulis.db`, or
+   use the one from your own copy of the data folder.
+4. Start Nebulis.
+
+To start over with an empty database instead, also move the hidden files `.last-version`,
+`.jwt-secret` and `.data-key` out of the data folder before you start Nebulis. Keep them: a
+backup needs the same `.data-key` to read saved telescope passwords. The first person to open it then creates the
+administrator account, as on a new install.
+
 ## Upgrade
 
 Nebulis saves its database before a new version changes it. For a large upgrade, make a

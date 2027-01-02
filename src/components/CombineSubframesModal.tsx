@@ -276,8 +276,8 @@ export function CombineSubframesModal({ objectId, onClose }: Props) {
         <div className={`flex items-center justify-between px-5 py-4 border-b ${isDark ? 'border-slate-800' : 'border-slate-100'}`}>
           <div className="flex items-center gap-2">
             {phase === 'filter-select'
-              ? <Filter className="w-4 h-4 text-accent-500" />
-              : <Layers className="w-4 h-4 text-accent-500" />}
+              ? <Filter className="w-4 h-4 text-slate-400" />
+              : <Layers className="w-4 h-4 text-slate-400" />}
             <h2 className={`font-display font-semibold text-base ${isDark ? 'text-slate-100' : 'text-slate-800'}`}>
               {phase === 'filter-select' ? t('observationDetail.combineSubframesModal.selectFilterTypes') : t('observationDetail.combineSubframesModal.headerTitle')}
             </h2>

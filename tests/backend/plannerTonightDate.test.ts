@@ -18,6 +18,7 @@ const TEST_DATA_DIR = vi.hoisted(() => {
 import fs from 'fs';
 import { apiEnvelope } from '../../server/middleware/apiEnvelope';
 import { plannerRouter } from '../../server/routes/planner';
+import { moonTimesForNight } from '../../server/lib/moonTimes';
 
 // GET /planner/tonight?date= used to validate only the YYYY-MM-DD shape, so a
 // calendar-invalid date like 2026-13-40 reached zonedDateTimeToUtc, rolled over
@@ -81,6 +82,14 @@ describe('GET /planner/tonight?windowOnly=true', () => {
       expect(window[key], key).not.toBeNull();
       expect(window[key], key).toBe(full[key]);
     }
+  });
+
+  it('gives the Moon the same rise and set the forecast does, past the end of the timeline', async () => {
+    const res = await fetch(`${baseUrl}/planner/tonight?date=2026-12-26&lat=35.198&lon=-111.651&windowOnly=true`);
+    const { data } = await res.json() as { data: { sunset: string; sunrise: string; moonUpIntervals: { start: string; end: string }[] } };
+    const { rise, set } = moonTimesForNight(new Date(data.sunset), new Date(data.sunrise), 35.198, -111.651);
+    expect(data.moonUpIntervals).toContainEqual({ start: rise!.toISOString(), end: set!.toISOString() });
+    expect(rise!.toISOString().slice(0, 16)).toBe('2026-12-27T03:45');
   });
 
   it('does not put its empty answer in the cache the full call reads', async () => {

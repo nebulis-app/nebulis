@@ -74,7 +74,7 @@ Windows).
 Start the service / container / app again. It should come up on the restored
 database with no migration to run.
 
-### If telescope connections show a credential error afterwards
+### If telescope connections show a credential error afterward
 
 The at-rest encryption key (`.data-key`) changed at some point between the two
 installs. Re-enter the SMB or FTP password for each telescope at **Settings →

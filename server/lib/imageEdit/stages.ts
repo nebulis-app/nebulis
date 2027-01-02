@@ -6,7 +6,7 @@ import { prepare, render, type LinearImage, type Rendered } from './pipeline.js'
 import type { Recipe } from './schemas.js';
 import { STRETCH_PROFILES } from './stretchProfile.js';
 
-export const STAGES = ['crop', 'background', 'color', 'sharpen', 'denoise', 'stretch', 'adjust'] as const;
+export const STAGES = ['crop', 'background', 'color', 'sharpen', 'denoise', 'stars', 'stretch', 'adjust'] as const;
 export type Stage = typeof STAGES[number];
 
 /** The middle of the picture, four wide by three high. */
@@ -28,6 +28,8 @@ export function stages(small: LinearImage, recipe: Recipe): Record<Stage, Render
     color: shot({ color: recipe.color, stretch: so.stretch && { ...so.stretch, linked: !!recipe.color } }),
     sharpen: shot({ sharpen: recipe.sharpen }),
     denoise: shot({ denoise: recipe.denoise && { ...recipe.denoise, method: 'native' } }),
+    // The built-in reduction stands in for StarNet's here too.
+    stars: shot({ stars: recipe.stars && { ...recipe.stars, method: 'native', putBack: null }, adjust: { ...neutral, starColor: recipe.adjust.starColor } }),
     stretch: shot({ stretch: recipe.stretch }),
     adjust: shot({ adjust: recipe.adjust }),
   };

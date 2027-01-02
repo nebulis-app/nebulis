@@ -88,7 +88,7 @@ export function LightboxInfoPanel({ rows, onClose, topOffset = 0 }: {
       aria-label={t('lightboxFrame.infoToggle')}
       style={{ top: 12 + topOffset, maxHeight: `calc(100% - ${24 + topOffset}px)` }}
       className="on-photo absolute right-3 z-30 w-64 max-w-[calc(100%-1.5rem)] overflow-y-auto rounded-2xl
-        bg-slate-950/90 p-4 shadow-2xl ring-1 ring-inset ring-white/10 backdrop-blur-xl"
+        on-dark bg-slate-950/90 p-4 shadow-2xl ring-1 ring-inset ring-white/10 backdrop-blur-xl"
     >
       <div className="mb-3 flex items-center justify-between">
         <h2 className="font-display text-[0.9375rem] font-semibold text-white">{t('lightboxFrame.infoToggle')}</h2>

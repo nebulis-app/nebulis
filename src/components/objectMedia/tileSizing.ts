@@ -6,7 +6,7 @@ export type TileSize = number;
 export const TILE_MIN = 110;
 export const TILE_MAX = 320;
 export const TILE_STEP = 10;
-export const TILE_DEFAULT = 170;
+export const TILE_DEFAULT = 200;
 /** The compact size the "All" tab uses for sub-frames and FITS files: wide enough for the night's date in the
  *  corner (TILE_DATE_FROM), which is the one thing that tells two stacks of the same target apart. */
 export const TILE_COMPACT = 150;
@@ -25,6 +25,15 @@ export const MORE_PICTURES = 48;
 export function gridColumns(size: TileSize): string {
   const min = size <= TILE_DEFAULT ? `min(${size}px, calc(50% - 4px))` : `min(${size}px, 100%)`;
   return `repeat(auto-fill, minmax(${min}, 1fr))`;
+}
+
+/** A finished picture is what the object is for, so it is drawn at about twice the size of a grid tile, and the same
+ *  slider scales it. */
+const FINISHED_SCALE = 2.1;
+
+/** The columns of the Processed tab. Few pictures widen to fill the row; `grouped` ones keep one size across groups. */
+export function finishedColumns(size: TileSize, grouped: boolean): string {
+  return `repeat(${grouped ? 'auto-fill' : 'auto-fit'}, minmax(min(${Math.round(size * FINISHED_SCALE)}px, 100%), 1fr))`;
 }
 
 /** Sizes saved before the slider, when the choice was S / M / L. */

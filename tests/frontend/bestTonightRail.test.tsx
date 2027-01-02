@@ -73,7 +73,7 @@ const actions = {
 let root: Root | null = null;
 let host: HTMLDivElement;
 
-async function mount(): Promise<HTMLDivElement> {
+async function mount(shown: { night?: string; dateLabel?: string } = {}): Promise<HTMLDivElement> {
   host = document.createElement('div');
   document.body.appendChild(host);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -83,7 +83,7 @@ async function mount(): Promise<HTMLDivElement> {
       <QueryClientProvider client={client}>
         <MemoryRouter>
           <ThemeProvider>
-            <BestTonightRail siteId="site" sitesReady fov={fov} night={null} actions={actions} scheduledTimes={new Map()} onOpenRow={() => {}} />
+            <BestTonightRail siteId="site" sitesReady fov={fov} night={shown.night ?? null} dateLabel={shown.dateLabel} actions={actions} scheduledTimes={new Map()} onOpenRow={() => {}} />
           </ThemeProvider>
         </MemoryRouter>
       </QueryClientProvider>,
@@ -113,18 +113,30 @@ beforeEach(() => {
   localStorage.clear();
   vi.clearAllMocks();
   api.listTelescopes.mockResolvedValue(SCOPES);
-  api.getRigTonight.mockResolvedValue(rigResult([rigRow('M31', 'Andromeda Galaxy')]));
+  api.getRigTonight.mockResolvedValue(rigResult([{ ...rigRow('M31', 'Andromeda Galaxy'), best: {
+    score: 90, nowScore: null, rank: 1, nowRank: null, wellPlacedNow: false, leftHours: 2.2, leftBasis: 'good', goodHours: 5,
+    neededHours: 4, haveHours: { measured: 1.8, estimated: 0 }, finished: false, reasons: [{ key: 'leftToDo', hours: 2.2 }],
+  } }]));
   api.getBestTonight.mockResolvedValue({ locationSet: true, results: [row('M42', 'Orion Nebula')] });
 });
 
 describe('Best tonight row', () => {
+  it('plans on the other night it is showing, and names it on the button', async () => {
+    const el = await mount({ night: '2026-12-27', dateLabel: 'Sun, Dec 27' });
+    const button = [...el.querySelectorAll('button')].find(b => b.textContent === 'Plan Sun, Dec 27')!;
+    await act(async () => { button.click(); });
+    expect(actions.planTonight).toHaveBeenCalledWith(expect.objectContaining({ id: 'M31' }), { date: '2026-12-27', label: 'Sun, Dec 27' });
+  });
+
   it('is one row: the first telescope is picked, its cards say why, and the site list is not asked for', async () => {
     const el = await mount();
     expect(el.querySelectorAll('h2')).toHaveLength(1);
     expect(el.querySelector('h2')!.textContent).toBe('Best tonight');
     expect(el.querySelector<HTMLSelectElement>('select[aria-label="Telescope"]')!.value).toBe('scope-1');
     expect(el.textContent).toContain('Andromeda Galaxy');
-    expect(el.textContent).toContain('In progress: Ha goal, 2h left');
+    // A card carries no sentences: only how much is left on something started.
+    expect(el.textContent).toContain('2.2 h to go');
+    expect(el.textContent).not.toContain('In progress');
     expect(el.querySelector('a[href*="/explore/all"]')!.textContent).toContain('See all');
     expect(api.getBestTonight).not.toHaveBeenCalled();
   });
@@ -134,7 +146,7 @@ describe('Best tonight row', () => {
     await pick('any');
     expect(el.textContent).toContain('Orion Nebula');
     expect(el.textContent).not.toContain('Andromeda Galaxy');
-    expect(el.textContent).not.toContain('In progress');
+    expect(el.textContent).not.toContain('to go');
     expect(JSON.parse(localStorage.getItem('nebulis-explore-rig')!)).toEqual({ telescopeId: null, configId: null });
 
     act(() => root?.unmount());

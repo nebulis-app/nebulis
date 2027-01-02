@@ -8,14 +8,13 @@
 import fs from 'fs';
 import path from 'path';
 import { deletedFileKey } from './importPlan.js';
-import { creditStacks, longerRecord } from './stackCredit.js';
 import { getLibraryDir } from '../libraryPath.js';
 import { LINKED_SOURCE_DIR_NAME } from './archiveFolders.js';
 import { resolveLibraryFile } from './fileResolver.js';
 import { ownerKeysWithVersions } from './imageVersions.js';
 import db from '../db.js';
-import { isErrnoException } from '../errors.js';
 import { moveFileAcrossDevices } from './moveFile.js';
+import { forEachAtOnce, moveToLibraryTrash, removeFile, removeFolder } from './libraryTrash.js';
 import {
   parseFilename,
   getFileCategory,
@@ -25,6 +24,7 @@ import {
   rolloverDateUnconditional,
   exposureSeconds,
   type FileCategory,
+  nightTimes,
 } from '../telescopeFiles.js';
 import { getNote, getNotesForObject, moveNote } from '../notes.js';
 import { openMeteoHourly } from '../openMeteo.js';
@@ -53,13 +53,17 @@ import {
   type LibraryFileRow,
   countLibraryFilesForObject,
   sessionDateForRow,
-  invalidateDominantTelescopeCache,
-  clearDominantTelescopeCache,
 } from './libraryFiles.js';
+import { recordDepartedStacks } from './departedStacks.js';
+import { objectNights as nightRecordsOf, type NightRecord } from './nightRecord.js';
+import { picturedNights, picturedNightsByObject, storePicturedNights } from './picturedNights.js';
+import { objectFingerprint, readStored, store } from './storedTotals.js';
+import { takeTurns } from '../takeTurns.js';
 import { sameFileBytesSync } from './existingCopy.js';
 import { dropImageFavorites } from './favorites.js';
 import { listObjectFiles, getObjectLayout, setObjectLayout } from './libraryLayout.js';
-import { factsOf, isObjectIndexed, listIndexedEntries, objectFolderPresent, rowStat } from './libraryIndex.js';
+import { PARSER_VERSION, factsOf, isObjectIndexed, listIndexedEntries, objectFolderPresent, rowStat } from './libraryIndex.js';
+import { isEmptyFits } from '../fitsIntegrity.js';
 import {
   collectFitsFocalCandidates,
   fileCameraForSession,
@@ -411,6 +415,8 @@ function reconcileStaleSessionDates(objectId: string, files: string[]): void {
   const currentBuckets = new Set(
     files.map(f => sessionNightFor(parseFilename(f))).filter((d): d is string => d !== null),
   );
+  // Nor a night chosen by hand, which no file name knows about.
+  for (const row of getLibraryFilesForObject(objectId)) if (row.sessionDateOverride) currentBuckets.add(row.sessionDateOverride);
 
   for (const row of sessionRows) {
     if (row.date === 'unknown') continue;
@@ -461,6 +467,12 @@ function reconcileStaleSessionDates(objectId: string, files: string[]): void {
         `UPDATE notes SET date = ? WHERE objectId = ? AND date = ?
          AND NOT EXISTS (SELECT 1 FROM notes WHERE objectId = ? AND date = ?)`,
       ).run(newDate, objectId, row.date, objectId, newDate);
+      // Both days had a note: the words go at the end of the one that stays, or no page would show them again.
+      db.prepare(
+        `UPDATE notes SET notes = trim(notes.notes || char(10) || char(10) || old.notes, char(10)) FROM (SELECT notes FROM notes WHERE objectId = ? AND date = ?) AS old
+         WHERE notes.objectId = ? AND notes.date = ? AND trim(old.notes) <> ''`,
+      ).run(objectId, row.date, objectId, newDate);
+      db.prepare('DELETE FROM notes WHERE objectId = ? AND date = ?').run(objectId, row.date);
 
       db.prepare('UPDATE sessionProcessedImages SET date = ? WHERE objectId = ? AND date = ?')
         .run(newDate, objectId, row.date);
@@ -597,12 +609,12 @@ export function healObjectSessions(objectId: string): void {
 }
 
 /**
- * Move session rows that a morning stack left on the wrong night before {@link stackStartedBeforeRollover}. Works from
+ * Move session rows that a morning stack or re-stack left on the wrong night before {@link stackStartedBeforeRollover}. Works from
  * the database alone, so it is safe at startup before the library drive is known to be reachable.
  */
 export function healLateStackNights(): void {
   const late = db.prepare<[], LibraryFileRow>(
-    "SELECT * FROM libraryFiles WHERE fileName LIKE 'Stacked%' AND captureTime >= '070000' AND captureTime < '120000'",
+    "SELECT * FROM libraryFiles WHERE (fileName LIKE 'Stacked%' OR fileName LIKE 'DSO%Stacked%') AND captureTime >= '070000' AND captureTime < '120000'",
   ).all().filter(r => r.captureDate !== null && (sessionDateForRow(r) !== r.captureDate || isMillisecondStack(r.fileName)));
   for (const objectId of new Set(late.map(r => r.objectId))) {
     const names = getLibraryFilesForObject(objectId).map(r => r.fileName);
@@ -622,44 +634,10 @@ export function healAllSessions(): void {
   }
 }
 
-/** The largest of the figures that are known, or null when none is. */
-function largestOf(...values: (number | null | undefined)[]): number | null {
-  const known = values.filter((v): v is number => v != null);
-  return known.length > 0 ? Math.max(...known) : null;
-}
-
-const PICTURE_FILE = /\.(jpe?g|png|tiff?|fit|fits|fts|mp4|avi|mov)$/i;
-
 /**
- * The nights of an object that have a picture to show: a stacked file, sub-frame, video or processed image. A night
- * left with only a preview thumbnail, or only the device's record of it, counts nowhere on the object page. Dated the
- * same way as the media list, so the two agree.
+ * An object's nights, without how long each was shot: that is the night record's (`getNightCards`), which reads FITS
+ * headers and so cannot be answered synchronously.
  */
-export function picturedNights(objectId: string): Set<string> {
-  const nights = new Set<string>();
-  const keep = (fileName: string, role: string | null, date: string | null) => {
-    if (!date || !PICTURE_FILE.test(fileName) || role === 'thumbnail' || parseFilename(fileName).isThumbnail) return;
-    nights.add(date);
-  };
-  // From the library index and its rows only: a read of an indexed object makes no filesystem call.
-  const objDir = resolveContainedObjectDir(objectId);
-  if (objDir && objectFolderPresent(objectId, objDir)) {
-    const identity = resolverFor(objectId);
-    for (const e of listIndexedEntries(objectId, objDir, getObjectLayout(objectId))) {
-      keep(e.fileName, identity.role(e.relPath), identity.session(e.relPath));
-    }
-  }
-  for (const row of getLibraryFilesForObject(objectId)) {
-    if (row.sourceId && !row.missingSince) keep(row.fileName, row.role, sessionDateForRow(row));
-  }
-  for (const r of db.prepare<[string], { date: string | null }>(
-    'SELECT DISTINCT date FROM sessionProcessedImages WHERE objectId = ?',
-  ).all(objectId)) {
-    if (r.date) nights.add(r.date);
-  }
-  return nights;
-}
-
 export function getLocalSessions(objectId: string) {
   const LIBRARY_DIR = getLibraryDir();
   // Contained resolution rather than a hand-rolled prefix test: the local copy
@@ -783,9 +761,8 @@ export function getLocalSessions(objectId: string) {
 
   // Facts the card grid on the native clients needs but can't cheaply derive
   // themselves: which rig shot the night (resolved to a name + color here so
-  // the client doesn't have to cross-reference the telescope list), how much
-  // integration the device recorded, and whether the night has a note. All
-  // three come from indexed queries with no filesystem work.
+  // the client doesn't have to cross-reference the telescope list) and whether
+  // the night has a note. Both come from indexed queries with no filesystem work.
   const telescopeById = new Map(
     getAllProfiles().map(p => [p.id, { name: p.name, color: p.color }]),
   );
@@ -793,7 +770,6 @@ export function getLocalSessions(objectId: string) {
   // this was 62 of the call's statements; across a 10,000-object calendar it
   // was 97,640 (measured in the 2026-11 performance audit).
   const noteDates = new Set(getNotesForObject(objectId).map(n => n.date));
-  const captureByDate = new Map<string, ReturnType<typeof summarizeSessionCapture>>();
   const captureSetsByDate = new Map<string, { filters: Set<string>; exposures: Set<number> }>();
   {
     const byNight = new Map<string, CaptureInfoRow[]>();
@@ -804,7 +780,6 @@ export function getLocalSessions(objectId: string) {
       else byNight.set(row.sessionDate, [row]);
     }
     for (const [date, rows] of byNight) {
-      captureByDate.set(date, summarizeSessionCapture(rows));
       // Sessions with no parseable sub-frame names (a device that only writes stacks)
       // still know their settings from the capture log.
       const sets = { filters: new Set<string>(), exposures: new Set<number>() };
@@ -820,67 +795,16 @@ export function getLocalSessions(objectId: string) {
   // night's FITS header once, then the cached focal length.
   const configsByProfile = opticalConfigsByProfile();
   const sessionRowByDate = new Map(sessionRows.map(r => [r.date, r]));
-  const subExposureByDate = new Map<string, number>();
-  const subCountByDate = new Map<string, number>();
-  const addSubExposure = (date: string, token: string | undefined) => {
-    const sec = exposureSeconds(token);
-    subCountByDate.set(date, (subCountByDate.get(date) ?? 0) + 1);
-    if (sec !== null) subExposureByDate.set(date, (subExposureByDate.get(date) ?? 0) + sec);
-  };
-  // What the telescope's stacked files say went into them (`Stacked_120_M31_10.0s_...`): the last resort for a
-  // night with neither a sidecar nor synced sub-frames, which is every Seestar night by default. Keyed by the
-  // stack's path without its extension, so the JPEG preview and the FITS of one stack count once.
-  const stackByDate = new Map<string, Map<string, { frames: number; sec: number | null }>>();
-  const stackTelescopes = new Map(getLibraryFilesForObject(objectId).map(r => [r.relPath.slice(0, r.relPath.length - path.extname(r.relPath).length), r.telescopeId]));
-  const addStack = (date: string, relPath: string, parsed: { frameCount?: number; exposure?: string; isThumbnail?: boolean }) => {
-    if (!parsed.frameCount || parsed.isThumbnail) return;
-    const stackKey = relPath.slice(0, relPath.length - path.extname(relPath).length);
-    let stacks = stackByDate.get(date);
-    if (!stacks) { stacks = new Map(); stackByDate.set(date, stacks); }
-    const sec = exposureSeconds(parsed.exposure);
-    const prev = stacks.get(stackKey);
-    if (!prev || (prev.sec === null && sec !== null)) stacks.set(stackKey, { frames: parsed.frameCount, sec });
-  };
-  const stackTotalsFor = (date: string): { frames: number; integrationSec: number | null } | null => {
-    // Worked out over every night at once: a re-stack holds frames from the nights before it.
-    const all = [...stackByDate].flatMap(([night, byKey]) => [...byKey].map(([key, st]) => ({ night, key, ...st })));
-    if (!all.some(s => s.night === date)) return null;
-    const credit = creditStacks(all, s => ({
-      fileName: `${path.basename(s.key)}.`, night: s.night, frames: s.frames, exposureSec: s.sec ?? 0,
-      telescopeId: stackTelescopes.get(s.key) ?? null,
-    }));
-    const stacks = [...credit].filter(([s]) => s.night === date).map(([s, added]) => ({ frames: added, sec: s.sec }));
-    if (stacks.length === 0) return null;
-    let frames = 0;
-    let integrationSec = 0;
-    let anyExposure = false;
-    for (const st of stacks) {
-      frames += st.frames;
-      if (st.sec !== null) { integrationSec += st.frames * st.sec; anyExposure = true; }
-    }
-    return { frames, integrationSec: anyExposure ? Math.round(integrationSec) : null };
-  };
   // Sessions whose FITS focal length has never been read all share one walk of
   // this object's files. Building it per night made the first open of a busy
   // object O(nights × files); see collectFitsFocalCandidates.
   const focalCandidates = sessionRows.some(r => r.focalResolved !== 1)
     ? collectFitsFocalCandidates(objectId)
     : undefined;
-  const pictured = picturedNights(objectId);
   const enrich = (date: string) => {
     const telescopeId = telescopeIdByDate.get(date) ?? null;
     const telescope = telescopeId ? telescopeById.get(telescopeId) ?? null : null;
-    const capture = captureByDate.get(date) ?? null;
     const row = sessionRowByDate.get(date);
-    // The larger of two records of the night: the sub exposures named in the files that are here (ASIAIR, NINA:
-    // "Light_…_180.0s_…"), and what the device recorded, else its stacks. A night with only some sub-frames synced
-    // keeps its full time. The frame count comes from the same record as the time.
-    const stacks = stackTotalsFor(date);
-    const subSec = subExposureByDate.get(date);
-    const recordedSec = capture?.integrationSec ?? stacks?.integrationSec;
-    const recordedFrames = capture?.framesStacked ?? stacks?.frames ?? null;
-    const subs = subSec === undefined ? null : { frames: subCountByDate.get(date) ?? 0, exposureSec: subSec };
-    const longer = longerRecord(subs, { frames: recordedFrames ?? 0, exposureSec: recordedSec ?? 0 });
     const optics = resolveSessionOptics(
       telescopeId,
       row ? { opticalConfigId: row.opticalConfigId, fileFocalMm: fitsFocalForSession(objectId, date, row, undefined, focalCandidates) } : null,
@@ -892,10 +816,7 @@ export function getLocalSessions(objectId: string) {
       telescopeColor: telescope?.color ?? null,
       optics,
       rigKey: rigKey(telescopeId, optics),
-      integrationSec: largestOf(subSec, recordedSec),
-      framesStacked: longer === 'subs' && subs ? subs.frames : recordedFrames,
       hasNote: noteDates.has(date),
-      hasPicture: pictured.has(date),
     };
   };
   // User-crowned per-session preview: { date → relative library path }.
@@ -922,6 +843,12 @@ export function getLocalSessions(objectId: string) {
         visibility: r.visibility,
         precipProb: r.precipProb,
       });
+    }
+  }
+
+  for (const date of recordedNights(objectId)) {
+    if (!deletedSessions.has(date) && !sessionMap.has(date)) {
+      sessionMap.set(date, { fileCount: 0, stackedKeys: new Set(), fitsCount: 0, subFrameCount: 0, imageCount: 0, videoCount: 0, thumbnailFile: null, stackedImageFile: null, anyImageFile: null, mosaicPreviewFile: null, stackedImageIsCheap: false, anyImageIsCheap: false, filters: new Set(), exposures: new Set() });
     }
   }
 
@@ -983,9 +910,9 @@ export function getLocalSessions(objectId: string) {
     if (mosaicPreview && !s.mosaicPreviewFile) s.mosaicPreviewFile = entry.relPath;
     // Keyed on the object-relative path: in a nested object every session has
     // its own `stacked.jpg`, so a basename key would merge distinct stacks.
-    if (parsed.type === 'stacked') {
+    // A stack's own small copy (`<stack>_thn.jpg`) is not a second stack.
+    if (parsed.type === 'stacked' && !parsed.isThumbnail && !isEmptyFits(fname, entry.stat)) {
       s.stackedKeys.add(entry.relPath.slice(0, entry.relPath.length - path.extname(fname).length));
-      addStack(sessionKey, entry.relPath, parsed);
     }
     // The preview fields hold object-relative paths because they are turned
     // into `<folderName>/<relPath>` URLs below.
@@ -1019,7 +946,6 @@ export function getLocalSessions(objectId: string) {
     if (parsed.type === 'sub') {
       s.subFrameCount++;
       noteSubFrameSettings(s, parsed.filter, parsed.exposure);
-      addSubExposure(sessionKey, parsed.exposure);
     }
     const cat = getFileCategory(fname);
     if (cat === 'fits') s.fitsCount++;
@@ -1063,9 +989,8 @@ export function getLocalSessions(objectId: string) {
     if (isMosaicSessionPreview(objectId, row.fileName, isRoot) && !s.mosaicPreviewFile) {
       s.mosaicPreviewFile = row.relPath;
     }
-    if (effectiveType === 'stacked') {
+    if (effectiveType === 'stacked' && !isThumbnail && !isEmptyFits(row.fileName, rowStat(row))) {
       s.stackedKeys.add(row.relPath.slice(0, row.relPath.length - path.extname(row.fileName).length));
-      addStack(sessionKey, row.relPath, parsed);
     }
     if (isThumbnail && !s.thumbnailFile) s.thumbnailFile = row.relPath;
     const isViewableImage = (parsed.extension === '.jpg' || parsed.extension === '.jpeg'
@@ -1085,7 +1010,6 @@ export function getLocalSessions(objectId: string) {
     if (effectiveType === 'sub') {
       s.subFrameCount++;
       noteSubFrameSettings(s, parsed.filter, parsed.exposure);
-      addSubExposure(sessionKey, parsed.exposure);
     }
     const cat = getFileCategory(row.fileName);
     if (cat === 'fits') s.fitsCount++;
@@ -1168,6 +1092,24 @@ export function getLocalSessions(objectId: string) {
       filters: Array.from(new Set([...stats.filters, ...(captureSetsByDate.get(date)?.filters ?? [])])).sort(),
       exposures: Array.from(new Set([...stats.exposures, ...(captureSetsByDate.get(date)?.exposures ?? [])])).sort((a, b) => a - b),
     }));
+}
+
+type NightFigures = Pick<NightRecord, 'shotFrames' | 'shotSec'>;
+/** A night's figures as the apps read them: null when nothing is known, never 0. */
+const cardFigures = (night: NightFigures | undefined) => ({
+  integrationSec: night?.shotSec || null,
+  framesStacked: night?.shotFrames || null,
+});
+
+/** An object's nights with the time and frames shot (nightRecord.ts). */
+export async function getNightCards(objectId: string) {
+  // First, because an object that is not indexed yet has its nights put right by this read.
+  const sessions = getLocalSessions(objectId);
+  const records = new Map((await nightRecordsOf(objectId)).map(n => [n.night, n]));
+  return sessions.map(s => {
+    const record = records.get(s.date);
+    return { ...s, ...cardFigures(record), hasPicture: record?.state === 'pictured' };
+  });
 }
 
 export function getLocalFiles(objectId: string, sessionDate?: string) {
@@ -1415,6 +1357,219 @@ export function getLocalFiles(objectId: string, sessionDate?: string) {
 
 // ─── Observation-style queries (calendar + detail) ───────────────────────────
 
+interface NightTally {
+  /** Each file's capture stamp with its name: `nightTimes` tells a re-stack's stamp from the rest. */
+  timestamps: { fileName: string; timestamp: string }[];
+  fileCount: number;
+  // Distinct stacked captures, keyed by basename so a FITS+JPG pair of the
+  // same stack counts once.
+  stackedKeys: Set<string>;
+  fitsCount: number;
+  subFrameCount: number;
+  stackedImageFile: string | null;
+  /** The device's own `_thn.jpg`. Not counted as a file of the night, but the only picture a session that kept nothing else has. */
+  thumbnailFile: string | null;
+  /** A mosaic's combined `stacked.jpg`, preferred over a panel stack. */
+  mosaicPreviewFile: string | null;
+  /** True when stackedImageFile is a JPEG, so a later JPEG can displace a
+   *  costly earlier pick. See getLocalSessions for the reasoning. */
+  stackedImageIsCheap: boolean;
+}
+
+/** The nights the telescope wrote its own record of. One whose files are gone is still a night that was shot. */
+const recordedNights = (objectId: string): string[] =>
+  [...new Set(getCaptureInfoForObject(objectId).flatMap(r => (r.sessionDate ? [r.sessionDate] : [])))].sort();
+
+/** What an object's files say about one of its nights. */
+interface NightSummary {
+  date: string;
+  start: string | null;
+  end: string | null;
+  fileCount: number;
+  stackedCount: number;
+  fitsCount: number;
+  subFrameCount: number;
+  mosaicPreviewFile: string | null;
+  stackedImageFile: string | null;
+  thumbnailFile: string | null;
+}
+interface ObjectNights {
+  nights: NightSummary[];
+  /** The telescope most of a night's files came from, by night. */
+  telescopes: [string, string][];
+}
+
+const isObjectNights = (v: unknown): v is ObjectNights =>
+  typeof v === 'object' && v !== null && 'nights' in v && Array.isArray(v.nights) && 'telescopes' in v && Array.isArray(v.telescopes);
+
+/**
+ * An object's nights as the calendar shows them. Stored until the object's files, its logged nights or its deleted
+ * nights change (storedTotals.ts), so the calendar does not read every file in the library each time it opens.
+ */
+function objectNights(objectId: string, folderName: string): ObjectNights {
+  const sessionDates = stmts.getSessions.all(objectId).map(r => r.date);
+  const deletedDates = new Set(stmts.getDeletedSessions.all(objectId).map(r => r.date));
+  // Taken before the files are read, so a change made meanwhile leaves a fingerprint the next call does not match.
+  const fingerprint = objectFingerprint(objectId, 'calendar', PARSER_VERSION, [...sessionDates].sort(), [...deletedDates].sort(), recordedNights(objectId));
+  const stored = fingerprint && readStored(objectId, 'calendar', fingerprint);
+  if (isObjectNights(stored)) return stored;
+  const value = readObjectNights(objectId, folderName, deletedDates);
+  if (fingerprint) store(objectId, 'calendar', fingerprint, value);
+  return value;
+}
+
+function readObjectNights(objectId: string, folderName: string, deletedDates: Set<string>): ObjectNights {
+  const objDir = path.join(getLibraryDir(), folderName);
+  // A linked-only object has no managed folder at all: its files are `libraryFiles` rows pointing at the user's own
+  // drive. Skipping the object here left every night of a linked folder off the calendar until something (a
+  // processed image) happened to create the folder. Skip only the disk walk, as getLocalSessions does.
+  const hasManagedDir = objectFolderPresent(objectId, objDir);
+
+  // Layout-aware: a nested object keeps its files inside per-session
+  // directories, so an object-level readdir would report it as having no
+  // files at all and it would show up empty on the calendar.
+  const entries = hasManagedDir ? listIndexedEntries(objectId, objDir, getObjectLayout(objectId)) : [];
+  const identity = resolverFor(objectId);
+  if (hasManagedDir) {
+    // An indexed object is healed by the library index, not by this read. reconcileStaleSessionDates parses bare
+    // filenames, so it takes basenames.
+    if (!isObjectIndexed(objectId)) {
+      try { reconcileStaleSessionDates(objectId, entries.map(e => e.fileName)); } catch { /* best-effort */ }
+    }
+    try { reconcileSessionTelescopesFromFiles(objectId); } catch { /* best-effort */ }
+  }
+  // After the healing above, which can move a night to another date.
+  const sessionDates = stmts.getSessions.all(objectId).map(r => r.date);
+
+  // Group files by session date
+  const sessionMap = new Map<string, NightTally>();
+
+  // Seed from DB so note-only manual entries appear on the calendar
+  for (const d of [...sessionDates, ...recordedNights(objectId)]) {
+    if (d === 'unknown') continue;
+    if (deletedDates.has(d)) continue;
+    if (!sessionMap.has(d)) {
+      sessionMap.set(d, { timestamps: [], fileCount: 0, stackedKeys: new Set(), fitsCount: 0, subFrameCount: 0, stackedImageFile: null, thumbnailFile: null, mosaicPreviewFile: null, stackedImageIsCheap: false });
+    }
+  }
+
+  for (const entry of entries) {
+    const fname = entry.fileName;
+    // The stored facts when the index has them, the parse otherwise: a calendar over 40,000 files must not parse 40,000 names.
+    const parsed = factsOf(entry);
+    const date = identity.session(entry.relPath);
+    if (parsed.isThumbnail) {
+      // A thumbnail is no file of the night and starts no session, but a night that kept only the device's thumbnail
+      // (the telescope's stack was not imported) has no other picture of its own. Without it the card falls back to
+      // the catalog reference image, which is not something the telescope took.
+      const night = date ? sessionMap.get(date) : undefined;
+      if (night && !night.thumbnailFile) night.thumbnailFile = entry.relPath;
+      continue;
+    }
+    if (!date) continue; // skip files we can't assign a session date to
+    if (deletedDates.has(date)) continue; // a deleted night stays deleted, even if its files could not be removed
+    // Get-or-create, so the entry is in hand from the branch that made it
+    // instead of being re-fetched and asserted non-null.
+    let s = sessionMap.get(date);
+    if (!s) {
+      s = { timestamps: [], fileCount: 0, stackedKeys: new Set(), fitsCount: 0, subFrameCount: 0, stackedImageFile: null, thumbnailFile: null, mosaicPreviewFile: null, stackedImageIsCheap: false };
+      sessionMap.set(date, s);
+    }
+    s.fileCount++;
+    const isRoot = isSessionRootFile(entry.relPath, fname, entry.sessionFolder);
+    if (isMosaicSessionPreview(objectId, fname, isRoot) && !s.mosaicPreviewFile) {
+      s.mosaicPreviewFile = entry.relPath;
+    }
+    if (parsed.timestamp) s.timestamps.push({ fileName: fname, timestamp: parsed.timestamp });
+    // Keyed on the object-relative path: every nested session has its own
+    // `stacked.jpg`, which a basename key would merge into one stack.
+    if (parsed.type === 'stacked' && !isEmptyFits(fname, entry.stat)) s.stackedKeys.add(entry.relPath.slice(0, entry.relPath.length - path.extname(fname).length));
+    if (parsed.type === 'sub') s.subFrameCount++;
+    const ext = parsed.extension?.toLowerCase();
+    if (ext === '.fit' || ext === '.fits') s.fitsCount++;
+    // stacked.jpg never reaches here: parsed.type for that bare filename is
+    // 'other', not 'stacked' (see parseFilenameFormat's final fallback), and
+    // this map only ever tracks the `parsed.type === 'stacked'` branch below
+    // — so, unlike getLocalSessions/getLocalFiles, there is no device-preview
+    // case to gate on a superior-stack sibling here.
+    const isViewableImage = (ext === '.jpg' || ext === '.jpeg' || ext === '.png' || ext === '.tif' || ext === '.tiff')
+      && !isDwarfInternalArtifact(fname);
+    // Cheap-first, same reasoning as getLocalSessions: a costly pick means a
+    // ~100 MB sharp decode per calendar card on a thumbnail-cache miss.
+    const isCheapImage = ext === '.jpg' || ext === '.jpeg';
+    if (parsed.type === 'stacked' && isViewableImage
+      && (!s.stackedImageFile || (isCheapImage && !s.stackedImageIsCheap))) {
+      // Object-relative, because it is turned into a `<folderName>/<path>` URL.
+      s.stackedImageFile = entry.relPath;
+      s.stackedImageIsCheap = isCheapImage;
+    }
+  }
+
+  // Linked (non-copied) files: a libraryFiles row is their only representation, so the walk above never saw them.
+  // Same rules as getLocalSessions: the row's role is the type, its date is already the observing night, and a
+  // night the user deleted stays off.
+  for (const row of getLibraryFilesForObject(objectId)) {
+    if (!row.sourceId || row.missingSince) continue;
+    const date = sessionDateForRow(row);
+    if (!date || deletedDates.has(date)) continue;
+    const parsed = parseFilename(row.fileName);
+    const isThumbnail = row.role === 'thumbnail' || parsed.isThumbnail;
+    if (isThumbnail) continue;
+    let s = sessionMap.get(date);
+    if (!s) {
+      s = { timestamps: [], fileCount: 0, stackedKeys: new Set(), fitsCount: 0, subFrameCount: 0, stackedImageFile: null, thumbnailFile: null, mosaicPreviewFile: null, stackedImageIsCheap: false };
+      sessionMap.set(date, s);
+    }
+    s.fileCount++;
+    const type = row.role === 'stacked' || row.role === 'sub' || row.role === 'video' ? row.role : parsed.type;
+    if (parsed.timestamp) s.timestamps.push({ fileName: row.fileName, timestamp: parsed.timestamp });
+    if (type === 'stacked' && !isEmptyFits(row.fileName, rowStat(row))) s.stackedKeys.add(row.relPath.slice(0, row.relPath.length - path.extname(row.fileName).length));
+    if (type === 'sub') s.subFrameCount++;
+    if (getFileCategory(row.fileName) === 'fits') s.fitsCount++;
+    const ext = parsed.extension?.toLowerCase();
+    const isViewableImage = (ext === '.jpg' || ext === '.jpeg' || ext === '.png' || ext === '.tif' || ext === '.tiff')
+      && !isDwarfInternalArtifact(row.fileName);
+    const isCheapImage = ext === '.jpg' || ext === '.jpeg';
+    if (type === 'stacked' && isViewableImage && (!s.stackedImageFile || (isCheapImage && !s.stackedImageIsCheap))) {
+      // Already the full '@src/<id>/...' path, not object-relative.
+      s.stackedImageFile = row.relPath;
+      s.stackedImageIsCheap = isCheapImage;
+    }
+  }
+
+  const nights: NightSummary[] = [];
+  for (const [date, session] of sessionMap) {
+    nights.push({
+      date,
+      ...nightTimes(session.timestamps),
+      fileCount: session.fileCount,
+      stackedCount: session.stackedKeys.size,
+      fitsCount: session.fitsCount,
+      subFrameCount: session.subFrameCount,
+      mosaicPreviewFile: session.mosaicPreviewFile,
+      stackedImageFile: session.stackedImageFile,
+      thumbnailFile: session.thumbnailFile,
+    });
+  }
+  return { nights, telescopes: [...dominantTelescopeByDate(objectId)] };
+}
+
+/** Works out the nights of every object that changed since the last time, letting other requests in between, so that
+ *  `getLocalObservations` right after it only reads stored rows. */
+export async function warmCalendar(): Promise<void> {
+  const turn = takeTurns();
+  for (const obj of db.prepare<[], { objectId: string; folderName: string }>(
+    'SELECT objectId, folderName FROM libraryObjects WHERE deleted = 0',
+  ).all()) {
+    // An object the index has not walked cannot be stored, so reading it here would only read it twice.
+    if (isObjectIndexed(obj.objectId)) {
+      objectNights(obj.objectId, obj.folderName || obj.objectId);
+      storePicturedNights(obj.objectId);
+    }
+    await turn();
+  }
+}
+
 export function getLocalObservations() {
   const LIBRARY_DIR = getLibraryDir();
   const configsByProfile = opticalConfigsByProfile();
@@ -1435,6 +1590,8 @@ export function getLocalObservations() {
      FROM libraryObjects WHERE deleted = 0`,
   );
   const objects = getLocalObservationsObjsStmt.all();
+  // The nights the Library counts.
+  const picturedByObject = picturedNightsByObject(objects.map(o => o.objectId));
 
   // ensureLibraryDir is a no-op if the directory exists; route handlers can assume the dir is present after this
   // returns. Only a library with nothing indexed yet needs the disk here: once every object is indexed this read
@@ -1478,6 +1635,7 @@ export function getLocalObservations() {
     type: string;
     constellation: string;
     date: string;
+    hasPicture: boolean;
     startTime: string | null;
     endTime: string | null;
     fileCount: number;
@@ -1498,27 +1656,11 @@ export function getLocalObservations() {
     // session of every object, so a per-night lookup was 97,640 statements for
     // 9,764 objects (measured), and it grows with sessions, not objects.
     const noteDates = new Set(getNotesForObject(objectId).map(n => n.date));
-    const objDir = path.join(LIBRARY_DIR, obj.folderName || objectId);
-    // A linked-only object has no managed folder at all: its files are `libraryFiles` rows pointing at the user's own
-    // drive. Skipping the object here left every night of a linked folder off the calendar until something (a
-    // processed image) happened to create the folder. Skip only the disk walk, as getLocalSessions does.
-    const hasManagedDir = objectFolderPresent(objectId, objDir);
-
-    // Layout-aware: a nested object keeps its files inside per-session
-    // directories, so an object-level readdir would report it as having no
-    // files at all and it would show up empty on the calendar.
-    const entries = hasManagedDir ? listIndexedEntries(objectId, objDir, getObjectLayout(objectId)) : [];
-    const identity = resolverFor(objectId);
-    if (hasManagedDir) {
-      // An indexed object is healed by the library index, not by this read. reconcileStaleSessionDates parses bare
-      // filenames, so it takes basenames.
-      if (!isObjectIndexed(objectId)) {
-        try { reconcileStaleSessionDates(objectId, entries.map(e => e.fileName)); } catch { /* best-effort */ }
-      }
-      try { reconcileSessionTelescopesFromFiles(objectId); } catch { /* best-effort */ }
-    }
+    const folderName = obj.folderName || objectId;
+    const found = objectNights(objectId, folderName);
+    // An object the index has not walked is not in that list, so it is asked here, from the disk like the rest of it.
+    const pictured = new Set(picturedByObject.get(objectId) ?? picturedNights(objectId));
     const sessionRows = stmts.getSessions.all(objectId);
-    const sessions = sessionRows.map(r => r.date);
     // Tombstones: a night the user deleted stays off the calendar even when its
     // files could not be unlinked (the `failed` path in deleteLocalSession
     // leaves them on disk). getLocalSessions filters these at every step; this
@@ -1531,131 +1673,18 @@ export function getLocalObservations() {
     }
     // Per-file attribution is ground truth; the session row's telescopeId is
     // the fallback for a night whose files carry no id.
-    const telescopeByFiles = dominantTelescopeByDate(objectId);
+    const telescopeByFiles = new Map(found.telescopes);
     const telescopeIdByDate = new Map<string, string | null>(
       sessionRows.map(r => [r.date, telescopeByFiles.get(r.date) ?? r.telescopeId]),
     );
 
-    // Group files by session date
-    const sessionMap = new Map<string, {
-      timestamps: string[];
-      fileCount: number;
-      // Distinct stacked captures, keyed by basename so a FITS+JPG pair of the
-      // same stack counts once.
-      stackedKeys: Set<string>;
-      fitsCount: number;
-      subFrameCount: number;
-      stackedImageFile: string | null;
-      /** The device's own `_thn.jpg`. Not counted as a file of the night, but the only picture a session that kept nothing else has. */
-      thumbnailFile: string | null;
-      /** A mosaic's combined `stacked.jpg`, preferred over a panel stack. */
-      mosaicPreviewFile: string | null;
-      /** True when stackedImageFile is a JPEG, so a later JPEG can displace a
-       *  costly earlier pick. See getLocalSessions for the reasoning. */
-      stackedImageIsCheap: boolean;
-    }>();
-
-    // Seed from DB so note-only manual entries appear on the calendar
-    for (const d of sessions) {
-      if (d === 'unknown') continue;
-      if (deletedDates.has(d)) continue;
-      if (!sessionMap.has(d)) {
-        sessionMap.set(d, { timestamps: [], fileCount: 0, stackedKeys: new Set(), fitsCount: 0, subFrameCount: 0, stackedImageFile: null, thumbnailFile: null, mosaicPreviewFile: null, stackedImageIsCheap: false });
-      }
-    }
-
-    for (const entry of entries) {
-      const fname = entry.fileName;
-      // The stored facts when the index has them, the parse otherwise: a calendar over 40,000 files must not parse 40,000 names.
-      const parsed = factsOf(entry);
-      const date = identity.session(entry.relPath);
-      if (parsed.isThumbnail) {
-        // A thumbnail is no file of the night and starts no session, but a night that kept only the device's thumbnail
-        // (the telescope's stack was not imported) has no other picture of its own. Without it the card falls back to
-        // the catalog reference image, which is not something the telescope took.
-        const night = date ? sessionMap.get(date) : undefined;
-        if (night && !night.thumbnailFile) night.thumbnailFile = entry.relPath;
-        continue;
-      }
-      if (!date) continue; // skip files we can't assign a session date to
-      if (deletedDates.has(date)) continue; // a deleted night stays deleted, even if its files could not be removed
-      // Get-or-create, so the entry is in hand from the branch that made it
-      // instead of being re-fetched and asserted non-null.
-      let s = sessionMap.get(date);
-      if (!s) {
-        s = { timestamps: [], fileCount: 0, stackedKeys: new Set(), fitsCount: 0, subFrameCount: 0, stackedImageFile: null, thumbnailFile: null, mosaicPreviewFile: null, stackedImageIsCheap: false };
-        sessionMap.set(date, s);
-      }
-      s.fileCount++;
-      const isRoot = isSessionRootFile(entry.relPath, fname, entry.sessionFolder);
-      if (isMosaicSessionPreview(objectId, fname, isRoot) && !s.mosaicPreviewFile) {
-        s.mosaicPreviewFile = entry.relPath;
-      }
-      if (parsed.timestamp) s.timestamps.push(parsed.timestamp);
-      // Keyed on the object-relative path: every nested session has its own
-      // `stacked.jpg`, which a basename key would merge into one stack.
-      if (parsed.type === 'stacked') s.stackedKeys.add(entry.relPath.slice(0, entry.relPath.length - path.extname(fname).length));
-      if (parsed.type === 'sub') s.subFrameCount++;
-      const ext = parsed.extension?.toLowerCase();
-      if (ext === '.fit' || ext === '.fits') s.fitsCount++;
-      // stacked.jpg never reaches here: parsed.type for that bare filename is
-      // 'other', not 'stacked' (see parseFilenameFormat's final fallback), and
-      // this map only ever tracks the `parsed.type === 'stacked'` branch below
-      // — so, unlike getLocalSessions/getLocalFiles, there is no device-preview
-      // case to gate on a superior-stack sibling here.
-      const isViewableImage = (ext === '.jpg' || ext === '.jpeg' || ext === '.png' || ext === '.tif' || ext === '.tiff')
-        && !isDwarfInternalArtifact(fname);
-      // Cheap-first, same reasoning as getLocalSessions: a costly pick means a
-      // ~100 MB sharp decode per calendar card on a thumbnail-cache miss.
-      const isCheapImage = ext === '.jpg' || ext === '.jpeg';
-      if (parsed.type === 'stacked' && isViewableImage
-        && (!s.stackedImageFile || (isCheapImage && !s.stackedImageIsCheap))) {
-        // Object-relative, because it is turned into a `<folderName>/<path>` URL.
-        s.stackedImageFile = entry.relPath;
-        s.stackedImageIsCheap = isCheapImage;
-      }
-    }
-
-    // Linked (non-copied) files: a libraryFiles row is their only representation, so the walk above never saw them.
-    // Same rules as getLocalSessions: the row's role is the type, its date is already the observing night, and a
-    // night the user deleted stays off.
-    for (const row of getLibraryFilesForObject(objectId)) {
-      if (!row.sourceId || row.missingSince) continue;
-      const date = sessionDateForRow(row);
-      if (!date || deletedDates.has(date)) continue;
-      const parsed = parseFilename(row.fileName);
-      const isThumbnail = row.role === 'thumbnail' || parsed.isThumbnail;
-      if (isThumbnail) continue;
-      let s = sessionMap.get(date);
-      if (!s) {
-        s = { timestamps: [], fileCount: 0, stackedKeys: new Set(), fitsCount: 0, subFrameCount: 0, stackedImageFile: null, thumbnailFile: null, mosaicPreviewFile: null, stackedImageIsCheap: false };
-        sessionMap.set(date, s);
-      }
-      s.fileCount++;
-      const type = row.role === 'stacked' || row.role === 'sub' || row.role === 'video' ? row.role : parsed.type;
-      if (parsed.timestamp) s.timestamps.push(parsed.timestamp);
-      if (type === 'stacked') s.stackedKeys.add(row.relPath.slice(0, row.relPath.length - path.extname(row.fileName).length));
-      if (type === 'sub') s.subFrameCount++;
-      if (getFileCategory(row.fileName) === 'fits') s.fitsCount++;
-      const ext = parsed.extension?.toLowerCase();
-      const isViewableImage = (ext === '.jpg' || ext === '.jpeg' || ext === '.png' || ext === '.tif' || ext === '.tiff')
-        && !isDwarfInternalArtifact(row.fileName);
-      const isCheapImage = ext === '.jpg' || ext === '.jpeg';
-      if (type === 'stacked' && isViewableImage && (!s.stackedImageFile || (isCheapImage && !s.stackedImageIsCheap))) {
-        // Already the full '@src/<id>/...' path, not object-relative.
-        s.stackedImageFile = row.relPath;
-        s.stackedImageIsCheap = isCheapImage;
-      }
-    }
-
-    const folderName = obj.folderName || objectId;
     // A managed file's path is object-relative and needs the folder in front; a linked file's is already complete.
     const libPathOf = (file: string): string => (file.startsWith(`${LINKED_SOURCE_DIR_NAME}/`) ? file : `${folderName}/${file}`);
 
     const sessionRowByDate = new Map(sessionRows.map(r => [r.date, r]));
-    for (const [date, session] of sessionMap) {
+    for (const session of found.nights) {
+      const { date } = session;
       if (deletedDates.has(date)) continue;
-      const sorted = session.timestamps.sort();
       const note = noteDates.has(date);
       const obsTelescopeId = telescopeIdByDate.get(date) ?? obj.primaryTelescopeId ?? null;
       observations.push({
@@ -1666,10 +1695,11 @@ export function getLocalObservations() {
         type: obj.objectType || 'Unknown',
         constellation: obj.constellation || 'Unknown',
         date,
-        startTime: sorted.length > 0 ? sorted[0] : null,
-        endTime: sorted.length > 0 ? sorted[sorted.length - 1] : null,
+        hasPicture: pictured.has(date),
+        startTime: session.start,
+        endTime: session.end,
         fileCount: session.fileCount,
-        stackedCount: session.stackedKeys.size,
+        stackedCount: session.stackedCount,
         fitsCount: session.fitsCount,
         subFrameCount: session.subFrameCount,
         processedCount: processedCountByKey.get(`${objectId}|${date}`) ?? 0,
@@ -1745,12 +1775,16 @@ export interface ObservationLocation {
  * Resolution (and the FITS-coordinate cache behind it) lives in
  * sessionLocation.ts, which the detail page and the weather lookup share.
  */
-export function getObservationLocations(): ObservationLocation[] {
+export async function getObservationLocations(): Promise<ObservationLocation[]> {
   if (!fs.existsSync(getLibraryDir())) return [];
 
   const out: ObservationLocation[] = [];
 
+  await warmCalendar();
+  const turn = takeTurns();
   for (const obs of getLocalObservations()) {
+    // A night whose files were never asked for their position has them opened here, once.
+    await turn();
     const { objectId, date } = obs;
 
     const loc = sessionLocation(objectId, date);
@@ -1778,24 +1812,23 @@ export function getObservationLocations(): ObservationLocation[] {
   return out;
 }
 
-export function getLocalObservationDetail(objectId: string, date: string) {
+export async function getLocalObservationDetail(objectId: string, date: string) {
   // Heal a stale session→telescope stamp against the per-file table before
   // reading anything off the row (see reconcileSessionTelescopesFromFiles).
   try { reconcileSessionTelescopesFromFiles(objectId); } catch { /* best-effort */ }
   const obj = stmts.getObject.get(objectId);
   const files = getLocalFiles(objectId, date);
 
-  const timestamps = files
+  const times = nightTimes(files
     // Filter preserves non-null timestamps; the predicate narrows via typeof
     // so the subsequent `.map` can read timestamp as a string without casting.
     .filter((f): f is typeof f & { timestamp: string } => !f.isThumbnail && typeof f.timestamp === 'string')
-    .map(f => f.timestamp)
-    .sort();
+    .map(f => ({ fileName: f.name, timestamp: f.timestamp })));
 
   // Distinct stacked captures: a stack exported as both FITS and JPG shares a
   // basename, so dedupe on the name-without-extension to count it once.
   const stackedCount = new Set(
-    files.filter(f => f.fileType === 'stacked')
+    files.filter(f => f.fileType === 'stacked' && !f.isThumbnail && !isEmptyFits(f.name, f))
       .map(f => f.name.slice(0, f.name.length - path.extname(f.name).length)),
   ).size;
   const fitsCount = files.filter(f => f.type === 'fits').length;
@@ -1803,6 +1836,7 @@ export function getLocalObservationDetail(objectId: string, date: string) {
   const processedCount = stmts.getProcessedImages.all(objectId, date).length;
 
   const note = getNote(objectId, date) || null;
+  const record = (await nightRecordsOf(objectId)).find(n => n.night === date);
 
   // Where this session was captured from. See sessionLocation.ts for the
   // precedence: an explicit site tag, then what the files recorded, then the
@@ -1835,8 +1869,8 @@ export function getLocalObservationDetail(objectId: string, date: string) {
     type: obj?.objectType || 'Unknown',
     constellation: obj?.constellation || 'Unknown',
     date,
-    startTime: timestamps.length > 0 ? timestamps[0] : null,
-    endTime: timestamps.length > 0 ? timestamps[timestamps.length - 1] : null,
+    startTime: times.start,
+    endTime: times.end,
     fileCount: sortedFiles.filter(f => !f.isThumbnail).length,
     stackedCount,
     fitsCount,
@@ -1859,10 +1893,7 @@ export function getLocalObservationDetail(objectId: string, date: string) {
     capture: summarizeSessionCapture(getCaptureInfoForSession(objectId, date)),
     captureRuns: getCaptureInfoForSession(objectId, date),
     // The night's totals exactly as the object page counts them (integration-time.md), so the two pages agree.
-    night: (() => {
-      const s = getLocalSessions(objectId).find(x => x.date === date);
-      return s ? { integrationSec: s.integrationSec, framesStacked: s.framesStacked } : null;
-    })(),
+    night: record ? cardFigures(record) : null,
     files: sortedFiles,
     note,
     coordinates,
@@ -1949,16 +1980,9 @@ export function deletedFileKeys(objectId: string): Set<string> {
   ).all(objectId).map(r => deletedFileKey(r.fileName, r.bytes)));
 }
 
-/** Unlink one file. Already gone counts as removed; any other failure is logged and reported as false. */
-function unlinkOrReport(abs: string): boolean {
-  try {
-    fs.unlinkSync(abs);
-    return true;
-  } catch (err) {
-    if (isErrnoException(err) && err.code === 'ENOENT') return true;
-    console.warn(`[library] unlink failed, keeping the library row: ${abs}`, err instanceof Error ? err.message : err);
-    return false;
-  }
+/** A file's size, or null once it is gone. */
+async function sizeOnDisk(absPath: string): Promise<number | null> {
+  try { return (await fs.promises.stat(absPath)).size; } catch { return null; }
 }
 
 /** Every file still under a session folder, as paths relative to the object
@@ -1983,7 +2007,7 @@ function sessionFolderLeftovers(objDir: string, sessionFolder: string): string[]
  * Delete all local files for a specific session date and tombstone that date
  * so it is never re-imported from the telescope.
  */
-export function deleteLocalSession(objectId: string, date: string): { failed: string[] } {
+export async function deleteLocalSession(objectId: string, date: string): Promise<{ failed: string[] }> {
   const failed: string[] = [];
   // Resolve (and contain) the object directory BEFORE touching the DB: the
   // folder name falls back to the raw id on a DB miss, so an uncontained join
@@ -2015,22 +2039,53 @@ export function deleteLocalSession(objectId: string, date: string): { failed: st
   const shared = sharesFolder(objectId);
   const emptiedDirs = new Set<string>();
   if (fs.existsSync(objDir)) {
-    for (const entry of listObjectFiles(objDir, layout)) {
+    const entries = listObjectFiles(objDir, layout);
+    // A session folder that holds only this night goes in one step, whatever it holds. A shared folder is left to the
+    // file-by-file pass below, which knows which files are this object's.
+    const movedDirs = new Set<string>();
+    const nightDirs = shared ? [] : new Set(entries.flatMap(e => (e.sessionFolder && identity.session(e.relPath) === date ? [e.sessionFolder] : [])));
+    for (const dir of nightDirs) {
+      const onlyThisNight = sessionFolderLeftovers(objDir, dir).every(rel => {
+        // Hidden files are caches of the others (.thumbs).
+        if (rel.split('/').some(part => part.startsWith('.'))) return true;
+        // Looked up across every object: `rows` holds only this one's.
+        const row = getLibraryFileRow(`${folderName}/${rel}`);
+        if (row && row.objectId !== objectId) return false;
+        const night = identity.session(rel);
+        return night === null || night === date;
+      });
+      if (!onlyThisNight) continue;
+      // Sizes are read before the move: they are how a later import knows these files were deleted.
+      const gone: { names: Set<string>; bytes: number | null }[] = [];
+      await forEachAtOnce(entries.filter(e => e.sessionFolder === dir && (isRealFile(e.fileName) || isSidecarFile(e.fileName))), async e => {
+        const row = rows.get(`${folderName}/${e.relPath}`);
+        gone.push({ names: new Set([e.fileName, row?.originalName ?? e.fileName]), bytes: row?.bytes ?? await sizeOnDisk(path.join(objDir, e.relPath)) });
+      });
+      if (!moveToLibraryTrash(path.join(objDir, dir))) continue;
+      movedDirs.add(dir);
+      for (const { names, bytes } of gone) {
+        if (bytes !== null) for (const name of names) rememberDeletedFile(objectId, date, name, bytes);
+      }
+      for (const relPath of rows.keys()) {
+        if (relPath.startsWith(`${folderName}/${dir}/`)) deleteLibraryFileRow(relPath);
+      }
+    }
+    await forEachAtOnce(entries, async entry => {
+      if (entry.sessionFolder && movedDirs.has(entry.sessionFolder)) return;
       // Sidecars go with the session they describe. They are outside
       // isRealFile's image-only allowlist, so they have to be named explicitly
       // or a deleted session would leave its shotsInfo.json behind (and the
       // session directory would never be pruned because it isn't empty).
-      if (!isRealFile(entry.fileName) && !isSidecarFile(entry.fileName)) continue;
-      if (identity.session(entry.relPath) !== date) continue;
+      if (!isRealFile(entry.fileName) && !isSidecarFile(entry.fileName)) return;
+      if (identity.session(entry.relPath) !== date) return;
       const row = rows.get(`${folderName}/${entry.relPath}`);
-      // In a folder another object shares, a file with no row of this object's is the other one's.
-      if (shared && !row) continue;
-      let bytes: number | null = null;
-      try { bytes = fs.statSync(path.join(objDir, entry.relPath)).size; } catch { /* already gone */ }
+      // A file recorded as another object's stays. In a folder another object shares, so does one with no row at all.
+      if (!row && (shared || getLibraryFileRow(`${folderName}/${entry.relPath}`))) return;
+      const bytes = row?.bytes ?? await sizeOnDisk(path.join(objDir, entry.relPath));
       // A file that could not be removed keeps its row, so the library still lists what is on disk.
-      if (!unlinkOrReport(path.join(objDir, entry.relPath))) {
+      if (!await removeFile(path.join(objDir, entry.relPath))) {
         failed.push(entry.relPath);
-        continue;
+        return;
       }
       deleteLibraryFileRow(`${folderName}/${entry.relPath}`);
       // Both names: a folder import may have renamed it, and the next import offers the source's name.
@@ -2038,7 +2093,7 @@ export function deleteLocalSession(objectId: string, date: string): { failed: st
         for (const name of new Set([entry.fileName, row?.originalName ?? entry.fileName])) rememberDeletedFile(objectId, date, name, bytes);
       }
       if (entry.sessionFolder) emptiedDirs.add(entry.sessionFolder);
-    }
+    });
     // A nested session folder is one capture of this night, so the whole folder
     // goes with it: the Dwarf's working files (img_reference, img_stacked_counter,
     // Thumbnail/, a thumbnail with no capture date) have no night of their own and
@@ -2054,12 +2109,7 @@ export function deleteLocalSession(objectId: string, date: string): { failed: st
         return night !== null && night !== date;
       });
       if (keep) continue;
-      try {
-        fs.rmSync(path.join(objDir, dir), { recursive: true, force: true });
-      } catch (err) {
-        console.warn(`[library] could not remove session folder ${dir}:`, err instanceof Error ? err.message : err);
-        continue;
-      }
+      if (!await removeFolder(path.join(objDir, dir))) continue;
       for (const rel of leftovers) {
         if (rows.has(`${folderName}/${rel}`)) deleteLibraryFileRow(`${folderName}/${rel}`);
       }
@@ -2131,7 +2181,7 @@ export function listDeletedSessions(): DeletedSessionSummary[] {
  * Delete only the raw sub-frame (.fit/.fits) files for a specific session date.
  * Leaves stacked images, thumbnails, and other files for that session intact.
  */
-export function deleteSessionSubFrames(objectId: string, date: string): { deleted: number; failed: string[] } {
+export async function deleteSessionSubFrames(objectId: string, date: string): Promise<{ deleted: number; failed: string[] }> {
   // Contained resolution before any unlink — see deleteLocalSession above.
   const objDir = resolveContainedObjectDir(objectId);
   if (!objDir) return { deleted: 0, failed: [] };
@@ -2141,18 +2191,18 @@ export function deleteSessionSubFrames(objectId: string, date: string): { delete
   const layout = getObjectLayout(objectId);
   const identity = resolverFor(objectId);
   if (fs.existsSync(objDir)) {
-    for (const entry of listObjectFiles(objDir, layout)) {
-      if (!isRealFile(entry.fileName)) continue;
-      if (identity.role(entry.relPath) !== 'sub') continue;
-      if (identity.session(entry.relPath) !== date) continue;
+    await forEachAtOnce(listObjectFiles(objDir, layout), async entry => {
+      if (!isRealFile(entry.fileName)) return;
+      if (identity.role(entry.relPath) !== 'sub') return;
+      if (identity.session(entry.relPath) !== date) return;
       // The row goes only with its file. A failed unlink keeps the row and is reported.
-      if (!unlinkOrReport(path.join(objDir, entry.relPath))) {
+      if (!await removeFile(path.join(objDir, entry.relPath))) {
         failed.push(entry.relPath);
-        continue;
+        return;
       }
       deleted++;
       deleteLibraryFileRow(`${folderName}/${entry.relPath}`);
-    }
+    });
   }
   try {
     const remaining = fs.existsSync(objDir)
@@ -2187,31 +2237,31 @@ export function deleteSessionSubFrames(objectId: string, date: string): { delete
  * file's place is something else wearing its name, and unlinking it would remove
  * something no record describes.
  */
-export function deleteLocalFilesByRelPath(objectId: string, relPaths: string[]): { deleted: number } {
+export async function deleteLocalFilesByRelPath(objectId: string, relPaths: string[]): Promise<{ deleted: number }> {
   const objDir = resolveContainedObjectDir(objectId);
   if (!objDir) return { deleted: 0 };
   const folderName = getFolderName(objectId);
   let deleted = 0;
 
-  for (const relPath of relPaths) {
+  await forEachAtOnce(relPaths, async relPath => {
     const segments = relPath.split('/');
-    if (segments.length === 0 || segments.some(s => s === '' || s === '.' || s === '..')) continue;
+    if (segments.length === 0 || segments.some(s => s === '' || s === '.' || s === '..')) return;
 
     const abs = resolveContainedObjectDir(objectId, ...segments);
-    if (!abs || !abs.startsWith(objDir + path.sep)) continue;
-    if (!isRealFile(path.basename(abs))) continue;
+    if (!abs || !abs.startsWith(objDir + path.sep)) return;
+    if (!isRealFile(path.basename(abs))) return;
 
     try {
-      const stat = fs.lstatSync(abs);
-      if (!stat.isFile()) continue;
-      fs.unlinkSync(abs);
+      const stat = await fs.promises.lstat(abs);
+      if (!stat.isFile()) return;
+      await fs.promises.unlink(abs);
       deleted++;
       deleteLibraryFileRow(`${folderName}/${relPath}`);
       dropImageFavorites(`${folderName}/${relPath}`);
     } catch {
       // Already gone, or unreadable. Either way there is nothing more to record.
     }
-  }
+  });
 
   try {
     const remaining = fs.existsSync(objDir)
@@ -2347,6 +2397,11 @@ export function moveObservation(
     }
   }
 
+  // A later re-stack on the telescope still holds these frames, so the object they left must not count them again.
+  recordDepartedStacks(fromObjectId, toObjectId, date, filesToMove.map(e => ({
+    fileName: e.fileName, telescopeId: getLibraryFileRow(`${fromFolderName}/${e.relPath}`)?.telescopeId ?? null,
+  })));
+
   // Follow the files in libraryFiles. A row already sitting at the destination
   // path means the target owns that file now, so the source row is dropped
   // rather than moved onto it (relPath is UNIQUE).
@@ -2465,9 +2520,9 @@ export function moveObservation(
     const toFiles = listObjectFiles(toDir, getObjectLayout(toObjectId)).filter(e => isRealFile(e.fileName));
     stmts.updateObjectFileCount.run(toFiles.length, toObjectId);
 
-    // A night with no files (logged by hand) exists only as its session row, so the row itself moves, with its
-    // telescope and site. Its picture path would still name the source's folder. IGNORE: the target may have the night.
-    const rowMoved = !only && nightFiles.length === 0 && db.prepare(
+    // A night that moves whole takes its session row along: weather, place, site and telescope are stored nowhere else.
+    // Its picture path would still name the source's folder. IGNORE: a target that has the night keeps its own row.
+    const rowMoved = !partial && (!only || filesToMove.length > 0) && db.prepare(
       'UPDATE OR IGNORE librarySessions SET objectId = ?, sessionImage = NULL WHERE objectId = ? AND date = ?',
     ).run(toObjectId, fromObjectId, date).changes > 0;
 
@@ -2575,9 +2630,6 @@ export function reassignSessionTelescope(objectId: string, date: string, telesco
       if (row.telescopeId === telescopeId) continue;
       setLibraryFileTelescope.run(telescopeId, row.relPath);
     }
-    // Editing a row in place does not change the object's row count, and the per-date map is
-    // memoized on that count, so it has to be dropped or every read keeps the old telescope.
-    invalidateDominantTelescopeCache(objectId);
     // A frame that took its scale from the old telescope's optics has to be measured again.
     forgetBorrowedScaleMetrics(objectId);
 
@@ -2617,8 +2669,6 @@ export function reassignAllSessionsTelescope(fromId: string, toId: string): { se
     ).run(toId, fromId);
     return { sessionsUpdated: Number(sessions.changes ?? 0), objectsUpdated: Number(objects.changes ?? 0) };
   })();
-  // Files were edited in place, so the row-count keyed per-object maps would keep the old telescope.
-  clearDominantTelescopeCache();
   if (result.sessionsUpdated > 0) forgetBorrowedScaleMetrics();
   return result;
 }

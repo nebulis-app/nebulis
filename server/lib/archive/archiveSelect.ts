@@ -76,6 +76,8 @@ export interface ArchiveCandidate {
   /** Set by the copy engine once the file is verified on the archive. */
   sha256?: string;
   role: LibraryFileRole;
+  /** The telescope the library had this file from, kept in the archive's record for a restore. */
+  telescopeId?: string;
 }
 
 export interface ArchiveSelection {
@@ -128,6 +130,10 @@ function candidateCapturedMs(sessionFolder: string | null, fileName: string, mti
   }
   return mtimeMs;
 }
+
+const objectTelescopesStmt = db.prepare<[string], { relPath: string; telescopeId: string }>(
+  'SELECT relPath, telescopeId FROM libraryFiles WHERE objectId = ? AND telescopeId IS NOT NULL',
+);
 
 /** Deepest folder level a walk will descend. A library is a few levels deep; the cap is only a guard. */
 const MAX_WALK_DEPTH = 12;
@@ -208,7 +214,7 @@ export function selectArchiveFiles(config: ArchiveConfig, now: Date = new Date()
 
   /** Stat one file, apply the age filter, and add it to the selection. `owner.objectId` is empty for a folder
    *  that is not an object. */
-  const consider = (owner: { objectId: string; folderName: string }, baseDir: string, entry: WalkedFile, role: LibraryFileRole): void => {
+  const consider = (owner: { objectId: string; folderName: string }, baseDir: string, entry: WalkedFile, role: LibraryFileRole, telescopeId?: string): void => {
     const sourcePath = path.join(baseDir, entry.relPath);
     let bytes: number;
     let mtimeMs: number;
@@ -233,6 +239,7 @@ export function selectArchiveFiles(config: ArchiveConfig, now: Date = new Date()
     }
 
     candidates.push({
+      ...(telescopeId ? { telescopeId } : {}),
       objectId: owner.objectId,
       folderName: owner.folderName,
       relPath: entry.relPath,
@@ -269,6 +276,7 @@ export function selectArchiveFiles(config: ArchiveConfig, now: Date = new Date()
     objectsConsidered++;
 
     const identity = resolverFor(object.objectId);
+    const telescopes = new Map(objectTelescopesStmt.all(object.objectId).map(r => [r.relPath, r.telescopeId]));
 
     for (const entry of walkFolder(objDir)) {
       // A finished image the user put in processed/ is never a sub-frame, whatever its name resembles.
@@ -278,7 +286,7 @@ export function selectArchiveFiles(config: ArchiveConfig, now: Date = new Date()
         continue;
       }
 
-      consider(object, objDir, entry, role);
+      consider(object, objDir, entry, role, telescopes.get(`${object.folderName}/${entry.relPath}`));
     }
   }
 

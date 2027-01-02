@@ -44,7 +44,7 @@ function textOf(ui: ReactElement, settings: object): string {
 }
 
 describe('Conditions card', () => {
-  const card = <ConditionsPanel weather={weather as never} tempUnit="celsius" />;
+  const card = <ConditionsPanel weather={weather as never} tempUnit="celsius" night="2026-10-31" siteId={null} />;
 
   it('shows the wind in km/h when km/h is chosen', () => {
     const text = textOf(card, METRIC);

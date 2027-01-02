@@ -30,6 +30,11 @@ describe('selected states follow one rule set', () => {
     }
   });
 
+  it('the count beside a tab is the shared TabCount pill', () => {
+    const users = sources.filter(s => s.text.includes('TAB_COUNT_ACTIVE')).map(s => s.path);
+    expect(users).toEqual(['components/ui/TabCount.tsx']);
+  });
+
   it('the neutral selected look is written in one place', () => {
     expect(offenders(/'(chip-selected )?bg-slate-100 text-slate-900( ring-slate-100)?' : 'bg-slate-800 text-white/)).toEqual([]);
   });
@@ -154,5 +159,78 @@ describe('icon-only controls', () => {
     // The lookahead ignores the CSS selector [type="checkbox"] in the processing keyboard helper.
     const found = [...new Set(offenders(/type="checkbox"(?!\])/).map(at => at.replace(/:\d+$/, '')))].filter(p => p !== 'components/ui/Checkbox.tsx').sort();
     expect(found).toEqual([]);
+  });
+});
+
+describe('upload boxes', () => {
+  it('a drop zone that opens a picker on click is a button, so it works from the keyboard', () => {
+    const found: string[] = [];
+    for (const { path, text } of sources) {
+      const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+      const visit = (node: ts.Node) => {
+        if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+          const tag = node.tagName.getText(file);
+          const names = node.attributes.properties.map(p => (ts.isJsxAttribute(p) ? p.name.getText(file) : ''));
+          // `Zone` is a tag that is a button whenever it has something to open.
+          if (/^[a-z]/.test(tag) && tag !== 'button' && names.includes('onDrop') && names.includes('onClick')) found.push(path);
+        }
+        ts.forEachChild(node, visit);
+      };
+      visit(file);
+    }
+    expect(found).toEqual([]);
+  });
+});
+
+describe('controls revealed on hover', () => {
+  // A touch screen has no hover, so anything that can be pressed must also be shown there (`touch:`).
+  // These only decorate a card or repeat its title, so they stay hover-only. The number is how many per file.
+  const DECORATION: Record<string, number> = {
+    'components/objectMedia/MediaTile.tsx': 2,
+    'components/objectMedia/NightsList.tsx': 1,
+    'components/catalogs/CatalogTile.tsx': 3,
+    'components/catalogs/CatalogPanel.tsx': 1,
+    'components/catalogs/CatalogObjectModal.tsx': 1,
+    'components/catalogs/wall/WallTile.tsx': 3,
+    'components/help/WhatsNewReel.tsx': 1,
+    'components/planner/WishlistObjectModal.tsx': 1,
+    'components/planner/ScheduleTimeline.tsx': 1,
+  };
+
+  it('a control revealed on hover is also shown on touch', () => {
+    const found: Record<string, number> = {};
+    for (const { path, text } of sources) {
+      const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+      const visit = (node: ts.Node) => {
+        if (ts.isStringLiteralLike(node) || ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node)) {
+          const classes = node.text.split(/\s+/);
+          const hidden = classes.some(c => /^(sm:)?opacity-0$/.test(c));
+          const onHover = classes.some(c => /group-hover(\/[a-z]+)?:opacity-100$/.test(c));
+          if (hidden && onHover && !classes.some(c => c.endsWith('touch:opacity-100'))) found[path] = (found[path] ?? 0) + 1;
+        }
+        ts.forEachChild(node, visit);
+      };
+      visit(file);
+    }
+    expect(found).toEqual(DECORATION);
+  });
+});
+
+describe('dark surfaces and the nav height', () => {
+  const text = (path: string) => sources.find(s => s.path === path)!.text;
+
+  it('status text on a surface that stays dark in the Light theme is marked on-dark', () => {
+    const unmarked = [
+      'components/planner/ScheduledImagingBlock.tsx', 'components/telescopeControl/LiveStackPanel.tsx',
+      'components/mosaic/MosaicShareDialog.tsx', 'components/catalogs/wall/PosterDialog.tsx', 'components/processing/HistogramPanel.tsx',
+      'components/catalogs/CatalogTile.tsx', 'components/observations/MapShareModal.tsx',
+    ].filter(path => !/\bon-dark\b(?!\/)[^\n]*/.test(text(path).replace(/(text|bg|border|ring)-on-dark/g, '')));
+    expect(unmarked).toEqual([]);
+    // The run overlays take it from the shared glass they are drawn on.
+    expect(readFileSync(join(SRC, 'components/telescopeControl/pictureGlass.ts'), 'utf8')).toMatch(/PICTURE_GLASS = 'on-dark /);
+  });
+
+  it('nothing sticks at a fixed 4rem under the top bar, which is taller on an iPhone Home Screen', () => {
+    expect(offenders(/calc\(4rem\s*\+|--frame-sticky-top\s*,\s*4rem/)).toEqual([]);
   });
 });

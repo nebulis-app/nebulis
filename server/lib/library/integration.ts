@@ -1,10 +1,7 @@
 /**
  * Library — integration per filter, and per-filter integration goals.
  *
- * Multi-night campaigns are planned per filter ("10 h Ha, 6 h OIII"), but the
- * existing integration stats (`getLocalIntegrationStats`, the reports route)
- * sum exposure per night only and never group by the FITS `FILTER` keyword.
- * This module adds the missing axis:
+ * Multi-night campaigns are planned per filter ("10 h Ha, 6 h OIII"):
  *
  *   object → filter → night  (frames, exposure seconds)
  *
@@ -18,9 +15,10 @@
  *
  *   filter:   FITS FILTER → the night's `captureInfo.filter` when every
  *             capture run that night agrees → "no filter" bucket ('')
- *   exposure: FITS EXPTIME / EXPOSURE → the night's `captureInfo.exposureSec`
- *             when unambiguous → DEFAULT_EXPOSURE_SEC (same default the
- *             existing stats use)
+ *   exposure: FITS EXPTIME / EXPOSURE → the file name → the night's
+ *             `captureInfo.exposureSec` when unambiguous → not known (no time)
+ *
+ * The adding up is the night record's (nightRecord.ts).
  *
  * Headers are read up to MAX_HEADER_BLOCKS blocks (not just the first 2880
  * bytes) because capture software that writes many cards can push FILTER past
@@ -28,7 +26,6 @@
  * invalidated by size/mtime, with the filter stored RAW so alias edits apply
  * immediately without re-reading anything.
  */
-import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import db from '../db.js';
@@ -36,22 +33,19 @@ import { parseFitsHeader } from '../fitsParser.js';
 import { dwarfFilterName, isDwarfHeader } from '../dwarfFilters.js';
 import { getLibraryFilesForObject, getLibraryFileRow, sessionDateForRow, resolverFor } from './libraryFiles.js';
 import { getObjectLayout } from './libraryLayout.js';
-import { indexedFolderExists, isObjectIndexed, listIndexedEntries, objectFolderPresent, rowStat, type IndexedEntry } from './libraryIndex.js';
+import { listIndexedEntries, objectFolderPresent, rowStat } from './libraryIndex.js';
+import { isEmptyFits } from '../fitsIntegrity.js';
 import { getLibraryDir } from '../libraryPath.js';
-import { parseFilename, exposureSeconds, sessionNightFor, observingNightGroupingEnabled, FITS_EXTENSIONS } from '../telescopeFiles.js';
-import { creditStacks, longerRecord } from './stackCredit.js';
-import { picturedNights } from './observations.js';
+import { parseFilename, FITS_EXTENSIONS } from '../telescopeFiles.js';
+import { goalTime } from './goalTime.js';
+import { countedTotal, objectNights, readObjectNights, type NightPart } from './nightRecord.js';
+import { storePicturedNights } from './picturedNights.js';
 import { resolveLibraryFile } from './fileResolver.js';
-import { getCaptureInfoForObject, summarizeSessionCapture } from './captureInfo.js';
 
 /** FITS headers are 2880-byte blocks; 10 blocks = 360 cards, far beyond any
  *  capture app's header, while keeping a single bounded read per file. */
 export const MAX_HEADER_BLOCKS = 10;
 const FITS_BLOCK = 2880;
-
-/** Used when neither the header nor the capture sidecar gives an exposure —
- *  kept identical to the existing integration stats so totals agree. */
-export const DEFAULT_EXPOSURE_SEC = 10;
 
 /** Upper bound for a goal: 1000 hours. Anything above is a typo. */
 export const MAX_GOAL_SEC = 1000 * 3600;
@@ -227,8 +221,10 @@ const cacheStmts = {
     'SELECT relPath, bytes, mtimeMs, rawFilter, exposureSec FROM subFrameHeaderCache WHERE relPath = ?',
   ),
   put: db.prepare(
-    `INSERT OR REPLACE INTO subFrameHeaderCache (relPath, bytes, mtimeMs, rawFilter, exposureSec, cachedAt)
-     VALUES (?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO subFrameHeaderCache (relPath, bytes, mtimeMs, rawFilter, exposureSec, cachedAt)
+     VALUES (?, ?, ?, ?, ?, ?)
+     ON CONFLICT(relPath) DO UPDATE SET bytes = excluded.bytes, mtimeMs = excluded.mtimeMs, rawFilter = excluded.rawFilter,
+       exposureSec = excluded.exposureSec, cachedAt = excluded.cachedAt`,
   ),
 };
 
@@ -371,7 +367,14 @@ export interface FilterIntegration {
   /** Goal for this filter, or null when none is set. */
   goalSec: number | null;
   nights: NightIntegration[];
+  /** Mosaic panels the time is spread over, when two or more. Absent otherwise. */
+  panels?: number;
+  /** What counts toward the goal on a mosaic (goalTime.ts). Absent when all of `exposureSec` counts. */
+  goalExposureSec?: number;
 }
+
+/** What counts toward a filter's goal: its whole integration, or on a mosaic what each panel has. */
+export const goalExposureOf = (f: Pick<FilterIntegration, 'exposureSec' | 'goalExposureSec'>): number => f.goalExposureSec ?? f.exposureSec;
 
 export interface IntegrationBreakdown {
   objectId: string;
@@ -385,7 +388,7 @@ export interface IntegrationBreakdown {
   filters: FilterIntegration[];
 }
 
-function isFits(fileName: string): boolean {
+export function isFits(fileName: string): boolean {
   return FITS_EXTENSIONS.has(path.extname(fileName).toLowerCase());
 }
 
@@ -412,8 +415,8 @@ export interface SubFrameRef {
  */
 export function listSubFrames(objectId: string): SubFrameRef[] {
   const out: SubFrameRef[] = [];
-  for (const { relPath, fileName, night, role } of listObjectFiles(objectId)) {
-    if (!isFits(fileName)) continue;
+  for (const { relPath, fileName, night, role, empty } of listObjectFiles(objectId)) {
+    if (empty || !isFits(fileName)) continue;
     if (role() !== 'sub' && parseFilename(fileName).type !== 'sub') continue;
     out.push({ relPath, night: night ?? 'unknown' });
   }
@@ -421,9 +424,9 @@ export function listSubFrames(objectId: string): SubFrameRef[] {
 }
 
 /** Every file of an object, managed and linked, with its night. Files of a deleted night are left out. */
-function* listObjectFiles(
+export function* listObjectFiles(
   objectId: string,
-): Generator<{ relPath: string; fileName: string; night: string | null; role: () => string | null }> {
+): Generator<{ relPath: string; fileName: string; night: string | null; role: () => string | null; empty: boolean }> {
   const deleted = new Set(objectStmts.deletedSessions.all(objectId).map(r => r.date));
   const kept = (night: string | null) => !deleted.has(night ?? 'unknown');
 
@@ -435,7 +438,10 @@ function* listObjectFiles(
       for (const entry of listIndexedEntries(objectId, objDir, getObjectLayout(objectId))) {
         const night = identity.session(entry.relPath);
         if (kept(night)) {
-          yield { relPath: `${folderName}/${entry.relPath}`, fileName: entry.fileName, night, role: () => identity.role(entry.relPath) };
+          yield {
+            relPath: `${folderName}/${entry.relPath}`, fileName: entry.fileName, night, role: () => identity.role(entry.relPath),
+            empty: isEmptyFits(entry.fileName, entry.stat),
+          };
         }
       }
     }
@@ -444,44 +450,14 @@ function* listObjectFiles(
   for (const row of getLibraryFilesForObject(objectId)) {
     if (!row.sourceId || row.missingSince) continue;
     const night = sessionDateForRow(row);
-    if (kept(night)) yield { relPath: row.relPath, fileName: row.fileName, night, role: () => row.role };
+    if (kept(night)) {
+      yield { relPath: row.relPath, fileName: row.fileName, night, role: () => row.role, empty: isEmptyFits(row.fileName, rowStat(row)) };
+    }
   }
-}
-
-/** What the device's stacked files say went into each night, by filter: `Stacked_120_M31_10.0s_IRCUT_…`. The JPEG,
- *  FITS and thumbnail of one stack count once, as in the nights list (objectMedia.ts `stackTotals`). */
-function stacksByNight(
-  objectId: string,
-  aliases: ReturnType<typeof getFilterAliasMap>,
-): Map<string, Map<string, { frames: number; exposureSec: number }>> {
-  const telescopes = new Map(getLibraryFilesForObject(objectId).map(r => [r.relPath, r.telescopeId]));
-  const stacks = new Map<string, { night: string; fileName: string; filter: string; frames: number; exposureSec: number; telescopeId: string | null }>();
-  for (const { relPath, fileName, night } of listObjectFiles(objectId)) {
-    if (!night || night === 'unknown') continue;
-    const parsed = parseFilename(fileName);
-    if (parsed.type === 'sub' || parsed.isThumbnail || !parsed.frameCount) continue;
-    const sec = exposureSeconds(parsed.exposure);
-    if (sec === null) continue;
-    stacks.set(relPath.slice(0, relPath.length - path.extname(relPath).length), {
-      night, fileName, filter: normalizeFilterName(parsed.filter ?? null, aliases), frames: parsed.frameCount, exposureSec: sec,
-      telescopeId: telescopes.get(relPath) ?? null,
-    });
-  }
-
-  const out = new Map<string, Map<string, { frames: number; exposureSec: number }>>();
-  for (const [s, frames] of creditStacks([...stacks.values()], stack => stack)) {
-    let byName = out.get(s.night);
-    if (!byName) out.set(s.night, byName = new Map());
-    const total = byName.get(s.filter) ?? { frames: 0, exposureSec: 0 };
-    total.frames += frames;
-    total.exposureSec += frames * s.exposureSec;
-    byName.set(s.filter, total);
-  }
-  return out;
 }
 
 /** A capture-sidecar value for a night, only when every run that night agrees. */
-function unanimous<T>(values: (T | null)[]): T | null {
+export function unanimous<T>(values: (T | null)[]): T | null {
   const present = values.filter((v): v is T => v !== null && v !== undefined);
   if (present.length === 0) return null;
   return present.every(v => v === present[0]) ? present[0] : null;
@@ -494,92 +470,60 @@ function compareFilters(a: string | null, b: string | null): number {
   return a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true });
 }
 
-/** One breakdown for an object and its variants (a mosaic, a filter run). Goals are the ones set on `objectId`,
+/** Frames and time per filter and night, from the night record. Only nights with a picture count, as in `countedTotal`.
+ *  `variantIds`: the object and its variants (a mosaic, a filter run) as one. Goals are the ones set on `objectId`,
  *  which is where the object page saves them. */
-function mergeBreakdowns(objectId: string, parts: IntegrationBreakdown[]): IntegrationBreakdown {
-  const goals = new Map(getIntegrationGoals(objectId).map(g => [g.filter ?? NO_FILTER, g.goalSec]));
-  const byFilter = new Map<string, Map<string, NightIntegration>>();
-  for (const part of parts) {
-    for (const f of part.filters) {
-      const key = f.filter ?? NO_FILTER;
-      const nights = byFilter.get(key) ?? new Map<string, NightIntegration>();
-      byFilter.set(key, nights);
-      for (const n of f.nights) {
-        const sum = nights.get(n.date) ?? { date: n.date, frames: 0, exposureSec: 0 };
-        nights.set(n.date, { date: n.date, frames: sum.frames + n.frames, exposureSec: sum.exposureSec + n.exposureSec });
-      }
-    }
-  }
-  for (const key of goals.keys()) if (!byFilter.has(key)) byFilter.set(key, new Map());
-
-  const filters: FilterIntegration[] = [...byFilter].map(([key, nights]) => {
-    const list = [...nights.values()].sort((a, b) => a.date.localeCompare(b.date));
-    return {
-      filter: key === NO_FILTER ? null : key,
-      frames: list.reduce((s, n) => s + n.frames, 0),
-      exposureSec: list.reduce((s, n) => s + n.exposureSec, 0),
-      goalSec: goals.get(key) ?? null,
-      nights: list,
-    };
-  });
-  // Filters with frames first, then the ones that only have a goal, as for a single object.
-  filters.sort((a, b) => Number(a.frames === 0) - Number(b.frames === 0) || compareFilters(a.filter, b.filter));
-  return {
-    objectId,
-    totalFrames: parts.reduce((s, p) => s + p.totalFrames, 0),
-    totalExposureSec: parts.reduce((s, p) => s + p.totalExposureSec, 0),
-    unreadableFrames: parts.reduce((s, p) => s + p.unreadableFrames, 0),
-    filters,
-  };
-}
-
-/** Frames between event-loop yields in the async variant, which has every header in memory by then. */
-const BREAKDOWN_YIELD_EVERY = 100;
-
-/** Synchronous form, for callers that already run off the request path. */
-export function getIntegrationBreakdown(objectId: string): IntegrationBreakdown {
-  const steps = breakdownSteps(objectId);
-  for (;;) {
-    const step = steps.next();
-    if (step.done) return step.value;
-  }
-}
-
-/**
- * Same result without blocking the server: headers come from
- * `readSubFrameHeaders`, and the sums yield every BREAKDOWN_YIELD_EVERY frames. A big object with a cold header cache (3,000+ subs) used to block
- * every other request for 20+ seconds, which left the whole page unloadable.
- */
 export async function getIntegrationBreakdownAsync(
   objectId: string,
   variantIds: readonly string[] = [objectId],
 ): Promise<IntegrationBreakdown> {
-  if (variantIds.length > 1) {
-    const parts: IntegrationBreakdown[] = [];
-    for (const id of variantIds) parts.push(await getIntegrationBreakdownAsync(id));
-    return mergeBreakdowns(objectId, parts);
-  }
-  // Taken before adding up, so a change made meanwhile leaves a fingerprint the next call does not match.
-  const fingerprint = filterTotalsFingerprint(objectId);
-  if (fingerprint) {
-    const stored = storedTotals(objectId, 'filters', fingerprint);
-    if (isBreakdown(stored, objectId)) return stored;
-  }
-  const headers = await readSubFrameHeaders(listSubFrames(objectId).map(f => f.relPath));
-  // A file that arrived since then is left for the next call, not read here.
-  const steps = breakdownSteps(objectId, relPath => headers.get(relPath) ?? null);
-  for (;;) {
-    const step = steps.next();
-    if (step.done) {
-      // Not with an unreadable header: the next call tries it again.
-      if (fingerprint && step.value.unreadableFrames === 0) storeTotals(objectId, 'filters', fingerprint, step.value);
-      return step.value;
+  const byFilter = new Map<string, { parts: NightPart[]; nights: Map<string, NightIntegration> }>();
+  const bucket = (filter: string) => {
+    const known = byFilter.get(filter) ?? { parts: [], nights: new Map<string, NightIntegration>() };
+    byFilter.set(filter, known);
+    return known;
+  };
+  let totalFrames = 0;
+  let totalSec = 0;
+  let unreadableFrames = 0;
+  for (const id of variantIds) {
+    const { nights, unreadable } = await readObjectNights(id);
+    const total = countedTotal(nights);
+    totalFrames += total.frames;
+    totalSec += total.exposureSec;
+    unreadableFrames += unreadable;
+    for (const { night, parts } of nights.filter(n => n.state === 'pictured')) {
+      for (const part of parts) {
+        const f = bucket(part.filter ?? NO_FILTER);
+        f.parts.push(part);
+        const n = f.nights.get(night) ?? { date: night, frames: 0, exposureSec: 0 };
+        f.nights.set(night, { date: night, frames: n.frames + part.shotFrames, exposureSec: n.exposureSec + part.shotSec });
+      }
     }
-    await new Promise<void>(resolve => setImmediate(resolve));
   }
+
+  const goals = new Map(getIntegrationGoals(objectId).map(g => [g.filter ?? NO_FILTER, g.goalSec]));
+  for (const filter of goals.keys()) bucket(filter);
+  const filters = [...byFilter].map(([key, { parts, nights }]): FilterIntegration => {
+    const list = [...nights.values()]
+      .map(n => ({ ...n, exposureSec: Math.round(n.exposureSec) }))
+      .sort((a, b) => a.date.localeCompare(b.date));
+    const goalSec = goals.get(key) ?? null;
+    const toward = goalTime(parts, goalSec);
+    return {
+      filter: key === NO_FILTER ? null : key,
+      frames: list.reduce((s, n) => s + n.frames, 0),
+      exposureSec: list.reduce((s, n) => s + n.exposureSec, 0),
+      goalSec,
+      nights: list,
+      ...(toward.panels === null ? {} : { panels: toward.panels, goalExposureSec: Math.round(toward.sec) }),
+    };
+  });
+  filters.sort((a, b) => Number(a.frames === 0) - Number(b.frames === 0) || compareFilters(a.filter, b.filter));
+  return { objectId, totalFrames, totalExposureSec: Math.round(totalSec), unreadableFrames, filters };
 }
 
-// ─── Integration per night (managed sub-frames only, GET /objects/:id/integration) ────────────────────────────────────
+// ─── Integration per night (GET /objects/:id/integration) ────────────────────────────────────
 
 function formatDuration(seconds: number): string {
   const h = Math.floor(seconds / 3600);
@@ -590,191 +534,24 @@ function formatDuration(seconds: number): string {
   return `${s}s`;
 }
 
-/** The object's folder (its saved folder name, else its id, as objects.ts
- *  `resolveContainedObjectDir`), or null when that would leave the library. */
-function containedObjectDir(objectId: string): string | null {
-  const root = path.resolve(getLibraryDir());
-  const folderName = objectStmts.folder.get(objectId)?.folderName ?? objectId;
-  if (!folderName || folderName === '.' || folderName === '..') return null;
-  if (folderName.includes('/') || folderName.includes('\\') || path.basename(folderName) !== folderName) return null;
-  const dir = path.resolve(root, folderName);
-  return dir !== root && dir.startsWith(root + path.sep) ? dir : null;
-}
-
-type NightTotals = { date: string; frames: number; exposureSec: number };
-
-// ─── Stored totals ───────────────────────────────────────────────────────────
-// Both kinds of totals are kept in `objectIntegrationTotals` with a fingerprint of everything they were added up from,
-// taken from the database alone. A read whose fingerprint matches is answered from the row; any change to the inputs
-// changes the fingerprint, so nothing that changes files, sidecars, aliases or goals has to clear a row. A fingerprint
-// is null when an input cannot be known without the disk (an object the index has not walked, a file whose size and
-// time the index has not read), and then nothing is stored.
-
-/** Raise when the way a kind of totals is added up changes, so every stored row of it is added up again. */
-// 2: a DWARF's "Duo-Band" filter is read as "HO" (dwarfFilters.ts), so totals saved before add up again.
-// 3: a `ms` exposure in a file name is thousandths of a second, not seconds.
-const TOTALS_VERSION = { nights: 3, filters: 4 } as const;
-type TotalsKind = keyof typeof TOTALS_VERSION;
-
-const totalsStmts = {
-  get: db.prepare<[string, string], { fingerprint: string; totals: string }>(
-    'SELECT fingerprint, totals FROM objectIntegrationTotals WHERE objectId = ? AND kind = ?',
-  ),
-  put: db.prepare<[string, string, string, string, string]>(
-    `INSERT INTO objectIntegrationTotals (objectId, kind, fingerprint, totals, computedAt) VALUES (?, ?, ?, ?, ?)
-     ON CONFLICT(objectId, kind) DO UPDATE SET
-       fingerprint = excluded.fingerprint, totals = excluded.totals, computedAt = excluded.computedAt`,
-  ),
-};
-
-function storedTotals(objectId: string, kind: TotalsKind, fingerprint: string): unknown {
-  const row = totalsStmts.get.get(objectId, kind);
-  if (!row || row.fingerprint !== fingerprint) return null;
-  try {
-    return JSON.parse(row.totals) as unknown;
-  } catch {
-    return null;
-  }
-}
-
-function storeTotals(objectId: string, kind: TotalsKind, fingerprint: string, totals: unknown): void {
-  totalsStmts.put.run(objectId, kind, fingerprint, JSON.stringify(totals), new Date().toISOString());
-}
-
-function newFingerprint(kind: TotalsKind): crypto.Hash {
-  return crypto.createHash('sha1').update(`${kind}\n${TOTALS_VERSION[kind]}\n${observingNightGroupingEnabled() ? 1 : 0}\n`);
-}
-
-const byPath = (a: { relPath: string }, b: { relPath: string }) => (a.relPath < b.relPath ? -1 : a.relPath > b.relPath ? 1 : 0);
-
 /**
- * What the nightly totals depend on: each managed sub-frame's path, size and modification time as the library index
- * holds them, the folder, and the setting that decides a frame's night.
- */
-function nightTotalsFingerprint(objDir: string, files: readonly IndexedEntry[]): string | null {
-  const hash = newFingerprint('nights').update(`${objDir}\n`);
-  for (const file of [...files].sort(byPath)) {
-    if (!file.stat) return null;
-    hash.update(`${file.relPath}\t${file.stat.size}\t${Math.floor(file.stat.mtimeMs)}\n`);
-  }
-  return hash.digest('hex');
-}
-
-const fingerprintStmts = {
-  files: db.prepare<[string], { relPath: string; mtimeMs: number | null; missing: number } & Record<string, unknown>>(
-    `SELECT relPath, fileName, role, captureDate, captureTime, sessionDateOverride, telescopeId, bytes, mtimeMs, sourceId,
-            missingSince IS NOT NULL AS missing
-       FROM libraryFiles WHERE objectId = ? ORDER BY relPath`,
-  ),
-  processedNights: db.prepare<[string], { date: string | null }>(
-    'SELECT DISTINCT date FROM sessionProcessedImages WHERE objectId = ? ORDER BY date',
-  ),
-};
-
-/**
- * What the per-filter totals (`breakdownSteps`) depend on, all read from the database: every file row of the object,
- * managed and linked (path, night, role, telescope, size, time), the folder and layout, deleted nights, the capture
- * sidecars, the nights with a processed picture, the filter aliases and the goals.
- */
-function filterTotalsFingerprint(objectId: string): string | null {
-  if (!isObjectIndexed(objectId)) return null;
-  const hash = newFingerprint('filters');
-  hash.update(JSON.stringify([
-    objectStmts.folder.get(objectId)?.folderName ?? null,
-    getObjectLayout(objectId),
-    indexedFolderExists(objectId),
-  ]));
-  for (const row of fingerprintStmts.files.all(objectId)) {
-    if (row.mtimeMs === null && !row.missing) return null;
-    hash.update(`${JSON.stringify(row)}\n`);
-  }
-  hash.update(JSON.stringify(objectStmts.deletedSessions.all(objectId).map(r => r.date).sort()));
-  hash.update(JSON.stringify(getCaptureInfoForObject(objectId)));
-  hash.update(JSON.stringify(fingerprintStmts.processedNights.all(objectId)));
-  hash.update(JSON.stringify([...getFilterAliasMap()].sort()));
-  hash.update(JSON.stringify(getIntegrationGoals(objectId)));
-  return hash.digest('hex');
-}
-
-function isNightTotals(value: unknown): value is { totalFrames: number; totalExposureSec: number; sessions: NightTotals[] } {
-  const v = value as { totalFrames?: unknown; totalExposureSec?: unknown; sessions?: unknown } | null;
-  return !!v && typeof v.totalFrames === 'number' && typeof v.totalExposureSec === 'number' && Array.isArray(v.sessions);
-}
-
-function isBreakdown(value: unknown, objectId: string): value is IntegrationBreakdown {
-  const v = value as Partial<IntegrationBreakdown> | null;
-  return !!v && v.objectId === objectId && typeof v.totalFrames === 'number' && typeof v.totalExposureSec === 'number'
-    && v.unreadableFrames === 0 && Array.isArray(v.filters);
-}
-
-/**
- * Frames and exposure per night for an object's managed sub-frames.
- *
- * Stored, not added up on each call. Adding them up reads every sub's FITS header (from the header cache, or the
- * file), and on a network-share library one object with a few thousand subs held the event loop for 15 seconds or
- * more, so every other request (telescope status included) timed out and the Mac app reported the server as
- * unreachable. The library shows these for many objects at once. Now the totals are kept in
- * `objectIntegrationTotals` with a fingerprint of the files they came from (`nightTotalsFingerprint`), and a call
- * whose fingerprint still matches is one query. Any change to the files (import, delete, move, a file copied in by
- * hand once the reconciler has seen it) changes the fingerprint, so the next call adds them up again, without
- * blocking, and stores the new totals. Totals with an unreadable header are not stored, so they are tried again.
+ * Frames and time per night of one object, without its variants: the night record's nights with a picture. The Mac app
+ * shows it in the Library and measures Planner goals with it.
  */
 export async function getLocalIntegrationStats(objectId: string) {
-  const empty = { objectId, totalFrames: 0, totalExposureSec: 0, totalFormatted: '0s', sessions: [] as NightTotals[] };
-  const objDir = containedObjectDir(objectId);
-  if (!objDir || !objectFolderPresent(objectId, objDir)) return empty;
-
-  // Layout-aware: readdir at the object level sees
-  // no files for a nested object, which made it report 0 frames and 0 s of
-  // integration despite full per-session folders.
-  const fitsFiles = listIndexedEntries(objectId, objDir, getObjectLayout(objectId)).filter(entry => {
-    if (!/\.(fit|fits)$/i.test(entry.fileName)) return false;
-    return parseFilename(entry.fileName).type === 'sub';
-  });
-
-  const fingerprint = nightTotalsFingerprint(objDir, fitsFiles);
-  if (fingerprint) {
-    const stored = storedTotals(objectId, 'nights', fingerprint);
-    if (isNightTotals(stored)) return { objectId, ...stored, totalFormatted: formatDuration(stored.totalExposureSec) };
-  }
-
-  const libraryRoot = path.resolve(getLibraryDir());
-  const sessionMap = new Map<string, { frames: number; exposureSec: number }>();
-  let totalExposureSec = 0;
-  let unreadable = 0;
-  const relPathOf = (entry: { relPath: string }) =>
-    path.relative(libraryRoot, path.join(objDir, entry.relPath)).split(path.sep).join('/');
-  const headers = await readSubFrameHeaders(fitsFiles.map(relPathOf));
-
-  for (const entry of fitsFiles) {
-    const dateKey = sessionNightFor(parseFilename(entry.fileName)) || 'unknown';
-    const header = headers.get(relPathOf(entry));
-    if (!header) {
-      unreadable++;
-      continue;
-    }
-    // No invented exposure: a header without EXPTIME still counts as a frame,
-    // but its time is unknown, so it adds nothing to the integration total.
-    const session = sessionMap.get(dateKey) ?? { frames: 0, exposureSec: 0 };
-    session.frames++;
-    if (header.exposureSec !== null) {
-      session.exposureSec += header.exposureSec;
-      totalExposureSec += header.exposureSec;
-    }
-    sessionMap.set(dateKey, session);
-  }
-
-  const sessions = Array.from(sessionMap.entries())
-    .map(([date, s]) => ({ date, ...s }))
-    .sort((a, b) => a.date.localeCompare(b.date));
-
-  const totals = { totalFrames: fitsFiles.length, totalExposureSec: Math.round(totalExposureSec), sessions };
-  if (fingerprint && unreadable === 0) storeTotals(objectId, 'nights', fingerprint, totals);
-  return { objectId, ...totals, totalFormatted: formatDuration(totalExposureSec) };
+  const nights = (await objectNights(objectId)).filter(n => n.state === 'pictured');
+  const total = countedTotal(nights);
+  return {
+    objectId,
+    totalFrames: total.frames,
+    totalExposureSec: Math.round(total.exposureSec),
+    totalFormatted: formatDuration(total.exposureSec),
+    sessions: nights.filter(n => n.shotFrames > 0).map(n => ({ date: n.night, frames: n.shotFrames, exposureSec: n.shotSec })),
+  };
 }
 
 /**
- * Work out and store the nightly and per-filter totals of the given objects (default: all), so no page waits for them. The
+ * Work out and store the night record and the pictured nights of the given objects (default: all), so no page waits for them. The
  * post-import pipeline's `integration-totals` stage, after the headers it adds up. An object whose files did not
  * change costs one index query, so the library-wide sweep is cheap.
  */
@@ -783,8 +560,8 @@ export async function refreshIntegrationTotals(objectIds?: Iterable<string>): Pr
   let objects = 0;
   for (const objectId of ids) {
     try {
-      await getLocalIntegrationStats(objectId);
-      await getIntegrationBreakdownAsync(objectId);
+      await objectNights(objectId);
+      storePicturedNights(objectId);
       objects++;
     } catch (err) {
       console.warn('[integration-totals]', objectId, '-', err instanceof Error ? err.message : err);
@@ -828,156 +605,22 @@ export async function warmSubFrameHeaders(objectIds?: Iterable<string>): Promise
   return { objects, frames };
 }
 
-function* breakdownSteps(
-  objectId: string,
-  headerOf: (relPath: string) => SubFrameHeaderValues | null = getSubFrameHeader,
-): Generator<void, IntegrationBreakdown, void> {
-  const aliases = getFilterAliasMap();
-
-  // Night-level fallbacks from capture sidecars (Dwarf/SeeStar shotsInfo etc.)
-  const captureByNight = new Map<string, { filter: string | null; exposureSec: number | null; totalSec: number | null; frames: number | null }>();
-  {
-    const grouped = new Map<string, { filters: (string | null)[]; exposures: (number | null)[] }>();
-    const captureRows = getCaptureInfoForObject(objectId);
-    for (const row of captureRows) {
-      if (!row.sessionDate) continue;
-      const g = grouped.get(row.sessionDate) ?? { filters: [], exposures: [] };
-      g.filters.push(row.filter);
-      g.exposures.push(row.exposureSec);
-      grouped.set(row.sessionDate, g);
-    }
-    for (const [date, g] of grouped) {
-      const summary = summarizeSessionCapture(captureRows.filter(r => r.sessionDate === date));
-      captureByNight.set(date, {
-        filter: unanimous(g.filters), exposureSec: unanimous(g.exposures),
-        totalSec: summary?.integrationSec ?? null, frames: summary?.framesStacked ?? null,
-      });
-    }
-  }
-
-  const byFilter = new Map<string, Map<string, NightIntegration>>();
-  let totalFrames = 0;
-  let totalExposureSec = 0;
-  let unreadableFrames = 0;
-
-  const add = (filter: string, night: string, frames: number, exposureSec: number) => {
-    let nights = byFilter.get(filter);
-    if (!nights) {
-      nights = new Map();
-      byFilter.set(filter, nights);
-    }
-    const n = nights.get(night) ?? { date: night, frames: 0, exposureSec: 0 };
-    n.frames += frames;
-    n.exposureSec += exposureSec;
-    nights.set(night, n);
-    totalFrames += frames;
-    totalExposureSec += exposureSec;
-  };
-
-  let sinceYield = 0;
-  for (const { relPath, night } of listSubFrames(objectId)) {
-    if (++sinceYield >= BREAKDOWN_YIELD_EVERY) {
-      sinceYield = 0;
-      yield;
-    }
-    const header = headerOf(relPath);
-    if (!header) {
-      unreadableFrames++;
-      continue;
-    }
-    const capture = captureByNight.get(night);
-
-    const filter = normalizeFilterName(header.rawFilter ?? capture?.filter ?? null, aliases);
-    const exposureSec = header.exposureSec ?? capture?.exposureSec ?? DEFAULT_EXPOSURE_SEC;
-
-    add(filter, night, 1, exposureSec);
-  }
-
-  // Sub-frames are often synced for only some nights, or only part of one. Where the device's own record of a night
-  // (its sidecar, else its stacks) is longer than the sub-frames here, the difference counts too.
-  // A night with no picture left counts nothing, as on the Nights tab.
-  const stacks = stacksByNight(objectId, aliases);
-  const pictured = captureByNight.size > 0 ? picturedNights(objectId) : new Set<string>();
-  const recordedNights = new Set([...stacks.keys(), ...[...captureByNight.keys()].filter(n => pictured.has(n))]);
-  for (const night of recordedNights) {
-    const capture = captureByNight.get(night);
-    const subsOf = (filter: string) => byFilter.get(filter)?.get(night);
-    let subFrames = 0;
-    let subSec = 0;
-    for (const filter of byFilter.keys()) {
-      subFrames += subsOf(filter)?.frames ?? 0;
-      subSec += subsOf(filter)?.exposureSec ?? 0;
-    }
-
-    const fromStacks = [...(stacks.get(night) ?? [])];
-    const recorded: [string, { frames: number; exposureSec: number }][] =
-      capture?.totalSec != null
-        ? [[normalizeFilterName(capture.filter, aliases), { frames: capture.frames ?? 0, exposureSec: capture.totalSec }]]
-        : fromStacks;
-    const recordedSec = recorded.reduce((n, [, r]) => n + r.exposureSec, 0);
-    const recordedFrames = recorded.reduce((n, [, r]) => n + r.frames, 0);
-    const subs = subFrames > 0 ? { frames: subFrames, exposureSec: subSec } : null;
-    if (longerRecord(subs, { frames: recordedFrames, exposureSec: recordedSec }) !== 'recorded') continue;
-    const extraSec = recordedSec - subSec;
-
-    // Split what is missing over the filters the record says are short, so a two-filter night stays two filters.
-    const short = recorded
-      .map(([filter, r]) => ({ filter, sec: Math.max(0, r.exposureSec - (subsOf(filter)?.exposureSec ?? 0)) }))
-      .filter(s => s.sec > 0);
-    const shortSec = short.reduce((n, s) => n + s.sec, 0);
-    let framesLeft = Math.max(0, recordedFrames - subFrames);
-    const extraFrames = framesLeft;
-    short.forEach((s, i) => {
-      const share = s.sec / shortSec;
-      const frames = i === short.length - 1 ? framesLeft : Math.round(extraFrames * share);
-      framesLeft -= frames;
-      add(s.filter, night, frames, extraSec * share);
-    });
-  }
-
-  const goals = new Map(getIntegrationGoals(objectId).map(g => [g.filter ?? NO_FILTER, g.goalSec]));
-
-  const withFrames: FilterIntegration[] = [];
-  for (const [filter, nights] of byFilter) {
-    const nightList = [...nights.values()]
-      .map(n => ({ ...n, exposureSec: Math.round(n.exposureSec) }))
-      .sort((a, b) => a.date.localeCompare(b.date));
-    withFrames.push({
-      filter: filter === NO_FILTER ? null : filter,
-      frames: nightList.reduce((s, n) => s + n.frames, 0),
-      exposureSec: nightList.reduce((s, n) => s + n.exposureSec, 0),
-      goalSec: goals.get(filter) ?? null,
-      nights: nightList,
-    });
-  }
-  withFrames.sort((a, b) => compareFilters(a.filter, b.filter));
-
-  const goalOnly: FilterIntegration[] = [];
-  for (const [filter, goalSec] of goals) {
-    if (byFilter.has(filter)) continue;
-    goalOnly.push({ filter: filter === NO_FILTER ? null : filter, frames: 0, exposureSec: 0, goalSec, nights: [] });
-  }
-  goalOnly.sort((a, b) => compareFilters(a.filter, b.filter));
-
-  return {
-    objectId,
-    totalFrames,
-    totalExposureSec: Math.round(totalExposureSec),
-    unreadableFrames,
-    filters: [...withFrames, ...goalOnly],
-  };
-}
-
 // ─── Remaining time across objects (Planner / Wishlist) ─────────────────────
 
 export interface FilterRemaining {
   /** Canonical filter name, or null for the "no filter" bucket. */
   filter: string | null;
   goalSec: number;
+  /** What counts toward the goal; on a mosaic, what each panel has. */
   exposureSec: number;
-  /** goalSec − exposureSec, floored at 0. */
+  /** goalSec − exposureSec, floored at 0. On a mosaic, per panel: the telescope needs `telescopeSecLeft`. */
   remainingSec: number;
+  /** Mosaic panels, when two or more. Absent otherwise. */
+  panels?: number;
 }
+
+/** How long the telescope still has to shoot: the time left, once for every panel of a mosaic. */
+export const telescopeSecLeft = (f: Pick<FilterRemaining, 'remainingSec' | 'panels'>): number => f.remainingSec * (f.panels ?? 1);
 
 export interface ObjectIntegrationProgress {
   objectId: string;
@@ -1026,8 +669,9 @@ async function computeIntegrationProgressForGoalObjects(): Promise<ObjectIntegra
       .map(f => ({
         filter: f.filter,
         goalSec: f.goalSec,
-        exposureSec: f.exposureSec,
-        remainingSec: Math.max(0, f.goalSec - f.exposureSec),
+        exposureSec: goalExposureOf(f),
+        remainingSec: Math.max(0, f.goalSec - goalExposureOf(f)),
+        ...(f.panels ? { panels: f.panels } : {}),
       }));
     if (filters.length === 0) continue;
     out.push({ objectId, filters, complete: filters.every(f => f.remainingSec === 0) });

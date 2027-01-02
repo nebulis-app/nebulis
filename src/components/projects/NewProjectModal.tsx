@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Loader2 } from 'lucide-react';
+import { useMutateOnce } from '../../hooks/useMutateOnce';
 import { useTheme } from '../../hooks/useTheme';
 import { createProject, PROJECTS_QUERY_KEY, type ProjectDetail } from '../../lib/api/projects';
 import { getLibraryObjects, getLibrarySessions } from '../../lib/api/library';
@@ -55,9 +56,12 @@ export function NewProjectModal({ object: fixed, initialNights, onClose, onCreat
     }),
     onSuccess: project => {
       void queryClient.invalidateQueries({ queryKey: PROJECTS_QUERY_KEY });
+      // A first project sets its object to "Processing".
+      void queryClient.invalidateQueries({ queryKey: ['library-objects'] });
       onCreated(project);
     },
   });
+  const createOnce = useMutateOnce(create);
 
   const matches = (objects.data ?? [])
     .filter(o => !isDiscTarget(o.id))
@@ -78,7 +82,7 @@ export function NewProjectModal({ object: fixed, initialNights, onClose, onCreat
       title={t('newProject')}
       className={`mx-4 flex max-h-[90vh] w-full max-w-md flex-col rounded-3xl border shadow-2xl ${isDark ? 'border-slate-700 bg-slate-900' : 'border-slate-200 bg-white'}`}
     >
-      <form className="flex min-h-0 flex-col" onSubmit={e => { e.preventDefault(); if (picked && !sessions.isLoading) create.mutate(); }}>
+      <form className="flex min-h-0 flex-col" onSubmit={e => { e.preventDefault(); if (picked && !sessions.isLoading) createOnce(); }}>
         <div className="min-h-0 space-y-4 overflow-y-auto p-6">
           <h2 className={`font-display text-lg font-semibold ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>{t('newProject')}</h2>
 

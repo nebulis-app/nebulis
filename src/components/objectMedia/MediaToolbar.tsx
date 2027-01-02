@@ -12,7 +12,8 @@ import { ActiveFilterChips, FilterSection, Pill, PopoverResetButton, type Active
 import type { ObjectMedia } from '../../lib/api/library';
 import { MEDIA_GROUPS, MEDIA_SORTS, MEDIA_TABS, PHONE_TABS, defaultGroupFor, type MediaCounts, type MediaViewState } from './useObjectMedia';
 import { TILE_DEFAULT, TILE_MAX, TILE_MIN, TILE_STEP, type TileSize } from './tileSizing';
-import { FILTER_ON, TAB_ACTIVE, TAB_COUNT_ACTIVE, toolbarIdle } from '../filters/selection';
+import { FILTER_ON, TAB_ACTIVE, toolbarIdle } from '../filters/selection';
+import { TabCount } from '../ui/TabCount';
 
 export type NightsLayout = 'list' | 'grid';
 
@@ -108,13 +109,7 @@ export function MediaTabs({ state, update, counts, isAdmin, solar = false, canSy
             {/* Every tab carries its count once the counts are known, zero included: a tab with no badge next to
                 tabs with badges read as "not loaded" rather than "empty". */}
             {counts && (
-              <span className={`text-[0.6875rem] font-sans tabular-nums px-1.5 py-px rounded-full ${
-                active
-                  ? TAB_COUNT_ACTIVE
-                  : isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-500'
-              }`}>
-                {count}
-              </span>
+              <TabCount active={active} isDark={isDark}>{count}</TabCount>
             )}
           </button>
         );

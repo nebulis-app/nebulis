@@ -17,6 +17,8 @@ declare global {
        *  the global error handler for truncated-upload logging. Undefined on
        *  every other route — harmless. */
       __uploadStart?: number;
+      /** Name of a photo the upload filter left out because of its type, for the route to refuse. */
+      __refusedImage?: string;
       __bytesReceived?: number;
     }
   }

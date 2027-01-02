@@ -35,6 +35,8 @@ export interface BrowseContext {
   site: ExploreSiteContext | null;
   tonight: TonightIndex | null;
   fov: FovDeg | null;
+  /** The shared ranking's place for an object tonight, from 1. Absent: the ranking before it. */
+  rankOf?: (id: string) => number | undefined;
   /** Catalog ids the user has imaged. */
   isImaged: (id: string) => boolean;
 }
@@ -77,6 +79,11 @@ export function selectAndSort(entries: DsoEntry[], opts: BrowseOptions, ctx: Bro
     // Up tonight first, in the shared "best tonight" order (see rank.ts), then
     // everything else by showpiece score.
     const rank = (e: DsoEntry) => {
+      if (ctx.rankOf) {
+        const place = ctx.rankOf(e.id);
+        // Showpiece scores stay far under a million, so every ranked object is above every other.
+        return place === undefined ? showpieceScore(e) : 1_000_000 - place;
+      }
       const t = ctx.tonight?.byId.get(e.id);
       return t ? 1000 + tonightRank(t.score, showpieceScore(e)) * 100 : showpieceScore(e);
     };

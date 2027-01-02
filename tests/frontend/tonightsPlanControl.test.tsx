@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { beforeAll, describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import i18n from '../../src/i18n';
@@ -90,5 +92,33 @@ describe('the plan on the Control page', () => {
     expect(html).toContain('Target 2 of 3');
     expect(html).toMatch(/Next: M45 at 10:40\s?PM/);
     expect(html).not.toContain('Send to telescope');
+  });
+});
+
+describe('the send dialog while the telescope starts the plan', () => {
+  it('stays open, so it can say the plan was sent', async () => {
+    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+    const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
+    client.setQueryData(['telescope-plan', 'a'], { state: 'idle', plan: null });
+    client.setQueryData(['control-night-window'], { timelineStart: from, timelineEnd: to, nightStart: from, nightEnd: to, observerTimezone: 'America/Chicago', targets: [] });
+    client.setQueryData(['planned-sessions', from, to], [block(1, 'M31', '2026-11-20T02:00:00.000Z', '2026-11-20T04:00:00.000Z')]);
+    const host = document.body.appendChild(document.createElement('div'));
+    const root = createRoot(host);
+    act(() => root.render(
+      <ThemeProvider><QueryClientProvider client={client}><MemoryRouter>
+        <TonightsPlan isDark isAdmin telescopeId="a" keyPresent />
+      </MemoryRouter></QueryClientProvider></ThemeProvider>,
+    ));
+    const send = [...host.querySelectorAll('button')].find(b => b.textContent === 'Send to telescope')!;
+    act(() => send.click());
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+    await act(async () => {
+      client.setQueryData(['telescope-plan', 'a'], { state: 'working', plan: null, view: { targets: [target(0, 'M31', 'now')] } });
+      await new Promise(r => setTimeout(r, 20));
+    });
+    expect(host.textContent).toContain('Stop');
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+    act(() => root.unmount());
+    host.remove();
   });
 });

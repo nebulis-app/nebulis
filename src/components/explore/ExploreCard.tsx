@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from 'react';
+import { BestTag } from '../best/BestTag';
+import { useState } from 'react';
 import { Tip } from '../ui/Tip';
 import { Check, CalendarPlus, Crosshair, Plus, Sparkles, Telescope } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -30,10 +31,10 @@ interface Props {
   /** The block this object already has tonight ("22:30–00:00"), so the card
    *  keeps saying it is planned and the action reads "Add another". */
   scheduledLabel?: string;
+  /** "Sat, Oct 11" when the card plans for another night than tonight: the button and its texts name that night. */
+  planDate?: string | null;
   /** Compact variant for horizontal rails. */
   compact?: boolean;
-  /** Why the card is suggested (Best tonight with a telescope picked), above the actions. */
-  why?: ReactNode;
 }
 
 /**
@@ -41,7 +42,7 @@ interface Props {
  * of facts, the visibility chip and two actions. Clicking the picture opens
  * the full object sheet; the buttons act without leaving the page.
  */
-export function ExploreCard({ row, isDark, inWishlist, onOpen, onAdd, onPlanTonight, onOpenPlanner, upLabel, planning = false, planNote, scheduledLabel, compact = false, why }: Props) {
+export function ExploreCard({ row, isDark, inWishlist, onOpen, onAdd, onPlanTonight, onOpenPlanner, upLabel, planning = false, planNote, scheduledLabel, compact = false, planDate }: Props) {
   const { t, i18n } = useTranslation('catalogs');
   const displayName = formatObjectName(row.id, row.name);
   const title = row.name.trim() && row.name.trim().toLowerCase() !== row.id.toLowerCase()
@@ -60,8 +61,10 @@ export function ExploreCard({ row, isDark, inWishlist, onOpen, onAdd, onPlanToni
   // Once a block is on tonight's plan, the same action still adds a second one —
   // say so, instead of reverting to "Plan tonight" as if nothing happened.
   const planTitle = !canPlanTonight
-    ? t('explore.card.notUpTonight')
-    : scheduledLabel ? t('explore.card.addAnotherTitle') : undefined;
+    ? (planDate ? t('explore.card.notUpOn', { date: planDate }) : t('explore.card.notUpTonight'))
+    : scheduledLabel ? (planDate ? t('explore.card.addAnotherOnTitle', { date: planDate }) : t('explore.card.addAnotherTitle')) : undefined;
+  const scheduledText = !scheduledLabel ? null
+    : planDate ? t('explore.card.scheduledOn', { date: planDate, range: scheduledLabel }) : t('explore.card.scheduledAt', { range: scheduledLabel });
   const facts = [
     row.type,
     row.constellation,
@@ -105,9 +108,9 @@ export function ExploreCard({ row, isDark, inWishlist, onOpen, onAdd, onPlanToni
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
         <div className="absolute left-2.5 top-2.5 flex max-w-[75%] flex-wrap gap-1">
           <VisibilityChip visibility={row.visibility} isDark={isDark} onImage upLabel={upLabel} />
-          {scheduledLabel && (
-            <Tip text={t('explore.card.scheduledAt', { range: scheduledLabel })} describe={false} className="inline-flex">
-              <span className="inline-flex items-center gap-1 rounded-full bg-slate-950/70 px-2 py-0.5 text-[0.6875rem] font-medium text-emerald-300 ring-1 ring-inset ring-white/15 backdrop-blur-sm">
+          {scheduledText && (
+            <Tip text={scheduledText} describe={false} className="inline-flex">
+              <span className="on-dark inline-flex items-center gap-1 rounded-full bg-slate-950/70 px-2 py-0.5 text-[0.6875rem] font-medium text-emerald-300 ring-1 ring-inset ring-white/15 backdrop-blur-sm">
                 <Check className="h-3 w-3" strokeWidth={3} />
                 {scheduledLabel}
               </span>
@@ -162,11 +165,11 @@ export function ExploreCard({ row, isDark, inWishlist, onOpen, onAdd, onPlanToni
             ))}
           </dl>
         )}
-        {why && <div className={`border-t pt-2 text-xs ${isDark ? 'border-slate-800 text-slate-300' : 'border-slate-200 text-slate-600'}`}>{why}</div>}
+        <div className="empty:hidden"><BestTag best={row.best} /></div>
         {/* The badge on the picture is not read out with the image button's own
             label, so the same news is announced here when a block lands. */}
-        {scheduledLabel && (
-          <span className="sr-only" role="status">{t('explore.card.scheduledAt', { range: scheduledLabel })}</span>
+        {scheduledText && (
+          <span className="sr-only" role="status">{scheduledText}</span>
         )}
         <div className="mt-auto flex items-center gap-1.5">
           <button
@@ -201,7 +204,7 @@ export function ExploreCard({ row, isDark, inWishlist, onOpen, onAdd, onPlanToni
                 }`}
               >
                 <CalendarPlus className="h-3.5 w-3.5" />
-                {scheduledLabel ? t('explore.card.addAnother') : t('explore.card.planTonight')}
+                {scheduledLabel ? t('explore.card.addAnother') : planDate ? t('explore.card.planOn', { date: planDate }) : t('explore.card.planTonight')}
               </button>
             </Tip>
           )}

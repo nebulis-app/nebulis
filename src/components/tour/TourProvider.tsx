@@ -16,6 +16,9 @@ import {
   plantTourSampleObject,
   purgeTourSampleObject,
 } from '../../lib/api/library';
+import { removeUiSetting, setUiSetting } from '../../lib/uiSettings';
+
+const DEMO_PLANTED_KEY = 'nebulis-tour-demo-planted';
 
 /** Every cached view the demo object appears in or disappears from. Planting
  *  and purging both change what the library holds, so both refresh these. */
@@ -97,6 +100,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
     setStepIndex(0);
     setPendingRoute(null);
     setActive(true);
+    setUiSetting(DEMO_PLANTED_KEY, '1');
     // Plant the demo object so the library-, object- and processed-image
     // steps have something real to land on. The server refuses when the
     // library already holds real objects, so a returning user re-running the
@@ -110,24 +114,34 @@ export function TourProvider({ children }: { children: ReactNode }) {
       .catch(() => { /* tour still runs, just without a demo object */ });
   }, [queryClient]);
 
+  const purgeDemo = useCallback(() => {
+    purgeTourSampleObject()
+      .then(({ object, location }) => {
+        removeUiSetting(DEMO_PLANTED_KEY);
+        if (object || location) invalidateLibraryViews(queryClient);
+      })
+      .catch(() => { /* the marker stays, so the next load tries again */ });
+  }, [queryClient]);
+
+  // The tour's state does not survive a reload, so a marker left behind means it
+  // was interrupted. Without this the demo stayed until the server restarted.
+  useEffect(() => {
+    if (localStorage.getItem(DEMO_PLANTED_KEY)) purgeDemo();
+  }, [purgeDemo]);
+
   const stop = useCallback(() => {
     setActive(false);
     setPendingRoute(null);
     // Take the demo object back out. This covers Finish, Skip tour, the close
-    // button and Esc, since every one of them lands here. A tour abandoned by
-    // closing the browser never reaches this, so the server also purges at
-    // boot — the object is never left in the user's library either way.
-    purgeTourSampleObject()
-      .then(({ object, location }) => {
-        if (object || location) invalidateLibraryViews(queryClient);
-      })
-      .catch(() => { /* the next server boot purges it */ });
+    // button and Esc, since every one of them lands here. A reload or a closed
+    // tab never reaches this, which is what the load-time purge below is for.
+    purgeDemo();
 
     // The tour may have been walking through the demo object when it ended.
     // Leaving the user on a page for an object that no longer exists shows
     // them a "not found" screen, so send them home first.
     if (locationRef.current.pathname.startsWith('/object/')) navigate('/');
-  }, [queryClient, navigate]);
+  }, [purgeDemo, navigate]);
 
   /**
    * Get onto the route a step needs. Returns true when a navigation was

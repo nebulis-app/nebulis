@@ -55,7 +55,7 @@ export function SmartAlbumDialog({ heading, confirmLabel, withName = false, init
   return (
     <Modal
       isOpen
-      onClose={onClose}
+      onClose={() => { if (!pending) onClose(); }}
       title={heading}
       className={`max-h-[85vh] w-full max-w-md overflow-y-auto rounded-3xl border p-5 shadow-2xl ${isDark ? 'border-slate-700 bg-slate-900' : 'border-slate-200 bg-white'}`}
     >
@@ -102,7 +102,7 @@ export function SmartAlbumDialog({ heading, confirmLabel, withName = false, init
         </p>
         <ShareProblem error={error ?? preview.error} />
         <div className="flex justify-end gap-2">
-          <button type="button" className={buttonClass('ghost', 'md', isDark)} onClick={onClose}>{t('sharing.cancel')}</button>
+          <button type="button" className={buttonClass('ghost', 'md', isDark)} onClick={onClose} disabled={pending}>{t('sharing.cancel')}</button>
           <button type="submit" className={buttonClass('primary', 'md', isDark)} disabled={(withName && !name.trim()) || pending}>{confirmLabel}</button>
         </div>
       </form>

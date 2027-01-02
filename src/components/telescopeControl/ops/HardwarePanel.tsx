@@ -94,7 +94,7 @@ export function HardwarePanel({ isDark, telemetry }: { isDark: boolean; telemetr
     <SessionPanel title={o('title')} icon={Cpu} hideHeader>
       <h2 className="m-0">
         <button type="button" aria-expanded={open} aria-controls={bodyId} onClick={toggle} className="flex w-full items-center gap-2 text-left">
-          <Cpu className="h-4 w-4 shrink-0 text-accent-500" aria-hidden="true" />
+          <Cpu className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
           <span className={`font-display text-[0.875rem] font-semibold tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>{o('title')}</span>
           {/* The firmware's build string (SEESTAR_v1.12_rv1126b 20260625) is for a bug report, not for reading: it is the line's tooltip. */}
           <span className={`ml-auto min-w-0 truncate font-display tabular-nums text-xs font-normal ${muted}`} title={device.system ?? undefined}>

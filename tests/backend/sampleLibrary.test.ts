@@ -8,6 +8,7 @@ import {
   SAMPLE_OBJECT_ID,
 } from '../../server/lib/library/sampleLibrary';
 import { getLibraryDir } from '../../server/lib/libraryPath';
+import { recordLibraryFile } from '../../server/lib/library/libraryFiles';
 import { getActiveSite, updateSite } from '../../server/lib/observingSites';
 
 function resetSampleState() {
@@ -29,6 +30,22 @@ function resetSampleState() {
 
 const plantedId = () =>
   (db.prepare('SELECT sampleObjectId FROM appSettings WHERE id = 1').get() as { sampleObjectId: string }).sampleObjectId;
+
+/** A real picture of M31, as a sync leaves it: the file, its record and its night. */
+function addRealFile(date: string, folder = `${date}_00-00-00`): string {
+  const name = `Stacked_150_M31_10.0s_IRCUT_${date.replaceAll('-', '')}-210530.jpg`;
+  const abs = path.join(getLibraryDir(), 'M31', folder, name);
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, 'a real picture');
+  recordLibraryFile({
+    objectId: SAMPLE_OBJECT_ID, folderName: 'M31', sessionFolder: folder, fileName: name, originalName: name,
+    role: 'stacked', captureDate: date, captureTime: '210530', bytes: 14, telescopeId: null,
+  });
+  db.prepare('INSERT OR IGNORE INTO librarySessions (objectId, date) VALUES (?, ?)').run(SAMPLE_OBJECT_ID, date);
+  return abs;
+}
+
+const all = (sql: string) => db.prepare(sql).all() as Array<Record<string, unknown>>;
 
 describe('tour demo object', () => {
   beforeEach(() => {
@@ -204,5 +221,82 @@ describe('tour demo object', () => {
 
     const m31 = db.prepare('SELECT COUNT(*) AS n FROM libraryObjects WHERE objectId = ?').get(SAMPLE_OBJECT_ID) as { n: number };
     expect(m31.n).toBe(1);
+  });
+
+  // A tour left by a refresh or a closed tab keeps the demo object, and a sync then files real pictures of M31 in it.
+  // The next start used to delete the whole object, real pictures included.
+  describe('with real files in the same object', () => {
+    it('takes out the demo files and keeps everything else', async () => {
+      await plantSampleObject();
+      const real = addRealFile('2026-09-10');
+      db.prepare('INSERT INTO favorites (objectId) VALUES (?)').run(SAMPLE_OBJECT_ID);
+
+      expect(purgeSampleObject().object).toBe(true);
+
+      expect(fs.readFileSync(real, 'utf8')).toBe('a real picture');
+      expect(all('SELECT relPath FROM libraryFiles')).toEqual([{ relPath: `M31/2026-09-10_00-00-00/${path.basename(real)}` }]);
+      expect(all('SELECT date FROM librarySessions')).toEqual([{ date: '2026-09-10' }]);
+      expect(all('SELECT id FROM sessionProcessedImages')).toEqual([]);
+      expect(all('SELECT objectId FROM favorites')).toEqual([{ objectId: 'M31' }]);
+      expect(all('SELECT deleted, fileCount, galleryImage FROM libraryObjects')).toEqual([{ deleted: 0, fileCount: 1, galleryImage: null }]);
+      expect(fs.existsSync(path.join(getLibraryDir(), 'M31', '2025-09-14_22-03-00'))).toBe(false);
+      expect(fs.existsSync(path.join(getLibraryDir(), 'M31', 'processed', 'heic0512d.jpg'))).toBe(false);
+      expect(plantedId()).toBe('');
+
+      // The next start has nothing left to do.
+      expect(purgeSampleObject().object).toBe(false);
+      expect(fs.existsSync(real)).toBe(true);
+    });
+
+    it('keeps a real picture taken on the night the demo uses, in the same folder', async () => {
+      await plantSampleObject();
+      const real = addRealFile('2025-09-14', '2025-09-14_22-03-00');
+
+      purgeSampleObject();
+
+      expect(fs.existsSync(real)).toBe(true);
+      expect(all('SELECT date FROM librarySessions')).toEqual([{ date: '2025-09-14' }]);
+      expect(all('SELECT COUNT(*) AS n FROM libraryFiles')).toEqual([{ n: 1 }]);
+    });
+
+    it('keeps a real processed picture', async () => {
+      await plantSampleObject();
+      const abs = path.join(getLibraryDir(), 'M31', 'processed', 'mine.jpg');
+      fs.writeFileSync(abs, 'mine');
+      db.prepare(`INSERT INTO sessionProcessedImages (id, objectId, date, filename, originalName, size, mimeType, uploadedAt)
+                  VALUES ('mine', 'M31', NULL, 'mine.jpg', 'mine.jpg', 4, 'image/jpeg', '2026-09-11T00:00:00Z')`).run();
+
+      purgeSampleObject();
+
+      expect(fs.existsSync(abs)).toBe(true);
+      expect(all('SELECT id FROM sessionProcessedImages')).toEqual([{ id: 'mine' }]);
+    });
+
+    it('keeps a file on disk that has no record yet', async () => {
+      await plantSampleObject();
+      const abs = path.join(getLibraryDir(), 'M31', '2026-09-10_00-00-00', 'arriving.fit');
+      fs.mkdirSync(path.dirname(abs), { recursive: true });
+      fs.writeFileSync(abs, 'half way');
+
+      purgeSampleObject();
+
+      expect(fs.existsSync(abs)).toBe(true);
+      expect(all('SELECT objectId FROM libraryObjects')).toEqual([{ objectId: 'M31' }]);
+    });
+
+    it('waits for the next start when the library folder is away', async () => {
+      await plantSampleObject();
+      addRealFile('2026-09-10');
+      const dir = path.join(getLibraryDir(), 'M31');
+      fs.renameSync(dir, `${dir}-away`);
+      try {
+        expect(purgeSampleObject().object).toBe(false);
+        expect(plantedId()).toBe(SAMPLE_OBJECT_ID);
+      } finally {
+        fs.renameSync(`${dir}-away`, dir);
+      }
+      expect(purgeSampleObject().object).toBe(true);
+      expect(all('SELECT date FROM librarySessions')).toEqual([{ date: '2026-09-10' }]);
+    });
   });
 });

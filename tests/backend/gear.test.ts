@@ -17,6 +17,7 @@ import {
   deleteGear,
   deleteKit,
   getChecks,
+  clearChecks,
   getKit,
   listGear,
   sanitizeSpecs,
@@ -142,6 +143,26 @@ describe('kits and packing checks', () => {
     expect(() => setCheck(kit.id, '2026-10-08', '  ', true)).toThrow(GearError);
   });
 
+  it('refuses a tick for a night that is not on the calendar, and takes a leap day', () => {
+    const kit = createKit({ name: 'x' });
+    for (const night of ['2099-13-45', '2099-02-30', '2099-02-29']) {
+      expect(() => setCheck(kit.id, night, 'a', true), night).toThrow(/not a date on the calendar/);
+      expect(getChecks(kit.id, night)).toEqual([]);
+    }
+    expect(setCheck(kit.id, '2028-02-29', 'a', true)).toEqual(['a']);
+  });
+
+  it('can still read, untick and clear ticks saved under an impossible night', () => {
+    const kit = createKit({ name: 'x' });
+    const old = db.prepare('INSERT INTO gearKitChecks (kitId, night, itemKey, checkedAt) VALUES (?, ?, ?, ?)');
+    old.run(kit.id, '2099-02-30', 'a', '2026-01-01T00:00:00Z');
+    old.run(kit.id, '2099-02-30', 'b', '2026-01-01T00:00:00Z');
+    expect(getChecks(kit.id, '2099-02-30')).toEqual(['a', 'b']);
+    expect(setCheck(kit.id, '2099-02-30', 'a', false)).toEqual(['b']);
+    clearChecks(kit.id, '2099-02-30');
+    expect(getChecks(kit.id, '2099-02-30')).toEqual([]);
+  });
+
   it('drops ticks older than 30 days as it goes', () => {
     const kit = createKit({ name: 'x' });
     setCheck(kit.id, '2026-08-01', 'a', true, new Date('2026-08-01T20:00:00Z'));
@@ -220,6 +241,12 @@ describe('/gear', () => {
     expect((await call('POST', '', { kind: 'power', name: 'x', telescopeId: 'nope' })).body.error?.message).toMatch(/telescope/);
     expect((await call('PUT', '/missing', { name: 'x' })).status).toBe(404);
     expect((await call('GET', '/kits/x/checks?night=nope')).status).toBe(404);
+  });
+
+  it('answers an impossible night on a tick as other bad input', async () => {
+    const kit = (await call('POST', '/kits', { name: 'k' })).body.data;
+    const r = await call('PUT', `/kits/${kit.id}/checks?night=2099-02-30`, { itemKey: 'a', checked: true });
+    expect([r.status, r.body.error?.code]).toEqual([422, 'VALIDATION_ERROR']);
   });
 
   it('lets anyone signed in read but only an admin write', async () => {

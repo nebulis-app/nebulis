@@ -98,6 +98,8 @@ async function openViewer(page: Page, opts: { secondFrame?: boolean; slowSecondH
   });
 
   await page.goto('/observations/M42/2024-03-15');
+  // The night has a picture, so its FITS files are folded away under it.
+  await page.getByRole('button', { name: /^\d+ FITS files?$/ }).click();
   const tile = page.locator('img[src*="fits-thumbnail"]:not([src*="size=preview"])').first();
   await tile.waitFor({ state: 'visible', timeout: 10_000 });
   await tile.click();

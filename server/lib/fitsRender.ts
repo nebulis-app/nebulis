@@ -5,9 +5,9 @@
 import { renderReducedFits, type ReducedRender } from './fitsReducedRender.js';
 import { applyStretch, computeAutoStretch } from './mtfStretch.js';
 
-export function renderFits(file: Buffer, size: number, sparse: boolean): ReducedRender {
+export function renderFits(file: Buffer, size: number, sparse: boolean, targetBg?: number): ReducedRender {
   // Large frames: average blocks while the file streams past, never holding the picture at full size.
-  const reduced = renderReducedFits(file, size, sparse);
+  const reduced = renderReducedFits(file, size, sparse, targetBg);
   if (reduced) return reduced;
 
   // A Buffer from readFile of a file this size owns its whole ArrayBuffer, so hand that over instead of copying the
@@ -23,7 +23,7 @@ export function renderFits(file: Buffer, size: number, sparse: boolean): Reduced
   }
   // A small frame may be enlarged to fill a tile or a screen, but never for print (the only render this large): repeated
   // pixels add nothing on paper, and would pass for detail in the book's resolution check.
-  return renderToRgbBuffer(parsed, size, size <= 2048);
+  return renderToRgbBuffer(parsed, size, size <= 2048, targetBg);
 }
 
 // ─── FITS pixel parser (mirrors src/lib/fits.ts — browser DataView works in Node too) ───
@@ -214,7 +214,7 @@ function smoothForStats(plane: Float32Array, width: number, height: number): Flo
   return out;
 }
 
-function renderToRgbBuffer(parsed: FitsPixels, size: number, enlarge: boolean): { rgb: Buffer; width: number; height: number } {
+function renderToRgbBuffer(parsed: FitsPixels, size: number, enlarge: boolean, targetBg?: number): { rgb: Buffer; width: number; height: number } {
   // Pick the color source: cube planes, debayered mosaic, or mono.
   const planes = parsed.rgb
     ?? (parsed.bayerPattern
@@ -238,9 +238,9 @@ function renderToRgbBuffer(parsed: FitsPixels, size: number, enlarge: boolean): 
   const rgb = Buffer.alloc(dstW * dstH * 3, 0);
 
   if (planes) {
-    const pr = computeAutoStretch(smoothForStats(planes.r, planes.width, planes.height));
-    const pg = computeAutoStretch(smoothForStats(planes.g, planes.width, planes.height));
-    const pb = computeAutoStretch(smoothForStats(planes.b, planes.width, planes.height));
+    const pr = computeAutoStretch(smoothForStats(planes.r, planes.width, planes.height), undefined, targetBg);
+    const pg = computeAutoStretch(smoothForStats(planes.g, planes.width, planes.height), undefined, targetBg);
+    const pb = computeAutoStretch(smoothForStats(planes.b, planes.width, planes.height), undefined, targetBg);
     for (let y = 0; y < dstH; y++) {
       const srcY = Math.min(srcH - 1, Math.floor(y / scale));
       const rowBase = (flip ? srcH - 1 - srcY : srcY) * srcW;
@@ -253,7 +253,7 @@ function renderToRgbBuffer(parsed: FitsPixels, size: number, enlarge: boolean): 
       }
     }
   } else {
-    const p = computeAutoStretch(smoothForStats(parsed.imageData, parsed.width, parsed.height));
+    const p = computeAutoStretch(smoothForStats(parsed.imageData, parsed.width, parsed.height), undefined, targetBg);
     for (let y = 0; y < dstH; y++) {
       const srcY = Math.min(srcH - 1, Math.floor(y / scale));
       const rowBase = (flip ? srcH - 1 - srcY : srcY) * srcW;

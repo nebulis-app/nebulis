@@ -11,7 +11,7 @@
  * table therefore cannot disagree with the ribbon or the hour detail about the
  * night it is describing.
  */
-import { Camera, CloudSun, Droplets, Eye, Moon, Wind } from 'lucide-react';
+import { Camera, CloudSun, Droplets, Moon, Wind } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { ForecastHour } from '../../lib/api/planner';
 import {
@@ -23,9 +23,9 @@ import {
   scoreHex,
   scoreInkHex,
   scoreLabel,
-  SEEING_KEYS,
   type DarkWindow,
 } from '../../lib/forecastScore';
+import { CLEAR_MAX_CLOUD } from '../../lib/nightVerdict';
 import {
   hoursInWindow,
   resolveImagingWindow,
@@ -51,6 +51,8 @@ interface Props {
   isDark: boolean;
   /** Inside a Home widget: no card or title of its own, and the table scrolls to fill the widget. */
   embedded?: boolean;
+  /** Inside a card that already has its border and title: neither is drawn again. */
+  bare?: boolean;
 }
 
 /** One cell in the header label row. */
@@ -85,11 +87,12 @@ function ScoreChip({ score, label, showLabel, isNight, isDark }: { score: number
 
 /** Cloud cover: the number first, then a short bar. A clear hour draws no bar at all, so a
  *  night of 0% reads as clear and not as a column of empty tracks. */
-function CloudBar({ pct, isDark }: { pct: number; isDark: boolean }) {
-  const color = pct <= 20 ? 'bg-emerald-500' : pct <= 50 ? 'bg-amber-400' : 'bg-slate-400';
+function CloudBar({ pct, range, isDark }: { pct: number; range?: string; isDark: boolean }) {
+  const color = pct <= CLEAR_MAX_CLOUD ? 'bg-emerald-500' : pct <= 60 ? 'bg-amber-400' : 'bg-slate-400';
   return (
     <div className="flex items-center gap-3">
       <span className="w-9 shrink-0 text-right tabular-nums text-[0.6875rem]">{pct}%</span>
+      {range && <span className={`shrink-0 tabular-nums text-[0.6875rem] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{range}</span>}
       {pct > 0 && (
         <span className={`h-1.5 flex-1 overflow-hidden rounded-full ${isDark ? 'bg-slate-800' : 'bg-slate-200'}`} aria-hidden="true">
           <span className={`block h-full rounded-full ${color}`} style={{ width: `${pct}%` }} />
@@ -111,7 +114,7 @@ function offsetText(t: (k: string, o?: Record<string, unknown>) => string, start
 }
 
 export function ImagingWindow({
-  hours, tonight, timeZone, darkWindow, tempUnit, windUnit, isDark, embedded = false,
+  hours, tonight, timeZone, darkWindow, tempUnit, windUnit, isDark, embedded = false, bare = false,
 }: Props) {
   const { t } = useTranslation('forecast');
   const { isNight } = useTheme();
@@ -170,7 +173,7 @@ export function ImagingWindow({
   return (
     <section
       aria-label={t('imagingWindow.ariaLabel')}
-      className={embedded ? 'flex h-full flex-col' : `rounded-2xl border overflow-hidden ${
+      className={embedded ? 'flex h-full flex-col' : bare ? '' : `rounded-2xl border overflow-hidden ${
         isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
       }`}
     >
@@ -178,15 +181,15 @@ export function ImagingWindow({
         isDark ? 'border-slate-800' : 'border-slate-100'
       }`}>
         <div className="flex items-center gap-2.5">
-          {!embedded && <Camera className={`h-4 w-4 shrink-0 ${isDark ? 'text-accent-400' : 'text-accent-600'}`} />}
+          {!embedded && !bare && <Camera className={`h-4 w-4 shrink-0 ${isDark ? 'text-slate-400' : 'text-slate-500'}`} />}
           <div>
-            {!embedded && (
+            {!embedded && !bare && (
               <h2 className={`font-display font-semibold leading-tight ${isDark ? 'text-slate-100' : 'text-slate-800'}`}>
                 {t('imagingWindow.title')}
               </h2>
             )}
             <p className={`text-[0.6875rem] mt-0.5 ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
-              {win.astronomical ? t('imagingWindow.astronomicalDark') : t('imagingWindow.nauticalDark')}
+              {win.bright ? t('common:nightLevel.bright') : win.astronomical ? t('imagingWindow.astronomicalDark') : t('imagingWindow.nauticalDark')}
               {(win.startOffsetMin !== 0 || win.endOffsetMin !== 0) && ` · ${offsetText(t, win.startOffsetMin, win.endOffsetMin)}`}
             </p>
           </div>
@@ -227,11 +230,6 @@ export function ImagingWindow({
               <ColLabel minW="min-w-[9rem] sm:min-w-[11rem]">
                 <span className="flex items-center gap-1"><CloudSun className="h-3 w-3" />{t('imagingWindow.colClouds')}</span>
               </ColLabel>
-              <ColLabel minW="min-w-[6.5rem]">
-                <Tip text={t('imagingWindow.seeingNote')} focusable>
-                  <span className="flex cursor-help items-center gap-1"><Eye className="h-3 w-3" />{t('imagingWindow.colSeeing')}</span>
-                </Tip>
-              </ColLabel>
               {showMoonCol && (
                 <ColLabel minW="min-w-[6rem]">
                   <span className="flex items-center gap-1"><Moon className="h-3 w-3" />{t('imagingWindow.colMoon')}</span>
@@ -243,6 +241,7 @@ export function ImagingWindow({
               <ColLabel minW="min-w-[6rem]">
                 <span className="flex items-center gap-1"><Wind className="h-3 w-3" />{t('imagingWindow.colWind')}</span>
               </ColLabel>
+              <ColLabel minW="min-w-[5.5rem]">{t('imagingWindow.colGusts')}</ColLabel>
               <ColLabel minW="min-w-[5.5rem]">{t('imagingWindow.colTemp')}</ColLabel>
               <ColLabel minW="min-w-[6.5rem]">
                 <Tip text={t('imagingWindow.marginNote')} focusable>
@@ -250,8 +249,8 @@ export function ImagingWindow({
                 </Tip>
               </ColLabel>
               <ColLabel minW="min-w-[6.5rem]">
-                <Tip text={t('imagingWindow.jetNote')} focusable>
-                  <span className="cursor-help">{t('imagingWindow.colJet')}</span>
+                <Tip text={t('imagingWindow.upperNote')} focusable>
+                  <span className="cursor-help">{t('imagingWindow.colUpperWind')}</span>
                 </Tip>
               </ColLabel>
               <ColLabel minW="min-w-[4.5rem]">{t('imagingWindow.colPrecip')}</ColLabel>
@@ -290,14 +289,11 @@ export function ImagingWindow({
                   </td>
 
                   <td className={`px-3 py-2.5 ${cellText}`}>
-                    <CloudBar pct={hour.cloudCover} isDark={isDark} />
-                  </td>
-
-                  {/* Quiet on purpose: 7Timer's seeing is a rough model, so a constant "Poor" should not read as a verdict. */}
-                  <td className={`px-3 py-2.5 whitespace-nowrap ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                    {hour.seeing != null
-                      ? t(`hourDetail.seeingName.${SEEING_KEYS[hour.seeing] || 'average'}`)
-                      : <span className={mutedText}>–</span>}
+                    <CloudBar
+                      pct={hour.cloudCover}
+                      range={hour.cloudP25 !== undefined && hour.cloudP75 !== undefined ? t('imagingWindow.cloudRange', { low: hour.cloudP25, high: hour.cloudP75 }) : undefined}
+                      isDark={isDark}
+                    />
                   </td>
 
                   {showMoonCol && (
@@ -314,6 +310,10 @@ export function ImagingWindow({
 
                   <td className={`px-3 py-2.5 tabular-nums whitespace-nowrap ${cellText}`}>
                     {formatWind(hour.wind, windUnit)}
+                  </td>
+
+                  <td className={`px-3 py-2.5 tabular-nums whitespace-nowrap ${hour.gusts != null && hour.gusts >= 35 ? amberText : cellText}`}>
+                    {hour.gusts != null ? formatWind(hour.gusts, windUnit) : <span className={mutedText}>–</span>}
                   </td>
 
                   <td className={`px-3 py-2.5 tabular-nums whitespace-nowrap ${cellText}`}>
@@ -336,9 +336,9 @@ export function ImagingWindow({
                     );
                   })()}
 
-                  {/* Upper-level wind, the main driver of seeing: amber from 80 km/h, where the score starts to dock it. */}
-                  <td className={`px-3 py-2.5 tabular-nums whitespace-nowrap ${hour.jetStream != null && hour.jetStream >= 80 ? amberText : cellText}`}>
-                    {hour.jetStream != null ? formatWind(hour.jetStream, windUnit) : <span className={mutedText}>–</span>}
+                  {/* Fast upper wind blurs stars: amber from 150 km/h. */}
+                  <td className={`px-3 py-2.5 tabular-nums whitespace-nowrap ${hour.upperWind != null && hour.upperWind >= 150 ? amberText : cellText}`}>
+                    {hour.upperWind != null ? formatWind(hour.upperWind, windUnit) : <span className={mutedText}>–</span>}
                   </td>
 
                   <td className={`px-3 py-2.5 tabular-nums whitespace-nowrap ${hour.precipProb >= 30 ? amberText : cellText}`}>

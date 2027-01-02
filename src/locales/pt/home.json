@@ -4,9 +4,10 @@
     "title": "Noite {{verdict}} para fotografar.",
     "titleNoForecast": "Sua noite em resumo.",
     "summary": "{{advice}}",
-    "summaryNoAdvice": "A noite é sua para planejar.",
     "dark": "Escuridão astronômica",
     "best": "Melhor janela",
+    "nextWindow": "Próxima janela",
+    "windowPassed": "Já passou",
     "moon": "Lua",
     "darkSub": "{{hours}}h de céu escuro",
     "moonSub": "{{phase}} · se põe às {{time}}",
@@ -28,7 +29,9 @@
   },
   "board": {
     "count": "{{count}} de {{max}} widgets",
-    "customize": "Editar painel",
+    "widgetCount_one": "{{count}} widget",
+    "widgetCount_many": "{{count}} widgets",
+    "widgetCount_other": "{{count}} widgets",
     "done": "Concluir",
     "add": "Adicionar widget",
     "remove": "Remover {{name}}",
@@ -36,7 +39,7 @@
     "moveLater": "Mover para depois",
     "size": "Tamanho",
     "open": "Abrir página completa",
-    "customizeBoard": "Editar painel",
+    "customizeBoard": "Editar widgets",
     "addTitle": "Adicionar um widget",
     "addSubtitle": "{{count}} de {{max}} posicionados",
     "search": "Buscar widgets",
@@ -74,28 +77,34 @@
       "imaging": "Telescópio",
       "custom": "Layout personalizado",
       "migrated": "Meu painel",
-      "modified": "Modificado",
-      "save": "Salvar",
-      "saveAs": "Salvar como…",
       "saveShort": "Salvar",
       "rename": "Renomear",
       "delete": "Excluir",
       "deleteConfirm": "Excluir",
-      "revert": "Reverter alterações",
       "nameLabel": "Nome",
       "taken": "Você já tem um painel com esse nome.",
       "full": "Você pode guardar até {{max}} painéis. Exclua um para salvar outro.",
       "saveAsTitle": "Salvar como um novo painel",
       "builtInHint": "{{name}} é um painel pronto e não pode ser alterado. Dê um nome à sua versão para mantê-la.",
-      "notNow": "Agora não",
       "renameTitle": "Renomear painel",
       "deleteTitle": "Excluir “{{name}}”?",
       "deleteBody": "O painel é removido e o Início volta ao Tonight.",
+      "deleteBodyOther": "O painel é removido. O que está aberto não muda.",
       "copyName": "Cópia de {{name}}",
       "openedToast": "{{name}} aberto",
       "savedToast": "{{name}} salvo",
       "deletedToast": "{{name}} excluído",
-      "revertedToast": "Alterações revertidas"
+      "keepEditing": "Continuar editando",
+      "discardedToast": "Alterações descartadas",
+      "fullWhileEditing": "Você já tem {{max}} painéis. Escolha Cancelar e depois exclua um para abrir espaço.",
+      "new": "Novo painel",
+      "startFrom": "Começar com",
+      "startCopy": "Uma cópia de {{name}}",
+      "startBlank": "Em branco",
+      "create": "Criar",
+      "duplicate": "Duplicar",
+      "rowOptions": "Opções de {{name}}",
+      "customizeCopy": "Personalizar uma cópia"
     },
     "cancel": "Cancelar"
   },
@@ -166,6 +175,7 @@
       "backup": "Backup",
       "online": "Online",
       "offline": "Offline",
+      "offlineNamed": "{{name}} offline",
       "none": "Não configurado",
       "running": "Sincronizando",
       "never": "Nunca",
@@ -200,9 +210,12 @@
       "rises": "Nasce às {{time}}",
       "sets": "Se põe às {{time}}"
     },
+    "targetScore": {
+      "label": "Pontuação do alvo",
+      "hint": "O quanto este alvo é bom esta noite, de 0 a 100. Conta a altura que ele atinge, por quanto tempo fica visível, o brilho e o tamanho, a Lua e o quanto vale a pena fotografá-lo. O clima não está incluído."
+    },
     "suggested": {
       "title": "Alvo sugerido",
-      "eyebrow": "Sugerido para o seu catálogo",
       "add": "Adicionar à lista de desejos",
       "added": "Na lista de desejos",
       "empty": "Nenhum alvo novo para sugerir.",
@@ -256,7 +269,7 @@
     },
     "hourly": {
       "title": "Hora a hora",
-      "empty": "Não há horas escuras na previsão desta noite."
+      "empty": "Não há horas de previsão na janela de captura desta noite."
     },
     "targetGrid": {
       "title": "Alvos desta noite",
@@ -272,7 +285,7 @@
       "planned": "{{name}} está no plano desta noite",
       "done": "{{name}} no plano das {{start}} às {{end}}",
       "noRoom": "Não sobra tempo esta noite para {{name}}.",
-      "noWindow": "Sem janela escura esta noite.",
+      "noWindow": "Sem janela de captura esta noite.",
       "failed": "Não foi possível planejar {{name}}."
     },
     "control": {

@@ -45,7 +45,7 @@ const FILE = {
   thumbUrl: '/api/library/file/thumbnail?path=NGC1432/Stacked_295.jpg',
 };
 
-async function openViewer(page: Page) {
+async function openViewer(page: Page, file: object = FILE, pictures = () => page.route('**/api/library/file**', r => r.fulfill(pngResponse()))) {
   await mockAllRoutes(page);
 
   await page.route('**/api/library/observations/**', r => r.fulfill({
@@ -53,7 +53,7 @@ async function openViewer(page: Page) {
     contentType: 'application/json',
     body: JSON.stringify(ok({
       ...MOCK.observationDetail,
-      files: [FILE],
+      files: [file],
       stackedCount: 1,
       fitsCount: 0,
       subFrameCount: 0,
@@ -62,7 +62,7 @@ async function openViewer(page: Page) {
   }));
 
   // Both the full image and the thumbnail resolve to the same oversized asset.
-  await page.route('**/api/library/file**', r => r.fulfill(pngResponse()));
+  await pictures();
 
   await page.goto('/observations/M42/2024-03-15');
 
@@ -127,5 +127,36 @@ test.describe('Image viewer fit', () => {
     await expect
       .poll(async () => Math.round((await img.boundingBox())?.width ?? 0), { timeout: 5000 })
       .toBe(WIDE);
+  });
+});
+
+test.describe('Image viewer at 100%', () => {
+  // The viewer opens on a copy of at most 2048 px; the file is larger.
+  const svg = (w: number, h: number) => ({ status: 200, contentType: 'image/svg+xml', body: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="#123"/></svg>` });
+
+  test('shows the pixels of the file, not of the smaller copy, and Details gives the size of the file', async ({ page }) => {
+    const full: string[] = [];
+    const size = () => page.route('**/api/books/picture-size**', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(ok({ width: 2160, height: 3840 })) }));
+    const dialog = await openViewer(page, { ...FILE, previewUrl: '/api/library/file/thumbnail?w=2048&h=2048&path=NGC1432/Stacked_295.jpg' }, async () => {
+      await size();
+      await page.route('**/api/library/file**', r => {
+        const isCopy = r.request().url().includes('/thumbnail');
+        if (!isCopy) full.push(r.request().url());
+        return r.fulfill(isCopy ? svg(1152, 2048) : svg(2160, 3840));
+      });
+    });
+    const img = dialog.locator('img[alt]:not([aria-hidden="true"])').first();
+    await expect.poll(async () => (await img.boundingBox())?.width ?? 0).toBeGreaterThan(0);
+    // Opening stays quick: the full file is not asked for until someone zooms in.
+    expect(full).toEqual([]);
+
+    await dialog.getByRole('button', { name: 'Zoom options' }).click();
+    await page.getByRole('menuitem', { name: '100%' }).click();
+    await expect.poll(async () => Math.round((await img.boundingBox())?.width ?? 0)).toBe(2160);
+    await expect.poll(() => full.length).toBeGreaterThan(0);
+    await expect(dialog.locator('[data-full-picture]')).toHaveCSS('opacity', '1');
+
+    await dialog.getByRole('button', { name: 'Details' }).click();
+    await expect(dialog.getByText('2,160 × 3,840 px')).toBeVisible();
   });
 });

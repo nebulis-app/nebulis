@@ -19,6 +19,7 @@ import {
   commitSource, rescanSource, scanSource, parseStoredOverrides, serializeOverrides,
 } from '../../server/lib/library/librarySources';
 import type { AttributionOverride } from '../../server/lib/library/treeAttribution';
+import { contentFor, stubFits } from './helpers/fitsBytes';
 
 const SETTINGS = { importJpg: true, importFits: true, importSubFrames: true };
 const roots: string[] = [];
@@ -45,7 +46,7 @@ function makeTree(files: Record<string, string>): string {
   for (const [rel, body] of Object.entries(files)) {
     const abs = path.join(root, rel);
     fs.mkdirSync(path.dirname(abs), { recursive: true });
-    fs.writeFileSync(abs, body);
+    fs.writeFileSync(abs, contentFor(rel, body));
   }
   return root;
 }
@@ -182,7 +183,7 @@ describe('re-assigning a linked object', () => {
   it('applies a stored assignment to a file that appears after the link', async () => {
     const root = cometTree();
     const { sourceId } = await commitSource(root, SETTINGS, { label: 'x', overrides: assignBoth });
-    fs.writeFileSync(path.join(root, COMET_15, 'C2025R3PANSTARRS_15s60_Astro_20260415-063900000_26C.fits'), 'c'.repeat(300));
+    fs.writeFileSync(path.join(root, COMET_15, 'C2025R3PANSTARRS_15s60_Astro_20260415-063900000_26C.fits'), stubFits('c'.repeat(300)));
 
     const rescan = await rescanSource(sourceId, SETTINGS);
     expect(rescan.added).toBe(1);

@@ -2,18 +2,21 @@
  * A season of imaging, looked back on: hours by month, telescope and filter, the objects imaged and finished, clear
  * nights against nights lost to weather, the best nights and the pictures that came out of it.
  *
- * Built from the library alone. The hours are the object pages' own integration breakdown (so a season and an object
- * page never disagree), the telescope of a night is its session's, and the weather is the night record the Forecast
+ * Built from the library alone. Nights, hours, filters and telescopes come from the night record
+ * (library/nightRecord.ts). Every night on record counts as a night out, also one logged by hand or left without a
+ * picture; the hours are those of the nights with a picture, as on the object pages. The weather is the night record the Forecast
  * keeps, filled in from the Open-Meteo archive for nights the server did not see. Nothing here is typed by the user,
  * and nothing returned says where the site is.
  */
 import db from './db.js';
-import { getIntegrationBreakdownAsync } from './library/integration.js';
-import { LIBRARY_API_BASE } from './library/objects.js';
-import { getFolderName, IS_USER_PROCESSED_SQL } from './library/objects.js';
+import { readObjectNights } from './library/nightRecord.js';
+import { getFolderName, IS_USER_PROCESSED_SQL, LIBRARY_API_BASE } from './library/objects.js';
+import { getGalleryImageRow } from './library/gallery.js';
+import { STARTRAILS_OBJECT_TYPE } from './library/dwarfStartrails.js';
 import { processedGridUrl, processedViewUrl } from './library/processed.js';
 import { isDwarfThumbnailPreviewName } from './library/dwarfRestack.js';
 import { isDwarfInternalArtifact } from './library/importFilter.js';
+import { ownPictures } from './ownPictures.js';
 import { momentsOf, previousRange, type Moment, type NightTotal, type PreviousRange } from './seasonLookBack.js';
 import { getAllProfiles } from './telescopes.js';
 import { getActiveSite } from './observingSites.js';
@@ -52,7 +55,12 @@ export interface SeasonObject {
   isNew: boolean;
   /** A processed picture of it was added this season. */
   finished: boolean;
+  /** The user's own picture of it, else the object's library thumbnail. */
   thumbnailUrl: string;
+  /** The same picture, larger. */
+  previewUrl: string;
+  /** The picture is a catalog photo, because the user has none of their own. */
+  isReference: boolean;
 }
 
 export interface SeasonNight {
@@ -88,6 +96,8 @@ export interface SeasonSummary {
     exposureSec: number;
     frames: number;
     nights: number;
+    /** Of these nights, those that add no hours: nothing on record says how long was shot, or no picture is left. */
+    nightsWithoutTime: number;
     objects: number;
     newObjects: number;
     finishedObjects: number;
@@ -102,7 +112,7 @@ export interface SeasonSummary {
   byTelescope: { telescopeId: string | null; name: string | null; exposureSec: number; nights: number }[];
   byFilter: { filter: string | null; exposureSec: number; frames: number }[];
   objects: SeasonObject[];
-  /** Imaged nights, best first: by score where the weather is known, then by hours. At most 10. */
+  /** Nights with hours on record, best first: by score where the weather is known, then by hours. At most 10. */
   bestNights: SeasonNight[];
   weather: {
     /** Nights of the range whose weather is known (up to the last finished night). */
@@ -177,25 +187,26 @@ const stmts = {
   ),
 };
 
-type NightlyRows = Map<string, Map<string, { filter: string | null; frames: number; exposureSec: number }[]>>;
+interface SeasonPart { filter: string | null; telescopeId: string | null; frames: number; exposureSec: number }
+/** Object, night, and what that night adds to the totals. A night can add nothing. */
+type NightlyRows = Map<string, Map<string, SeasonPart[]>>;
 interface Integration { nightly: NightlyRows; unreadableFrames: number }
 
-/** Integration per object and night, from the object pages' breakdown. */
+/** Every object's nights, from the night record. */
 async function readIntegration(): Promise<Integration> {
   const nightly: NightlyRows = new Map();
   let unreadableFrames = 0;
   for (const { objectId } of stmts.objects.all()) {
     // Cached totals resolve without ever leaving the microtask queue, so give other requests their turn here.
     await new Promise<void>(resolve => setImmediate(resolve));
-    const breakdown = await getIntegrationBreakdownAsync(objectId);
-    unreadableFrames += breakdown.unreadableFrames;
-    const byNight = new Map<string, { filter: string | null; frames: number; exposureSec: number }[]>();
-    for (const f of breakdown.filters) {
-      for (const n of f.nights) {
-        if (n.date === 'unknown' || n.frames === 0) continue;
-        byNight.set(n.date, [...(byNight.get(n.date) ?? []), { filter: f.filter, frames: n.frames, exposureSec: n.exposureSec }]);
-      }
-    }
+    const { nights, unreadable } = await readObjectNights(objectId);
+    unreadableFrames += unreadable;
+    const byNight = new Map(nights.filter(n => n.night !== 'unknown').map(n => [
+      n.night,
+      n.state === 'pictured'
+        ? n.parts.map(p => ({ filter: p.filter, telescopeId: p.telescopeId, frames: p.shotFrames, exposureSec: p.shotSec }))
+        : [],
+    ]));
     if (byNight.size > 0) nightly.set(objectId, byNight);
   }
   return { nightly, unreadableFrames };
@@ -379,6 +390,10 @@ async function computeSeason(from: string, to: string, today: string): Promise<S
   const meta = new Map(stmts.objects.all().map(o => [o.objectId, o]));
   const telescopeOf = new Map(stmts.sessions.all().map(s => [`${s.objectId}|${s.date}`, s.telescopeId]));
   const telescopeName = new Map(getAllProfiles().map(p => [p.id, p.name]));
+  const sessionTelescope = (objectId: string, night: string) => telescopeOf.get(`${objectId}|${night}`) ?? null;
+  /** The telescopes that shot an object's night. A file that names none counts for the one its session names. */
+  const telescopesOf = (objectId: string, night: string, parts: SeasonPart[]): (string | null)[] =>
+    [...new Set(parts.length > 0 ? parts.map(p => p.telescopeId ?? sessionTelescope(objectId, night)) : [sessionTelescope(objectId, night)])];
   const nameOf = (id: string) => meta.get(id)?.objectName || meta.get(id)?.catalogId || id;
 
   // A picture belongs to the observing night it was added on, at the site: nights roll over in the morning.
@@ -400,22 +415,31 @@ async function computeSeason(from: string, to: string, today: string): Promise<S
 
   const months = new Map(monthsBetween(from, to).map(m => [m, { month: m, exposureSec: 0, nights: new Set<string>() }]));
   const telescopes = new Map<string, { telescopeId: string | null; exposureSec: number; nights: Set<string> }>();
+  const telescope = (telescopeId: string | null) => {
+    const row = telescopes.get(telescopeId ?? '') ?? { telescopeId, exposureSec: 0, nights: new Set<string>() };
+    telescopes.set(telescopeId ?? '', row);
+    return row;
+  };
   const filters = new Map<string, { filter: string | null; exposureSec: number; frames: number }>();
   const nights = new Map<string, SeasonNight>();
   const objects: SeasonObject[] = [];
 
   const { nightly, unreadableFrames } = await nightlyIntegration();
+  const imaged = [...nightly].filter(([, byNight]) => [...byNight.keys()].some(n => n >= from && n <= to)).map(([id]) => id);
+  const own = await ownPictures(imaged);
   for (const [objectId, byNight] of nightly) {
     const all = [...byNight.keys()].sort();
     const inRange = all.filter(n => n >= from && n <= to);
     if (inRange.length === 0) continue;
     let objectSec = 0, objectFrames = 0;
     for (const night of inRange) {
-      const telescopeId = telescopeOf.get(`${objectId}|${night}`) ?? null;
+      const parts = byNight.get(night) ?? [];
       let nightSec = 0, nightFrames = 0;
-      for (const f of byNight.get(night) ?? []) {
+      for (const telescopeId of telescopesOf(objectId, night, parts)) telescope(telescopeId).nights.add(night);
+      for (const f of parts) {
         nightSec += f.exposureSec;
         nightFrames += f.frames;
+        telescope(f.telescopeId ?? sessionTelescope(objectId, night)).exposureSec += f.exposureSec;
         const fk = f.filter ?? '';
         const fr = filters.get(fk) ?? { filter: f.filter, exposureSec: 0, frames: 0 };
         fr.exposureSec += f.exposureSec;
@@ -426,19 +450,18 @@ async function computeSeason(from: string, to: string, today: string): Promise<S
       objectFrames += nightFrames;
       const month = months.get(night.slice(0, 7));
       if (month) { month.exposureSec += nightSec; month.nights.add(night); }
-      const tk = telescopeId ?? '';
-      const tr = telescopes.get(tk) ?? { telescopeId, exposureSec: 0, nights: new Set<string>() };
-      tr.exposureSec += nightSec;
-      tr.nights.add(night);
-      telescopes.set(tk, tr);
       const n = nights.get(night) ?? { night, exposureSec: 0, frames: 0, objects: [], telescopeIds: [], score: null, avgCloud: null, moonIllum: null };
       n.exposureSec += nightSec;
       n.frames += nightFrames;
       n.objects.push({ objectId, name: nameOf(objectId) });
-      if (telescopeId && !n.telescopeIds.includes(telescopeId)) n.telescopeIds.push(telescopeId);
+      for (const id of telescopesOf(objectId, night, parts)) if (id && !n.telescopeIds.includes(id)) n.telescopeIds.push(id);
       nights.set(night, n);
     }
     const m = meta.get(objectId);
+    const thumbnailUrl = `${LIBRARY_API_BASE}/objects/${encodeURIComponent(objectId)}/thumbnail`;
+    const picture = own.get(objectId);
+    // Built-in artwork is a drawing, not a photo of the object.
+    const isArtwork = m?.objectType === STARTRAILS_OBJECT_TYPE || !!getGalleryImageRow(objectId).galleryImage?.startsWith('builtin:');
     objects.push({
       objectId,
       name: nameOf(objectId),
@@ -451,7 +474,9 @@ async function computeSeason(from: string, to: string, today: string): Promise<S
       lastNight: inRange[inRange.length - 1],
       isNew: all[0] >= from,
       finished: finishedIds.has(objectId),
-      thumbnailUrl: `${LIBRARY_API_BASE}/objects/${encodeURIComponent(objectId)}/thumbnail`,
+      thumbnailUrl: picture?.url ?? thumbnailUrl,
+      previewUrl: picture?.previewUrl ?? thumbnailUrl,
+      isReference: !picture && !isArtwork,
     });
   }
   objects.sort((a, b) => b.exposureSec - a.exposureSec || a.name.localeCompare(b.name));
@@ -479,7 +504,9 @@ async function computeSeason(from: string, to: string, today: string): Promise<S
     if (row) { n.score = row.nightScore; n.avgCloud = row.avgCloud; n.moonIllum = row.moonIllum; }
     n.exposureSec = Math.round(n.exposureSec);
   }
+  // A night that adds no hours (one logged by hand, or only the Sun) has nothing to be best at.
   const bestNights = [...nights.values()]
+    .filter(n => n.exposureSec > 0)
     .sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || b.exposureSec - a.exposureSec || a.night.localeCompare(b.night))
     .slice(0, 10);
 
@@ -493,8 +520,7 @@ async function computeSeason(from: string, to: string, today: string): Promise<S
       const total = allNights.get(night) ?? { night, exposureSec: 0, telescopeIds: [], objectId, mostSec: 0 };
       total.exposureSec += sec;
       if (sec > total.mostSec) { total.mostSec = sec; total.objectId = objectId; }
-      const telescopeId = telescopeOf.get(`${objectId}|${night}`);
-      if (telescopeId && !total.telescopeIds.includes(telescopeId)) total.telescopeIds.push(telescopeId);
+      for (const id of telescopesOf(objectId, night, rows)) if (id && !total.telescopeIds.includes(id)) total.telescopeIds.push(id);
       allNights.set(night, total);
       if (before && night >= before.from && night <= before.to) {
         earlier.exposureSec += sec;
@@ -514,6 +540,7 @@ async function computeSeason(from: string, to: string, today: string): Promise<S
       exposureSec: objects.reduce((s, o) => s + o.exposureSec, 0),
       frames: objects.reduce((s, o) => s + o.frames, 0),
       nights: nights.size,
+      nightsWithoutTime: [...nights.values()].filter(n => n.exposureSec === 0).length,
       objects: objects.length,
       newObjects: objects.filter(o => o.isNew).length,
       finishedObjects: finishedIds.size,

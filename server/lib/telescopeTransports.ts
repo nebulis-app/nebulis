@@ -184,6 +184,34 @@ export function addTransport(
   return transport;
 }
 
+const profileConnectionStmts = {
+  get: db.prepare<[string], { hostname: string; localPath: string }>('SELECT hostname, localPath FROM telescopeProfiles WHERE id = ?'),
+  setNetwork: db.prepare('UPDATE telescopeProfiles SET hostname = ?, shareName = ?, username = ?, password = ? WHERE id = ?'),
+  setHost: db.prepare('UPDATE telescopeProfiles SET hostname = ?, username = ?, password = ? WHERE id = ?'),
+  setPath: db.prepare('UPDATE telescopeProfiles SET localPath = ? WHERE id = ?'),
+};
+
+/**
+ * Keep the profile's own connection columns equal to the transport they stand for: the one that had the same address,
+ * or the telescope's only one of its sort. Edit Telescope is filled in from those columns, so a stale one there showed
+ * the old address and saved it back.
+ */
+function mirrorToProfile(before: TelescopeTransport, after: TelescopeTransport): void {
+  const profile = profileConnectionStmts.get.get(after.profileId);
+  if (!profile) return;
+  const isLocal = (t: TelescopeTransport) => t.kind === 'local';
+  if (isLocal(before) !== isLocal(after)) return;
+  const only = getTransportsForProfile(after.profileId).filter(t => isLocal(t) === isLocal(after)).length === 1;
+  if (isLocal(after)) {
+    if (only || profile.localPath === before.localPath) profileConnectionStmts.setPath.run(after.localPath, after.profileId);
+    return;
+  }
+  if (!only && profile.hostname !== before.hostname) return;
+  const password = after.password ? encrypt(after.password) : '';
+  if (after.kind === 'ftp') profileConnectionStmts.setHost.run(after.hostname, after.username, password, after.profileId);
+  else profileConnectionStmts.setNetwork.run(after.hostname, after.shareName, after.username, password, after.profileId);
+}
+
 export function updateTransport(
   id: string,
   data: Partial<TelescopeTransport>,
@@ -206,6 +234,7 @@ export function updateTransport(
     merged.localPath,
     id,
   );
+  mirrorToProfile(current, merged);
   invalidateActiveTransportCache(merged.profileId);
   const refreshed = stmts.getById.get(id);
   return refreshed ? rowToTransport(refreshed) : null;

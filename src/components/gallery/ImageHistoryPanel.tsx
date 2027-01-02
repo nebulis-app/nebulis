@@ -16,6 +16,7 @@ import { formatBytes } from '../../lib/utils';
 import { useTheme } from '../../hooks/useTheme';
 import { Modal } from '../ui/Modal';
 import { invalidatePictureQueries } from '../../lib/pictureQueries';
+import { formatDate, formatClock } from '../../lib/formatLocale';
 
 interface ImageHistoryPanelProps {
   /** The picture whose history this is: the same kind+key pair the editor preview takes. */
@@ -53,8 +54,8 @@ function VersionRow({
   const stem = fileName.replace(/\.[^.]+$/, '');
   const ext = (fileName.match(/\.[^.]+$/) ?? ['.jpg'])[0];
   const when = new Date(version.createdAt);
-  const dateLabel = when.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
-  const timeLabel = when.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  const dateLabel = formatDate(when, { year: 'numeric', month: 'short', day: 'numeric' });
+  const timeLabel = formatClock(when);
 
   return (
     <li className={`flex flex-wrap items-center gap-3 rounded-xl p-2.5 ${isDark ? 'bg-slate-800/60' : 'bg-slate-100'}`}>
@@ -205,7 +206,7 @@ export function ImageHistoryPanel({ owner, fileName, onClose }: ImageHistoryPane
     >
       <div className={`flex items-center justify-between p-4 border-b shrink-0 ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
         <div className="flex items-center gap-3">
-          <Clock className="w-5 h-5 text-accent-400" />
+          <Clock className="w-5 h-5 text-slate-400" />
           <div>
             <h3 className={`font-display font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>
               {t('imageHistoryPanel.heading')}

@@ -17,9 +17,8 @@ import { useTranslation } from 'react-i18next';
 import { Modal } from '../ui/Modal';
 import { TonightHero } from '../forecast/TonightHero';
 import { HourDetail } from '../forecast/HourDetail';
-import { NightOutlookCard } from '../forecast/NightOutlookCard';
+import { NightCards } from '../forecast/NightCards';
 import { RatingLegend } from '../ui/RatingLegend';
-import { hoursForNight } from '../../lib/forecastNights';
 import type { DarkWindow } from '../../lib/forecastScore';
 import type { ForecastHour, NightRating } from '../../lib/api/planner';
 import { formatDate } from '../../lib/formatLocale';
@@ -48,7 +47,7 @@ interface Props {
   hours: ForecastHour[];
   astro: NightAstro;
   darkWindow: DarkWindow | null;
-  /** Every hour the forecast knows about, for the outlook cards below. */
+  /** Every hour the forecast knows about, for the night cards below. */
   allHours: ForecastHour[];
   nightRatings: NightRating[];
   /** YYYY-MM-DD of the night on show, so the outlook can skip it. */
@@ -66,6 +65,7 @@ interface Props {
    *  planner does, and passes the same tile the Forecast page renders. */
   lightPollution?: ReactNode;
   onClose: () => void;
+  siteId: string | null;
 }
 
 export function NightWeatherModal({
@@ -86,6 +86,7 @@ export function NightWeatherModal({
   isRefreshing,
   lightPollution,
   onClose,
+  siteId,
 }: Props) {
   const { t } = useTranslation('planner');
   // Seeded once: the dialog is only mounted while open, and its backdrop
@@ -95,7 +96,6 @@ export function NightWeatherModal({
   );
 
   const dateLabel = formatDate(date, { weekday: 'long', month: 'long', day: 'numeric' });
-  const upcoming = nightRatings.filter(n => n.date > selectedDateKey);
 
   return (
     <Modal
@@ -145,6 +145,7 @@ export function NightWeatherModal({
             selectedTime={selectedHour?.time ?? null}
             onSelect={(h) => setSelectedHour(prev => (prev?.time === h.time ? null : h))}
             lightPollution={lightPollution}
+            isTonight={isToday}
           />
         ) : (
           <div className={`rounded-2xl border p-6 text-sm ${
@@ -169,23 +170,20 @@ export function NightWeatherModal({
 
         {hours.length > 1 && <RatingLegend isDark={isDark} />}
 
-        {upcoming.length > 0 && (
+        {nightRatings.some(n => n.date > selectedDateKey) && (
           <div>
             <h3 className={`mb-3 font-display text-base font-semibold ${isDark ? 'text-slate-100' : 'text-slate-800'}`}>
               {t('nightWeatherModal.nightsAfterThisOne')}
             </h3>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {upcoming.map(night => (
-                <NightOutlookCard
-                  key={night.date}
-                  night={night}
-                  hours={hoursForNight(allHours, night.date, timeZone)}
-                  isDark={isDark}
-                  windUnit={windUnit}
-                  timeZone={timeZone}
-                />
-              ))}
-            </div>
+            <NightCards
+              siteId={siteId}
+              nightRatings={nightRatings}
+              hourly={allHours}
+              afterKey={selectedDateKey}
+              isDark={isDark}
+              windUnit={windUnit}
+              timeZone={timeZone}
+            />
           </div>
         )}
       </div>

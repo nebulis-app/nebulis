@@ -4,7 +4,7 @@ exports[`golden import — commitFolderImport (wizard path) > the same Dwarf tre
 {
   "files": [
     {
-      "bytes": 26,
+      "bytes": 186,
       "relPath": "M42/DWARF3_RAW_M42_EXP_30_GAIN_80_2026-08-01_21-00-00-000/DWARF3_M42_2026-08-01_21-00-00-000.fits",
     },
     {
@@ -17,8 +17,8 @@ exports[`golden import — commitFolderImport (wizard path) > the same Dwarf tre
     },
   ],
   "latestHistory": {
-    "bytesNew": 68,
-    "bytesTotal": 68,
+    "bytesNew": 228,
+    "bytesTotal": 228,
     "cancelled": 0,
     "error": null,
     "failures": null,
@@ -29,7 +29,7 @@ exports[`golden import — commitFolderImport (wizard path) > the same Dwarf tre
     "objectsTotal": 1,
     "objectsTouched": "[{"objectId":"M42","name":"M42","isNew":true}]",
     "sessionsTouched": "[{"objectId":"M42","objectName":"M42","date":"2026-08-01","isNew":true}]",
-    "skipped": "[{"reason":"sub-frames-disabled","label":"sub-frames, because \\"Include subframes\\" is off","count":1,"bytes":19,"samples":["DWARF3_RAW_M42_EXP_30_GAIN_80_2026-08-01_21-00-00-000/001-DWARF3_M42_2026-08-01_21-00-15-000.fits"]}]",
+    "skipped": "[{"reason":"sub-frames-disabled","label":"sub-frames, because \\"Include subframes\\" is off","count":1,"bytes":179,"samples":["DWARF3_RAW_M42_EXP_30_GAIN_80_2026-08-01_21-00-00-000/001-DWARF3_M42_2026-08-01_21-00-15-000.fits"]}]",
     "source": "folder",
     "telescopeId": null,
     "telescopeName": null,
@@ -38,7 +38,7 @@ exports[`golden import — commitFolderImport (wizard path) > the same Dwarf tre
   "libraryDeletedSessions": [],
   "libraryFiles": [
     {
-      "bytes": 26,
+      "bytes": 186,
       "captureDate": "2026-08-01",
       "captureTime": "210000",
       "fileName": "DWARF3_M42_2026-08-01_21-00-00-000.fits",
@@ -131,7 +131,7 @@ exports[`golden import — commitFolderImport (wizard path) > the same Dwarf tre
   ],
   "status": {
     "bytesDone": 0,
-    "bytesTotal": 68,
+    "bytesTotal": 228,
     "cancelled": false,
     "currentObject": null,
     "currentObjectFilesDone": 0,
@@ -146,7 +146,7 @@ exports[`golden import — commitFolderImport (wizard path) > the same Dwarf tre
     "running": false,
     "skipped": [
       {
-        "bytes": 19,
+        "bytes": 179,
         "count": 1,
         "label": "sub-frames, because "Include subframes" is off",
         "reason": "sub-frames-disabled",
@@ -168,33 +168,33 @@ exports[`golden import — runImport (live telescope path) > asiairLayout is sta
 {
   "files": [
     {
-      "bytes": 14,
+      "bytes": 174,
       "relPath": "M42/2024-03-20_00-00-00/Light_M42_10.0s_Bin1_S_gain360_20240320-203324_-10.0C_0001.fit",
     },
     {
-      "bytes": 14,
+      "bytes": 174,
       "relPath": "M42/2024-03-20_00-00-00/Light_M42_10.0s_Bin1_S_gain360_20240320-203424_-10.0C_0002.fit",
     },
     {
-      "bytes": 17,
+      "bytes": 177,
       "relPath": "M42/2024-03-20_00-00-00/Light_M42_300.0s_Bin1_Ha_gain100_20240321-013000_-10.0C_0001.fit",
     },
     {
-      "bytes": 17,
+      "bytes": 177,
       "relPath": "M42/Live_Stack_M42.fit",
     },
     {
-      "bytes": 11,
+      "bytes": 171,
       "relPath": "_archive/TELESCOPE_ID/Autorun/Dark/Dark_60s_Bin1_20240320-235959_0018.fit",
     },
     {
-      "bytes": 11,
+      "bytes": 171,
       "relPath": "_archive/TELESCOPE_ID/Autorun/Flat/Flat_1.0ms_Bin1_S_gain100_20240320-233122_-10.5C_0001.fit",
     },
   ],
   "latestHistory": {
-    "bytesNew": 62,
-    "bytesTotal": 62,
+    "bytesNew": 702,
+    "bytesTotal": 702,
     "cancelled": 0,
     "error": null,
     "failures": null,
@@ -214,7 +214,7 @@ exports[`golden import — runImport (live telescope path) > asiairLayout is sta
   "libraryDeletedSessions": [],
   "libraryFiles": [
     {
-      "bytes": 14,
+      "bytes": 174,
       "captureDate": "2024-03-20",
       "captureTime": "203324",
       "fileName": "Light_M42_10.0s_Bin1_S_gain360_20240320-203324_-10.0C_0001.fit",
@@ -230,7 +230,7 @@ exports[`golden import — runImport (live telescope path) > asiairLayout is sta
       "telescopeId": "TELESCOPE_ID",
     },
     {
-      "bytes": 14,
+      "bytes": 174,
       "captureDate": "2024-03-20",
       "captureTime": "203424",
       "fileName": "Light_M42_10.0s_Bin1_S_gain360_20240320-203424_-10.0C_0002.fit",
@@ -246,7 +246,7 @@ exports[`golden import — runImport (live telescope path) > asiairLayout is sta
       "telescopeId": "TELESCOPE_ID",
     },
     {
-      "bytes": 17,
+      "bytes": 177,
       "captureDate": "2024-03-21",
       "captureTime": "013000",
       "fileName": "Light_M42_300.0s_Bin1_Ha_gain100_20240321-013000_-10.0C_0001.fit",
@@ -262,7 +262,7 @@ exports[`golden import — runImport (live telescope path) > asiairLayout is sta
       "telescopeId": "TELESCOPE_ID",
     },
     {
-      "bytes": 17,
+      "bytes": 177,
       "captureDate": null,
       "captureTime": null,
       "fileName": "Live_Stack_M42.fit",
@@ -322,8 +322,8 @@ exports[`golden import — runImport (live telescope path) > asiairLayout is sta
     },
   ],
   "status": {
-    "bytesDone": 62,
-    "bytesTotal": 62,
+    "bytesDone": 702,
+    "bytesTotal": 702,
     "cancelled": false,
     "currentObject": null,
     "currentObjectFilesDone": 4,
@@ -370,7 +370,7 @@ exports[`golden import — runImport (live telescope path) > dwarfNested is stab
     "objectsTotal": 1,
     "objectsTouched": "[{"objectId":"M42","name":"M42","isNew":true}]",
     "sessionsTouched": "[{"objectId":"M42","objectName":"M42","date":"2026-08-01","isNew":true}]",
-    "skipped": "[{"reason":"sub-frames-disabled","label":"sub-frames, because \\"Include subframes\\" is off","count":2,"bytes":45,"samples":["DWARF3_RAW_M42_EXP_30_GAIN_80_2026-08-01_21-00-00-000/001-DWARF3_M42_2026-08-01_21-00-15-000.fits","DWARF3_RAW_M42_EXP_30_GAIN_80_2026-08-01_21-00-00-000/DWARF3_M42_2026-08-01_21-00-00-000.fits"]}]",
+    "skipped": "[{"reason":"sub-frames-disabled","label":"sub-frames, because \\"Include subframes\\" is off","count":2,"bytes":365,"samples":["DWARF3_RAW_M42_EXP_30_GAIN_80_2026-08-01_21-00-00-000/001-DWARF3_M42_2026-08-01_21-00-15-000.fits","DWARF3_RAW_M42_EXP_30_GAIN_80_2026-08-01_21-00-00-000/DWARF3_M42_2026-08-01_21-00-00-000.fits"]}]",
     "source": "telescope",
     "telescopeId": "TELESCOPE_ID",
     "telescopeName": "Golden Scope",
@@ -470,7 +470,7 @@ exports[`golden import — runImport (live telescope path) > dwarfNested is stab
     "running": false,
     "skipped": [
       {
-        "bytes": 45,
+        "bytes": 365,
         "count": 2,
         "label": "sub-frames, because "Include subframes" is off",
         "reason": "sub-frames-disabled",
@@ -501,11 +501,11 @@ exports[`golden import — runImport (live telescope path) > dwarfWithCalibratio
       "relPath": "M42/DWARF3_RAW_M42_EXP_30_GAIN_80_2026-08-01_21-00-00-000/stacked.jpg",
     },
     {
-      "bytes": 12,
+      "bytes": 172,
       "relPath": "_archive/TELESCOPE_ID/CALI_FRAME/cali_001.fits",
     },
     {
-      "bytes": 12,
+      "bytes": 172,
       "relPath": "_archive/TELESCOPE_ID/DWARF_DARK/dark_001.fits",
     },
   ],
@@ -522,7 +522,7 @@ exports[`golden import — runImport (live telescope path) > dwarfWithCalibratio
     "objectsTotal": 1,
     "objectsTouched": "[{"objectId":"M42","name":"M42","isNew":true}]",
     "sessionsTouched": "[{"objectId":"M42","objectName":"M42","date":"2026-08-01","isNew":true}]",
-    "skipped": "[{"reason":"sub-frames-disabled","label":"sub-frames, because \\"Include subframes\\" is off","count":2,"bytes":45,"samples":["DWARF3_RAW_M42_EXP_30_GAIN_80_2026-08-01_21-00-00-000/001-DWARF3_M42_2026-08-01_21-00-15-000.fits","DWARF3_RAW_M42_EXP_30_GAIN_80_2026-08-01_21-00-00-000/DWARF3_M42_2026-08-01_21-00-00-000.fits"]}]",
+    "skipped": "[{"reason":"sub-frames-disabled","label":"sub-frames, because \\"Include subframes\\" is off","count":2,"bytes":365,"samples":["DWARF3_RAW_M42_EXP_30_GAIN_80_2026-08-01_21-00-00-000/001-DWARF3_M42_2026-08-01_21-00-15-000.fits","DWARF3_RAW_M42_EXP_30_GAIN_80_2026-08-01_21-00-00-000/DWARF3_M42_2026-08-01_21-00-00-000.fits"]}]",
     "source": "telescope",
     "telescopeId": "TELESCOPE_ID",
     "telescopeName": "Golden Scope",
@@ -622,7 +622,7 @@ exports[`golden import — runImport (live telescope path) > dwarfWithCalibratio
     "running": false,
     "skipped": [
       {
-        "bytes": 45,
+        "bytes": 365,
         "count": 2,
         "label": "sub-frames, because "Include subframes" is off",
         "reason": "sub-frames-disabled",
@@ -674,7 +674,7 @@ exports[`golden import — runImport (live telescope path) > dwarfWithRestacked 
     "objectsTotal": 1,
     "objectsTouched": "[{"objectId":"M42","name":"M42","isNew":true}]",
     "sessionsTouched": "[{"objectId":"M42","objectName":"M42","date":"2026-08-01","isNew":true}]",
-    "skipped": "[{"reason":"sub-frames-disabled","label":"sub-frames, because \\"Include subframes\\" is off","count":2,"bytes":45,"samples":["DWARF3_RAW_M42_EXP_30_GAIN_80_2026-08-01_21-00-00-000/001-DWARF3_M42_2026-08-01_21-00-15-000.fits","DWARF3_RAW_M42_EXP_30_GAIN_80_2026-08-01_21-00-00-000/DWARF3_M42_2026-08-01_21-00-00-000.fits"]}]",
+    "skipped": "[{"reason":"sub-frames-disabled","label":"sub-frames, because \\"Include subframes\\" is off","count":2,"bytes":365,"samples":["DWARF3_RAW_M42_EXP_30_GAIN_80_2026-08-01_21-00-00-000/001-DWARF3_M42_2026-08-01_21-00-15-000.fits","DWARF3_RAW_M42_EXP_30_GAIN_80_2026-08-01_21-00-00-000/DWARF3_M42_2026-08-01_21-00-00-000.fits"]}]",
     "source": "telescope",
     "telescopeId": "TELESCOPE_ID",
     "telescopeName": "Golden Scope",
@@ -774,7 +774,7 @@ exports[`golden import — runImport (live telescope path) > dwarfWithRestacked 
     "running": false,
     "skipped": [
       {
-        "bytes": 45,
+        "bytes": 365,
         "count": 2,
         "label": "sub-frames, because "Include subframes" is off",
         "reason": "sub-frames-disabled",
@@ -797,15 +797,15 @@ exports[`golden import — runImport (live telescope path) > genericSmbLayout is
 {
   "files": [
     {
-      "bytes": 13,
+      "bytes": 173,
       "relPath": "M31/2026-04-26_2030/M31_001.fit",
     },
     {
-      "bytes": 13,
+      "bytes": 173,
       "relPath": "M31/2026-04-26_2030/M31_002.fit",
     },
     {
-      "bytes": 26,
+      "bytes": 186,
       "relPath": "M31/2026-04-26_2030/M31_stacked.fit",
     },
     {
@@ -818,8 +818,8 @@ exports[`golden import — runImport (live telescope path) > genericSmbLayout is
     },
   ],
   "latestHistory": {
-    "bytesNew": 135,
-    "bytesTotal": 135,
+    "bytesNew": 615,
+    "bytesTotal": 615,
     "cancelled": 0,
     "error": null,
     "failures": null,
@@ -839,7 +839,7 @@ exports[`golden import — runImport (live telescope path) > genericSmbLayout is
   "libraryDeletedSessions": [],
   "libraryFiles": [
     {
-      "bytes": 13,
+      "bytes": 173,
       "captureDate": null,
       "captureTime": null,
       "fileName": "M31_001.fit",
@@ -855,7 +855,7 @@ exports[`golden import — runImport (live telescope path) > genericSmbLayout is
       "telescopeId": "TELESCOPE_ID",
     },
     {
-      "bytes": 13,
+      "bytes": 173,
       "captureDate": null,
       "captureTime": null,
       "fileName": "M31_002.fit",
@@ -871,7 +871,7 @@ exports[`golden import — runImport (live telescope path) > genericSmbLayout is
       "telescopeId": "TELESCOPE_ID",
     },
     {
-      "bytes": 26,
+      "bytes": 186,
       "captureDate": null,
       "captureTime": null,
       "fileName": "M31_stacked.fit",
@@ -963,8 +963,8 @@ exports[`golden import — runImport (live telescope path) > genericSmbLayout is
     },
   ],
   "status": {
-    "bytesDone": 135,
-    "bytesTotal": 135,
+    "bytesDone": 615,
+    "bytesTotal": 615,
     "cancelled": false,
     "currentObject": null,
     "currentObjectFilesDone": 5,
@@ -990,7 +990,7 @@ exports[`golden import — runImport (live telescope path) > seestarFlat is stab
 {
   "files": [
     {
-      "bytes": 29,
+      "bytes": 189,
       "relPath": "M42/2026-04-07_00-00-00/Stacked_30_M42_10.0s_IRCUT_20260407-210000.fit",
     },
     {
@@ -999,8 +999,8 @@ exports[`golden import — runImport (live telescope path) > seestarFlat is stab
     },
   ],
   "latestHistory": {
-    "bytesNew": 52,
-    "bytesTotal": 52,
+    "bytesNew": 212,
+    "bytesTotal": 212,
     "cancelled": 0,
     "error": null,
     "failures": null,
@@ -1020,7 +1020,7 @@ exports[`golden import — runImport (live telescope path) > seestarFlat is stab
   "libraryDeletedSessions": [],
   "libraryFiles": [
     {
-      "bytes": 29,
+      "bytes": 189,
       "captureDate": "2026-04-07",
       "captureTime": "210000",
       "fileName": "Stacked_30_M42_10.0s_IRCUT_20260407-210000.fit",
@@ -1096,8 +1096,8 @@ exports[`golden import — runImport (live telescope path) > seestarFlat is stab
     },
   ],
   "status": {
-    "bytesDone": 52,
-    "bytesTotal": 52,
+    "bytesDone": 212,
+    "bytesTotal": 212,
     "cancelled": false,
     "currentObject": null,
     "currentObjectFilesDone": 2,
@@ -1133,7 +1133,7 @@ exports[`golden import — runImport (live telescope path) > seestarWithSubFolde
 {
   "files": [
     {
-      "bytes": 29,
+      "bytes": 189,
       "relPath": "M42/2026-04-07_00-00-00/Stacked_30_M42_10.0s_IRCUT_20260407-210000.fit",
     },
     {
@@ -1141,17 +1141,17 @@ exports[`golden import — runImport (live telescope path) > seestarWithSubFolde
       "relPath": "M42/2026-04-07_00-00-00/Stacked_30_M42_10.0s_IRCUT_20260407-210000.jpg",
     },
     {
-      "bytes": 13,
+      "bytes": 173,
       "relPath": "M42/2026-04-07_00-00-00/sub_00001_M42_10.0s_IRCUT_20260407-205500.fit",
     },
     {
-      "bytes": 13,
+      "bytes": 173,
       "relPath": "M42/2026-04-07_00-00-00/sub_00002_M42_10.0s_IRCUT_20260407-205530.fit",
     },
   ],
   "latestHistory": {
-    "bytesNew": 78,
-    "bytesTotal": 78,
+    "bytesNew": 558,
+    "bytesTotal": 558,
     "cancelled": 0,
     "error": null,
     "failures": null,
@@ -1171,7 +1171,7 @@ exports[`golden import — runImport (live telescope path) > seestarWithSubFolde
   "libraryDeletedSessions": [],
   "libraryFiles": [
     {
-      "bytes": 29,
+      "bytes": 189,
       "captureDate": "2026-04-07",
       "captureTime": "210000",
       "fileName": "Stacked_30_M42_10.0s_IRCUT_20260407-210000.fit",
@@ -1203,7 +1203,7 @@ exports[`golden import — runImport (live telescope path) > seestarWithSubFolde
       "telescopeId": "TELESCOPE_ID",
     },
     {
-      "bytes": 13,
+      "bytes": 173,
       "captureDate": "2026-04-07",
       "captureTime": "205500",
       "fileName": "sub_00001_M42_10.0s_IRCUT_20260407-205500.fit",
@@ -1219,7 +1219,7 @@ exports[`golden import — runImport (live telescope path) > seestarWithSubFolde
       "telescopeId": "TELESCOPE_ID",
     },
     {
-      "bytes": 13,
+      "bytes": 173,
       "captureDate": "2026-04-07",
       "captureTime": "205530",
       "fileName": "sub_00002_M42_10.0s_IRCUT_20260407-205530.fit",
@@ -1279,8 +1279,8 @@ exports[`golden import — runImport (live telescope path) > seestarWithSubFolde
     },
   ],
   "status": {
-    "bytesDone": 78,
-    "bytesTotal": 78,
+    "bytesDone": 558,
+    "bytesTotal": 558,
     "cancelled": false,
     "currentObject": null,
     "currentObjectFilesDone": 4,
@@ -1316,15 +1316,15 @@ exports[`golden import — syncSessionSubFrames > generic SMB session sub-frame 
 {
   "files": [
     {
-      "bytes": 13,
+      "bytes": 173,
       "relPath": "M31/2026-04-26_2030/M31_001.fit",
     },
     {
-      "bytes": 13,
+      "bytes": 173,
       "relPath": "M31/2026-04-26_2030/M31_002.fit",
     },
     {
-      "bytes": 26,
+      "bytes": 186,
       "relPath": "M31/2026-04-26_2030/M31_stacked.fit",
     },
     {
@@ -1337,7 +1337,7 @@ exports[`golden import — syncSessionSubFrames > generic SMB session sub-frame 
     },
   ],
   "latestHistory": {
-    "bytesNew": 26,
+    "bytesNew": 346,
     "bytesTotal": 0,
     "cancelled": 0,
     "error": null,
@@ -1358,7 +1358,7 @@ exports[`golden import — syncSessionSubFrames > generic SMB session sub-frame 
   "libraryDeletedSessions": [],
   "libraryFiles": [
     {
-      "bytes": 13,
+      "bytes": 173,
       "captureDate": null,
       "captureTime": null,
       "fileName": "M31_001.fit",
@@ -1374,7 +1374,7 @@ exports[`golden import — syncSessionSubFrames > generic SMB session sub-frame 
       "telescopeId": "TELESCOPE_ID",
     },
     {
-      "bytes": 13,
+      "bytes": 173,
       "captureDate": null,
       "captureTime": null,
       "fileName": "M31_002.fit",
@@ -1390,7 +1390,7 @@ exports[`golden import — syncSessionSubFrames > generic SMB session sub-frame 
       "telescopeId": "TELESCOPE_ID",
     },
     {
-      "bytes": 26,
+      "bytes": 186,
       "captureDate": null,
       "captureTime": null,
       "fileName": "M31_stacked.fit",

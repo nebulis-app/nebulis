@@ -26,6 +26,8 @@ export interface HeaderStat {
   tip?: string;
   /** Sets the figure in the danger color: a count of things that went wrong (failed syncs). */
   tone?: 'danger';
+  /** Left out on a phone, to keep the line to one row. Only for the last figures. */
+  wideOnly?: boolean;
 }
 
 interface Props {
@@ -65,7 +67,7 @@ export function PageTitleRow({ title, isDark, nested, hideTitle, back, showStats
   const slot = useTabStatsSlot();
   const statsLine = (className: string) => (
     <p className={`flex flex-wrap items-baseline gap-x-2 text-sm ${quiet} ${statsClassName ?? ''} ${className}`}>
-      {stats.map(({ value, label, labelFirst, tip, tone }, i) => {
+      {stats.map(({ value, label, labelFirst, tip, tone, wideOnly }, i) => {
         const last = i === stats.length - 1;
         const figure = (
           <>
@@ -79,7 +81,7 @@ export function PageTitleRow({ title, isDark, nested, hideTitle, back, showStats
           </>
         );
         return (
-          <span key={label} className="whitespace-nowrap">
+          <span key={label} className={`whitespace-nowrap ${wideOnly ? 'hidden sm:inline' : ''}`}>
             {tip ? (
               // The whole figure is the target, not just the 14px mark; the padding brings it to 24px tall without moving the line.
               <Tip text={tip} focusable below className="-my-0.5 inline-block cursor-help rounded-lg py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/60">
@@ -89,7 +91,7 @@ export function PageTitleRow({ title, isDark, nested, hideTitle, back, showStats
             ) : figure}
             {/* The dot trails its item, so a wrapped line never starts with one. The last one only
                 belongs to the note, which is hidden on a phone. */}
-            {(!last || note) && <span aria-hidden="true" className={`ml-2 ${last ? 'hidden md:inline' : ''}`}>·</span>}
+            {(!last || note) && <span aria-hidden="true" className={`ml-2 ${last ? 'hidden md:inline' : stats[i + 1].wideOnly ? 'hidden sm:inline' : ''}`}>·</span>}
           </span>
         );
       })}

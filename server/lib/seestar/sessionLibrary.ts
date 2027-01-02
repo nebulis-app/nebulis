@@ -3,6 +3,7 @@
  * object from the telescope through the importer's own paths (`runImport`, then `syncObjectSubFrames` when sub-frames are asked for).
  * Nothing here copies a file itself, so every file still goes through the post-import pipeline.
  */
+import db from '../db.js';
 import { log } from '../logger.js';
 import { objectIdForTarget } from './sessionFigures.js';
 import { claimImportLock, runImport, syncObjectSubFrames } from '../library/import.js';
@@ -13,17 +14,48 @@ export { objectIdForTarget } from './sessionFigures.js';
 
 export interface SessionWithLibrary extends LogSessionSummary {
   objectId: string | null;
+  /** Whether the library has the object at all, from any night. */
   inLibrary: boolean;
+  /** Whether files of the object have come in since this session ended, so its final picture is among them. A sync that
+   *  ran while imaging copied only what the telescope had saved by then. */
+  syncedSince: boolean;
   /** Where the page loads the session's picture from, or null when it has none. */
   pictureUrl: string | null;
 }
 
-export function withLibrary(session: LogSessionSummary, has: (objectId: string) => boolean = libraryHasObject): SessionWithLibrary {
+const newestImportStmt = db.prepare<[string, string], { at: string | null }>(
+  'SELECT MAX(importedAt) AS at FROM libraryFiles WHERE objectId = ? AND missingSince IS NULL AND (telescopeId = ? OR telescopeId IS NULL)',
+);
+
+/** When the library last took in a file of an object from a telescope (or from no telescope: a linked folder carries none). Null for never. */
+function newestImport(objectId: string, telescopeId: string): string | null {
+  return newestImportStmt.get(objectId, telescopeId)?.at ?? null;
+}
+
+/** `newestImport` that asks once per object, for a whole list: a long history has many sessions of a few objects. */
+export function newestImportOnce(): typeof newestImport {
+  const known = new Map<string, string | null>();
+  return (objectId, telescopeId) => {
+    const key = `${telescopeId}\n${objectId}`;
+    const at = known.has(key) ? known.get(key) ?? null : newestImport(objectId, telescopeId);
+    known.set(key, at);
+    return at;
+  };
+}
+
+export function withLibrary(
+  session: LogSessionSummary,
+  has: (objectId: string) => boolean = libraryHasObject,
+  newest: typeof newestImport = newestImport,
+): SessionWithLibrary {
   const objectId = objectIdForTarget(session.target);
+  const inLibrary = objectId !== null && has(objectId);
+  const last = inLibrary ? newest(objectId, session.telescopeId) : null;
   return {
     ...session,
     objectId,
-    inLibrary: objectId !== null && has(objectId),
+    inLibrary,
+    syncedSince: last !== null && session.endedAt !== null && Date.parse(last) >= Date.parse(session.endedAt),
     pictureUrl: session.picture
       ? `/api/telescopes/${encodeURIComponent(session.telescopeId)}/scope/log/${encodeURIComponent(session.id)}/picture.jpg`
       : null,

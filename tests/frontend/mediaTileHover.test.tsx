@@ -45,6 +45,16 @@ describe('picture tile hover', () => {
   });
 });
 
+describe('picture caption', () => {
+  it('gives the night and how much light went into the picture', () => {
+    const host = document.body.appendChild(document.createElement('div'));
+    act(() => {
+      createRoot(host).render(<ThemeProvider><MediaTile item={{ ...item, frameCount: 135 }} size={200} onOpen={vi.fn()} onToggleFavorite={vi.fn()} /></ThemeProvider>);
+    });
+    expect([...host.querySelectorAll('span > span')].map(s => s.textContent)).toEqual(expect.arrayContaining(['Oct 23, 2026', '1h 7m']));
+  });
+});
+
 describe('Process on a tile', () => {
   const link = (over: Partial<MediaItem>, admin = true) => {
     const host = document.body.appendChild(document.createElement('div'));

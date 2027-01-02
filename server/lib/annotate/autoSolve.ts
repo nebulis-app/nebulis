@@ -17,6 +17,8 @@ import { currentLibraryWork } from '../libraryBusy.js';
 import { getSolverStatus, installSolver } from './astap.js';
 import { solveAndStore, AnnotateInputError } from './annotateService.js';
 import { UNSOLVABLE_OBJECT_IDS } from './unsolvable.js';
+import { collectFromWindows } from '../library/fileWindows.js';
+import { libraryChangeNumber } from '../library/storedTotals.js';
 import { log } from '../logger.js';
 
 const TICK_MS = 10 * 60_000;
@@ -33,18 +35,18 @@ const UNSOLVABLE_OBJECTS = JSON.stringify(UNSOLVABLE_OBJECT_IDS);
 const notFound = new Map<string, number>();
 
 const stmts = {
-  pending: db.prepare<[string, string, number], { relPath: string }>(
-    `SELECT f.relPath FROM libraryFiles f
-     WHERE f.role IN ('stacked', 'preview') AND f.missingSince IS NULL
-       -- Pictures only, filtered here rather than after the LIMIT: a stacked FITS is never solved or marked failed,
-       -- so filtering later let the newest FITS rows fill every batch and the queue never moved.
+  /** One window of file rows (fileWindows.ts). NOT INDEXED keeps SQLite on the id range. */
+  pending: db.prepare<[number, number, string, string], { relPath: string }>(
+    `SELECT f.relPath FROM libraryFiles f NOT INDEXED
+     WHERE f.id > ? AND f.id <= ? AND f.role IN ('stacked', 'preview') AND f.missingSince IS NULL
+       -- Pictures only: a stacked FITS is never solved or marked failed.
        AND (lower(f.fileName) LIKE '%.jpg' OR lower(f.fileName) LIKE '%.jpeg' OR lower(f.fileName) LIKE '%.png'
             OR lower(f.fileName) LIKE '%.tif' OR lower(f.fileName) LIKE '%.tiff')
        AND NOT EXISTS (SELECT 1 FROM fileWcs w WHERE w.relPath = f.relPath)
        AND NOT EXISTS (SELECT 1 FROM fileSolveFailures x WHERE x.relPath = f.relPath)
        AND lower(f.objectId) NOT IN (SELECT value FROM json_each(?))
        AND f.relPath NOT IN (SELECT value FROM json_each(?))
-     ORDER BY f.importedAt DESC, f.id DESC LIMIT ?`,
+     ORDER BY f.id DESC`,
   ),
   counts: db.prepare<[], { solved: number; failed: number }>(
     `SELECT (SELECT COUNT(*) FROM fileWcs) AS solved, (SELECT COUNT(*) FROM fileSolveFailures) AS failed`,
@@ -74,16 +76,33 @@ function isAutoSolveEnabled(): boolean {
   return getSettingsData().annotateAutoSolve !== false;
 }
 
-/** The newest pictures still waiting for a solve, oldest-imported last. Exported for tests. */
-export function pendingFiles(limit: number): string[] {
+/** How many pictures wait, and the state of the library that was true for. Finding out goes through every file row. */
+let counted: { state: string; pending: number } | null = null;
+
+function solveState(): string {
   const now = Date.now();
   for (const [relPath, at] of notFound) if (now - at > MISSING_RETRY_MS) notFound.delete(relPath);
-  return stmts.pending.all(UNSOLVABLE_OBJECTS, JSON.stringify([...notFound.keys()]), limit).map(r => r.relPath);
+  const { solved, failed } = stmts.counts.get() ?? { solved: 0, failed: 0 };
+  return JSON.stringify([libraryChangeNumber(), solved, failed, [...notFound.keys()]]);
 }
 
-export function getAutoSolveStatus(): AutoSolveStatus {
+/** The newest pictures still waiting for a solve. Exported for tests. */
+export async function pendingFiles(limit: number): Promise<string[]> {
+  const state = solveState();
+  if (counted?.state === state && counted.pending === 0) return [];
+  const skip = JSON.stringify([...notFound.keys()]);
+  const files = await collectFromWindows(
+    (above, upTo) => stmts.pending.all(above, upTo, UNSOLVABLE_OBJECTS, skip).map(r => r.relPath), limit);
+  // Fewer than asked for means every row was looked at, so this is the whole number.
+  if (files.length < limit) counted = { state, pending: files.length };
+  return files;
+}
+
+export async function getAutoSolveStatus(): Promise<AutoSolveStatus> {
+  const state = solveState();
+  const pending = counted?.state === state ? counted.pending : (await pendingFiles(100_000)).length;
   const counts = stmts.counts.get() ?? { solved: 0, failed: 0 };
-  return { enabled: isAutoSolveEnabled(), running, pending: pendingFiles(100_000).length, ...counts };
+  return { enabled: isAutoSolveEnabled(), running, pending, ...counts };
 }
 
 export async function tickAutoSolve(now: number = Date.now()): Promise<AutoSolveTick> {
@@ -107,7 +126,7 @@ export async function tickAutoSolve(now: number = Date.now()): Promise<AutoSolve
   let failed = 0;
   let missing = 0;
   try {
-    for (const relPath of pendingFiles(MAX_PER_TICK)) {
+    for (const relPath of await pendingFiles(MAX_PER_TICK)) {
       // Stop for anything that needs the library, and for a disabled switch or an over-long run.
       if (currentLibraryWork() !== null || !isAutoSolveEnabled() || Date.now() - now > TICK_BUDGET_MS) break;
       try {

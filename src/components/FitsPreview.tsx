@@ -2,8 +2,9 @@ import { useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { RotateCw, AlertCircle } from 'lucide-react';
-import { parseFits, renderFitsToCanvas } from '../lib/fits';
+import { parseFits, renderFitsToCanvas, unlessDamaged } from '../lib/fits';
 import { fetchBinary } from '../lib/api/client';
+import { FITS_DEFAULT_STRETCH } from './lightbox/zoomControls';
 
 interface FitsPreviewProps {
   url: string;
@@ -26,7 +27,7 @@ interface FitsPreviewProps {
 export function FitsPreview({
   url,
   isDark,
-  stretch = 0.5,
+  stretch = FITS_DEFAULT_STRETCH,
   onNaturalSize,
   maxHeightClass = 'max-h-[420px]',
 }: FitsPreviewProps) {
@@ -44,6 +45,7 @@ export function FitsPreview({
   const fitsQuery = useQuery({
     queryKey: ['fits-binary', url],
     queryFn: async ({ signal }) => parseFits(await fetchBinary(url, signal, t), t),
+    enabled: unlessDamaged(true),
     staleTime: Infinity,
     retry: false,
   });
@@ -71,8 +73,8 @@ export function FitsPreview({
 
       {state === 'error' && (
         <div className={`aspect-video w-full flex flex-col items-center justify-center gap-1.5 ${isDark ? 'bg-slate-900' : 'bg-slate-100'}`}>
-          <AlertCircle className={`w-5 h-5 ${isDark ? 'text-slate-600' : 'text-slate-400'}`} />
-          <span className={`text-xs ${isDark ? 'text-slate-600' : 'text-slate-400'}`}>
+          <AlertCircle className={`w-5 h-5 ${isDark ? 'text-slate-400' : 'text-slate-600'}`} />
+          <span className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
             {error ?? t('couldNotRenderFits')}
           </span>
         </div>

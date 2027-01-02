@@ -1,5 +1,6 @@
 {
   "noPicture": "Brak obrazu",
+  "referencePicture": "Zdjęcie referencyjne",
   "notFoundPage": {
     "title": "Nie znaleziono strony",
     "body": "Pod tym adresem nic nie ma.",
@@ -137,10 +138,12 @@
   },
   "scoreRecommendation": {
     "partOfNight": "Warto fotografować od {{start}} do {{end}}. Reszta nocy jest gorsza.",
+    "windowPassed": "Czyste niebo skończyło się o {{end}}.",
     "overcast": "Zostań w domu - pełne zachmurzenie lub bardzo złe warunki.",
     "marginal": "Może uda się zobaczyć jasne planety w przerwach między chmurami.",
     "partlyCloudy": "Częściowe zachmurzenie - spróbuj jasnych celów, jak Księżyc czy planety.",
     "brightMoon": "Jasny Księżyc. Dobry na planety, gromady gwiazd i mgławice z filtrem wąskopasmowym. Unikaj galaktyk i innych słabych obiektów.",
+    "brightNight": "Jasna noc: najlepiej z filtrem wąskopasmowym albo na Księżyc i planety.",
     "darkSkies": "Ciemne niebo - idealne na obiekty głębokiego nieba: galaktyki, mgławice i słabe cele.",
     "excellent": "Doskonałe warunki na każdy cel - obiekty głębokiego nieba, planety i szerokie pole.",
     "good": "Dobre dla większości celów - galaktyki i jaśniejsze mgławice będą dobrze widoczne.",
@@ -212,7 +215,7 @@
     "heading": "Ocena",
     "bandAtLeast": "{{threshold}}+ {{label}}",
     "bandBelow": "Poniżej {{threshold}} {{label}}",
-    "explanation": "Zachmurzenie 60%, seeing i prąd strumieniowy 20%, Księżyc 20%, plus premia za wilgotność. Kliknij lub przesuwaj strzałkami po pasku, aby wybrać godzinę."
+    "explanation": "Jak pogodne jest niebo, nieco mniej za światło Księżyca, zamglenie i silny wiatr w górze. Kliknij lub przesuwaj strzałkami po pasku, aby wybrać godzinę."
   },
   "changeLocationModal": {
     "title": "Przenieś bibliotekę w nowe miejsce",
@@ -307,7 +310,7 @@
     "cancel": "Anuluj",
     "tapToExpand": "dotknij, aby rozwinąć",
     "connectingShort": "Łączenie…",
-    "waitingShort": "Oczekiwanie na synchronizację…",
+    "waitingShort": "Oczekiwanie…",
     "syncingPercent": "Synchronizacja {{percent}}%",
     "syncingShort": "Synchronizacja klatek…",
     "filesSyncedShort": "Zsynchronizowane pliki: {{count}}",
@@ -317,8 +320,8 @@
     "connectingToTelescope": "Łączenie z teleskopem…",
     "requestingSession": "Pobieranie klatek dla {{sessionId}}",
     "requestingAllNights": "Pobieranie klatek dla wszystkich nocy",
-    "waitingTitle": "Oczekiwanie na zakończenie bieżącej synchronizacji…",
-    "waitingHint": "Trwa synchronizacja kopii zapasowej. Synchronizacja klatek rozpocznie się automatycznie po jej zakończeniu.",
+    "waitingTitle": "Oczekiwanie na zwolnienie biblioteki…",
+    "waitingHint": "{{work}} Synchronizacja klatek rozpocznie się sama po zakończeniu.",
     "downloading": "Pobieranie klatek…",
     "percentComplete": "Ukończono {{percent}}%",
     "syncComplete": "Synchronizacja zakończona",
@@ -347,7 +350,7 @@
     "errorTitle": "Synchronizacja nie powiodła się",
     "closeConfirmMessage": "Zatrzymać synchronizację klatek i zamknąć?",
     "keepSyncing": "Synchronizuj dalej",
-    "lostConnectionWaiting": "Utracono połączenie podczas oczekiwania na zakończenie bieżącej synchronizacji.",
+    "lostConnectionWaiting": "Utracono połączenie z Nebulis podczas oczekiwania.",
     "startFailed": "Nie udało się rozpocząć synchronizacji",
     "lostConnectionStatus": "Utracono połączenie podczas sprawdzania stanu synchronizacji."
   },
@@ -462,5 +465,100 @@
       "theme": "Motyw: {{name}}",
       "helpHere": "Pomoc do tej strony"
     }
+  },
+  "lib": {
+    "loading": "Wczytywanie",
+    "time": {
+      "justNow": "przed chwilą",
+      "justNowStat": "Przed chwilą",
+      "justStarted": "właśnie rozpoczęto",
+      "underAMinute": "poniżej minuty",
+      "days_one": "{{count}} dzień",
+      "days_few": "{{count}} dni",
+      "days_many": "{{count}} dni",
+      "days_other": "{{count}} dnia"
+    },
+    "media": {
+      "stacked": "Zestackowane",
+      "subFrame": "Klatka",
+      "thumbnail": "Miniatura",
+      "video": "Wideo",
+      "total": "łącznie {{duration}}",
+      "subs_one": "{{count}} klatka",
+      "subs_few": "{{count}} klatki",
+      "subs_many": "{{count}} klatek",
+      "subs_other": "{{count}} klatki",
+      "nights_one": "{{count}} noc",
+      "nights_few": "{{count}} noce",
+      "nights_many": "{{count}} nocy",
+      "nights_other": "{{count}} nocy"
+    },
+    "address": {
+      "url": "Wpisz sam adres, a nie pełny URL {{scheme}}://.",
+      "unc": "Wpisz sam adres, a nie pełną ścieżkę \\\\server\\share.",
+      "slash": "Adres nie może zawierać ukośnika.",
+      "username": "Adres nie może zawierać nazwy użytkownika.",
+      "spaces": "Adres nie może zawierać spacji.",
+      "port": "\"{{port}}\" to nieprawidłowy numer portu. Użyj liczby od 1 do 65535.",
+      "required": "Wymagana jest nazwa hosta lub adres IP.",
+      "invalid": "\"{{host}}\" nie jest prawidłowym adresem IP ani nazwą hosta.",
+      "splitShare": "Wpisz tutaj \"{{host}}\", a \"{{share}}\" w polu Nazwa udziału SMB.",
+      "splitUser": "Wpisz tutaj \"{{host}}\", a \"{{user}}\" w polu Nazwa użytkownika."
+    },
+    "share": {
+      "url": "Wpisz samą nazwę udziału, a nie pełny URL {{scheme}}://.",
+      "unc": "Wpisz samą nazwę udziału, a nie pełną ścieżkę \\\\server\\share.",
+      "split": "Wpisz \"{{host}}\" w polu Nazwa hosta, a \"{{share}}\" tutaj.",
+      "required": "Nazwa udziału jest wymagana.",
+      "characters": "Nieprawidłowe znaki w ścieżce: {{path}}",
+      "traversal": "Ścieżka nie może zawierać \"..\"."
+    },
+    "telescope": {
+      "other": "Inny (własny udział SMB)",
+      "keepShareName": "Zostaw tutaj \"{{name}}\".",
+      "seestarShare": "SeeStar udostępnia pamięć ze zdjęciami pod tą nazwą, z dostępem dla gości.",
+      "asiairShare": "ASIAIR udostępnia swoją pamięć pod tą nazwą, z dostępem dla gości, tylko do odczytu.",
+      "asiairNoFtp": "ASIAIR nie ma serwera FTP. Użyj udziału albo podłącz jego pendrive do tego komputera.",
+      "asiairSubs": "Zdjęcia są importowane jako pojedyncze klatki, bo ASIAIR stackuje tylko w trybie Live.",
+      "dwarfFtp": "Teleskopy Dwarf używają FTP, a nie SMB.",
+      "dwarfWifi": "Połącz się z Wi-Fi teleskopu i zostaw adres {{address}}.",
+      "dwarfStation": "W trybie stacji wpisz adres nadany przez router.",
+      "otherShare": "Wpisz samą nazwę udziału.",
+      "otherSubfolder": "Użyj \"udział/folder\", aby zacząć w podfolderze. Nie wklejaj pełnego adresu smb://.",
+      "otherLayout": "Układ folderów, jakiego oczekuje Nebulis, opisuje temat \"Własne źródła SMB\" w Pomocy."
+    },
+    "request": {
+      "unexpected": "Nieoczekiwana odpowiedź serwera (HTTP {{status}}).",
+      "failed": "Żądanie nie powiodło się: {{status}}",
+      "network": "Błąd sieci",
+      "invalid": "Nieprawidłowa odpowiedź serwera",
+      "uploadFailed": "Przesyłanie nie powiodło się ({{status}})"
+    }
+  },
+  "nightLevel": {
+    "bright": "Jasna noc",
+    "brightLine": "Najlepiej z filtrem wąskopasmowym. Najciemniej około {{time}}.",
+    "moonAndPlanets": "Księżyc i planety nadal się nadają.",
+    "returns": "Ciemność żeglarska wraca {{date}}.",
+    "sunDown": "Słońce {{degrees}}° pod horyzontem"
+  },
+  "nightVerdict": {
+    "clearAll": "Pogodnie przez całą noc",
+    "clearFromTo": "Pogodnie od {{from}} do {{to}}",
+    "clearParts": "Czyste niebo z przerwami, łącznie {{hours}} godz.",
+    "cloudy": "Pochmurno",
+    "clearOver": "Czyste niebo skończyło się o {{time}}",
+    "noDarkness": "Dziś za jasno na obiekty głębokiego nieba",
+    "brightClear": "Pogodnie, ale to jasna noc",
+    "sunUp": "Słońce dziś nie zachodzi",
+    "noWindowSettings": "Ustawienia miejsca nie zostawiają dziś okna fotografowania"
+  },
+  "cloudAgreement": {
+    "agree": "Modele są zgodne",
+    "mostly": "Modele są w większości zgodne",
+    "disagree": "Modele się różnią",
+    "agreeTip": "Sześć modeli podaje zbliżone zachmurzenie. W rocznych testach prognoza sprawdzała się wtedy w około 97% przypadków.",
+    "mostlyTip": "Sześć modeli nieco się różni. W rocznych testach prognoza sprawdzała się wtedy w około 85% przypadków.",
+    "disagreeTip": "Sześć modeli podaje bardzo różne zachmurzenie. W rocznych testach prognoza sprawdzała się wtedy tylko w około 75% przypadków."
   }
 }

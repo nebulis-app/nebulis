@@ -9,7 +9,9 @@ import { formatHm } from '../../lib/timeFormat';
 import { HomeNotifyContext } from './homeNotify';
 import type { HomeData } from './useHomeData';
 
-const BASE = 'grid h-6 w-6 pointer-coarse:h-9 pointer-coarse:w-9 shrink-0 place-items-center rounded-lg border transition disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/60';
+// --row-unit is set by a list whose rows grow with its card (Shoot tonight); anywhere else these are 24px and 14px.
+const ICON = 'h-[calc(14*var(--row-unit,0.0625rem))] w-[calc(14*var(--row-unit,0.0625rem))]';
+const BASE = 'grid h-[calc(24*var(--row-unit,0.0625rem))] w-[calc(24*var(--row-unit,0.0625rem))] pointer-coarse:h-9 pointer-coarse:w-9 shrink-0 place-items-center rounded-lg border transition disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/60';
 
 /** Wishlist star and Plan tonight for one target. Both write, so only an admin sees them. */
 export function TargetActions({ data, target, onPhoto = false }: { data: HomeData; target: PlannerTarget; onPhoto?: boolean }) {
@@ -24,8 +26,8 @@ export function TargetActions({ data, target, onPhoto = false }: { data: HomeDat
   const idle = onPhoto
     ? 'border-white/25 bg-slate-950/70 text-white/85 hover:border-accent-400 hover:text-accent-400'
     : 'border-slate-700 text-slate-400 hover:border-accent-500 hover:text-accent-400';
-  const wished = onPhoto ? 'border-accent-400 bg-slate-950/70 text-accent-400' : 'border-accent-500/40 bg-accent-500/15 text-accent-400';
-  const done = onPhoto ? 'border-emerald-400 bg-slate-950/70 text-emerald-400' : 'border-emerald-500/40 bg-emerald-500/15 text-emerald-400';
+  const wished = onPhoto ? 'border-white/25 bg-slate-950/70 text-accent-400' : 'border-slate-700 text-accent-400';
+  const done = onPhoto ? 'on-dark border-emerald-400 bg-slate-950/70 text-emerald-400' : 'border-emerald-500/40 bg-emerald-500/15 text-emerald-400';
 
   const addToTonight = async () => {
     setBusy(true);
@@ -62,7 +64,7 @@ export function TargetActions({ data, target, onPhoto = false }: { data: HomeDat
           aria-label={`${wishLabel}: ${target.name}`}
           className={`${BASE} ${inWishlist ? wished : idle}`}
         >
-          <Star className={`h-3.5 w-3.5 ${inWishlist ? 'fill-current' : ''}`} />
+          <Star className={`${ICON} ${inWishlist ? 'fill-current' : ''}`} />
         </button>
       </Tip>
       <Tip text={planLabel} describe={false} className="inline-flex">
@@ -73,7 +75,7 @@ export function TargetActions({ data, target, onPhoto = false }: { data: HomeDat
           aria-label={planLabel}
           className={`${BASE} ${planned ? done : idle}`}
         >
-          {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : planned ? <CalendarCheck className="h-3.5 w-3.5" /> : <CalendarPlus className="h-3.5 w-3.5" />}
+          {busy ? <Loader2 className={`${ICON} animate-spin`} /> : planned ? <CalendarCheck className={ICON} /> : <CalendarPlus className={ICON} />}
         </button>
       </Tip>
     </span>

@@ -170,7 +170,7 @@ export async function removeVerifiedLocalSubframes(
         continue;
       }
 
-      const result = deleteLocalFilesByRelPath(objectId, [file.relPath]);
+      const result = await deleteLocalFilesByRelPath(objectId, [file.relPath]);
       if (result.deleted === 1) {
         removed++;
         bytesRemoved += after.size;

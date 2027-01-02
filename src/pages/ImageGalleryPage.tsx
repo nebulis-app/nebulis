@@ -1,5 +1,6 @@
 import { useCallback, useDeferredValue, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useMutationState, useQueryClient } from '@tanstack/react-query';
 import { isImageFavoriteVars, type ImageFavoriteVars } from '../lib/favoriteMutations';
 import { useAuth } from '../contexts/AuthContext';
@@ -21,6 +22,8 @@ import { ImageViewer } from '../components/gallery/ImageViewer';
 import { ObjectImageEditor } from '../components/objectDetail/ObjectImageEditor';
 import type { ObjectEditRequest } from '../components/objectDetail/objectEditRequest';
 import { ImageCard } from '../components/gallery/ImageCard';
+import { GalleryTypeBrowser } from '../components/gallery/GalleryTypeBrowser';
+import { buildGalleryTypeGroups } from '../components/gallery/typeBrowser';
 import { MosaicWall, type MosaicTile } from '../components/mosaic/MosaicWall';
 import { useClickOutside } from '../hooks/useClickOutside';
 import { useProgressiveList } from '../hooks/useProgressiveList';
@@ -74,7 +77,11 @@ export function ImageGalleryPage() {
   const { isAdmin } = useAuth();
   const queryClient = useQueryClient();
 
-  const [activeFilterId, setActiveFilterId] = useState<string>(ALL_FILTER_ID);
+  // The type (or "all") is in the address: no type means the type browser, which is where the page drops
+  // a visitor; a type means its grid, so Back returns to the browser and a type grid can be bookmarked.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const typeParam = searchParams.get('type');
+  const browsingTypes = typeParam === null;
   const [search, setSearch] = useState('');
   const [sortKey, setSortKey] = useState<SortKey>(readStoredSort);
   const [viewOpen, setViewOpen] = useState(false);
@@ -136,16 +143,24 @@ export function ImageGalleryPage() {
     [serverImages, objectFilters],
   );
 
-  // If the active chip was removed via the customize menu (or no longer
-  // corresponds to a visible chip, e.g. a type suppressed by the group-label
-  // collision check above) fall back to All during render (deriving avoids a
-  // corrective setState-in-effect).
+  // If the address names a type that is gone from the library (or is not a visible chip), fall back to All
+  // during render, rather than through a corrective state update.
   const effectiveFilterId =
-    activeFilterId === ALL_FILTER_ID ||
-    chips.some(c => c.id === activeFilterId) ||
-    typeFilters.some(tf => tf.id === activeFilterId)
-      ? activeFilterId
+    typeParam !== null &&
+    (typeParam === ALL_FILTER_ID ||
+      chips.some(c => c.id === typeParam) ||
+      typeFilters.some(tf => tf.id === typeParam))
+      ? typeParam
       : ALL_FILTER_ID;
+
+  function selectType(id: string | null, opts?: { replace?: boolean }) {
+    setSearchParams(prev => {
+      const next = new URLSearchParams(prev);
+      if (id === null) next.delete('type');
+      else next.set('type', id);
+      return next;
+    }, { replace: opts?.replace });
+  }
 
   useClickOutside(filtersRef, () => setFiltersOpen(false), { enabled: filtersOpen, closeOnEscape: true });
 
@@ -176,6 +191,12 @@ export function ImageGalleryPage() {
       return pending === undefined ? img : { ...img, isFavorite: pending };
     });
   }, [serverImages, pendingFavorites]);
+
+  // The type browser's tiles, with counts and a cover picture, from the same groups and matcher as the filter.
+  const typeGroups = useMemo(
+    () => buildGalleryTypeGroups(images ?? [], objectFilters),
+    [images, objectFilters],
+  );
 
   // Filter/sort against a deferred copy of the search string so typing stays at
   // 60fps while a 1k-10k image grid reconciles behind it.
@@ -246,10 +267,15 @@ export function ImageGalleryPage() {
   }, [filtered]);
 
   // Capture a stable snapshot at launch time so the slideshow never re-pools
-  // from parent re-renders caused by optimistic updates.
+  // from parent re-renders caused by optimistic updates. At the root it plays
+  // every picture; inside a type it plays that type's pictures.
   function launchSlideshow() {
     if (!images || images.length === 0) return;
-    setSlideshowImages([...images]);
+    const scope = browsingTypes || effectiveFilterId === ALL_FILTER_ID
+      ? images
+      : images.filter(img => matchesFilter(effectiveFilterId, { objectType: img.objectType, isFavorite: img.isFavorite }, objectFilters));
+    if (scope.length === 0) return;
+    setSlideshowImages([...scope]);
   }
 
   useClickOutside(viewRef, () => setViewOpen(false), { enabled: viewOpen, closeOnEscape: true });
@@ -271,11 +297,12 @@ export function ImageGalleryPage() {
     && (!favoritesOnly || summary.favorites === 0);
   const emptyKind = !chosenKindIsEmpty ? null : processedOnly ? 'processed' : 'favorites';
   function clearAllActive() {
-    setActiveFilterId(ALL_FILTER_ID);
+    selectType(ALL_FILTER_ID, { replace: true });
     setProcessedOnlyOverride(false);
     setFavoritesOverride(false);
     setSearch('');
   }
+  const gridTitle = typeActive && typeLabel ? typeLabel : t('galleryPage.allImages');
 
   function applyLayout(mode: LayoutMode) {
     setLayoutMode(mode);
@@ -340,7 +367,47 @@ export function ImageGalleryPage() {
         onLaunchSlideshow={launchSlideshow}
         canLaunchSlideshow={!!images && images.length > 0}
         pending={isLoading || !!error}
+        title={browsingTypes ? undefined : gridTitle}
+        back={browsingTypes ? undefined : { to: '/library/gallery', label: t('galleryPage.backToTypes') }}
       />
+
+      {browsingTypes ? (
+        isLoading ? (
+          <div className="space-y-3">
+            <p role="status" className={`text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{t('galleryPage.loadingImages')}</p>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-5">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <div key={i} className={`aspect-square overflow-hidden rounded-2xl border ${isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white'}`}>
+                  <div className="h-full w-full img-placeholder" />
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : error ? (
+          <LoadFailure
+            isDark={isDark}
+            isFetching={isImagesFetching}
+            message={error instanceof Error ? error.message : t('galleryPage.loadErrorFallback')}
+            onRetry={() => void refetchImages()}
+            showLog={isAdmin}
+          />
+        ) : images && images.length > 0 ? (
+          <GalleryTypeBrowser groups={typeGroups} total={images.length} isDark={isDark} />
+        ) : (
+          <div className={`text-center py-20 space-y-6 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+            <div className={`inline-flex p-6 rounded-full ${isDark ? 'bg-slate-900' : 'bg-slate-100'}`}>
+              <Images className="w-12 h-12 opacity-40" />
+            </div>
+            <div className="space-y-2">
+              <p className={`text-xl font-semibold ${isDark ? 'text-slate-200' : 'text-slate-700'}`}>
+                {t('galleryPage.noImagesInLibrary')}
+              </p>
+              <p className="text-sm max-w-sm mx-auto">{t('galleryPage.importFromTelescopeHint')}</p>
+            </div>
+          </div>
+        )
+      ) : (
+      <>
       <div className="flex flex-col sm:flex-row gap-3">
         <div className={`relative flex-1 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
           <Search className={`absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 ${isDark ? 'text-slate-500' : 'text-slate-400'}`} />
@@ -378,7 +445,7 @@ export function ImageGalleryPage() {
             >
               <chip.icon className={`w-4 h-4 ${chip.on && chip.key === 'favorites' ? 'fill-current' : ''}`} aria-hidden="true" />
               <span className="hidden lg:inline">{chip.label}</span>
-              {!isLoading && !error && chip.count > 0 && <span className="text-xs tabular-nums opacity-60" aria-hidden="true">{formatNumber(chip.count)}</span>}
+              {!isLoading && !error && chip.count > 0 && <span className="toolbar-count text-xs tabular-nums opacity-60" aria-hidden="true">{formatNumber(chip.count)}</span>}
             </button>
           ))}
 
@@ -406,14 +473,14 @@ export function ImageGalleryPage() {
             </button>
             {filtersOpen && (
               <div className={`${POPOVER} w-[22rem] max-w-[calc(100vw-2rem)] max-h-[75vh] overflow-y-auto p-4 space-y-4 ${popoverSurface(isDark)}`}>
-                <PopoverResetButton isDark={isDark} label={t('galleryPage.reset')} disabled={!typeActive} onReset={() => setActiveFilterId(ALL_FILTER_ID)} />
+                <PopoverResetButton isDark={isDark} label={t('galleryPage.reset')} disabled={!typeActive} onReset={() => selectType(ALL_FILTER_ID, { replace: true })} />
                 <TypeFilterSection
                   isDark={isDark}
                   activeId={effectiveFilterId}
                   allId={ALL_FILTER_ID}
                   groups={chips}
                   types={typeFilters}
-                  onSelect={setActiveFilterId}
+                  onSelect={id => selectType(id, { replace: true })}
                   labels={{
                     title: t('galleryPage.filterType'),
                     all: t('galleryPage.all'),
@@ -493,7 +560,7 @@ export function ImageGalleryPage() {
           {typeLabel && (
             <button
               type="button"
-              onClick={() => setActiveFilterId(ALL_FILTER_ID)}
+              onClick={() => selectType(ALL_FILTER_ID, { replace: true })}
               aria-label={t('galleryPage.removeFilter', { name: typeLabel })}
               className={`inline-flex items-center gap-1.5 pl-3 pr-2 py-1 rounded-full text-sm font-medium transition-colors ${FILTER_ON}`}
             >
@@ -592,6 +659,8 @@ export function ImageGalleryPage() {
             )}
           </div>
         </div>
+      )}
+      </>
       )}
       </TourAnchor>
 

@@ -143,6 +143,13 @@ describe('GET /storage/archive — status', () => {
     expect(body.data.destination.state).toBe('absent');
   });
 
+  it('reports a folder that is not there as missing, not as ready to adopt', async () => {
+    const dest = makeDest();
+    setArchiveConfig({ path: path.join(dest, 'unplugged') });
+    const { body } = await api('GET', '/archive');
+    expect(body.data.destination.state).toBe('missing');
+  });
+
   it('writes nothing while reporting status', async () => {
     const dest = makeDest();
     setArchiveConfig({ path: dest, archiveId: 'our-id' });

@@ -25,6 +25,23 @@ export function stopEverythingNative(id: string, link: ScopeLink): Promise<Nativ
   return trackNativeStop(id, stopEverything(id, link));
 }
 
+/** How long the telescope is given to answer the one read that settles whether a Stop held. */
+const CHECK_MS = 2000;
+
+/**
+ * Whether the person can be told it stopped. A null report is a Stop that had not finished in time. A command can be refused because
+ * there was nothing to stop, so a refusal of the go to, the imaging or the view only counts when the telescope still shows a view
+ * working, or cannot be read. A plan or an autofocus that did not stop always counts: neither shows as a working view.
+ */
+export async function stopHeld(report: NativeStopReport | null, link: ScopeLink): Promise<boolean> {
+  if (report?.failed.length === 0) return true;
+  if (report?.failed.some(name => name === 'plan' || name === 'autofocus')) return false;
+  const read = readAppState(link)
+    .then(reply => (reply.result as { View?: { state?: unknown } } | undefined)?.View?.state !== 'working')
+    .catch(() => false);
+  return Promise.race([read, new Promise<boolean>(resolve => { setTimeout(() => resolve(false), CHECK_MS).unref(); })]);
+}
+
 async function stopEverything(id: string, link: ScopeLink): Promise<NativeStopReport> {
   const report: NativeStopReport = { stopped: [], failed: [] };
   // Stop is the person's word: the focus guard must not start the run again behind it.

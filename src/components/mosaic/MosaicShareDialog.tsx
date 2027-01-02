@@ -114,7 +114,7 @@ export function MosaicShareDialog({ tiles, shownAspect, labels: initialLabels, f
       mobileSheet
       focusOnOpen="dialog"
       backdropClassName="bg-black/75"
-      className="flex max-h-[95vh] w-full max-w-5xl flex-col overflow-hidden rounded-t-3xl bg-slate-950 ring-1 ring-white/15 sm:rounded-3xl"
+      className="on-dark flex max-h-[95vh] w-full max-w-5xl flex-col overflow-hidden rounded-t-3xl bg-slate-950 ring-1 ring-white/15 sm:rounded-3xl"
     >
         <div className="flex items-center justify-between border-b border-white/10 px-5 py-3">
           <h2 className="font-display text-lg font-semibold text-white">{t('mosaic.share.title')}</h2>

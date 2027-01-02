@@ -96,7 +96,7 @@ export function MaintenanceDialog({ isOpen, onClose, night, telescopeId }: {
     <Modal isOpen={isOpen} onClose={close} title={t('rigTrends.maintenance.dialogTitle')} layer="stacked" backdropClassName="bg-black/70">
       <div className={`mx-4 w-full max-w-md space-y-4 rounded-3xl border p-6 ${isDark ? 'border-slate-700 bg-slate-900' : 'border-slate-200 bg-white shadow-xl'}`}>
         <div className="flex items-center gap-3">
-          <Wrench className="h-5 w-5 text-accent-500" aria-hidden="true" />
+          <Wrench className="h-5 w-5 text-slate-400" aria-hidden="true" />
           <h3 className={`font-display text-lg font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>{t('rigTrends.maintenance.dialogTitle')}</h3>
         </div>
         <p className={`text-sm ${muted}`}>{t('rigTrends.maintenance.dialogIntro')}</p>

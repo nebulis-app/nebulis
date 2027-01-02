@@ -1,11 +1,13 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { isValidElement, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Trans, useTranslation } from 'react-i18next';
+import { useQuery } from '@tanstack/react-query';
 import {
   ChevronDown,
   HelpCircle,
   Info,
   Rocket,
+  Sparkles,
   Compass,
   Orbit,
   Telescope,
@@ -38,6 +40,7 @@ import {
   ScrollText,
   LineChart,
   CalendarRange,
+  MoonStar,
   House,
   FolderKanban,
   Wand2,
@@ -47,6 +50,9 @@ import {
 } from 'lucide-react';
 import { useTheme } from '../hooks/useTheme';
 import { useTour } from '../components/tour/TourProvider';
+import { WhatsNewForVersion } from '../components/help/WhatsNewForVersion';
+import { versionSeries } from '../components/help/whatsNewRegistry';
+import { fetchJSON } from '../lib/api/client';
 import { HelpHeader } from '../components/help/HelpHeader';
 import { HelpSearch } from '../components/help/HelpSearch';
 import type { HelpHit } from '../lib/helpSearch';
@@ -84,6 +90,9 @@ import tourObservationsMapShot from '../assets/help/tour/observations/map.webp';
 import tourForecastTonightShot from '../assets/help/tour/forecast/tonight.webp';
 import tourForecastWeekShot from '../assets/help/tour/forecast/week.webp';
 import tourForecastLocationShot from '../assets/help/tour/forecast/location.webp';
+import tourForecastSkyShot from '../assets/help/tour/forecast/sky.webp';
+import tourForecastReliabilityShot from '../assets/help/tour/forecast/reliability.webp';
+import tourForecastClimateShot from '../assets/help/tour/forecast/climate.webp';
 import tourPlannerScheduleShot from '../assets/help/tour/planner/schedule.webp';
 import tourPlannerCurvesShot from '../assets/help/tour/planner/curves.webp';
 import tourPlannerConflictsShot from '../assets/help/tour/planner/conflicts.webp';
@@ -103,6 +112,8 @@ import tourCatalogsMyCatalogShot from '../assets/help/tour/catalogs/my-catalog.w
 import tourSettingsSearchShot from '../assets/help/tour/settings/search.webp';
 import settingsLibraryShot from '../assets/help/settings/library.webp';
 import settingsAlertsShot from '../assets/help/settings/alerts.webp';
+import settingsAlertEventsShot from '../assets/help/settings/alert-events.webp';
+import settingsAlertIphoneShot from '../assets/help/settings/alert-iphone.webp';
 import framesListShot from '../assets/help/frames/list.webp';
 import framesPreviewShot from '../assets/help/frames/preview.webp';
 import framesSelectShot from '../assets/help/frames/select.webp';
@@ -120,6 +131,7 @@ import integrationSnrShot from '../assets/help/integration/snr.webp';
 import annotateRingsShot from '../assets/help/annotate/rings.webp';
 import annotateDownloadShot from '../assets/help/annotate/download.webp';
 import rigSetupHardwareShot from '../assets/help/rig-setup/tab-setup.webp';
+import controlSetupStorageShot from '../assets/help/control/setup-storage.webp';
 import rigSetupReducerShot from '../assets/help/rig-setup/optical-configs-edit.webp';
 import rigSetupNightShot from '../assets/help/rig-setup/night.webp';
 import reportsNightShot from '../assets/help/reports/print-night.webp';
@@ -146,6 +158,10 @@ import homeEditShot from '../assets/help/home/edit-dashboard.webp';
 import projectsListShot from '../assets/help/projects/list.webp';
 import projectsDetailShot from '../assets/help/projects/detail.webp';
 import processDarkroomShot from '../assets/help/process/darkroom.webp';
+import processAutoShot from '../assets/help/process/auto-process.webp';
+import processStepsShot from '../assets/help/process/steps.webp';
+import processSnapshotsShot from '../assets/help/process/snapshots.webp';
+import processExportShot from '../assets/help/process/export.webp';
 import processToolsShot from '../assets/help/process/processing-tools.webp';
 import stackingMenuShot from '../assets/help/stacking/menu.webp';
 import stackingModalShot from '../assets/help/stacking/modal.webp';
@@ -205,6 +221,7 @@ type SectionId =
   | 'albums'
   | 'tour-observations'
   | 'tour-forecast'
+  | 'darkness'
   | 'tour-planner'
   | 'tour-explore'
   | 'tour-catalogs'
@@ -296,6 +313,7 @@ const NAV_GROUPS: NavGroup[] = [
     id: 'observing',
     headingKey: 'page.observingHeading',
     items: [
+      { id: 'darkness', labelKey: 'nav.darkness', icon: MoonStar },
       { id: 'sky-map', labelKey: 'nav.skyMap', icon: Orbit },
       { id: 'logbook', labelKey: 'nav.logbook', icon: NotebookPen },
       { id: 'reports', labelKey: 'nav.reports', icon: Printer },
@@ -362,6 +380,14 @@ export function HelpPage() {
   const bodyRef = useRef<HTMLDivElement>(null);
   const guideRef = useRef<HTMLDivElement>(null);
   const { start: startTour } = useTour();
+  const [whatsNewOpen, setWhatsNewOpen] = useState(false);
+  // Same key as Layout, which has already asked.
+  const { data: appVersion } = useQuery({
+    queryKey: ['app-version'],
+    queryFn: () => fetchJSON<{ version: string }>('/meta/version'),
+    staleTime: 60 * 60 * 1000,
+    select: info => info.version,
+  });
 
   function select(id: SectionId) {
     setSearchParams({ section: id });
@@ -391,7 +417,7 @@ export function HelpPage() {
     if (!shownBefore.current) { shownBefore.current = true; return; }
     if (passageRef.current) { showPassage(); return; }
     const el = bodyRef.current;
-    if (el && el.getBoundingClientRect().top < 64) el.scrollIntoView({ block: 'start' });
+    if (el && el.getBoundingClientRect().top < (document.querySelector('.app-nav')?.getBoundingClientRect().height ?? 64)) el.scrollIntoView({ block: 'start' });
   }, [activeId]);
 
   return (
@@ -400,7 +426,7 @@ export function HelpPage() {
       <HelpSearch isDark={isDark} titles={guideTitles} onSelect={openHit} />
 
       {/* ── Mobile section picker ─────────────────────────────────── */}
-      <div className={`lg:hidden sticky top-16 z-30 -mx-4 sm:-mx-6 px-4 sm:px-6 py-2 border-b ${
+      <div className={`lg:hidden sticky top-(--nav-h) z-30 -mx-4 sm:-mx-6 px-4 sm:px-6 py-2 border-b ${
         isDark ? 'bg-slate-950/85 backdrop-blur-xl border-slate-800' : 'bg-slate-50/85 backdrop-blur-xl border-slate-200'
       }`}>
         <Select
@@ -423,7 +449,7 @@ export function HelpPage() {
         {/* The rail is as tall as the guide list, which is taller than a laptop screen,
             so it scrolls inside its own box (hidden scrollbar, and overscroll-contain
             so reaching the end doesn't hand the wheel to the page). */}
-        <nav aria-label={t('page.navLabel')} className="hidden lg:block sticky top-24 w-60 shrink-0 max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain thin-scrollbar">
+        <nav aria-label={t('page.navLabel')} className="hidden lg:block sticky top-[calc(var(--nav-h)+2rem)] w-60 shrink-0 max-h-[calc(100dvh-7rem-var(--safe-top))] overflow-y-auto overscroll-contain thin-scrollbar">
           <ul className="space-y-1">
             {NAV_GROUPS.map((group, index) => {
               const open = openGroupId === group.id;
@@ -505,10 +531,11 @@ export function HelpPage() {
           </ul>
         </nav>
 
-        <div ref={guideRef} className="min-w-0 flex-1 max-w-[56rem]">{renderSection(activeId, isDark, select, t)}</div>
+        <div ref={guideRef} className="@container min-w-0 flex-1">{renderSection(activeId, isDark, select, t)}</div>
 
-        <HelpRail isDark={isDark} activeId={activeId} onSelect={select} onStartTour={startTour} t={t} />
+        <HelpRail isDark={isDark} activeId={activeId} onSelect={select} onStartTour={startTour} version={appVersion} onWhatsNew={() => setWhatsNewOpen(true)} t={t} />
       </div>
+      {appVersion && <WhatsNewForVersion version={appVersion} isOpen={whatsNewOpen} onClose={() => setWhatsNewOpen(false)} />}
     </div>
   );
 }
@@ -521,12 +548,17 @@ function HelpRail({
   activeId,
   onSelect,
   onStartTour,
+  version,
+  onWhatsNew,
   t,
 }: {
   isDark: boolean;
   activeId: SectionId;
   onSelect: (id: SectionId) => void;
   onStartTour: () => void;
+  /** The running version, or undefined until the server has said. */
+  version: string | undefined;
+  onWhatsNew: () => void;
   t: TFunc;
 }) {
   const popular = ['home', 'getting-started', 'projects', 'process', 'troubleshooting']
@@ -535,7 +567,7 @@ function HelpRail({
 
   return (
     <aside className="hidden w-56 shrink-0 xl:block">
-      <div className="sticky top-24 space-y-4">
+      <div className="sticky top-[calc(var(--nav-h)+2rem)] space-y-4">
         <section className={`rounded-2xl border p-4 ${isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white'}`}>
           <h2 className={`text-xs font-semibold ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>
             {t('rail.popular')}
@@ -579,6 +611,18 @@ function HelpRail({
             <Compass className="h-3.5 w-3.5" aria-hidden />
             {t('page.startTour')}
           </Button>
+          {version && (
+            <button
+              type="button"
+              onClick={onWhatsNew}
+              className={`mt-2 flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left text-[0.8125rem] transition-colors ${
+                isDark ? 'text-slate-400 hover:bg-slate-800 hover:text-slate-200' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'
+              }`}
+            >
+              <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+              <span className="leading-snug">{t('rail.whatsNew', { version: versionSeries(version) })}</span>
+            </button>
+          )}
         </section>
       </div>
     </aside>
@@ -608,7 +652,7 @@ const DATA_FOLDERS = [
 function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId) => void, t: TFunc): ReactNode {
   switch (id) {
     case 'what-is-nebulis':
-      return <WhatIsNebulis isDark={isDark} t={t} />;
+      return <WhatIsNebulis isDark={isDark} navigate={navigate} t={t} />;
 
     case 'quick-answers':
       return <QuickAnswers isDark={isDark} t={t} />;
@@ -621,32 +665,26 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
             steps={[
               {
                 title: t('gettingStarted.step1Title'),
-                body: (
-                  <>
-                    <p>{t('gettingStarted.step1Body')}</p>
-                    <ScreenshotPair>
-                      <Screenshot src={settingsTelescopesShot} alt={t('gettingStarted.step1AltA')} caption={t('gettingStarted.captionSettingsTelescopes')} isDark={isDark} />
-                      <Screenshot src={addTelescopeModalShot} alt={t('gettingStarted.step1AltB')} caption={t('gettingStarted.captionAddSmartTelescope')} isDark={isDark} />
-                    </ScreenshotPair>
-                  </>
+                body: t('gettingStarted.step1Body'),
+                extra: (
+                  <ScreenshotPair>
+                    <Screenshot src={settingsTelescopesShot} alt={t('gettingStarted.step1AltA')} caption={t('gettingStarted.captionSettingsTelescopes')} isDark={isDark} />
+                    <Screenshot src={addTelescopeModalShot} alt={t('gettingStarted.step1AltB')} caption={t('gettingStarted.captionAddSmartTelescope')} isDark={isDark} />
+                  </ScreenshotPair>
                 ),
               },
               {
                 title: t('gettingStarted.step2Title'),
-                body: (
-                  <>
-                    <p>{t('gettingStarted.step2Body')}</p>
-                    <Screenshot src={settingsSkyShot} alt={t('gettingStarted.step2Alt')} caption={t('gettingStarted.captionSettingsSky')} isDark={isDark} />
-                  </>
+                body: t('gettingStarted.step2Body'),
+                extra: (
+                  <Screenshot src={settingsSkyShot} alt={t('gettingStarted.step2Alt')} caption={t('gettingStarted.captionSettingsSky')} isDark={isDark} width="max-w-2xl @min-[66rem]:max-w-none" />
                 ),
               },
               {
                 title: t('gettingStarted.step3Title'),
-                body: (
-                  <>
-                    <p>{t('gettingStarted.step3Body')}</p>
-                    <Screenshot src={syncDropdownShot} alt={t('gettingStarted.step3Alt')} caption={t('gettingStarted.captionTopBarTelescopes')} isDark={isDark} width="max-w-sm" />
-                  </>
+                body: t('gettingStarted.step3Body'),
+                extra: (
+                  <Screenshot src={syncDropdownShot} alt={t('gettingStarted.step3Alt')} caption={t('gettingStarted.captionTopBarTelescopes')} isDark={isDark} width="max-w-sm @min-[66rem]:max-w-none" />
                 ),
               },
             ]}
@@ -673,8 +711,9 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
     case 'process':
       return (
         <GuideCard icon={Wand2} title={t('process.title')} lead={t('process.lead')} isDark={isDark}>
-          <TourSteps isDark={isDark} steps={stepsFor('process', 2, t, [processDarkroomShot, processToolsShot])} />
+          <TourSteps isDark={isDark} steps={stepsFor('process', 5, t, [processDarkroomShot, processAutoShot, processStepsShot, processSnapshotsShot, processExportShot])} />
           <Note isDark={isDark}>{t('process.note')}</Note>
+          <Screenshot src={processToolsShot} alt={t('process.toolsAlt')} caption={t('process.toolsCaption')} isDark={isDark} />
         </GuideCard>
       );
 
@@ -682,6 +721,7 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
       return (
         <GuideCard icon={SquareStack} title={t('stacking.title')} lead={t('stacking.lead')} isDark={isDark}>
           <TourSteps isDark={isDark} steps={stepsFor('stacking', 2, t, [stackingMenuShot, stackingModalShot])} />
+          <Note isDark={isDark}>{t('stacking.note')}</Note>
         </GuideCard>
       );
 
@@ -839,6 +879,12 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
                 alt: t('tourGallery.step3Alt'),
                 caption: t('tourGallery.step3Caption'),
               },
+              {
+                title: t('tourGallery.step4Title'),
+                body: t('tourGallery.step4Body'),
+                alt: t('tourGallery.step4Alt'),
+                caption: t('tourGallery.step4Caption'),
+              },
             ]}
           />
           <Note isDark={isDark}>
@@ -889,6 +935,40 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
         </GuideCard>
       );
 
+    case 'darkness':
+      return (
+        <GuideCard icon={MoonStar} title={t('darkness.title')} lead={t('darkness.lead')} isDark={isDark}>
+          <p className="mb-6 text-[0.9375rem] leading-relaxed">{t('darkness.windowText')}</p>
+          <Terms
+            isDark={isDark}
+            label={t('darkness.levelsLabel')}
+            items={['full', 'nautical', 'bright', 'brighter'].map(k => ({ t: t(`darkness.${k}Name`), d: t(`darkness.${k}Body`) }))}
+          />
+          <Terms
+            isDark={isDark}
+            label={t('darkness.notLabel')}
+            items={['clouds', 'moon', 'lights', 'twilight'].map(k => ({ t: t(`darkness.${k}Name`), d: t(`darkness.${k}Body`) }))}
+          />
+          <Steps
+            isDark={isDark}
+            steps={[1, 2, 3].map(n => ({
+              title: t(`darkness.step${n}Title`),
+              body: <Trans i18nKey={`darkness.step${n}Body`} ns="help" components={{ 1: <strong /> }} />,
+            }))}
+          />
+          <Terms
+            isDark={isDark}
+            label={t('darkness.noneLabel')}
+            items={[
+              { t: t('common:nightVerdict.noDarkness'), d: t('darkness.noneTwilightBody') },
+              { t: t('common:nightVerdict.sunUp'), d: t('darkness.noneSunBody') },
+              { t: t('common:nightVerdict.noWindowSettings'), d: t('darkness.noneSettingsBody') },
+            ]}
+          />
+          <Note isDark={isDark}>{t('darkness.note')}</Note>
+        </GuideCard>
+      );
+
     case 'tour-forecast':
       return (
         <GuideCard icon={Library} title={t('tourForecast.title')} lead={t('tourForecast.lead')} isDark={isDark}>
@@ -915,6 +995,27 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
                 img: tourForecastLocationShot,
                 alt: t('tourForecast.step3Alt'),
                 caption: t('tourForecast.step3Caption'),
+              },
+              {
+                title: t('tourForecast.step4Title'),
+                body: t('tourForecast.step4Body'),
+                img: tourForecastSkyShot,
+                alt: t('tourForecast.step4Alt'),
+                caption: t('tourForecast.step4Caption'),
+              },
+              {
+                title: t('tourForecast.step5Title'),
+                body: t('tourForecast.step5Body'),
+                img: tourForecastReliabilityShot,
+                alt: t('tourForecast.step5Alt'),
+                caption: t('tourForecast.step5Caption'),
+              },
+              {
+                title: t('tourForecast.step6Title'),
+                body: t('tourForecast.step6Body'),
+                img: tourForecastClimateShot,
+                alt: t('tourForecast.step6Alt'),
+                caption: t('tourForecast.step6Caption'),
               },
             ]}
           />
@@ -975,11 +1076,10 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
               isDark={isDark}
               label={t('tourPlanner.rankingLabel')}
               items={[
-                { t: t('tourPlanner.rankAltitudeTerm'), d: t('tourPlanner.rankAltitudeBody') },
-                { t: t('tourPlanner.rankHoursTerm'), d: t('tourPlanner.rankHoursBody') },
-                { t: t('tourPlanner.rankBrightnessTerm'), d: t('tourPlanner.rankBrightnessBody') },
-                { t: t('tourPlanner.rankPeakTerm'), d: t('tourPlanner.rankPeakBody') },
-                { t: t('tourPlanner.rankSizeTerm'), d: t('tourPlanner.rankSizeBody') },
+                { t: t('tourPlanner.rankOutTerm'), d: t('tourPlanner.rankOutBody') },
+                { t: t('tourPlanner.rankNightTerm'), d: t('tourPlanner.rankNightBody') },
+                { t: t('tourPlanner.rankFitTerm'), d: t('tourPlanner.rankFitBody') },
+                { t: t('tourPlanner.rankWorthTerm'), d: t('tourPlanner.rankWorthBody') },
               ]}
             />
             <p className={`px-1 pb-2 text-[0.625rem] font-semibold ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
@@ -1140,7 +1240,7 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
     case 'annotate':
       return (
         <GuideCard icon={ScanSearch} title={t('annotate.title')} lead={t('annotate.lead')} isDark={isDark}>
-          <TourSteps isDark={isDark} steps={stepsFor('annotate', 3, t, [annotateRingsShot, settingsLibraryShot, annotateDownloadShot])} />
+          <TourSteps isDark={isDark} steps={stepsFor('annotate', 4, t, [annotateRingsShot, undefined, settingsLibraryShot, annotateDownloadShot])} />
           <Note isDark={isDark}>{t('annotate.note')}</Note>
         </GuideCard>
       );
@@ -1238,7 +1338,19 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
               { title: t('controlSetup.step3Title'), body: t('controlSetup.step3Body') },
               { title: t('controlSetup.step4Title'), body: t('controlSetup.step4Body') },
               { title: t('controlSetup.step5Title'), body: t('controlSetup.step5Body') },
-              { title: t('controlSetup.step6Title'), body: t('controlSetup.step6Body') },
+              {
+                title: t('controlSetup.step6Title'),
+                body: t('controlSetup.step6Body'),
+                extra: (
+                  <Screenshot
+                    src={controlSetupStorageShot}
+                    alt={t('controlSetup.step6Alt')}
+                    caption={t('controlSetup.step6Caption')}
+                    isDark={isDark}
+                    width="max-w-2xl @min-[66rem]:max-w-none"
+                  />
+                ),
+              },
               { title: t('controlSetup.step7Title'), body: t('controlSetup.step7Body') },
               { title: t('controlSetup.step8Title'), body: t('controlSetup.step8Body') },
               { title: t('controlSetup.step9Title'), body: t('controlSetup.step9Body') },
@@ -1298,27 +1410,27 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
             steps={[
               {
                 title: t('telescopes.step1Title'),
-                body: (
+                extra: (
                   <Screenshot
                     src={settingsTelescopesShot}
                     alt={t('gettingStarted.step1AltA')}
                     caption={t('gettingStarted.captionSettingsTelescopes')}
                     isDark={isDark}
+                    width="max-w-2xl @min-[66rem]:max-w-none"
                   />
                 ),
               },
               {
                 title: t('telescopes.step2Title'),
-                body: (
-                  <>
-                    <p>{t('telescopes.step2Body')}</p>
-                    <Screenshot
-                      src={addTelescopeModalShot}
-                      alt={t('telescopes.altAddSmartTelescope')}
-                      caption={t('gettingStarted.captionAddSmartTelescope')}
-                      isDark={isDark}
-                    />
-                  </>
+                body: t('telescopes.step2Body'),
+                extra: (
+                  <Screenshot
+                    src={addTelescopeModalShot}
+                    alt={t('telescopes.altAddSmartTelescope')}
+                    caption={t('gettingStarted.captionAddSmartTelescope')}
+                    isDark={isDark}
+                    width="max-w-2xl @min-[66rem]:max-w-none"
+                  />
                 ),
               },
               {
@@ -1428,54 +1540,47 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
             steps={[
               {
                 title: t('manualImport.step1Title'),
-                body: (
-                  <>
-                    <p>
-                      {t('manualImport.step1Body')}
-                    </p>
-                    <Screenshot
-                      src={linkedChooseWayShot}
-                      alt={t('manualImport.step1Alt')}
-                      caption={t('manualImport.step1Caption')}
-                      isDark={isDark}
-                    />
-                  </>
+                body: t('manualImport.step1Body'),
+                extra: (
+                  <Screenshot
+                    src={linkedChooseWayShot}
+                    alt={t('manualImport.step1Alt')}
+                    caption={t('manualImport.step1Caption')}
+                    isDark={isDark}
+                    width="max-w-2xl @min-[66rem]:max-w-none"
+                  />
                 ),
               },
               {
                 title: t('manualImport.step2Title'),
-                body: (
-                  <>
-                    <p>
-                      {t('manualImport.step2Body')}
-                    </p>
-                    <Screenshot
-                      src={manualImportFolderPickerShot}
-                      alt={t('manualImport.step2Alt')}
-                      caption={t('manualImport.step2Caption')}
-                      isDark={isDark}
-                    />
-                  </>
+                body: t('manualImport.step2Body'),
+                extra: (
+                  <Screenshot
+                    src={manualImportFolderPickerShot}
+                    alt={t('manualImport.step2Alt')}
+                    caption={t('manualImport.step2Caption')}
+                    isDark={isDark}
+                    width="max-w-2xl @min-[66rem]:max-w-none"
+                  />
                 ),
               },
               {
                 title: t('manualImport.step3Title'),
                 body: (
-                  <>
-                    <p>
-                      <Trans
-                        i18nKey="manualImport.step3Body"
-                        ns="help"
-                        components={{ 1: <Code isDark={isDark} />, 3: <Code isDark={isDark} /> }}
-                      />
-                    </p>
-                    <Screenshot
-                      src={manualImportUncPathShot}
-                      alt={t('manualImport.step3Alt')}
-                      caption={t('manualImport.step3Caption')}
-                      isDark={isDark}
-                    />
-                  </>
+                  <Trans
+                    i18nKey="manualImport.step3Body"
+                    ns="help"
+                    components={{ 1: <Code isDark={isDark} />, 3: <Code isDark={isDark} /> }}
+                  />
+                ),
+                extra: (
+                  <Screenshot
+                    src={manualImportUncPathShot}
+                    alt={t('manualImport.step3Alt')}
+                    caption={t('manualImport.step3Caption')}
+                    isDark={isDark}
+                    width="max-w-2xl @min-[66rem]:max-w-none"
+                  />
                 ),
               },
               {
@@ -1512,63 +1617,55 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
               steps={[
                 {
                   title: t('linkedFolders.step1Title'),
-                  body: (
-                    <>
-                      <p>{t('linkedFolders.step1Body')}</p>
-                      <Screenshot
-                        src={linkedChooseWayShot}
-                        alt={t('linkedFolders.step1Alt')}
-                        caption={t('linkedFolders.step1Caption')}
-                        isDark={isDark}
-                        width="max-w-sm"
-                      />
-                    </>
+                  body: t('linkedFolders.step1Body'),
+                  extra: (
+                    <Screenshot
+                      src={linkedChooseWayShot}
+                      alt={t('linkedFolders.step1Alt')}
+                      caption={t('linkedFolders.step1Caption')}
+                      isDark={isDark}
+                      width="max-w-sm @min-[66rem]:max-w-none"
+                    />
                   ),
                 },
                 {
                   title: t('linkedFolders.step2Title'),
-                  body: (
-                    <>
-                      <p>{t('linkedFolders.step2Body')}</p>
-                      <Screenshot
-                        src={linkedChooseFolderShot}
-                        alt={t('linkedFolders.step2Alt')}
-                        caption={t('linkedFolders.step2Caption')}
-                        isDark={isDark}
-                        width="max-w-md"
-                      />
-                    </>
+                  body: t('linkedFolders.step2Body'),
+                  extra: (
+                    <Screenshot
+                      src={linkedChooseFolderShot}
+                      alt={t('linkedFolders.step2Alt')}
+                      caption={t('linkedFolders.step2Caption')}
+                      isDark={isDark}
+                      width="max-w-md @min-[66rem]:max-w-none"
+                    />
                   ),
                 },
                 { title: t('linkedFolders.step3Title'), body: t('linkedFolders.step3Body') },
                 {
                   title: t('linkedFolders.step4Title'),
-                  body: (
-                    <>
-                      <p>{t('linkedFolders.step4Body')}</p>
-                      <Screenshot
-                        src={linkedReviewShot}
-                        alt={t('linkedFolders.step4Alt')}
-                        caption={t('linkedFolders.step4Caption')}
-                        isDark={isDark}
-                        width="max-w-md"
-                      />
-                    </>
+                  body: t('linkedFolders.step4Body'),
+                  extra: (
+                    <Screenshot
+                      src={linkedReviewShot}
+                      alt={t('linkedFolders.step4Alt')}
+                      caption={t('linkedFolders.step4Caption')}
+                      isDark={isDark}
+                      width="max-w-md @min-[66rem]:max-w-none"
+                    />
                   ),
                 },
                 {
                   title: t('linkedFolders.step5Title'),
-                  body: (
-                    <>
-                      <p>{t('linkedFolders.step5Body')}</p>
-                      <Screenshot
-                        src={linkedKeepUpdatedShot}
-                        alt={t('linkedFolders.step5Alt')}
-                        caption={t('linkedFolders.step5Caption')}
-                        isDark={isDark}
-                        width="max-w-md"
-                      />
-                    </>
+                  body: t('linkedFolders.step5Body'),
+                  extra: (
+                    <Screenshot
+                      src={linkedKeepUpdatedShot}
+                      alt={t('linkedFolders.step5Alt')}
+                      caption={t('linkedFolders.step5Caption')}
+                      isDark={isDark}
+                      width="max-w-md @min-[66rem]:max-w-none"
+                    />
                   ),
                 },
               ]}
@@ -1613,62 +1710,54 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
               steps={[
                 {
                   title: t('archive.step1Title'),
-                  body: (
-                    <>
-                      <p>{t('archive.step1Body')}</p>
-                      <Screenshot
-                        src={archiveChooseDiskShot}
-                        alt={t('archive.step1Alt')}
-                        caption={t('archive.step1Caption')}
-                        isDark={isDark}
-                        width="max-w-sm"
-                      />
-                    </>
+                  body: t('archive.step1Body'),
+                  extra: (
+                    <Screenshot
+                      src={archiveChooseDiskShot}
+                      alt={t('archive.step1Alt')}
+                      caption={t('archive.step1Caption')}
+                      isDark={isDark}
+                      width="max-w-sm @min-[66rem]:max-w-none"
+                    />
                   ),
                 },
                 {
                   title: t('archive.step2Title'),
-                  body: (
-                    <>
-                      <p>{t('archive.step2Body')}</p>
-                      <Screenshot
-                        src={archiveWhatToCopyShot}
-                        alt={t('archive.step2Alt')}
-                        caption={t('archive.step2Caption')}
-                        isDark={isDark}
-                        width="max-w-2xl"
-                      />
-                    </>
+                  body: t('archive.step2Body'),
+                  extra: (
+                    <Screenshot
+                      src={archiveWhatToCopyShot}
+                      alt={t('archive.step2Alt')}
+                      caption={t('archive.step2Caption')}
+                      isDark={isDark}
+                      width="max-w-2xl @min-[66rem]:max-w-none"
+                    />
                   ),
                 },
                 {
                   title: t('archive.step3Title'),
-                  body: (
-                    <>
-                      <p>{t('archive.step3Body')}</p>
-                      <Screenshot
-                        src={archiveScheduleShot}
-                        alt={t('archive.step3Alt')}
-                        caption={t('archive.step3Caption')}
-                        isDark={isDark}
-                        width="max-w-2xl"
-                      />
-                    </>
+                  body: t('archive.step3Body'),
+                  extra: (
+                    <Screenshot
+                      src={archiveScheduleShot}
+                      alt={t('archive.step3Alt')}
+                      caption={t('archive.step3Caption')}
+                      isDark={isDark}
+                      width="max-w-2xl @min-[66rem]:max-w-none"
+                    />
                   ),
                 },
                 {
                   title: t('archive.step4Title'),
-                  body: (
-                    <>
-                      <p>{t('archive.step4Body')}</p>
-                      <Screenshot
-                        src={archiveCleanupShot}
-                        alt={t('archive.step4Alt')}
-                        caption={t('archive.step4Caption')}
-                        isDark={isDark}
-                        width="max-w-2xl"
-                      />
-                    </>
+                  body: t('archive.step4Body'),
+                  extra: (
+                    <Screenshot
+                      src={archiveCleanupShot}
+                      alt={t('archive.step4Alt')}
+                      caption={t('archive.step4Caption')}
+                      isDark={isDark}
+                      width="max-w-2xl @min-[66rem]:max-w-none"
+                    />
                   ),
                 },
                 { title: t('archive.step5Title'), body: t('archive.step5Body') },
@@ -1712,32 +1801,28 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
               steps={[
                 {
                   title: t('archiveRestore.step1Title'),
-                  body: (
-                    <>
-                      <p>{t('archiveRestore.step1Body')}</p>
-                      <Screenshot
-                        src={archiveBrowseShot}
-                        alt={t('archiveRestore.step1Alt')}
-                        caption={t('archiveRestore.step1Caption')}
-                        isDark={isDark}
-                        width="max-w-sm"
-                      />
-                    </>
+                  body: t('archiveRestore.step1Body'),
+                  extra: (
+                    <Screenshot
+                      src={archiveBrowseShot}
+                      alt={t('archiveRestore.step1Alt')}
+                      caption={t('archiveRestore.step1Caption')}
+                      isDark={isDark}
+                      width="max-w-sm @min-[66rem]:max-w-none"
+                    />
                   ),
                 },
                 {
                   title: t('archiveRestore.step2Title'),
-                  body: (
-                    <>
-                      <p>{t('archiveRestore.step2Body')}</p>
-                      <Screenshot
-                        src={archiveRestoreShot}
-                        alt={t('archiveRestore.step2Alt')}
-                        caption={t('archiveRestore.step2Caption')}
-                        isDark={isDark}
-                        width="max-w-sm"
-                      />
-                    </>
+                  body: t('archiveRestore.step2Body'),
+                  extra: (
+                    <Screenshot
+                      src={archiveRestoreShot}
+                      alt={t('archiveRestore.step2Alt')}
+                      caption={t('archiveRestore.step2Caption')}
+                      isDark={isDark}
+                      width="max-w-sm @min-[66rem]:max-w-none"
+                    />
                   ),
                 },
                 { title: t('archiveRestore.step3Title'), body: t('archiveRestore.step3Body') },
@@ -1771,13 +1856,13 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
             steps={[1, 2, 3, 4].map(n => ({
               title: t(`plugins.step${n}Title`),
               body: t(`plugins.step${n}Body`),
-              extra: n === 2 ? <Screenshot src={pluginsConsentShot} alt={t('plugins.shotAlt')} caption={t('plugins.shotCaption')} isDark={isDark} width="max-w-2xl" /> : null,
+              extra: n === 2 ? <Screenshot src={pluginsConsentShot} alt={t('plugins.shotAlt')} caption={t('plugins.shotCaption')} isDark={isDark} width="max-w-2xl @min-[66rem]:max-w-none" /> : null,
             }))}
           />
           <Terms
             isDark={isDark}
             label={t('plugins.scopesLabel')}
-            items={['library', 'location', 'planner', 'forecast', 'equipment'].map(k => ({
+            items={['library', 'files', 'location', 'planner', 'forecast', 'equipment'].map(k => ({
               t: t(`plugins.${k}Term`),
               d: <span className="break-words">{t(`plugins.${k}Def`)}</span>,
             }))}
@@ -1850,70 +1935,67 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
                         {t('mobileDevices.googlePlayLink')}
                       </a>
                     </div>
-                    <Screenshot
-                      src={mobileMenuShot}
-                      alt={t('mobileDevices.step1Alt')}
-                      caption={t('mobileDevices.step1Caption')}
-                      isDark={isDark}
-                      width="max-w-sm"
-                    />
                   </>
+                ),
+                extra: (
+                  <Screenshot
+                    src={mobileMenuShot}
+                    alt={t('mobileDevices.step1Alt')}
+                    caption={t('mobileDevices.step1Caption')}
+                    isDark={isDark}
+                    width="max-w-sm @min-[66rem]:max-w-none"
+                  />
                 ),
               },
               {
                 title: t('mobileDevices.step2Title'),
                 body: (
-                  <>
-                    <p>
-                      <Trans
-                        i18nKey="mobileDevices.step2Body"
-                        ns="help"
-                        components={{ 1: <Code isDark={isDark} />, 3: <Code isDark={isDark} /> }}
-                      />
-                    </p>
-                    <Screenshot
-                      src={mobileQrShot}
-                      alt={t('mobileDevices.step2Alt')}
-                      caption={t('mobileDevices.step2Caption')}
-                      isDark={isDark}
-                      width="max-w-xs"
-                    />
-                  </>
+                  <Trans
+                    i18nKey="mobileDevices.step2Body"
+                    ns="help"
+                    components={{ 1: <Code isDark={isDark} />, 3: <Code isDark={isDark} /> }}
+                  />
+                ),
+                extra: (
+                  <Screenshot
+                    src={mobileQrShot}
+                    alt={t('mobileDevices.step2Alt')}
+                    caption={t('mobileDevices.step2Caption')}
+                    isDark={isDark}
+                    width="max-w-xs @min-[66rem]:max-w-none"
+                  />
                 ),
               },
               {
                 title: t('mobileDevices.step3Title'),
                 body: (
-                  <>
-                    <p>
-                      <Trans
-                        i18nKey="mobileDevices.step3Body"
-                        ns="help"
-                        components={{ 1: <Code isDark={isDark} />, 3: <Code isDark={isDark} /> }}
-                      />
-                    </p>
-                    <Screenshot
-                      src={mobileEnterCodeShot}
-                      alt={t('mobileDevices.step3Alt')}
-                      caption={t('mobileDevices.step3Caption')}
-                      isDark={isDark}
-                      width="max-w-xs"
-                    />
-                  </>
+                  <Trans
+                    i18nKey="mobileDevices.step3Body"
+                    ns="help"
+                    components={{ 1: <Code isDark={isDark} />, 3: <Code isDark={isDark} /> }}
+                  />
+                ),
+                extra: (
+                  <Screenshot
+                    src={mobileEnterCodeShot}
+                    alt={t('mobileDevices.step3Alt')}
+                    caption={t('mobileDevices.step3Caption')}
+                    isDark={isDark}
+                    width="max-w-xs @min-[66rem]:max-w-none"
+                  />
                 ),
               },
               {
                 title: t('mobileDevices.step4Title'),
-                body: (
-                  <>
-                    <p>{t('mobileDevices.step4Body')}</p>
-                    <Screenshot
-                      src={settingsDevicesShot}
-                      alt={t('mobileDevices.step4Alt')}
-                      caption={t('mobileDevices.step4Caption')}
-                      isDark={isDark}
-                    />
-                  </>
+                body: t('mobileDevices.step4Body'),
+                extra: (
+                  <Screenshot
+                    src={settingsDevicesShot}
+                    alt={t('mobileDevices.step4Alt')}
+                    caption={t('mobileDevices.step4Caption')}
+                    isDark={isDark}
+                    width="max-w-2xl @min-[66rem]:max-w-none"
+                  />
                 ),
               },
             ]}
@@ -1932,8 +2014,8 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
                 title: t(`sso.step${n}Title`),
                 body: t(`sso.step${n}Body`),
                 extra:
-                  n === 1 ? <Screenshot src={ssoLoginShot} alt={t('sso.shotLoginAlt')} caption={t('sso.shotLoginCaption')} isDark={isDark} width="max-w-xs" />
-                  : n === 3 ? <Screenshot src={ssoLinkShot} alt={t('sso.shotLinkAlt')} caption={t('sso.shotLinkCaption')} isDark={isDark} width="max-w-2xl" />
+                  n === 1 ? <Screenshot src={ssoLoginShot} alt={t('sso.shotLoginAlt')} caption={t('sso.shotLoginCaption')} isDark={isDark} width="max-w-xs @min-[66rem]:max-w-none" />
+                  : n === 3 ? <Screenshot src={ssoLinkShot} alt={t('sso.shotLinkAlt')} caption={t('sso.shotLinkCaption')} isDark={isDark} width="max-w-2xl @min-[66rem]:max-w-none" />
                   : null,
               }))}
             />
@@ -1946,7 +2028,7 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
               steps={[1, 2, 3, 4].map(n => ({
                 title: t(`sso.setup${n}Title`),
                 body: t(`sso.setup${n}Body`),
-                extra: n === 3 ? <Screenshot src={ssoSettingsShot} alt={t('sso.shotSettingsAlt')} caption={t('sso.shotSettingsCaption')} isDark={isDark} width="max-w-2xl" /> : null,
+                extra: n === 3 ? <Screenshot src={ssoSettingsShot} alt={t('sso.shotSettingsAlt')} caption={t('sso.shotSettingsCaption')} isDark={isDark} width="max-w-2xl @min-[66rem]:max-w-none" /> : null,
               }))}
             />
             <Terms
@@ -1977,7 +2059,8 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
     case 'alerts':
       return (
         <GuideCard icon={Bell} title={t('alerts.title')} lead={t('alerts.lead')} isDark={isDark}>
-          <TourSteps isDark={isDark} steps={stepsFor('alerts', 3, t, [settingsAlertsShot])} />
+          <TourSteps isDark={isDark} steps={stepsFor('alerts', 3, t, [settingsAlertsShot, settingsAlertEventsShot, settingsAlertIphoneShot])} />
+          <Note isDark={isDark}>{t('alerts.buttonsNote')}</Note>
         </GuideCard>
       );
 
@@ -2027,14 +2110,14 @@ function GuideCard({
   return (
     <div className={`rounded-2xl border ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'}`}>
       <div className={`flex items-center gap-3 px-5 pt-4 pb-3 border-b ${isDark ? 'border-slate-800' : 'border-slate-100'}`}>
-        <span className={`inline-flex items-center justify-center w-9 h-9 rounded-xl ${isDark ? 'bg-accent-500/15 text-accent-400' : 'bg-accent-100 text-accent-700'}`}>
+        <span className={`inline-flex items-center justify-center w-9 h-9 rounded-xl ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-600'}`}>
           <Icon className="w-4.5 h-4.5" />
         </span>
         <div className="min-w-0">
           <h2 className={`font-display text-lg font-semibold tracking-tight ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>{title}</h2>
         </div>
       </div>
-      <div className="px-5 py-4">
+      <div className="px-5 py-4 [&>p]:max-w-[52rem]">
         {lead && <p className={`text-[0.9375rem] leading-relaxed mb-4 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{lead}</p>}
         {children}
       </div>
@@ -2045,10 +2128,21 @@ function GuideCard({
 function Steps({ steps, isDark }: { steps: { title: string; body?: ReactNode; extra?: ReactNode }[]; isDark: boolean }) {
   const heading = isDark ? 'text-slate-100' : 'text-slate-800';
   const body = isDark ? 'text-slate-300' : 'text-slate-600';
+  // A guide whose steps carry screenshots puts the text and the picture side by side
+  // once the guide column is wide enough, so the frame is used and a long guide stays
+  // short. Text-only steps keep a readable measure instead of running the full width.
+  const hasShots = steps.some(step => step.extra);
+  const pairBelow = (extra: ReactNode) => isValidElement(extra) && extra.type === ScreenshotPair;
   return (
-    <ol className="flex flex-col gap-0">
+    <ol
+      className={
+        hasShots
+          ? 'flex flex-col gap-0'
+          : 'block @min-[70rem]:columns-2 @min-[70rem]:gap-x-10'
+      }
+    >
       {steps.map((step, i) => (
-        <li key={i} className="flex gap-4">
+        <li key={i} className="flex gap-4 break-inside-avoid">
           <div className="flex flex-col items-center">
             <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums ring-1 ring-inset ring-accent-500/30 bg-accent-500/15 ${isDark ? 'text-accent-400' : 'text-accent-700'}`}>
               {i + 1}
@@ -2058,13 +2152,24 @@ function Steps({ steps, isDark }: { steps: { title: string; body?: ReactNode; ex
             )}
           </div>
           <div className="pb-7 pt-0.5 flex-1 min-w-0">
-            <p className={`text-[0.9375rem] font-semibold ${heading}`}>{step.title}</p>
-            {step.body && (
-              <div className={`text-[0.9375rem] mt-1 leading-relaxed ${body}`}>
-                {typeof step.body === 'string' ? <ProseText text={step.body} leadClassName={heading} /> : step.body}
+            <div
+              className={
+                hasShots
+                  ? `grid gap-x-8 gap-y-3 @min-[66rem]:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] @min-[66rem]:items-start`
+                  : 'max-w-[48rem]'
+              }
+            >
+              <div className="min-w-0">
+                <p className={`text-[0.9375rem] font-semibold ${heading}`}>{step.title}</p>
+                {step.body && (
+                  <div className={`text-[0.9375rem] mt-1 leading-relaxed ${body}`}>
+                    {typeof step.body === 'string' ? <ProseText text={step.body} leadClassName={heading} /> : step.body}
+                  </div>
+                )}
               </div>
-            )}
-            {step.extra}
+              {step.extra && !pairBelow(step.extra) && <div className="min-w-0">{step.extra}</div>}
+            </div>
+            {step.extra && pairBelow(step.extra) && step.extra}
           </div>
         </li>
       ))}
@@ -2097,7 +2202,15 @@ function TourSteps({
       steps={steps.map(step => ({
         title: step.title,
         body: step.body,
-        extra: step.img ? <Screenshot src={step.img} alt={step.alt} caption={step.caption} isDark={isDark} /> : null,
+        extra: step.img ? (
+          <Screenshot
+            src={step.img}
+            alt={step.alt}
+            caption={step.caption}
+            isDark={isDark}
+            width="max-w-2xl @min-[66rem]:max-w-none"
+          />
+        ) : null,
       }))}
     />
   );
@@ -2106,7 +2219,7 @@ function TourSteps({
 function Bullets({ items, isDark }: { items: ReactNode[]; isDark: boolean }) {
   const body = isDark ? 'text-slate-300' : 'text-slate-600';
   return (
-    <ul className="flex flex-col gap-3">
+    <ul className="flex max-w-[48rem] flex-col gap-3">
       {items.map((item, i) => (
         <li key={i} className="flex gap-3">
           <span className="mt-2 w-1.5 h-1.5 rounded-full shrink-0 bg-accent-500" />
@@ -2136,7 +2249,7 @@ function Terms({ items, label, isDark }: { items: { t: string; d: ReactNode }[];
             }`}
           >
             <span className={`text-[0.9375rem] font-semibold ${term}`}>{item.t}</span>
-            <span className={`text-[0.9375rem] leading-relaxed ${def}`}>{item.d}</span>
+            <span className={`max-w-[52rem] text-[0.9375rem] leading-relaxed ${def}`}>{item.d}</span>
           </div>
         ))}
       </div>
@@ -2302,7 +2415,7 @@ function ServiceAccountTabs({ isDark, t }: { isDark: boolean; t: TFunc }) {
 
       {active === 'windows' && (
         <div className="mt-4">
-          <p className={`text-[0.9375rem] leading-relaxed ${body}`}>
+          <p className={`max-w-[52rem] text-[0.9375rem] leading-relaxed ${body}`}>
             <Trans i18nKey="serviceAccountTabs.winIntro" ns="help" components={{ 1: code }} />
           </p>
           <div className="mt-4">
@@ -2344,7 +2457,7 @@ function ServiceAccountTabs({ isDark, t }: { isDark: boolean; t: TFunc }) {
 
       {active === 'macos' && (
         <div className="mt-4">
-          <p className={`text-[0.9375rem] leading-relaxed ${body}`}>
+          <p className={`max-w-[52rem] text-[0.9375rem] leading-relaxed ${body}`}>
             {t('serviceAccountTabs.macIntro')}
           </p>
           <div className="mt-4">
@@ -2381,7 +2494,7 @@ function Screenshot({
   alt,
   caption,
   isDark,
-  width = 'max-w-lg',
+  width = 'max-w-2xl',
 }: {
   src: string;
   alt: string;
@@ -2419,8 +2532,28 @@ function Code({ children, isDark }: { children?: ReactNode; isDark: boolean }) {
   );
 }
 
-function WhatIsNebulis({ isDark, t }: { isDark: boolean; t: TFunc }) {
+/** What the app does, one short part per job, each with the guides that go further. */
+const OVERVIEW_PARTS: { key: string; guides: SectionId[] }[] = [
+  { key: 'sort', guides: ['importing', 'tour-library', 'uploading', 'linked-folders'] },
+  { key: 'plan', guides: ['tour-forecast', 'darkness', 'tour-explore', 'tour-planner', 'integration'] },
+  { key: 'control', guides: ['control', 'dwarf-plan', 'asiair-night'] },
+  { key: 'process', guides: ['frames', 'stacking', 'process', 'pixinsight'] },
+  { key: 'share', guides: ['albums', 'sharing', 'reports'] },
+  { key: 'record', guides: ['logbook', 'season'] },
+];
+
+function WhatIsNebulis({ isDark, navigate, t }: { isDark: boolean; navigate: (id: SectionId) => void; t: TFunc }) {
+  const heading = isDark ? 'text-slate-100' : 'text-slate-800';
   const body = isDark ? 'text-slate-300' : 'text-slate-600';
+  const link = `font-medium underline underline-offset-2 hover:no-underline ${isDark ? 'text-accent-400' : 'text-accent-700'}`;
+  const guideLink = (id: SectionId) => {
+    const item = ALL_NAV_ITEMS.find(n => n.id === id);
+    return item ? (
+      <button key={id} type="button" onClick={() => navigate(id)} className={`py-1 text-left ${link}`}>
+        {t(item.labelKey)}
+      </button>
+    ) : null;
+  };
   return (
     <GuideCard
       icon={Info}
@@ -2428,33 +2561,23 @@ function WhatIsNebulis({ isDark, t }: { isDark: boolean; t: TFunc }) {
       lead={t('whatIsNebulis.lead')}
       isDark={isDark}
     >
-      <div className={`flex flex-col gap-4 text-[0.9375rem] leading-relaxed ${body}`}>
-        <p>
-          <ProseText text={t('whatIsNebulis.p1')} leadClassName={isDark ? 'text-slate-100' : 'text-slate-800'} />
-        </p>
-        <p>
-          <ProseText text={t('whatIsNebulis.p2')} leadClassName={isDark ? 'text-slate-100' : 'text-slate-800'} />
-        </p>
+      <div className={`flex flex-col gap-6 text-[0.9375rem] leading-relaxed ${body}`}>
+        <p className="max-w-[52rem]">{t('whatIsNebulis.intro')}</p>
+        <div className="grid gap-x-10 gap-y-6 @min-[60rem]:grid-cols-2">
+          {OVERVIEW_PARTS.map(({ key, guides }) => (
+            <section key={key}>
+              <h3 className={`font-semibold ${heading}`}>{t(`whatIsNebulis.${key}Title`)}</h3>
+              <p className="mt-1">{t(`whatIsNebulis.${key}Body`)}</p>
+              <div className="mt-1 flex flex-wrap gap-x-4 text-sm">{guides.map(guideLink)}</div>
+            </section>
+          ))}
+        </div>
       </div>
       <Note isDark={isDark}>
-        <div>
-          <p className="font-semibold">{t('whatIsNebulis.freeTitle')}</p>
-          <ul className="mt-2 space-y-1">
-            <li className="flex items-center gap-2">
-              <span className="w-1 h-1 rounded-full bg-current shrink-0" />
-              {t('whatIsNebulis.noCloud')}
-            </li>
-            <li className="flex items-center gap-2">
-              <span className="w-1 h-1 rounded-full bg-current shrink-0" />
-              {t('whatIsNebulis.noSubscription')}
-            </li>
-            <li className="flex items-center gap-2">
-              <span className="w-1 h-1 rounded-full bg-current shrink-0" />
-              {t('whatIsNebulis.noStorageFees')}
-            </li>
-          </ul>
-          <p className="mt-2">{t('whatIsNebulis.runsLocally')}</p>
-        </div>
+        <p className="font-semibold">{t('whatIsNebulis.freeTitle')}</p>
+        <p className="mt-1">{t('whatIsNebulis.freeBody')}</p>
+        <p className="mt-2">{t('whatIsNebulis.adminNote')}</p>
+        <div className="mt-1 text-sm">{guideLink('mobile-devices')}</div>
       </Note>
     </GuideCard>
   );
@@ -2508,7 +2631,7 @@ function QuickAnswers({ isDark, t }: { isDark: boolean; t: TFunc }) {
   return (
     <div className={`rounded-2xl border ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'}`}>
       <div className={`flex items-center gap-3 px-5 pt-4 pb-3 border-b ${isDark ? 'border-slate-800' : 'border-slate-100'}`}>
-        <span className={`inline-flex items-center justify-center w-9 h-9 rounded-xl ${isDark ? 'bg-accent-500/15 text-accent-400' : 'bg-accent-100 text-accent-700'}`}>
+        <span className={`inline-flex items-center justify-center w-9 h-9 rounded-xl ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-600'}`}>
           <HelpCircle className="w-4.5 h-4.5" />
         </span>
         <div className="min-w-0">
@@ -2530,7 +2653,7 @@ function QuickAnswers({ isDark, t }: { isDark: boolean; t: TFunc }) {
                 <ChevronDown className={`w-4 h-4 shrink-0 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
               </button>
               {isOpen && (
-                <div className={`px-3 pb-3 -mt-1 text-[0.9375rem] leading-relaxed ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                <div className={`max-w-[52rem] px-3 pb-3 -mt-1 text-[0.9375rem] leading-relaxed ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                   {typeof qa.a === 'string' ? <ProseText text={qa.a} leadClassName={isDark ? 'text-slate-200' : 'text-slate-700'} /> : qa.a}
                 </div>
               )}

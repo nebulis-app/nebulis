@@ -13,6 +13,7 @@
  * The position is what the mount believes, not what the sky shows: a bump that moves the tube without the mount knowing shows up as
  * dropped frames, not as an offset.
  */
+import { isGenericTargetName } from '../genericTarget.js';
 import type { ScopeLink } from '../scopeLink.js';
 import { angularSeparationDeg } from '../../annotate/wcs.js';
 import { readScopeState } from '../scopeControl.js';
@@ -93,6 +94,13 @@ function stackHold(): (appState: unknown) => { held: boolean; settling: boolean 
     if (held) heldAt = Date.now();
     return { held, settling: heldAt !== null && Date.now() - heldAt < stackHoldTiming.graceMs };
   };
+}
+
+type StackReply = { View?: { target_name?: unknown }; Stack?: { state?: unknown } };
+
+/** A target's name for comparing, or nothing when the scope does not really name one. */
+function targetKey(name: unknown): string {
+  return typeof name === 'string' && !isGenericTargetName(name) ? name.replace(/\s+/g, '').replace(/_mosai[ck]$/i, '').toLowerCase() : '';
 }
 
 /** Between frames the scope reports the stack as `frame_complete`; a stack that is still going says `working` or that. */
@@ -176,7 +184,7 @@ export function startWatch({ link, baseline, onState, isCurrent, isDawn }: Watch
 }
 
 /** How often a running stack is checked, and how many checks in a row must find it gone before the run is called over. Tests shorten them. */
-export const stackMonitorTiming = { intervalMs: 30_000, endedAfterChecks: 3 };
+export const stackMonitorTiming = { intervalMs: 30_000, endedAfterChecks: 3, countsIntervalMs: 5_000 };
 
 /**
  * One check of a stack that should be running: how many checks in a row have now found it gone. Pure, so the rules can be tested. A check that
@@ -196,6 +204,11 @@ export interface StackMonitorOptions {
   /** The stack is gone. `at` is when it was first found gone. */
   onEnded: (at: string) => void;
   /** Every reading, for a run readout that wants the counts without a second poll. */
+  /**
+   * Called when the stack the scope is running is no longer the one this monitor first saw: its frame count went back, or its target
+   * changed, so another app started its own. The monitor stops itself first.
+   */
+  onReplaced?: () => void;
   onReading?: (reading: { dropped: number | null; stacked: number | null; working: boolean | null }) => void;
 }
 
@@ -236,25 +249,58 @@ export function startSolarViewMonitor({ link, isCurrent, onEnded }: StackMonitor
  * Always on for a telescope run, unlike the watch: the telescope can end a stack by itself, and without this the page goes on saying
  * "Stacking" over nothing. It only reads, and never touches the mount or the stack. A check that fails says nothing about the run.
  */
-export function startStackMonitor({ link, isCurrent, onEnded, onReading }: StackMonitorOptions): () => void {
+export function startStackMonitor({ link, isCurrent, onEnded, onReading, onReplaced }: StackMonitorOptions): () => void {
   let quiet = 0;
   let previousStacked: number | null = null;
   let firstGone: string | null = null;
   const hold = stackHold();
   let busy = false;
   let timer: ReturnType<typeof setInterval> | null = null;
-  const stop = (): void => { if (timer) clearInterval(timer); timer = null; };
+  let counts: ReturnType<typeof setInterval> | null = null;
+  const stop = (): void => { if (timer) clearInterval(timer); if (counts) clearInterval(counts); timer = null; counts = null; };
+  let seenStacked: number | null = null;
+  let seenTarget = '';
+  /** Passes one reply's counts on. False when the stack in it is somebody else's, and the monitor has stopped. */
+  const take = (app: StackReply | undefined): boolean => {
+    const job = stackJob(app);
+    const working = stackGoing(job?.state) || stackGoing(app?.Stack?.state);
+    const stacked = job?.stacked ?? null;
+    const dropped = job?.dropped ?? null;
+    const name = targetKey(app?.View?.target_name);
+    const replaced = working && ((stacked !== null && seenStacked !== null && stacked < seenStacked) || (name !== '' && seenTarget !== '' && name !== seenTarget));
+    if (replaced && onReplaced) {
+      stop();
+      onReplaced();
+      return false;
+    }
+    if (stacked !== null) seenStacked = stacked;
+    if (name) seenTarget = name;
+    onReading?.({ dropped, stacked, working });
+    return true;
+  };
+  /** The counts alone, between the checks, so the page is never far behind the telescope. */
+  const count = async (): Promise<void> => {
+    if (busy || !isCurrent()) return;
+    busy = true;
+    try {
+      const app = (await scope.readAppState(link)).result as StackReply | undefined;
+      if (isCurrent() && counts) take(app);
+    } catch {
+      // The check says so when the telescope does not answer.
+    } finally {
+      busy = false;
+    }
+  };
 
   const check = async (): Promise<void> => {
     if (busy || !isCurrent()) return;
     busy = true;
     try {
-      const app = (await scope.readAppState(link)).result as { Stack?: { state?: unknown } } | undefined;
+      const app = (await scope.readAppState(link)).result as StackReply | undefined;
       const job = stackJob(app);
       const working = stackGoing(job?.state) || stackGoing(app?.Stack?.state);
       const stacked = job?.stacked ?? null;
-      const dropped = job?.dropped ?? null;
-      onReading?.({ dropped, stacked, working });
+      if (!take(app)) return;
       // While a focus run or a slew holds the stack up, and for a while after, its absence is not the end of the run.
       quiet = hold(app).settling ? 0 : quietChecks(quiet, { working, stacked }, previousStacked);
       if (stacked !== null) previousStacked = stacked;
@@ -272,5 +318,7 @@ export function startStackMonitor({ link, isCurrent, onEnded, onReading }: Stack
 
   timer = setInterval(() => void check(), stackMonitorTiming.intervalMs);
   timer.unref();
+  counts = setInterval(() => void count(), stackMonitorTiming.countsIntervalMs);
+  counts.unref();
   return stop;
 }

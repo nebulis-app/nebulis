@@ -7,8 +7,11 @@ import { z } from 'zod';
 import { USER_ROLES } from './types/userRole.js';
 import type { AuthToken } from './auth.js';
 
+/** Spaces around a new name are dropped, or "demo " would be a second account that looks like "demo". */
+const newUsername = z.string().trim().min(3, 'Username must be at least 3 characters').describe('At least 3 characters');
+
 export const AuthRegisterBodySchema = z.object({
-  username: z.string().min(3, 'Username must be at least 3 characters').describe('At least 3 characters'),
+  username: newUsername,
   password: z.string().min(6, 'Password must be at least 6 characters').describe('At least 6 characters'),
   displayName: z.string().optional(),
   email: z.string().optional(),
@@ -20,7 +23,7 @@ export const AuthLoginBodySchema = z.object({
 });
 
 export const AuthCreateUserBodySchema = z.object({
-  username: z.string().min(3, 'Username must be at least 3 characters').describe('At least 3 characters'),
+  username: newUsername,
   password: z.string().min(6, 'Password must be at least 6 characters').describe('At least 6 characters'),
   displayName: z.string().optional(),
   email: z.string().optional(),

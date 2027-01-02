@@ -87,7 +87,7 @@ function anchoredPosition(card: HTMLElement, id: string): { left: number; top: n
  *
  * Details come from the same `/catalog/:id/info` the catalog pages use (so
  * the text matches what the user sees elsewhere, including their own
- * overrides) and load only when a ring's (i) is pressed. Sits over a corner of
+ * overrides) and load only when a ring's name is pressed. Sits over a corner of
  * the stage rather than inside the picture, so it stays readable at any zoom.
  */
 export function AnnotationInfoCard({ annotation: a, zp, onClose }: { annotation: FrameAnnotation; zp: Pick<ZoomPan, 'zoom' | 'rotation' | 'pan'>; onClose: () => void }) {

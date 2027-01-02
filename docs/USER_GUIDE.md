@@ -4,7 +4,7 @@
 
 ## Overview
 
-**Nebulis** is a self-hosted library and observing companion for smart telescopes and imaging rigs. It connects to your equipment over your home network or a USB cable, imports your captured images and data, and gives you a full set of tools to browse, analyze, plan, and archive your astronomy sessions.
+**Nebulis** is a self-hosted library and observing companion for smart telescopes and imaging rigs. It copies the pictures off your telescope over your home network or a USB cable, sorts them by object and night, and helps you plan the next one.
 
 Nebulis reads the folder layouts of **ZWO Seestar S30 and S50** (including the Pro models), **DWARFLAB Dwarf II, Dwarf 3, and Dwarf Mini**, and **ZWO ASIAIR**. Captures from other rigs can join the same library too: share a folder over SMB in the layout Help describes under **Custom SMB sources**, or link a folder where it is.
 
@@ -49,7 +49,7 @@ Nebulis reads the folder layouts of **ZWO Seestar S30 and S50** (including the P
 ### Accessing the Application
 
 1. Open your web browser.
-2. Navigate to the address of the computer running Nebulis (for example, `http://192.168.1.100:8080`).
+2. Open the address of the computer running Nebulis (for example, `http://192.168.1.100:8080`).
 3. The address will be provided by whoever set up the application on your network. If you set it up yourself, check the terminal or server log for the URL.
 
 ### Creating an Account / Signing In
@@ -115,8 +115,12 @@ Open Nebulis at the same address you entered as the public URL (for example alwa
 
 1. Click **Home** in the navigation menu, or open the address of your server.
 2. Click a picture to open it full screen. **Shoot tonight** lists up to ten targets, and an administrator can plan one into tonight from its row or tile.
-3. Click **Edit dashboard** to add, remove, move and resize widgets, and drag **Tile size** to change how large they sit. **Add widget** shows optional widgets such as Tonight's targets with Shuffle, Hour by hour weather and Light pollution.
-4. The dashboard menu beside the title has three ready-made boards, **Tonight**, **Gallery** and **Telescope**. **Save as** keeps your own, up to ten.
+3. Open the dashboard menu beside the title and choose **Edit widgets** (**Customize a copy** on a ready-made board) to add, remove, move and resize widgets, and drag **Tile size** to change how large they sit. **Add widget** shows optional widgets such as Tonight's targets with Shuffle, Hour by hour weather and Light pollution.
+4. The dashboard menu beside the title has ready-made boards for **Tonight** and **Gallery**, and **Telescope** once you have added a Seestar. Choose **New dashboard** to make your own, up to ten. **Done** saves your changes and **Cancel** discards them.
+
+### Search from anywhere
+
+Press **⌘K**, or **Ctrl+K** on Windows and Linux, on any page. The magnifier in the top bar does the same. Type an object, a date such as `Nov 3`, a page or a setting, and press **Enter**. It also runs actions, such as a sync or a change of theme.
 
 ---
 
@@ -147,37 +151,41 @@ Search, filters, sort, grouping and layout stay in the address, so a filtered vi
 
 **Step-by-step:**
 
-1. Click **Projects** in the navigation menu, then **New project**. Choose an object and its nights. With **Add new nights by itself** on, nights you image later join the project.
+1. Click **Projects** in the navigation menu, then **New project**. Choose an object and its nights. With **Add new nights automatically** on, nights you image later join the project.
 2. On a night's page, or in a night's **…** menu on the object page, use **Add to project**.
 3. Open a project to review each night's frames. **Stack** combines the project's nights. **Export** makes a ZIP for PixInsight or Siril, or downloads the sub-frames.
-Beside the nights a project shows how high the object gets tonight and through the year, your goals and about how many more nights they need, and the framing preview. **Plan** adds the object to tonight's plan. When the sub-frames are not on the server yet, **Get sub-frames** copies them from the telescope.
-
-4. Under **Stacks and pictures**, choose **Use as final picture** for the one to show on the project's card.
-5. The **…** menu renames, finishes, reopens or deletes a project. Deleting it keeps every frame, picture, stack and goal.
+4. Beside the nights you see how high the object gets tonight and through the year, your goals, and about how many more nights they need. **Plan** adds the object to tonight's plan. **Get sub-frames** copies the frames from the telescope when they are not on the server yet.
+5. Under **Stacks and pictures**, choose **Use as final picture** for the one to show on the project's card. When it is a finished edit and nothing is left to do, the project says **Picture ready**.
+6. Choose **Mark finished** to move the project to the **Finished** tab. Nothing is deleted, and **Reopen** brings it back.
+7. The **…** menu renames or deletes a project, and can mark it finished at any time. Deleting it keeps every frame, picture, stack and goal.
 
 Under **Stacks and pictures**, **Download** saves a picture's own file. For a stack that is the linear FITS, ready to stretch in Siril or PixInsight.
 
-The **Not in a project** tab lists objects with sub-frames that no project includes, and goals you have not started on. Each row shows the object, its last night, the total time, how far each filter's goal is, and **Up tonight** when it can be imaged tonight from your site. **Sort by** orders the list by latest night, most time, name or up tonight.
+The **Not in a project** tab lists objects with sub-frames in Nebulis that no project includes. Each row shows the object, its last night, the time and number of those sub-frames, how far each filter's goal is, and **Up tonight** when it can be imaged tonight from your site. **Sort by** orders the list by latest night, most time, name or up tonight. Objects with pictures but no sub-frames have nothing to stack, so they are in a closed list at the bottom.
 
 Projects made in the Mac app are kept on that Mac and do not appear here.
 
 **Processing a picture** (administrators): choose **Process** on a project, or on a FITS picture under **Stacks and pictures**.
 
-1. **Crop** cuts the edges off. Drag on the picture to draw a box, drag inside it to move it or pull a handle to resize it, then choose **Apply**. **Whole picture** undoes the crop.
+1. **Crop** cuts the edges off. Drag on the picture to draw a box, drag inside it to move it or pull a handle to resize it, then choose **Apply**. **Reset**, beside a step's title, takes that step back.
 2. **Background** removes light-pollution glow and vignetting, with GraXpert when it is installed, otherwise with Nebulis's own method.
 3. **Color** evens out the sky color and balances the star colors.
-4. **Denoise** smooths grain and color speckle, with GraXpert when it is installed, otherwise with Nebulis's own method, which is weaker. **Strength** sets how much. GraXpert takes several minutes on a large picture: you can leave the page, and it carries on.
-5. **Stretch** brings out the faint detail. **Auto** puts the sky near black and balances the colors. Move **Sky brightness** and **Black point** to taste. A picture that is already stretched skips this step.
-6. **Adjust** sets brightness, contrast and color. **Auto** adds a little contrast and, on a pale object, more color. It leaves brightness to Stretch and holds the color back when the sky is grainy.
-7. **Export**, at the top, saves a JPEG or a 16-bit TIFF next to the stack, under the same nights.
+4. **Sharpen** takes back some of the blur from the telescope and the air, separately for the object and the stars.
+5. **Denoise** smooths grain and color speckle, with GraXpert when it is installed, otherwise with Nebulis's own method, which is weaker. **Strength** sets how much. GraXpert takes several minutes on a large picture: you can leave the page, and it carries on.
+6. **Stars** keeps the stars in check: shrink them in a crowded field, stretch them on their own with StarNet, or fix their colors. **Reset** clears this step.
+7. **Stretch** brings out the faint detail. **Auto** puts the sky near black and balances the colors. Move **Sky brightness** and **Black point** to taste. A picture that is already stretched skips this step.
+8. **Adjust** finishes the picture. Under **Light** are brightness, contrast and saturation, and **Auto** sets just those three: a little contrast and, on a pale object, more color. Under **Detail and sky** are local contrast, remove haze, darken the sky and faint red gas. **Reset** clears this step.
+9. **Export**, at the top, saves a JPEG, a PNG or a 16-bit TIFF next to the stack, under the same nights. **View on** the object then opens it with your other processed pictures.
 
 The steps are listed beside the picture, each with a small preview; a green dot marks the ones that change it. **Compare** shows the finished picture and the original with a line you can drag, **Fit** shows the whole result (click a spot to see it up close in the magnifier on the right, and set how close with its **−** and **+**, from 25% for a large object to 400%; drag inside it to look around), and **100%** shows it pixel for pixel. Pinch a trackpad or touch screen to zoom in either view (or hold Cmd or Ctrl and scroll, or use **+** and **−**), drag to move around, and double-click to switch between fitted and full size. The histogram and a line of facts about the stack (integration time, frames used, star width, missing calibration) sit alongside.
 
+**Undo** and **Redo** are at the top, and **Reset all** clears every step. **Snapshots** keeps up to 30 named versions of a picture: save one, hold it to see it, compare it with the picture you have now, or go back to its settings.
+
 The stack itself is never changed, and your settings are kept for the next time you open it.
 
-**Auto process** at the top does the recommended steps at once: it trims the edges of a Nebulis stack that few frames reached, then sets background, color, denoise and stretch. What you set under **Adjust** is kept. A picture opens with everything but denoise already applied.
+**Auto process** at the top does the recommended steps at once, in the Natural or Vivid look its button names (change it with the arrow beside it): it trims the edges of a Nebulis stack that few frames reached, then sets background, color, denoise, stretch and stars. Brightness and contrast that you set under **Adjust** are kept. A picture opens with everything but denoise already applied.
 
-**Processing tools (optional).** Install [GraXpert](https://graxpert.com/) on the computer running Nebulis, not the one showing the page. **Settings → Library → Processing** shows whether it was found, and takes the full path if it was not. The `GRAXPERT_PATH` and `STARNET_PATH` environment variables work too. Under Docker, programs on the host are not visible inside the container: mount the program's folder into it and set the variable. Neither tool publishes an ARM Linux build, so on those computers the built-in methods are used.
+**Processing tools (optional).** Install [GraXpert](https://graxpert.com/) on the computer running Nebulis, not the one showing the page. **Settings → Library → Stacking and processing** shows whether it was found, and takes the full path if it was not. The `GRAXPERT_PATH` and `STARNET_PATH` environment variables work too. Under Docker, programs on the host are not visible inside the container: mount the program's folder into it and set the variable. Neither tool publishes an ARM Linux build, so on those computers the built-in methods are used.
 
 ---
 
@@ -190,12 +198,14 @@ The stack itself is never changed, and your settings are kept for the next time 
 **Step-by-step:**
 
 1. Click any object card in the Library to open its page.
-2. The **banner** shows the object's name, its status and the telescopes you used, its other names, and a row of figures: observations, sub-frames, magnitude and distance. The star adds it to your favorites.
-3. The **Tonight** panel beside it says whether the object is visible from your observing site and when it is best to image. It shows the current altitude, the peak altitude, an altitude curve for the night and the best months of the year. The filter recommendations below it suggest which filters suit this object and tonight's Moon.
-4. The tabs gather everything you have of the object: **All**, **Sub-frames**, **Nights** and **Processing files**. **Processed**, **Telescope** and **Videos** tabs appear when you have any. Your processed images show large at the top. On a phone, an empty **Processing files** tab is left out; open it from the **⋯** menu.
-5. The **Nights** tab lists every night you imaged the object, newest first, with the telescope, the number of sub-frames, cloud cover and temperature. Click a night to open its **Observation Detail** page.
-6. The **Integration** card shows the time you have shot through each filter, a goal you can set for each one, and how much is left. You can also mark an object **Unprocessed**, **Processing** or **Processed** and keep your Siril or PixInsight project file with it.
-7. **About**, with the object's type, constellation, coordinates, angular size and description, is a collapsed row at the bottom of the page.
+2. The **banner** shows the object's name, its status and the telescopes you used, its other names, and a row of figures: nights, integration, frames and processed pictures. The star adds it to your favorites.
+3. The **Tonight** panel, beside the banner or under it on a narrower window, says whether the object is visible from your observing site and when it is best to image. It shows how high it climbs and when, or where it is right now, an altitude curve with the Moon, how long it stays above your minimum altitude and the best months. The filter recommendations below it suggest which filters suit this object and tonight's Moon.
+4. The tabs gather everything you have of the object: **All**, **Sub-frames**, **Nights** and **Processing files**. **Processed**, **Telescope** and **Videos** tabs appear when you have any. On a phone, an empty **Processing files** tab is left out; open it from the **⋯** menu.
+5. On **All**, cards beside the pictures show your **Projects**, your **Integration** goals, the **Next good night** and the **Facts** (magnitude, distance and angular size). On a phone they sit above the pictures, one line each. **More about this object** opens the type, constellation, coordinates and description. **Season, with the weather** is under the pictures.
+6. The **Integration** card shows the time you have shot through each filter and a bar toward its goal. Press **Set a goal**, or **Goals**, to change it.
+7. The **Nights** tab lists every night you imaged the object, newest first, with its images, frames, integration, quality and calibration. Click a night to open its **Observation Detail** page.
+8. The **Processed** tab shows your finished pictures large, with their nights and integration time when Nebulis knows them.
+9. Use the status in the banner to mark an object **Not yet processed**, **Processing** or **Processed**. Starting a project sets it to **Processing**. The **Processing files** tab keeps your Siril or PixInsight project file with it.
 
 **Actions:** the page has **Add observation**, **Plan**, **Share** and **More actions**. **Share** has **Share with a link**, **Print / PDF**, **Print as a page** and **Make a book**. **More actions** holds **Compare**, **Sync sub-frames**, **Combine subs**, **Stack**, **Export for stacking**, **Framing & Mosaic**, **Download**, **Reclassify object** and the object tools. **Change image** picks the picture shown on the card.
 
@@ -212,13 +222,14 @@ If you prefer the older page, a grid of observations, choose **Classic** under *
 **Step-by-step:**
 
 1. Open an object, then click a night on its **Nights** tab.
-2. The page shows the night's stacked image, the integration time, the frames stacked, the exposure and filter used, and panels for the object, the sky conditions that night and where you observed from.
-3. The tabs hold **Images**, **Sub-frames**, **Processed** and **Videos** where the night has them, plus **Telescope log** and **Logbook**.
-4. Click any picture to open it in the full-screen viewer, with **Fit** and **1:1** zoom, favorite, share, download, and **Annotate**, which marks the objects in the picture with rings and names. On a raw frame, press **K** to keep it or **X** to reject it.
-5. The **Sub-frames** tab scores every raw frame. Opening a night measures it in the background and keeps the results. See [Frame quality](#frame-quality).
-6. Click **Add notes** (or **Session notes**) to record your **Personal rating**, **Seeing**, **Bortle class**, **Location**, **Equipment** and free notes. Nebulis shows the Moon's illumination for the night beside them.
-7. Use **Add processed image** to attach your own finished picture (from PixInsight, Photoshop and so on) to this night.
-8. In the **More actions** menu: **Move to another object**, **Delete session**, and **Print / PDF**. Administrators also get **Export this night**, which opens the same window as **Export for stacking**, with this night already ticked.
+2. The top of the page shows the night's picture, its date, the integration time, the frames stacked, the exposure and how many frames are in your library. **That night** shows how high the object was, which hours your frames cover, the weather and the Moon. Click **All conditions** for the rest. The arrows at the top right go to the object's previous and next night.
+3. The filled button is the next thing to do for this night: get the sub-frames, review them or stack them.
+4. The tabs hold **All**, **Sub-frames**, **Processed** and **Videos** where the night has them, plus **Telescope log** and **Logbook**. **All** shows your processed pictures, the pictures from this night and the object's other nights. FITS files are folded away at the bottom. The cards beside them show your frames, projects, and the place and setup.
+5. Click any picture to open it in the full-screen viewer, with **Fit** and **1:1** zoom, favorite, share, download, and **Annotate**, which marks the objects in the picture with rings and names. On a raw frame, press **K** to keep it or **X** to reject it.
+6. The **Sub-frames** tab scores every raw frame. Opening a night measures it in the background and keeps the results. See [Frame quality](#frame-quality).
+7. Click **Add a note**, or the note already there, under the date to record your **Personal rating**, **Seeing**, **Bortle class**, **Location**, **Equipment** and free notes. Nebulis shows the Moon's illumination for the night beside them.
+8. Use **Add image** to attach your own finished picture (from PixInsight, Photoshop and so on) to this night.
+9. **Share** holds **Share picture** and **Print / PDF**. The **More actions** menu holds **Move to another object** and **Delete session**. Administrators also get **Export this night**, which opens the same window as **Export for stacking**, with this night already selected.
 
 ---
 
@@ -230,8 +241,8 @@ If you prefer the older page, a grid of observations, choose **Classic** under *
 
 **Step-by-step:**
 
-1. Open **Library -> Gallery**. The header shows totals for images, objects, processed finals and favorites.
-2. By default the grid includes every frame in your library. Turn on **Processed only** to see just the JPG, PNG and TIFF finals you uploaded. Search by object name, filter by object type, or sort.
+1. Open **Library -> Gallery**. It starts with a tile for each type of object you have imaged. Pick a type, or press **All Images**.
+2. In the grid, search by object name, turn on **Processed** to see only your finished pictures, or **Favorites** for the ones you marked. **View** has the sort order and the layout. **Back to types** takes you back.
 3. Click any thumbnail to open the full-screen viewer, with **Fit** and **1:1**, favorite, share, download and **Annotate**. A filmstrip along the bottom jumps between the object's pictures.
 4. Click **Slideshow**. Each picture is shown for about 9 seconds, with a 2.5 second crossfade.
 5. In the slideshow, **Space** plays or pauses, the arrow keys move between pictures, **F** toggles fullscreen and **Esc** exits. You can switch between **All Images**, **Favorites** and **Processed**, favorite the current picture, and mute the music.
@@ -248,7 +259,7 @@ If you prefer the older page, a grid of observations, choose **Classic** under *
 **Step-by-step:**
 
 1. Click **Observations** in the navigation menu. It opens on **Nights**.
-2. The header totals nights out, distinct objects, sessions and files, and a bar chart breaks sessions down by month for the selected year.
+2. The header totals objects, observations (one object on one night with a picture, as in the Library), nights out and files. Observations leaves out nights logged without pictures; nights out counts them.
 3. The **Calendar** view lays out every session on the day it happened, with a thumbnail and time for each object. Nights you planned in the Planner show next to what you shot.
 4. The **List** view is a sortable table of every session by object, catalog ID and date. The **Map** view plots every session by where you observed from.
 5. Filter any view down to one telescope with the scope dropdown, or to one rig (an optical setup such as Native or Reducer 0.75x) with the **Rig** filter.
@@ -271,17 +282,17 @@ If you prefer the older page, a grid of observations, choose **Classic** under *
 1. Click **Planner** in the navigation menu.
 2. Make sure your observing site is set under **Settings -> Sky -> Observing sites** (latitude, longitude, timezone). The Planner needs it to calculate object positions.
 3. Search or browse the **Targets** list on the left. Each target shows its magnitude, constellation and when it peaks tonight. Click **+** to drop it onto the **Night schedule** on the right. Nebulis picks a time window; drag a block's handle to move it, or use the day picker to plan any of the next two weeks.
-4. The **Order** menu above the list sorts targets by **Best tonight** (how well a target is placed, blended with how rewarding it is to shoot) or **Best conditions** (the planner score alone).
+4. The **View** menu above the list sorts targets by **Best this night** (well placed and worth shooting) or **Most good hours** (longest time high in a dark sky).
 5. Click a target to open its card: rise and set times, tonight's altitude curve and a bar chart of its best months. Comets and asteroids do not have the monthly chart.
 6. Two targets in the same window sit side by side, a sign you have overbooked the night. Drag one to a free slot or remove it.
 7. The header sums up the night: a score, the Moon's phase and illumination, and how many objects are visible. It also says whether broadband or narrowband filters suit tonight's Moon.
 8. **Plan my night** builds a schedule from your targets. It reads the hourly forecast, leaves cloudy slots empty and says which. It skips small clusters and nebulas inside other galaxies unless they are well known or you set an integration goal for them. You can still add those by hand.
 9. A scheduled block shows how much was captured, for example "1h 40m / 3h". A block that ended less than a day ago with nothing imported yet shows **Awaiting import**.
-10. **Run**, at the top, sends the plan to a Seestar or to a DWARF 3 (see [Control center](#control-center)).
+10. **Run**, at the top, sends the plan to a Seestar or to a DWARF 3 (see [Control center](#control-center)). For a Seestar, choose the exposure time before you start it.
 
-**Moon warnings.** Each block is checked against the Moon: the closer it is to full, the farther away a target needs to be, about 25 degrees from a new Moon, 55 degrees at a quarter Moon and 85 degrees from a full Moon. Blocks marked narrowband are judged more leniently.
+**Moon warnings.** Each block is checked against the Moon. A block is red when it is closer than Plan My Night would go: about 15 degrees from a new Moon, 25 degrees at a quarter Moon and 35 degrees from a full Moon. It is amber out to about 25, 55 and 85 degrees. Blocks marked narrowband are only amber out to about 15, 28 and 40 degrees.
 
-**What the ranking weighs, from most to least important:** height in the sky, time visible between the end and start of darkness, brightness, when it peaks, and size against your telescope's frame.
+**What the ranking weighs, from most to least important:** height in the sky, time visible inside the [imaging window](#dark-and-the-imaging-window), brightness, when it peaks, and size against your telescope's frame.
 
 Your wishlist is on **Explore**, next to Discover and Catalogs. See [Explore](#explore-finding-something-to-photograph).
 
@@ -289,20 +300,43 @@ Your wishlist is on **Explore**, next to Discover and Catalogs. See [Explore](#e
 
 ### Forecast
 
-**What it does:** Gives tonight a single score from 0 to 100, with the astronomical facts and weather behind it.
+**What it does:** Says when tonight is clear, with a score from 0 to 100 and the astronomical facts and weather behind it.
 
 **When to use it:** To decide whether tonight, or one of the next nights, is worth going out for.
 
 **Step-by-step:**
 
 1. Click **Forecast** in the navigation menu. It is hidden by default, so turn it on under **Settings -> General -> Navigation bar** if you do not see it. The same forecast also shows on **Home**.
-2. The ring on the left folds cloud cover, seeing, the jet stream and Moon interference into one score (the Moon counts only while it is above the horizon), with a verdict beside it: **Bad**, **Poor**, **Fair**, **Good**, **Great** or **Ideal**.
-3. Dark hours, sunset, sunrise and the best imaging window sit alongside it. The ribbon below shows sky quality through the night, so you can see when it gets good.
-4. **The nights ahead** cards score each upcoming night, with a cloud-cover trend line.
+2. The headline says when it is clear, for example **Clear from 9:40 PM to 2:10 AM**, and whether the weather models agree. The score under it is how clear the sky is, less a little for moonlight, twilight, haze and fast upper wind (the Moon counts only while it is above the horizon), with a word: **Bad**, **Poor**, **Fair**, **Good**, **Great** or **Ideal**.
+3. The [imaging window](#dark-and-the-imaging-window), sunset, sunrise and the best window sit alongside it. The ribbon below shows sky quality through the night, so you can see when it gets good.
+4. Under **Nights ahead**, a card for each of the next few nights gives its score, clear hours, how well the models agree, and the cloud, humidity, wind and rain. The chart below shows the chance of a clear night for two weeks.
 5. If you have more than one observing site, the location picker in the top right switches the whole forecast between them.
-6. The forecast combines Open-Meteo (weather) and 7Timer (seeing and transparency), tuned for imaging rather than general weather. An internet connection is required.
+6. Cloud cover is the average of six weather models from Open-Meteo. Haze comes from Copernicus. 7Timer's seeing is shown as a rough guess and does not change the score. An internet connection is required.
 
 > **Tip:** "Seeing" is atmospheric steadiness, not cloud cover. A clear night with poor seeing still produces soft stars.
+
+#### Dark and the imaging window
+
+The imaging window is the part of the night Nebulis counts as tonight. The forecast score, the best window, the Planner, Explore and the clear-night alert all use it. Nebulis works it out from the date and your site's position, by how far the Sun is below the horizon.
+
+| What you see | The Sun is | What it means |
+|---|---|---|
+| **Full dark** | 18 degrees or more below the horizon | No sunlight is left in the sky. The window starts here unless your site says otherwise. |
+| **Nautical dark** | at least 12 degrees below | A little twilight still lights the sky. Used when full dark never comes or lasts under two hours, or when your site is set to start here. North of about 48 degrees, and as far south, that includes the weeks around midsummer. |
+| **Bright night** | 9 degrees below, but never 12 | The window is the time the Sun is more than 9 degrees down. Deep sky is still possible, above all emission nebulas through a narrowband filter. No clear-night alert is sent. |
+| Not called dark | less than 9 degrees below | No window. On a bright or nautical night, these hours count only if you move the window's start or end into them. |
+
+A night can be dark and still be a poor one. Clouds, the Moon and light pollution do not move the window. Clouds, the Moon and twilight count in the score: a full Moon takes up to 35% off while it is above the horizon. Twilight takes nothing off with the Sun 15.5 degrees down, about a sixth at 12, a third at 11 and nearly everything at 10. A narrowband filter loses far less to both. Your light pollution (Bortle) class does not change the score.
+
+**Change the window.** Administrators can edit a site under **Settings -> Sky -> Observing sites**. Under **Imaging window**, set **Starts from** to **Astronomical night (Sun at -18°)** or **Nautical night (Sun at -12°)**. Narrowband filters cut much of the twilight glow, so nautical night often works with them. **Start, minutes after dusk** and **End, minutes before dawn** move either end: a positive number makes the window shorter and a negative one makes it longer, from -180 to 360 minutes. The line below the boxes shows tonight's times.
+
+**A night with no window** says why:
+
+- **Too bright for deep sky tonight:** the Sun never gets 9 degrees down, around midsummer north of about 57 degrees and as far south. There is no score. The Moon and planets are still worth a look, and the forecast says when nautical dark returns.
+- **The Sun does not set tonight:** inside the Arctic and Antarctic circles. There is no score.
+- **Your site settings leave no imaging window tonight:** the sky is dark enough, but the start and end you entered leave no time.
+
+The shading behind the night ribbon and the altitude charts, and the Sky events list, follow the real twilight, not your site settings.
 
 ---
 
@@ -316,10 +350,10 @@ Your wishlist is on **Explore**, next to Discover and Catalogs. See [Explore](#e
 
 1. Open a night and look at its **Sub-frames** tab. Opening a night measures it in the background and keeps the results. To measure new nights as soon as they import, turn on **Analyze frames after import** under **Settings -> Library**.
 2. Every frame gets a **score from 0 to 100** and a grade. The score is measured against the rest of the same night, or against the object's better nights with the same filter, exposure and telescope when those have been measured too. A **Bad** frame is one that is poor for that night, not one that fails a fixed standard.
-3. Flags point out clouds, a faint frame, stretched stars, soft stars, satellite or plane streaks, shadows on the sensor, no stars and noise.
+3. Flags point out clouds, a faint frame, stretched stars, soft stars, satellite or plane streaks, shadows on the sensor, a **Blocked view** (a roof, a tree or a wall), no stars and noise.
 4. Sort any column. **Width** is the stars' FWHM in pixels, **Elong.** is how much longer than wide they are (1.00 is round), **Signal** is how far the brightest stars rise above the noise, and **Object** is how plainly the photographed object shows.
 5. Mark a frame **Keep**, **Reject**, or back to following its grade. In the picture viewer, press **K** to keep and **X** to reject. Select bad frames and discard them to free space.
-6. On an object's page, **Analyze Frames** opens the same review with a night picker. Administrators can run it.
+6. When an object has frames you have not decided on, its page shows **Review 12 frames**, with your own number. It opens the night with the most of them. Only administrators see the button.
 
 **Grades:**
 
@@ -348,7 +382,7 @@ Frames that have not been measured count as kept.
 3. Press the **Telescope** button to show your telescope's frame at the center of the map. Turn on **Show frame**, pick a telescope or saved rig, and set the rotation and the mosaic columns and rows. Move the sky under the frame, or select an object and press **Frame this object** to bring it under the frame and size the mosaic to it.
 4. **Universe** places the same objects at true scale. Scroll or pinch to go from the Sun's neighborhood to the deep sky; the bar at the bottom shows their distances.
 
-Everything is computed on your server: no outside service is called.
+Nebulis works out the positions on your server. When you zoom in on a part of the sky for the first time, the server downloads the sky pictures for it from Stellarium and keeps them. Your location is not part of that request.
 
 ---
 
@@ -383,7 +417,7 @@ Nebulis drives a Seestar; the telescope takes and stacks its own pictures. The a
 **Step-by-step:**
 
 1. Under **Library -> Albums**, press **New**. Add pictures from the picker, with **Add to album** on any picture, or by selecting several in **Gallery**. An album holds 100 pictures.
-2. Drag to reorder, pick the cover with the star, play a slideshow or download a ZIP. A **smart album** fills itself from rules such as nebulae from this year, favorites or the best picture of each object.
+2. Drag to reorder, pick the cover with the star, play a slideshow or download a ZIP. A **smart album** fills itself from rules such as nebulas from this year, favorites or the best picture of each object.
 3. To share, turn on **Share pages** in **Settings -> Sharing**. Without a **Public address**, links work on your own network only. To share outside it, enter a name such as `share.yourdomain.com` and point a Cloudflare Tunnel or a reverse proxy at Nebulis, keeping the host name. Do not forward a router port straight to Nebulis.
 4. Open an album and press **Share**. Copy the link, pick 7, 30 or 90 days, choose a second language and publish. **Manage link** stops or changes it. The page shows the first 15 pictures with their capture and object details, re-encoded without metadata.
 5. On an object's page, **Share -> Share with a link** gives its processed pictures and one telescope stack per night. With **Only share pages at this address** on, visitors who arrive by the public name see shared pages and nothing else.
@@ -416,7 +450,7 @@ Albums and smart albums work without sharing.
 1. Turn on **Calibrations** under **Settings -> General -> Navigation bar** if you do not see it. Calibration frames are copied during a sync while **Sync calibration frames** is on for the telescope.
 2. **What's missing** lists the darks, flats and flat darks or bias that the nights of the last 7, 30 or 90 days have no set for, matched the way **Export for stacking** matches them. Open a line to see its nights.
 3. Flats only match lights shot at the same focal length, so flats taken with a reducer never calibrate a night without it.
-4. To delete a set, press the bin at the end of its row and confirm. Frames read from a linked folder are never deleted.
+4. To delete a set, press the trash can at the end of its row and confirm. Frames read from a linked folder are never deleted.
 
 ---
 
@@ -466,6 +500,28 @@ The archive holds pictures, not your notes, accounts or settings. To copy everyt
 
 ---
 
+### Alerts
+
+**What it does:** Sends a message to your phone or a chat channel when something happens: a clear night is coming, imaging stopped, an import finished.
+
+**When to use it:** When you want to know about a night without keeping Nebulis open. Only administrators can set it up.
+
+**Step-by-step:**
+
+1. Open **Settings -> Alerts** and press **Add channel**. Use an ntfy topic, a Discord or Slack channel, or a webhook.
+2. Choose the events for that channel. The help under each one says when it is sent.
+3. Send a test message.
+4. Under **Clear night ahead**, set when Nebulis checks the forecast, how many clear hours you want and how much cloud still counts as clear.
+
+For an iPhone or iPad, turn on alerts in the Nebulis app's settings. The device then appears on this page by itself.
+
+- **Buttons:** hold an alert on the iPhone or iPad. A clear night offers Open Planner and Not Tonight; telescope trouble offers Open Control and Mute Tonight. A mute lasts until 7:00 in the morning.
+- **Time Sensitive:** turn on **Allow Time Sensitive alerts** in the app to let urgent problems, such as imaging stopped or a low battery, come through Sleep and other Focus modes. It is off to begin with.
+- **Automatic imports** arrive as one summary, after 7:00 in the morning for a night. Webhooks still get each import. A manual or failed import is reported at once.
+- **Dew warnings** come only while you are imaging with the dew heater not known to be on, or when you have something planned for later that night. Nebulis can tell when a Seestar or an ASIAIR is imaging; any other telescope needs a plan.
+
+---
+
 ### Settings
 
 **What it does:** Configures how Nebulis connects to your telescope, calculates sky positions, displays data, and manages users.
@@ -490,7 +546,8 @@ You can configure both Wi-Fi and USB for the same telescope. Nebulis then uses w
 **Observing Sites** (Settings → Sky → Observing sites)
 - **Name, latitude and longitude:** Add each place you observe from. These are required for the Planner and Forecast.
 - **Minimum altitude:** Objects below this elevation (in degrees) are excluded from planner results. Increase this if you have obstructions on your horizon.
-- **Imaging window:** Choose the darkness type (astronomical or nautical) and how early or late the window starts and ends.
+- **Light pollution (Bortle class):** Automatic looks the class up from satellite data when you save a new or moved site, which sends its coordinates to darkskysites.com. Choose a class yourself and Nebulis keeps it.
+- **Imaging window:** Choose the darkness type (astronomical or nautical) and how early or late the window starts and ends. See [Dark and the imaging window](#dark-and-the-imaging-window).
 - **Set visible sky:** Mark the parts of the sky your site can see. See [How to Configure Your Horizon Profile](#how-to-configure-your-horizon-profile).
 
 **Sky → Catalog data**
@@ -498,7 +555,9 @@ You can configure both Wi-Fi and USB for the same telescope. Nebulis then uses w
 
 **Library** (Settings → Library)
 - **Display:** Choose whether object cards show catalog imagery or your own captures.
-- **Gallery, Slideshow, Organization and Processing:** How the gallery looks, how the slideshow plays (**Ken Burns**, **Zoom out** or **Mix**), how objects are named and grouped, and what Nebulis does with frames after they arrive. **Analyze frames after import** and the **GraXpert** path are here too.
+- **Gallery, Slideshow and Organization:** How the gallery looks, how the slideshow plays (**Ken Burns**, **Zoom out** or **Mix**), and how objects are named and grouped.
+- **Analysis:** What Nebulis works out about your frames and pictures: **Solve new pictures automatically**, **Analyze frames after import**, the **Signal-to-noise goal**, and **Label asteroids and comets in pictures**.
+- **Processing:** The programs that add to picture editing, **GraXpert** and **StarNet2**, and **Look up star colors online**. Administrators only.
 - **Object pages:** Choose the **Combined** object page or the older **Classic** one.
 
 **Per-telescope import options** (Settings → Telescopes → your device)
@@ -525,7 +584,7 @@ You can configure both Wi-Fi and USB for the same telescope. Nebulis then uses w
 
 ### How to Import Images from Your Telescope
 
-1. Ensure your telescope is powered on and connected to the same network as Nebulis (or its storage is plugged in over USB).
+1. Make sure your telescope is powered on and connected to the same network as Nebulis, or its storage is plugged in over USB.
 2. Go to **Settings → Telescopes** and confirm the connection fields are correct.
 3. Click the **telescope icon** in the top bar and choose **Sync all** (or **Sync** next to one telescope).
 4. Click **Open backup status** in the same panel to watch progress; import time depends on the number and size of files.
@@ -539,7 +598,7 @@ To bring in files you already have, use **Library → Add → Upload Files**. Dr
 
 1. Open the **Library** and click the object you observed.
 2. On the **Nights** tab, click the night.
-3. On the Observation Detail page, click **Add notes** (or **Session notes** if the night already has some).
+3. On the Observation Detail page, click **Add a note** under the date, or the note already there.
 4. Fill in any of the fields: **Personal rating**, **Seeing**, **Bortle class**, **Location**, **Equipment** and free **Notes**.
 5. Click **Save notes**.
 
@@ -552,7 +611,7 @@ To record a session with no telescope import, use **Library → Add → New Obse
 ### How to Upload a Processed Image
 
 1. Open the **Observation Detail** page for the relevant object and night.
-2. Click **Add processed image**.
+2. Click **Add image**.
 3. Drop the file or click to browse. Nebulis accepts JPG, PNG, TIFF, XISF, FITS, PSD and RAW files up to 2 GB. Only formats a browser can show are previewed; the rest are stored for download.
 4. Add a **title** and optional **notes**, and the software you used.
 5. Click **Upload Image**. The image appears with the night's processed pictures and may become the card image for the object.
@@ -564,10 +623,10 @@ To record a session with no telescope import, use **Library → Add → New Obse
 Nebulis can combine an object's sub-frames into one picture, from one night or several. You need to be an administrator, and the sub-frames must be in your library. The Sun, the Moon and planets cannot be stacked this way.
 
 1. Open the object and choose **Stack** from its **…** menu, or open one of its nights and click **Stack**. Once every frame of a night is decided, **Stack** is also on its **Sub-frames** tab.
-2. Tick the nights to use. Nebulis lists a stack for each telescope, filter, gain and mosaic panel, with its frames, total time, and the darks, flats and bias it found for them in your calibration library.
+2. Select the nights to use. Nebulis lists a stack for each telescope, filter, gain and mosaic panel, with its frames, total time, and the darks, flats and bias it found for them in your calibration library.
 3. If some frames are not measured yet, choose **Measure**. A frame you rejected, or that was rejected for you, is never used. A frame that is not measured counts as kept.
 4. Untick any stack you do not want, then click **Stack**. You can close the window or leave the page. Progress and **Cancel** stay under the object's banner. On a night's page they are under the tabs, inside the frame list on **Sub-frames**. If a stack could not be made, the same place says which nights and why, with **Stack again**, until you dismiss it or a day has passed.
-5. When it is done the line goes away, and the finished stack appears with the night's **Images**, and on the object page with its other pictures, marked **Stacked by Nebulis**. It is the starting point, before any editing: **Processed** is for pictures you have worked on. On the object page the badge is an icon at the top left of the picture. Click the badge to see how it was made: the frames used, each frame left out and why, the calibration, and the star width.
+5. When it is done the line goes away, and the finished stack appears under **FITS files** on the night's **All** tab, and on the object page with its other pictures, marked **Stacked by Nebulis**. It is the starting point, before any editing: **Processed** is for pictures you have worked on. On the object page the badge is an icon at the top left of the picture. Click the badge to see how it was made: the frames used, each frame left out and why, the calibration, and the star width.
 
 **Good to know:**
 
@@ -594,15 +653,15 @@ Nebulis can combine an object's sub-frames into one picture, from one night or s
 Open **Explore** in the top bar. It has three tabs: **Discover**, **Wishlist** and **Catalogs**. The rest of this section is about Discover.
 
 1. Type any name or catalog number in the search box (for example `Pelican`, `M42`, `NGC 7000`, `Caldwell 14`). Matches appear as you type. Click **+** to add one to your wishlist, or click the row to open it.
-2. Under **Browse by kind**, click a tile (Galaxies, Emission nebulae, and so on) to see the best objects of that kind from your observing site. Use **Up tonight**, **Visible from here** or **Everything** to filter, and the sort buttons to reorder.
-3. Tick **Fits my scope** to keep only objects that fit one frame of your telescope. Each card also shows **Fits**, **Tight**, **Tiny** or **Mosaic** for your current field of view (set under Settings -> Telescopes or in the Framing tool).
+2. Under **Browse by kind**, click a tile (Galaxies, Emission nebulas, and so on) to see the best objects of that kind from your observing site. Use **Up tonight**, **Visible from here** or **Everything** to filter, and the sort buttons to reorder.
+3. Select **Fits my scope** to keep only objects that fit one frame of your telescope. Each card also shows **Fits**, **Tight**, **Tiny** or **Mosaic** for your current field of view (set under Settings -> Telescopes or in the Framing tool).
 4. Each card shows when the object can be seen: **Up tonight**, **Best Oct to Dec**, **Low from here** or **Never rises here**.
 5. **Best tonight**, at the top of Discover, has a telescope picker. Pick one of your telescopes (and, for an ASIAIR or other rig, its optical configuration) and the row keeps targets that fit its frame, suit its filters under tonight's Moon, and stay above your site's minimum for at least two hours. Objects with integration goals left come first.
 6. On a card, **Wishlist** saves it and **Plan tonight** puts a block in tonight's plan. Once it is planned the card shows the time and the button becomes **Add another**, which drops a second block into the next free slot. Open the object and choose **Plan a night** to pick from the next 30 nights.
 
 Explore works without internet. The browse tiles are part of the app. Pictures of objects are saved on the server the first time they are shown and are never deleted, and running **Download catalog images** (Settings) while online saves the best-ranked objects in every category ahead of time.
 
-**Planner, Explore and Wishlist work together.** Everywhere, "Best tonight" blends how well a target is placed with how rewarding it is to shoot. In the Planner, the **Order** menu above the target list switches to **Best conditions** (the planner score alone), and the compass button opens Explore on the night you are planning, showing what is up then. On an Explore card, the crosshair button opens the Planner on that night with the object searched for. On a Wishlist card, hover to get the same Planner button and a compass button that opens the Explore tile the object belongs to.
+**Planner, Explore and Wishlist work together.** Everywhere, "Best tonight" blends how well a target is placed with how rewarding it is to shoot. In the Planner, the same order is called **Best this night**, because you can plan other nights, and the **View** menu above the target list switches to **Most good hours** (longest time high in a dark sky), and the compass button opens Explore on the night you are planning, showing what is up then. On an Explore card, the crosshair button opens the Planner on that night with the object searched for. On a Wishlist card, hover to get the same Planner button and a compass button that opens the Explore tile the object belongs to.
 
 Use the site picker at the top right to see Explore from another observing site. This only changes Explore, not your active site.
 
@@ -629,7 +688,7 @@ To look up an object that is not in your library, use **Explore** and search the
 
 ### How to Compare Images
 
-- **Two pictures from one night:** on the Observation Detail page, select two pictures from **Images** or **Processed**, then click **Compare Images**.
+- **Two pictures from one night:** on the Observation Detail page, click **Compare**, then select two pictures from **All** or **Processed**.
 - **Across nights:** open the object's **More actions** menu and choose **Compare**.
 
 ---
@@ -691,8 +750,8 @@ The main navigation is the bar across the top, and contains the following links:
 ### Key Screens
 
 **Home**
-- A board of widgets, edited with **Edit dashboard**
-- Ready-made boards: Tonight, Gallery and Telescope
+- A board of widgets, edited with **Edit widgets** in the dashboard menu
+- Ready-made boards: Tonight, Gallery; Telescope with a Seestar
 
 **Library**
 - Tabs: Objects, Gallery, Albums
@@ -700,18 +759,19 @@ The main navigation is the bar across the top, and contains the following links:
 - Clicking a card opens Object Detail
 
 **Object Detail**
-- Banner with figures, the Tonight panel and the Integration card
+- Banner with figures and the Tonight panel
+- Cards for projects, integration goals, the next good night and the facts
 - Tabs: All, Sub-frames, Nights, Processing files (and Processed, Telescope, Videos when you have them)
 - Share and More actions menus
 
 **Observation Detail**
 - Stacked image, figures and the night's conditions
-- Tabs: Images, Sub-frames, Processed, Videos, Telescope log, Logbook
-- Session notes, Add processed image and the More actions menu
+- Tabs: All, Sub-frames, Processed, Videos, Telescope log, Logbook
+- The next step, Share and the More actions menu
 
 **Planner**
 - Targets list and the Night schedule, with an altitude chart below
-- Order menu, Plan my night and Run
+- View menu, Plan my night and Run
 
 **Forecast**
 - The 0 to 100 score ring, the night's ribbon and The nights ahead cards
@@ -723,7 +783,7 @@ The main navigation is the bar across the top, and contains the following links:
 | Heart icon               | Library cards, slideshow       | Toggle favorite on an object                   |
 | Telescope icon           | Top bar                        | Show online telescopes, sync, open Backup status |
 | Add observation / Add    | Object page, Library toolbar   | Log a night, upload files                      |
-| Add processed image      | Observation Detail             | Attach your own processed image to a night     |
+| Add image                | Observation Detail             | Attach your own processed image to a night     |
 | Keep / Reject (K / X)    | Sub-frames, picture viewer     | Decide whether a frame goes into a stack       |
 | + (plus)                 | Planner, Explore               | Put a target on tonight's schedule or wishlist |
 | Telescope button         | Sky map                        | Show your telescope's frame on the sky         |
@@ -747,7 +807,7 @@ Nebulis has five display themes, under **Settings → General**:
 
 - **Use the Planner before every session.** The ranking accounts for the Moon, how long an object is up and when it peaks, not just whether it is up. Objects near their peak altitude produce sharper images.
 
-- **Check the Forecast for more than clouds.** Its score folds in cloud cover, seeing, the jet stream and the Moon. A perfectly clear sky with poor seeing still produces bloated, unsharp stars.
+- **Check the Forecast for more than clouds.** Its score weighs cloud cover, haze, upper wind, twilight and the Moon. Seeing is shown as a rough guess and does not change the score, but a clear night with poor seeing still produces bloated, unsharp stars.
 
 - **Review quality grades before stacking.** Use a night's Sub-frames tab to find and discard bad frames before you stack or export. Even a few bad frames can degrade a final stack.
 
@@ -834,7 +894,7 @@ Raw and stacked FITS data is linear: it holds a narrow range of values, so anoth
 
 **Steps to resolve:**
 1. In Nebulis, the picture you see is stretched for viewing only. Your file is not changed.
-2. To make a finished picture, open a stack with **Process**, use **Stretch**, and save a JPEG or a 16-bit TIFF.
+2. To make a finished picture, open a stack with **Process**, use **Stretch**, and save a JPEG, a PNG or a 16-bit TIFF.
 3. In PixInsight or Siril, apply a screen stretch (or an auto stretch) to the linear file.
 
 ---
@@ -864,7 +924,7 @@ Raw and stacked FITS data is linear: it holds a narrow range of values, so anoth
 ## FAQ
 
 **Q: Do I need an internet connection to use Nebulis?**
-A: Not for core features. Browsing your gallery, reviewing sessions, and managing notes all work offline. The Forecast, object descriptions, and online catalog images require an internet connection. Matching a picture's colors to the Gaia star catalog (**Process a picture**, Color) also asks ESA's Gaia archive for the stars in the picture's field. It sends the field's sky position and size, nothing else, and you can turn it off in **Settings -> Library -> Processing**. You can download catalog images in advance for offline use.
+A: Not for core features. Browsing your gallery, reviewing sessions, and managing notes all work offline. The Forecast, object descriptions, and online catalog images require an internet connection. Matching a picture's colors to the Gaia star catalog (**Process a picture**, Color) also asks ESA's Gaia archive for the stars in the picture's field. It sends the field's sky position and size, nothing else, and you can turn it off in **Settings -> Library -> Stacking and processing**. You can download catalog images in advance for offline use.
 
 **Q: Can multiple people use Nebulis at the same time?**
 A: Yes. The administrator can create accounts for multiple users. Each user has their own login, favorites and settings such as theme and language. All users share the same image library. Administrators have more controls: only they can stack, process and send commands to a telescope, and some Settings sections are theirs.
@@ -879,7 +939,7 @@ A: Nebulis reads the folder layouts of the ZWO Seestar S30 and S50 (including th
 A: All imported files are stored on the computer running Nebulis, in its configured data directory. They are not uploaded to any cloud service unless you explicitly download and share them yourself.
 
 **Q: What happens if I delete a file in Nebulis?**
-A: Only the copy in your library is deleted. Nebulis copies files from the telescope and leaves the originals there. The one exception is **Free up space** on the Control setup page, which deletes the sub-frame folders you pick from a Seestar, after asking twice.
+A: Only the copy in your library is deleted. Nebulis copies files from the telescope and leaves the originals there. The exception is the Seestar: **Free up space** on the Control setup page deletes the sub-frame folders you pick, after asking twice, and **Free up telescope space while imaging** (off by default) can delete the oldest sub-frame folders already in your library when storage runs low during imaging.
 
 **Q: How do I back up Nebulis, or move it to a new computer?**
 A: Stop Nebulis and copy its data folder. [Back up, restore and upgrade](BACKUP.md) has the steps.
@@ -890,7 +950,7 @@ A: Yes. The web interface is responsive and works in mobile browsers, and there 
 **Q: How do I move a session to a different object?**
 A: Open the object that currently owns the session, open its **More actions** menu, and choose **Reclassify object**. Pick the correct catalog object and confirm. This is useful when a capture was matched to the wrong catalog entry.
 
-**Q: The image quality scores seem low even though my images look fine. Why?**
+**Q: Why do the image quality scores seem low even though my images look fine?**
 A: A frame's score is measured against the rest of the same night (and the object's other nights with the same filter, exposure and telescope), not against a fixed standard. A night with few stars, an object that fills the frame, or low altitude can lower scores. Use them as a relative guide.
 
 **Q: Can I run a manual observation without connecting a telescope?**
@@ -911,7 +971,7 @@ A: Yes. Use **Library → Add → New Observation** to create a session manually
 | **Magnitude**    | A measure of an astronomical object's brightness. Lower numbers are brighter.                       |
 | **mDNS**         | Multicast DNS: a protocol that allows devices to be found by name (e.g., `seestar.local`) on a local network without manual IP entry. |
 | **Moon illumination** | The percentage of the moon's visible face that is lit. High illumination increases sky glow and reduces contrast. |
-| **NGC**          | New General Catalogue: a major catalog of deep-sky objects (galaxies, nebulae, clusters).          |
+| **NGC**          | New General Catalogue: a major catalog of deep-sky objects (galaxies, nebulas, clusters).          |
 | **RA / Dec**     | Right Ascension and Declination: the celestial coordinate system used to locate objects in the sky. |
 | **Seeing**       | A measure of atmospheric steadiness. Poor seeing causes stars to twinkle and appear blurry.         |
 | **SMB**          | Server Message Block: a network file-sharing protocol used by Seestar, ASIAIR, and many NAS devices to expose storage. |
@@ -928,7 +988,7 @@ A: Yes. Use **Library → Add → New Observation** to create a session manually
 
 ### Getting Help
 
-- **Problems and ideas:** [Open an issue on GitHub](https://github.com/nebulis-app/nebulis/issues), or email support@nebulis.app. Say which version you run, on what system, and which telescope you have.
+- **Problems and ideas:** [Open an issue on GitHub](https://github.com/nebulis-app/nebulis/issues/new/choose). Say which version you run, on what system, and which telescope you have.
 - **Community:** The manufacturer communities for your device (ZWO Seestar and ASIAIR forums, DWARFLAB groups, Cloudy Nights, and Reddit) are excellent resources for questions about telescope operation and imaging techniques.
 
 ### Contacting Your Administrator
@@ -945,4 +1005,4 @@ If you are using Nebulis on a shared server managed by someone else, they are yo
 - **Horizon map:** The sky map covers the horizon up to 80°; anything above 80° is treated as zenith and always visible.
 - **Video:** AVI and SER files are stored for download. They do not play in the browser.
 - **Offline catalog:** **Download everything** is roughly 1–2 GB and runs in the background. You can cancel it, and it resumes where it left off.
-- **Stacking:** Each mosaic panel and each filter is stacked by itself. Nebulis does not join panels or combine filters into one color picture. Stacking by the server is in the web app only.
+- **Stacking:** Each mosaic panel and each filter is stacked by itself. A mosaic made in the SeeStar app is not divided into panels, so all its frames go into one stack. Nebulis does not join panels or combine filters into one color picture. Stacking by the server is in the web app only.

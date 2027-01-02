@@ -95,7 +95,7 @@ describe('auth bodies', () => {
 
   it('parsing a parsed value changes nothing (idempotent)', () => {
     fc.assert(
-      fc.property(fc.string({ minLength: 3, maxLength: 20 }), fc.string({ minLength: 6, maxLength: 20 }), (username, password) => {
+      fc.property(fc.string({ minLength: 3, maxLength: 20 }).filter(name => name.trim().length >= 3), fc.string({ minLength: 6, maxLength: 20 }), (username, password) => {
         const first = auth.AuthRegisterBodySchema.parse({ username, password });
         expect(auth.AuthRegisterBodySchema.parse(first)).toEqual(first);
       }),

@@ -47,8 +47,8 @@
     "nights_other": "Noches de observación",
     "objects_one": "Objeto",
     "objects_other": "Objetos",
-    "sessions_one": "Sesión",
-    "sessions_other": "Sesiones",
+    "observations_one": "Observación",
+    "observations_other": "Observaciones",
     "files": "Archivos"
   },
   "yearActivity": {
@@ -153,6 +153,7 @@
     "removeImage": "Quitar imagen",
     "dropImageHere": "Suelta una imagen aquí, o",
     "browse": "explorar",
+    "imageTypeRefused": "Nebulis solo puede guardar fotos JPG y PNG. Convierte esta y vuelve a elegirla.",
     "imageFormatsHint": "Compatible con JPG y PNG",
     "telescopeLabel": "Telescopio",
     "noTelescopeOption": "No estoy seguro / no se usó telescopio",
@@ -166,12 +167,7 @@
   "observationDetail": {
     "nightFacts": {
       "gear": "Equipo",
-      "conditions": "Condiciones",
       "moon": "Luna",
-      "location": "Ubicación",
-      "cloud": "{{label}}, {{percent}} % de nubes",
-      "humidity": "{{percent}} % de humedad",
-      "wind": "Viento {{speed}}",
       "moonUp": "Luna iluminada al {{percent}} %, a {{degrees}}° del objetivo",
       "moonDown": "Luna iluminada al {{percent}} %, bajo el horizonte"
     },
@@ -324,6 +320,7 @@
       "rejectBadConfirmMessage": "Cada imagen calificada como Mala sin decisión se marca como rechazada. No se elimina nada. Puedes deshacerlo justo después o cambiar cualquier imagen más tarde.",
       "more": "Más acciones de imágenes",
       "notGraded": "Las tomas del Sol, la Luna y los planetas no se califican.",
+      "notGradedWide": "Las tomas de trazas estelares, de la Vía Láctea y de meteoros no se califican.",
       "exportForStacking": "Exportar para apilar",
       "keepBad": {
         "title_one": "¿Conservar 1 imagen calificada como mala?",
@@ -331,13 +328,23 @@
         "message_one": "1 de las {{total}} imágenes seleccionadas está calificada como mala. Una imagen conservada entra en el apilado. Usa Rechazar o Seguir la calificación para dejarla fuera.",
         "message_other": "{{count}} de las {{total}} imágenes seleccionadas están calificadas como malas. Las imágenes conservadas entran en el apilado. Usa Rechazar o Seguir la calificación para dejarlas fuera.",
         "confirm": "Conservar de todos modos"
+      },
+      "nights": {
+        "label": "Noche",
+        "all": "Todas las noches",
+        "scoreNote": "Cada noche se puntúa según su propia subtoma típica. Para comparar noches, ordena por estrellas, ancho o cielo.",
+        "filterNote": "Estas subtomas se hicieron con más de un filtro. Elige uno para compararlas bien.",
+        "select": "Seleccionar todas las subtomas del {{date}}"
+      },
+      "lightFilter": {
+        "label": "Filtro",
+        "all": "Todos los filtros"
       }
     },
     "tabs": {
       "telescopeLog": "Registro del telescopio",
       "logbook": "Bitácora",
       "sessionFiles": "Archivos de la sesión",
-      "images": "Imágenes",
       "subframes": "Subtomas",
       "processed": "Procesadas",
       "dropToMarkProcessed": "Suelta para marcar como procesada",
@@ -359,8 +366,7 @@
       "irCut": "Filtro IR",
       "filter": "Filtro",
       "sensor": "Sensor",
-      "subframes": "Subtomas",
-      "barAriaLabel": "{{percent}}% de las tomas intentadas están apiladas"
+      "subframes": "Subtomas"
     },
     "sitePanel": {
       "title": "Observado desde",
@@ -424,7 +430,13 @@
       "bortleClass": "Clase {{value}}",
       "seeing": "Seeing",
       "ratingOutOf5": "{{value}} / 5",
-      "transparency": "Transparencia"
+      "transparency": "Transparencia",
+      "vsFramesDayBefore": "Pronóstico del día anterior",
+      "vsFramesCloud": "{{percent}}% de nubes",
+      "vsFramesBest": "Mejor modelo aquí",
+      "vsFramesYours": "Sus tomas",
+      "vsFramesCloudy_one": "{{cloudy}} de {{count}} hora nublada",
+      "vsFramesCloudy_other": "{{cloudy}} de {{count}} horas nubladas"
     },
     "observedFromPanel": {
       "fromImageData": "De los datos de la imagen",
@@ -464,10 +476,6 @@
       "compareTitle": "Comparar imágenes lado a lado",
       "exitCompare": "Salir de comparar",
       "compare": "Comparar",
-      "viewModeLabel": "Tipos de archivo",
-      "viewModeAll": "Todo",
-      "viewModeImage": "Imagen",
-      "viewModeFits": "FITS",
       "noPreview": "Sin vista previa",
       "setAsSessionImage": "Establecer como imagen de la sesión",
       "download": "Descargar",
@@ -495,9 +503,62 @@
     "nightPanel": {
       "title": "Esa noche",
       "title_sun": "Ese día",
-      "imaged": "Capturado {{range}}",
-      "cloud": "{{label}} · {{percent}}% de nubes",
       "moon": "Luna {{percent}}%"
+    },
+    "nightPage": {
+      "position": "Noche {{index}} de {{total}}",
+      "position_sun": "Día {{index}} de {{total}}",
+      "previous": "Noche anterior",
+      "previous_sun": "Día anterior",
+      "next": "Noche siguiente",
+      "next_sun": "Día siguiente",
+      "addNote": "Añade una nota: seeing, enfoque, lo que quieras recordar",
+      "inLibrary": "En tu biblioteca",
+      "getOthers": "Traer las demás tomas",
+      "getFrames": "Traer las subtomas",
+      "stack_one": "Apilar {{count}} toma",
+      "stack_other": "Apilar {{count}} tomas",
+      "sharePicture": "Compartir imagen",
+      "sharePictureTitle": "Elige un diseño y un tamaño, y guarda o envía la imagen",
+      "printTitle": "Un informe de esta noche para imprimir o guardar como PDF",
+      "printTitle_sun": "Un informe de este día para imprimir o guardar como PDF",
+      "imaged": "Capturado",
+      "framesHere": "Tomas en tu biblioteca",
+      "imagedAll": "Capturado, todas las tomas en tu biblioteca",
+      "allConditions": "Todas las condiciones",
+      "noWeather": "No se registró el tiempo.",
+      "all": "Todo",
+      "fromThisNight": "De esta noche",
+      "fromThisNight_sun": "De este día",
+      "otherNights": "Otras noches de {{name}}",
+      "otherNights_sun": "Otros días de {{name}}",
+      "seeAll": "Ver todo",
+      "fitsFiles_one": "{{count}} archivo FITS",
+      "fitsFiles_other": "{{count}} archivos FITS",
+      "addImage": "Añadir imagen",
+      "nights_one": "{{count}} noche",
+      "nights_other": "{{count}} noches",
+      "frames": "Tomas",
+      "haveOf": "{{have}} de {{total}} en tu biblioteca",
+      "allReviewed_one": "La toma está revisada",
+      "allReviewed_other": "Las {{count}} están revisadas",
+      "reviewedOf": "{{done}} de {{total}} revisadas",
+      "onlyThese": "Apilar y Exportar usan solo las tomas de tu biblioteca, {{time}} en total.",
+      "readyToStack": "Todo revisado, listo para apilar",
+      "telescopeOff": "Enciende el telescopio para traer el resto.",
+      "noFrames": "Las subtomas no están en tu biblioteca, así que esta noche no se puede apilar aquí.",
+      "noFrames_sun": "Las subtomas no están en tu biblioteca, así que este día no se puede apilar aquí.",
+      "includesNight": "Incluye esta noche",
+      "includesNight_sun": "Incluye este día",
+      "noProject": "Esta noche aún no está en ningún proyecto.",
+      "noProject_sun": "Este día aún no está en ningún proyecto.",
+      "place": "Lugar y equipo",
+      "site": "Sitio",
+      "telescope": "Telescopio",
+      "focalLength": "Distancia focal",
+      "sensorTemp": "Temperatura del sensor",
+      "change": "Cambiar",
+      "showMap": "Ver mapa"
     },
     "hero": {
       "breadcrumb": "Ruta de navegación",
@@ -512,11 +573,7 @@
       "reset": "Restablecer",
       "noStackedImage": "Sin imagen apilada",
       "sessionNotes": "Notas de la sesión",
-      "addNotes": "Añadir notas",
-      "editSessionNotesTitle": "Editar notas de la sesión",
       "exportNight": "Exportar esta noche",
-      "addSessionNotesTitle": "Añadir notas de la sesión",
-      "viewSessionNotesTitle": "Ver notas de la sesión",
       "move": "Mover a otro objeto",
       "moveTitle": "Mover los archivos de esta sesión a otro objeto",
       "delete": "Eliminar sesión",
@@ -524,7 +581,6 @@
       "print": "Imprimir / PDF"
     },
     "page": {
-      "sessionDetails": "Detalles de la sesión",
       "unknownDate": "Fecha desconocida",
       "rawFitsOnly": "Solo tomas FITS sin procesar",
       "noImagesCaptured": "No se capturaron imágenes",
@@ -750,7 +806,7 @@
       "sky": {
         "value": "{{value}} e⁻/s",
         "adu": "{{value}} ADU/s",
-        "title": "Fondo de cielo en electrones por segundo y por píxel, restado el nivel de {{bundle}}"
+        "title": "Fondo de cielo por segundo y por píxel, restado el nivel de {{bundle}}"
       }
     },
     "frameList": {
@@ -858,6 +914,7 @@
     "jumpToClosest": "Ir a la noche más cercana"
   },
   "newObservationPage": {
+    "discardUnsaved": "¿Descartar esta observación?",
     "backToObject": "Volver a {{name}}",
     "backToLibrary": "Volver a la biblioteca",
     "title": "Registrar observación",
@@ -930,6 +987,7 @@
     "download": "Descargar ZIP",
     "noFilter": "Sin filtro",
     "gain": "ganancia {{value}}",
+    "gains": "ganancias {{value}}",
     "lights_one": "{{count}} light",
     "lights_other": "{{count}} lights",
     "lightsKept": "{{kept}} / {{total}} conservadas",
@@ -973,6 +1031,8 @@
     "stacks": "Apilados",
     "title": "Apilar {{object}}",
     "intro": "Combina las tomas que conservas en una sola imagen. Tus archivos no cambian.",
+    "combineGains": "Combinar ganancias",
+    "combineGainsHelp": "Reúne tomas hechas con ganancias distintas en un solo apilado. Cada ganancia se sigue calibrando y equilibrando por separado antes de combinarlas, así que un cambio de ganancia entre noches ya no crea un segundo apilado.",
     "planFailed": "No se pudieron preparar los apilados.",
     "startFailed": "No se pudo iniciar el apilado.",
     "nothing": "Estas noches no tienen subtomas conservadas para apilar.",
@@ -993,6 +1053,7 @@
       "none": "No"
     },
     "rejectionHint": "Descarta satélites, aviones y píxeles calientes que aparecen solo en unas pocas tomas.",
+    "rejectionHelp": "Trabaja píxel a píxel sobre tus tomas: un valor muy distinto del resto (un trazo de satélite, un avión o un píxel caliente) se descarta antes de promediar.\n\n• Automático (3σ): elimina los valores que se alejan más de tres desviaciones estándar del valor típico del píxel. Va bien para casi todas las integraciones.\n• Más fuerte (2,5σ): elimina más, para trazos que aún se ven con Automático, pero puede quitar detalle tenue real.\n• No: usa cada toma tal cual, así que los trazos y los píxeles calientes permanecen.",
     "space": "Necesita unos {{size}} libres mientras trabaja.",
     "tooFull": "No hay espacio suficiente: necesita {{size}} y quedan {{free}} libres.",
     "progress": "Apilando ({{nights}}): {{stage}}, {{done}} de {{total}}",
@@ -1073,7 +1134,6 @@
   "season": {
     "pageTitle": "Retrospectiva",
     "pageTitleYear": "Resumen del año {{year}}",
-    "pageSubtitle": "Tu astrofotografía en retrospectiva: las horas, las noches, los objetos y las imágenes.",
     "print": "Imprimir",
     "rangeLabel": "Periodo",
     "from": "Desde",
@@ -1087,12 +1147,16 @@
     "loading": "Sumando el periodo…",
     "error": "No se pudo calcular la retrospectiva.",
     "empty": "No se tomó nada en este periodo.",
+    "emptyYear": "Aún no hay nada fotografiado en {{year}}.",
+    "seeYear": "Ver {{year}}",
     "tiles": {
       "hours": "horas de integración",
       "frames_one": "{{formatted}} toma",
       "frames_other": "{{formatted}} tomas",
       "nights_one": "noche fuera",
       "nights_other": "noches fuera",
+      "nightsWithoutTime_one": "{{count}} de ellas sin horas",
+      "nightsWithoutTime_other": "{{count}} de ellas sin horas",
       "objects_one": "objeto fotografiado",
       "objects_other": "objetos fotografiados",
       "newObjects_one": "{{count}} por primera vez",
@@ -1103,11 +1167,6 @@
       "images_other": "{{count}} imágenes procesadas añadidas",
       "finishedNotImaged_one": "{{count}} de ellos sin tomas en este periodo",
       "finishedNotImaged_other": "{{count}} de ellos sin tomas en este periodo"
-    },
-    "highlights": {
-      "busiestMonth": "Mes con más actividad: {{month}}, {{hours}} h",
-      "topObject_one": "Más tiempo en {{name}}: {{hours}} h en {{count}} noche",
-      "topObject_other": "Más tiempo en {{name}}: {{hours}} h en {{count}} noches"
     },
     "byMonth": "Horas por mes",
     "byTelescope": "Por telescopio",
@@ -1122,14 +1181,18 @@
     "unknownTelescope": "Telescopio desconocido",
     "noFilter": "Sin filtro",
     "bestNights": "Mejores noches",
-    "bestNightsHint": "Noches fotografiadas según su puntuación (nubes, Luna y humedad, como en el Pronóstico), después por horas.",
+    "bestNightsHint": "Noches fotografiadas según su puntuación (nubes, Luna, crepúsculo, calima y viento en altura, como en el Pronóstico), después por horas.",
     "scoreTitle": "Puntuación de la noche",
     "objects_one": "{{count}} objeto",
     "objects_other": "{{count}} objetos",
-    "new": "Nuevo",
     "finished": "Terminado",
     "images_one": "{{count}} imagen",
     "images_other": "{{count}} imágenes",
+    "showAllObjects_one": "Mostrar {{count}} objeto",
+    "showAllObjects_other": "Mostrar todo ({{count}} objetos)",
+    "showAllImages_one": "Mostrar {{count}} imagen",
+    "showAllImages_other": "Mostrar todo ({{count}} imágenes)",
+    "showFewer": "Mostrar menos",
     "weather": {
       "title": "Noches y tiempo",
       "coverage_one": "Tiempo conocido para {{known}} de {{count}} noche, en el sitio activo.",
@@ -1303,6 +1366,8 @@
       "kind": "Objeto",
       "summary": "Integración",
       "nights": "Noches",
+      "withoutPicture_one": "{{count}} noche más no tiene imagen y no se cuenta.",
+      "withoutPicture_other": "{{count}} noches más no tienen imagen y no se cuentan.",
       "printTitle": "Un informe imprimible de este objeto, para imprimir o guardar en PDF"
     },
     "integration": "Integración",

@@ -9,7 +9,7 @@
  * Cygni there, B33 is a dark nebula), so without this fallback searching those
  * ids returns nothing even though the rest of the app knows them.
  */
-import { LISTED_ROWS, recordFor } from './dsoCatalogData.js';
+import { LISTED_ROWS, recordFor, normalizeCatalogNumber } from './dsoCatalogData.js';
 import { expandSearchAliases, resolveCanonicalId, normalizeDesignation, getAliasesFor } from './catalogAliases.js';
 import { getAllCuratedRecords } from './catalogStore.js';
 import { SHARPLESS_CATALOG } from './sharplessCatalog.js';
@@ -178,8 +178,7 @@ let _sharplessExtras: DsoEntry[] | null = null;
  * The Sharpless catalog holds 313; about 70 of them are objects the other two lists
  * carry under an NGC/Messier/curated id (Sh2-6 is NGC 6302), and the other ~250
  * were in neither search nor the Planner, so "Sh2-1" found nothing. They have
- * coordinates and sizes but no constellation or magnitude, which the app treats
- * as unknown.
+ * coordinates and sizes; type, constellation and magnitude come from their record.
  */
 function loadSharplessExtras(): DsoEntry[] {
   if (_sharplessExtras) return _sharplessExtras;
@@ -188,16 +187,19 @@ function loadSharplessExtras(): DsoEntry[] {
     const id = e.id.toUpperCase().replace(/\s+/g, '');
     // An alias of another object (ngcRef / messierRef) is that object, not a new one.
     if (resolveCanonicalId(id).toUpperCase().replace(/\s+/g, '') !== id) continue;
+    // Sharpless took a few planetary nebulas, supernova remnants and even two galaxies for HII regions.
+    const record = recordFor(id);
+    const type = record?.type ?? 'Emission Nebula';
     out.push({
       id,
       ngcName: id,
       name: e.commonName || `Sh2-${id.replace(/^SH2-/, '')}`,
-      type: 'Emission Nebula',
-      typeCode: typeCodeForLabel('Emission Nebula'),
-      constellation: null,
+      type,
+      typeCode: typeCodeForLabel(type),
+      constellation: record?.constellation ?? null,
       ra: e.raDeg / 15,
       dec: e.decDeg,
-      magnitude: null,
+      magnitude: record?.magnitude ?? null,
       majorAxisArcmin: e.sizeArcmin > 0 ? e.sizeArcmin : null,
       commonNames: [],
       messier: null,
@@ -459,6 +461,32 @@ function stripDwarfFolderName(query: string): string {
   return m ? m[1] : query;
 }
 
+/** The words of a query, with "NGC 7000" or "Sh2 155" kept as one catalog number. */
+function queryTokens(query: string): string[] {
+  const out: string[] = [];
+  for (const word of query.trim().split(/\s+/)) {
+    const prev = out[out.length - 1];
+    if (prev && /^[a-z]+2?$/i.test(prev) && /^\d/.test(word) && normalizeCatalogNumber(prev + word)) out[out.length - 1] = prev + word;
+    else out.push(word);
+  }
+  return out;
+}
+
+/** Every token names this object: a catalog number as one of its designations, a word inside one of its names. */
+function matchesEveryToken(entry: DsoEntry, tokens: string[]): boolean {
+  const keys = nameKeysFor(entry);
+  const numbers: string[] = [];
+  for (const token of tokens) {
+    const number = normalizeCatalogNumber(token);
+    if (number) { numbers.push(designationKey(number)); continue; }
+    const text = textKey(token);
+    if (!keys.name.includes(text) && !keys.common.some(c => c.includes(text))) return false;
+  }
+  if (numbers.length === 0) return true;
+  const own = new Set([entry.id, ...designationsFor(entry)].map(designationKey));
+  return numbers.every(n => own.has(n));
+}
+
 function scoreMatches(rawQuery: string, type?: string, lat?: number, minAlt?: number): Array<{ entry: DsoEntry; score: number }> {
   const query = stripDwarfFolderName(rawQuery);
   const q = query.toLowerCase().trim();
@@ -477,6 +505,7 @@ function scoreMatches(rawQuery: string, type?: string, lat?: number, minAlt?: nu
   // by word it would bury the real answers under hundreds of them, and scanning them costs every search.
   const wantsBoardOnly = /^(?:LDN|LBN)/i.test(qKey) || /^(?:ldn|lbn|lynds)\b/i.test(q);
 
+  const tokens = queryTokens(query);
   const results: Array<{ entry: DsoEntry; score: number }> = [];
 
   for (const entry of catalog) {
@@ -533,6 +562,9 @@ function scoreMatches(rawQuery: string, type?: string, lat?: number, minAlt?: nu
       }
     }
 
+    // "Sh2-155 Cave": the words sit in different fields.
+    if (score === 0 && tokens.length > 1 && matchesEveryToken(entry, tokens)) score = 45;
+
     // A catalog name on its own ("Caldwell", "sharpless") means every object in
     // that catalog, in catalog order: 60 for C1, a hair less for each later one.
     if (catalogWord && score < 60) {
@@ -541,6 +573,17 @@ function scoreMatches(rawQuery: string, type?: string, lat?: number, minAlt?: nu
     }
 
     if (score > 0) results.push({ entry, score });
+  }
+
+  // An exact catalog number always ranks its own object first. This is also the only way search reaches the
+  // lookup-only records, which are deliberately in no list.
+  const own = normalizeCatalogNumber(query) ? getById(query) : undefined;
+  if (own && (!type || typeMatches(own, type)) && everVisibleFrom(own, lat, minAlt)) {
+    const canon = (id: string) => resolveCanonicalId(id).toUpperCase().replace(/\s+/g, '');
+    const key = canon(own.id);
+    const listed = results.filter(r => canon(r.entry.id) === key);
+    for (const r of listed) r.score = 101;
+    if (listed.length === 0) results.push({ entry: own, score: 101 });
   }
 
   return dedupeByCanonical(results.sort((a, b) => b.score - a.score));

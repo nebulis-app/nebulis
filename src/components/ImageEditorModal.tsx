@@ -7,6 +7,7 @@ import {
   Check, RotateCcw, RotateCw, Save, Trash2, Loader2, Pencil,
   FlipHorizontal2, FlipVertical2, Plus, Wand2, Eye, Crosshair, Stamp,
 } from 'lucide-react';
+import { choiceSelected } from './filters/selection';
 import { computeAutoAdjust } from '../lib/autoAdjust';
 import { uploadProcessedImage, uploadObjectProcessedImage, uploadLibraryFile, overwriteProcessedImage, editImageOnServer, fetchEditorPreview, type GeometryEdit } from '../lib/api/library';
 import { applyPixelAdjustments, type Adjustments } from '../lib/imageAdjust';
@@ -19,6 +20,7 @@ import { editSourceFromUrl, type EditSource } from '../lib/imageEditSource';
 import { ApiRequestError } from '../lib/api/client';
 import { getWatermarkPresets, saveWatermarkPresets, type WatermarkPreset } from '../lib/api/auth';
 import { BodyScrollLock } from './ui/BodyScrollLock';
+import { CloseConfirm } from './ui/CloseConfirm';
 import { LB_CLOSE_BTN } from './lightbox/chrome';
 import {
   snapshotViewer, fitBox, flipFrom, prefersReducedMotion, HANDOFF_MS, HANDOFF_EASE, type Box,
@@ -329,6 +331,7 @@ export function ImageEditorModal({ imageUrl, imageName, objectId, date, sourceKi
   const defaultSaveTitle = '';
   const [saveTitle, setSaveTitle] = useState(defaultSaveTitle);
   const [saveError, setSaveError] = useState('');
+  const [confirmingClose, setConfirmingClose] = useState(false);
   /** The server said the file is in a linked folder, which Nebulis did not make: ask before replacing it in place. */
   const [askLinkedReplace, setAskLinkedReplace] = useState(false);
   // Reset the (user-editable) save title if the image being edited changes.
@@ -529,6 +532,15 @@ export function ImageEditorModal({ imageUrl, imageName, objectId, date, sourceKi
     panel.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'ease-out', fill: 'forwards' });
     closeTimer.current = window.setTimeout(onClose, HANDOFF_MS - 30);
   }, [handoff, onClose, addGhost]);
+
+  // Escape and the Close button ask first when there are edits that were not saved. A save closes without asking.
+  const hasEdits = hasAdjustments || flipH || flipV || rotation !== 0 || appliedCrop !== null || cropDraft !== null
+    || textLayers.length > 0 || marks.length > 0;
+  const askToClose = useCallback(() => {
+    if (saving) return;
+    if (hasEdits) setConfirmingClose(true);
+    else requestClose();
+  }, [saving, hasEdits, requestClose]);
 
   const sizeCanvas = useCallback(() => {
     const canvas    = canvasRef.current;
@@ -1391,7 +1403,12 @@ export function ImageEditorModal({ imageUrl, imageName, objectId, date, sourceKi
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') requestClose();
+      if (e.key === 'Escape') {
+        // While typing, the first Escape only leaves the field.
+        const field = e.target;
+        if (field instanceof HTMLTextAreaElement || (field instanceof HTMLInputElement && field.type !== 'range')) field.blur();
+        else askToClose();
+      }
       if ((e.key === 'Delete' || e.key === 'Backspace') && selectedId &&
           !(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLTextAreaElement)) {
         setTextLayers(prev => prev.filter(l => l.id !== selectedId));
@@ -1416,7 +1433,7 @@ export function ImageEditorModal({ imageUrl, imageName, objectId, date, sourceKi
       window.removeEventListener('keyup', onCompareUp);
       window.removeEventListener('blur', stopComparing);
     };
-  }, [requestClose, selectedId, cropMode, cropDraft, confirmCrop]);
+  }, [askToClose, selectedId, cropMode, cropDraft, confirmCrop]);
 
   // ── Dynamic cursor for crop mode ──────────────────────────────────────────
 
@@ -1436,7 +1453,7 @@ export function ImageEditorModal({ imageUrl, imageName, objectId, date, sourceKi
   const toggleBtn = (active: boolean) =>
     `flex-1 flex items-center justify-center h-10 rounded-xl text-sm font-medium transition ${
       active
-        ? 'bg-accent-500/20 text-accent-400'
+        ? choiceSelected(true)
         : 'bg-slate-800 text-slate-400 hover:bg-slate-700'
     }`;
 
@@ -1516,7 +1533,7 @@ export function ImageEditorModal({ imageUrl, imageName, objectId, date, sourceKi
           <Tip text={t('imageEditorModal.header.close')} describe={false} className="inline-flex">
             <button
               type="button"
-              onClick={requestClose}
+              onClick={askToClose}
               aria-label={t('imageEditorModal.header.close')}
               className={LB_CLOSE_BTN}
             >
@@ -2053,7 +2070,7 @@ export function ImageEditorModal({ imageUrl, imageName, objectId, date, sourceKi
                   <Tip text={t('imageEditorModal.adjustPanel.autoHint')} describe={false} className="flex w-full">
                     <button onClick={autoAdjust}
                       className="w-full flex items-center justify-center gap-1.5 h-10 rounded-xl text-sm font-medium transition-colors bg-slate-800/70 text-slate-200 hover:bg-slate-800">
-                      <Wand2 className="w-3.5 h-3.5 text-accent-400" />{t('imageEditorModal.adjustPanel.auto')}
+                      <Wand2 className="w-3.5 h-3.5" />{t('imageEditorModal.adjustPanel.auto')}
                     </button>
                   </Tip>
                   {adjRow('brightness', t('imageEditorModal.adjustPanel.brightness'))}
@@ -2100,19 +2117,19 @@ export function ImageEditorModal({ imageUrl, imageName, objectId, date, sourceKi
                   <div>
                     <p className={`mb-2 ${FIELD_LABEL}`}>{t('imageEditorModal.adjustPanel.flip')}</p>
                     <div className="flex gap-1">
-                      <button onClick={() => setFlipH(f => !f)}
+                      <button onClick={() => setFlipH(f => !f)} aria-pressed={flipH}
                         className={`flex-1 flex items-center justify-center gap-1.5 h-10 px-2 rounded-xl text-sm font-medium transition ${
                           flipH
-                            ? 'bg-accent-500/20 text-accent-400'
+                            ? choiceSelected(true)
                             : 'bg-slate-800 hover:bg-slate-700 text-slate-300'
                         }`}
                       >
                         <FlipHorizontal2 className="w-3.5 h-3.5" />{t('imageEditorModal.adjustPanel.horizontal')}
                       </button>
-                      <button onClick={() => setFlipV(f => !f)}
+                      <button onClick={() => setFlipV(f => !f)} aria-pressed={flipV}
                         className={`flex-1 flex items-center justify-center gap-1.5 h-10 px-2 rounded-xl text-sm font-medium transition ${
                           flipV
-                            ? 'bg-accent-500/20 text-accent-400'
+                            ? choiceSelected(true)
                             : 'bg-slate-800 hover:bg-slate-700 text-slate-300'
                         }`}
                       >
@@ -2193,6 +2210,13 @@ export function ImageEditorModal({ imageUrl, imageName, objectId, date, sourceKi
         </div>
         {/* The same hairline the viewer draws round its panel, over the content so it is never covered. */}
         <div className="hero-ring pointer-events-none absolute inset-0 rounded-3xl" />
+        {confirmingClose && (
+          <CloseConfirm
+            message={t('imageEditorModal.discardUnsaved')}
+            onCancel={() => setConfirmingClose(false)}
+            onDiscard={() => { setConfirmingClose(false); requestClose(); }}
+          />
+        )}
       </div>
     </div>
   );

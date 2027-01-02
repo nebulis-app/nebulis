@@ -38,6 +38,7 @@
  */
 import SunCalc from 'suncalc';
 import { altAz } from './astroCalc.js';
+import { MOON_DISTANCE } from './best/constants.js';
 
 export type MoonVerdict = 'ok' | 'caution' | 'warning';
 
@@ -62,6 +63,21 @@ export function moonThresholdForIllumination(illumPercent: number, band: FilterB
 export function moonVerdictFor(minSeparation: number, threshold: number): MoonVerdict {
   if (minSeparation >= threshold) return 'ok';
   return minSeparation >= threshold - 15 ? 'caution' : 'warning';
+}
+
+/** Degrees from the Moon under which Plan My Night never offers an object, whatever it is shot through. */
+export function minMoonDistance(illumPercent: number): number {
+  const illum = Math.max(0, Math.min(100, illumPercent));
+  return MOON_DISTANCE.thin + (MOON_DISTANCE.full - MOON_DISTANCE.thin) * illum / 100;
+}
+
+/**
+ * The label on a planner block: red only where Plan My Night would never put an object, a caution up to the filter's
+ * distance. `moonVerdictFor` is the stricter reading that suggestions (Explore, goal filters) are still picked by.
+ */
+export function blockVerdictFor(minSeparation: number, threshold: number, illumPercent: number): MoonVerdict {
+  if (minSeparation >= threshold) return 'ok';
+  return minSeparation < minMoonDistance(illumPercent) ? 'warning' : 'caution';
 }
 
 export function separationFromAltAz(alt1: number, az1: number, alt2: number, az2: number): number {

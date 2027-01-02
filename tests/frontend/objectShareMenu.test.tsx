@@ -54,6 +54,18 @@ const share = (host: HTMLElement) => [...host.querySelectorAll<HTMLButtonElement
 describe('object share menu', () => {
   const all = () => ({ onShareObject: vi.fn(), onPrint: vi.fn(), onPrintStory: vi.fn(), onMakeBook: vi.fn() });
 
+  it('says why a link cannot be made, and makes nothing, while sharing is off', async () => {
+    const actions = all();
+    const host = await render({ ...actions, shareUnavailable: 'Turn on sharing to send an album to someone.' });
+    await click(share(host));
+    const link = items()[0];
+    expect(link.textContent).toContain('Turn on sharing to send an album to someone.');
+    expect(link.getAttribute('aria-disabled')).toBe('true');
+    await click(link);
+    expect(actions.onShareObject).not.toHaveBeenCalled();
+    expect(items()).toHaveLength(4);
+  });
+
   it('lists link, both prints and the book for an admin', async () => {
     const host = await render(all());
     await click(share(host));

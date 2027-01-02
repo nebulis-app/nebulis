@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { MOCK, mockAllRoutes, ok, json } from './fixtures/mocks';
+import { EARLY_EVENING, mockLateNight } from './fixtures/lateNight';
 import { lstHours } from '../../src/lib/altaz';
 
 // The planner is a split-pane layout: a searchable object library on the left
@@ -211,8 +212,9 @@ test.describe('Planner Page', () => {
       await page.getByRole('button', { name: /open the hour-by-hour forecast/i }).click();
       const dialog = page.getByRole('dialog');
       await expect(dialog).toBeVisible();
-      await expect(dialog.getByText(/dark hours/i)).toBeVisible();
-      await expect(dialog.getByText(/best window/i)).toBeVisible();
+      await expect(dialog.getByText(/imaging window/i)).toBeVisible();
+      // "Best window" for a clear stretch, "Best hour" when there is none.
+      await expect(dialog.getByText(/best (window|hour)/i)).toBeVisible();
     });
 
     test('an hour on the weather gutter opens its breakdown', async ({ page }) => {
@@ -220,7 +222,7 @@ test.describe('Planner Page', () => {
       const dialog = page.getByRole('dialog');
       await expect(dialog).toBeVisible();
       // Landing on an hour means its score breakdown is already open.
-      await expect(dialog.getByText(/transparency/i).first()).toBeVisible();
+      await expect(dialog.getByText('Upper wind', { exact: true })).toBeVisible();
     });
 
     test('the popup closes again', async ({ page }) => {
@@ -272,6 +274,51 @@ test.describe('Planner Page', () => {
     // No "More" menu any more: nothing to copy here, so no copy button either.
     await expect(page.getByRole('button', { name: 'More', exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /copy last night/i })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Copy from previous night' })).toBeDisabled();
+  });
+
+  test('an empty night offers to copy the previous night inside the gap', async ({ page }) => {
+    const DAY = 24 * 60 * 60 * 1000;
+    const now = Date.now();
+    const prevStart = new Date(now - 23 * 3_600_000);
+    const prevEnd = new Date(now - 21 * 3_600_000);
+    const prev = {
+      id: 1, objectId: 'M42', objectName: 'Orion Nebula', ra: 5.59, dec: -5.39,
+      startTime: prevStart.toISOString(), endTime: prevEnd.toISOString(),
+      notes: '', framingSetup: null, filterBand: 'broadband', filter: 'LP',
+      createdAt: prevStart.toISOString(), updatedAt: prevStart.toISOString(),
+    };
+    let created: { objectId: string; startTime: string; endTime: string; filterBand?: string | null; filter?: string | null } | null = null;
+    await page.route('**/api/planned-sessions**', async route => {
+      const request = route.request();
+      const url = new URL(request.url());
+      if (request.method() === 'POST') {
+        created = request.postDataJSON();
+        await route.fulfill(json(ok({ id: 2, ...created, notes: '', framingSetup: null, createdAt: prevStart.toISOString(), updatedAt: prevStart.toISOString() })));
+        return;
+      }
+      if (request.method() !== 'GET') {
+        await route.fulfill(json(ok({})));
+        return;
+      }
+      const from = new Date(url.searchParams.get('from') ?? 0).getTime();
+      const to = new Date(url.searchParams.get('to') ?? 0).getTime();
+      const inRange = created
+        ? [prev, { ...prev, id: 2, ...created }]
+        : [prev];
+      await route.fulfill(json(ok(inRange.filter(s => new Date(s.startTime).getTime() < to && new Date(s.endTime).getTime() > from))));
+    });
+    await page.reload();
+
+    const copy = page.getByRole('button', { name: 'Copy from previous night' });
+    await expect(copy).toBeVisible();
+    await copy.click();
+    await expect.poll(() => created).not.toBeNull();
+    expect(created!.objectId).toBe('M42');
+    expect(new Date(created!.startTime).getTime()).toBe(prevStart.getTime() + DAY);
+    expect(new Date(created!.endTime).getTime()).toBe(prevEnd.getTime() + DAY);
+    expect(created!.filterBand).toBe('broadband');
+    expect(created!.filter).toBe('LP');
   });
 
   test('a planned night puts copy and share in the schedule header', async ({ page }) => {
@@ -286,6 +333,26 @@ test.describe('Planner Page', () => {
     await page.reload();
     await expect(page.getByRole('button', { name: /copy last night/i })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Share', exact: true })).toBeEnabled();
+  });
+
+  // At this width the summary and the buttons do not fit on one line. The buttons stay at the top right.
+  test('the plan buttons stay at the top right of the schedule', async ({ page }) => {
+    await page.setViewportSize({ width: 1100, height: 850 });
+    const start = new Date(Date.now() + 3_600_000).toISOString();
+    const end = new Date(Date.now() + 2 * 3_600_000).toISOString();
+    await page.route('**/api/planned-sessions**', route => route.fulfill(json(ok([{
+      id: 1, objectId: 'M42', objectName: 'Orion Nebula', ra: 5.59, dec: -5.39,
+      startTime: start, endTime: end, notes: '', framingSetup: null, createdAt: start, updatedAt: start,
+    }]))));
+    await page.reload();
+
+    const share = page.getByRole('button', { name: 'Share', exact: true });
+    await expect(share).toBeVisible();
+    const meter = (await page.getByRole('progressbar', { name: 'Night schedule' }).boundingBox())!;
+    const button = (await share.boundingBox())!;
+    const pane = (await page.getByTestId('schedule-drop-zone').boundingBox())!;
+    expect(Math.abs((button.y + button.height / 2) - (meter.y + meter.height / 2))).toBeLessThan(16);
+    expect(pane.x + pane.width - (button.x + button.width)).toBeLessThan(40);
   });
 
   test.describe('meridian flip', () => {
@@ -554,16 +621,19 @@ test.describe('Planner Page', () => {
         if (route.request().method() === 'PUT' || route.request().method() === 'PATCH') enabled = true;
         return route.fulfill(json(ok({ ...MOCK.settings, cometEphemerides: enabled })));
       });
+      // Settings -> Planner shows its rows once it has this account's choices.
+      await page.route('**/api/preferences/best', route => route.fulfill(json(ok({
+        settings: { quality: 'clean', nightStyle: 'deeper', lean: 'none', moonless: 'none', objects: 'famous', goalsBy: 'time', framing: 'normal', avoidMeridian: false, countStacked: false },
+        isDefault: true, ruleOn: true,
+      }))));
       await page.reload();
       await page.getByRole('button', { name: 'Comets', exact: true }).click();
-      await expect(page.locator('[data-comets-panel]')).toContainText('Turn on Comets and asteroids');
+      await expect(page.locator('[data-comets-panel]')).toContainText('Turn on “Suggest comets and asteroids”');
       const before = calls;
 
       await page.getByRole('link', { name: /settings/i }).first().click();
-      await page.getByRole('button', { name: 'Library', exact: true }).first().click();
-      await page.getByRole('button', { name: 'Processing', exact: true }).first().click();
-      await page.getByRole('switch', { name: 'Comets and asteroids in the planner' }).click();
-      await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+      await page.getByRole('button', { name: 'Planner', exact: true }).first().click();
+      await page.getByRole('switch', { name: 'Suggest comets and asteroids' }).click();
       await expect.poll(() => enabled).toBe(true);
 
       await page.getByRole('link', { name: 'Planner', exact: true }).first().click();
@@ -574,7 +644,7 @@ test.describe('Planner Page', () => {
 
     test('says how to turn it on when the setting is off', async ({ page }) => {
       await openComets(page, false);
-      await expect(page.locator('[data-comets-panel]')).toContainText('Turn on Comets and asteroids in Settings → Library');
+      await expect(page.locator('[data-comets-panel]')).toContainText('Turn on “Suggest comets and asteroids” in Settings → Planner');
       await page.getByRole('textbox', { name: /Search or add: 12P/ }).fill('29P');
       await expect(page.getByRole('button', { name: /^Add “/ })).toHaveCount(0);
     });
@@ -613,8 +683,10 @@ test.describe('Planner Page', () => {
 });
 
 test.describe('Planner: an empty night offers targets', () => {
+  // On a fixed night: a block only goes where the target really is up, so the time of day the suite runs must not matter.
   test.beforeEach(async ({ page }) => {
-    await mockAllRoutes(page);
+    await mockLateNight(page, EARLY_EVENING);
+    await page.route('**/api/planned-sessions**', r => r.fulfill(json(ok(r.request().method() === 'GET' ? [] : { id: 1 }))));
     await page.goto('/planner');
   });
 

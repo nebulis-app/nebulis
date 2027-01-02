@@ -6,7 +6,7 @@ import type { ImageEdit } from '../../lib/api/imageEdits';
 export function FactsBar({ edit }: { edit: ImageEdit }) {
   const { t } = useTranslation('projects');
   const { isDark } = useTheme();
-  const { stack } = edit;
+  const { stack, capture } = edit;
   const strong = isDark ? 'text-slate-100' : 'text-slate-800';
   const facts = [
     ...(stack ? [
@@ -14,6 +14,11 @@ export function FactsBar({ edit }: { edit: ImageEdit }) {
       t('edit.factFrames', { used: stack.framesUsed, total: stack.framesTotal }),
       ...(stack.filter ? [stack.filter] : []),
       ...(stack.fwhmPx ? [t('edit.factStarWidth', { px: stack.fwhmPx.toFixed(1) })] : []),
+    ] : []),
+    ...(capture ? [
+      t('edit.factIntegration', { minutes: Math.round(capture.integrationSec / 60) }),
+      t('edit.factFramesStacked', { count: capture.frames }),
+      ...(capture.filter ? [capture.filter] : []),
     ] : []),
     `${edit.width} × ${edit.height}`,
   ];

@@ -1,0 +1,53 @@
+name: Bug report
+description: Something in Nebulis is broken or shows the wrong thing.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Before you post pictures or logs, remove passwords, keys and your location.
+  - type: dropdown
+    id: app
+    attributes:
+      label: Which app?
+      options:
+        - Web app and server
+        - Mac
+        - iPhone or iPad
+        - Apple TV
+        - Android
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Say what you did, what you expected and what you saw. Screenshots help.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Nebulis version
+      description: Look in Settings, or on the About page of the app.
+      placeholder: "2.4.0"
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: What does it run on?
+      placeholder: Docker on a Synology, Windows 11, iPhone 17 with iOS 27
+    validations:
+      required: true
+  - type: input
+    id: telescope
+    attributes:
+      label: Telescope
+      placeholder: Seestar S50, DWARF 3, ASIAIR
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Paste any error messages here.
+      render: text

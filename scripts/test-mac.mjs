@@ -36,7 +36,8 @@ if (process.platform !== 'darwin') skip('needs macOS');
 if (!fs.existsSync(path.join(PROJECT_DIR, 'NebulisDesktop.xcodeproj'))) skip(`no Mac project at ${path.relative(ROOT, PROJECT_DIR)}`);
 if (spawnSync('xcodebuild', ['-version'], { encoding: 'utf8' }).status !== 0) skip('xcodebuild is not available');
 
-const derived = path.join(os.tmpdir(), 'nebulis-mac-usb-tests-dd');
+// Not os.tmpdir(): macOS deletes old files there and leaves the folders, so Xcode took Sparkle as downloaded with its files gone.
+const derived = path.join(os.homedir(), 'Library', 'Caches', 'nebulis-mac-usb-tests-dd');
 const args = [
   '-project', 'NebulisDesktop.xcodeproj', '-scheme', 'NebulisDesktop', '-destination', 'platform=macOS',
   'test', ...CLASSES.flatMap(c => ['-only-testing', `NebulisDesktopTests/${c}`]),

@@ -9,9 +9,10 @@
  */
 import SunCalc from 'suncalc';
 import { getNightWindow } from '../astroCalc.js';
-import { DEFAULT_WINDOW_PREFS, windowPrefsOf, type ImagingWindowPrefs } from '../imagingWindow.js';
+import { DEFAULT_WINDOW_PREFS, windowPrefsOf, type ImagingWindowPrefs, type WindowDarkness } from '../imagingWindow.js';
 import type { ForecastHour } from '../forecastCache.js';
 import { forecastHours } from '../forecastHours.js';
+import { moonUpIntervals } from '../moonTimes.js';
 import { getActiveSite } from '../observingSites.js';
 import { siteTimeZone } from '../siteTimeZone.js';
 import { getInRange as plannedBetween } from '../plannedSessions.js';
@@ -55,7 +56,6 @@ const DEW_POSSIBLE_SPREAD_C = 3;
 
 /**
  * Dew over the dark window: the coldest hour, and when the temperature first comes within reach of the dew point. Null with no usable hours.
- * An hour whose temperature and dew point are both exactly 0 is the forecast's stand-in for "no value", not a real foggy night, so it is skipped.
  */
 export function evaluateDew(hours: ForecastHour[], startMs: number, endMs: number): DewForecast | null {
   let low: number | null = null;
@@ -66,7 +66,6 @@ export function evaluateDew(hours: ForecastHour[], startMs: number, endMs: numbe
     const s = Math.max(hStart, startMs);
     const e = Math.min(hStart + HOUR_MS, endMs);
     if (e <= s || !Number.isFinite(h.temperature) || !Number.isFinite(h.dewPoint)) continue;
-    if (h.temperature === 0 && h.dewPoint === 0) continue;
     low = low === null ? h.temperature : Math.min(low, h.temperature);
     const spread = h.temperature - h.dewPoint;
     if (spread <= DEW_LIKELY_SPREAD_C && likelyAt === null) likelyAt = s;
@@ -87,29 +86,24 @@ export function summarizePlan(sessions: { objectName: string; startTime: string;
 }
 
 /** Imaging window of a night, as the site wants it (lib/imagingWindow.ts): by default astronomical, or nautical
- *  where the sky never gets astronomically dark (high-latitude summer). Null when there is none. */
-export function darkWindow(night: string, lat: number, lon: number, timeZone: string, prefs: ImagingWindowPrefs = DEFAULT_WINDOW_PREFS): { start: Date; end: Date } | null {
+ *  where the sky never gets astronomically dark, `bright` where not even nautical. Null when there is none. */
+export function darkWindow(night: string, lat: number, lon: number, timeZone: string, prefs: ImagingWindowPrefs = DEFAULT_WINDOW_PREFS): { start: Date; end: Date; darkness: WindowDarkness } | null {
   const anchor = zonedDateTimeToUtc(night, { hour: 12 }, timeZone);
   const w = getNightWindow(anchor, lat, lon, prefs).imaging;
-  return w ? { start: w.start, end: w.end } : null;
+  return w ? { start: w.start, end: w.end, darkness: w.darkness } : null;
 }
 
 function moonAltitude(t: Date, lat: number, lon: number): number {
   return SunCalc.getMoonPosition(t, lat, lon).altitude;
 }
 
-/** Moonrise / moonset inside the window, from a 10-minute altitude scan. */
+/** Moonrise / moonset inside the window. */
 function moonCrossings(start: Date, end: Date, lat: number, lon: number): { rise: string | null; set: string | null } {
-  let rise: string | null = null;
-  let set: string | null = null;
-  let prev = moonAltitude(start, lat, lon);
-  for (let t = start.getTime() + 600_000; t <= end.getTime(); t += 600_000) {
-    const alt = moonAltitude(new Date(t), lat, lon);
-    if (prev < 0 && alt >= 0 && !rise) rise = new Date(t).toISOString();
-    if (prev >= 0 && alt < 0 && !set) set = new Date(t).toISOString();
-    prev = alt;
-  }
-  return { rise, set };
+  const up = moonUpIntervals(start, end, lat, lon);
+  return {
+    rise: up.find((m) => m.start > start)?.start.toISOString() ?? null,
+    set: up.find((m) => m.end < end)?.end.toISOString() ?? null,
+  };
 }
 
 export function evaluateClearNight(input: ClearNightInput): ClearNightAlertData | null {
@@ -182,7 +176,7 @@ export interface ClearNightCheck {
   /** Null when there was no forecast or no dark window. */
   result: ClearNightAlertData | null;
   sent: boolean;
-  reason: 'sent' | 'not_clear_enough' | 'no_forecast' | 'no_dark_window' | 'no_site' | 'preview';
+  reason: 'sent' | 'not_clear_enough' | 'no_forecast' | 'no_dark_window' | 'bright_night' | 'no_site' | 'preview';
 }
 
 const LAST_CHECK_KEY = 'clearNight.lastCheck';
@@ -230,6 +224,8 @@ export async function runClearNightCheck(now: Date, send: boolean): Promise<Clea
     window: windowPrefs,
   });
   if (!result) return { ...base, result: null, reason: 'no_dark_window' };
+  // A bright night is not a clear dark one: no alert, and the reason says which it was.
+  if (dark?.darkness === 'bright') return { ...base, result: null, reason: 'bright_night' };
   if (!send) return { ...base, result, reason: 'preview' };
 
   const qualifies = result.clearHours >= config.clearNight.minClearHours;

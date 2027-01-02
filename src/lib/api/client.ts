@@ -1,4 +1,6 @@
 import i18n from '../../i18n';
+import { libText } from '../libText';
+import { FitsDamagedError } from '../fits';
 
 export const BASE = '/api';
 
@@ -48,7 +50,7 @@ function isEnvelope(v: unknown): v is ApiEnvelope<unknown> {
  * The server's `{ error: { code, message } }` envelope (see
  * `server/middleware/apiEnvelope.ts`) always carries an English `message` —
  * the server has no notion of the client's language. `code` is a stable
- * identifier (e.g. `NOT_FOUND`, `LIBRARY_BUSY`) that's meant to survive
+ * identifier (e.g. `NOT_FOUND`, `NO_SITE`) that's meant to survive
  * wording changes, so it doubles as a translation key: `errors.json`'s
  * `serverCodes.<code>` group carries a real translation for codes that are
  * unambiguous (one code, one message, everywhere it's used). A code with no
@@ -56,6 +58,9 @@ function isEnvelope(v: unknown): v is ApiEnvelope<unknown> {
  * server's English `message`, which is exactly the safe placeholder
  * behavior: nothing shows a raw key or breaks while codes are translated
  * incrementally over time.
+ *
+ * `LIBRARY_BUSY` covers a dozen kinds of work, so it has no single translation: the server names the one that is running
+ * in `work`, and the message is built from that (`libraryWorkText`).
  */
 export function errorMessage(v: unknown, fallback: string): string {
   if (typeof v !== 'object' || v === null || !('error' in v)) return fallback;
@@ -64,6 +69,10 @@ export function errorMessage(v: unknown, fallback: string): string {
   if (typeof error === 'object' && error !== null && 'message' in error) {
     const { message } = error;
     if (typeof message !== 'string') return fallback;
+    const work = libraryWorkOf(error);
+    if (work && 'code' in error && error.code === 'LIBRARY_BUSY') {
+      return i18n.t('libraryWorkRetry', { ns: 'errors', work: libraryWorkText(work) });
+    }
     if ('code' in error && typeof error.code === 'string') {
       const key = `serverCodes.${error.code}`;
       if (i18n.exists(key, { ns: 'errors' })) {
@@ -75,17 +84,36 @@ export function errorMessage(v: unknown, fallback: string): string {
   return fallback;
 }
 
+/** The `work` field of an error body, when this app has words for it. */
+function libraryWorkOf(error: object): string | null {
+  if (!('work' in error) || typeof error.work !== 'string') return null;
+  return i18n.exists(`libraryWork.${error.work}`, { ns: 'errors' }) ? error.work : null;
+}
+
+/** What is using the library, as a sentence: "An archive run is in progress." */
+export function libraryWorkText(work: string): string {
+  return i18n.t(`libraryWork.${work}`, { ns: 'errors' });
+}
+
 /** A request the server answered with an error. Carries the server's stable `code` so a caller can offer a way
  *  forward for a particular failure (a drive swap to confirm) instead of only showing the message. */
 export class ApiRequestError extends Error {
   readonly status: number;
   readonly code: string | null;
-  constructor(message: string, status: number, code: string | null) {
+  /** For `LIBRARY_BUSY`: what is using the library. */
+  readonly work: string | null;
+  constructor(message: string, status: number, code: string | null, work: string | null = null) {
     super(message);
     this.name = 'ApiRequestError';
     this.status = status;
     this.code = code;
+    this.work = work;
   }
+}
+
+function errorWorkOf(v: unknown): string | null {
+  if (typeof v !== 'object' || v === null || !('error' in v)) return null;
+  return typeof v.error === 'object' && v.error !== null ? libraryWorkOf(v.error) : null;
 }
 
 function errorCodeOf(v: unknown): string | null {
@@ -124,11 +152,11 @@ export async function fetchJSONWithMeta<T>(url: string, options?: RequestInit): 
     // HTTP/2 has no reason phrase, so statusText is empty there: fall back to the code rather than show a blank error.
     const statusLabel = res.statusText || `HTTP ${res.status}`;
     const body: unknown = await res.json().catch(() => ({ error: statusLabel }));
-    throw new ApiRequestError(errorMessage(body, statusLabel), res.status, errorCodeOf(body));
+    throw new ApiRequestError(errorMessage(body, statusLabel), res.status, errorCodeOf(body), errorWorkOf(body));
   }
   // A proxy, captive portal or error page can answer 200 with HTML. That is a failed request, not a SyntaxError.
   const body: unknown = await res.json().catch(() => {
-    throw new ApiRequestError(`Unexpected response from the server (HTTP ${res.status}).`, res.status, null);
+    throw new ApiRequestError(libText('request.unexpected', { status: res.status }), res.status, null);
   });
   // Unwrap API envelope if present: { ok, data, meta }.
   //
@@ -148,11 +176,13 @@ type TFunc = (key: string, opts?: Record<string, unknown>) => string;
 
 export async function fetchBinary(url: string, signal?: AbortSignal, t?: TFunc): Promise<ArrayBuffer> {
   const res = await fetch(url, { headers: authHeaders(), signal });
+  // The server's answer for a FITS file it cannot draw.
+  if (res.status === 422) throw new FitsDamagedError(t);
   if (!res.ok) {
     throw new Error(
       t
         ? t('errors:requestFailed', { status: res.status, statusText: res.statusText })
-        : `Request failed: ${res.status} ${res.statusText}`
+        : libText('request.failed', { status: `${res.status} ${res.statusText}` })
     );
   }
   return res.arrayBuffer();

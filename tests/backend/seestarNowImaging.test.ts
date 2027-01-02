@@ -163,6 +163,15 @@ describe('a capture that stopped', () => {
     expect((await getNowImaging({ profile: profileOf(), position: null, parked: true, now: NOW })).stalled).toBeNull();
   });
 
+  it('counts from the start of the run going now, not from the last frame of the run before', async () => {
+    share({ 'NGC 925_sub': { mtime: ago(720), files: [frame('NGC 925', '20261029-012800', ago(720))] } });
+    const justStarted = await getNowImaging({ profile: profileOf(), position: null, runStartedAtMs: NOW - 75_000, now: NOW });
+    expect(justStarted.stalled).toBeNull();
+    // Still no frame well into the new run: that is a stall, as long as this run has waited.
+    const long = await getNowImaging({ profile: profileOf(), position: null, runStartedAtMs: NOW - 400_000, now: NOW });
+    expect(long.stalled).toEqual({ sinceS: 400 });
+  });
+
   it('is over, not stalled, after most of an hour', async () => {
     share({ 'NGC 925_sub': { mtime: ago(3000), files: [frame('NGC 925', '20261029-005000', ago(3000))] } });
     expect((await getNowImaging({ profile: profileOf(), position: null, now: NOW })).stalled).toBeNull();
@@ -197,6 +206,15 @@ describe('a run a person stopped', () => {
     share({ 'NGC 925_sub': { mtime: ago(20), files: [frame('NGC 925', '20261029-013900', ago(20))] } });
     const got = await getNowImaging({ profile: profileOf(), position: null, stoppedAtMs: NOW - 60_000, now: NOW });
     expect(got.imaging).toBe(true);
+  });
+});
+
+describe('a telescope that says nothing is running', () => {
+  it('is not imaging, even with a frame under 150 seconds old (a plan that just ended)', async () => {
+    share({ 'NGC 925_sub': { mtime: ago(40), files: [frame('NGC 925', '20261028-202100', ago(40))] } });
+    const got = await getNowImaging({ profile: profileOf(), position: null, idle: true, now: NOW });
+    expect(got.imaging).toBe(false);
+    expect(got.stalled).toBeNull();
   });
 });
 

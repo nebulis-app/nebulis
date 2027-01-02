@@ -12,8 +12,9 @@ import { SCOPE_SYNC_SETTINGS_KEY } from '../../src/components/telescopeControl/o
 beforeAll(async () => { await i18n.changeLanguage('en'); });
 afterEach(async () => { await i18n.changeLanguage('en'); });
 
-const off = { syncAfterPlanTarget: false, syncAfterManualRun: false, syncSubFrames: false, keepFramesSaved: true };
+const off = { syncAfterPlanTarget: false, syncAfterManualRun: false, syncSubFrames: false, keepFramesSaved: true, autoDeleteSubFrames: false };
 const KEEP = 'Make sure the telescope saves every frame';
+const AUTO_CLEANUP = 'Free up telescope space while imaging';
 
 function render(node: ReactElement, settings?: ScopeSyncSettings): string {
   const client = new QueryClient();
@@ -28,10 +29,10 @@ const switchState = (html: string, name: string): string | null => {
 };
 
 describe('the Storage card on Setup', () => {
-  it('has the three sync switches off and the frame-saving switch on by default', () => {
+  it('has the three sync switches and the auto free-space switch off and the frame-saving switch on by default', () => {
     const html = render(<StoragePanel isDark id="a" canEdit />, { config: off, defaults: off });
     expect(html).toContain('Storage');
-    for (const name of ['Sync when a plan target finishes', 'Sync when I stop a manual run', 'Also sync sub-frames']) {
+    for (const name of ['Sync when a plan target finishes', 'Sync when I stop a manual run', 'Also sync sub-frames', AUTO_CLEANUP]) {
       expect(html).toContain(name);
       expect(switchState(html, name)).toBe('false');
     }
@@ -54,7 +55,15 @@ describe('the Storage card on Setup', () => {
     const older = { syncAfterPlanTarget: false, syncAfterManualRun: false, syncSubFrames: false } as typeof off;
     const html = render(<StoragePanel isDark id="a" canEdit />, { config: older, defaults: older });
     expect(html).not.toContain(KEEP);
+    expect(html).not.toContain(AUTO_CLEANUP);
     expect(html).not.toContain('Not checked since the server started.');
+  });
+
+  it('offers no auto free-space switch when an older server does not have it', () => {
+    const older = { syncAfterPlanTarget: false, syncAfterManualRun: false, syncSubFrames: false, keepFramesSaved: true } as typeof off;
+    const html = render(<StoragePanel isDark id="a" canEdit />, { config: older, defaults: older });
+    expect(html).toContain(KEEP);
+    expect(html).not.toContain(AUTO_CLEANUP);
   });
 
   it('says the frame-saving check in every language', async () => {
@@ -68,11 +77,12 @@ describe('the Storage card on Setup', () => {
   });
 
   it('shows each switch as it is saved', () => {
-    const html = render(<StoragePanel isDark id="a" canEdit />, { config: { syncAfterPlanTarget: true, syncAfterManualRun: false, syncSubFrames: true, keepFramesSaved: false }, defaults: off });
+    const html = render(<StoragePanel isDark id="a" canEdit />, { config: { syncAfterPlanTarget: true, syncAfterManualRun: false, syncSubFrames: true, keepFramesSaved: false, autoDeleteSubFrames: true }, defaults: off });
     expect(switchState(html, KEEP)).toBe('false');
     expect(switchState(html, 'Sync when a plan target finishes')).toBe('true');
     expect(switchState(html, 'Sync when I stop a manual run')).toBe('false');
     expect(switchState(html, 'Also sync sub-frames')).toBe('true');
+    expect(switchState(html, AUTO_CLEANUP)).toBe('true');
   });
 
   it('lets the sub-frame switch be set with both sync switches off', () => {
@@ -85,7 +95,7 @@ describe('the Storage card on Setup', () => {
     const html = render(<StoragePanel isDark id="a" canEdit={false} />, { config: off, defaults: off });
     expect(html).toContain('Only an admin can change these.');
     const tags = html.match(/<button[^>]*role="switch"[^>]*>/g) ?? [];
-    expect(tags).toHaveLength(4);
+    expect(tags).toHaveLength(5);
     for (const tag of tags) expect(tag).toContain('disabled=""');
   });
 

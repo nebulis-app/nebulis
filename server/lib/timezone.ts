@@ -36,6 +36,11 @@ function formatterFor(timeZone: string): Intl.DateTimeFormat | null {
   }
 }
 
+/** Whether this names a zone the server knows. */
+export function isTimeZone(timeZone: string): boolean {
+  return timeZone !== '' && formatterFor(timeZone) !== null;
+}
+
 export function timeZoneOrLocal(timeZone?: string | null): string {
   if (timeZone && formatterFor(timeZone)) return timeZone;
   // Read afresh, since the server's zone can change while it runs.

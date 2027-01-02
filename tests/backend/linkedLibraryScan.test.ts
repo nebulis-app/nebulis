@@ -21,6 +21,7 @@ import { getLibraryDir } from '../../server/lib/libraryPath';
 import { ensureLibraryDir } from '../../server/lib/library/objects';
 import { scanSource, commitSource, getLibrarySource } from '../../server/lib/library/librarySources';
 import { getLocalSessions, getLocalFiles } from '../../server/lib/library/observations';
+import { stubFits } from './helpers/fitsBytes';
 
 const SETTINGS = { importJpg: true, importFits: true, importSubFrames: true };
 
@@ -43,10 +44,10 @@ beforeEach(async () => {
 function buildReporterFixture(root: string): void {
   const c1 = path.join(root, '1. Seestar S50', '1. Caldwell Objects', 'C 1 - Polarissima Cluster');
   fs.mkdirSync(c1, { recursive: true });
-  fs.writeFileSync(path.join(c1, 'Stacked_60_C 1_20.0s_IRCUT_20260524-231230.fit'), 'x'.repeat(200));
+  fs.writeFileSync(path.join(c1, 'Stacked_60_C 1_20.0s_IRCUT_20260524-231230.fit'), stubFits('x'.repeat(200)));
   const c1Sub = path.join(c1, 'C 1_sub');
   fs.mkdirSync(c1Sub, { recursive: true });
-  fs.writeFileSync(path.join(c1Sub, 'Light_C 1_20.0s_IRCUT_20260524-231230.fit'), 'x'.repeat(100));
+  fs.writeFileSync(path.join(c1Sub, 'Light_C 1_20.0s_IRCUT_20260524-231230.fit'), stubFits('x'.repeat(100)));
 
   const ngc = path.join(root, '1. Seestar S50', '4. NGC Objects', 'NGC 6910');
   fs.mkdirSync(ngc, { recursive: true });

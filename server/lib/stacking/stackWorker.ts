@@ -37,7 +37,7 @@ export interface WorkerTasks {
   level: { task: { source: MasterSource; subtract: string | null }; result: ChannelLevels };
   masterTile: { task: { rect: Rect; sources: MasterSource[]; subtract: string | null; output: string }; result: null };
   /** A small picture of a finished stack. `problem` is what is wrong with the file. */
-  picture: { task: { path: string; size: number }; result: { rgb: Uint8Array; width: number; height: number } | { problem: string } };
+  picture: { task: { path: string; size: number; targetBg?: number }; result: { rgb: Uint8Array; width: number; height: number } | { problem: string } };
   finishFlat: { task: { path: string; pattern: BayerPattern | null }; result: boolean };
   editInfo: { task: { path: string }; result: { width: number; height: number; color: boolean; linear: boolean; bottomUp: boolean; emptyEdges: Recipe['crop'] } };
   editRender: { task: { path: string; recipe: Recipe; denoised: string | null; starLayer?: string | null; longSide: number | null; region?: Region | null }; result: Rendered };
@@ -147,7 +147,7 @@ function work(message: WorkerMessage): WorkerTasks[keyof WorkerTasks]['result'] 
       return null;
     }
     case 'picture': {
-      try { return renderFits(fs.readFileSync(message.task.path), message.task.size, false); }
+      try { return renderFits(fs.readFileSync(message.task.path), message.task.size, false, message.task.targetBg); }
       catch (err) { return { problem: err instanceof Error ? err.message : String(err) }; }
     }
     case 'editInfo': {

@@ -16,7 +16,7 @@ import { WIRE_REQUEST_SCHEMAS as PLANNER_WIRE_REQUEST_SCHEMAS } from '../../serv
 import { OIDC_WIRE_REQUEST_SCHEMAS } from '../../server/lib/oidc/schemas';
 import { JOURNAL_WIRE_REQUEST_SCHEMAS } from '../../server/lib/journalSchemas';
 import { LINK_WIRE_REQUEST_SCHEMAS } from '../../server/lib/library/librarySourceSchemas';
-import { AlertDevicePatchSchema, AlertDeviceRegistrationSchema } from '../../server/lib/alerts/schemas';
+import { AlertDeviceMuteSchema, AlertDevicePatchSchema, AlertDeviceRegistrationSchema } from '../../server/lib/alerts/schemas';
 import { nativeImagingBody } from '../../server/lib/seestar/controlSchemas';
 
 /** Every request schema an app sends, from each route family. */
@@ -76,6 +76,8 @@ const SCHEMA_FOR_REQUEST: Record<string, ZodType> = {
   'alerts-device-registration': AlertDeviceRegistrationSchema,
   // PUT /alerts/devices/:id from the iPhone's Alerts screen: the kinds of alert this phone gets.
   'alerts-device-patch-request': AlertDevicePatchSchema,
+  // A button under an alert on the iPhone.
+  'alerts-device-mute-request': AlertDeviceMuteSchema,
   // The site settings schema is admin-only and no app sends it, so it has no fixture entry. It is still checked for bare nullables below.
   // Fixtures are never hand-written. The sign-in request fixtures are still to come from iOS and Android (Mac is done).
 };

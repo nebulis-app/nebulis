@@ -27,6 +27,7 @@ import { useTheme } from '../hooks/useTheme';
 import { nightSafeColor } from '../lib/nightSafeColor';
 import { useAuth } from '../contexts/AuthContext';
 import { useClickOutside } from '../hooks/useClickOutside';
+import { useUrlDraft } from '../hooks/useUrlDraft';
 import { useProgressiveList } from '../hooks/useProgressiveList';
 import { NewObservationModal } from '../components/NewObservationModal';
 import { TourAnchor } from '../components/tour/TourAnchor';
@@ -151,7 +152,10 @@ export function Gallery() {
     columns: readStoredColumns(),
     layout: readStoredLayout(),
   }));
-  const search = searchParams.get('q') ?? '';
+  // Typed text shows and filters at once; the URL gets it after a pause (useUrlDraft).
+  const [search, setSearch, carrySearch] = useUrlDraft(searchParams.get('q') ?? '', value => {
+    changeQuery(p => setQueryValue(p, 'q', value, ''), { replace: true });
+  });
   const activeFilterId = searchParams.get('type') ?? ALL_FILTER_ID;
   // Its own switch, not a type: it narrows whatever Type, Scope and Status already picked.
   const favoritesOnly = searchParams.get('filter') === 'favorites';
@@ -299,15 +303,14 @@ export function Gallery() {
   }
 
   function changeQuery(mutate: (params: URLSearchParams) => void, opts?: { replace?: boolean }) {
+    carrySearch();
     setSearchParams(prev => {
       const next = new URLSearchParams(prev);
+      // Letters still waiting for the URL go with this change, or it would drop them.
+      setQueryValue(next, 'q', search, '');
       mutate(next);
       return next;
     }, { replace: opts?.replace });
-  }
-
-  function updateSearch(value: string) {
-    changeQuery(p => setQueryValue(p, 'q', value, ''), { replace: true });
   }
 
   function setActiveFilterId(id: string) {
@@ -654,7 +657,7 @@ export function Gallery() {
             type="text"
             placeholder={t('gallery.searchPlaceholder')} aria-label={t('gallery.searchPlaceholder')}
             value={search}
-            onChange={e => updateSearch(e.target.value)}
+            onChange={e => setSearch(e.target.value)}
             className={`w-full pl-11 pr-4 py-2.5 rounded-xl text-sm ring-1 ring-inset transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/50 ${
               isDark
                 ? 'bg-slate-900/70 ring-slate-700/60 placeholder-slate-400'
@@ -951,7 +954,7 @@ export function Gallery() {
                     <button
                       onClick={() => toggleGroupCollapsed(g.id)}
                       aria-expanded={!collapsed}
-                      className={`sticky top-16 z-10 w-full flex items-center gap-2 py-2 px-1 text-left backdrop-blur ${
+                      className={`sticky top-(--nav-h) z-10 w-full flex items-center gap-2 py-2 px-1 text-left backdrop-blur ${
                         isDark ? 'bg-slate-950/85 text-slate-200' : 'bg-slate-50/90 text-slate-700'
                       }`}
                     >

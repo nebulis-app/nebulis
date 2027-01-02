@@ -253,7 +253,8 @@ router.delete('/:id', requireAdmin, (req: Request, res: Response) => {
 // error handling stays in one place.
 //
 // This is the only outbound request Nebulis makes carrying the observer's
-// coordinates. The client only fires it for admins, but the route enforces that
+// coordinates. The client only fires it for admins (after saving a new or moved
+// site, and when the forecast shows a site with no class yet), but the route enforces that
 // too rather than trusting the caller, since what leaves the machine is the
 // exact location of someone's telescope. It is disclosed on the Help page and
 // in Settings -> Data Sources.
@@ -289,6 +290,14 @@ function writeBortleCache(key: string, entry: BortleCacheEntry): void {
   bortleCache.set(key, entry);
 }
 
+/** Save a looked-up class, unless the site was moved or given another class while the lookup ran. */
+function saveLookup(asked: ObservingSite, bortleClass: number): void {
+  const now = getSite(asked.id);
+  if (!now || now.latitude !== asked.latitude || now.longitude !== asked.longitude) return;
+  if (now.bortleClass !== asked.bortleClass || now.bortleManual !== asked.bortleManual) return;
+  updateSite(asked.id, { bortleClass, bortleManual: false });
+}
+
 router.post('/:id/bortle-lookup', requireAdmin, async (req: Request, res: Response) => {
   const id = String(req.params.id);
   const site = getSite(id);
@@ -304,6 +313,7 @@ router.post('/:id/bortle-lookup', requireAdmin, async (req: Request, res: Respon
   const cacheKey = `${site.latitude.toFixed(4)},${site.longitude.toFixed(4)}`;
   const cached = readBortleCache(cacheKey);
   if (cached) {
+    saveLookup(site, cached.bortleClass);
     res.apiSuccess({ bortleClass: cached.bortleClass, sqm: cached.sqm, source: 'cache' });
     return;
   }
@@ -332,9 +342,7 @@ router.post('/:id/bortle-lookup', requireAdmin, async (req: Request, res: Respon
     const sqm = metrics?.sqm;
     const bortleClass = typeof rawClass === 'number' ? Math.round(rawClass) : NaN;
 
-    // The site schema accepts 1-9 only, and the client writes this result back
-    // through PUT /sites/:id. Rejecting an out-of-range value here keeps a
-    // surprising upstream answer from turning into a 422 on the write-back.
+    // A site holds 1-9 only, so a surprising upstream answer is refused rather than saved.
     if (!Number.isFinite(bortleClass) || bortleClass < 1 || bortleClass > 9 || typeof sqm !== 'number' || !Number.isFinite(sqm)) {
       log.warn({ siteId: id, bortleClass: rawClass, sqm }, '[bortle] upstream returned an unexpected shape');
       res.apiError(502, 'UPSTREAM_ERROR', 'The light pollution service returned something unexpected.');
@@ -343,6 +351,7 @@ router.post('/:id/bortle-lookup', requireAdmin, async (req: Request, res: Respon
 
     const entry: BortleCacheEntry = { bortleClass, sqm, fetchedAt: Date.now() };
     writeBortleCache(cacheKey, entry);
+    saveLookup(site, bortleClass);
     res.apiSuccess({ bortleClass, sqm, source: 'live' });
   } catch (err) {
     // Logged, never returned: a fetch failure can name an internal host or

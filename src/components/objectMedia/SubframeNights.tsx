@@ -27,6 +27,7 @@ import { ConfirmModal } from '../ConfirmModal';
 import { useSunWording } from './solarObjectContext';
 import { NightQueueChip } from './NightQueueChip';
 import type { MediaGroup } from '../../lib/api/library';
+import { isDiscTarget, notGradedKey } from '../../lib/solarObject';
 
 export function SubframeNights({ objectId, nights, isAdmin, onOpen, oldestFirst, onOldestFirstChange }: {
   objectId: string;
@@ -108,7 +109,7 @@ export function SubframeNights({ objectId, nights, isAdmin, onOpen, oldestFirst,
               {t('objectMedia.nightIndex.checking', { done: loaded, total: dated.length })}
             </>
           ) : ungraded ? (
-            tFrames('observationDetail.frameReview.notGraded')
+            tFrames(notGradedKey(objectId))
           ) : allDone ? (
             <>
               <CheckCircle2 className={`h-3.5 w-3.5 ${isDark ? 'text-emerald-400' : 'text-emerald-600'}`} aria-hidden="true" />
@@ -180,6 +181,7 @@ export function SubframeNights({ objectId, nights, isAdmin, onOpen, oldestFirst,
             <NightRow
               key={night.key}
               night={night}
+              disc={isDiscTarget(objectId)}
               queue={night.date ? queues.get(night.date) : undefined}
               failed={!!night.date && failedDates.has(night.date)}
               onOpen={onOpen}
@@ -206,7 +208,9 @@ export function SubframeNights({ objectId, nights, isAdmin, onOpen, oldestFirst,
   );
 }
 
-function NightRow({ night, queue, failed, onOpen, onRejectBad, rejecting, dangerClass }: {
+function NightRow({ night, disc, queue, failed, onOpen, onRejectBad, rejecting, dangerClass }: {
+  /** The Sun, Moon or a planet, which has no integration time to speak of. */
+  disc: boolean;
   night: MediaGroup;
   queue: ReturnType<typeof queueOf> | undefined;
   failed?: boolean;
@@ -227,7 +231,7 @@ function NightRow({ night, queue, failed, onOpen, onRejectBad, rejecting, danger
     night.exposure
       ? t('objectMedia.group.framesExposure', { count: night.frames, exposure: night.exposure })
       : t('objectMedia.group.frames', { count: night.frames }),
-    night.integrationSec && (queue?.graded ?? true) ? t('objectMedia.group.integration', { time: formatDuration(night.integrationSec) }) : null,
+    night.integrationSec && !disc ? t('objectMedia.group.integration', { time: formatDuration(night.integrationSec) }) : null,
   ].filter(Boolean).join(' · ');
   const title = date
     ? formatDate(new Date(`${date}T12:00:00`), { weekday: 'short', year: 'numeric', month: 'long', day: 'numeric' })

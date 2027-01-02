@@ -93,7 +93,7 @@ beforeAll(async () => {
   await deriveStaleFacts();
   // Warm the per-process caches the first request fills (prepared statements, the telescope-attribution memo).
   getLocalObservations();
-});
+}, 60_000); // Seeding 50,000 files outlasts the 10 s default when the whole suite is running.
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -138,12 +138,13 @@ describe('a large indexed library', () => {
     expect(callsMade(spies)).toEqual([]);
   });
 
-  it('A2: plan outcomes make no filesystem call when the sub-frame header cache knows the exposures', () => {
+  it('A2: plan outcomes make no filesystem call when the sub-frame header cache knows the exposures', async () => {
     const id = objectId(7);
     const now = new Date().toISOString();
-    const cache = db.prepare('INSERT OR REPLACE INTO subFrameHeaderCache (relPath, bytes, mtimeMs, rawFilter, exposureSec, cachedAt) VALUES (?, 1000, 1, NULL, 10, ?)');
+    const cache = db.prepare('INSERT OR REPLACE INTO subFrameHeaderCache (relPath, bytes, mtimeMs, rawFilter, exposureSec, cachedAt) VALUES (?, ?, ?, NULL, 10, ?)');
+    db.prepare('UPDATE libraryFiles SET mtimeMs = 1 WHERE objectId = ?').run(id); // As the index leaves it.
     db.transaction(() => {
-      for (const r of db.prepare<[string], { relPath: string }>("SELECT relPath FROM libraryFiles WHERE objectId = ? AND role = 'sub'").all(id)) cache.run(r.relPath, now);
+      for (const r of db.prepare<[string], { relPath: string; bytes: number; mtimeMs: number }>("SELECT relPath, bytes, mtimeMs FROM libraryFiles WHERE objectId = ? AND role = 'sub'").all(id)) cache.run(r.relPath, r.bytes, r.mtimeMs, now);
     })();
     const planned: PlannedSession = {
       id: 1, objectId: id, objectName: id, ra: 1, dec: 1,
@@ -153,16 +154,16 @@ describe('a large indexed library', () => {
       createdAt: now, updatedAt: now,
     };
     const spies = spyOnFilesystem();
-    computePlanOutcomes([planned], { timeZone: 'UTC' });
+    await computePlanOutcomes([planned], { timeZone: 'UTC' });
     expect(callsMade(spies)).toEqual([]);
   });
 
-  it('A2: the gallery and a file listing read no directory (they still stat the files they return, for their live version)', () => {
+  it('A2: the gallery and a file listing read no directory (they still stat the files they return, for their live version)', async () => {
     const readdir = vi.spyOn(fs, 'readdirSync');
     const opendir = vi.spyOn(fs.promises, 'opendir');
     getAllLibraryImages();
     getLocalFiles(objectId(7), nightOf(1));
-    getLocalObservationDetail(objectId(7), nightOf(1));
+    await getLocalObservationDetail(objectId(7), nightOf(1));
     expect(readdir).not.toHaveBeenCalled();
     expect(opendir).not.toHaveBeenCalled();
   });

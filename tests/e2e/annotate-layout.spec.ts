@@ -412,6 +412,41 @@ test.describe("What's in my image: notable objects and asteroids", () => {
     });
   }
 
+  test('a failed asteroid lookup says so, counts down to the next try, and can be asked again now', async ({ page }) => {
+    let asks = 0;
+    await open(page, 600, 1800, 'solved').then(async ({ dialog }) => {
+      await page.route('**/api/annotate/solar-system?**', r => {
+        asks += 1;
+        const failed = { status: 'unavailable', epoch: null, epochSource: null, annotations: [], fainter: 0, message: 'x', failure: 'failing' };
+        return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(ok(asks === 1 ? failed : { ...failed, status: 'ok', message: null, failure: null })) });
+      });
+      const dock = dialog.locator('[data-annotation-dock]');
+      await dock.getByRole('checkbox', { name: 'Asteroids and comets' }).check();
+      await expect(dock).toContainText('is not answering properly');
+      await expect(dock).toContainText(/Trying again in \d+ s\./);
+      await dock.getByRole('button', { name: 'Try now' }).click();
+      await expect(dock).toContainText('No asteroid or comet brighter than magnitude 20.');
+      expect(asks).toBe(2);
+    });
+  });
+
+  test('names stay level and on their rings when the picture is turned', async ({ page }) => {
+    const { dialog } = await open(page, 600, 1800, 'solved');
+    const attached = async () => {
+      const ring = await settled(dialog.locator('[data-annotation-ring="IC349"]'));
+      const label = (await dialog.locator('[data-annotation-info="IC349"]').boundingBox())!;
+      const dx = Math.max(label.x - (ring.x + ring.width), ring.x - (label.x + label.width), 0);
+      const dy = Math.max(label.y - (ring.y + ring.height), ring.y - (label.y + label.height), 0);
+      return { gap: Math.hypot(dx, dy), level: label.width > label.height };
+    };
+    const before = await attached();
+    expect(before.level).toBe(true);
+    await page.keyboard.press('r');
+    const after = await attached();
+    expect(after.level).toBe(true);
+    for (const at of [before, after]) expect(at.gap).toBeLessThan(100);
+  });
+
   test('explains why asteroids cannot be shown when the setting is off', async ({ page }) => {
     const { dialog } = await open(page, 600, 1800, 'solved');
     await page.route('**/api/annotate/solar-system?**', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(ok({
@@ -420,6 +455,6 @@ test.describe("What's in my image: notable objects and asteroids", () => {
     const dock = dialog.locator('[data-annotation-dock]');
     await expect(dock).toBeVisible();
     await dock.getByRole('checkbox', { name: 'Asteroids and comets' }).check();
-    await expect(dock).toContainText('Turn on Asteroids and comets in Settings');
+    await expect(dock).toContainText('Turn on “Label asteroids and comets in pictures” in Settings');
   });
 });

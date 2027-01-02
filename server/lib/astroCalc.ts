@@ -4,7 +4,7 @@
  * No external library needed — pure spherical trig.
  */
 import SunCalc from 'suncalc';
-import { DEFAULT_WINDOW_PREFS, resolveWindow, type ImagingWindowPrefs, type ResolvedWindow } from './imagingWindow.js';
+import { DEFAULT_WINDOW_PREFS, resolveWindow, BRIGHT_SUN_DEPTH, type ImagingWindowPrefs, type ResolvedWindow } from './imagingWindow.js';
 
 const DEG = Math.PI / 180;
 const RAD = 180 / Math.PI;
@@ -121,6 +121,21 @@ export interface NightWindow {
   imaging: ResolvedWindow | null;
 }
 
+// The end of the darkest level a window can use (lib/imagingWindow.ts). SunCalc only ships 6, 12 and 18.
+SunCalc.addTime(-BRIGHT_SUN_DEPTH, 'brightDawn', 'brightDusk');
+
+/** SunCalc's answer with the two times added above, which its types do not know. */
+export function brightTimes(times: unknown): { brightDawn?: Date; brightDusk?: Date } {
+  return times as { brightDawn?: Date; brightDusk?: Date };
+}
+
+/** True where the Sun stays above the horizon all of the night that begins on `date`'s evening (midnight sun). The polar
+ *  night is the opposite: no sunset either, but dark. */
+export function sunStaysUp(date: Date, lat: number, lon: number): boolean {
+  const midnight = SunCalc.getTimes(new Date(date.getTime() + 86_400_000), lat, lon).nadir;
+  return SunCalc.getPosition(midnight, lat, lon).altitude * 180 / Math.PI > -0.833;
+}
+
 /**
  * Returns the astronomical night window for a given date and location.
  * Uses SunCalc (already in the project) for twilight times.
@@ -143,6 +158,8 @@ export function getNightWindow(date: Date, lat: number, lon: number, prefs: Imag
     astronomicalDawn: validDate(nextTimes.nightEnd),
     nauticalDusk: validDate(times.nauticalDusk),
     astronomicalDusk: validDate(times.night),
+    brightDusk: validDate(brightTimes(times).brightDusk),
+    brightDawn: validDate(brightTimes(nextTimes).brightDawn),
   };
   return {
     ...physical,

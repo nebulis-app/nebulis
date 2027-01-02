@@ -4,9 +4,10 @@
     "title": "{{verdict}} noc na zdjęcia.",
     "titleNoForecast": "Twoja noc w skrócie.",
     "summary": "{{advice}}",
-    "summaryNoAdvice": "Ta noc czeka na plan.",
     "dark": "Noc astronomiczna",
     "best": "Najlepsze okno",
+    "nextWindow": "Następne okno",
+    "windowPassed": "Minęło",
     "moon": "Księżyc",
     "darkSub": "{{hours}} h ciemnego nieba",
     "moonSub": "{{phase}} · zachodzi o {{time}}",
@@ -29,7 +30,10 @@
   },
   "board": {
     "count": "Widżety: {{count}} z {{max}}",
-    "customize": "Edytuj pulpit",
+    "widgetCount_one": "{{count}} widżet",
+    "widgetCount_few": "{{count}} widżety",
+    "widgetCount_many": "{{count}} widżetów",
+    "widgetCount_other": "{{count}} widżetu",
     "done": "Gotowe",
     "add": "Dodaj widżet",
     "remove": "Usuń {{name}}",
@@ -37,7 +41,7 @@
     "moveLater": "Przesuń dalej",
     "size": "Rozmiar",
     "open": "Otwórz pełną stronę",
-    "customizeBoard": "Edytuj pulpit",
+    "customizeBoard": "Edytuj widżety",
     "addTitle": "Dodaj widżet",
     "addSubtitle": "Umieszczono {{count}} z {{max}}",
     "search": "Szukaj widżetów",
@@ -76,28 +80,34 @@
       "imaging": "Teleskop",
       "custom": "Własny układ",
       "migrated": "Mój pulpit",
-      "modified": "Zmieniony",
-      "save": "Zapisz",
-      "saveAs": "Zapisz jako…",
       "saveShort": "Zapisz",
       "rename": "Zmień nazwę",
       "delete": "Usuń",
       "deleteConfirm": "Usuń",
-      "revert": "Cofnij zmiany",
       "nameLabel": "Nazwa",
       "taken": "Masz już pulpit o tej nazwie.",
       "full": "Można mieć najwyżej {{max}} pulpitów. Usuń któryś, aby zapisać kolejny.",
       "saveAsTitle": "Zapisz jako nowy pulpit",
       "builtInHint": "{{name}} to pulpit wbudowany i nie można go zmienić. Nazwij swoją wersję, aby ją zachować.",
-      "notNow": "Nie teraz",
       "renameTitle": "Zmień nazwę pulpitu",
       "deleteTitle": "Usunąć „{{name}}”?",
       "deleteBody": "Pulpit zostanie usunięty, a Start wróci do Tonight.",
+      "deleteBodyOther": "Pulpit zostanie usunięty. Otwarty pulpit się nie zmieni.",
       "copyName": "{{name}} (kopia)",
       "openedToast": "Otwarto: {{name}}",
       "savedToast": "Zapisano: {{name}}",
       "deletedToast": "Usunięto: {{name}}",
-      "revertedToast": "Cofnięto zmiany"
+      "keepEditing": "Edytuj dalej",
+      "discardedToast": "Odrzucono zmiany",
+      "fullWhileEditing": "Masz już {{max}} pulpitów. Wybierz Anuluj, a potem usuń któryś, aby zrobić miejsce.",
+      "new": "Nowy pulpit",
+      "startFrom": "Zacznij od",
+      "startCopy": "Kopia pulpitu {{name}}",
+      "startBlank": "Pusty",
+      "create": "Utwórz",
+      "duplicate": "Duplikuj",
+      "rowOptions": "Opcje: {{name}}",
+      "customizeCopy": "Dostosuj kopię"
     },
     "cancel": "Anuluj"
   },
@@ -169,6 +179,7 @@
       "backup": "Kopia zapasowa",
       "online": "Online",
       "offline": "Offline",
+      "offlineNamed": "{{name}} offline",
       "none": "Nie skonfigurowano",
       "running": "Synchronizacja",
       "never": "Nigdy",
@@ -203,9 +214,12 @@
       "rises": "Wschód o {{time}}",
       "sets": "Zachód o {{time}}"
     },
+    "targetScore": {
+      "label": "Ocena celu",
+      "hint": "Jak dobry jest ten cel dzisiejszej nocy, w skali do 100. Liczy się wysokość, czas widoczności, jasność i rozmiar, Księżyc oraz to, jak warto go fotografować. Pogoda nie jest uwzględniona."
+    },
     "suggested": {
       "title": "Proponowany cel",
-      "eyebrow": "Propozycja do Twojego katalogu",
       "add": "Dodaj do listy życzeń",
       "added": "Na liście życzeń",
       "empty": "Brak nowego celu do zaproponowania.",
@@ -260,7 +274,7 @@
     },
     "hourly": {
       "title": "Godzina po godzinie",
-      "empty": "W dzisiejszej prognozie nie ma ciemnych godzin."
+      "empty": "Brak godzin prognozy w dzisiejszym oknie fotografowania."
     },
     "targetGrid": {
       "title": "Cele na dzisiejszą noc",
@@ -276,7 +290,7 @@
       "planned": "{{name}}: w planie na dziś w nocy",
       "done": "{{name}}: zaplanowano {{start}}–{{end}}",
       "noRoom": "Brak wolnego czasu tej nocy dla: {{name}}.",
-      "noWindow": "Dziś w nocy brak ciemnego okna.",
+      "noWindow": "Dziś w nocy brak okna fotografowania.",
       "failed": "Nie udało się zaplanować: {{name}}."
     },
     "control": {

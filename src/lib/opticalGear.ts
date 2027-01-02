@@ -5,6 +5,7 @@
  * to them. Suggestions here are ones the owner confirms in Settings → Telescopes; nothing is linked without them.
  */
 import { gearLabel, type GearItem, type GearKind } from './api/gear';
+import { bandForFilterName, FILTER_TYPES, type FilterType } from './filterBands';
 import type { SeenGear, TelescopeOpticalConfig } from './api/telescopes';
 
 type Band = 'ha' | 'oiii' | 'sii' | 'hb' | 'l' | 'r' | 'g' | 'b';
@@ -53,6 +54,43 @@ export function gearBands(item: Pick<GearItem, 'name' | 'model' | 'brand'> & { s
   if (joined.includes('halpha')) out.add('ha');
   if (joined.includes('hbeta')) out.add('hb');
   return out;
+}
+
+const NARROW_BANDS: ReadonlySet<Band> = new Set(['ha', 'oiii', 'sii', 'hb']);
+
+/** What a filter's name alone says it is, or null when it says nothing ("SV220"). */
+function typeInName(name: string): FilterType | null {
+  const words = name.toLowerCase().split(/[\s/_,+()]+/).map(w => w.replace(/[-.]/g, ''));
+  if (words.some(w => ['tri', 'triband'].includes(w))) return 'triBand';
+  if (words.some(w => ['lpro', 'cls'].includes(w))) return 'lightPollution';
+  if (words.some(w => ['uvir', 'uv', 'ir', 'ircut', 'uvircut'].includes(w))) return 'uvir';
+  const band = bandForFilterName(name);
+  if (band !== 'narrowband') return band;
+  // A bandwidth or the bare word says narrow, not how many bands.
+  const vague = words.every(w => bandForFilterName(w) !== 'narrowband' || /^\d+nm$/.test(w) || ['nb', 'narrowband', 'nii', 'n2'].includes(w));
+  return vague ? 'narrowband' : 'dualBand';
+}
+
+/**
+ * What a filter passes: the type its owner chose, else what its name and bands say, else what the frames call it.
+ * The frames come last because a color camera's dual-band "D1" is often filed as "H". Null when nothing says.
+ */
+export function filterTypeOf(item: Pick<GearItem, 'name' | 'model' | 'brand' | 'specs'>): FilterType | null {
+  const said = FILTER_TYPES.find(type => type === item.specs.type);
+  if (said) return said;
+  const bands = gearBands(item);
+  const narrow = [...bands].filter(b => NARROW_BANDS.has(b)).length;
+  if (narrow > 2) return 'triBand';
+  if (narrow === 2) return 'dualBand';
+  if (narrow === 1) return 'narrowband';
+  if (bands.size > 0) return 'broadband';
+  const named = typeInName(`${item.name} ${item.model}`.trim());
+  if (named) return named;
+  const frameName = frameNameOf(item);
+  if (!frameName) return null;
+  const frame = frameBand(frameName);
+  if (frame) return NARROW_BANDS.has(frame) ? 'narrowband' : 'broadband';
+  return typeInName(frameName);
 }
 
 /** The filter in the gear list a frame's filter name most likely is: same name first, else the only one of its band. */

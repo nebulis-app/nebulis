@@ -103,7 +103,7 @@ const SettingsUpdateBodySchema = z.object({
   nightlyHousekeepingEnabled: z.boolean().optional(),
   nightlyForecastPrefetchEnabled: z.boolean().optional(),
   nightlyMaintenanceEnabled: z.boolean().optional(),
-  // Settings → Library → "Dark/bias validity". Days an archived bias/dark
+  // Settings → Telescopes → "Dark/bias validity". Days an archived bias/dark
   // bundle stays valid before the Calibrations page flags it isExpired.
   calibrationExpiryDays: z.number().int().min(1).optional(),
   // Settings → Library → "Signal-to-noise goal": the stacked signal-to-noise that counts as clean, for the hours
@@ -117,6 +117,9 @@ const SettingsUpdateBodySchema = z.object({
   // Settings → Integrations → "PixInsight integration". Serves the PixInsight update
   // repository at /plugins/pixinsight/ while on.
   pixinsightEnabled: z.boolean().optional(),
+  // Settings → Library → "Stacking and processing". Both on by default; off hides the built-in tool in the web app.
+  stackingEnabled: z.boolean().optional(),
+  processingEnabled: z.boolean().optional(),
   // Settings → Library → "Object pages". 'media' shows every picture of an object
   // on one page instead of a grid of observations.
   objectPageLayout: z.enum(OBJECT_PAGE_LAYOUTS).optional(),
@@ -220,6 +223,8 @@ const SettingsSchema = z.object({
   libraryNewDays: z.number(),
   groupCatalogCompanions: z.boolean(),
   pixinsightEnabled: z.boolean(),
+  stackingEnabled: z.boolean(),
+  processingEnabled: z.boolean(),
   objectPageLayout: z.enum(OBJECT_PAGE_LAYOUTS),
   annotateAutoSolve: z.boolean(),
   autoMeasureFrames: z.boolean(),
@@ -284,6 +289,8 @@ const defaultSettings: Settings = {
   libraryNewDays: 7,
   groupCatalogCompanions: true,
   pixinsightEnabled: false,
+  stackingEnabled: true,
+  processingEnabled: true,
   objectPageLayout: 'media',
   annotateAutoSolve: true,
   autoMeasureFrames: false,

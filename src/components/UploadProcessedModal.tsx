@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useSunWording } from './objectMedia/solarObjectContext';
 import { Sparkles, X, ImagePlus, AlertTriangle, Loader2, Layers, CheckSquare, Square } from 'lucide-react';
 import { uploadProcessedImage, createProcessingRun, getLibrarySessions } from '../lib/api/library';
+import { PROJECTS_QUERY_KEY } from '../lib/api/projects';
 import { consumeCombinedSessions } from '../lib/lastCombinedSessions';
 import { canPreviewLocally, processedFormatLabel, PROCESSED_UPLOAD_EXTENSIONS } from '../lib/processedFormats';
 import { useTheme } from '../hooks/useTheme';
@@ -16,9 +17,11 @@ interface Props {
   objectId: string;
   date: string;
   initialFile?: File | null;
+  /** Nights to start with ticked as combined, such as a project's nights with no picture yet. Keep the array stable. */
+  initialDates?: string[];
 }
 
-export function UploadProcessedModal({ isOpen, onClose, objectId, date, initialFile }: Props) {
+export function UploadProcessedModal({ isOpen, onClose, objectId, date, initialFile, initialDates }: Props) {
   const { isDark } = useTheme();
   const { t } = useTranslation('observations');
   const sun = useSunWording();
@@ -87,7 +90,7 @@ export function UploadProcessedModal({ isOpen, onClose, objectId, date, initialF
     setSoftware('');
     // A prior "Combine & Download" for this object hands us the nights it
     // combined, one-shot, so the user doesn't have to re-pick them here.
-    const remembered = consumeCombinedSessions(objectId);
+    const remembered = initialDates ?? consumeCombinedSessions(objectId);
     if (remembered && remembered.length > 1) {
       setCombineMultiple(true);
       setSelectedDates(new Set(remembered));
@@ -102,7 +105,7 @@ export function UploadProcessedModal({ isOpen, onClose, objectId, date, initialF
       releasePreview();
       setUploadPreview(null);
     }
-  }, [isOpen, objectId, date, initialFile, handleSelectFile, releasePreview]);
+  }, [isOpen, objectId, date, initialFile, initialDates, handleSelectFile, releasePreview]);
 
   function toggleDate(d: string) {
     setSelectedDates(prev => {
@@ -131,6 +134,8 @@ export function UploadProcessedModal({ isOpen, onClose, objectId, date, initialF
         queryClient.invalidateQueries({ queryKey: ['processedImages', objectId, targetDate] }),
         queryClient.invalidateQueries({ queryKey: ['all-processed-images', objectId] }),
         queryClient.invalidateQueries({ queryKey: ['processingRuns', objectId] }),
+        // A project counts a night as done from its pictures.
+        queryClient.invalidateQueries({ queryKey: PROJECTS_QUERY_KEY }),
       ]);
       onClose();
       offerMarkProcessed(objectId);
@@ -151,8 +156,8 @@ export function UploadProcessedModal({ isOpen, onClose, objectId, date, initialF
       <div className={`w-full max-w-lg rounded-3xl border shadow-2xl ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'}`}>
         <div className={`flex items-center justify-between p-5 border-b ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
           <div className="flex items-center gap-3">
-            <div className={`p-2 rounded-full ${isDark ? 'bg-accent-500/10' : 'bg-accent-50'}`}>
-              <Sparkles className={`w-4 h-4 ${accentText}`} />
+            <div className={`p-2 rounded-full ${isDark ? 'bg-slate-800' : 'bg-slate-100'}`}>
+              <Sparkles className={`w-4 h-4 ${isDark ? 'text-slate-400' : 'text-slate-500'}`} />
             </div>
             <h3 className={`font-display font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>
               {t('observationDetail.uploadProcessedModal.title')}
@@ -170,8 +175,8 @@ export function UploadProcessedModal({ isOpen, onClose, objectId, date, initialF
         </div>
 
         <div className="p-5 space-y-4">
-          <div
-            className={`rounded-xl border-2 border-dashed transition cursor-pointer ${
+          <button type="button"
+            className={`block w-full rounded-xl border-2 border-dashed transition cursor-pointer ${
               isDragging
                 ? isDark ? 'border-accent-500/60 bg-accent-500/10' : 'border-accent-400 bg-accent-50'
                 : uploadFile
@@ -184,41 +189,41 @@ export function UploadProcessedModal({ isOpen, onClose, objectId, date, initialF
             onDrop={e => { e.preventDefault(); setIsDragging(false); const f = e.dataTransfer.files[0]; if (f) handleSelectFile(f); }}
           >
             {uploadPreview ? (
-              <div className="relative">
+              <span className="block relative">
                 <img src={uploadPreview} alt={t('observationDetail.uploadProcessedModal.previewAlt')} className="w-full max-h-48 object-contain rounded-xl" />
-                <div className={`absolute bottom-0 left-0 right-0 rounded-b-xl px-3 py-2 text-xs ${isDark ? 'bg-black/60 text-slate-300' : 'bg-white/80 text-slate-600'}`}>
+                <span className={`absolute bottom-0 left-0 right-0 rounded-b-xl px-3 py-2 text-xs ${isDark ? 'bg-black/60 text-slate-300' : 'bg-white/80 text-slate-600'}`}>
                   {uploadFile?.name} · {uploadFile ? (uploadFile.size / 1024 / 1024).toFixed(1) : 0} MB
-                </div>
-              </div>
+                </span>
+              </span>
             ) : uploadFile ? (
               /* Selected but not previewable (XISF, FITS, PSD, RAW). Without
                  this the drop zone falls back to its empty state and the user
                  gets no sign their file was accepted. */
-              <div className="flex flex-col items-center justify-center gap-2 py-8">
-                <div className={`px-3 py-2 rounded-xl font-mono text-sm font-bold ${isDark ? 'bg-slate-800 text-accent-400' : 'bg-slate-100 text-accent-600'}`}>
+              <span className="flex flex-col items-center justify-center gap-2 py-8">
+                <span className={`block px-3 py-2 rounded-xl font-mono text-sm font-bold ${isDark ? 'bg-slate-800 text-accent-400' : 'bg-slate-100 text-accent-600'}`}>
                   {processedFormatLabel(uploadFile.name) ?? t('observationDetail.uploadProcessedModal.genericFile')}
-                </div>
-                <p className={`text-sm font-medium px-4 text-center break-all ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+                </span>
+                <span className={`block text-sm font-medium px-4 text-center break-all ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
                   {uploadFile.name}
-                </p>
-                <p className={`text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+                </span>
+                <span className={`block text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
                   {t('observationDetail.uploadProcessedModal.sizeStoredNote', { size: (uploadFile.size / 1024 / 1024).toFixed(1) })}
-                </p>
-              </div>
+                </span>
+              </span>
             ) : (
-              <div className="flex flex-col items-center justify-center gap-2 py-8">
-                <div className={`p-3 rounded-full ${isDark ? 'bg-slate-800' : 'bg-slate-100'}`}>
+              <span className="flex flex-col items-center justify-center gap-2 py-8">
+                <span className={`block p-3 rounded-full ${isDark ? 'bg-slate-800' : 'bg-slate-100'}`}>
                   <ImagePlus className={`w-6 h-6 ${isDark ? 'text-slate-500' : 'text-slate-400'}`} />
-                </div>
-                <p className={`text-sm font-medium ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                </span>
+                <span className={`block text-sm font-medium ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
                   {t('observationDetail.uploadProcessedModal.dropHere')}
-                </p>
-                <p className={`text-xs ${isDark ? 'text-slate-600' : 'text-slate-400'}`}>
+                </span>
+                <span className={`block text-xs ${isDark ? 'text-slate-600' : 'text-slate-400'}`}>
                   {t('observationDetail.uploadProcessedModal.acceptedFormatsHint')}
-                </p>
-              </div>
+                </span>
+              </span>
             )}
-          </div>
+          </button>
           <input
             ref={fileInputRef}
             type="file"

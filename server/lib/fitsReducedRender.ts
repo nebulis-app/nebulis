@@ -74,7 +74,7 @@ function rowReader(bitpix: number, bscale: number, bzero: number): RowReader {
  * The stretched thumbnail of a FITS file, or null when the picture is too small to gain from reducing it (the
  * caller then uses the full-resolution path) or is not a layout this reads. Throws for a file that cannot be an image.
  */
-export function renderReducedFits(buf: Buffer, size: number, sparse: boolean): ReducedRender | null {
+export function renderReducedFits(buf: Buffer, size: number, sparse: boolean, targetBg?: number): ReducedRender | null {
   const header = parseFitsHeader(buf);
   const v = header.values;
   const bitpix = numberCard(v, 'BITPIX', 16);
@@ -175,7 +175,7 @@ export function renderReducedFits(buf: Buffer, size: number, sparse: boolean): R
 
   // Stretch each channel from the reduced picture, which is already smooth: no separate blur is needed.
   const sampleRate = Math.max(1, Math.floor((outW * outH) / 60_000));
-  const params = out.map(ch => computeAutoStretch(ch, sampleRate));
+  const params = out.map(ch => computeAutoStretch(ch, sampleRate, targetBg));
   const rgb = Buffer.alloc(outW * outH * 3, 0);
   for (let y = 0; y < outH; y++) {
     const srcRow = (flip ? outH - 1 - y : y) * outW;

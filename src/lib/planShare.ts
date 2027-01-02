@@ -94,12 +94,17 @@ function sortedSessions(sessions: PlannedSession[]): PlannedSession[] {
   });
 }
 
-function formatDate(date: Date, timeZone: string | undefined, long: boolean): string {
-  const opts: Intl.DateTimeFormatOptions = long
+/** The planned night. `date` stands for a calendar day in the browser's own zone, so it is never converted to the site's:
+ *  that printed the day before whenever the site's clock was behind the browser's. */
+function formatNight(date: Date, long: boolean): string {
+  return formatLocaleDate(date, long
     ? { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }
-    : { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' };
-  if (timeZone) opts.timeZone = timeZone;
-  return formatLocaleDate(date, opts);
+    : { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+/** Hours between two time labels on a chart: the smallest step that leaves room between them. */
+function hourLabelStep(pxPerHour: number, labelWidth: number): number {
+  return [1, 2, 3, 4, 6].find(step => step * pxPerHour >= labelWidth + ELEV_LABEL_GAP) ?? 12;
 }
 
 function hexToRgba(hex: string, alpha: number): string {
@@ -115,7 +120,7 @@ function hexToRgba(hex: string, alpha: number): string {
 export function buildPlanShareText(data: PlanShareData, strings: PlanShareStrings): string {
   const { nightStart, nightEnd, date, moonIllumination, moonPhase, timezone } = data;
   const sorted = sortedSessions(data.sessions);
-  const dateStr = formatDate(date, timezone, true);
+  const dateStr = formatNight(date, true);
   const dur = ((nightEnd.getTime() - nightStart.getTime()) / 3_600_000).toFixed(1);
 
   const lines = [
@@ -152,6 +157,8 @@ const FOOTER_H = 37;
 // Elevation plot
 const ELEV_LEFT = 30;
 const ELEV_RIGHT = 6;
+/** Clear space between two time labels under the chart. */
+const ELEV_LABEL_GAP = 8;
 const ELEV_TOP = 6;
 const ELEV_PLOT_H = 120;
 const ELEV_TIME_GAP = 4;
@@ -241,7 +248,7 @@ export function drawPlanShareCard(
     ctx.textAlign = 'right';
     ctx.font = font(11, 500);
     ctx.fillStyle = TEXT_SEC;
-    ctx.fillText(formatDate(data.date, timezone, false), W - PAD, 23);
+    ctx.fillText(formatNight(data.date, false), W - PAD, 23);
 
     // Title
     ctx.textAlign = 'left';
@@ -428,22 +435,27 @@ export function drawPlanShareCard(
         ctx.fillText(`${altDeg}°`, boxX + ELEV_LEFT - 4, gy);
       }
 
-      // Vertical grid + time labels every hour
+      // A grid line every hour, and a time label as often as there is room for one
       ctx.font = font(8, 400, true);
       ctx.textBaseline = 'top';
       const axisStartSec = axisStart / 1000;
       const axisEndSec = axisEnd / 1000;
-      let tSec = Math.ceil(axisStartSec / 3600) * 3600;
-      while (tSec <= axisEndSec) {
+      const firstSec = Math.ceil(axisStartSec / 3600) * 3600;
+      const hours: { sec: number; label: string }[] = [];
+      for (let sec = firstSec; sec <= axisEndSec; sec += 3600) hours.push({ sec, label: formatHm(new Date(sec * 1000), timezone) });
+      const labelWidth = Math.max(0, ...hours.map(h => ctx.measureText(h.label).width));
+      const step = hourLabelStep((plotW * 3_600_000) / axisDur, labelWidth);
+      hours.forEach(({ sec: tSec, label }, i) => {
         const gx = xFor(tSec * 1000);
         ctx.beginPath();
         ctx.moveTo(gx, boxY + ELEV_TOP);
         ctx.lineTo(gx, boxY + ELEV_TOP + ELEV_PLOT_H);
         ctx.stroke();
+        // The first and last hour can sit too close to the edge for a whole label.
+        if (i % step !== 0 || gx + labelWidth / 2 > boxX + boxW) return;
         ctx.textAlign = 'center';
-        ctx.fillText(formatHm(new Date(tSec * 1000), timezone), gx, boxY + ELEV_TOP + ELEV_PLOT_H + ELEV_TIME_GAP);
-        tSec += 3600;
-      }
+        ctx.fillText(label, gx, boxY + ELEV_TOP + ELEV_PLOT_H + ELEV_TIME_GAP);
+      });
       ctx.setLineDash([]);
 
       // Per-session altitude curves + names

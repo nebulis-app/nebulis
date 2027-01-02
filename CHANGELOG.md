@@ -1,80 +1,155 @@
 # Changelog
-## 2.4.0 (349) - December 16th, 2026
+## 2.4.0 (350) - December 16th, 2026
 ### New
-- **Home page:** Nebulis now opens on a dashboard of widgets for tonight's sky, your targets, your telescope and your recent captures. Arrange your own or start from a ready-made one. See **Help -> Home and dashboards**.
-- **Projects:** group nights of an object into a picture you are working on, then review the frames, stack or export them, and track your goals. Web only. See **Help -> Projects**.
-- **Stacking:** combine your sub-frames into one picture in Nebulis, with darks, flats, bias and satellite trail removal. Administrators only. Web only. See **Help -> Stacking**.
-- **Process a picture:** turn a FITS stack into a finished picture and save it as a JPEG or TIFF. Administrators only. Web only. See **Help -> Process a picture**.
+- **One Best list:** Planner, Explore, Best now and Plan My Night now share one ranking, which says why it picked each target and counts the frames you already have. Adjust it in **Settings -> Planner**.
+- **Home page:** Nebulis now opens on a dashboard of widgets for tonight's sky, your targets, your telescope and your recent captures. Start from a ready-made one or make up to ten of your own. See **Help -> Home and dashboards**.
+- **Projects:** group nights of an object into a picture you are working on, then review the frames, stack or export them, and track your goals. See **Help -> Projects**.
+- **Stacking:** combine your sub-frames into one picture in Nebulis, with darks, flats, bias and satellite trail removal. See **Help -> Stacking**.
+- **Process a picture:** turn a FITS stack into a finished picture and save it as a JPEG, PNG or TIFF. See **Help -> Process a picture**.
   - **Auto process:** a Natural or Vivid look in one click, tuned for a galaxy, a nebula or a star cluster.
   - **Gradients and noise:** removal is built in, and GraXpert is optional.
   - **Color:** remove a green cast, or match the stars to the Gaia catalog, which is looked up online.
   - **Detail:** sharpen objects and stars, bring out dust lanes, and lower haze.
-  - **Stars:** shrink them in a crowded field, or remove them if you have StarNet.
+  - **Stars:** shrink them in a crowded field. With StarNet, Auto process keeps them small by stretching them on their own.
   - **Snapshots:** save your settings, compare them, and process every stack of an object the same way.
-- **Albums and sharing:** collect pictures in albums, by hand or from rules, and share an album or an object as a link served by your own server. Web, and the Mac app when connected to a server. See **Help -> Albums** and **Help -> Sharing albums and links**. (thanks [@jjmartres](https://github.com/jjmartres))
-- **Share a picture in four layouts:** choose Caption, Print, Details or Clean, at sizes for Instagram, AstroBin and paper. The place stays off unless you turn it on. Web and Mac. See **Help -> Gallery**.
-- **Books and printable pages:** print an object as a single page, or put many together as a book. Web only. See **Help -> Printable reports**. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Stack and process elsewhere:** turn off Nebulis's stacking or processing, and projects offer exports for PixInsight and Siril instead. See **Help -> Stacking**.
+- **Albums and sharing:** collect pictures in albums, by hand or from rules, and share an album or an object as a link served by your own server. See **Help -> Albums** and **Help -> Sharing albums and links**.
+- **Share a picture in four layouts:** choose Caption, Print, Details or Clean, at sizes for Instagram, AstroBin and paper. The place stays off unless you turn it on. See **Help -> Gallery**.
+- **Books and printable pages:** print an object as a single page, or put many together as a book. See **Help -> Printable reports**. (thanks [@jjmartres](https://github.com/jjmartres))
   - **Complete books:** a cover, title page, contents, observing log, index and closing page.
   - **Your own design:** start from one of three styles, then change the whole book or a single page: layout, crop, captions, text, nights and sections.
   - **Print check:** a list of what to fix before you order.
   - **Preview:** see one page or two facing pages, with a mark on pictures that would print soft.
   - **For a book printer:** the back, spine and front print as one cover sheet.
 - **Search from anywhere:** press ⌘K, or Ctrl+K on Windows and Linux, or the magnifier in the top bar to open an object, a night, a page or a setting, or to run an action. See **Help -> Quick answers**.
-- **Retrospective:** a new tab in **Observations** that looks back on a year or any dates: hours, objects, best nights and nights lost to clouds. Web only. See **Help -> Retrospective**. (thanks [@jjmartres](https://github.com/jjmartres))
-- **Send a plan to a DWARF 3:** send tonight's targets from the Planner and the DWARF shoots them on its own, even with Nebulis off. Administrators only. Web only. See **Help -> Planning for a DWARF 3**. (thanks [@tomansi](https://github.com/tomansi))
-- **iPhone and iPad alerts:** get your server's alerts as push notifications in the updated Nebulis app. Administrators only. See **Help -> Alerts**.
+- **Retrospective:** a new tab in **Observations** that looks back on a year or any dates: hours, objects, best nights and nights lost to clouds. See **Help -> Retrospective**. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Send a plan to a DWARF 3:** send tonight's targets from the Planner and the DWARF shoots them on its own, even with Nebulis off. See **Help -> Planning for a DWARF 3**. (thanks [@tomansi](https://github.com/tomansi))
+- **Native iOS push alerts:** get your server's alerts as push notifications in the updated Nebulis app, with buttons under them and optional Time Sensitive delivery. See **Help -> Alerts**.
+- **Your sky over the nights:** see how bright your sky was on each night you imaged, what the full Moon costs you, and over a year whether it is getting brighter. See **Help -> Forecast**. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Ten years of clear nights:** see how often the next 30 nights and each month are clear at your site, and when an object is usually high under a clear sky. See **Help -> Forecast**. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Forecast reliability:** see which weather model gets the clouds right at your site, judged by your own frames, and what was forecast for a night you imaged. See **Help -> Forecast**. (thanks [@jjmartres](https://github.com/jjmartres))
 - **Plugins:** let outside tools read Nebulis with their own key, limited to the permissions you approve. See **Help -> Plugins**. (thanks [@jjmartres](https://github.com/jjmartres))
 - **New badge in the Library:** recently first-imaged objects get a New badge, a filter and a sort option. Set how long in **Settings -> Library**. (thanks [@jjmartres](https://github.com/jjmartres))
-- **Polish and Brazilian Portuguese:** two new languages for the web app and alerts. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Polish and Brazilian Portuguese:** two new languages for the app and its alerts. (thanks [@jjmartres](https://github.com/jjmartres))
 
 ### Updated
+- **Nights in Observations:** the total now counts every night on record, with or without pictures.
+- **Summer nights up north:** nights that only reach a bright twilight now get a window and a narrowband score, and twilight lowers the night score.
+- **More accurate cloud forecast:** cloud cover is now the average of six weather models, so Nebulis calls clear and cloudy hours right more often.
+- **Night score:** it now follows cloud, haze, upper wind and moonlight while the Moon is up, so cloudy and full-Moon nights score lower. Seeing is no longer counted.
+- **Sky Forecast page:** split into **Tonight**, **Nights ahead**, **My site** and **Sky events**. It says when tonight is clear, whether the weather models agree, and how many clear hours each night ahead has. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Catalog magnitudes:** every magnitude is now visual, not blue, so many galaxies read a little brighter than before.
 - **Navigation:** Gallery is now a tab of **Library**, Catalogs is a tab of **Explore**, and Explore comes before Forecast and Planner unless you arranged the menu yourself. Old links still work.
-- **First start:** a new account opens on Home, with a short setup card if you skipped the location or telescope. The release notes and tour no longer open by themselves. Web only.
-- **Find device in setup:** the telescope step can now look for your SeeStar, ASIAIR or DWARF on the network. Web only.
-- **Search in Help:** find a guide by any word in it, and go straight to that part. Press / to start typing. Web only.
-- **Help on backups:** a new guide shows how to copy everything, move Nebulis to a new computer, and upgrade. See **Help -> Back up and upgrade**. Web only.
-- **Settings on a phone or tablet:** every settings page is in one grouped list, a tap away, instead of a row of tabs to swipe through. Web only.
-- **Tonight on Home:** targets that have set or are about to are left out, and Sky forecast names the next clear night. Web only.
-- **Object page:** a tidier banner, pictures two to a row on a phone, and mosaic panels folded under **Mosaic panels**. Web only.
-- **Stack messages:** the line names the nights being stacked, goes away when the picture is ready, and says why when a stack could not be made, such as how many frames could not be read. Web only.
-- **Change image:** your processed pictures come first when you pick an object's picture. Web only.
-- **Library links:** search, filters, sort and layout are kept in the address, so a filtered library can be bookmarked or shared. Web only.
-- **Best months in the Planner:** a target's card shows its altitude through the year and its best months. Web only. (thanks [@jjmartres](https://github.com/jjmartres))
+- **First start:** a new account opens on Home, with a short setup card if you skipped the location or telescope. The release notes and tour no longer open by themselves.
+- **Find device in setup:** the telescope step can now look for your Seestar, ASIAIR or DWARF on the network.
+- **Search in Help:** find a guide by any word in it, and go straight to that part. Press / to start typing.
+- **Help on backups:** a new guide shows how to copy everything, move Nebulis to a new computer, and upgrade. See **Help -> Back up and upgrade**.
+- **Settings on a phone or tablet:** every settings page is in one grouped list, a tap away, instead of a row of tabs to swipe through.
+- **Object page:** larger pictures, above all finished ones, with their nights and integration time. Cards show projects, goals, the next good night and the facts, and the banner is tidier.
+- **Night page:** one button names the night's next step, arrows go to the object's other nights, and cards show frames, projects and setup beside larger pictures.
+- **Change image:** your processed pictures come first when you pick an object's picture.
+- **Reference picture label:** an object's page says so when its picture is a catalog photo, not one of yours.
+- **Library links:** search, filters, sort and layout are kept in the address, so a filtered library can be bookmarked or shared.
+- **Best months:** a target's card in the Planner shows its altitude through the year and its best months. A month now needs at least half the usable hours of the best one. (thanks [@jjmartres](https://github.com/jjmartres))
 - **Comet and mosaic names:** comets show their official name, such as C/2025 R3 (PANSTARRS), and mosaics of unknown objects get a Mosaic badge. Folders and files keep their names.
-- **Slideshow:** a new Zoom out style. Web only.
-- **Sky map telescope frame:** a Telescope button keeps your telescope's frame centered while you move the sky, and **Frame this object** fits a mosaic to the object. Web only.
-- **Colors:** Dark and Light use neutral grays, so your pictures stand out. On the web, if you already use Dark you keep the navy as **Dark (classic)**; choose **Dark** in **Settings -> General**. Web and Mac.
-- **More menu:** when the navigation bar has more tabs than fit, the last ones move under **More** at its end. Storage opens in **Settings** for administrators. Web only.
+- **Slideshow:** a new Zoom out and rotate style.
+- **Sky map telescope frame:** a Telescope button keeps your telescope's frame centered while you move the sky, and **Frame this object** fits a mosaic to the object.
+- **Colors:** Dark and Light use neutral grays, so your pictures stand out. If you already use Dark you keep the navy as **Dark (classic)**; choose **Dark** in **Settings -> General**.
+- **Panel icons:** the small icons beside headings are gray now, so amber marks what you can act on.
+- **More menu:** when the navigation bar has more tabs than fit, the last ones move under **More** at its end. Storage opens in **Settings**.
 - **Best now in Control:** **Image** counts down three seconds, with an **Undo** button, before the telescope moves. High objects with hours left are listed first.
 - **Printing one object:** the page opens on your newest processed picture, or the deepest stack, unless you chose a cover. Upright pictures print larger.
-- **Seestar connection key:** the guide in Control now has a drawing for each step, and you can drop the app file on the page. Web only.
-- **The Moon in the night score:** the Moon now counts only while it is up, so a night when it sets early or rises late scores higher. Web only for now.
-- **Blocked view in frame review:** frames shot into a roof, a tree or a wall are now flagged Blocked view. Web only for now.
+- **Seestar connection key:** the guide in Control now has a drawing for each step, and you can drop the app file on the page.
+- **Blocked view in frame review:** frames shot into a roof, a tree or a wall are now flagged Blocked view.
 - **Confirmations:** deleting backups, sub-frames, archive files, log entries and framing presets asks in Nebulis's own dialog instead of a browser prompt.
-- **First import:** an empty library shows what is being copied and how far it got, instead of "Your library is empty", and says when it is done. Web only.
-- **Best months:** a month now needs at least half the usable hours of the object's best month, so fewer months are listed. Web only.
+- **First import:** an empty library shows what is being copied and how far it got, instead of "Your library is empty", and says when it is done.
+- **Planning after dark:** the Planner, Forecast and object pages count from the current time: past hours are shaded, targets too low now come last, and the next clear hours are named.
+- **Object names on a picture:** each name now sits on a line leading out of its ring, so it no longer covers small objects. Select the name for its details.
+- **Library health:** also finds damaged files, folders no object uses and a damaged database. **View list** shows what each issue affects, and removing duplicates asks first.
+- **Run a plan:** choose the exposure time for a Seestar plan before you start it. Each option's explanation now sits behind an (i).
+- **Planner blocks:** move and resize them from their details window, on a touch screen or with the keyboard.
+- **Alerts:** clearer titles, one summary for a night of automatic imports, and dew warnings only when you are imaging or have a plan.
+- **Free up Seestar space automatically:** while imaging, Nebulis can delete the oldest sub-frame folders already in your library when storage runs low. Off by default, in **Control -> Setup -> Storage**.
+- **Reporting bugs and ideas:** the links in the app now open an issue on GitHub instead of an email.
 
 ### Fixed
-- **Hours of a night:** some nights showed too few or too many hours, mostly DWARF nights and mosaics. The object page, the night's page and the Integration card now agree.
+- **Control's Tonight card** now shows plan times in the observing site's time zone, matching the Plan tab, even for a site with no time zone set.
+- **No frames warning:** a run that has just started no longer counts from the last frame of the run before it.
+- **Planner:** pressing the plus button twice quickly no longer plans the same target twice.
+- **Control history** lists an object once when a plan and a run you started yourself called it by different names.
+- **Stop Imaging and Stop all in Control:** Nebulis now checks that the Seestar really stopped, tries another way if not, and says when it may still be imaging. Stop Imaging also stops a running plan.
+- **Control history:** it keeps the frames of both runs when you stop a target and start it again within a minute.
+- **My Catalog:** an object no longer shows as not imaged when its mosaic entry has no pictures.
+- **Usernames:** spaces around a new username are dropped, so it cannot look like an existing account.
+- **Run a plan:** the window now stays open to say the plan was sent, and no longer comes back when the plan ends.
+- **Control run figures:** a new run no longer shows the time from earlier runs while it waits for its first frame count.
+- **Control after a failed go to:** it now says the aim is not confirmed, instead of showing the telescope on target.
+- **Sky map time bar:** pressing the Dark or Dawn line now picks a dark time, and both lines are named.
+- **Night wording:** a finished or never-dark night no longer promises dark skies.
+- **Classic object page:** it now asks before deleting a processed image, and says when the delete fails.
+- **Server log:** server errors are now written to it, so a failed action can be traced afterward.
+- **Touch screens:** buttons that only appeared when the mouse was over a card now show on tablets and other touch screens.
+- **iPhone Home Screen:** the top bar no longer sits under the status bar when Nebulis is added to the Home Screen.
+- **Deleting on a network drive:** deleting an object, a night or its sub-frames no longer freezes Nebulis while the files are removed.
+- **Empty space under a short tab:** on object and night pages, the blank area left after switching tabs now closes as you scroll up. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Product tour:** reloading the page during the tour no longer leaves its sample object and location behind, and closing it no longer deletes your own M31 pictures.
+- **Asteroids and comets on a picture:** one failed SkyBoT lookup no longer blocks every picture for ten minutes. Nebulis tries again by itself, and you can press **Try now**.
+- **Telescope settings:** changing one setting, such as automatic import, no longer puts back an old address or USB path you had since corrected under **Manage connections**.
+- **Offline telescopes:** a telescope that drops out during a sync shows as online again within a minute of coming back. It used to take five minutes.
+- **Sync now in Settings:** when a sync fails, the Telescopes page now says why. It used to show nothing.
+- **Two Seestars on a Mac server:** with one connected, Nebulis could read its files as if they came from the other. It now makes sure which telescope it is reading.
+- **USB telescope not plugged in:** a sync now says so and names the path it looked for. It used to finish as if there was nothing new.
+- **Folder imports:** folders such as LIGHTS and stacked inside one object's folder stay with that object, and a lone text file no longer becomes an object.
+- **Dropping a folder to upload:** a folder the browser cannot read no longer leaves the import waiting forever, and the dialog counts the files it leaves out.
+- **Photo in Log Observation:** a HEIC or WebP photo is now refused with a message. It used to be left out without a word.
+- **Unlinking a folder:** an object with finished pictures or project files stays in the library, and unlinking during a rescan no longer leaves empty objects behind.
+- **Moving the library:** a move no longer starts during an import or scan, and stops when a folder cannot be read instead of leaving it behind.
+- **Library in use:** messages now name what is running, such as an archive run, and a folder import waits for it, then starts.
+- **Suggested goals by telescope:** a Seestar goal now goes on LP or IRCUT, the names its frames carry, so your hours count. Custom rigs can set each filter's type under **Settings -> Hardware**.
+- **Suggested goals:** long, thin objects such as tilted galaxies were rated fainter than they are, so they asked for too many hours.
+- **Printed reports in Night:** the object, night and logbook reports were black text on a black page. They now print dark ink on white from every theme.
+- **Shared plan:** the card could show the day before when the site was in another time zone, and the hours under its chart ran into each other.
+- **Missing or damaged database:** Nebulis now stops and shows how to bring back your newest backup. It used to start as a new install, or not at all.
+- **Importing on the server's own computer:** a folder Nebulis cannot find or open there can now be uploaded, where the import dialog had no way on.
+- **Saving twice:** a double click, or Enter held down, no longer makes two observing sites or logbook entries.
+- **Impossible dates:** a date such as February 30 is now refused in the logbook, folder imports, packing lists and telescope plans. Older entries with such a date can still be edited or deleted.
+- **Star trails:** Export for stacking is no longer offered, because lining the stars up would remove the trails.
+- **Restoring a deleted object:** it no longer comes back with finished pictures that never load.
+- **Adding a target in the Planner:** the plus button no longer places a target on top of another one or below the horizon.
+- **Picture viewer at 100%:** it now shows the pixels of the full file, and Details gives the file's real size.
+- **Server freezing on a large library:** opening an object, a telescope, Nights, Gallery, Storage, the Planner or the missing files list no longer holds up the whole server. Neither does measuring sub-frames, plate solving or poor-night alerts.
+- **Integration per night in the Mac app:** linked folders now count, frames whose night was set by hand or whose names have no date count on the right night, and deleted nights no longer count.
+- **Nights, frames and hours:** some nights showed too few or too many, mostly DWARF nights and mosaics. The object page, Library, calendar and reports now show the same figures.
+- **Morning re-stacks:** a stack the Seestar app makes the next morning now belongs to the night before, and no longer adds a night of its own.
+- **Session report:** a stack no longer counts as one frame, and a night with only the finished stack in the library now shows its frames and time.
 - **That night's chart in another time zone:** the altitude chart, Moon and capture times were wrong when you opened a night from another time zone. They now use the site's time zone.
 - **Moon advice:** the forecast and the Planner no longer disagree about a bright Moon. Both say planets, star clusters and nebulas through a narrowband filter, and to avoid galaxies.
-- **Missing catalog pictures:** a picture that cannot be loaded in the Planner, the Wishlist or on Home shows a plain tile and is tried again, instead of a broken image. Web only.
+- **Missing catalog pictures:** a picture that cannot be loaded in the Planner or the Wishlist shows a plain tile and is tried again, instead of a broken image.
 - **Object distances:** corrected the distance or the description of 28 objects whose figures disagreed or were wrong, such as the Eagle Nebula and the California Nebula.
-- **Server freezing on an object page:** an object with many sub-frames on a network share could stall the server for 20 seconds or more.
-- **Slow Planner:** opening the Planner with weeks of plans could hold up the whole server for several seconds, Control included.
-- **Slow pages while measuring sub-frames:** on Mac and Windows servers, measuring no longer blocks other pages.
+- **Catalog facts:** corrected the magnitude, size, type, constellation or description of about 500 objects against published catalogs, such as the Heart, Soul and Maffei 1. Objects already in your library are updated too.
+- **Best nights in Explore:** of two similar nights, the one with less moonlight now comes first.
 - **DWARF location with JPG import off:** a linked DWARF folder now gets each night's location from the telescope's GPS even when JPG import is off. (thanks [@tomansi](https://github.com/tomansi))
 - **Memory cards taken for a telescope:** a card or USB stick could be mistaken for a telescope and get a hidden `.nebulis.dat` file, which you can delete. Nebulis now checks for the telescope's folders first.
 - **Auto-import over USB:** it now finds a telescope's drive under a new drive letter or path, and no longer reports a failed import when another telescope's drive is plugged in.
 - **Wind and temperature units:** a night's Conditions card and its printed report now use the units chosen in Settings. (thanks [@tomansi](https://github.com/tomansi))
 - **Sync through a flaky connection:** a file that fails is tried twice more, and an ASIAIR that can't be read is now reported as an error. (thanks [@jjmartres](https://github.com/jjmartres))
 - **A frame listed twice after a reclassification:** moving or merging an object could show a frame twice and make its totals too high. (thanks [@naamah75](https://github.com/naamah75) and [@jjmartres](https://github.com/jjmartres))
-- **Deleting an XISF or PSD:** administrators can now delete a processed file that has no preview from its tile on the object page. (thanks [@tomansi](https://github.com/tomansi))
+- **Goals on a mosaic:** progress now shows what each panel has, instead of counting all panels together, so it goes down on some mosaics. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Signal-to-noise on a mosaic:** the Integration card now shows what each panel has, and the hours left cover all the panels.
+- **DWARF mosaics:** goals, signal-to-noise and frame grades go by panel for these too.
+- **Goal buttons on the object page:** **Cancel** and **Save** are no longer cut off in a narrow Integration card. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Deleting an XISF or PSD:** a processed file that has no preview can now be deleted from its tile on the object page. (thanks [@tomansi](https://github.com/tomansi))
 - **Deleting a DWARF night:** deleting a night now removes the whole DWARF session folder, including the telescope's working files and `Thumbnail` folder, unless something in it belongs to another night or object. (thanks [@tomansi](https://github.com/tomansi))
 - **Frame review after deleting:** deleting a night's flagged frames no longer causes others to be flagged. (thanks [@jjmartres](https://github.com/jjmartres))
-- **Frames the telescope rejected:** a sub-frame a DWARF or Seestar marked as failed is now left out of stacks and exports and listed under Rejected, even when it scored well. Press Keep to use one anyway.
+- **Frames the telescope rejected:** a sub-frame a DWARF or Seestar marked as failed is now left out of exports for stacking and listed under Rejected, even when it scored well. Press Keep to use one anyway.
 - **Setup kept the wrong import choices:** the file types you tick in the first setup are now used. If you set up with an earlier version, check **Settings -> Telescopes**.
-- **Moonrise in the forecast:** a Moon already up at sunset showed the next day's moonrise, and could read Down in the first hour of the imaging window.
+- **Moonrise and moonset:** times are right to the minute and the same in Forecast, Planner and the clear-night alert. A Moon already up at sunset no longer shows the next day's moonrise.
+- **Damaged files:** empty, broken or cut-short FITS files and pictures are skipped on import with a reason, and no longer count toward your totals. **Add image** refuses them too.
+- **Deleted objects:** saving an observation from a page left open no longer brings a deleted object back.
+- **Events in twilight:** a pairing that is closest in twilight now says so, instead of calling the sky dark.
+- **Readability:** small text, status colors, map controls and buttons are easier to read in Light, Dark and Night, and a button that is off now looks clearly off.
+- **Star Trails, Milky Way and meteor frames:** they are no longer graded, so they are not all marked Bad or offered for rejection.
+- **Library and Observations totals:** both pages now show the same object and observation counts. A mosaic counts with its object, there and in printed reports.
 - **Forecast advice:** a night that is clear only in part now names the hours worth using, instead of "Stay inside".
 - **Wrong telescope on a USB drive:** a DWARF plugged into the drive letter a Seestar had used could be taken for the Seestar. Nebulis now checks what the drive is.
 - **Mosaic badge on long objects:** objects such as the Orion Nebula were marked Mosaic although they fit in one frame.
@@ -86,31 +161,50 @@
 - **Control after a go-to or a stop:** the last picture keeps the name of the target it shows, a new run no longer starts with the last one's star chart, and Stop shows at once on the whole page.
 - **Control after you stop a run:** it now grades the whole run, not just its last frames, so a night shot into dawn is no longer called Poor.
 - **Session history:** a night that kept few of its frames, or filled the telescope's storage, is no longer marked Looking good.
-- **Pages that could not load:** a failed request now says so, with a Try again button, instead of showing no nights, no telescope or a deleted observation. Such a page can no longer be printed.
-- **Library search:** a catalog number with a space, such as NGC 224, now finds the object. So do the pickers for new projects and books.
-- **Screen readers in dialogs:** every field in a dialog now has a name that is read out, and a click on its label puts the cursor in it. Web only.
+- **Pages that could not load:** a failed request now says so, with a Try again button, instead of showing an empty page. Such a page can no longer be printed.
+- **Library search:** a catalog number with a space, such as NGC 224, now finds the object.
+- **Keyboard and screen readers:** fields, lists and icon buttons have names that are read out. Questions in Control and the upload boxes now work from the keyboard.
 - **API errors:** an unknown address under `/api`, or a request body that is not valid JSON, now gets the same error format as everything else, instead of a web page or plain text.
 - **Settings text:** the theme and the navigation bar are saved with your account, not in the browser as the page said.
 - **PixInsight connector on Windows:** updating the connector failed because the installer left its files out.
 - **Library drive warning:** a slow network drive no longer brings up the "not available" banner. It shows only when the drive has stayed unreachable for about a minute.
 - **Too many requests:** scrolling a large library no longer uses up the limit that also covers signing in and saving. People behind the same address each get their own.
-- **Totals that disagreed:** a mosaic counts with its object on Observations and in the Gallery, as it does in the Library. A printed object report now includes its mosaic nights.
-- **Processed count on the object page:** the number in the banner also counted the stacks Nebulis made. It now matches the **Processed** tab, and so does each night on the **Nights** tab. Web only.
 - **Signing out:** signing out now ends that session on the server, so a copy of the sign-in stops working too. Other devices stay signed in.
-- **Share links:** only administrators can see the addresses of share links.
-- **Opening a picture in Process:** GraXpert and StarNet no longer start by themselves. They run when you ask for them or change a step that needs them, and stop when you leave the page. Web only.
-- **Missing cover pictures:** an album or a book whose cover file is gone shows a placeholder instead of a broken picture. Web only.
-- **Night mode:** small and secondary text is bright enough to read.
-- **Contrast and accessibility:** easier-to-read text in Light and Dark, page titles in the browser tab, names on search fields, lists and icon buttons, and better focus handling for keyboard and screen reader users.
 - **Logged nights disappearing:** moving a night or deleting a file no longer removes other logged nights from the object.
 - **Lost notes:** a second note for a night is added to the first, and a note or plan change that cannot be saved now says so.
 - **Failed imports:** files that could not be copied are no longer counted as imported. Nebulis names them and lets you try again.
 - **Edited pictures after midnight:** saving an edited copy no longer creates a second night.
-- **Empty pages:** a plan, wishlist or observing site that cannot be loaded now says so, with a Try again button.
-- **Lost connection:** a page that failed to load while the server was away now loads with Try again.
-- **Different answers for one night:** Home, Forecast and Planner now show the same score, best window and cloud cover. Web only.
+- **Different answers for one night:** Forecast and Planner now show the same score, best window and cloud cover.
 - **Tiny targets in Plan My Night:** it no longer picks small parts of other galaxies.
+- **Location menu on a phone:** it no longer runs off the left edge of a narrow screen. (thanks [@jjmartres](https://github.com/jjmartres))
 - **Telescopes and sites on a phone:** names stay readable, and each row's actions are in a menu.
+- **Unsaved work:** the picture editor, Log Observation and Settings now ask before they close with changes you have not saved.
+- **Compare:** only nights with a picture are offered, so a catalog photo no longer passes for one of yours.
+- **Logging after midnight:** Log Observation starts on the night still under way.
+- **Reflection nebulas:** NGC 1333, IC 348, NGC 2071 and IC 447 are no longer recommended for a narrowband filter.
+- **Bright galaxies listed as faint:** the Sculptor Galaxy, M106, NGC 4565 and four others now have their real brightness, so suggested integration goals are no longer far too long.
+- **Filter advice for galaxies:** it no longer suggests adding narrowband under light-polluted skies.
+- **Targets already sinking at dusk:** Tonight says they are highest at the start of the night, not that they climb. Charts in Explore, the Planner and Control show that same peak.
+- **Stacks counted twice:** a planet's or the Moon's small preview files no longer count as stacks.
+- **Telescope links:** clicking a night's telescope now opens Observations filtered to that telescope.
+- **Angular size:** an object's About section shows it again.
+- **Moon in the Planner:** a nearly full Moon is no longer drawn dark.
+- **Number boxes in Settings:** you can clear one and type a new number.
+- **Plans marked Missed:** a planned night with only the finished stack in your library now shows what was shot, in the Planner and on the calendar.
+- **Imaging window:** Forecast and Planner times now follow your site's settings, and a night without a window says why. See **Help -> Dark and the imaging window**.
+- **Midnight sun:** where the Sun stays up, you get a dash instead of a score.
+- **Moving a night:** it keeps its weather, observing site and picture when you move it to another object, and its frames no longer stay counted on the old one.
+- **Canceling a sync:** automatic import no longer starts it again within a minute. It waits for the next scheduled time.
+- **First observing site:** the first place you add is now used, instead of the empty "My Location".
+- **Loose files in an imported folder:** each one goes to the object its name or FITS header gives, not to the first object in the folder.
+- **Restoring from the archive:** nights and files keep their telescope, for archive runs made from this version on. The message also counts deleted objects that came back.
+- **Move back to default location:** it no longer fails because the first move left a copy there. The old copy is renamed, not deleted.
+- **Archive disk not connected:** a missing folder is now reported, instead of offering to adopt it as a new archive.
+- **Importing a folder again:** the result says the files were already in your library, not that they were imported.
+- **Control stack count:** it now updates every few seconds and matches the telescope after Stop.
+- **Control after a telescope plan:** it no longer shows Imaging now once the plan has ended.
+- **Seestar on USB:** **Control** can now tell what is being imaged, instead of reporting the telescope's files as unavailable.
+- **Another app taking over:** Control now says when a new stack was started elsewhere, instead of counting it as yours.
 
 ## 2.3.4 (345) - December 12th, 2026
 ### Fixed
@@ -219,10 +313,10 @@
 
 ## 2.3.1 (331) - November 30th, 2026
 ### New
-- **Comets and asteroids in the Planner:** a **Comets** tab shows your comets and asteroids, with each one's best nights, and a comet's object page shows where it is tonight. Off by default, in **Settings -> Library -> Comets and asteroids in the planner**. NASA JPL's Horizons service is told your site only to within a few kilometers. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Comets and asteroids in the Planner:** a **Comets** tab shows your comets and asteroids, with each one's best nights, and a comet's object page shows where it is tonight. Off by default, in **Settings -> Planner -> Suggest comets and asteroids**. NASA JPL's Horizons service is told your site only to within a few kilometers. (thanks [@jjmartres](https://github.com/jjmartres))
 - **ISS passes:** the Sky Forecast page lists visible passes of the International Space Station over your site, with times, direction and brightness. A new **ISS pass** alert, off by default in **Settings -> Alerts**, tells you shortly before one. (thanks [@jjmartres](https://github.com/jjmartres))
 - **ISS transits of the Moon and the Sun:** the Sky Forecast page also lists crossings near your site in the next week: exact time, how far to travel, a map and a solar filter warning. Distances follow your wind speed unit. The **ISS transit** alert, off by default, warns a day and two hours ahead. (thanks [@jjmartres](https://github.com/jjmartres))
-- **Notable objects, asteroids and comets on your pictures:** under **Object names**, solved pictures now also point out rarities such as quasars and black holes when one is in the frame, each with a short story (22 so far). You can also search for TON 618 and plan it. **Settings -> Library -> Asteroids and comets** also shows what was in the frame, by sending the patch of sky and time, not your location, to IMCCE SkyBoT. (thanks [@jjmartres](https://github.com/jjmartres))
+- **Notable objects, asteroids and comets on your pictures:** under **Object names**, solved pictures now also point out rarities such as quasars and black holes when one is in the frame, each with a short story (22 so far). You can also search for TON 618 and plan it. **Settings -> Library -> Analysis** also shows what was in the frame, by sending the patch of sky and time, not your location, to IMCCE SkyBoT. (thanks [@jjmartres](https://github.com/jjmartres))
 - **Night going wrong alert:** tells you when most of the latest frames are soft, clouded, trailed or dewed, and when they recover. Off by default, in **Settings -> Alerts**. It needs automatic sub-frame import during the night, ideally every 5 to 15 minutes. (thanks [@jjmartres](https://github.com/jjmartres))
 - **Goal and poor-night alerts:** **Integration goal reached**, **Goal within reach tonight** (enough clear hours forecast, Moon not considered) and **Poor night** (far fewer or lower-scoring frames than usual). Off by default, in **Settings -> Alerts**. (thanks [@jjmartres](https://github.com/jjmartres))
 - **Plan My Night knows your telescope:** on the web, it now favors targets that fit your telescope's frame, uses its filters, and leans toward narrowband targets under a bright Moon. Integration goals show about how many more nights they need. With a telescope set up, plans can differ from before. (thanks [@jjmartres](https://github.com/jjmartres))

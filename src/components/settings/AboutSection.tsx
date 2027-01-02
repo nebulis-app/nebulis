@@ -1,11 +1,9 @@
 import { useTranslation } from 'react-i18next';
-import { Coffee, ExternalLink, Mail } from 'lucide-react';
+import { Bug, Coffee, ExternalLink } from 'lucide-react';
 import { Sec } from './SettingsUI';
 import { DataSourcesSection } from './DataSourcesSection';
-import { COFFEE_URL } from '../../lib/support';
+import { COFFEE_URL, ISSUES_URL } from '../../lib/support';
 import qrCode from '../../assets/about/buy-me-a-coffee-qr.svg';
-
-const SUPPORT_EMAIL = 'support@nebulis.app';
 
 export function AboutSection({ isDark }: { isDark: boolean }) {
   const { t } = useTranslation('settings');
@@ -40,15 +38,17 @@ export function AboutSection({ isDark }: { isDark: boolean }) {
           <div className={`flex items-center justify-center w-9 h-9 rounded-lg shrink-0 ${
             isDark ? 'bg-accent-500/10 text-accent-400' : 'bg-accent-50 text-accent-700'
           }`}>
-            <Mail className="w-4 h-4" />
+            <Bug className="w-4 h-4" />
           </div>
           <p className={`text-[0.8125rem] leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
             {t('about.feedbackBefore')}{' '}
             <a
-              href={`mailto:${SUPPORT_EMAIL}`}
+              href={ISSUES_URL}
+              target="_blank"
+              rel="noopener noreferrer"
               className={isDark ? 'text-accent-400 hover:underline' : 'text-accent-700 hover:underline'}
             >
-              {SUPPORT_EMAIL}
+              {t('about.openIssue')}
             </a>.
           </p>
         </div>

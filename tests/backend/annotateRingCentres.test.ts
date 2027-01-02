@@ -5,17 +5,17 @@ import { annotateFrame } from '../../server/lib/annotate/catalogQuery';
 import { approximateWcs } from '../../server/lib/annotate/wcs';
 
 describe('annotation ring centers', () => {
-  it('puts both Rosette patches at one center, off the north-west edge where NGC 2238 sits', () => {
-    const a = getAnnotationEntry('NGC2238');
-    const b = getAnnotationEntry('NGC2237');
-    expect(a).toBeDefined();
-    expect(b).toBeDefined();
-    expect(a!.ra).toBe(b!.ra);
-    expect(a!.dec).toBe(b!.dec);
-    const raw = getById('NGC2238')!;
-    const offsetArcmin = Math.hypot((a!.ra - raw.ra) * 15 * Math.cos((raw.dec * Math.PI) / 180), a!.dec - raw.dec) * 60;
-    expect(offsetArcmin).toBeGreaterThan(10);
+  it('puts the Rosette ring on the nebula center, away from the patch the catalog position marks', () => {
+    const a = getAnnotationEntry('NGC2237')!;
+    const raw = getById('NGC2237')!;
+    const offsetArcmin = Math.hypot((a.ra - raw.ra) * 15 * Math.cos((raw.dec * Math.PI) / 180), a.dec - raw.dec) * 60;
+    expect(offsetArcmin).toBeGreaterThan(5);
     expect(offsetArcmin).toBeLessThan(25);
+  });
+
+  it('has one Rosette record, which NGC 2238 also finds', () => {
+    expect(getAnnotationEntry('NGC2238')?.id ?? 'NGC2237').toBe('NGC2237');
+    expect(getAnnotationCatalog().some(e => e.id === 'NGC2238')).toBe(false);
   });
 
   it('leaves every other entry, and the planner catalog itself, at the catalog position', () => {
@@ -23,7 +23,7 @@ describe('annotation ring centers', () => {
     const annotation = getAnnotationCatalog();
     expect(annotation).toHaveLength(planner.length);
     const moved = planner.filter((e, i) => e.ra !== annotation[i].ra || e.dec !== annotation[i].dec).map(e => e.id);
-    expect(moved.sort()).toEqual(['NGC1499', 'NGC2237', 'NGC2238']);
+    expect(moved.sort()).toEqual(['NGC1499', 'NGC2237']);
   });
 
   it('centers the California Nebula ring on the whole nebula, about 25 arcmin west of the catalog position', () => {
@@ -36,9 +36,9 @@ describe('annotation ring centers', () => {
   });
 
   it('draws the Rosette ring on the nebula center in a frame centered there', () => {
-    const c = getAnnotationEntry('NGC2238')!;
+    const c = getAnnotationEntry('NGC2237')!;
     const wcs = approximateWcs({ raDeg: c.ra * 15, decDeg: c.dec, width: 2048, height: 1152, longSideDeg: 3 });
-    const ring = annotateFrame(wcs, { targetId: 'NGC2244' }).find(a => a.id === 'NGC2238');
+    const ring = annotateFrame(wcs, { targetId: 'NGC2244' }).find(a => a.id === 'NGC2237');
     expect(ring).toBeDefined();
     expect(Math.abs(ring!.x - 1024)).toBeLessThan(2);
     expect(Math.abs(ring!.y - 576)).toBeLessThan(2);

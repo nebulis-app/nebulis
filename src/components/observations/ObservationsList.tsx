@@ -9,6 +9,7 @@ import { cleanCatalogId } from '../../lib/utils';
 import { useTheme } from '../../hooks/useTheme';
 import { nightSafeColor } from '../../lib/nightSafeColor';
 import { rigLabel } from '../../lib/rigLabel';
+import { activeLocale } from '../../lib/formatLocale';
 
 type SortKey = 'object' | 'catalog' | 'rig' | 'date';
 type SortDir = 'asc' | 'desc';
@@ -118,7 +119,7 @@ export function ObservationsList({
   const columns = showTelescopeUI ? SORT_COLUMNS : SORT_COLUMNS.filter(c => c.id !== 'rig');
 
   const rows = useMemo(() => {
-    const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+    const collator = new Intl.Collator(activeLocale(), { numeric: true, sensitivity: 'base' });
     const fallback = t('list.noRig');
     const rigName = (o: ObservationSummary) =>
       rigLabel(o.telescopeId ? telescopeById.get(o.telescopeId) : null, o.optics, fallback);

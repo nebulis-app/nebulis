@@ -26,3 +26,14 @@ test.describe('Help search', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   });
 });
+
+test('the side panel opens What\'s new for the running version', async ({ page }) => {
+  await mockAllRoutes(page);
+  await page.route('**/api/meta/version', r => r.fulfill({ json: { ok: true, data: { version: '2.4.1' } } }));
+  // Already seen, so the popup does not open by itself over the page.
+  await page.route('**/api/preferences/last-seen-version', r => r.fulfill({ json: { ok: true, data: { lastSeenVersion: '2.4.1' } } }));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/help');
+  await page.getByRole('button', { name: "What's new in 2.4" }).click();
+  await expect(page.getByRole('dialog', { name: /What's new/i })).toBeVisible();
+});

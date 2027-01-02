@@ -1,16 +1,16 @@
 import { test, expect, type Page } from '@playwright/test';
-import { mockAllRoutes, ok, PROJECTS_API } from './fixtures/mocks';
+import { mockAdminAuth, mockAllRoutes, ok, PROJECTS_API } from './fixtures/mocks';
 
 const json = (data: unknown) => ({ status: 200, contentType: 'application/json', body: JSON.stringify(ok(data)) });
 
 const night = (date: string, included: boolean, pictured = false) =>
-  ({ date, included, subFrames: 12, exposureSec: 7200, filters: ['IRCUT'], pictured });
+  ({ date, included, frames: 12, exposureSec: 7200, subFrames: 12, subFrameSec: 7200, filters: ['IRCUT'], pictured });
 
 const project = {
   id: 'p1', objectId: 'M42', objectName: 'Orion Nebula', name: 'Orion, winter', status: 'ready',
-  finishedAt: null, includeNewNights: true, nights: ['2026-10-09'], subFrames: 12, exposureSec: 7200,
+  finishedAt: null, includeNewNights: true, nights: ['2026-10-09'], frames: 12, exposureSec: 7200, subFrames: 12, subFrameSec: 7200,
   unstackedNights: 1, goal: { goalSec: 14400, doneSec: 7200, leftSec: 7200 }, pictureUrl: null,
-  updatedAt: '2026-10-10T04:00:00.000Z', notes: '', finalImageId: null,
+  updatedAt: '2026-10-10T04:00:00.000Z', notes: '', finalImageId: null, finalIsCurrent: false,
   objectNights: [night('2026-10-09', true), night('2026-10-01', false)], pictures: [],
 };
 
@@ -29,9 +29,11 @@ async function mockProjects(page: Page) {
       return route.fulfill(json({
         total: 2,
         objects: [
-          { objectId: 'M42', objectName: 'Orion Nebula', nights: ['2026-10-01'], subFrames: 12, exposureSec: 7200, goals: [{ filter: 'Ha', goalSec: 36000, doneSec: 3600 }], projects: [] },
-          { objectId: 'M45', objectName: 'Pleiades', nights: ['2026-09-01'], subFrames: 500, exposureSec: 18000, goals: [], projects: [] },
+          { objectId: 'M42', objectName: 'Orion Nebula', nights: ['2026-10-01'], frames: 12, exposureSec: 7200, subFrames: 12, subFrameSec: 7200, goals: [{ filter: 'Ha', goalSec: 36000, doneSec: 3600 }], projects: [] },
+          { objectId: 'M45', objectName: 'Pleiades', nights: ['2026-09-01'], frames: 600, exposureSec: 18000, subFrames: 500, subFrameSec: 15000, goals: [], projects: [] },
         ],
+        noSubsTotal: 1,
+        noSubs: [{ objectId: 'M51', objectName: 'Whirlpool Galaxy', nights: ['2026-08-01'], frames: 120, exposureSec: 1200 }],
       }));
     }
     return route.fulfill(json(path === '/projects' ? { projects: [project] } : project));
@@ -51,7 +53,7 @@ test.describe('Projects', () => {
 
     await expect(page.getByRole('heading', { name: 'Projects', level: 1 })).toBeVisible();
     await expect(page.getByText('Ready to stack')).toBeVisible();
-    await expect(page.getByText('1 night not stacked')).toBeVisible();
+    await expect(page.getByText('1 night, 1 not stacked')).toBeVisible();
 
     await page.getByRole('link', { name: 'Orion, winter' }).click();
     await expect(page).toHaveURL(/\/projects\/p1$/);
@@ -60,28 +62,56 @@ test.describe('Projects', () => {
     await expect(page.getByTestId('project-night-2026-10-01')).toHaveCount(0);
   });
 
-  test('says a project needs sub-frames, offers to get them, and says so as the next step', async ({ page }) => {
+  test('switches the project list between grid and list, and remembers it', async ({ page }) => {
+    await mockProjects(page);
+    await page.goto('/projects');
+    const view = page.getByRole('button', { name: 'Projects layout' });
+    const grid = page.getByRole('menuitemradio', { name: 'Grid' });
+    const list = page.getByRole('menuitemradio', { name: 'List', exact: true });
+    const projects = page.locator('ul').filter({ hasText: 'Orion, winter' });
+
+    await view.click();
+    await expect(grid).toHaveAttribute('aria-checked', 'true');
+    await expect(projects).toHaveClass(/grid/);
+
+    await list.click();
+    await expect(list).toHaveAttribute('aria-checked', 'true');
+    await expect(grid).toHaveAttribute('aria-checked', 'false');
+    await expect(projects).toHaveClass(/divide-y/);
+    await expect(page.getByRole('link', { name: 'Orion, winter' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Stack', exact: true })).toBeVisible();
+
+    await page.reload();
+    await expect(projects).toHaveClass(/divide-y/);
+    await view.click();
+    await expect(list).toHaveAttribute('aria-checked', 'true');
+  });
+
+  test('says a project needs sub-frames, offers to get them in the header', async ({ page }) => {
     const bare = {
-      ...project, status: 'needsSubs', subFrames: 0, goal: null,
-      objectNights: [{ ...night('2026-10-09', true), subFrames: 0 }],
+      ...project, status: 'needsSubs', subFrames: 0, subFrameSec: 0, goal: null,
+      objectNights: [{ ...night('2026-10-09', true), subFrames: 0, subFrameSec: 0 }],
     };
     await page.route(PROJECTS_API, route => route.fulfill(json(bare)));
     await page.goto('/projects/p1');
 
     await expect(page.getByText('Needs sub-frames')).toBeVisible();
-    // The header and the Next step card both offer it.
-    await expect(page.getByRole('button', { name: 'Get sub-frames' })).toHaveCount(2);
+    await expect(page.getByRole('button', { name: 'Get sub-frames' })).toHaveCount(1);
     await expect(page.getByRole('button', { name: 'Stack', exact: true })).toHaveCount(0);
-    await expect(page.getByRole('heading', { name: 'Next step' })).toBeVisible();
-    await expect(page.getByText('These nights have no sub-frames on the server yet.')).toBeVisible();
-    await expect(page.getByTestId('project-night-2026-10-09').getByText(/Moon \d+%/)).toBeVisible();
+    await expect(page.getByText('These nights have no sub-frames on the server yet')).toBeVisible();
+    // What was shot, and that none of it can be stacked here.
+    const row = page.getByTestId('project-night-2026-10-09');
+    await expect(row).toContainText(/IRCUT · No sub-frames on the server.*12.*2h.*\d+%/s, { useInnerText: true });
+    // A narrow page has one line in place of the columns.
+    await page.setViewportSize({ width: 1000, height: 800 });
+    await expect(row).toContainText(/12 frames shot · IRCUT · 2h · .*Moon \d+% · No sub-frames on the server/, { useInnerText: true });
   });
 
   test('shows the new sub-frames as soon as they arrive, without a reload', async ({ page }) => {
     let synced = false;
     const bare = {
-      ...project, status: 'needsSubs', subFrames: 0,
-      objectNights: [{ ...night('2026-10-09', true), subFrames: 0 }],
+      ...project, status: 'needsSubs', subFrames: 0, subFrameSec: 0,
+      objectNights: [{ ...night('2026-10-09', true), subFrames: 0, subFrameSec: 0 }],
     };
     await page.route(PROJECTS_API, route => route.fulfill(json(synced ? project : bare)));
     await page.route('**/library/objects/M42/sync-subframes', route => {
@@ -108,8 +138,9 @@ test.describe('Projects', () => {
     });
     await page.goto('/projects/p1');
 
-    await expect(page.getByTestId('project-night-2026-10-09').getByText('Not stacked')).toBeVisible();
-    await expect(page.getByTestId('project-night-2026-10-09').getByText('Stacked', { exact: true })).toBeVisible();
+    await expect(page.getByTestId('project-night-2026-10-09')).toBeVisible();
+    await expect(page.getByTestId('project-night-2026-10-09').getByText('Stacked', { exact: true })).toHaveCount(0);
+    await expect(page.getByTestId('project-night-2026-10-09').getByText('Stacked', { exact: true }).filter({ visible: true })).toBeVisible();
   });
 
   test('downloads the stacked file itself, not its preview', async ({ page }) => {
@@ -127,6 +158,47 @@ test.describe('Projects', () => {
     await expect(link).toHaveAttribute('download', 'M42 stack.fit');
   });
 
+  test('offers the stack report and deleting a picture in its more menu', async ({ page }) => {
+    const stack = {
+      id: 'i1', objectId: 'M42', date: '2026-10-09', filename: 's.fit', originalName: 'M42 stack.fit', title: '', notes: '', size: 1,
+      mimeType: 'image/fits', uploadedAt: '2026-10-10T04:00:00.000Z', url: '/api/v1/library/processed-images/i1', path: 'M42/processed/s.fit',
+      thumbUrl: null, previewUrl: null, runId: 'run-1', runDates: null, source: 'nebulis-stack',
+    };
+    const run = {
+      id: 'run-1', objectId: 'M42', specId: 'spec', nights: ['2026-10-09'], filter: 'IRCUT', panel: null, rigLabel: null, rejection: 'auto', combineGains: false,
+      state: 'done', stage: null, done: 12, total: 12, error: null, processedId: 'i1',
+      createdAt: '2026-10-10T04:00:00.000Z', startedAt: '2026-10-10T04:00:00.000Z', finishedAt: '2026-10-10T04:01:00.000Z',
+      report: {
+        framesUsed: 12, framesTotal: 12, exposureSec: 7200, leftOut: [], calibration: { dark: 'missing', flat: 'missing', bias: 'notNeeded' },
+        warnings: [], coverage: null, reference: 'frame.fit', fwhmPx: 2.5, solved: true, width: 1080, height: 1920, seconds: 42,
+      },
+    };
+    let deleted: string | null = null;
+    await page.route(PROJECTS_API, route => route.fulfill(json({ ...project, pictures: [stack] })));
+    await page.route(/\/api\/library\/stacks\?/, route => route.fulfill(json({ runs: [run] })));
+    await page.route('**/api/library/objects/M42/processed-images/i1', route => {
+      if (route.request().method() !== 'DELETE') return route.continue();
+      deleted = new URL(route.request().url()).pathname;
+      return route.fulfill(json({ deleted: true, id: 'i1' }));
+    });
+    await page.goto('/projects/p1');
+    await page.getByRole('tab', { name: /Stacks and pictures/ }).click();
+
+    await expect(page.getByRole('button', { name: 'Stack report' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Actions for M42 stack.fit' }).click();
+    await page.getByRole('menuitem', { name: 'Stack report' }).click();
+    await expect(page.getByRole('dialog')).toContainText('How it was made');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Actions for M42 stack.fit' }).click();
+    await page.getByRole('menuitem', { name: 'Delete picture' }).click();
+    await expect(page.getByRole('dialog')).toContainText('frames and nights stay in your library');
+    expect(deleted).toBeNull();
+    await page.getByRole('dialog').getByRole('button', { name: 'Delete picture' }).click();
+    await expect.poll(() => deleted).toBe('/api/library/objects/M42/processed-images/i1');
+  });
+
   test('starts both columns on one line, under the tabs', async ({ page }) => {
     await mockProjects(page);
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -140,6 +212,87 @@ test.describe('Projects', () => {
     expect(aside.y).toBeGreaterThan(tabs.y + tabs.height);
     // The tab line runs across both columns.
     expect(tabs.x + tabs.width).toBeCloseTo(aside.x + aside.width, 0);
+  });
+
+  test('lines up the figures of every night, and the controls sit in the same panel', async ({ page }) => {
+    const mixed = {
+      ...project, goal: null, nights: ['2026-10-09', '2026-10-01'],
+      objectNights: [night('2026-10-09', true, true), { ...night('2026-10-01', true), frames: 1590, subFrames: 0, subFrameSec: 0 }],
+    };
+    await page.route(PROJECTS_API, route => route.fulfill(json(mixed)));
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/projects/p1');
+
+    const times = page.getByTestId(/^project-night-/).getByText('2h', { exact: false }).filter({ visible: true });
+    await expect(times).toHaveCount(2);
+    expect((await times.nth(0).boundingBox())!.x).toBe((await times.nth(1).boundingBox())!.x);
+
+    const panel = page.getByRole('tabpanel');
+    await expect(panel.getByText('1 night has no sub-frames on the server.')).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Get from telescope' })).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Add nights' })).toBeVisible();
+    await expect(panel.getByRole('checkbox', { name: 'Add new nights automatically' })).toBeChecked();
+  });
+
+  test('offers to finish a project whose final picture is chosen', async ({ page }) => {
+    const picture = (id: string, name: string, uploadedAt: string) => ({
+      id, objectId: 'M42', date: '2026-10-09', runDates: null, originalName: name, title: '', uploadedAt,
+      mimeType: 'image/png', url: `/api/v1/library/processed-images/${id}`, path: `M42/processed/${name}`, thumbUrl: null, previewUrl: null,
+    });
+    const ready = {
+      ...project, status: 'pictureReady', unstackedNights: 0, goal: null, finalIsCurrent: true, finalImageId: 'edit1',
+      objectNights: [night('2026-10-09', true, true)],
+      pictures: [picture('i1', 's.fit', '2026-10-10T04:00:00.000Z'), picture('edit1', 's edit.png', '2026-10-11T04:00:00.000Z')],
+    };
+    // The next step waits for the review queue, so it has to answer: every frame measured, nothing to decide.
+    await page.route('**/frame-analysis/nights*', route => route.fulfill(json({
+      objectId: 'M42', nights: [{ date: '2026-10-09', total: 12, measured: 12, pending: 0, failures: {}, frames: [] }],
+    })));
+    const sent: unknown[] = [];
+    await page.route(PROJECTS_API, route => {
+      if (route.request().method() === 'PATCH') sent.push(route.request().postDataJSON());
+      return route.fulfill(json(ready));
+    });
+    await page.goto('/projects/p1');
+
+    await expect(page.getByText('Picture ready', { exact: true })).toBeVisible();
+    await expect(page.getByText('Your final picture is chosen')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Process', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Mark finished' }).click();
+    await expect.poll(() => sent).toContainEqual({ finished: true });
+  });
+
+  test('says on the list that frames wait for review, as the project does', async ({ page }) => {
+    await mockProjects(page);
+    await page.route('**/frame-analysis/nights*', route => route.fulfill(json({
+      objectId: 'M42', nights: [{ date: '2026-10-09', total: 12, measured: 12, pending: 0, failures: {}, frames: [{ path: 'M42/a.fit', review: null, verdict: { grade: 'bad', flags: [] } }] }],
+    })));
+    await page.goto('/projects');
+
+    await expect(page.getByText('Review frames', { exact: true })).toBeVisible();
+    await expect(page.getByText('Ready to stack', { exact: true })).toHaveCount(0);
+  });
+
+  test('says where the projects went when every one is finished', async ({ page }) => {
+    await page.route(PROJECTS_API, route => {
+      const unassigned = new URL(route.request().url()).pathname.endsWith('/unassigned');
+      return route.fulfill(json(unassigned
+        ? { total: 0, objects: [], noSubsTotal: 0, noSubs: [] }
+        : { projects: [{ ...project, status: 'finished', finishedAt: '2026-10-11T04:00:00.000Z' }] }));
+    });
+    await page.goto('/projects');
+
+    await expect(page.getByText('Every project is finished. You will find them under Finished.')).toBeVisible();
+  });
+
+  test('says how much the goal still needs when the sub-frames are not on the server', async ({ page }) => {
+    await page.route(PROJECTS_API, route => route.fulfill(json({
+      ...project, status: 'collecting', subFrames: 0, subFrameSec: 0,
+      objectNights: [{ ...night('2026-10-09', true), subFrames: 0, subFrameSec: 0 }],
+    })));
+    await page.goto('/projects/p1');
+
+    await expect(page.getByText('These nights have no sub-frames on the server yet · 2h left')).toBeVisible();
   });
 
   test('leaves a night out and adds it back', async ({ page }) => {
@@ -180,18 +333,31 @@ test.describe('Projects', () => {
     // Latest night first, until another order is chosen.
     const rows = page.getByRole('listitem').filter({ has: page.getByRole('button', { name: 'Start project' }) });
     await expect(rows.first()).toContainText('Orion Nebula');
-    await page.getByRole('combobox', { name: 'Sort by' }).selectOption('time');
+    await page.getByRole('button', { name: 'Sort by' }).click();
+    await page.getByRole('option', { name: 'Most time' }).click();
     await expect(rows.first()).toContainText('Pleiades');
 
     await rows.filter({ hasText: 'Orion Nebula' }).getByRole('button', { name: 'Start project' }).click();
     await expect(page.getByRole('dialog').getByText('Orion Nebula').first()).toBeVisible();
   });
 
+  test('keeps objects without sub-frames in a closed list', async ({ page }) => {
+    await mockProjects(page);
+    await page.goto('/projects?tab=loose');
+
+    const more = page.getByRole('button', { name: '1 object without sub-frames here' });
+    await expect(more).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Whirlpool Galaxy' })).toHaveCount(0);
+    await more.click();
+    await expect(page.getByRole('link', { name: 'Whirlpool Galaxy' })).toBeVisible();
+    await expect(page.getByText('120 frames shot')).toBeVisible();
+  });
+
   test('processes a stack from the project and saves it', async ({ page }) => {
     const stack = { id: 'proc1', originalName: 'M42 stack.fit', title: '', date: '2026-10-09', runDates: null, uploadedAt: '2026-10-10T04:00:00.000Z', url: '/x', thumbUrl: null, previewUrl: null };
     await mockProjects(page);
     await page.route(/\/api\/projects\/p1$/, route => route.fulfill(json({ ...project, pictures: [stack] })));
-    const recipe = { crop: null, background: null, color: null, denoise: null, stretch: { background: 0.12, blackSigma: 1.5, linked: false, lift: 0, shoulder: 0, coreProtect: 0, coreCurve: true, coreDetail: 0 }, adjust: { brightness: 0, contrast: 0, saturation: 1, localContrast: 0, veil: 0, skyCut: 0, skyDark: 0, starColor: 0, gasColor: 0 } };
+    const recipe = { crop: null, background: null, color: null, denoise: null, stars: null, stretch: { background: 0.12, blackSigma: 1.5, linked: false, lift: 0, shoulder: 0, coreProtect: 0, coreCurve: true, coreDetail: 0 }, adjust: { brightness: 0, contrast: 0, saturation: 1, localContrast: 0, veil: 0, skyCut: 0, skyDark: 0, starColor: 0, gasColor: 0 } };
     const auto = { ...recipe, denoise: { method: 'native', strength: 0.5, sky: 0 } };
     let exported: unknown;
     let saved: unknown;
@@ -209,7 +375,7 @@ test.describe('Projects', () => {
     await page.goto('/projects/p1');
     await page.getByRole('link', { name: 'Process', exact: true }).click();
     await expect(page).toHaveURL(/\/edit\/proc1$/);
-    await page.getByRole('button', { name: 'Auto process', exact: true }).click();
+    await page.getByRole('button', { name: /^Auto process:/ }).click();
     await page.getByRole('navigation', { name: 'Processing steps' }).getByRole('button', { name: 'Denoise' }).click();
     await expect(page.getByText('Noise removed')).toBeVisible();
     await page.getByRole('button', { name: 'Export', exact: true }).click();
@@ -218,6 +384,10 @@ test.describe('Projects', () => {
     await expect(page.getByText('Saved as M42 stack edit.jpg')).toBeVisible();
     // Auto process plans its own noise strength for the built-in method, stronger than GraXpert's.
     expect(exported).toEqual({ recipe: { ...auto, denoise: { method: 'native', strength: 0.6, sky: 0 }, sharpen: null, stars: null }, format: 'jpeg' });
+
+    // The way back: the object page, on its processed pictures. Keep editing closes the card.
+    await expect(page.getByRole('button', { name: 'View on Orion Nebula' })).toBeVisible();
+    await page.getByRole('button', { name: 'Keep editing' }).click();
 
     // Adjust has an Auto of its own, measured on the picture.
     await page.getByRole('navigation', { name: 'Processing steps' }).getByRole('button', { name: 'Adjust' }).click();
@@ -299,6 +469,49 @@ test.describe('Projects', () => {
     const cut = (saved as { recipe: { crop: Record<string, number> } }).recipe.crop;
     expect([cut.top, cut.right, cut.bottom].map(v => Math.round(v * 20) / 20)).toEqual([0.25, 0.1, 0.25]);
     await page.getByRole('link', { name: 'Back' }).click();
+    // The crop came after the picture was saved, so the page asks first.
+    await page.getByRole('dialog', { name: 'Save before you leave?' }).getByRole('button', { name: 'Leave without saving' }).click();
     await expect(page).toHaveURL(/\/projects\/p1$/);
   });
+});
+
+test.describe('Projects on the object and night pages', () => {
+  test.beforeEach(async ({ page }) => {
+    await mockAllRoutes(page);
+    await mockAdminAuth(page);
+  });
+  const card = (page: Page) => page.getByRole('region', { name: 'Projects', exact: true });
+
+  test('an object in no project has a slim card whose plus starts one', async ({ page }) => {
+    await page.goto('/object/M42');
+    await expect(card(page).getByRole('link')).toHaveCount(0);
+    await card(page).getByRole('button', { name: 'Start project' }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+  });
+
+  test('an object in a project links to it, and can start another', async ({ page }) => {
+    await page.route(PROJECTS_API, r => r.fulfill(json({ projects: [project] })));
+    await page.goto('/object/M42');
+    await expect(card(page).getByRole('link', { name: 'Orion, winter' })).toHaveAttribute('href', '/projects/p1');
+    await expect(card(page).getByRole('button', { name: 'Start project' })).toBeVisible();
+  });
+
+  test('a night lists only the projects that hold it, and the plus adds the night', async ({ page }) => {
+    await page.route(PROJECTS_API, r => r.fulfill(json({ projects: [{ ...project, nights: ['2024-03-15'] }, { ...project, id: 'p2', name: 'Another' }] })));
+    await page.goto('/observations/M42/2024-03-15');
+    await expect(card(page).getByRole('link')).toHaveText([/^Orion, winter/]);
+    await card(page).getByRole('button', { name: 'Add to project' }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+  });
+});
+
+test('a viewer sees no Projects card when there is nothing to open', async ({ page }) => {
+  await mockAllRoutes(page);
+  await mockAdminAuth(page);
+  await page.route('**/api/auth/me', async r => { await r.fulfill(json({ id: 2, username: 'guest', role: 'viewer' })); });
+  const asked = page.waitForResponse(PROJECTS_API);
+  await page.goto('/object/M42');
+  await asked;
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Projects', exact: true })).toHaveCount(0);
 });

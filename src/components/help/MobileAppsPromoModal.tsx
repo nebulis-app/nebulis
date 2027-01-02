@@ -1,9 +1,10 @@
 import { useTranslation } from 'react-i18next';
-import { X, Smartphone, Tv, Mail } from 'lucide-react';
+import { X, Smartphone, Tv, Bug } from 'lucide-react';
 import { Modal } from '../ui/Modal';
 import { useTheme } from '../../hooks/useTheme';
 import { MOBILE_PROMO_DISMISSED_KEY, MOBILE_PROMO_SESSION_KEY } from '../../lib/mobilePromo';
 import { setUiSetting } from '../../lib/uiSettings';
+import { ISSUES_URL } from '../../lib/support';
 
 interface Props {
   isOpen: boolean;
@@ -74,7 +75,7 @@ export function MobileAppsPromoModal({ isOpen, onClose }: Props) {
                   : 'border-slate-200 hover:border-accent-500/40 hover:bg-slate-50'
               }`}
             >
-              <div className={`shrink-0 flex items-center justify-center w-9 h-9 rounded-xl ${isDark ? 'bg-accent-500/10 text-accent-400' : 'bg-accent-100 text-accent-600'}`}>
+              <div className={`shrink-0 flex items-center justify-center w-9 h-9 rounded-xl ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-600'}`}>
                 <Smartphone className="w-5 h-5" />
               </div>
               <div className="min-w-0">
@@ -93,7 +94,7 @@ export function MobileAppsPromoModal({ isOpen, onClose }: Props) {
                   : 'border-slate-200 hover:border-accent-500/40 hover:bg-slate-50'
               }`}
             >
-              <div className={`shrink-0 flex items-center justify-center w-9 h-9 rounded-xl ${isDark ? 'bg-accent-500/10 text-accent-400' : 'bg-accent-100 text-accent-600'}`}>
+              <div className={`shrink-0 flex items-center justify-center w-9 h-9 rounded-xl ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-600'}`}>
                 <Smartphone className="w-5 h-5" />
               </div>
               <div className="min-w-0">
@@ -105,14 +106,16 @@ export function MobileAppsPromoModal({ isOpen, onClose }: Props) {
 
           {/* Support */}
           <div className={`flex items-start gap-3 pt-1 pb-1 text-sm ${muted}`}>
-            <Mail className="w-4 h-4 mt-0.5 shrink-0" />
+            <Bug className="w-4 h-4 mt-0.5 shrink-0" />
             <span>
               {t('mobileAppsPromo.supportLine')}{' '}
               <a
-                href="mailto:support@nebulis.app"
+                href={ISSUES_URL}
+                target="_blank"
+                rel="noopener noreferrer"
                 className={`font-medium underline underline-offset-2 ${isDark ? 'text-accent-400 hover:text-accent-300' : 'text-accent-700 hover:text-accent-600'}`}
               >
-                {t('mobileAppsPromo.supportEmail')}
+                {t('mobileAppsPromo.supportLink')}
               </a>
             </span>
           </div>

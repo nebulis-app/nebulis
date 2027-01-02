@@ -1,3 +1,4 @@
+import type { BestResult } from './planner';
 /**
  * Explore: client for /api/v1/explore. Every row already carries the
  * observer-specific visibility, so the UI does no astronomy of its own.
@@ -61,6 +62,8 @@ export interface ExploreRow {
   /** Null when the server has no observing location. */
   visibility: ExploreVisibility | null;
   tonightScore: number | null;
+  /** The server's ranking and why; absent when not offered tonight, and on older servers. */
+  best?: BestResult;
   /** How the object sits in the field of view the request carried; null when
    *  none was sent or the object's size is unknown. */
   fit: { tag: FitTag; fillRatio: number; mosaicCols?: number; mosaicRows?: number } | null;
@@ -98,6 +101,9 @@ export interface GoodNight {
   score: number;
   maxAlt: number;
   visibleHours: number;
+  /** When it is above the site's minimum in the dark. Absent from an older server. */
+  visibleStart?: string;
+  visibleEnd?: string;
   moonIllumination: number;
   moonVerdict: 'ok' | 'caution' | 'warning';
   minMoonSeparation: number | null;
@@ -170,6 +176,10 @@ export const exploreBrowse = (opts: {
 
 export const getBestTonight = (opts: { siteId?: string | null; limit?: number; fov?: FovParam | null; night?: string | null } = {}) =>
   fetchJSON<{ results: ExploreRow[]; locationSet: boolean }>(`/explore/best-tonight${qs({ siteId: opts.siteId, limit: opts.limit, date: opts.night, ...fovParams(opts.fov) })}`);
+
+/** One object's place in tonight's ranking; null when the night gives it nothing. */
+export const getObjectBest = (objectId: string, siteId?: string | null) =>
+  fetchJSON<{ best: BestResult | null }>(`/explore/best/${encodeURIComponent(objectId)}${qs({ siteId })}`);
 
 /** Why a target suits one rig tonight (GET /explore/rig-tonight). Numbers only: the client words them. */
 export interface RigTonightReason {

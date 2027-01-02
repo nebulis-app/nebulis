@@ -6,13 +6,11 @@
  * answer here shows up as a wrong plan rather than as a crash.
  */
 import { describe, it, expect } from 'vitest';
-import SunCalc from 'suncalc';
 import {
   bestSlotFor,
   findGaps,
   formatDuration,
   moonPhaseNameFor,
-  moonUpIntervals,
   plannedMinutes,
   twilightMarksFor,
 } from '../../src/lib/plannerNight';
@@ -233,48 +231,6 @@ describe('bestSlotFor', () => {
       const slot = bestSlotFor(base)!;
       expect(slot.moonVerdict).toBe('ok');
     });
-  });
-});
-
-describe('moonUpIntervals', () => {
-  it('reports the moon up across a window where it never sets', () => {
-    // Sample a 2-hour window centered on a moment the moon is known to be up.
-    let upMoment: Date | null = null;
-    for (let h = 0; h < 24 && !upMoment; h++) {
-      const t = new Date(Date.UTC(2026, 0, 15, h, 0, 0));
-      if ((SunCalc.getMoonPosition(t, LAT, LON).altitude * 180) / Math.PI > 20) upMoment = t;
-    }
-    expect(upMoment).not.toBeNull();
-    const intervals = moonUpIntervals(
-      new Date(upMoment!.getTime() - 30 * 60_000),
-      new Date(upMoment!.getTime() + 30 * 60_000),
-      LAT,
-      LON,
-    );
-    expect(intervals).toHaveLength(1);
-  });
-
-  it('finds a rise crossing to within a couple of minutes of SunCalc', () => {
-    const day = new Date(Date.UTC(2026, 0, 15, 0, 0, 0));
-    const times = SunCalc.getMoonTimes(day, LAT, LON, true);
-    // The moon does rise that day here (~12:08 UTC); an early return on a
-    // missing rise would turn this test into a silent no-op.
-    expect(times.rise).toBeInstanceOf(Date);
-    const intervals = moonUpIntervals(
-      new Date(times.rise.getTime() - 2 * 3_600_000),
-      new Date(times.rise.getTime() + 2 * 3_600_000),
-      LAT,
-      LON,
-    );
-    // Window is rise ± 2h: the moon is down before the rise and up after it,
-    // so exactly one interval, starting at the rise and running to window end.
-    expect(intervals).toHaveLength(1);
-    expect(Math.abs(intervals[0].start - times.rise!.getTime())).toBeLessThan(5 * 60_000);
-    expect(intervals[0].end).toBe(times.rise!.getTime() + 2 * 3_600_000);
-  });
-
-  it('returns nothing for an inverted window', () => {
-    expect(moonUpIntervals(NIGHT_END, NIGHT_START, LAT, LON)).toEqual([]);
   });
 });
 

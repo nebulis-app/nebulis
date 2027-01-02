@@ -100,7 +100,7 @@ for (const screen of SCREENS) {
           await show(page, layout);
           if (editing) {
             await page.locator('button[aria-haspopup="menu"]:not([aria-label])').first().click();
-            await page.getByRole('menuitem', { name: 'Edit dashboard' }).click();
+            await page.getByRole('menuitem', { name: /^(Edit widgets|Customize a copy)$/ }).click();
             await page.waitForTimeout(200);
           }
           for (const problem of await problems(page)) {

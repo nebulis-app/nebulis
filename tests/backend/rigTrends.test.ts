@@ -152,6 +152,24 @@ describe('rig trends', () => {
     expect(trends.focus.fits).toEqual([{ configId: null, slope: -5, intercept: 1700, r2: 1, points: 5 }]);
   });
 
+  it("reads more frames than one page holds, leaves out other telescopes', and follows a new frame", async () => {
+    const other = createProfile({ name: 'Big', kind: 'other', model: 'Other' }).id;
+    addFrames(other, '2026-11-10', 1100, 400, 2);
+    const count = async (minutes: number) => (await rigTrends(other, Date.now() + minutes * 61_000))!.nights.map(t => [t.night, t.frames?.count]);
+    expect(await count(0)).toEqual([['2026-11-10', 1100]]);
+    addFrames(other, '2026-11-10', 1, 400, 2);
+    expect(await count(2)).toEqual([['2026-11-10', 1101]]);
+  });
+
+  it('leaves out the wide captures, which are not graded', async () => {
+    const wide = createProfile({ name: 'Wide', kind: 'other', model: 'Other' }).id;
+    db.prepare("INSERT INTO libraryObjects (objectId, folderName, objectType, fileCount, lastImport) VALUES ('Trails', 'Trails', 'Star Trails', 0, ?)").run(new Date().toISOString());
+    addFrames(wide, '2026-11-12', 4, 400, 2);
+    db.prepare("UPDATE libraryFiles SET objectId = 'Trails' WHERE telescopeId = ?").run(wide);
+    bumpFrameAnalysisCache();
+    expect((await rigTrends(wide))!.nights.filter(t => t.frames)).toEqual([]);
+  });
+
   it('is null for a telescope that does not exist', async () => {
     expect(await rigTrends('nope')).toBeNull();
   });

@@ -19,8 +19,10 @@ import { formatDuration } from '../../lib/captureMetrics';
 import { useAutofocusAlways } from '../../hooks/useAutofocusAlways';
 import { MOSAIC_SCALE_MAX, MOSAIC_SCALE_MIN, MOSAIC_SCALE_STEP, formatMosaicScale, snapMosaicScale } from '../../lib/seestarMosaic';
 import { NATIVE_EXPOSURES as EXPOSURES, NATIVE_KEYS as KEYS, storedNativeSettings, type NativeOptions as Options } from './nativeImagingOptions';
+import { stackFigures } from '../../lib/stackFigures';
 import { STREAM_SAFETY_POLL_MS, useStreamLive } from '../../hooks/useControlStream';
 import { setUiSetting, type UiSettingKey } from '../../lib/uiSettings';
+import { useControlClock } from '../../hooks/useControlClock';
 
 interface Props {
   isDark: boolean;
@@ -40,6 +42,8 @@ interface Props {
   recommendedLp: boolean | null;
   /** Asked before a run starts; false when the owner keeps the current run instead. */
   onBeforeStart?: () => Promise<boolean>;
+  /** The telescope has stopped answering, so a run's last known step is not claimed as happening. */
+  unreachable?: boolean;
 }
 
 /** An offset as the page says it: under an arcminute, or in arcminutes. */
@@ -72,7 +76,8 @@ function RunWatch({ isDark, watch }: { isDark: boolean; watch: NativeRunWatch })
  * telescope lets you choose is offered: the exposure, focusing after the go to, and the light pollution filter. The exposure is locked
  * once a run starts, because the telescope refuses that setting while it stacks, so the running view shows it without a way to change it.
  */
-export function NativeImaging({ isDark, id, goTo, targetName, isAdmin, otherBusy, usable, aim, recommendedLp, onBeforeStart }: Props) {
+export function NativeImaging({ isDark, id, goTo, targetName, isAdmin, otherBusy, usable, aim, recommendedLp, onBeforeStart, unreachable = false }: Props) {
+  const { clock } = useControlClock();
   const { t } = useTranslation('settings');
   const queryClient = useQueryClient();
   const initial = storedNativeSettings();
@@ -87,6 +92,8 @@ export function NativeImaging({ isDark, id, goTo, targetName, isAdmin, otherBusy
   const [mosaicScale, setMosaicScale] = useState(1);
   const [mosaicAngle, setMosaicAngle] = useState(0);
   const [startError, setStartError] = useState<string | null>(null);
+  // A stop that did not go through, with the run it was for: a later run must not show it.
+  const [stopError, setStopError] = useState<{ run: string | null; message: string } | null>(null);
   // The target the solar filter was confirmed for. A Sun run is refused until it is confirmed, here and on the server, and a new pick asks again.
   const [filterConfirmedFor, setFilterConfirmedFor] = useState('');
   const m = (key: string, values?: Record<string, unknown>) => t(`telescopeControl.mission.native.${key}`, values);
@@ -104,10 +111,8 @@ export function NativeImaging({ isDark, id, goTo, targetName, isAdmin, otherBusy
   // goes, this card holds the run's figures and the session card shows only the target, so nothing is on the page twice.
   const share = useQuery({ queryKey: ['seestar-target', id], queryFn: () => getSeestarTarget(id), refetchInterval: 15_000, retry: false, enabled: running });
   const shareSession = running && share.data?.imaging ? share.data.session : null;
-  // The stack count times the exposure is what the telescope has stacked so far, and needs nothing saved. The share's total counts every sub-frame
-  // written, so it is used only when the telescope is not reporting a stack count (it writes no sub-frames unless "save each frame" is on).
-  const stackedNow = current?.stack?.stacked ?? null;
-  const integrationS = stackedNow !== null && current?.exposureS != null ? stackedNow * current.exposureS : shareSession?.integrationS ?? null;
+  // The run's figures come from the telescope's stack count, which needs nothing saved. A run just over keeps its last count.
+  const { integrationS } = stackFigures({ running: running || current?.stack != null, stacked: current?.stack?.stacked ?? null, exposureS: current?.exposureS ?? null, session: null });
   // A finished run's summary stands in for the target form until it is dismissed. The key tells one run from the next, so dismissing a
   // run cannot hide the one after it.
   const runKey = current ? `${current.startedAt ?? ''}|${current.endedAt ?? ''}` : null;
@@ -138,7 +143,14 @@ export function NativeImaging({ isDark, id, goTo, targetName, isAdmin, otherBusy
     },
     onError: err => setStartError(err instanceof Error ? err.message : String(err)),
   });
-  const stop = useMutation({ mutationFn: () => stopNativeImaging(id), onSuccess: next => queryClient.setQueryData(NATIVE_IMAGING_KEY(id), next) });
+  // Without a word the button only comes back, and the person walks away from a telescope that is still imaging.
+  const stopFailed = (err: Error) => setStopError({ run: current?.startedAt ?? null, message: err.message });
+  const stop = useMutation({
+    mutationFn: () => stopNativeImaging(id),
+    onMutate: () => setStopError(null),
+    onSuccess: next => queryClient.setQueryData(NATIVE_IMAGING_KEY(id), next),
+    onError: stopFailed,
+  });
   // A Moon, Sun or planet view has no stack to stop. Leaving it ends the view and goes straight back to choosing a target, with no
   // "Stopped" screen to click through.
   const leave = useMutation({
@@ -147,6 +159,8 @@ export function NativeImaging({ isDark, id, goTo, targetName, isAdmin, otherBusy
       queryClient.setQueryData(NATIVE_IMAGING_KEY(id), next);
       setDismissedRun(`${next.startedAt ?? ''}|${next.endedAt ?? ''}`);
     },
+    onMutate: () => setStopError(null),
+    onError: stopFailed,
   });
   const solarRunning = running && current?.phase === 'live' && !current.stack;
 
@@ -203,12 +217,14 @@ export function NativeImaging({ isDark, id, goTo, targetName, isAdmin, otherBusy
         <div className="space-y-2.5 p-3" aria-live="polite">
           <Tip text={running ? m('running') : null} className="block">
             <span className="flex items-center gap-2 text-sm font-semibold">
-              {running && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-accent-500" aria-hidden="true" />}
+              {running && !unreachable && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-accent-500" aria-hidden="true" />}
+              {running && unreachable && <AlertTriangle className="h-4 w-4 shrink-0 text-amber-500" aria-hidden="true" />}
               {ended && <AlertTriangle className="h-4 w-4 shrink-0 text-amber-500" aria-hidden="true" />}
               {/* The session card and the bar already name the target, so a stacking run just says it is stacking. */}
-              {current?.phase === 'stacking' ? m('phase.stackingPlain') : m(`phase.${current?.phase ?? 'idle'}`, { target: current?.target ?? '', time: current?.endedAt ? new Date(current.endedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '' })}
+              {running && unreachable ? t('telescopeControl.status.unreachable') : current?.phase === 'stacking' ? m('phase.stackingPlain') : m(`phase.${current?.phase ?? 'idle'}`, { target: current?.target ?? '', time: current?.endedAt ? clock(new Date(current.endedAt)) : '' })}
             </span>
           </Tip>
+          {current?.takenOver && <p role="status" className="text-sm text-amber-500">{m('takenOver')}</p>}
           {current?.phase === 'failed' && current.message && <p role="alert" className="text-sm text-red-500">{current.message}</p>}
           {running && current?.exposureS != null && (
             <p className="flex items-baseline justify-between gap-2 text-xs">
@@ -232,7 +248,7 @@ export function NativeImaging({ isDark, id, goTo, targetName, isAdmin, otherBusy
           {shareSession && (
             <p className="flex items-baseline justify-between gap-2 text-xs">
               <span className="opacity-70">{t('telescopeControl.target.lastFrame')}</span>
-              <b className="font-display tabular-nums text-sm">{new Date(shareSession.lastFrameAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</b>
+              <b className="font-display tabular-nums text-sm">{clock(new Date(shareSession.lastFrameAt))}</b>
             </p>
           )}
           {/* The last check outlives the run. After a stop by hand there is nothing left to act on; when the telescope ended the run itself, it helps say why. */}
@@ -242,6 +258,9 @@ export function NativeImaging({ isDark, id, goTo, targetName, isAdmin, otherBusy
           {running && current?.planet && (
             <PlanetaryControls isDark={isDark} id={id} planet={current.planet} targetName={current.target} isAdmin={isAdmin} onState={next => queryClient.setQueryData(NATIVE_IMAGING_KEY(id), next)} />
           )}
+          {running && stopError && stopError.run === (current?.startedAt ?? null) && (
+            <p role="alert" className={`rounded-lg bg-red-500/10 px-2.5 py-1.5 text-sm ${isDark ? 'text-red-400' : 'text-red-600'}`}>{m('stopFailed', { message: stopError.message })}</p>
+          )}
           {solarRunning && (
             <button type="button" disabled={!isAdmin || leave.isPending} className={`inline-flex items-center gap-1.5 rounded-xl px-1 py-1 text-sm font-medium opacity-70 transition hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-40`} onClick={() => leave.mutate()}>
               {leave.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ArrowLeft className="h-4 w-4" aria-hidden="true" />}
@@ -250,6 +269,7 @@ export function NativeImaging({ isDark, id, goTo, targetName, isAdmin, otherBusy
           )}
           {running && !solarRunning && (
             <button type="button" disabled={!isAdmin || stop.isPending} className={`${buttonClasses(isDark, 'danger')} w-full`} onClick={() => stop.mutate()}>
+              {stop.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
               {m('stopImaging')}
             </button>
           )}

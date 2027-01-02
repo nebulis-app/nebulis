@@ -223,9 +223,9 @@ describe('a frame that could not be read', () => {
     expect(row.attempts).toBe(2);
   });
 
-  it('is skipped by the background pass while it is still backing off', () => {
+  it('is skipped by the background pass while it is still backing off', async () => {
     expect(blockedFramePaths()).toContain(BROKEN);
-    expect(pendingFrames(50)).not.toContain(BROKEN);
+    expect(await pendingFrames(50)).not.toContain(BROKEN);
   });
 
   it('is given up on after the last attempt, and reported as such', () => {
@@ -301,7 +301,7 @@ describe('analyze the backlog', () => {
       const res = await post2('/frame-analysis/measure-all', {});
       expect(res.status).toBe(409);
       const body = await res.json() as { error?: { code: string } };
-      expect(body.error?.code).toBe('LIBRARY_BUSY');
+      expect(body.error?.code).toBe('IMPORT_RUNNING');
     } finally {
       release!();
     }
@@ -315,8 +315,8 @@ describe('analyze the backlog', () => {
     expect(body.data.pending).toBe(body.data.queued);
   });
 
-  it('reports the same counts the status line does', () => {
-    const status = frameAnalysisStatus();
+  it('reports the same counts the status line does', async () => {
+    const status = await frameAnalysisStatus();
     expect(status.total).toBeGreaterThanOrEqual(status.measured);
     expect(status.remaining).toBe(Math.max(0, status.total - status.measured));
   });

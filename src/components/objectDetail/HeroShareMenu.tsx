@@ -11,6 +11,8 @@ export interface ShareMenuItem {
   label: string;
   title: string;
   onSelect: () => void;
+  /** Why this cannot be done right now. The item stays listed with the reason under it, and does nothing when pressed. */
+  unavailable?: string;
 }
 
 /** The object hero's ways out of the app: a link, a print, a book. A new kind of output is a new item here. */
@@ -87,7 +89,7 @@ export function HeroShareMenu({ items, iconOnly = false }: {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={iconOnly ? t('sharing.share') : undefined}
-        className="inline-flex items-center gap-2 rounded-xl bg-white/[0.07] px-3 py-2 text-[0.8125rem] font-medium
+        className="inline-flex h-10 items-center gap-2 rounded-xl bg-white/[0.07] px-3 text-[0.8125rem] font-medium
           text-white/90 ring-1 ring-inset ring-white/15 transition-colors hover:bg-white/15
           hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
       >
@@ -108,11 +110,15 @@ export function HeroShareMenu({ items, iconOnly = false }: {
             <button
               type="button"
               role="menuitem"
-              onClick={() => { closeAndFocus(); item.onSelect(); }}
-              className="flex w-full items-center gap-2.5 whitespace-nowrap px-3.5 py-2 text-left text-[0.8125rem] text-slate-200 transition hover:bg-slate-800 focus-visible:bg-slate-800 focus-visible:outline-none"
+              aria-disabled={item.unavailable ? true : undefined}
+              onClick={() => { if (item.unavailable) return; closeAndFocus(); item.onSelect(); }}
+              className={`flex w-full items-center gap-2.5 whitespace-nowrap px-3.5 py-2 text-left text-[0.8125rem] transition focus-visible:bg-slate-800 focus-visible:outline-none ${item.unavailable ? 'cursor-default text-slate-400' : 'text-slate-200 hover:bg-slate-800'}`}
             >
               <item.icon className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
-              {item.label}
+              <span>
+                {item.label}
+                {item.unavailable && <span className="block max-w-56 whitespace-normal text-xs text-slate-400">{item.unavailable}</span>}
+              </span>
             </button>
             </Tip>
           ))}

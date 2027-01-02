@@ -11,12 +11,14 @@
  * the next server boot purges it too. The user's library is only ever left
  * holding things the user actually put there.
  *
- * Two rules keep it away from real data:
- *  - It is only ever planted into an empty library, so it can never appear
- *    alongside (or on top of) someone's real objects.
- *  - The purge only removes the objectId recorded in `appSettings.sampleObjectId`
- *    when it was planted, so it can only ever delete an object this code put
- *    there.
+ * Three rules keep it away from real data:
+ *  - It is only ever planted into an empty library.
+ *  - The purge only touches the objectId recorded in `appSettings.sampleObjectId`
+ *    when it was planted.
+ *  - M31 is a real target. Between the plant and the purge a sync or an upload
+ *    can file real pictures in the same object, so the purge removes the object
+ *    whole only while it holds nothing but the demo. Otherwise it takes out the
+ *    demo's own files and leaves the rest.
  *
  * Every file — the processed hero image, the stacked previews, and the
  * sub-frames — is generated at seed time (a rendered SVG piped through
@@ -50,8 +52,11 @@ import {
   stmts,
   applyCatalogMetaToLibraryObject,
   resolveContainedObjectDir,
+  getObjectFolderName,
+  deleteLocalFile,
 } from './objects.js';
-import { recordLibraryFile } from './libraryFiles.js';
+import { deleteLibraryFileRow, getLibraryFilesForObject, recordLibraryFile } from './libraryFiles.js';
+import { getImportStatus } from './import.js';
 import { setObjectLayout } from './libraryLayout.js';
 import { getActiveSite, updateSite } from '../observingSites.js';
 
@@ -60,6 +65,20 @@ export const SAMPLE_FOLDER_NAME = 'M31';
 export const SAMPLE_SESSION_DATE = '2025-09-14';
 const SAMPLE_SESSION_FOLDER = '2025-09-14_22-03-00';
 const SUBFRAME_COUNT = 12;
+const PROCESSED_NAME = 'heic0512d.jpg';
+const STACKED_NAMES = [
+  'Stacked_146_M 31_10.0s_IRCUT_20241001-205836.jpg',
+  'Stacked_286_M 31_10.0s_IRCUT_20241120-183739.jpg',
+  'Stacked_333_M 31_10.0s_LP_20241006-051505.jpg',
+];
+const subframeName = (i: number): string => `M31_${SAMPLE_SESSION_DATE}_22-0${i % 10}-0${Math.min(i % 6, 5)}_sub.fit`;
+
+/** Every file the plant writes, relative to the object's folder. The processed image comes first. */
+const DEMO_FILES = [
+  `processed/${PROCESSED_NAME}`,
+  ...[...STACKED_NAMES, ...Array.from({ length: SUBFRAME_COUNT }, (_, i) => subframeName(i))]
+    .map(name => `${SAMPLE_SESSION_FOLDER}/${name}`),
+];
 
 /** Deterministic PRNG (Park-Miller) so the same seed always renders the same
  *  image — reproducible output, no dependency on Math.random(). */
@@ -327,21 +346,15 @@ export async function plantSampleObject(): Promise<TourDemoState> {
 
     const libDir = getLibraryDir();
     const sessionDir = path.join(libDir, SAMPLE_FOLDER_NAME, SAMPLE_SESSION_FOLDER);
-    const processedName = 'heic0512d.jpg';
 
     // 1. Render the processed hero image + stacked previews (synthetic, no
     //    bundled assets involved).
     await writeSyntheticJpeg(
-      path.join(libDir, SAMPLE_FOLDER_NAME, 'processed', processedName),
+      path.join(libDir, SAMPLE_FOLDER_NAME, 'processed', PROCESSED_NAME),
       1024, 768, 31,
     );
-    const stacked = [
-      'Stacked_146_M 31_10.0s_IRCUT_20241001-205836.jpg',
-      'Stacked_286_M 31_10.0s_IRCUT_20241120-183739.jpg',
-      'Stacked_333_M 31_10.0s_LP_20241006-051505.jpg',
-    ];
-    for (let i = 0; i < stacked.length; i++) {
-      await writeSyntheticJpeg(path.join(sessionDir, stacked[i]), 640, 480, 100 + i);
+    for (let i = 0; i < STACKED_NAMES.length; i++) {
+      await writeSyntheticJpeg(path.join(sessionDir, STACKED_NAMES[i]), 640, 480, 100 + i);
     }
 
     // 2. Register the object row; catalog columns + gallery image + layout get
@@ -355,14 +368,14 @@ export async function plantSampleObject(): Promise<TourDemoState> {
       null,                             // deletedAt
       null, null, null, null, null, null, null, null, null, // catalog columns
     );
-    stmts.setGalleryImage.run(`${SAMPLE_FOLDER_NAME}/processed/${processedName}`, SAMPLE_OBJECT_ID);
+    stmts.setGalleryImage.run(`${SAMPLE_FOLDER_NAME}/processed/${PROCESSED_NAME}`, SAMPLE_OBJECT_ID);
     setObjectLayout(SAMPLE_OBJECT_ID, 'nested');
 
     // 3. Register the observing night.
     stmts.addSessionStamped.run(SAMPLE_OBJECT_ID, SAMPLE_SESSION_DATE, null);
 
     // 4. Record the stacked preview files and synth sub-frames.
-    for (const name of stacked) {
+    for (const name of STACKED_NAMES) {
       const destAbs = path.join(sessionDir, name);
       recordLibraryFile({
         objectId: SAMPLE_OBJECT_ID,
@@ -378,7 +391,7 @@ export async function plantSampleObject(): Promise<TourDemoState> {
       });
     }
     for (let i = 0; i < SUBFRAME_COUNT; i++) {
-      const name = `M31_${SAMPLE_SESSION_DATE}_22-0${i % 10}-0${Math.min(i % 6, 5)}_sub.fit`;
+      const name = subframeName(i);
       const destAbs = path.join(sessionDir, name);
       const bytes = writeSyntheticSubframe(destAbs, i);
       recordLibraryFile({
@@ -402,11 +415,11 @@ export async function plantSampleObject(): Promise<TourDemoState> {
       procId,
       SAMPLE_OBJECT_ID,
       SAMPLE_SESSION_DATE,
-      processedName,
-      processedName,
+      PROCESSED_NAME,
+      PROCESSED_NAME,
       'M31 — Andromeda Galaxy',
       '',
-      fs.statSync(path.join(libDir, SAMPLE_FOLDER_NAME, 'processed', processedName)).size,
+      fs.statSync(path.join(libDir, SAMPLE_FOLDER_NAME, 'processed', PROCESSED_NAME)).size,
       'image/jpeg',
       new Date().toISOString(),
       null,
@@ -415,7 +428,7 @@ export async function plantSampleObject(): Promise<TourDemoState> {
 
     // 6. Update the object's file count to reflect everything now on disk, then
     //    fill catalog metadata (name, type, constellation, mag, coords, dist).
-    const totalFiles = stacked.length + SUBFRAME_COUNT + 1; // +1 processed
+    const totalFiles = STACKED_NAMES.length + SUBFRAME_COUNT + 1; // +1 processed
     stmts.updateObjectFileCount.run(totalFiles, SAMPLE_OBJECT_ID);
     applyCatalogMetaToLibraryObject(SAMPLE_OBJECT_ID);
     // Record it as ours. Written last: until this lands, the purge will not
@@ -425,7 +438,7 @@ export async function plantSampleObject(): Promise<TourDemoState> {
     setPlantedObjectId(SAMPLE_OBJECT_ID);
 
     log.info(
-      { objectId: SAMPLE_OBJECT_ID, subframes: SUBFRAME_COUNT, stacked: stacked.length },
+      { objectId: SAMPLE_OBJECT_ID, subframes: SUBFRAME_COUNT, stacked: STACKED_NAMES.length },
       '[sample-library] Planted M31 demo object for the product tour',
     );
     return { object: true, location };
@@ -465,8 +478,47 @@ const OBJECT_SCOPED_TABLES = [
   'catalogOverrides',
 ] as const;
 
+/* eslint-disable local/no-sync-fs -- runs at boot and when the tour ends, on one object's folder, and must be done before a sync can start */
+/** The files on disk under the object's folder, relative to it with forward slashes. Hidden files and folders
+ *  (thumbnails, the manifest) are the app's own and are left out. */
+function filesOnDisk(dir: string, prefix = ''): string[] {
+  return fs.readdirSync(dir, { withFileTypes: true })
+    .filter(entry => !entry.name.startsWith('.'))
+    .flatMap(entry => entry.isDirectory()
+      ? filesOnDisk(path.join(dir, entry.name), `${prefix}${entry.name}/`)
+      : [`${prefix}${entry.name}`]);
+}
+
+/** Whether anything but the demo is in the object: a recorded file, a night, a processed image, or a file on disk that
+ *  has no record yet. */
+function holdsRealData(objectId: string, folderName: string, objDir: string | null): boolean {
+  const demo = new Set(DEMO_FILES);
+  if (getLibraryFilesForObject(objectId).some(f => !demo.has(f.relPath.slice(folderName.length + 1)))) return true;
+  if (stmts.getSessions.all(objectId).some(s => s.date !== SAMPLE_SESSION_DATE)) return true;
+  if (stmts.getAllProcessedImagesForObject.all(objectId).some(p => p.filename !== PROCESSED_NAME)) return true;
+  return objDir !== null && fs.existsSync(objDir) && filesOnDisk(objDir).some(file => !demo.has(file));
+}
+
+/** Take the demo's own files out of an object that also holds real ones. deleteLocalFile keeps the night, the counts,
+ *  the cover and the manifest right, as when a person deletes a file. */
+function removeDemoFiles(folderName: string, objDir: string): void {
+  for (const file of DEMO_FILES) {
+    const relPath = `${folderName}/${file}`;
+    if (file.startsWith('processed/') || fs.existsSync(path.join(objDir, file))) deleteLocalFile(relPath);
+    else deleteLibraryFileRow(relPath);
+  }
+  // Only thumbnails can be left here once the last demo file is gone.
+  const sessionDir = path.join(objDir, SAMPLE_SESSION_FOLDER);
+  if (fs.existsSync(sessionDir) && filesOnDisk(sessionDir).length === 0) {
+    fs.rmSync(sessionDir, { recursive: true, force: true });
+  }
+}
+/* eslint-enable local/no-sync-fs */
+
 /**
- * Remove the planted demo object completely: every row, and its directory.
+ * Remove the planted demo object. While it holds nothing else that means every
+ * row and its directory; when real files have joined it, only the demo's own
+ * files go (see `removeDemoFiles`).
  *
  * This is a hard delete, deliberately NOT `deleteLocalObject()`. That function
  * tombstones (`deleted = 1` + `deletedAt`), which is right for a user deleting
@@ -486,9 +538,24 @@ export function purgeSampleObject(): TourDemoState {
     const objectId = plantedObjectId();
     if (!objectId) return { object: false, location };
 
+    // An import may be filing real pictures of M31 right now. The next start
+    // cleans up instead.
+    if (getImportStatus().running) return { object: false, location };
+
     // Resolve the directory before the rows go, while folderName is still
     // readable, and confirm it stays inside the library root.
     const objDir = resolveContainedObjectDir(objectId);
+    const folderName = getObjectFolderName(objectId);
+
+    if (holdsRealData(objectId, folderName, objDir)) {
+      // The library drive is away: the next start that finds it cleans up.
+      // eslint-disable-next-line local/no-sync-fs -- as above: boot, or the end of the tour
+      if (!objDir || !fs.existsSync(objDir)) return { object: false, location };
+      removeDemoFiles(folderName, objDir);
+      setPlantedObjectId('');
+      log.info({ objectId }, '[sample-library] Removed the tour demo files and kept the real ones in the same object');
+      return { object: true, location };
+    }
 
     db.transaction(() => {
       for (const table of OBJECT_SCOPED_TABLES) {

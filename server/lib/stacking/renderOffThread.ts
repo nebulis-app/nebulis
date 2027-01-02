@@ -10,8 +10,8 @@ import { resolveWorkerFile } from '../workerFile.js';
 import { WorkerPool } from './workerPool.js';
 
 /** Null when no worker can do it, so the caller draws it itself. Throws for a file that holds no picture. */
-export async function renderOffThread(file: string, size: number): Promise<ReducedRender | null> {
-  const drawn = await drawInWorker(file, size);
+export async function renderOffThread(file: string, size: number, targetBg?: number): Promise<ReducedRender | null> {
+  const drawn = await drawInWorker(file, size, targetBg);
   if (!drawn) return null;
   if ('problem' in drawn) throw new Error(drawn.problem);
   return { ...drawn, rgb: Buffer.from(drawn.rgb) };
@@ -21,13 +21,13 @@ export async function renderOffThread(file: string, size: number): Promise<Reduc
 export const stackWorkerFile = (): string | null =>
   resolveWorkerFile(path.dirname(fileURLToPath(import.meta.url)), DATA_DIR, 'stackWorker', 'stack-worker');
 
-async function drawInWorker(file: string, size: number) {
+async function drawInWorker(file: string, size: number, targetBg?: number) {
   let pool: WorkerPool | null = null;
   try {
     const workerFile = stackWorkerFile();
     if (!workerFile) return null;
     pool = new WorkerPool(1, workerFile);
-    return await pool.run('picture', { path: file, size });
+    return await pool.run('picture', { path: file, size, targetBg });
   } catch {
     return null;
   } finally {

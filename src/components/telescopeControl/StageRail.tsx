@@ -105,7 +105,7 @@ export function StageRail({ isDark, id, status, disabled, imaging = false, run, 
           {footer && <div className="mt-auto hidden w-12 sm:block">{footer}</div>}
         </div>
       )}
-      <div className={`relative min-w-0 ${horizontal ? '' : 'w-full sm:w-auto'}`}>
+      <div className={`relative min-w-0 ${horizontal ? 'w-full' : 'w-full sm:w-auto'}`}>
         {children}
         {flyout && (
           <div

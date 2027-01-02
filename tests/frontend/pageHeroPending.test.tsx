@@ -46,7 +46,7 @@ describe('LibraryHeader', () => {
 });
 
 describe('ObservationsHeader', () => {
-  const totals = { nights: 0, objects: 0, sessions: 0, files: 0, firstDate: null, lastDate: null };
+  const totals = { nights: 0, objects: 0, observations: 0, withoutPictures: 0, observedObjects: 0, files: 0, firstDate: null, lastDate: null };
   const header = (pending: boolean) => wrap(
     <ObservationsHeader pending={pending} totals={totals} isDark filteredLabel={null} />,
   );

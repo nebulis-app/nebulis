@@ -416,17 +416,13 @@ describe('apiAuth bypass-list anchoring', () => {
 
   // --- paths that MUST be bypassed (browsers load them via <img>/<a>) ---
   it.each([
-    '/library/file',
-    '/library/file?id=abc',
-    '/library/file/sub/path.jpg',
+    '/library/file/thumbnail',
+    '/library/file/thumbnail?path=M42/a.jpg',
     '/library/video',
     '/library/video?path=Moon/2026-08-27-202843-Lunar-timelapse.mp4',
     '/library/objects/M42/thumbnail',
     '/library/objects/M42/thumbnail?size=large',
-    '/library/processed-images/something.jpg',
     '/library/download/tmp/abc-123',
-    '/telescope/files',
-    '/telescope/files?path=M42',
     '/telescope/objects/M42/thumbnail',
     '/reports/session/M42/2024-10-15',
     '/catalog/M42/image',
@@ -443,6 +439,14 @@ describe('apiAuth bypass-list anchoring', () => {
   // --- paths that look bypassable under the old `\b` regex but MUST NOT be
   // --- under the new anchored regex ---
   it.each([
+    // Original files can carry the home location (FITS SITELAT/SITELONG, EXIF GPS)
+    '/library/file',
+    '/library/file/',
+    '/library/file?path=M42/a.fit',
+    '/library/processed-images/proc_1',
+    '/telescope/files',
+    '/telescope/files?path=MyWorks/M42/a.jpg',
+    '/seestar/files',
     // \x00 was the documented regression — word-boundary matched after `file`
     '/library/file%00something',
     '/library/filesensitive',
@@ -545,14 +549,12 @@ describe('apiAuth bypass-list anchoring', () => {
     expect(res.apiError).toHaveBeenCalledWith(401, 'AUTH_REQUIRED', expect.stringContaining('Authentication required'));
   });
 
-  it('still bypasses auth for HEAD /library/file', () => {
-    const { next, res } = check('/library/file', 'HEAD');
-    expect(next).toHaveBeenCalled();
-    expect(res.apiError).not.toHaveBeenCalled();
+  it('needs a login for HEAD /library/file, and not for HEAD of its thumbnail', () => {
+    expect(check('/library/file', 'HEAD').next).not.toHaveBeenCalled();
+    expect(check('/library/file/thumbnail', 'HEAD').next).toHaveBeenCalled();
   });
 
-  // The bypass is READ-only. `DELETE /library/file` and `DELETE /telescope/files`
-  // sit behind requireAdmin; if the bypass covered them it would strip
+  // The bypass is READ-only. If it covered a mutating route it would strip
   // req.userRole and the guard would 403 every caller, admin included. They must
   // fall through to real auth here.
   it.each([

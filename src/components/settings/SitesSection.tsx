@@ -25,9 +25,7 @@ export function SitesSection({ isDark }: { isDark: boolean }) {
       description={t('sitesSection.description')}
       isDark={isDark}
     >
-      <div className="p-4 sm:p-5">
-        <SiteManagerList isDark={isDark} showMap />
-      </div>
+      <SiteManagerList isDark={isDark} showMap />
     </Sec>
   );
 }

@@ -2,20 +2,21 @@
  * The Home widget bodies. Each one renders from `useHomeData` and is responsible for its own empty
  * state, so a failed catalog or sky-event request never takes down the rest of the board.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { BestTag } from '../best/BestTag';
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Tip } from '../ui/Tip';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowUpRight, Check, ChevronLeft, ChevronRight, Database, HardDrive,
-  Layers, Loader2, Satellite, Star, Telescope,
+  Layers, Loader2, Star, Telescope,
 } from 'lucide-react';
 import type { TFunction } from 'i18next';
-import SunCalc from 'suncalc';
 import type { HomeData } from './useHomeData';
-import { averageSeeing, imageForObject, moonInWindow, upUntil, needsLocation } from './homeWidgets';
-import { NextClearNightWidget, NightTimeline, SkyForecast } from './TonightWidgets';
+import { averageSeeing, imageForObject, moonInWindow, needsLocation } from './homeWidgets';
+import { upUntil } from '../../lib/tonightLeft';
+import { NextClearNightWidget, NightTimeline, NoForecast, SkyForecast } from './TonightWidgets';
 import type { PlacedHomeWidget, WidgetSize } from './homeWidgets';
 import { ControlWidget } from './ControlWidget';
 import { RigCareWidget } from './RigCareWidget';
@@ -24,20 +25,27 @@ import { LightPollutionWidget } from './LightPollutionWidget';
 import { TargetActions } from './TargetActions';
 import { TargetGridWidget } from './TargetGridWidget';
 import { TargetThumb } from './TargetThumb';
+import { useRowGrowth } from './useRowGrowth';
 import { LoadError } from './LoadError';
+import { NightCurve } from './NightCurve';
+import { StatGrid, type Stat } from './StatGrid';
 import type { ObservingSite } from '../../lib/api/sites';
 import type { PlannerTarget } from '../../lib/api/planner';
 import { createDatabaseBackup } from '../../lib/api/storage';
+import { getSettings } from '../../lib/api/settings';
+import { computeAltitudeCurve } from '../../lib/altaz';
 import { useTheme } from '../../hooks/useTheme';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { ScoreDial } from '../ui/ScoreDial';
 import { MoonDisk } from '../ui/MoonDisk';
 import { ImageViewer } from '../gallery/ImageViewer';
 import { buttonClass } from '../ui/buttonClass';
-import { formatDate, formatClock } from '../../lib/formatLocale';
-import { formatHm, formatRelativeTime } from '../../lib/timeFormat';
+import { formatDate, formatDateTime, formatClock, formatNumber } from '../../lib/formatLocale';
+import { localDateKey } from '../../lib/forecastNights';
+import { forecastHref } from '../../lib/forecastTab';
+import { formatHm, formatRelativeShort, formatRelativeTime } from '../../lib/timeFormat';
 import { translateMoonPhase } from '../../lib/moonPhaseLabel';
-import { scoreLabel, scoreTextColor, SEEING_KEYS } from '../../lib/forecastScore';
+import { formatTemp, formatWind, scoreLabel, scoreTextColor, SEEING_KEYS } from '../../lib/forecastScore';
 import { scoreNight } from '../../lib/plannerNight';
 import { compassKey } from '../../lib/compass';
 import { getLibraryObjectThumbnailUrl as thumbUrl } from '../../lib/api/library';
@@ -87,6 +95,29 @@ function targetScore(target: PlannerTarget): number | null {
   return Math.round((raw <= 1 ? raw * 100 : raw));
 }
 
+/** A target's score for tonight. Alone, the number says nothing about what it measures, so it always explains itself. */
+function TargetScore({ score, small = false, full = false, focusable = false }: {
+  score: number;
+  /** A row in a list: the number only. */
+  small?: boolean;
+  /** Room for "/100" and the words under it. */
+  full?: boolean;
+  /** Off inside a link, and in a list where every row would be one more stop for the keyboard. */
+  focusable?: boolean;
+}) {
+  const { t } = useTranslation('home');
+  const { isNight } = useTheme();
+  const number = `font-display font-semibold tabular-nums ${small ? 'text-[length:calc(14*var(--row-unit,0.0625rem))]' : 'text-lg'} ${scoreTextColor(score, isNight)}`;
+  return (
+    <Tip text={t('widgets.targetScore.hint')} focusable={focusable} describe={focusable} className={`shrink-0 text-right ${small ? 'min-w-6' : ''}`}>
+      {!full && <span className="sr-only">{t('widgets.targetScore.label')} </span>}
+      <span className={number}>{score}</span>
+      {full && <span className="text-[0.6875rem] tabular-nums text-slate-400">/100</span>}
+      {full && <span className="block text-[0.625rem] text-slate-400">{t('widgets.targetScore.label')}</span>}
+    </Tip>
+  );
+}
+
 function integrationHours(data: HomeData, target: PlannerTarget): { done: number; goal: number } | null {
   const progress = data.progressFor(target.id);
   if (!progress?.filters.length) return null;
@@ -100,9 +131,8 @@ function integrationHours(data: HomeData, target: PlannerTarget): { done: number
 
 const SHOOT_ROWS = 10;
 
-function Shoot({ data, site, widget }: BodyProps) {
+function Shoot({ data, site, widget, fixedHeight }: BodyProps & { fixedHeight: boolean }) {
   const { t } = useTranslation('home');
-  const { isNight } = useTheme();
   const wishlistIds = data.wishlist.idSet;
 
   const ranked = useMemo(
@@ -120,43 +150,49 @@ function Shoot({ data, site, widget }: BodyProps) {
   const list = (ranked.length ? ranked : fallback).slice(0, SHOOT_ROWS);
   const timeZone = data.planner?.observerTimezone ?? site?.timezone;
 
+  const rows = list.map(target => ({ target, score: targetScore(target), hours: widget.size.w > 4 ? integrationHours(data, target) : null }));
+  // A row is 44 units tall, 62 with its progress bar; a unit is 1/16rem before it grows.
+  const { setList, setProbe, growth } = useRowGrowth(rows.reduce((sum, row) => sum + (row.hours ? 62 : 44), 0), fixedHeight);
+
   if (data.plannerLoading) return <Loading rows={4} />;
   if (data.failed.planner) return <LoadError onRetry={data.retryFailed} />;
   if (!list.length) return <Empty href="/planner" label={t('widgets.shoot.open')}>{t(data.planner?.targets.length ? 'widgets.shoot.lateEmpty' : 'widgets.shoot.empty')}</Empty>;
 
   return (
     <div className="flex h-full flex-col">
-      {/* Scrolls: a taller size shows more of the ten. */}
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        {list.map((target, index) => {
-          const score = targetScore(target);
-          const hours = integrationHours(data, target);
-          return (
-            <div key={target.id} className="flex items-center gap-2 rounded-lg px-1 py-1 transition hover:bg-slate-800/40">
-              <span className="w-3 shrink-0 text-center font-display text-[0.625rem] tabular-nums text-slate-400">{index + 1}</span>
-              <TargetThumb target={target} />
-              <Link to={targetHref(target)} className="min-w-0 flex-1">
-                <span className="flex items-baseline gap-1.5 truncate font-display text-[0.8125rem] font-medium text-slate-100" data-home-object-name>
-                  {target.name}
-                  {target.aliases?.[0] && <span className="font-sans text-[0.6875rem] font-normal text-slate-500">{target.aliases[0]}</span>}
-                </span>
-                <span className="block truncate text-[0.625rem] text-slate-400">
-                  {targetDetail(target, data.now, timeZone, t)}
-                </span>
-                {hours && widget.size.w > 4 && (
-                  <span className="mt-0.5 flex max-w-[15rem] items-center gap-1.5 text-[0.6875rem] text-slate-500">
-                    <span className="h-1 flex-1 overflow-hidden rounded-full bg-slate-800">
-                      <span className="block h-full rounded-full bg-teal-400" style={{ width: `${Math.min(100, (hours.done / hours.goal) * 100)}%` }} />
-                    </span>
-                    {t('widgets.shoot.progress', { hours: hours.done.toFixed(1), goal: hours.goal.toFixed(1) })}
+      {/* Every size in a row is a multiple of --row-unit, so few targets or a big card draw larger rows. A full card keeps
+          them small and scrolls: a taller size shows more of the ten. */}
+      <div ref={setList} className="relative min-h-0 flex-1 overflow-y-auto">
+        <span ref={setProbe} aria-hidden="true" className="invisible absolute h-[10rem] w-0 max-w-0" />
+        <div style={{ '--row-unit': `${0.0625 * growth}rem` } as CSSProperties}>
+          {rows.map(({ target, score, hours }, index) => {
+            return (
+              <div key={target.id} data-shoot-row className="flex items-center gap-[calc(8*var(--row-unit))] rounded-lg px-1 py-[calc(4*var(--row-unit))] transition hover:bg-slate-800/40">
+                <span className="w-[calc(12*var(--row-unit))] shrink-0 text-center font-display text-[length:calc(10*var(--row-unit))] tabular-nums text-slate-400">{index + 1}</span>
+                <TargetThumb target={target} size={48} drawn="calc(34*var(--row-unit))" />
+                <Link to={targetHref(target)} className="min-w-0 flex-1">
+                  <span className="flex items-baseline gap-1.5 truncate font-display text-[length:calc(13*var(--row-unit))] font-medium text-slate-100" data-home-object-name>
+                    {target.name}
+                    {target.aliases?.[0] && <span className="font-sans text-[length:calc(11*var(--row-unit))] font-normal text-slate-500">{target.aliases[0]}</span>}
                   </span>
-                )}
-              </Link>
-              {score != null && <span className={`w-6 shrink-0 text-right font-display text-sm font-semibold tabular-nums ${scoreTextColor(score, isNight)}`}>{score}</span>}
-              <TargetActions data={data} target={target} />
-            </div>
-          );
-        })}
+                  <span className="block truncate text-[length:calc(10*var(--row-unit))] text-slate-400">
+                    {targetDetail(target, data.now, timeZone, t)}
+                  </span>
+                  {hours && (
+                    <span className="mt-0.5 flex max-w-[calc(240*var(--row-unit))] items-center gap-1.5 text-[length:calc(11*var(--row-unit))] text-slate-500">
+                      <span className="h-1 flex-1 overflow-hidden rounded-full bg-slate-800">
+                        <span className="block h-full rounded-full bg-teal-400" style={{ width: `${Math.min(100, (hours.done / hours.goal) * 100)}%` }} />
+                      </span>
+                      {t('widgets.shoot.progress', { hours: hours.done.toFixed(1), goal: hours.goal.toFixed(1) })}
+                    </span>
+                  )}
+                </Link>
+                {score != null && <TargetScore score={score} small />}
+                <TargetActions data={data} target={target} />
+              </div>
+            );
+          })}
+        </div>
       </div>
       {ranked.length > SHOOT_ROWS && (
         <Link to="/planner" className="mt-1 inline-flex items-center gap-1 text-[0.625rem] font-medium text-accent-500 hover:text-accent-400">
@@ -167,57 +203,62 @@ function Shoot({ data, site, widget }: BodyProps) {
   );
 }
 
-function CloudChart({ hours }: { hours: HomeData['hours'] }) {
-  const values = hours.map(h => h.cloudCover);
-  if (values.length < 2) return null;
-  const w = 300;
-  const h = 54;
-  const points = values.map((v, i) => `${(i / (values.length - 1)) * w},${h - (v / 100) * (h - 4) - 2}`);
-  const line = points.join(' ');
-  const area = `0,${h} ${line} ${w},${h}`;
-  return (
-    <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="h-12 w-full text-teal-400" aria-hidden="true">
-      <polygon points={area} fill="currentColor" opacity="0.1" />
-      <polyline points={line} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
+/** The night's temperatures, and its average humidity and wind. */
+function Conditions({ hours }: { hours: HomeData['hours'] }) {
+  const { t } = useTranslation(['home', 'forecast']);
+  const { data: settings } = useQuery({ queryKey: ['settings'], queryFn: getSettings, staleTime: Infinity });
+  const mean = (pick: (hour: HomeData['hours'][number]) => number) => hours.reduce((sum, hour) => sum + pick(hour), 0) / hours.length;
+  const temps = hours.map(hour => hour.temperature);
+  const tempUnit = settings?.temperatureUnit ?? 'fahrenheit';
+  const low = formatTemp(Math.min(...temps), tempUnit);
+  const high = formatTemp(Math.max(...temps), tempUnit);
+  const stats: Stat[] = [
+    { label: t('imagingWindow.colTemp', { ns: 'forecast' }), value: low === high ? low : `${low.replace(/°.$/, '')} – ${high}` },
+    { label: t('imagingWindow.colHumidity', { ns: 'forecast' }), value: `${Math.round(mean(hour => hour.humidity))}%` },
+    { label: t('imagingWindow.colWind', { ns: 'forecast' }), value: formatWind(mean(hour => hour.wind), settings?.windSpeedUnit ?? 'mph') },
+  ];
+  return <StatGrid stats={stats} columns={3} />;
 }
 
 function Weather({ data, site }: { data: HomeData; site: ObservingSite | null }) {
   const { t } = useTranslation(['home', 'forecast']);
   const tonight = data.forecast?.tonight;
   const night = useMemo(
-    () => (data.forecast ? scoreNight(data.hours, data.forecast.tonight.moonIllumination, site?.timezone, data.darkWindow, t) : null),
-    [data.forecast, data.hours, data.darkWindow, site?.timezone, t],
+    () => (data.forecast ? scoreNight(data.hours, data.forecast.tonight.moonIllumination, site?.timezone, data.darkWindow, t, data.now) : null),
+    [data.forecast, data.hours, data.darkWindow, site?.timezone, t, data.now],
   );
   const best = night?.bestWindow ?? null;
   if (data.forecastLoading) return <Loading rows={3} />;
-  if (!tonight || !night) return <Empty href="/forecast" label={t('widgets.weather.open')}>{t('widgets.weather.empty')}</Empty>;
+  if (!tonight || !night) return <NoForecast data={data} site={site} />;
 
   const seeing = averageSeeing(data.hours);
   const seeingKey = seeing ? SEEING_KEYS[seeing] : null;
   const dew = night.dewRisk ? t('widgets.weather.high') : t('widgets.weather.low');
+  const { hours } = data;
 
   return (
     <div className="flex h-full flex-col gap-2">
       <div className="flex min-w-0 items-center gap-2.5">
         <ScoreDial score={night.score} size={50} showLabel={false} />
-        <div className="min-w-0">
-          <div className={`font-display text-sm font-semibold ${coolText()}`}>{scoreLabel(night.score, t)}</div>
+        <div className="min-w-0 flex-1">
+          {/* The dew pill sits beside the one-word rating; on a narrow card it drops under it rather than wrapping inside itself. */}
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+            <div className={`font-display text-sm font-semibold ${coolText()}`}>{scoreLabel(night.score, t)}</div>
+            <span className="whitespace-nowrap rounded-full border border-slate-700 px-2 py-0.5 text-[0.6875rem] text-slate-400">
+              {t('widgets.weather.dew')} {dew}
+            </span>
+          </div>
           <div className="truncate text-[0.625rem] text-slate-400">
             {t('widgets.weather.cloud')} {Math.round(night.cloudCover)}% · {t('widgets.weather.seeing')} {seeingKey ? t(`hourDetail.seeingName.${seeingKey}`, { ns: 'forecast' }) : '—'}
           </div>
         </div>
-        <span className="ml-auto rounded-full border border-slate-700 px-2 py-0.5 text-[0.6875rem] text-slate-400">
-          {t('widgets.weather.dew')} {dew}
-        </span>
       </div>
-      <div className="space-y-1">
+      <div className="grid grid-cols-[minmax(4.5rem,max-content)_1fr_2rem] items-center gap-x-2 gap-y-1 text-[0.6875rem] text-slate-400">
         {[
           [t('widgets.weather.clearSky'), 100 - night.cloudCover, 'teal'],
           [t('widgets.weather.seeing'), seeing ? (6 - seeing) * 20 : 0, 'emerald'],
         ].map(([label, value, tone]) => (
-          <div key={String(label)} className="grid grid-cols-[4.5rem_1fr_2rem] items-center gap-2 text-[0.6875rem] text-slate-400">
+          <div key={String(label)} className="contents">
             <span>{label}</span>
             <span className="h-1.5 overflow-hidden rounded-full bg-slate-800">
               <span className={`block h-full rounded-full ${tone === 'teal' ? 'bg-teal-400' : 'bg-emerald-400'}`} style={{ width: `${Math.max(0, Math.min(100, Number(value)))}%` }} />
@@ -226,14 +267,23 @@ function Weather({ data, site }: { data: HomeData; site: ObservingSite | null })
           </div>
         ))}
       </div>
-      <CloudChart hours={data.hours} />
+      {hours.length > 0 && <Conditions hours={hours} />}
+      {hours.length > 1 && (
+        <NightCurve
+          values={hours.map(hour => hour.cloudCover)}
+          max={100}
+          start={formatHm(new Date(hours[0].time), site?.timezone)}
+          end={formatHm(new Date(hours[hours.length - 1].time), site?.timezone)}
+          label={t('widgets.weather.cloud')}
+        />
+      )}
       <div className="mt-auto flex items-center justify-between gap-2 text-[0.6875rem] text-slate-500">
         <span>
           {best
             ? t('widgets.weather.best', { start: formatHm(best.start, site?.timezone), end: formatHm(best.end, site?.timezone) })
-            : ''}
+            : night.passedWindow ? `${t('hero.best')}: ${t('hero.windowPassed')}` : ''}
         </span>
-        <Link to="/forecast" className="inline-flex items-center gap-1 font-medium text-accent-500 hover:text-accent-400">
+        <Link to={forecastHref('tonight')} className="inline-flex items-center gap-1 font-medium text-accent-500 hover:text-accent-400">
           {t('widgets.weather.open')} <ArrowUpRight className="h-3 w-3" />
         </Link>
       </div>
@@ -317,10 +367,10 @@ function Spotlight({ data, size }: { data: HomeData; size: WidgetSize }) {
       </div>
       {items.length > 1 && (
         <>
-          <button type="button" aria-label={t('widgets.spotlight.previous')} className="absolute left-2 top-1/2 z-10 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-full border border-white/20 bg-slate-950/50 text-white opacity-0 transition group-hover/spotlight:opacity-100 focus-visible:opacity-100 pointer-coarse:h-9 pointer-coarse:w-9 pointer-coarse:opacity-100" onClick={() => setIndex(i => (i - 1 + items.length) % items.length)}>
+          <button type="button" aria-label={t('widgets.spotlight.previous')} className="absolute left-2 top-1/2 z-10 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-full border border-white/20 bg-slate-950/50 text-white opacity-0 transition group-hover/spotlight:opacity-100 touch:opacity-100 focus-visible:opacity-100 pointer-coarse:h-9 pointer-coarse:w-9 pointer-coarse:opacity-100" onClick={() => setIndex(i => (i - 1 + items.length) % items.length)}>
             <ChevronLeft className="h-3.5 w-3.5" />
           </button>
-          <button type="button" aria-label={t('widgets.spotlight.next')} className="absolute right-2 top-1/2 z-10 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-full border border-white/20 bg-slate-950/50 text-white opacity-0 transition group-hover/spotlight:opacity-100 focus-visible:opacity-100 pointer-coarse:h-9 pointer-coarse:w-9 pointer-coarse:opacity-100" onClick={() => setIndex(i => (i + 1) % items.length)}>
+          <button type="button" aria-label={t('widgets.spotlight.next')} className="absolute right-2 top-1/2 z-10 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-full border border-white/20 bg-slate-950/50 text-white opacity-0 transition group-hover/spotlight:opacity-100 touch:opacity-100 focus-visible:opacity-100 pointer-coarse:h-9 pointer-coarse:w-9 pointer-coarse:opacity-100" onClick={() => setIndex(i => (i + 1) % items.length)}>
             <ChevronRight className="h-3.5 w-3.5" />
           </button>
         </>
@@ -334,7 +384,7 @@ function LastNight({ data, size }: { data: HomeData; size: WidgetSize }) {
   const latest = data.recentObjects[0]?.lastSessionDate;
   const quiet = data.lastNightObjects.length === 0;
   const night = quiet ? data.recentObjects.filter(o => latest && o.lastSessionDate === latest) : data.lastNightObjects;
-  const objects = night.slice(0, 3);
+  const objects = night.slice(0, size.w >= 6 && size.h > 1 ? 5 : 3);
   if (data.objectsLoading) return <Loading rows={size.h === 1 ? 1 : 2} compact={size.h === 1} />;
   if (data.failed.objects) return <LoadError onRetry={data.retryFailed} />;
   if (!objects.length) return <Empty href="/library" label={t('widgets.lastNight.open')}>{t('widgets.lastNight.empty')}</Empty>;
@@ -376,22 +426,20 @@ function LastNight({ data, size }: { data: HomeData; size: WidgetSize }) {
     );
   }
   return (
-    <div className="flex h-full flex-col gap-2">
-      {quiet && latest && <div className="text-[0.625rem] text-slate-400">{t('widgets.lastNight.latest', { date: shortDate(latest) })}</div>}
-      <div className="flex items-end gap-4">
-        <div>
-          <div className="font-display text-lg font-semibold text-slate-100 tabular-nums">{night.length}</div>
-          <div className="text-[0.6875rem] uppercase tracking-wide text-slate-500">{t('widgets.lastNight.objects')}</div>
-        </div>
+    <div className="flex h-full flex-col gap-1.5">
+      <div className="flex items-baseline gap-2">
+        <span className="shrink-0 text-[0.6875rem] text-slate-400">
+          <span className="font-display text-sm font-semibold text-slate-100 tabular-nums">{night.length}</span> {t('widgets.lastNight.objects')}
+        </span>
+        {quiet && latest && <span className="ml-auto truncate text-[0.625rem] text-slate-400">{t('widgets.lastNight.latest', { date: shortDate(latest) })}</span>}
       </div>
-      <div className="mt-auto grid grid-cols-3 gap-2">
+      {/* Always the full number of columns, so one object is not stretched across the card. */}
+      <div className={`grid min-h-0 flex-1 gap-2 ${size.w >= 6 ? 'grid-cols-5' : 'grid-cols-3'}`}>
         {objects.map(o => (
-          <Link key={o.id} to={`/object/${encodeURIComponent(o.id)}`} className="flex min-w-0 items-center gap-1.5 rounded-lg p-1 hover:bg-slate-800/50">
-            <img src={thumbUrl(o.id, 80, 80, o.galleryImageVersion)} alt="" width={38} height={34} loading="lazy" className="h-[34px] w-[38px] shrink-0 rounded-lg border border-slate-800 object-cover" />
-            <span className="min-w-0">
-              <span className="block truncate font-display text-[0.625rem] font-medium text-slate-200" data-home-object-name>{o.catalogId || o.name}</span>
-              <span className="block truncate text-[0.6875rem] text-slate-500">{t('widgets.lastNight.sessionCount', { count: o.sessionCount ?? 0 })}</span>
-            </span>
+          <Link key={o.id} to={`/object/${encodeURIComponent(o.id)}`} className="group flex min-h-0 min-w-0 flex-col rounded-lg">
+            <img src={thumbUrl(o.id, 320, 200, o.galleryImageVersion)} alt="" loading="lazy" className="h-[68px] w-full rounded-lg border border-slate-800 object-cover transition group-hover:border-slate-600 sm:h-0 sm:min-h-0 sm:flex-1" />
+            <span className="mt-1 block truncate font-display text-[0.6875rem] font-medium text-slate-200" data-home-object-name>{o.catalogId || o.name}</span>
+            <span className="block truncate text-[0.6875rem] text-slate-500">{t('widgets.lastNight.sessionCount', { count: o.sessionCount ?? 0 })}</span>
           </Link>
         ))}
       </div>
@@ -498,7 +546,9 @@ function Catalogs({ data, size }: { data: HomeData; size: WidgetSize }) {
 function Health({ data, tall }: { data: HomeData; tall: boolean }) {
   const { t } = useTranslation('home');
   const isAdmin = data.isAdmin;
-  const online = data.telescopes.filter(t => t.online).length;
+  const count = data.telescopes.length;
+  const offline = data.telescopes.filter(scope => !scope.online);
+  const online = count - offline.length;
   const disk = data.systemStorage?.disk ?? data.systemStorage?.libraryDisk ?? null;
   const lastBackup = data.backups?.backups?.reduce<typeof data.backups.backups[number] | null>((latest, b) => (!latest || b.createdAt > latest.createdAt ? b : latest), null) ?? null;
   const failedBackup = data.backups?.lastAttempt?.status === 'failed';
@@ -509,16 +559,19 @@ function Health({ data, tall }: { data: HomeData; tall: boolean }) {
       key: 'telescope',
       icon: Telescope,
       label: t('widgets.health.telescope'),
-      value: data.telescopes.length === 0 ? t('widgets.health.none') : online === data.telescopes.length ? t('widgets.health.online') : `${online}/${data.telescopes.length}`,
-      detail: data.telescopes[0]?.name ?? '',
-      tone: data.telescopes.length === 0 ? 'idle' : online === data.telescopes.length ? 'good' : 'warn',
+      value: count === 0 ? t('widgets.health.none') : !offline.length ? t('widgets.health.online') : count === 1 ? t('widgets.health.offline') : `${online}/${count}`,
+      // With several, name the one that is off (or how many are), never just the first in the list.
+      detail: count <= 1 ? data.telescopes[0]?.name ?? ''
+        : !offline.length ? `${online}/${count}`
+          : t('widgets.health.offlineNamed', { name: offline.length === 1 ? offline[0].name : offline.length }),
+      tone: count === 0 ? 'idle' : !offline.length ? 'good' : 'warn',
       href: '/control',
     },
     {
       key: 'import',
       icon: Layers,
       label: t('widgets.health.import'),
-      value: data.importStatus?.running ? t('widgets.health.running') : data.importStatus?.lastRun ? formatRelativeTime(data.importStatus.lastRun) : t('widgets.health.never'),
+      value: data.importStatus?.running ? t('widgets.health.running') : data.importStatus?.lastRun ? formatRelativeShort(data.importStatus.lastRun) : t('widgets.health.never'),
       detail: data.importStatus?.running ? `${data.importStatus.filesDone}/${data.importStatus.filesTotal}` : '',
       tone: data.importStatus?.error ? 'warn' : data.importStatus?.running || data.importStatus?.lastRun ? 'good' : 'idle',
       href: '/backup',
@@ -538,7 +591,7 @@ function Health({ data, tall }: { data: HomeData; tall: boolean }) {
       key: 'backup',
       icon: Database,
       label: t('widgets.health.backup'),
-      value: lastBackup ? formatRelativeTime(new Date(lastBackup.createdAt).toISOString()) : t('widgets.health.never'),
+      value: lastBackup ? formatRelativeShort(new Date(lastBackup.createdAt).toISOString()) : t('widgets.health.never'),
       detail: failedBackup ? t('widgets.backup.failed') : '',
       tone: failedBackup ? 'warn' : lastBackup ? 'good' : 'idle',
       href: '/settings?tab=storage&section=backups',
@@ -553,22 +606,26 @@ function Health({ data, tall }: { data: HomeData; tall: boolean }) {
   const attention = items.some(i => i.tone === 'warn');
   const checking = !attention && (data.importStatus === undefined || data.systemStorage === undefined || (isAdmin && data.backups === undefined));
   return (
-    <div className={`flex h-full flex-col gap-1.5 ${tall ? 'justify-center' : 'sm:flex-row sm:items-center sm:gap-3'}`}>
+    <div className={`@container flex h-full flex-col gap-1.5 ${tall ? 'justify-center' : 'sm:flex-row sm:items-center sm:gap-3'}`}>
       <div className={`hidden shrink-0 items-center gap-1.5 text-[0.625rem] font-medium sm:flex ${attention ? 'text-accent-600' : checking ? 'text-slate-400' : 'text-emerald-400'}`}>
         <span className={`h-1.5 w-1.5 rounded-full ${attention ? 'bg-accent-400' : checking ? 'bg-slate-400' : 'bg-emerald-400'}`} />
         {attention ? t('widgets.health.attention') : checking ? t('widgets.health.checking') : t('widgets.health.nominal')}
       </div>
-      <div className={`grid min-w-0 grid-cols-2 gap-1 ${tall ? '' : 'flex-1 sm:flex sm:items-center sm:justify-end sm:gap-0 sm:overflow-hidden'}`}>
-        {items.map((item, index) => {
+      <div className={`grid min-w-0 grid-cols-2 gap-1 ${tall ? '' : 'flex-1 sm:flex sm:items-center sm:gap-0 sm:overflow-hidden'}`}>
+        {items.map(item => {
           const Icon = item.icon;
+          // In the one-row strip only the telescope's name gives way, so "yesterday" and the free space never split.
+          const keepsWidth = !tall && item.key !== 'telescope';
+          // In the tiles only the telescope may take a second line: two rows of two-line tiles do not fit.
+          const oneLine = tall && item.key !== 'telescope';
           return (
-            <Link key={item.key} to={item.href} className={`flex min-w-0 items-center gap-1.5 rounded-lg border border-slate-800/60 bg-slate-800/20 px-1.5 py-1 hover:bg-slate-800/40 ${tall ? '' : `sm:rounded-none sm:border-0 sm:bg-transparent sm:px-2.5 ${index ? 'sm:border-l sm:border-slate-800' : ''}`}`}>
+            <Link key={item.key} to={item.href} className={`flex min-w-0 items-center gap-1.5 rounded-lg border border-slate-800/60 bg-slate-800/20 px-1.5 py-1 hover:bg-slate-800/40 ${tall ? '' : `sm:grow sm:rounded-none sm:border-0 sm:bg-transparent sm:border-l sm:border-slate-800 sm:px-2.5 ${keepsWidth ? 'sm:shrink-0' : ''} sm:@max-2xl:gap-1 sm:@max-2xl:px-1.5`}`}>
               <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-lg ${item.tone === 'warn' ? 'bg-accent-500/10 text-accent-400' : item.tone === 'idle' ? 'bg-slate-800 text-slate-400' : 'bg-emerald-500/10 text-emerald-400'}`}>
                 <Icon className="h-3 w-3" />
               </span>
               <span className="min-w-0">
                 <span className="block text-[0.625rem] uppercase tracking-wide text-slate-400">{item.label}</span>
-                <span className="line-clamp-2 break-words text-[0.625rem] text-slate-200">{item.value}{item.detail ? <span className="ml-1 text-slate-400">{item.detail}</span> : null}</span>
+                <span className={`line-clamp-2 break-words text-[0.625rem] text-slate-200 ${keepsWidth ? 'sm:whitespace-nowrap' : oneLine ? 'sm:block sm:truncate' : ''}`} title={`${item.value} ${item.detail}`.trim()}>{item.value}{' '}{item.detail ? <span className={`text-slate-400 ${item.key !== 'storage' ? '' : tall ? 'sm:@max-sm:hidden' : 'sm:@max-2xl:hidden'}`}>{item.detail}</span> : null}</span>
               </span>
             </Link>
           );
@@ -593,8 +650,10 @@ function Events({ data, site, size }: { data: HomeData; site: ObservingSite | nu
         const when = e.local.bestTime ?? e.peak;
         const date = formatDate(new Date(when), { month: 'short', day: 'numeric', ...(site?.timezone ? { timeZone: site.timezone } : {}) });
         const time = formatClock(new Date(when), site?.timezone);
-        const tone = e.local.verdict === 'good' ? 'text-emerald-400' : 'text-accent-600';
-        const verdict = t(`widgets.events.${e.local.verdict === 'good' ? 'good' : 'marginal'}`);
+        // A Moon phase, a season or an event nobody can judge from here has no verdict, so the row gives none.
+        const judged = e.local.verdict !== 'unknown';
+        const tone = e.local.verdict === 'good' ? 'text-emerald-400' : judged ? 'text-amber-400' : 'text-slate-300';
+        const verdict = judged ? t(`widgets.events.${e.local.verdict === 'good' ? 'good' : 'marginal'}`) : '';
         if (size.w <= 2) {
           // The date's color carries the verdict; the word is still read out.
           return (
@@ -664,12 +723,8 @@ function MoonWidget({ data, site, tall, narrow }: { data: HomeData; site: Observ
   const tonight = data.forecast?.tonight;
   const dark = data.darkWindow;
   const tz = site?.timezone;
-  const location = data.forecast?.location;
-  const moonTonight = useMemo(() => {
-    if (!dark || !location) return null;
-    return moonInWindow(ms => SunCalc.getMoonPosition(new Date(ms), location.lat, location.lon).altitude, dark.start, dark.end);
-  }, [dark, location]);
-  if (!tonight) return <Empty href="/forecast" label={t('widgets.weather.open')}>{t('widgets.moon.empty')}</Empty>;
+  const moonTonight = tonight && dark && moonInWindow(tonight, dark.start, dark.end, data.hours[0]?.moonUp);
+  if (!tonight) return <NoForecast data={data} site={site} empty={t('widgets.moon.empty')} />;
 
   const time = (ms: number) => formatHm(new Date(ms), tz);
   const doing = !moonTonight ? '—'
@@ -680,7 +735,7 @@ function MoonWidget({ data, site, tall, narrow }: { data: HomeData; site: Observ
   const rows = [
     { label: t('widgets.moon.darkSky'), value: dark ? `${time(dark.start)}–${time(dark.end)}` : '—' },
     { label: t('widgets.moon.tonight'), value: doing },
-    { label: t('widgets.moon.nextFull'), value: full ? formatDate(new Date(full.peak), { month: 'short', day: 'numeric', ...(tz ? { timeZone: tz } : {}) }) : '—' },
+    { label: t('widgets.moon.nextFull'), value: full ? formatDate(new Date(full.peak), { month: 'short', day: 'numeric', ...(tz ? { timeZone: tz } : {}) }) : data.eventsLoading ? '…' : '—' },
   ];
   const percent = (
     <span className="font-display text-xl font-semibold leading-none text-slate-100 tabular-nums">{Math.round(tonight.moonIllumination)}% <span className="font-sans text-[0.6875rem] font-normal text-slate-400">{t('widgets.moon.lit')}</span></span>
@@ -688,7 +743,7 @@ function MoonWidget({ data, site, tall, narrow }: { data: HomeData; site: Observ
 
   if (!tall && narrow) {
     return (
-      <Link to="/forecast" className="flex h-full flex-col items-center justify-center gap-1.5 text-center">
+      <Link to={forecastHref('tonight')} className="flex h-full flex-col items-center justify-center gap-1.5 text-center">
         <MoonDisk illumination={tonight.moonIllumination} phase={tonight.moonPhase} size={56} />
         <span className="block">{percent}</span>
         <span className="block max-w-full truncate text-[0.625rem] text-slate-400">{translateMoonPhase(t, tonight.moonPhase)}</span>
@@ -697,7 +752,7 @@ function MoonWidget({ data, site, tall, narrow }: { data: HomeData; site: Observ
   }
   if (!tall) {
     return (
-      <Link to="/forecast" className="flex h-full items-center gap-2.5">
+      <Link to={forecastHref('tonight')} className="flex h-full items-center gap-2.5">
         <MoonDisk illumination={tonight.moonIllumination} phase={tonight.moonPhase} size={66} />
         <span className="min-w-0">
           <span className="block">{percent}</span>
@@ -708,7 +763,7 @@ function MoonWidget({ data, site, tall, narrow }: { data: HomeData; site: Observ
     );
   }
   return (
-    <Link to="/forecast" className="flex h-full flex-col">
+    <Link to={forecastHref('tonight')} className="flex h-full flex-col">
       <span className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 text-center">
         <MoonDisk illumination={tonight.moonIllumination} phase={tonight.moonPhase} size={96} />
         <span className="block">
@@ -730,13 +785,21 @@ function MoonWidget({ data, site, tall, narrow }: { data: HomeData; site: Observ
 
 function Suggested({ data, site, size }: { data: HomeData; site: ObservingSite | null; size: WidgetSize }) {
   const { t } = useTranslation('home');
-  const { isNight } = useTheme();
+  const { isDark } = useTheme();
   const target = useMemo(
     () => data.targets
       .filter(t => !t.isInWishlist && !t.isAlreadyImaged)
       .sort((a, b) => (targetScore(b) ?? 0) - (targetScore(a) ?? 0))[0]
       ?? data.targets.filter(t => !t.isAlreadyImaged).sort((a, b) => (targetScore(b) ?? 0) - (targetScore(a) ?? 0))[0],
     [data.targets],
+  );
+  // How high it stands through tonight's imaging window.
+  const { observerLat, observerLon, nightStart, nightEnd } = data.planner ?? {};
+  const curve = useMemo(
+    () => (target && observerLat != null && observerLon != null && nightStart && nightEnd
+      ? computeAltitudeCurve(target.ra, target.dec, observerLat, observerLon, new Date(nightStart), new Date(nightEnd))
+      : []),
+    [target, observerLat, observerLon, nightStart, nightEnd],
   );
   if (data.plannerLoading) return <Loading rows={size.h === 1 ? 1 : 2} compact={size.h === 1} />;
   if (data.failed.planner) return <LoadError onRetry={data.retryFailed} />;
@@ -752,19 +815,22 @@ function Suggested({ data, site, size }: { data: HomeData; site: ObservingSite |
     majorAxisArcmin: target.majorAxisArcmin,
   });
   const wishlistLabel = inWishlist ? t('widgets.suggested.added') : t('widgets.suggested.add');
-  const scoreText = score != null && <span className={`shrink-0 font-display text-lg font-semibold tabular-nums ${scoreTextColor(score, isNight)}`}>{score}</span>;
+  const scoreText = score != null && <TargetScore score={score} full={size.w > 3 && size.h > 1} focusable={size.h > 1} />;
+  // The Planner opens on this target, not on its whole list.
+  const planState = { searchQuery: target.id };
   const star = (
     <Tip text={wishlistLabel} describe={false} className="inline-flex">
-      <button type="button" onClick={addToWishlist} disabled={inWishlist} aria-label={wishlistLabel} className={`${buttonClass(inWishlist ? 'ghost' : 'quiet', 'sm', isNight)} pointer-coarse:min-h-9 pointer-coarse:min-w-9`}>
+      <button type="button" onClick={addToWishlist} disabled={inWishlist} aria-label={wishlistLabel} className={`${buttonClass(inWishlist ? 'ghost' : 'secondary', 'sm', isDark)} pointer-coarse:min-h-9 pointer-coarse:min-w-9`}>
         {inWishlist ? <Check className="h-3 w-3" /> : <Star className="h-3 w-3" />}
       </button>
     </Tip>
   );
-  const detail = targetDetail(target, data.now, data.planner?.observerTimezone ?? site?.timezone, t);
+  const timeZone = data.planner?.observerTimezone ?? site?.timezone;
+  const detail = targetDetail(target, data.now, timeZone, t);
 
   if (size.h === 1) {
     return (
-      <Link to="/planner" className="flex h-full items-center gap-2">
+      <Link to="/planner" state={planState} className="flex h-full items-center gap-2">
         <TargetThumb target={target} size={36} />
         <span className="min-w-0 flex-1">
           <span className="block truncate font-display text-[0.8125rem] font-semibold text-slate-100">{target.name}</span>
@@ -786,27 +852,37 @@ function Suggested({ data, site, size }: { data: HomeData; site: ObservingSite |
         </div>
         <div className="flex items-center gap-2">
           {scoreText}
-          <Link to="/planner" className="min-w-0 flex-1 truncate text-[0.625rem] font-medium text-accent-500 hover:text-accent-400">{t('widgets.suggested.plan')}</Link>
+          <Link to="/planner" state={planState} className="min-w-0 flex-1 truncate text-[0.625rem] font-medium text-accent-500 hover:text-accent-400">{t('widgets.suggested.plan')}</Link>
           {star}
         </div>
       </div>
     );
   }
+  const facts: Stat[] = [
+    ...(target.magnitude != null ? [{ label: t('widgets.targetGrid.magnitude'), value: formatNumber(target.magnitude, { maximumFractionDigits: 1 }) }] : []),
+    ...(target.majorAxisArcmin ? [{ label: t('board.size'), value: `${formatNumber(target.majorAxisArcmin, { maximumFractionDigits: target.majorAxisArcmin < 10 ? 1 : 0 })}′` }] : []),
+  ];
+  const wide = size.w >= 6;
   return (
-    <div className="flex h-full items-center gap-2.5">
-      <TargetThumb target={target} size={64} />
-      <div className="min-w-0 flex-1">
-        {size.w > 3 && <div className="text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-accent-500">{t('widgets.suggested.eyebrow')}</div>}
+    <div className="flex h-full items-center gap-3">
+      {/* As tall as the card, and square. */}
+      <div className={`aspect-square shrink-0 ${wide ? 'h-16 sm:h-full' : 'h-16 sm:h-20'}`}><TargetThumb target={target} size={160} drawn="100%" /></div>
+      <div className={`flex min-w-0 flex-1 flex-col ${wide ? 'h-full justify-center' : ''}`}>
         <div className="truncate font-display text-sm font-semibold text-slate-100">{target.name}</div>
         <div className="truncate text-[0.6875rem] text-slate-400">{detail}</div>
+        {wide && curve.length > 1
+          ? <div className="mt-1.5 flex max-h-20 min-h-0 flex-1 flex-col"><NightCurve values={curve.map(c => c.alt)} max={90} start={formatHm(curve[0].time, timeZone)} end={formatHm(curve[curve.length - 1].time, timeZone)} /></div>
+          : facts.length > 0 && <div className="truncate text-[0.6875rem] tabular-nums text-slate-500">{facts.map(f => `${f.label} ${f.value}`).join(' · ')}</div>}
         <div className="mt-1 flex items-center gap-2">
-          <Link to="/planner" className="text-[0.6875rem] font-medium text-accent-500 hover:text-accent-400">{t('widgets.suggested.plan')}</Link>
+          <BestTag best={target.best} />
+          <Link to="/planner" state={planState} className="text-[0.6875rem] font-medium text-accent-500 hover:text-accent-400">{t('widgets.suggested.plan')}</Link>
         </div>
       </div>
-      <div className="flex shrink-0 flex-col items-end gap-1">
+      <div className={`flex shrink-0 flex-col items-end ${wide ? 'h-full justify-between gap-1.5' : 'gap-1'}`}>
         {scoreText}
+        {wide && <div className="w-full"><StatGrid stats={facts} columns={2} /></div>}
         {size.w <= 3 ? star : (
-          <button type="button" onClick={addToWishlist} disabled={inWishlist} className={`${buttonClass(inWishlist ? 'ghost' : 'quiet', 'sm', isNight)} pointer-coarse:min-h-9 pointer-coarse:min-w-9`}>
+          <button type="button" onClick={addToWishlist} disabled={inWishlist} className={`${buttonClass(inWishlist ? 'ghost' : 'secondary', 'sm', isDark)} pointer-coarse:min-h-9 pointer-coarse:min-w-9`}>
             {inWishlist ? <Check className="h-3 w-3" /> : <Star className="h-3 w-3" />}
             {wishlistLabel}
           </button>
@@ -821,14 +897,17 @@ function Iss({ data, size }: { data: HomeData; size: WidgetSize }) {
   const pass = data.iss?.passes.find(p => p.visible)?.visible ?? null;
   if (data.issLoading) return <div className="h-full animate-pulse rounded-lg bg-slate-800" />;
   if (data.failed.iss) return <LoadError onRetry={data.retryFailed} />;
-  if (!pass) return <Empty href="/forecast" label={t('widgets.iss.open')}>{t('widgets.iss.none')}</Empty>;
+  if (!pass) return <Empty href={forecastHref('events')} label={t('widgets.iss.open')}>{t('widgets.iss.none')}</Empty>;
+  const start = new Date(pass.start.t);
+  const zone = data.iss?.site.timezone;
+  // At 2 AM a pass at 6:29 AM may be tomorrow's: name the day unless it is today at the site.
+  const day = localDateKey(start.getTime(), zone) === localDateKey(data.now, zone) ? '' : `${formatDateTime(start, { weekday: 'short' }, zone)} `;
   const duration = Math.max(1, Math.round((new Date(pass.end.t).getTime() - new Date(pass.start.t).getTime()) / 60_000));
   return (
-    <Link to="/forecast" className="flex h-full items-center gap-2">
-      {size.w > 2 && <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-teal-500/10 text-teal-400"><Satellite className="h-3.5 w-3.5" /></span>}
+    <Link to={forecastHref('events')} className="flex h-full items-center gap-2">
       <span className="min-w-0">
         <span className="block text-[0.625rem] uppercase tracking-wide text-slate-400">{t('widgets.iss.next')}</span>
-        <span className="font-display text-sm font-semibold text-slate-100">{formatHm(new Date(pass.start.t), data.iss?.site.timezone)}</span>
+        <span className="font-display text-sm font-semibold text-slate-100">{day}{formatHm(start, zone)}</span>
       </span>
       {size.w > 2 ? (
         <span className="ml-auto truncate text-right text-[0.6875rem] text-slate-400">
@@ -895,14 +974,15 @@ function Backup({ data, size }: { data: HomeData; size: WidgetSize }) {
   );
 }
 
-export function HomeWidgetBody({ data, site, widget }: BodyProps) {
+/** `fixedHeight`: the board sets the card's height. False in one column, where a card is as tall as what it holds. */
+export function HomeWidgetBody({ data, site, widget, fixedHeight = true }: BodyProps & { fixedHeight?: boolean }) {
   // Seen while arranging the board, when the widgets that need a location are still on it.
   if (data.siteFailed && needsLocation(widget.type)) return <LoadError onRetry={data.retryFailed} />;
   switch (widget.type) {
     case 'forecast': return <SkyForecast data={data} site={site} />;
     case 'bestWindow': return <NextClearNightWidget data={data} site={site} size={widget.size} />;
     case 'timeline': return <NightTimeline data={data} site={site} />;
-    case 'shoot': return <Shoot data={data} site={site} widget={widget} />;
+    case 'shoot': return <Shoot data={data} site={site} widget={widget} fixedHeight={fixedHeight} />;
     case 'weather': return <Weather data={data} site={site} />;
     case 'spotlight': return <Spotlight data={data} size={widget.size} />;
     case 'lastNight': return <LastNight data={data} size={widget.size} />;

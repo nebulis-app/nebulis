@@ -12,7 +12,7 @@ import { isSeestarKind } from '../types/telescopeKind.js';
 import { observingNightDateKey } from '../telescopeFiles.js';
 import { getActiveSite } from '../observingSites.js';
 import { activeSiteTimeZone } from '../siteTimeZone.js';
-import { nativeImagingState } from './native/imagingService.js';
+import { nativeImagingState, nativeRunNumber } from './native/imagingService.js';
 import { getScopeLink } from './scopeLink.js';
 import { activeSiteWeather } from './scopeLogWeather.js';
 import { getTelemetry, type ScopeTelemetry } from './telemetry.js';
@@ -71,7 +71,7 @@ export interface RecorderDeps {
   /** Called once a session has been closed, so the library's figures for it can be saved. Optional so a test can leave it out. */
   ended?: (sessionId: string) => void;
   /** The telescope's own run figures while it images. Optional so a test can leave it out. */
-  run?: (id: string) => { exposureS: number | null; stacked: number | null; dropped: number | null } | null;
+  run?: (id: string) => { exposureS: number | null; stacked: number | null; dropped: number | null; runNumber?: number } | null;
   /** Star health for `target`, only when a page has it being measured for that target. Never starts measuring. Optional. */
   health?: (id: string, target: string) => { summary: SessionHealthSummary; frames: SessionHealthPoint[] } | null;
   /** The stack picture as a JPEG, only when a page is showing the stack. Never starts fetching it. Optional. */
@@ -94,11 +94,13 @@ export interface RecordingState {
 interface Active {
   sessionId: string;
   reason: LogReason;
+  /** Which of Nebulis's runs this session is logging (see `nativeRunNumber`). */
+  runNumber?: number;
   quietTicks: number;
   failures: number;
   /** The session's location has been written (or there was none to write). */
   placed?: boolean;
-  /** The filter the wheel was on has been written. It cannot change while the scope images, so only the first reading is asked. */
+  /** The filter has been read with frames stacking. It cannot change while the scope images, so it is not asked again. */
   filterRecorded?: boolean;
   /** The object the session is about. Unknown for a session picked up after a restart until the next reading names it. */
   target?: string | null;
@@ -229,6 +231,13 @@ export class ScopeRecorder {
       a.target = imaging.target;
       setSessionTarget(a.sessionId, imaging.target);
     }
+    // Stopped and started again before the session closed: the new run counts its frames from zero, so it gets a session of its own.
+    // History shows the two as parts of one row.
+    const runNumber = this.deps.run?.(id)?.runNumber;
+    if (a && imaging?.reason === 'capture' && a.runNumber !== undefined && runNumber !== undefined && runNumber !== a.runNumber) {
+      this.finish(id);
+      a = undefined;
+    }
     if (!a) {
       if (!reason) return;
       const now = this.deps.now();
@@ -237,10 +246,18 @@ export class ScopeRecorder {
       log.info({ telescopeId: id, reason }, '[scope-log] session started');
     }
 
+    if (imaging?.reason === 'capture') a.runNumber ??= runNumber;
     if (reason) a.quietTicks = 0;
     else if (++a.quietTicks > GRACE_TICKS) {
       this.finish(id);
       return;
+    }
+
+    // The job is over but the session is still open: take the totals it ended on, which a short run has no other way to get.
+    if (!imaging && a.reason === 'capture') {
+      const ended = this.deps.run?.(id);
+      // A run that started and ended between two readings is not this session's.
+      if (ended && (a.runNumber === undefined || ended.runNumber === a.runNumber)) setSessionRun(a.sessionId, ended);
     }
 
     try {
@@ -253,8 +270,10 @@ export class ScopeRecorder {
         const position = t.filterWheel.position;
         const name = position === null ? null : t.filterWheel.names[position] ?? null;
         if (name) {
-          setSessionFilter(a.sessionId, name);
-          a.filterRecorded = true;
+          // The wheel can still be turning when a run starts: only a reading with frames stacked settles it.
+          const stacking = (imaging?.framesStacked ?? 0) > 0;
+          setSessionFilter(a.sessionId, name, stacking);
+          a.filterRecorded = stacking;
         }
       }
       // The scope sends no event when its storage fills, so the log says it: once, at the first reading under the line.
@@ -312,7 +331,8 @@ function productionDeps(): RecorderDeps {
     },
     run: id => {
       const native = nativeImagingState(id);
-      return native.running ? { exposureS: native.exposureS, stacked: native.stack?.stacked ?? null, dropped: native.stack?.dropped ?? null } : null;
+      // A finished run keeps its counts until the next one starts.
+      return native.running || native.stack ? { exposureS: native.exposureS, stacked: native.stack?.stacked ?? null, dropped: native.stack?.dropped ?? null, runNumber: nativeRunNumber(id) } : null;
     },
     health: (id, target) => {
       const snapshot = peekHealthTracker(id)?.snapshot();

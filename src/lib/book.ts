@@ -6,7 +6,10 @@ import type { Album, SharedAlbumImage } from './api/shares';
 import type { AstroObject } from '../types';
 import type { ObservationSummary } from './api/observations';
 import { BOOK_ORDERS, type BookIndex, type BookOrder } from './api/books';
-import type { BookCoverTitle, BookFrame, BookObjectLayout } from './bookDesign';
+import {
+  BOOK_BLEEDS_MM, BOOK_PRINT_PARTS, type BookCoverTitle, type BookFrame, type BookObjectLayout,
+  type BookBleed, type BookPrintPart,
+} from './bookDesign';
 import { pickStoryPicture, type Paper, type StoryPicture } from './objectStory';
 
 /** The printed page's own margins, in mm: the page number sits in the bottom one. */
@@ -275,16 +278,12 @@ export function appendIds(current: string[], more: string[]): string[] {
 }
 
 /** Bleed a print shop may ask for, in mm: none, 3 (most photo-book services) or 5. */
-export const BOOK_BLEEDS_MM = [0, 3, 5] as const;
-export type BookBleed = (typeof BOOK_BLEEDS_MM)[number];
+export { BOOK_BLEEDS_MM, BOOK_PRINT_PARTS };
+export type { BookBleed, BookPrintPart };
 /**
  * What one print run holds: the whole book, the cover alone, the inside pages alone (a cover printed apart), or the
  * cover for binding: back, spine and front on one sheet, as a book printer wraps it round the pages.
  */
-export const BOOK_PRINT_PARTS = ['all', 'cover', 'inside', 'wrap'] as const;
-export type BookPrintPart = (typeof BOOK_PRINT_PARTS)[number];
-
-/** How a book is printed for a print shop. Lives in the address, like the one-object page's options. */
 export interface PrintShop {
   bleedMm: BookBleed;
   /** Crop marks in a white band around each sheet, outside the bleed. */
@@ -301,15 +300,16 @@ export const DEFAULT_PRINT_SHOP: PrintShop = { bleedMm: 0, marks: false, even: f
 /** The widest spine accepted, in mm: thicker than any photo book a printer binds. */
 export const BOOK_MAX_SPINE_MM = 80;
 
-export function parsePrintShop(params: URLSearchParams): PrintShop {
-  const bleed = Number(params.get('bleed'));
-  const part = params.get('part');
+export function parsePrintShop(params: URLSearchParams, defaults: PrintShop = DEFAULT_PRINT_SHOP): PrintShop {
+  const rawBleed = params.get('bleed');
+  const bleed = rawBleed === null ? defaults.bleedMm : Number(rawBleed);
+  const rawPart = params.get('part');
   return {
-    bleedMm: (BOOK_BLEEDS_MM as readonly number[]).includes(bleed) ? (bleed as BookBleed) : 0,
-    marks: params.get('marks') === '1',
-    even: params.get('even') === '1',
-    part: (BOOK_PRINT_PARTS as readonly string[]).includes(part ?? '') ? (part as BookPrintPart) : 'all',
-    spineMm: spineParam(params.get('spine')),
+    bleedMm: (BOOK_BLEEDS_MM as readonly number[]).includes(bleed) ? (bleed as BookBleed) : defaults.bleedMm,
+    marks: params.has('marks') ? params.get('marks') === '1' : defaults.marks,
+    even: params.has('even') ? params.get('even') === '1' : defaults.even,
+    part: rawPart === null ? defaults.part : (BOOK_PRINT_PARTS as readonly string[]).includes(rawPart) ? (rawPart as BookPrintPart) : defaults.part,
+    spineMm: params.has('spine') ? spineParam(params.get('spine')) : defaults.spineMm,
   };
 }
 
@@ -319,14 +319,14 @@ function spineParam(raw: string | null): number | null {
   return Number.isFinite(mm) && mm >= 0 && mm <= BOOK_MAX_SPINE_MM ? Math.round(mm * 10) / 10 : null;
 }
 
-/** The options as address parameters; the defaults are left out. */
-export function printShopToParams(o: PrintShop): URLSearchParams {
+/** The options as address parameters; values equal to `defaults` are left out. */
+export function printShopToParams(o: PrintShop, defaults: PrintShop = DEFAULT_PRINT_SHOP): URLSearchParams {
   const p = new URLSearchParams();
-  if (o.bleedMm) p.set('bleed', String(o.bleedMm));
-  if (o.marks) p.set('marks', '1');
-  if (o.even) p.set('even', '1');
-  if (o.part !== 'all') p.set('part', o.part);
-  if (o.spineMm !== null) p.set('spine', String(o.spineMm));
+  if (o.bleedMm !== defaults.bleedMm) p.set('bleed', String(o.bleedMm));
+  if (o.marks !== defaults.marks) p.set('marks', o.marks ? '1' : '0');
+  if (o.even !== defaults.even) p.set('even', o.even ? '1' : '0');
+  if (o.part !== defaults.part) p.set('part', o.part);
+  if (o.spineMm !== defaults.spineMm) p.set('spine', o.spineMm === null ? '' : String(o.spineMm));
   return p;
 }
 
@@ -381,11 +381,11 @@ export function printedDpi(naturalWidth: number, naturalHeight: number, widthMm:
 }
 
 /**
- * Under this, the editor warns that a picture may look soft in print. Lower than the 300 a print shop asks for, on purpose:
- * a Seestar frame (1080 x 1920) prints at about 215 dpi as a whole A4 page and looks fine, so warning at 300 would
- * flag nearly every picture in a book.
+ * Under this, the editor warns that a picture may look soft in print. A photo book is usually expected around 200 dpi
+ * or more at the placed size; most Seestar frames print around 200 dpi on an A4 page, so 200 catches the ones that
+ * fall below that while not flagging every full-page picture.
  */
-export const BOOK_SOFT_DPI = 150;
+export const BOOK_SOFT_DPI = 200;
 
 /** The cover's picture box: the paper's full width and 72% of its height, the picture cropped to fill it (BookPrint). */
 export function coverPictureDpi(px: { width: number; height: number }, paper: Paper): number {

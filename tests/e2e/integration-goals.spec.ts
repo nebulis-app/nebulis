@@ -76,6 +76,26 @@ test.describe('Object page: Integration by filter', () => {
     await expect(page.getByRole('progressbar', { name: 'L', exact: true })).toHaveCount(0);
   });
 
+  test('a goal suggested for a SeeStar fills the LP row its frames are on, with the reason behind the (i)', async ({ page }) => {
+    const saved = await mockIntegration(page, {
+      ...breakdown, totalFrames: 351, totalExposureSec: 13440,
+      filters: [{ filter: 'LP', frames: 351, exposureSec: 13440, goalSec: null, nights: [] }],
+    });
+    // A SeeStar never reports used filters: the advice may not depend on them.
+    await page.route(/\/api\/telescopes(\?|$)/, r => r.fulfill(json(ok([
+      { id: 't1', name: 'Seestar', kind: 'seestar-s50-pro', archivedAt: null, usedFilters: [] },
+    ]))));
+    await page.goto('/object/M42');
+    await page.getByRole('button', { name: 'Set a goal' }).click();
+    await page.getByRole('button', { name: 'Suggest goals' }).click();
+    await page.getByRole('button', { name: 'Why this filter' }).click();
+    await expect(page.getByRole('tooltip')).toContainText('LP lets that through');
+    await page.getByRole('button', { name: 'Use these hours' }).click();
+    await expect(page.getByText('Dual-band')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect.poll(() => (saved.body?.goals as { filter: string }[] | undefined)?.map(g => g.filter)).toEqual(['LP']);
+  });
+
   test('opening a filter lists its nights', async ({ page }) => {
     await mockIntegration(page);
     await page.goto('/object/M42');
@@ -183,6 +203,50 @@ test.describe('Object page: setting goals', () => {
     await expect(page.getByLabel('Goal in hours for Ha')).toHaveCount(0);
     expect(saved.body).toBeNull();
   });
+
+  /** One dated night with only sub-frames. The Combined page sets goals in a dialog from the card. */
+  async function mockMedia(page: Page, dated: boolean) {
+    const night = { key: '2024-03-15', label: '2024-03-15', date: '2024-03-15', telescope: null, count: 0, subCount: 54, frames: 54, exposure: null, integrationSec: 16200, pinned: false };
+    await page.route('**/api/library/objects/*/media**', r => r.fulfill(json(ok({
+      counts: { all: 0, processed: 0, telescope: 0, nights: dated ? 1 : 0, sub: dated ? 54 : 0, project: 0, video: 0 },
+      facets: { telescopes: [], filters: [], nights: dated ? [{ date: '2024-03-15', count: 54 }] : [], formats: [] },
+      groups: dated ? [night] : [],
+      items: [], total: 0, nextOffset: null,
+    }))));
+  }
+
+  // French has the widest labels. The card is a dialog, a phone or the full page, so the buttons wrap to fit.
+  for (const c of [
+    { name: 'the dialog on the All tab', view: 'media', dated: false, width: 1280, lang: 'en', rows: 1 },
+    { name: 'the dialog on a phone, in French', view: 'media', dated: true, width: 390, lang: 'fr', rows: 3 },
+    { name: 'the Classic page on a phone, in French', view: 'nights', dated: true, width: 390, lang: 'fr', rows: 2 },
+  ]) {
+    test(`the goal buttons stay on the card: ${c.name}`, async ({ page }) => {
+      await page.setViewportSize({ width: c.width, height: 1000 });
+      await page.addInitScript(l => localStorage.setItem('nebulis-language', l), c.lang);
+      await mockIntegration(page);
+      await mockMedia(page, c.dated);
+      await page.goto(`/object/M42?view=${c.view}`);
+      const labels = c.lang === 'fr'
+        ? ['Ajouter un filtre', 'Effacer tous les objectifs', 'Annuler', 'Enregistrer']
+        : ['Add filter', 'Clear all goals', 'Cancel', 'Save'];
+      const inDialog = c.view === 'media';
+      // On a phone the card is one line until it is tapped.
+      if (inDialog && c.width < 1280) await page.getByRole('button', { name: /^Int[ée]gration/ }).click();
+      await page.getByRole('button', { name: c.lang === 'fr' ? /objectifs$/i : 'Goals' }).click();
+      await expect(page.getByRole('button', { name: labels[1], exact: true })).toBeVisible();
+
+      const card = (await (inDialog ? page.getByRole('dialog') : page.getByRole('button', { name: /^Int[ée]gration/ })).boundingBox())!;
+      const tops = new Set<number>();
+      for (const name of labels) {
+        const box = (await page.getByRole('button', { name, exact: true }).boundingBox())!;
+        expect(box.x, `${name} starts inside the card`).toBeGreaterThanOrEqual(card.x - 1);
+        expect(box.x + box.width, `${name} ends inside the card`).toBeLessThanOrEqual(card.x + card.width + 1);
+        tops.add(Math.round(box.y));
+      }
+      expect(tops.size, 'rows of buttons').toBe(c.rows);
+    });
+  }
 
   test('a viewer can read the card but cannot set goals', async ({ page }) => {
     await mockViewerAuth(page);

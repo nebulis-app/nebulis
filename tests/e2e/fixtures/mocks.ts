@@ -19,6 +19,40 @@ export function ok<T>(data: T) {
 // ─── Forecast fixture ─────────────────────────────────────────────────────────
 
 /**
+ * Ten years of clear nights (GET /forecast/climate): clearest in late summer, cloudiest in February. With `object`, one
+ * that is up from October to February.
+ */
+export function buildClimateMock(object = false) {
+  const dayOf = (offset: number) => {
+    const d = new Date(Date.UTC(2025, 0, 1 + offset));
+    return `${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+  };
+  const round = (v: number) => Math.round(v * 100) / 100;
+  const share = (day: number) => round(0.42 + 0.18 * Math.cos(((day - 228) / 365) * 2 * Math.PI) + 0.07 * Math.sin(day / 3.1));
+  return {
+    years: Array.from({ length: 10 }, (_, i) => 2016 + i),
+    thresholds: { maxCloudCover: 30, minClearHours: 3 },
+    minAlt: 30,
+    weeks: Array.from({ length: 52 }, (_, week) => {
+      const up = Math.max(0, Math.cos(((week - 1) / 52) * 2 * Math.PI));
+      return {
+        week, start: dayOf(week * 7), nights: 70, clearProbability: share(week * 7 + 3), clearHoursMean: 3.1, darkHoursMean: 8.4,
+        ...(object ? { objectHoursMean: round(up * share(week * 7 + 3) * 8) } : {}),
+      };
+    }),
+    months: [9, 8, 11, 12, 13, 14, 17, 18, 15, 12, 9, 8].map((mean, i) => ({
+      month: i + 1, clearNightsMean: mean, clearNightsMin: mean - 5, clearNightsMax: mean + 5, minYear: 2016 + (i % 10), maxYear: 2025 - (i % 10),
+    })),
+    days: Array.from({ length: 365 }, (_, i) => ({ day: dayOf(i), nights: 70, clearProbability: share(i) })),
+    clearNightsPerYear: 146,
+    object: object ? { hoursPerYear: 412, bestStartWeek: 46, bestEndWeek: 7, bestHours: 268 } : null,
+    yearsWithData: 10,
+    loading: null as { done: number; total: number } | null,
+    source: 'open-meteo-archive',
+  };
+}
+
+/**
  * Fifteen nights of the ensemble outlook (GET /forecast/outlook), from
  * tonight, with a clear spell on nights 2 to 4 and a cloudy one on night 6.
  */
@@ -120,8 +154,8 @@ function buildForecastMock() {
     },
     nightRatings: [
       { date: dateKey(0), score: 85, rating: 'Ideal', avgCloudCover: 10, avgHumidity: 40, avgWind: 8, precipChance: 0, confidence: 'normal' },
-      { date: dateKey(1), score: 62, rating: 'Good', avgCloudCover: 38, avgHumidity: 55, avgWind: 12, precipChance: 10, confidence: 'normal' },
-      { date: dateKey(2), score: 31, rating: 'Poor', avgCloudCover: 78, avgHumidity: 72, avgWind: 20, precipChance: 45, confidence: 'normal' },
+      { date: dateKey(1), score: 62, rating: 'Good', avgCloudCover: 38, avgHumidity: 55, avgWind: 12, precipChance: 10, confidence: 'normal', agreement: 'mostly', clearHours: 4, clearStart: `${dateKey(2)}T04:00:00Z`, clearEnd: `${dateKey(2)}T08:00:00Z` },
+      { date: dateKey(2), score: 31, rating: 'Poor', avgCloudCover: 78, avgHumidity: 72, avgWind: 20, precipChance: 45, confidence: 'normal', agreement: 'agree', clearHours: 0, clearStart: null, clearEnd: null },
       { date: dateKey(3), score: 54, rating: 'Fair', avgCloudCover: 52, avgHumidity: 60, avgWind: 14, precipChance: 20, confidence: 'low' },
     ],
     sources: { weather: 'Open-Meteo', seeing: '7Timer' },
@@ -276,25 +310,7 @@ export const MOCK = {
     },
   ],
 
-  /** Per-night capture summaries for M42, keyed by observing night, as
-   *  GET /library/objects/:id/capture returns them. Only the first night has a
-   *  record: a telescope that writes no sidecar produces nothing, and the object
-   *  page has to render both cases. */
-  objectCapture: {
-    '2024-03-15': {
-      runs: 1,
-      integrationSec: 5400,
-      framesStacked: 90,
-      framesTaken: 120,
-      framesPlanned: 120,
-      exposureSec: 60,
-      gain: 80,
-      filter: 'LP',
-      minTempC: 8,
-      maxTempC: 11,
-    },
-  },
-
+  /** Only the first night has a known time, and the object page has to render both cases. */
   sessions: [
     {
       id: '2024-03-15',
@@ -306,6 +322,8 @@ export const MOCK = {
       imageCount: 1,
       thumbnailUrl: '/api/library/objects/M42/thumbnail',
       filesUrl: '/api/library/objects/M42/sessions/2024-03-15/files',
+      integrationSec: 5400,
+      framesStacked: 90,
     },
     {
       id: '2024-02-10',
@@ -977,9 +995,6 @@ export async function mockAllRoutes(page: Page) {
   await page.route('**/api/library/objects/M42/integration', r =>
     r.fulfill(json(ok({ totalExposure: 600, stackedFrames: 120, sessions: 3 }))));
   await page.route('**/api/library/objects/M42/sessions', r => r.fulfill(json(ok(MOCK.sessions))));
-  // Same catch-all hazard as the sessions endpoints above: without this,
-  // `objects/**` answers the object page's capture query with a single object.
-  await page.route('**/api/library/objects/*/capture', r => r.fulfill(json(ok(MOCK.objectCapture))));
   // File-location panel. Same catch-all hazard: `objects/**` would answer with
   // a single object and the modal would render garbage.
   await page.route('**/api/library/objects/*/location*', r =>
@@ -1157,6 +1172,7 @@ export async function mockAllRoutes(page: Page) {
   // After the catch-all above, so it wins (the last matching handler runs):
   // the two-week outlook is its own endpoint with its own shape.
   await page.route('**/api/forecast/outlook**', r => r.fulfill(json(ok(MOCK.outlook))));
+  await page.route('**/api/forecast/climate**', r => r.fulfill(json(ok(buildClimateMock(new URL(r.request().url()).searchParams.has('ra'))))));
 
   // Observing sites. Without these the Forecast and Planner pages resolve no
   // coordinates and render the "Location not set" prompt instead of any

@@ -109,9 +109,9 @@
     },
     "status": {
       "expired": "Scaduto",
-      "expiredTitle": "Più vecchio della finestra di validità configurata (Impostazioni → Libreria → Validità di dark/bias). Valuta di riprenderlo e di eliminare questo set.",
+      "expiredTitle": "Più vecchio della finestra di validità configurata (Impostazioni → Telescopi → Validità di dark/bias). Valuta di riprenderlo e di eliminare questo set.",
       "valid": "Valido",
-      "validTitle": "Entro la finestra di validità configurata (Impostazioni → Libreria → Validità di dark/bias).",
+      "validTitle": "Entro la finestra di validità configurata (Impostazioni → Telescopi → Validità di dark/bias).",
       "unknown": "Sconosciuto",
       "unknownTitle": "Nessuna data di ripresa leggibile da questi nomi di file, quindi la validità non può essere verificata."
     },
@@ -414,6 +414,8 @@
       "nights_other": "Notti",
       "observationsHint_one": "{{count}} osservazione",
       "observationsHint_other": "{{count}} osservazioni",
+      "withoutPictureHint_one": "{{count}} altra senza immagini",
+      "withoutPictureHint_other": "altre {{count}} senza immagini",
       "notMeasured": "Non misurata",
       "notMeasuredHint": "Nessun file sidecar, sub-frame sincronizzato o numero di frame nei nomi dei file integrati da sommare.",
       "frames": "Frame",
@@ -464,21 +466,27 @@
       "setSite": "Imposta un sito di osservazione in <1>Impostazioni</1> per vedere quando è visibile.",
       "chooseSite": "Scegli un sito",
       "previewFrom": "Anteprima da",
-      "noDarkness": "Nessun buio astronomico stanotte in questo sito.",
+      "noDarkness": "Stanotte in questo sito non c’è una finestra di ripresa.",
       "climbsTo": "Sale fino a <1>{{deg}}°</1> verso le <3>{{time}}</3>.",
+      "highestAtStart": "Al meglio a inizio notte: <1>{{deg}}°</1> alle <3>{{time}}</3>.",
+      "stillUp": "Culminazione alle <3>{{time}}</3>. Ancora sopra {{minAlt}}° fino alle <5>{{until}}</5>.",
+      "overTonight": "Troppo basso per il resto della notte. Il massimo è stato alle <3>{{time}}</3>, a <1>{{deg}}°</1>.",
+      "timeLeft": "restano {{duration}}",
+      "noneLeft": "Più niente stanotte",
       "risesButLow": "Sorge stanotte, ma resta sotto il tuo minimo di {{minAlt}}°, quindi non vale la pena prepararsi.",
       "belowHorizon": "Sotto l'orizzonte tutta la notte da qui.",
       "aboveLabel": "Sopra {{minAlt}}°",
       "noneTonight": "Nessuna stanotte",
-      "aboveHint": "Quanto tempo l'oggetto resta sopra la tua altezza minima durante il buio astronomico di stanotte, a {{siteName}}.",
+      "aboveHint": "Quanto tempo l’oggetto resta sopra la tua altezza minima durante la finestra di ripresa di stanotte, a {{siteName}}.",
       "thisSite": "questo sito",
       "bestMonths": "Mesi migliori",
       "monthsRange": "Da {{start}} a {{end}}",
       "neverWellPlaced": "Mai ben posizionato",
       "unknown": "Sconosciuto",
       "bestMonthsHint": "I mesi in cui questo oggetto resta, al buio, sopra la tua altezza minima almeno la metà del tempo del suo mese migliore.",
-      "mostOfYear": "Gran parte dell'anno",
-      "mostOfYearHint": "Visibile abbastanza a lungo al buio in tutti i mesi tranne {{months}}."
+      "bestMonth": "Mese migliore",
+      "bestMonthHint": "È il mese in cui resta visibile più a lungo al buio. Ben posizionato anche in tutti i mesi tranne {{months}}.",
+      "bestMonthAllYearHint": "È il mese in cui resta visibile più a lungo al buio, ed è ben posizionato tutto l'anno."
     },
     "trashModal": {
       "dateUnknown": "Data sconosciuta",
@@ -502,6 +510,7 @@
       "download": "Scarica",
       "setAsGallery": "Imposta come immagine della galleria",
       "delete": "Elimina",
+      "deleteFailed": "Impossibile eliminare l'immagine.",
       "dwarfRestack": "Restack DWARF",
       "noSpecificSession": "Nessuna sessione specifica",
       "combinesNights": "Combina {{count}} notti: {{list}}",
@@ -574,6 +583,9 @@
         "basisSurface": "Luminosità superficiale media {{sb}} mag/arcsec², quindi classificato come {{brightness}}.",
         "basisType": "Nessuna dimensione o magnitudine nel catalogo, quindi classificato come {{brightness}} in base al tipo di oggetto.",
         "dualBand": "Dual-band",
+        "filterWhyLabel": "Perché questo filtro",
+        "filterWhyDualBand": "Questo oggetto emette soprattutto luce di idrogeno e ossigeno. {{filter}} la lascia passare e blocca gran parte del chiarore del cielo.",
+        "filterWhyBroadband": "La luce di questo oggetto copre tutto lo spettro, quindi un filtro dual-band ne bloccherebbe gran parte.",
         "unnamedDualBand": "Presuppone un filtro dual-band. Dai alla riga il nome di quello che usi.",
         "bands": {
           "narrowband": "banda stretta",
@@ -611,10 +623,14 @@
         "only": "Rapporto segnale/rumore {{snr}} su {{goal}}",
         "how": "Stimato da {{measured}} frame su {{frames}} misurati dall'Analisi dei frame: ogni frame indica quanto la parte più luminosa dell'oggetto emerge dal rumore del cielo, e uno stack li somma come radice della somma dei loro quadrati. I frame scartati sono esclusi.",
         "rate": "Un'ora in più con questo filtro aggiunge da sola circa {{perHour}}.",
-        "goalWhere": "L'obiettivo, {{goal}}, si imposta in Impostazioni → Libreria.",
+        "goalWhere": "L'obiettivo, {{goal}}, si imposta in Impostazioni → Libreria → Analisi.",
         "far": "Rapporto segnale/rumore {{snr}} su {{goal}} · oltre {{hours}} h in più",
         "farWhy": "Oltre 100 ore di solito significa che l'oggetto è molto debole in questo filtro, oppure più grande del fotogramma, dove emerge appena da ciò che lo circonda."
-      }
+      },
+      "perPanel_one": "{{count}} pannello: {{total}} in tutto, circa {{each}} per esso",
+      "perPanel_other": "{{count}} pannelli: {{total}} in tutto, circa {{each}} per pannello",
+      "perPanelGoal_one": "Per pannello, su {{count}} pannello ({{total}} in tutto)",
+      "perPanelGoal_other": "Per pannello, su {{count}} pannelli ({{total}} in tutto)"
     },
     "projectArchivesSection": {
       "heading": "File di elaborazione",
@@ -622,21 +638,24 @@
       "countArchived_other": "{{count}} archiviati",
       "noneYet": "Ancora nessuno",
       "add": "Aggiungi",
-      "emptyHint": "Ancora nessun file di elaborazione. Salva il tuo lavoro di Siril o PixInsight (process icon, master, log) come .zip per poterlo rivedere o riprendere in seguito.",
+      "emptyHint": "Salva il tuo lavoro di Siril o PixInsight (process icon, master, log) come .zip, fino a 20 GB, per poterlo riprendere in seguito.",
       "uploadZip": "Carica il .zip del progetto",
       "adminOnlyUpload": "Accedi come amministratore per caricare.",
       "download": "Scarica",
       "delete": "Elimina",
       "confirmDeleteTitle": "Eliminare l'archivio del progetto?",
       "confirmDeleteMessage": "L'archivio del progetto caricato verrà eliminato definitivamente. L'operazione non può essere annullata.",
-      "confirmDeleteConfirmLabel": "Elimina"
+      "confirmDeleteConfirmLabel": "Elimina",
+      "emptyTitle": "Ancora nessun file di elaborazione",
+      "choose": "Scegli un .zip",
+      "orDrop": "o trascinalo qui"
     },
     "uploadProjectArchiveModal": {
       "title": "Carica un file di elaborazione",
       "closeDisabledHint": "Usa Annulla qui sotto per interrompere il caricamento",
       "close": "Chiudi",
       "onlyZipError": "Sono accettati solo archivi .zip.",
-      "dropHere": "Trascina qui il .zip del tuo progetto o fai clic per sfogliare",
+      "dropHere": "Trascina qui il .zip o fai clic per sfogliare",
       "acceptedFormatsHint": "Process icon, master, log. Tutto ciò che Siril o PixInsight hanno esportato. Fino a 20 GB.",
       "titleLabel": "Titolo (facoltativo)",
       "titlePlaceholder": "es. integrazione HOO, v2",
@@ -737,9 +756,55 @@
       "skipped_one": "{{count}} file con un nome non sicuro è stato escluso.",
       "skipped_other": "{{count}} file con nomi non sicuri sono stati esclusi.",
       "truncated": "L'archivio contiene più file di quanti se ne possano elencare."
+    },
+    "climate": {
+      "title": "Stagione, meteo compreso",
+      "bestWeeks": "Settimane migliori",
+      "bestHours": "Ore serene in quelle settimane",
+      "hoursPerYear": "Ore serene all'anno",
+      "hours": "{{hours}} h",
+      "week": "Settimana del {{from}}: {{hours}} ore serene per notte.",
+      "chartLabel": "Ore serene per notte, settimana per settimana",
+      "basis": "Anni di meteo usati: {{years}}. Conta le ore con nuvole al {{cloud}}% o meno e l'oggetto sopra {{minAlt}}°.",
+      "never": "Non ha avuto ore serene sopra {{minAlt}}° in questo sito.",
+      "unavailable": "Impossibile scaricare l'archivio meteo. Ricontrolla tra mezz'ora.",
+      "loading": "Calcolo in corso...",
+      "fetching": "Scaricamento dell'archivio meteo: {{done}} anni su {{total}}.",
+      "thisWeek": "Questa settimana: circa {{hours}} ore serene per notte."
+    },
+    "cards": {
+      "showAllProjects_one": "Mostra tutti i {{count}} progetti",
+      "showAllProjects_other": "Mostra tutti i {{count}} progetti",
+      "showAllFilters_one": "Mostra tutti i {{count}} filtri",
+      "showAllFilters_other": "Mostra tutti i {{count}} filtri",
+      "showFewer": "Mostra meno",
+      "toReview_one": "{{count}} fotogramma da rivedere",
+      "toReview_other": "{{count}} fotogrammi da rivedere",
+      "noProjects": "Un progetto raggruppa le notti di un'immagine a cui stai lavorando.",
+      "goalsTitle": "Obiettivi di integrazione",
+      "close": "Chiudi",
+      "facts": "Dati",
+      "more": "Altro su questo oggetto",
+      "nextNight": "Prossima notte buona",
+      "planIt": "Pianifica",
+      "forecast": "Previsioni",
+      "checking": "Controllo delle previsioni...",
+      "clear": "Sereno dalle {{from}} alle {{to}}",
+      "above": "{{time}} sopra {{alt}}°",
+      "moonDown": "La Luna resta sotto l’orizzonte tutta la notte",
+      "moonRises": "La Luna resta sotto l’orizzonte fino alle {{time}} circa",
+      "moonSets": "La Luna tramonta verso le {{time}}",
+      "moonUp": "La Luna è visibile tutta la notte, illuminata al {{percent}}%",
+      "noNight_one": "Nessuna nella prossima notte",
+      "noNight_other": "Nessuna nelle prossime {{count}} notti"
     }
   },
   "galleryPage": {
+    "browseByType": "Sfoglia per tipo",
+    "backToTypes": "Torna ai tipi",
+    "allImages": "Tutte le immagini",
+    "pictureCount_one": "{{count}} immagine",
+    "pictureCount_other": "{{count}} immagini",
     "sortNameAsc": "Nome (A–Z)",
     "sortNameDesc": "Nome (Z–A)",
     "sortDateDesc": "Prima i più recenti",
@@ -1002,7 +1067,25 @@
     "showLabel": "Mostra {{label}}",
     "archiveHintAll": "Attivando <1>Archivia tutto</1> verrebbero trasferiti, aggiungendo circa {{size}}.",
     "archiveHintSome": "Attivando <1>Archivia tutto</1> ne verrebbero trasferiti {{count}}, aggiungendo circa {{size}}.",
-    "showFiles": "File"
+    "showFiles": "File",
+    "reasons": {
+      "not-a-real-file": "file nascosti o di sistema",
+      "processing-artifact": "residui di elaborazione del telescopio",
+      "failed-frame": "frame scartati dal telescopio durante lo stacking",
+      "non-observation-folder": "cartelle senza osservazioni (frame di calibrazione, nuovi stack, foto diurne)",
+      "undecodable-session-folder": "file in cartelle di sessione da cui Nebulis non ha potuto leggere target e data",
+      "deleted-session": "file di sessioni che hai eliminato, che non vengono mai reimportate",
+      "date-dropped": "file rimasti senza data di sessione nella revisione",
+      "sub-frames-disabled": "sub-frame, perché la loro importazione è disattivata",
+      "sub-folder-preview": "immagini di anteprima nelle cartelle dei sub-frame",
+      "thumbnails-disabled": "miniature, perché la loro importazione è disattivata",
+      "jpg-disabled": "immagini JPG, perché l'importazione dei JPG è disattivata",
+      "fits-disabled": "immagini FITS, perché l'importazione dei FITS è disattivata",
+      "videos-disabled": "video, perché l'importazione dei video è disattivata",
+      "damaged-fits": "file FITS danneggiati (vuoti, non FITS o troncati)",
+      "damaged-image": "immagini danneggiate (vuote o incomplete)",
+      "unsupported-type": "file di un tipo che Nebulis non può importare"
+    }
   },
   "telescopeCard": {
     "notConfigured": "Questo telescopio non ha ancora una connessione configurata",
@@ -1064,8 +1147,8 @@
     "truncatedWarning": "Questa cartella contiene moltissimi file, quindi la scansione si è fermata prima. Importa ciò che è mostrato, poi esegui di nuovo la scansione per recuperare il resto.",
     "archivedFolders_one": "{{count}} cartella che non contiene osservazioni verrà copiata nell'archivio della tua libreria invece di essere importata come oggetto: <1>{{names}}</1>",
     "archivedFolders_other": "{{count}} cartelle che non contengono osservazioni verranno copiate nell'archivio della tua libreria invece di essere importate come oggetti: <1>{{names}}</1>",
-    "waitingTitle": "In attesa della fine dell'importazione in corso…",
-    "waitingHint": "È in corso un'altra importazione. Questa importazione partirà automaticamente quando sarà terminata.",
+    "waitingTitle": "In attesa che la libreria sia libera…",
+    "waitingHint": "{{work}} Questa importazione partirà da sola al termine.",
     "importSummary": "Importazione di <1>{{files}}</1> in <3>{{sessions}}</3> per {{objects}}.",
     "filesCount_one": "{{count}} file",
     "filesCount_other": "{{count}} file",
@@ -1080,7 +1163,7 @@
     "cancelling": "Annullamento…",
     "cancelImport": "Annulla l'importazione",
     "importCancelledError": "Importazione annullata",
-    "lostConnectionWaiting": "Connessione persa durante l'attesa della fine dell'importazione in corso.",
+    "lostConnectionWaiting": "Connessione a Nebulis persa durante l'attesa.",
     "done": "Fatto",
     "importComplete": "Importazione completata",
     "filesImported": "{{files}} importati nella tua libreria per {{objects}}.",
@@ -1194,6 +1277,7 @@
     "discardUnsavedEdits": "Scartare le modifiche non salvate?"
   },
   "imageEditorModal": {
+    "discardUnsaved": "Scartare le modifiche?",
     "header": {
       "close": "Chiudi",
       "title": "Modifica l'immagine",
@@ -1435,7 +1519,8 @@
     "jumpForward_other": "Vai avanti di {{count}} immagini"
   },
   "lightboxImage": {
-    "loadFailed": "Impossibile caricare questa immagine."
+    "loadFailed": "Impossibile caricare questa immagine.",
+    "loadingFull": "Caricamento a dimensione intera…"
   },
   "lightboxFrame": {
     "zoomOutTitle": "Riduci (−)",
@@ -1545,6 +1630,12 @@
     "uploadComplete": "Caricamento completato",
     "dropDifferentFolder": "Trascina qui un'altra cartella, o fai clic per sceglierne una",
     "dropFolderHere": "Trascina qui una cartella, o fai clic per sceglierne una",
+    "readFolderFailed": "Non è stato possibile leggere quella cartella, quindi non è stato scelto nulla. Fai clic sul riquadro per sceglierla, oppure verifica che il browser possa aprirla.",
+    "emptyFolder": "Non ci sono file in quella cartella.",
+    "nothingUsable_one": "Il {{count}} file in questa cartella non può essere importato. Nebulis importa immagini FITS, JPG, PNG e TIFF e video AVI, MP4 e MOV.",
+    "nothingUsable_other": "Nessuno dei {{count}} file in questa cartella può essere importato. Nebulis importa immagini FITS, JPG, PNG e TIFF e video AVI, MP4 e MOV.",
+    "leftOut_one": "{{count}} file verrà tralasciato: un tipo che Nebulis non importa, o uno scatto che il telescopio ha segnato come fallito.",
+    "leftOut_other": "{{count}} file verranno tralasciati: tipi che Nebulis non importa, o scatti che il telescopio ha segnato come falliti.",
     "readingFolder": "Lettura della cartella...",
     "acceptedFormatsHint": "Formati accettati: FITS, JPG, PNG, TIFF",
     "includeSubframes": "Includi i sub-frame",
@@ -1603,6 +1694,7 @@
     "backToDrop": "Torna al trascinamento",
     "notMatched": "Nebulis non ha trovato quella cartella su questo computer. Sceglila qui: potrà essere collegata o copiata senza alcun caricamento.",
     "notMatchedNamed": "Nebulis non ha trovato \"{{name}}\" su questo computer. Sceglila qui: potrà essere collegata o copiata senza alcun caricamento.",
+    "uploadAnyway": "Carica invece questi file",
     "titleLink": "Collega una cartella",
     "reviewLink": "Rivedi",
     "step3NameLink": "Rivedi e collega",
@@ -1802,11 +1894,8 @@
     "group": {
       "hideFits": "Nascondi i file FITS",
       "showFits": "Mostra i file FITS",
-      "hideFitsShort": "Nascondi",
-      "showFitsShort": "Mostra",
       "openFits_one": "Apri il file FITS",
       "openFits_other": "Apri {{count}} file FITS",
-      "fitsFiles": "File FITS",
       "across": "Su più notti",
       "across_sun": "Su più giorni",
       "projects": "File di elaborazione",
@@ -1826,8 +1915,11 @@
       "frames_other": "{{count}} frame",
       "framesExposure": "{{count}} × {{exposure}}",
       "integration": "{{time}} di integrazione",
-      "mosaicPanels": "Pannelli di mosaico",
-      "showMore": "Mostra altre {{n}}"
+      "showMore": "Mostra altre {{n}}",
+      "fitsCount_one": "{{count}} file FITS",
+      "fitsCount_other": "{{count}} file FITS",
+      "panelsCount_one": "{{count}} pannello di mosaico",
+      "panelsCount_other": "{{count}} pannelli di mosaico"
     },
     "tile": {
       "markUnprocessed": "Segna come non elaborata",
@@ -1877,14 +1969,7 @@
       "title_other": "{{count}} notti",
       "titleDays_one": "{{count}} giorno",
       "titleDays_other": "{{count}} giorni",
-      "allNights": "Tutte le {{count}} notti",
-      "allDays": "Tutti i {{count}} giorni",
-      "goals": "Obiettivi",
-      "done": "{{done}} di {{goal}}",
-      "fromStacks": "L'avanzamento è letto dai file integrati finché i sub-frame non vengono sincronizzati.",
-      "noGoal": "Nessun obiettivo impostato. Un obiettivo trasforma le notti qui sopra in avanzamento.",
-      "noGoalWithTotal": "{{total}} finora, nessun obiettivo impostato.",
-      "setGoal": "Imposta un obiettivo"
+      "done": "{{done}} di {{goal}}"
     },
     "nightIndex": {
       "title": "{{frames}} frame in {{nights}} notti · {{toDecide}} ancora da decidere",
@@ -1933,6 +2018,9 @@
       "noNotes_sun": "Nessuna nota per questo giorno.",
       "openPage": "Apri la pagina della notte",
       "openPage_sun": "Apri la pagina del giorno"
+    },
+    "picture": {
+      "added": "Aggiunta il {{date}}"
     }
   },
   "annotate": {
@@ -2007,9 +2095,13 @@
     "solarSystem": {
       "loading": "Interrogazione di IMCCE SkyBoT…",
       "inexact": "Serve un'immagine con plate solving: un campo stimato è troppo impreciso per dei punti.",
-      "disabled": "Attiva prima Asteroidi e comete in Impostazioni → Libreria.",
+      "disabled": "Attiva prima “Etichetta asteroidi e comete nelle immagini” in Impostazioni → Libreria → Analisi.",
       "noTime": "Per questa immagine non è noto un singolo orario di ripresa (un'integrazione di più notti, o un'esportazione senza un file FITS accanto).",
-      "unavailable": "Impossibile raggiungere SkyBoT. Riprova più tardi.",
+      "failing": "Il servizio asteroidi (SkyBoT) non risponde correttamente. Il problema non riguarda la tua immagine né il tuo server.",
+      "unreachable": "Il server Nebulis non è riuscito a connettersi al servizio asteroidi (SkyBoT). Controlla la sua connessione a internet.",
+      "retryIn": "Nuovo tentativo tra {{seconds}} s.",
+      "tryNow": "Prova ora",
+      "lookupFailed": "La ricerca non è riuscita. Riprova.",
       "none": "Nessun asteroide o cometa più luminoso della magnitudine 20.",
       "found_one": "{{count}} asteroide o cometa.",
       "found_other": "{{count}} asteroidi e comete.",

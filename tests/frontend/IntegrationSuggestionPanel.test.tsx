@@ -33,7 +33,7 @@ function seeStar(usedFilters: string[] = []): TelescopeProfile {
   } as TelescopeProfile;
 }
 
-function render(target: SuggestionTarget, telescopes: TelescopeProfile[] = []): string {
+function render(target: SuggestionTarget, telescopes: TelescopeProfile[] = [], objectFilters: string[] = []): string {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
   client.setQueryData(['telescopes'], telescopes);
   return renderToStaticMarkup(
@@ -42,7 +42,7 @@ function render(target: SuggestionTarget, telescopes: TelescopeProfile[] = []): 
         <ThemeProvider>
           <IntegrationSuggestionPanel
             target={target}
-            defaultRig="color"
+            objectFilters={objectFilters}
             onApply={() => {}}
             onClose={() => {}}
           />
@@ -75,9 +75,10 @@ describe('IntegrationSuggestionPanel bucket names', () => {
     expect(html).toContain(COPY.suggest.bands.narrowband);
   });
 
-  it('uses the name the telescope has shot through, so the goal lands on that row', () => {
-    const html = render(NEBULA, [seeStar(['IRCUT', 'LP'])]);
-    expect(html).toContain('LP');
+  it('recommends LP on a SeeStar that has never used it, with the reason behind the (i)', () => {
+    const html = render(NEBULA, [seeStar()]);
+    expect(html).toContain('· LP');
+    expect(html).toContain(`aria-label="${COPY.suggest.filterWhyLabel}"`);
     expect(html).not.toContain(COPY.noFilter);
     expect(html).not.toContain(COPY.suggest.unnamedDualBand);
   });
@@ -86,7 +87,7 @@ describe('IntegrationSuggestionPanel bucket names', () => {
     const html = render(NEBULA);
     expect(html).toContain('· Dual-band');
     // One mention on the total line, none repeated as a per-filter row.
-    expect(html.match(/>[^<]*Dual-band[^<]*</g)).toHaveLength(1);
+    expect(html.match(/>(· )?Dual-band</g)).toHaveLength(1);
   });
 
   it('keeps the sum and its caveats behind one disclosure so the answer stays the headline', () => {
@@ -96,8 +97,18 @@ describe('IntegrationSuggestionPanel bucket names', () => {
     expect(html).toContain(COPY.suggest.disclaimer);
   });
 
-  it('still says No filter for a broadband plan, which really has none', () => {
-    const html = render(GALAXY, [seeStar(['IRCUT'])]);
+  it('names LP off as the SeeStar does on its frames', () => {
+    expect(render(GALAXY, [seeStar()])).toContain('· IRCUT');
+  });
+
+  it('takes the name from the object frames when no telescope is picked, and keeps a color camera', () => {
+    const html = render(NEBULA, [], ['LP']);
+    expect(html).toContain('· LP');
+    expect(html).not.toContain('SII');
+  });
+
+  it('still says No filter for a broadband plan that nothing names', () => {
+    const html = render(GALAXY);
     expect(html).toContain(COPY.noFilter);
     expect(html).not.toContain(COPY.suggest.dualBand);
   });

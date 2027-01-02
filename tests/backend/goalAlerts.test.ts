@@ -92,7 +92,7 @@ describe('deciding which goals fit tonight', () => {
   const name = (id: string) => `name of ${id}`;
   it('lists the goals whose time left fits in the hours the object is up', () => {
     const goals = goalsWithinReach([progress(7), progress(2, 10, 'M31')], id => (id === 'NGC891' ? 4 : 5), new Set(), name);
-    expect(goals).toEqual([{ objectId: 'NGC891', objectName: 'name of NGC891', filter: 'D1', goalSec: 10 * H, exposureSec: 7 * H, clearHours: 4 }]);
+    expect(goals).toEqual([{ objectId: 'NGC891', objectName: 'name of NGC891', filter: 'D1', goalSec: 10 * H, exposureSec: 7 * H, leftSec: 3 * H, clearHours: 4 }]);
   });
   it('leaves out goals already reached, already announced, or on objects not up or not in the catalog', () => {
     expect(goalsWithinReach([progress(10)], () => 8, new Set(), name)).toEqual([]);
@@ -187,7 +187,7 @@ describe('the goal checks', () => {
     expect(await runGoalAlerts(new Date(BEFORE.getTime() + 60_000), sources)).toBe(0);
     expect(await runGoalAlerts(new Date(BEFORE.getTime() + 10 * 60_000), sources)).toBe(1);
     expect(sentTo('goal.reached')).toEqual(['/yes']);
-    expect(received[0]!.body).toMatchObject({ title: 'Goal reached: NGC 891', message: '10 h D1 reached\nEvery goal on it is reached.' });
+    expect(received[0]!.body).toMatchObject({ title: 'NGC 891 reached its 10 h D1 goal', message: 'Every goal for NGC 891 is done.' });
     expect(await runGoalAlerts(new Date(BEFORE.getTime() + 20 * 60_000), sources)).toBe(0);
     expect(sentTo('goal.reached')).toHaveLength(1);
   });
@@ -211,8 +211,8 @@ describe('the goal checks', () => {
     expect(await runGoalAlerts(EVENING, sources)).toBe(1);
     expect(received[0]!.body).toMatchObject({
       event: 'goal.close',
-      title: 'Goal within reach tonight: NGC 891',
-      message: 'NGC 891: 3 h D1 left, 5 h clear tonight',
+      title: 'Finish NGC 891 tonight?',
+      message: '3 h of D1 left to shoot, and 5 h of clear sky while it is up.',
       data: { siteName: 'Backyard', night: '2026-11-27', goals: [{ objectId: 'NGC891', filter: 'D1', clearHours: 5 }] },
     });
     // Later the same evening, and the next evening with the goal still open: not again.
@@ -265,13 +265,13 @@ describe('the goal alert text', () => {
         data: { objectId: 'NGC891', objectName: 'NGC 891', filters: [{ filter: 'D1', goalSec: 10 * H, exposureSec: 10.2 * H }], complete: false },
       }, lang);
       expect(reached.title, lang).toContain('NGC 891');
-      expect(reached.body, lang).toContain('10 h');
-      expect(reached.body, lang).toContain('D1');
+      expect(reached.title, lang).toContain('10 h');
+      expect(reached.title, lang).toContain('D1');
       const close = formatAlert({
         type: 'goal.close', occurredAt: '',
         data: {
           siteName: 'Backyard', night: '2026-11-27', timeZone: 'America/Chicago',
-          goals: [{ objectId: 'NGC891', objectName: 'NGC 891', filter: 'D1', goalSec: 10 * H, exposureSec: 7.6 * H, clearHours: 5.5 }],
+          goals: [{ objectId: 'NGC891', objectName: 'NGC 891', filter: 'D1', goalSec: 10 * H, exposureSec: 7.6 * H, leftSec: 2.4 * H, clearHours: 5.5 }],
         },
       }, lang);
       expect(close.title, lang).toContain('NGC 891');
@@ -285,8 +285,8 @@ describe('the goal alert text', () => {
       type: 'goal.reached', occurredAt: '',
       data: { objectId: 'M31', objectName: 'M31', filters: [{ filter: null, goalSec: 4 * H, exposureSec: 4 * H }], complete: true },
     }, 'en');
-    expect(reached.body).toBe('4 h reached\nEvery goal on it is reached.');
-    const goals = Array.from({ length: 7 }, (_, i) => ({ objectId: `M${i}`, objectName: `M${i}`, filter: null, goalSec: 2 * H, exposureSec: 0.2 * H, clearHours: 6 }));
+    expect(reached).toMatchObject({ title: 'M31 reached its 4 h goal', body: 'Every goal for M31 is done.' });
+    const goals = Array.from({ length: 7 }, (_, i) => ({ objectId: `M${i}`, objectName: `M${i}`, filter: null, goalSec: 2 * H, exposureSec: 0.2 * H, leftSec: 1.8 * H, clearHours: 6 }));
     const close = formatAlert({ type: 'goal.close', occurredAt: '', data: { siteName: 'B', night: '2026-11-27', timeZone: 'UTC', goals } }, 'en');
     expect(close.title).toBe('7 goals within reach tonight');
     expect(close.body.split('\n')).toEqual(['M0: 2 h left, 6 h clear tonight', 'M1: 2 h left, 6 h clear tonight', 'M2: 2 h left, 6 h clear tonight',

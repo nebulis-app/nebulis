@@ -19,6 +19,7 @@ import type { OverwriteTarget } from './ImageEditorModal';
 import { LightboxFrame, LightboxPane } from './lightbox/LightboxFrame';
 import { LightboxImage } from './lightbox/LightboxImage';
 import { useZoomPan } from './lightbox/useZoomPan';
+import { useFullPicture } from '../hooks/useFullPicture';
 import { zoomControlsFromPan, useFitsZoomControls } from './lightbox/zoomControls';
 import { useLightboxKeys } from './lightbox/useLightboxKeys';
 import { useAdjacentPreload } from './lightbox/useAdjacentPreload';
@@ -164,7 +165,9 @@ function displaySrc(item: GalleryItem): string | null {
 /** The server-rendered picture of a FITS frame, which the viewer shows before (and often instead of) the real frame. */
 function fitsPreviewSrc(item: GalleryItem): string | null {
   if (!isFitsItem(item)) return null;
-  return (item.kind === 'file' ? item.file.previewUrl : item.img.previewUrl) ?? null;
+  const url = item.kind === 'file' ? item.file.previewUrl : item.img.previewUrl;
+  // The viewer's own darker sky, so the picture does not change when the real frame replaces it.
+  return url ? `${url}&look=viewer` : null;
 }
 
 export function GalleryModal({
@@ -282,7 +285,13 @@ export function GalleryModal({
       : !isFits && !isRenderableProcessed(item.img.originalName)
     : false;
 
-  const zp = useZoomPan(index);
+  // What the preview on screen is a copy of: zoom and Details go by the file, and its own pixels are fetched on zoom.
+  const fullPicture = useFullPicture(isOpen && item && !isFits && !noPreview
+    ? item.kind === 'file'
+      ? { name: item.file.name, path: item.file.path, url: item.file.downloadUrl, previewUrl: item.file.previewUrl }
+      : { name: item.img.originalName, path: item.img.path, url: item.img.url, previewUrl: item.img.previewUrl }
+    : null);
+  const zp = useZoomPan(index, fullPicture.size);
   const annotatePath = item && !isFits && !noPreview
     ? (item.kind === 'file' ? item.file.path : item.img.path)
     : null;
@@ -742,7 +751,7 @@ export function GalleryModal({
       ?? (item.file.date ? formatDate(dateFromKey(item.file.date), { dateStyle: 'long' }) : null)
     : formatTimestamp(item.img.uploadedAt)
       ?? (item.img.date ? formatDate(dateFromKey(item.img.date), { dateStyle: 'long' }) : null);
-  // A still picture has its size from the loaded image, a FITS frame from its header.
+  // A still picture has its file's size (useFullPicture), a FITS frame from its header.
   const natural = isFits ? fitsNatural : zp.natural;
   // The page's observing night first: a frame taken after midnight carries the next calendar day. An object-level
   // viewer passes no date, so there the item's own is used.
@@ -932,6 +941,7 @@ export function GalleryModal({
             {src && (
               <LightboxImage
                 src={src}
+                fullSrc={fullPicture.src}
                 thumbSrc={item.kind === 'file' ? thumbSrcFor(item.file) : undefined}
                 alt={meta.title}
                 zp={zp}

@@ -14,7 +14,7 @@ const TEST_DATA_DIR = vi.hoisted(() => {
   return dir;
 });
 
-import { collectObjectSources } from '../../server/lib/library/folderScan';
+import { collectObjectSources, scanImportFolder, walkObjectFiles } from '../../server/lib/library/folderScan';
 
 /**
  * The wizard can be pointed at one object's own folder. Its neighbours must never be offered, and a folder that
@@ -61,6 +61,45 @@ describe('collectObjectSources: a folder that is one object', () => {
     const result = collectObjectSources(path.join(base, 'Astro', 'Sh2-129'));
     expect(result.sources.map(s => s.folderName)).toEqual(['Sh2-129']);
     expect(result.excludedFolders).toEqual(['RESTACKED']);
+  });
+
+  it('keeps frame-type and result folders together when the folder names the object', () => {
+    put('Kinds/M31/LIGHTS/L_1.fit');
+    put('Kinds/M31/stacked/Stacked_10_M31_10.0s_IRCUT_20250101-220000.jpg');
+    put('Kinds/M31/loose.jpg');
+    expect(names(path.join(base, 'Kinds', 'M31'))).toEqual(['M31']);
+  });
+
+  it('leaves calibration folders out of that object', async () => {
+    put('Cal/M31/LIGHTS/L_1.jpg');
+    put('Cal/M31/DARKS/D_1.jpg');
+    const result = collectObjectSources(path.join(base, 'Cal', 'M31'));
+    expect(result.excludedFolders).toEqual(['DARKS']);
+    const walked = await walkObjectFiles(result.sources[0], { importJpg: true, archiveAllFiles: true });
+    expect(walked.files.map(f => f.relPath)).toEqual(['LIGHTS/L_1.jpg']);
+  });
+
+  it('uses the object folder inside, when the chosen folder only shares its name', () => {
+    put('Shelf/M31 backup/M31/L_1.fit');
+    put('Shelf/M31 backup/LIGHTS/L_1.fit');
+    expect(names(path.join(base, 'Shelf', 'M31 backup'))).toContain('M31');
+  });
+
+  it('still splits a folder named for one object that also holds another', () => {
+    put('Two/M31/LIGHTS/L_1.fit');
+    put('Two/M31/M42/L_1.fit');
+    put('Files/M31/LIGHTS/L_1.fit');
+    put('Files/M31/more/Stacked_10_M42_10.0s_IRCUT_20250101-220000.jpg');
+    expect(names(path.join(base, 'Two', 'M31'))).toEqual(['LIGHTS', 'M42']);
+    expect(names(path.join(base, 'Files', 'M31'))).toContain('M42');
+  });
+
+  it('does not offer a folder that only holds notes', async () => {
+    put('Notes/M31/L_1.jpg');
+    put('Notes/papers/todo.txt');
+    const scan = await scanImportFolder(path.join(base, 'Notes'), { importJpg: true });
+    expect(scan.objects.map(o => o.folderName)).toEqual(['M31']);
+    expect(scan.skipped).toMatchObject([{ reason: 'unsupported-type', count: 1, samples: ['todo.txt'] }]);
   });
 
   it('still offers every object when the parent is the root', () => {

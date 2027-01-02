@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Gauge, Loader2 } from 'lucide-react';
+import { Gauge, Loader2, Trash2 } from 'lucide-react';
 import { SessionPanel } from '../../ui/Panel';
 import { Fact, LevelIcon, Meter, Trend } from './parts';
 import { buttonClasses } from '../styles';
@@ -20,6 +20,8 @@ interface Props {
   history: TelemetrySample[];
   /** The observing site Nebulis is using, to compare with the scope's own idea of where it is. */
   site: { name: string; latitude: number | null; longitude: number | null } | null;
+  /** Opens the sub-frame cleanup window. Left out for people who may not delete from the telescope. */
+  onFreeUpSpace?: () => void;
 }
 
 const RANK: Record<CheckLevel, number> = { ok: 0, info: 1, warn: 2, fail: 3 };
@@ -51,7 +53,7 @@ function Tile({ isDark, title, level, headline, sub, children, footer }: { isDar
   );
 }
 
-export function SystemPanel({ isDark, id, telemetry, history, site }: Props) {
+export function SystemPanel({ isDark, id, telemetry, history, site, onFreeUpSpace }: Props) {
   const { t } = useTranslation('settings');
   const unit = useTempUnit();
   const o = (key: string, options?: Record<string, unknown>) => t(`telescopeControl.ops.system.${key}`, options);
@@ -143,7 +145,17 @@ export function SystemPanel({ isDark, id, telemetry, history, site }: Props) {
           level={storageLevel}
           headline={primary ? gb(primary.freeMb) : DASH}
           sub={primary ? `${o('freeOf', { total: gb(primary.totalMb) })} · ${primary.name}` : undefined}
-          footer={storage.usbConnected === true ? <p className="text-xs opacity-70">{o('usb')}</p> : undefined}
+          footer={storage.usbConnected === true || (onFreeUpSpace && primary) ? (
+            <>
+              {storage.usbConnected === true && <p className="text-xs opacity-70">{o('usb')}</p>}
+              {onFreeUpSpace && primary && (
+                <button type="button" title={t('telescopeControl.ops.cleanup.buttonTip')} className={`${buttonClasses(isDark)} w-full !py-1 !text-xs`} onClick={onFreeUpSpace}>
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t('telescopeControl.ops.cleanup.button')}
+                </button>
+              )}
+            </>
+          ) : undefined}
         >
           {primary && (
             <div className="space-y-1.5">

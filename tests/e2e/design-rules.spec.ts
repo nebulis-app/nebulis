@@ -59,7 +59,7 @@ for (const theme of THEMES) {
   });
 
   test(`${theme}: a filter that is on is a readable tint, never a solid amber fill`, async ({ page }) => {
-    await open(page, theme, '/library/gallery');
+    await open(page, theme, '/library/gallery?type=all');
     await page.getByRole('button', { name: 'Favorites', exact: true }).click();
     const button = page.getByRole('button', { name: 'Favorites', exact: true });
     await expect(button).toHaveAttribute('aria-pressed', 'true');

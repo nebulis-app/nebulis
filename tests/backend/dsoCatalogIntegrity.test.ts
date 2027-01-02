@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { DSO_RECORDS, recordFor, normalizeCatalogNumber } from '../../server/lib/dsoCatalogData';
+import { bandForObjectType } from '../../server/lib/filterBands';
 import { resolveCanonicalId } from '../../server/lib/catalogAliases';
 import { getAlsoKnownAs, getBaseCatalogEntry } from '../../server/data/catalog';
 
@@ -162,8 +163,8 @@ describe('what the app shows', () => {
   it('gives the same distance in the description as in distanceLy, within 10%', () => {
     // Two published figures nobody has settled yet. Correct an object, then take it off this list; never add one for a new edit.
     const unsettled = [
-      'ABELL7', 'ABELL12', 'ABELL13', 'ABELL30', 'ABELL33', 'ABELL36', 'ABELL39', 'ABELL48', 'ABELL63', 'ABELL70',
-      'IC2118', 'NGC1300', 'NGC4656', 'NGC5866', 'NGC6604', 'NGC6960', 'NGC6992',
+      'ABELL12', 'ABELL13', 'ABELL48', 'ABELL70',
+      'IC2118', 'NGC1300', 'NGC4656',
     ];
     const compared = DSO_RECORDS.flatMap(r => {
       const off = r.distanceLy ? distanceMismatch(r.description ?? '', r.distanceLy) : null;
@@ -193,5 +194,24 @@ describe('what the app shows', () => {
     expect(getBaseCatalogEntry('IC2602')?.name).toBe('Southern Pleiades');
     expect(getBaseCatalogEntry('C103')?.name).toBe('Tarantula Nebula');
     expect(getBaseCatalogEntry('NGC6445')?.name).toBe('Box Nebula');
+  });
+});
+
+describe('reflection nebulas with a young cluster', () => {
+  // Typed "Cluster + Nebula", they were advised a narrowband filter, which rejects nearly all of their reflected starlight.
+  it.each(['NGC1333', 'IC348', 'NGC2071', 'IC447'])('%s is shot through a broadband filter', id => {
+    expect(bandForObjectType(recordFor(id)?.type)).toBe('broadband');
+  });
+});
+
+describe('galaxies', () => {
+  it('are never described as narrowband targets', () => {
+    const wrong = DSO_RECORDS.filter(r => bandForObjectType(r.type) === 'broadband' && r.type.endsWith('Galaxy') && /narrowband/i.test(r.description ?? ''));
+    expect(wrong.map(r => r.id)).toEqual([]);
+  });
+
+  // OpenNGC's V magnitudes for these are of the bright middle only, up to four magnitudes too faint, which made a goal of many hours.
+  it.each([['NGC253', 7.2], ['NGC4565', 9.6], ['M106', 8.4], ['NGC2841', 9.2], ['NGC1313', 8.7]])('%s has the magnitude of the whole galaxy', (id, magnitude) => {
+    expect(recordFor(id)?.magnitude).toBe(magnitude);
   });
 });

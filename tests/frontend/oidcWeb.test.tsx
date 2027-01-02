@@ -101,6 +101,32 @@ describe('LoginModal', () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 401 })));
   });
 
+  it.each([
+    [401, 'LOGIN_FAILED', 'Invalid username or password', enCommon.auth.loginFailed],
+    [429, 'RATE_LIMITED', 'Too many attempts. Please wait a few minutes and try again.', 'Too many requests at once'],
+  ])('says in the owner\'s language why a sign-in was refused (%i)', async (code, errorCode, message, said) => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => url.includes('/auth/login')
+      ? new Response(JSON.stringify({ ok: false, data: null, error: { code: errorCode, message } }), { status: code })
+      : new Response('{}', { status: 401 })));
+    const client = new QueryClient();
+    client.setQueryData(['auth-status'], status(false));
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    await act(async () => { root.render(<QueryClientProvider client={client}><ThemeProvider><LoginModal onLogin={() => {}} /></ThemeProvider></QueryClientProvider>); });
+    await act(async () => { document.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); await new Promise(r => setTimeout(r, 30)); });
+    expect(document.body.textContent).toContain(said);
+    await act(async () => root.unmount());
+    host.remove();
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 401 })));
+  });
+
+  it('names the tab while it shows', async () => {
+    document.title = 'Library · Nebulis';
+    await mount(<LoginModal onLogin={() => {}} />, [[['auth-status'], status(false)]]);
+    expect(document.title).toBe(enCommon.auth.title);
+  });
+
   it('shows SSO button only when status.oidc.enabled', async () => {
     const on = await mount(<LoginModal onLogin={() => {}} />, [[['auth-status'], status(true)]]);
     expect(on).toContain('Sign in with Authentik');

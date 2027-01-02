@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Loader2, Printer } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
+import { Tip } from '../../components/ui/Tip';
 import { Select } from '../../components/ui/Select';
 import { StoryChapter } from '../../components/print/StoryChapter';
 import { getLibraryObjects } from '../../lib/api/library';
@@ -65,11 +66,12 @@ export function ObjectStory() {
             <option value="light">{t('objectStory.tone.light')}</option>
             <option value="dark">{t('objectStory.tone.dark')}</option>
           </Select>
-          <span className="text-xs text-slate-500">{tc('print.hint')}</span>
-          <Button onClick={() => window.print()} disabled={loading || failed}>
-            <Printer className="h-4 w-4" />
-            {tc('print.print')}
-          </Button>
+          <Tip text={tc('print.hint')} className="inline-flex">
+            <Button onClick={() => window.print()} disabled={loading || failed}>
+              <Printer className="h-4 w-4" />
+              {tc('print.print')}
+            </Button>
+          </Tip>
         </div>
       </div>
       <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm print:hidden">

@@ -113,6 +113,9 @@ export interface Settings {
   snrGoal: number;
   /** Days an object stays marked New in the library after its first night; 0 = no badge. */
   libraryNewDays: number;
+  /** Nebulis's own stacking and processing. Off hides their buttons; nothing already made is removed. */
+  stackingEnabled: boolean;
+  processingEnabled: boolean;
   /** Admin opt-in: serve the PixInsight update repository at /plugins/pixinsight/. Default off. */
   pixinsightEnabled: boolean;
   /** Object page layout: 'nights' (grid of observations) or 'media' (every picture on one page). Default 'nights'. */

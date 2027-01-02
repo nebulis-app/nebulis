@@ -29,7 +29,10 @@ const render = (el: React.ReactElement) => renderToStaticMarkup(
 describe('PlanOutcomeChip', () => {
   it('shows achieved over planned time, or the status for missed/skipped', () => {
     expect(render(<PlanOutcomeChip outcome={outcome('partial', 6000, 20)} />)).toContain('1h 40m / 3h');
-    expect(render(<PlanOutcomeChip outcome={outcome('partial', 6000, 20)} />)).toContain('20 sub-frames in the library');
+    expect(render(<PlanOutcomeChip outcome={outcome('partial', 6000, 20)} />)).toContain('20 frames shot');
+    const shared = render(<PlanOutcomeChip outcome={{ ...outcome('partial', 6000, 20), sharedNight: true }} />);
+    expect(shared).toContain('>Partly done<');
+    expect(shared).toContain('all of this object&#x27;s blocks that night');
     expect(render(<PlanOutcomeChip outcome={outcome('missed')} />)).toContain('>Missed<');
     expect(render(<PlanOutcomeChip outcome={outcome('skipped')} />)).toContain('>Skipped<');
     expect(render(<PlanOutcomeChip outcome={outcome('upcoming')} />)).toBe('');

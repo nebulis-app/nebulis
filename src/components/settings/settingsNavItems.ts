@@ -66,7 +66,9 @@ export const SETTINGS_NAV: SettingsNavGroup[] = [
       { id: 'gallery', labelKey: 'nav.gallery' },
       { id: 'slideshow', labelKey: 'nav.slideshow' },
       { id: 'organization', labelKey: 'nav.organization' },
-      { id: 'processing', labelKey: 'nav.processing' },
+      { id: 'analysis', labelKey: 'nav.analysis' },
+      // The programs picture editing uses. Only an admin can process pictures, so only an admin sees it.
+      { id: 'processing', labelKey: 'nav.processing', adminOnly: true },
     ],
   },
   // Every user: what Plan My Night favors is each user's own choice (web only).

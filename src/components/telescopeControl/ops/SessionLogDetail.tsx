@@ -6,11 +6,13 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useTempUnit } from '../../../hooks/useTempUnit';
 import { SessionChart } from './SessionChart';
-import { formatDate, formatNumber, formatClock } from '../../../lib/formatLocale';
+import { formatNumber } from '../../../lib/formatLocale';
 import { getScopeLogSession, type ScopeLogSession } from '../../../lib/api/seestarScope';
+import { useControlClock } from '../../../hooks/useControlClock';
 
 /** One session's chart, polar alignment and events. */
 export function SessionLogDetail({ isDark, id, session }: { isDark: boolean; id: string; session: ScopeLogSession }) {
+  const { clock, day } = useControlClock();
   const { t } = useTranslation('settings');
   const tempUnit = useTempUnit();
   const query = useQuery({ queryKey: ['seestar-log-session', id, session.id], queryFn: () => getScopeLogSession(id, session.id) });
@@ -26,7 +28,7 @@ export function SessionLogDetail({ isDark, id, session }: { isDark: boolean; id:
         <p className="text-xs opacity-70">
           {l('polarStart', {
             total: `${formatNumber(session.polarTotalDeg, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}°`,
-            when: session.polarAt ? `${formatDate(new Date(session.polarAt), { month: 'short', day: 'numeric' })} ${new Date(session.polarAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : '-',
+            when: session.polarAt ? `${day(new Date(session.polarAt), { month: 'short', day: 'numeric' })} ${clock(new Date(session.polarAt))}` : '-',
           })}
         </p>
       )}
@@ -36,7 +38,7 @@ export function SessionLogDetail({ isDark, id, session }: { isDark: boolean; id:
           <ol className="mt-2 max-h-40 space-y-1 overflow-y-auto pr-1 font-display tabular-nums">
             {events.map((e, i) => (
               <li key={`${e.at}-${e.event}-${i}`} className="flex gap-3">
-                <time dateTime={e.at} className="shrink-0 text-slate-500">{formatClock(new Date(e.at))}</time>
+                <time dateTime={e.at} className="shrink-0 text-slate-500">{clock(new Date(e.at))}</time>
                 <span className="font-semibold">{e.event}</span>
                 {e.state && <span className={e.state === 'fail' || e.state === 'error' ? 'text-red-500' : 'opacity-70'}>{e.state}</span>}
                 {e.detail && <span className="truncate opacity-70" title={e.detail}>{e.detail}</span>}

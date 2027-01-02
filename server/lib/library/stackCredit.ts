@@ -70,10 +70,36 @@ export interface NightFigure {
 
 /**
  * A night of one object counts the longer of its two records, never both: the synced sub-frames, or what the device
- * recorded (its sidecar, else its stacks). Shared by the integration card and the Nights tab.
+ * recorded (its sidecar, else its stacks).
  */
-export function longerRecord(subs: NightFigure | null, recorded: NightFigure | null): 'subs' | 'recorded' | null {
+function longerRecord(subs: NightFigure | null, recorded: NightFigure | null): 'subs' | 'recorded' | null {
   if (recorded && recorded.exposureSec > (subs?.exposureSec ?? 0)) return 'recorded';
   return subs ? 'subs' : null;
 }
 
+/**
+ * What the device's record of a night holds beyond the sub-frames that are here, by filter. Empty when the sub-frames
+ * are the longer record. Goes to the filters the record says are short, so a two-filter night stays two filters.
+ */
+export function beyondSubFrames(subs: ReadonlyMap<string, NightFigure>, recorded: ReadonlyMap<string, NightFigure>): Map<string, NightFigure> {
+  const total = (figures: ReadonlyMap<string, NightFigure>): NightFigure => [...figures.values()]
+    .reduce((sum, f) => ({ frames: sum.frames + f.frames, exposureSec: sum.exposureSec + f.exposureSec }), { frames: 0, exposureSec: 0 });
+  const have = total(subs);
+  const said = total(recorded);
+  const out = new Map<string, NightFigure>();
+  if (longerRecord(subs.size > 0 ? have : null, said) !== 'recorded') return out;
+
+  const short = [...recorded]
+    .map(([filter, r]) => ({ filter, sec: Math.max(0, r.exposureSec - (subs.get(filter)?.exposureSec ?? 0)) }))
+    .filter(s => s.sec > 0);
+  const shortSec = short.reduce((n, s) => n + s.sec, 0);
+  const extraFrames = Math.max(0, said.frames - have.frames);
+  let framesLeft = extraFrames;
+  short.forEach((s, i) => {
+    const share = s.sec / shortSec;
+    const frames = i === short.length - 1 ? framesLeft : Math.round(extraFrames * share);
+    framesLeft -= frames;
+    out.set(s.filter, { frames, exposureSec: (said.exposureSec - have.exposureSec) * share });
+  });
+  return out;
+}

@@ -7,7 +7,7 @@ import db from '../db.js';
 import { getProfileById } from '../telescopes.js';
 import { getOpticalConfigById } from '../telescopeOpticalConfigs.js';
 import { forgetBorrowedScaleMetrics } from '../frameAnalysis/cache.js';
-import { getLibraryFilesForObject, invalidateDominantTelescopeCache, sessionDateForRow } from './libraryFiles.js';
+import { getLibraryFilesForObject, sessionDateForRow } from './libraryFiles.js';
 
 export interface LinkedTelescope {
   telescopeId: string | null;
@@ -78,7 +78,6 @@ export function applyLinkedTelescope(sourceId: string, previous: LinkedTelescope
       }
       const primary = primaryStmt.get(objectId)?.primaryTelescopeId ?? null;
       if (primary === null || primary === from) setPrimaryStmt.run(topTelescopeStmt.get(objectId)?.telescopeId ?? null, objectId);
-      invalidateDominantTelescopeCache(objectId);
       if (changed) forgetBorrowedScaleMetrics(objectId);
     }
   })();

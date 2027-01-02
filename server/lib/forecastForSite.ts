@@ -11,20 +11,27 @@
  */
 import SunCalc from 'suncalc';
 import type { ObservingSite } from './observingSites.js';
-import { isDefaultWindow, resolveWindowFromIso, windowPrefsOf } from './imagingWindow.js';
-import { scoreObservingNight } from './nightConditions.js';
+import { isDefaultWindow, noWindowReason, resolveWindowFromIso, windowPrefsOf } from './imagingWindow.js';
+import { nightFacts, scoreObservingNight } from './nightConditions.js';
 import type { ForecastHour } from './forecastCache.js';
+import { capAgreement } from './cloudBlend.js';
 import { isRecord } from './typeGuards.js';
 
 /**
  * Each hour's cloud cover averaged with the hour either side. Raw model output can swing 50% between adjacent hours
- * under partial cloud.
+ * under partial cloud. The range between the models is averaged the same way, so it stays around the line.
  */
 export function smoothHours(hours: ForecastHour[]): ForecastHour[] {
   return hours.map((h, i) => {
-    const values = [hours[i - 1]?.cloudCover, h.cloudCover, hours[i + 1]?.cloudCover]
-      .filter((v): v is number => v !== undefined);
-    return { ...h, cloudCover: Math.round(values.reduce((a, b) => a + b, 0) / values.length) };
+    const smooth = (pick: (x: ForecastHour) => number | undefined) => {
+      const values = [hours[i - 1], h, hours[i + 1]].flatMap((x) => (x && pick(x) !== undefined ? [pick(x)!] : []));
+      return Math.round(values.reduce((a, b) => a + b, 0) / values.length);
+    };
+    return {
+      ...h,
+      cloudCover: smooth((x) => x.cloudCover),
+      ...(h.cloudP25 !== undefined && h.cloudP75 !== undefined ? { cloudP25: smooth((x) => x.cloudP25), cloudP75: smooth((x) => x.cloudP75) } : {}),
+    };
   });
 }
 
@@ -44,7 +51,17 @@ export function forecastForSite<T>(data: T, site: ObservingSite, { smooth = fals
     astronomicalTwilightStart: str('astronomicalTwilightStart'),
     nauticalTwilightEnd: str('nauticalTwilightEnd'),
     nauticalTwilightStart: str('nauticalTwilightStart'),
+    brightTwilightEnd: str('brightTwilightEnd'),
+    brightTwilightStart: str('brightTwilightStart'),
   }, prefs);
+
+  // Always sent, so an app can tell "tonight has no window" from an older server that sends neither field.
+  const date = (name: string) => { const v = str(name); return v ? new Date(v) : null; };
+  const reason = win ? null : noWindowReason({
+    astronomicalDusk: date('astronomicalTwilightEnd'), astronomicalDawn: date('astronomicalTwilightStart'),
+    nauticalDusk: date('nauticalTwilightEnd'), nauticalDawn: date('nauticalTwilightStart'),
+    brightDusk: date('brightTwilightEnd'), brightDawn: date('brightTwilightStart'),
+  }, prefs, tonight.sunUp === true);
 
   const hourly = smooth && Array.isArray(data.hourly) ? smoothHours(data.hourly as ForecastHour[]) : data.hourly;
   let nightRatings = data.nightRatings;
@@ -54,12 +71,17 @@ export function forecastForSite<T>(data: T, site: ObservingSite, { smooth = fals
   if ((smooth || !isDefaultWindow(prefs)) && Array.isArray(nightRatings) && Array.isArray(hourly) && lat !== null && lon !== null) {
     const hours = hourly as ForecastHour[];
     const tz = typeof data.timezone === 'string' ? data.timezone : '';
-    nightRatings = nightRatings.flatMap((r: unknown) => {
+    nightRatings = nightRatings.flatMap((r: unknown, daysAhead) => {
       if (!isRecord(r) || typeof r.date !== 'string') return [];
       const score = scoreObservingNight(hours, r.date, lat, lon, tz, prefs);
-      return score ? [{ ...r, ...score }] : [];
+      return score ? [{ ...r, ...score, agreement: capAgreement(score.agreement, daysAhead) }] : [];
     });
   }
+
+  const info = win && {
+    start: win.start.toISOString(), end: win.end.toISOString(), darkness: win.darkness,
+    startOffsetMin: prefs.startOffsetMin, endOffsetMin: prefs.endOffsetMin,
+  };
 
   return {
     ...data,
@@ -70,9 +92,16 @@ export function forecastForSite<T>(data: T, site: ObservingSite, { smooth = fals
       ...(smooth && win
         ? { moonIllumination: Math.round(SunCalc.getMoonIllumination(new Date((win.start.getTime() + win.end.getTime()) / 2)).fraction * 100) }
         : {}),
-      imagingWindow: win
-        ? { start: win.start.toISOString(), end: win.end.toISOString(), darkness: win.darkness, startOffsetMin: prefs.startOffsetMin, endOffsetMin: prefs.endOffsetMin }
-        : null,
+      night: {
+        reason,
+        level: win ? win.darkness : reason === 'twilight' ? 'too_bright' : reason === 'sun_up' ? 'sun_up' : null,
+        // A bright night's window goes here and not in `imagingWindow`, so an app older than the level does not call it dark.
+        window: win?.darkness === 'bright' ? info : null,
+        ...(lat !== null && lon !== null && str('date') ? nightFacts(str('date')!, lat, lon, typeof data.timezone === 'string' ? data.timezone : '') : {}),
+      },
+      imagingWindow: win && win.darkness !== 'bright' ? info : null,
+      // One meaning everywhere: the hours of the window on a full or nautical night.
+      darkHours: win && win.darkness !== 'bright' ? Math.round((win.end.getTime() - win.start.getTime()) / 360_000) / 10 : 0,
     },
   };
 }

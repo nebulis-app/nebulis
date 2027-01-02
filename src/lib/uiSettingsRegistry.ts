@@ -23,6 +23,8 @@ export const UI_SETTINGS = {
   'nebulis-language': 'user',
   'nebulis-ui-scale': 'device',
   'nebulis-home-tile-size': 'device',
+  // Set while a tour's demo data is on the server, so a load that finds it removes it (TourProvider)
+  'nebulis-tour-demo-planted': 'device',
 
   // Navigation bar. The seed markers go with the bar they shaped, or a new browser would seed it again.
   'nebulis-nav-hidden': 'user',
@@ -42,15 +44,19 @@ export const UI_SETTINGS = {
   'nebulis-library-group': 'user',
   'nebulis-library-layout': 'device',
   'nebulis-catalogs-layout': 'device',
+  'nebulis-projects-layout': 'device',
   'nebulis-wishlist-layout': 'device',
   'nebulis-library-columns': 'device',
   'nebulis-library-collapsed-groups': 'device',
   'nebulis-gallery-sort': 'user',
   'nebulis-projects-loose-sort': 'user',
+  'nebulis-projects-sort': 'user',
   'nebulis-gallery-layout': 'device',
   'nebulis-mosaic-labels': 'device',
   'nebulis-edit-auto-method': 'user',
   'nebulis-edit-look': 'user',
+  // The step each picture was left on in Process (src/components/processing/lastStep.ts)
+  'nebulis-edit-last-steps': 'user',
   'nebulis_media_hide_fits': 'user',
   'nebulis_media_tile_size': 'device',
   'nebulis_media_nights_layout': 'device',
@@ -62,7 +68,6 @@ export const UI_SETTINGS = {
   // Objects, nights and the calendar
   'nebulis.objectDetail.observationsGroupBy': 'user',
   'nebulis.integrationSuggest.telescope': 'user',
-  'nebulis.observationDetails': 'device',
   'nebulis_calendar_show_planned': 'user',
 
   // Catalogs, framing, planning and the sky
@@ -83,6 +88,10 @@ export const UI_SETTINGS = {
   // The DWARF 3's capture settings last sent with a plan (src/components/planner/DwarfRunPanel.tsx)
   'nebulis.dwarfExport.lastSettings': 'user',
   'nebulis-iss-transit-radius': 'user',
+  // The Forecast page's last tab.
+  // Forecast → Ten years of clear nights: the cloud limit for a clear hour, per site id (JSON object)
+  'nebulis-climate-max-cloud': 'user',
+  'nebulis-forecast-tab': 'user',
   'nebulis-sky-map-folds': 'device',
 
   // Telescope control

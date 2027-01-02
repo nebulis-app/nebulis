@@ -16,10 +16,13 @@ import { memo, useCallback, useDeferredValue, useMemo, useState, type ReactNode,
 import { Tip } from '../ui/Tip';
 import { useQuery } from '@tanstack/react-query';
 import { useDraggable } from '@dnd-kit/core';
-import { Search, Info, MoonStar, ArrowUp, Check, Plus, Star, ChevronRight, Compass, Telescope, X } from 'lucide-react';
+import { Search, Info, MoonStar, ArrowDown, ArrowUp, Check, Plus, Star, ChevronRight, Compass, Telescope, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { IntegrationRemainingChips } from './IntegrationRemainingChips';
 import { LibraryViewMenu, type TargetOrder, type TargetScope } from './LibraryViewMenu';
+import { bestOrder } from '../../lib/best';
+import { BestReasons } from '../best/BestReasons';
+import { BestTag } from '../best/BestTag';
 import { rankTargets, resultsWithoutTarget, serverResultKeys, targetMatches } from '../../lib/plannerSearch';
 import { getCatalogThumbnailUrl } from '../../lib/catalogImage';
 import { useTheme } from '../../hooks/useTheme';
@@ -32,13 +35,15 @@ import { variedMix } from '../../lib/variedMix';
 import { FilterRecommendationChip } from '../ui/FilterRecommendationPanel';
 import type { LibraryDragData } from './dragData';
 import { computeAltitudeCurve } from '../../lib/altaz';
-import { AltitudeChart } from '../AltitudeChart';
+import { TonightAltitudeChart } from '../TonightAltitudeChart';
 import { objectEverVisible, type VisibleSkyMap } from '../../lib/visibilityCheck';
 import { useResolvedFov } from '../../hooks/useResolvedFov';
 import { useWishlist } from '../../hooks/useWishlist';
 import { classifyFit, fitDisplayStrings, objectExtentArcmin } from '../../lib/telescopeFov';
 import { FitBadge } from '../FitBadge';
 import { TargetNightBar } from './TargetNightBar';
+import { useNowMinute } from '../../hooks/useNowMinute';
+import { stillUpFirst, upUntil } from '../../lib/tonightLeft';
 import { choiceSelected } from '../filters/selection';
 import { setUiSetting } from '../../lib/uiSettings';
 import { CatalogPicture } from '../ui/CatalogPicture';
@@ -95,6 +100,8 @@ interface LibraryPanelProps {
   observerLon: number | null;
   nightStart: Date | null;
   nightEnd: Date | null;
+  /** The Planner is on a night other than tonight, so each row charts that one. */
+  otherNight?: boolean;
   /** Observer's minimum imaging altitude (degrees). Used to explain why a
    *  searched object isn't observable tonight. */
   minAlt: number | null;
@@ -125,7 +132,7 @@ function readOrder(): TargetOrder {
 
 /** A stable copy ordered for display. Older servers send neither field, which leaves their own order untouched. */
 function orderTargets(targets: PlannerTarget[], order: TargetOrder): PlannerTarget[] {
-  const key = (t: PlannerTarget) => (order === 'best' ? (t.tonightRank ?? t.bestTonightScore) : t.bestTonightScore);
+  const key = (t: PlannerTarget) => (order === 'best' ? bestOrder(t) : t.best?.goodHours ?? t.bestTonightScore);
   if (!targets.some(t => key(t) != null)) return targets;
   return [...targets].sort((a, b) => (key(b) ?? 0) - (key(a) ?? 0));
 }
@@ -137,6 +144,7 @@ export function LibraryPanel({
   observerLon,
   nightStart,
   nightEnd,
+  otherNight = false,
   minAlt,
   visibleSkyMap,
   onShowDetails,
@@ -160,7 +168,12 @@ export function LibraryPanel({
     setOrderState(next);
     try { setUiSetting(ORDER_KEY, next); } catch { /* private mode: the choice just won't persist */ }
   }, []);
-  const sortedTargets = useMemo(() => orderTargets(targets, order), [targets, order]);
+  // Once it is dark, what has set goes under what is still up. The ranking itself does not change.
+  const nowMs = useNowMinute();
+  const sortedTargets = useMemo(
+    () => stillUpFirst(orderTargets(targets, order), nowMs, nightStart && nightEnd ? { start: nightStart.getTime(), end: nightEnd.getTime() } : null),
+    [targets, order, nowMs, nightStart, nightEnd],
+  );
 
   // The rig currently in effect for framing previews (Settings → Telescopes,
   // or the Framing modal's saved override) — used below to badge each row
@@ -450,6 +463,8 @@ export function LibraryPanel({
             minAlt={minAlt}
             nightStart={nightStart}
             nightEnd={nightEnd}
+            otherNight={otherNight}
+            nowMs={nowMs}
             isExpanded={expandedIds.has(target.id)}
             onToggleExpand={handleToggleExpand}
           />
@@ -499,6 +514,8 @@ interface LibraryRowProps {
   minAlt: number | null;
   nightStart: Date | null;
   nightEnd: Date | null;
+  otherNight: boolean;
+  nowMs: number;
   isExpanded: boolean;
   onToggleExpand: (id: string) => void;
 }
@@ -520,6 +537,8 @@ const LibraryRow = memo(function LibraryRow({
   minAlt,
   nightStart,
   nightEnd,
+  otherNight,
+  nowMs,
   isExpanded,
   onToggleExpand,
 }: LibraryRowProps) {
@@ -538,6 +557,9 @@ const LibraryRow = memo(function LibraryRow({
 
   const thumbnailUrl = getCatalogThumbnailUrl(target.id, target.majorAxisArcmin);
   const peakAt = target.maxAltTime ? formatHm(new Date(target.maxAltTime), observerTimezone) : null;
+  const until = upUntil(target, nowMs);
+  const isTonight = !!nightStart && !!nightEnd && nowMs > nightStart.getTime() && nowMs < nightEnd.getTime();
+  const hasSet = isTonight && !!target.setsAt && Date.parse(target.setsAt) <= nowMs;
   const fit = useMemo(
     () => classifyFit(fov, objectExtentArcmin(null, target.majorAxisArcmin, target.minorAxisArcmin)),
     [fov, target.majorAxisArcmin, target.minorAxisArcmin],
@@ -620,11 +642,12 @@ const LibraryRow = memo(function LibraryRow({
             <span className="text-[0.625rem] text-amber-500">{t('libraryPanel.notInVisibleSky')}</span>
           ) : (
             <span className={`flex items-center gap-1 text-[0.625rem] tabular-nums ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>
-              <ArrowUp className="h-2.5 w-2.5" />
-              {peakAt ? t('libraryPanel.peaksAtAround', { deg: Math.round(target.maxAlt), time: peakAt }) : t('libraryPanel.peaksAt', { deg: Math.round(target.maxAlt) })}
+              {hasSet || until ? <ArrowDown className="h-2.5 w-2.5" /> : <ArrowUp className="h-2.5 w-2.5" />}
+              {hasSet ? t('libraryPanel.setTonight') : until ? t('libraryPanel.upUntil', { time: formatHm(until, observerTimezone) }) : peakAt ? t('libraryPanel.peaksAtAround', { deg: Math.round(target.maxAlt), time: peakAt }) : t('libraryPanel.peaksAt', { deg: Math.round(target.maxAlt) })}
             </span>
           )}
           {fit && fitStrings && <FitBadge tag={fit.tag} label={fitStrings.short} title={fitStrings.label} isDark={isDark} />}
+          <BestTag best={target.best} />
         </div>
         {!blockedBySky && nightStart && nightEnd && (
           <TargetNightBar
@@ -633,6 +656,7 @@ const LibraryRow = memo(function LibraryRow({
             risesAt={target.risesAt}
             setsAt={target.setsAt}
             peakAt={target.maxAltTime}
+            nowMs={nowMs}
             isDark={isDark}
             title={target.risesAt && target.setsAt
               ? t('libraryPanel.upWindowTitle', {
@@ -715,6 +739,7 @@ const LibraryRow = memo(function LibraryRow({
     </div>
     {isExpanded && (
       <div className="space-y-2 px-3 pb-2">
+        <BestReasons best={target.best} className={`text-xs ${isDark ? 'text-slate-300' : 'text-slate-600'}`} />
         <div className="flex flex-wrap items-center gap-1.5">
           <FilterRecommendationChip recommendations={filterRec} isDark={isDark} />
           <IntegrationRemainingChips objectId={target.id} isDark={isDark} />
@@ -732,7 +757,7 @@ const LibraryRow = memo(function LibraryRow({
           </button>
         </div>
         {hasLocation && (
-          <AltitudeChart
+          <TonightAltitudeChart
             ra={target.ra}
             dec={target.dec}
             lat={observerLat}
@@ -740,6 +765,7 @@ const LibraryRow = memo(function LibraryRow({
             minAlt={minAlt ?? undefined}
             timeZone={observerTimezone}
             isDark={isDark}
+            night={otherNight && nightStart && nightEnd ? { start: nightStart, end: nightEnd } : undefined}
           />
         )}
       </div>

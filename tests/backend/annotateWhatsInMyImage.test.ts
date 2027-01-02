@@ -9,7 +9,7 @@ import { activeSiteTimeZone } from '../../server/lib/siteTimeZone';
 import { captureInstant, fitsInstant, getAnnotations, getSolarSystem } from '../../server/lib/annotate/annotateService';
 import { NOTABLE_OBJECTS, notableInFrame } from '../../server/lib/annotate/notableObjects';
 import {
-  LIMIT_MAGNITUDE, SkybotError, _resetSkybotForTests, fieldCone, julianDate, parseSkybotResponse, sexagesimal,
+  LIMIT_MAGNITUDE, SkybotError, _resetSkybotForTests, fetchSkybot, fieldCone, julianDate, parseSkybotResponse, sexagesimal,
   skybotQueryUrl, solarSystemMarks,
 } from '../../server/lib/annotate/skybot';
 import { approximateWcs } from '../../server/lib/annotate/wcs';
@@ -198,7 +198,7 @@ describe('getSolarSystem and notable marks on a library picture', () => {
     await picture({ solved: true, time: true });
     const failing = vi.fn(async () => { throw new SkybotError('SkyBoT answered HTTP 503'); });
     const result = await getSolarSystem(REL, failing);
-    expect(result).toMatchObject({ status: 'unavailable', message: 'SkyBoT answered HTTP 503', annotations: [] });
+    expect(result).toMatchObject({ status: 'unavailable', failure: 'failing', message: 'SkyBoT answered HTTP 503', annotations: [] });
     const fetcher = vi.fn(async () => CONE);
     expect((await getSolarSystem(REL, fetcher)).status).toBe('ok');
     expect(fetcher).toHaveBeenCalledTimes(1);
@@ -249,5 +249,38 @@ describe('getSolarSystem and notable marks on a library picture', () => {
     const result = await getAnnotations(REL);
     expect(result.quality).toBe('solved');
     expect(result.annotations.find(a => a.layer === 'notable')?.id).toBe('notable:twinquasar');
+  });
+});
+
+describe('asking SkyBoT over the network', () => {
+  const answer = (body: string) => new Response(body, { status: 200 });
+  beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout'] }); });
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+  /** Runs one lookup, letting the short pause before the second try pass at once. */
+  async function ask(...answers: Array<Response | Error>) {
+    const fetchMock = vi.fn(async () => {
+      const next = answers.shift();
+      if (!next || next instanceof Error) throw next ?? new Error('asked too often');
+      return next;
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const result = fetchSkybot('https://example.test/').then(body => ({ body, error: null }), (error: unknown) => ({ body: null, error }));
+    await vi.runAllTimersAsync();
+    return { ...(await result), asked: fetchMock.mock.calls.length };
+  }
+
+  it('asks once more after an empty answer, as SkyBoT sends when its computers fail', async () => {
+    expect(await ask(answer(''), answer('[]'))).toEqual({ body: [], error: null, asked: 2 });
+  });
+
+  it('says whether SkyBoT is failing or this server cannot reach it', async () => {
+    expect((await ask(answer(''), answer(''))).error).toMatchObject({ name: 'SkybotError', failure: 'failing' });
+    expect((await ask(new TypeError('fetch failed'), new TypeError('fetch failed'))).error).toMatchObject({ failure: 'unreachable' });
+  });
+
+  it('does not hold a failure against the next picture', async () => {
+    expect((await ask(answer(''), answer(''))).error).not.toBeNull();
+    expect(await ask(answer('[]'))).toEqual({ body: [], error: null, asked: 1 });
   });
 });

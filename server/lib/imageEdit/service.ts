@@ -14,6 +14,7 @@ import { DATA_DIR } from '../paths.js';
 import sharp from '../sharp-optional.js';
 import { log } from '../logger.js';
 import { listStacks } from '../stacking/stackJobs.js';
+import { exposureSeconds, parseFilename } from '../telescopeFiles.js';
 import { denoiseWithGraxpert, removeBackgroundWithGraxpert } from './graxpert.js';
 import { readStarnetTiff, removeStarsWithStarnet, writeStarnetTiff } from './starnet.js';
 import { getById } from '../dsoCatalog.js';
@@ -59,6 +60,8 @@ export interface EditView {
   starnet: boolean;
   /** What went into one of Nebulis's own stacks. Null for any other picture. */
   stack: StackFacts | null;
+  /** Set for a telescope's stack, where `stack` is null. */
+  capture: TelescopeStackFacts | null;
 }
 
 export interface StackFacts {
@@ -82,6 +85,20 @@ function stackFacts(imageId: string): StackFacts | null {
   };
 }
 
+/** What a telescope's own stack says about itself in its file name. A DWARF's names carry neither figure. */
+export interface TelescopeStackFacts {
+  integrationSec: number;
+  frames: number;
+  filter: string | null;
+}
+
+function telescopeStackFacts(originalName: string): TelescopeStackFacts | null {
+  const { type, frameCount, exposure, filter } = parseFilename(originalName);
+  const exposureSec = exposureSeconds(exposure);
+  if (type !== 'stacked' || !frameCount || !exposureSec) return null;
+  return { integrationSec: frameCount * exposureSec, frames: frameCount, filter: filter ?? null };
+}
+
 const stmts = {
   get: db.prepare<[string], { recipe: string }>('SELECT recipe FROM imageEdits WHERE imageId = ?'),
   save: db.prepare(`INSERT INTO imageEdits (imageId, objectId, recipe, updatedAt) VALUES (?, ?, ?, ?)
@@ -103,6 +120,16 @@ export function autoRecipe(linear: boolean, color: boolean, graxpert: boolean, c
     stretch: linear ? { ...STRETCH_PROFILES[profile], linked: calibrated } : null,
     adjust: { brightness: 0, contrast: 0, saturation: calibrated ? SATURATION[profile] : 1, localContrast: 0.3, veil: 0, skyCut: 0, skyDark: 0, starColor: calibrated ? 1 : 0, gasColor: calibrated ? 1 : 0 },
   };
+}
+
+/**
+ * An Auto recipe for an owner who has StarNet: the stars are stretched by themselves and put back, so they stay small while the
+ * faint parts come up. It takes the place of a look's built-in star reduction. A star cluster is left alone: its stars are the
+ * subject. 0.7 is what the page's own checkbox starts at.
+ */
+export function withOwnStarStretch(recipe: Recipe, starnet: boolean, profile: StretchProfileId): Recipe {
+  if (!starnet || !recipe.stretch || profile === 'cluster') return recipe;
+  return { ...recipe, stars: { reduce: 0, method: 'starnet', putBack: 0.7 } };
 }
 
 /** What a picture opens with: the stretch that makes it visible, and nothing slow. Background removal, color calibration,
@@ -418,8 +445,8 @@ export async function getEdit(imageId: string): Promise<EditView> {
   const [info, graxpert, starnet] = await Promise.all([inWorker('editInfo', { path: file }), toolStatus('graxpert'), toolStatus('starnet')]);
   const { bottomUp, emptyEdges, ...rest } = info;
   const stack = stackFacts(imageId);
-  // A Nebulis stack is always linear. The sky test is only a guess, and a bright sky (city, Moon) can fool it.
-  const picture = { ...rest, linear: rest.linear || stack !== null };
+  // A stack made by Nebulis or by the telescope is always linear. The sky test is only a guess, and a bright sky (city, Moon, dawn) can fool it.
+  const picture = { ...rest, linear: rest.linear || stack !== null || record.telescopeStack };
   const entry = getById(record.objectId);
   const profile = profileFor(entry);
   const auto = autoRecipe(picture.linear, info.color, graxpert.found, coveredCrop(imageId, bottomUp) ?? emptyEdges, profile, entry?.typeCode ?? null);
@@ -427,8 +454,11 @@ export async function getEdit(imageId: string): Promise<EditView> {
   const stored = saved ? RecipeSchema.safeParse(JSON.parse(saved.recipe)) : null;
   return {
     imageId, objectId: record.objectId, objectName, name: record.title || record.originalName, stack,
+    capture: stack ? null : telescopeStackFacts(record.originalName),
     ...picture,
-    recipe: stored?.success ? stored.data : openingRecipe(auto), autoRecipe: auto, vividRecipe: vividRecipe(auto, profile, entry?.typeCode ?? null), profile, profiles: STRETCH_PROFILES, graxpert: graxpert.found, starnet: starnet.found,
+    recipe: stored?.success ? stored.data : openingRecipe(auto),
+    // Added after the opening recipe is taken from `auto`: opening a picture starts nothing slow.
+    autoRecipe: withOwnStarStretch(auto, starnet.found, profile), vividRecipe: withOwnStarStretch(vividRecipe(auto, profile, entry?.typeCode ?? null), starnet.found, profile), profile, profiles: STRETCH_PROFILES, graxpert: graxpert.found, starnet: starnet.found,
   };
 }
 
@@ -461,20 +491,22 @@ export async function stageThumbs(imageId: string, recipe: Recipe): Promise<Reco
 }
 
 /** `remember` keeps the recipe as the picture's own; a batch leaves each picture's saved recipe as it was. */
-export async function exportPicture(imageId: string, recipe: Recipe, format: 'jpeg' | 'tiff', remember = true): Promise<ProcessedImageRecord> {
+export async function exportPicture(imageId: string, recipe: Recipe, format: 'jpeg' | 'png' | 'tiff', remember = true): Promise<ProcessedImageRecord> {
   const record = editSource(imageId);
   const { file } = record;
   if (remember) saveRecipe(imageId, recipe);
   const full = await rendered(imageId, file, recipe, null, true);
   if (!('rgb' in full)) throw new Error('The picture was not rendered');
   const { rgb, width, height } = full;
-  const ext = format === 'jpeg' ? 'jpg' : 'tif';
+  const ext = format === 'jpeg' ? 'jpg' : format === 'png' ? 'png' : 'tif';
   const scratch = path.join(DATA_DIR, 'edits');
   await fs.promises.mkdir(scratch, { recursive: true });
   const temp = path.join(scratch, `${randomUUID()}.${ext}`);
   try {
     const picture = sharp(rgb, { raw: { width, height, channels: 3 } });
     if (format === 'jpeg') await picture.jpeg({ quality: 93, chromaSubsampling: '4:4:4' }).toFile(temp);
+    // 8 bits and lossless, for sharing. TIFF is the 16-bit one.
+    else if (format === 'png') await picture.png().toFile(temp);
     else await picture.toColourspace('rgb16').tiff({ compression: 'deflate' }).toFile(temp);
 
     const release = acquireLibraryLock('edit-save');

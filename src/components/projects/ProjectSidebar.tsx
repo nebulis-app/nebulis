@@ -1,6 +1,5 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, Frame, Info } from 'lucide-react';
 import { useTheme } from '../../hooks/useTheme';
 import { usePlannerTelescope } from '../../hooks/usePlannerTelescope';
 import { useIntegrationProgressByLibraryId } from '../../hooks/useIntegrationProgress';
@@ -8,79 +7,26 @@ import { nightsNeeded } from '../../lib/nightsNeeded';
 import { formatDistanceLy } from '../../lib/observationDisplay';
 import { formatDuration } from '../../lib/captureMetrics';
 import { FRAMING_MOSAIC_ENABLED } from '../../lib/framingMosaic';
-import type { ProjectDetail } from '../../lib/api/projects';
-import { Fact, SessionPanel } from '../ui/Panel';
 import { FilterRecommendationPanel } from '../ui/FilterRecommendationPanel';
 import type { FilterRecommendation } from '../../lib/filterRecommendations';
-import { Button } from '../ui/Button';
+import { textLinkClass } from '../ui/buttonClass';
 import { FramingModal } from '../catalogs/FramingModal';
 
-/** The shell the goals card uses, so the cards above the fold share one edge, padding and radius. */
-const compactCardClass = (isDark: boolean) =>
-  `rounded-2xl border p-3.5 ${isDark ? 'border-slate-700 bg-slate-900' : 'border-slate-200 bg-white'}`;
-
-export interface NextStepActions {
-  isAdmin: boolean;
-  /** Included nights whose sub-frames are on the server. */
-  nightsWithFrames: number;
-  /** Frames with a finding nobody has decided yet, over the included nights. */
-  toDecide: number;
-  /** Everything is stacked and a stack waits to be processed. */
-  processNext: boolean;
-  canPlan: boolean;
-  planning: boolean;
-  onStack: () => void;
-  onGetFrames: () => void;
-  onPlan: () => void;
-  onFinish: () => void;
-  onReopen: () => void;
-}
-
-/** The one thing to do next with this project, from its state. The first match wins. It sits at the top of the goals card. */
-export function NextStepCard({ project, actions, note }: { project: ProjectDetail; actions: NextStepActions; note?: string }) {
-  const { t } = useTranslation('projects');
+/** The one panel beside the tabs. Each child is a section of it, with a line between them. */
+export function ProjectSidePanel({ children }: { children: ReactNode }) {
   const { isDark } = useTheme();
-  const { isAdmin } = actions;
-  const goal = project.goal;
-  const step = ((): { text: string; action?: { label: string; run: () => void; disabled?: boolean } } => {
-    if (project.status === 'finished') return { text: t('detail.next.finished'), action: isAdmin ? { label: t('detail.reopen'), run: actions.onReopen } : undefined };
-    if (project.nights.length === 0) return { text: t('detail.next.noNights') };
-    if (actions.nightsWithFrames === 0) return { text: t('detail.next.needFrames'), action: isAdmin ? { label: t('detail.getSubs'), run: actions.onGetFrames } : undefined };
-    // Review is on the night (or the bar over several), and Stack is the button at the top of the page: each action is
-    // in one place, so this only says what is waiting.
-    if (actions.toDecide > 0) return { text: t('detail.next.decide') };
-    if (project.unstackedNights > 0) return { text: t('unstacked', { count: project.unstackedNights }) };
-    // Process is the amber button at the top of the page.
-    if (actions.processNext) return { text: t('detail.next.process') };
-    if (goal && goal.leftSec > 0) {
-      return {
-        text: t('detail.next.collecting', { time: formatDuration(goal.leftSec) }),
-        action: actions.canPlan ? { label: t('detail.plan'), run: actions.onPlan, disabled: actions.planning } : undefined,
-      };
-    }
-    if (goal) return { text: t('detail.next.goalMet'), action: isAdmin ? { label: t('detail.finish'), run: actions.onFinish } : undefined };
-    return { text: t('nothingNew') };
-  })();
   return (
-    <div className="p-3.5">
-      <div className="flex items-center gap-2">
-        <ArrowRight className="h-4 w-4 shrink-0 text-accent-500" aria-hidden="true" />
-        <h2 className={`font-display text-[0.875rem] font-semibold tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>{t('detail.next.heading')}</h2>
-      </div>
-      <div className="mt-2 flex items-center justify-between gap-3 pl-6">
-        <p className={`text-sm ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>{step.text}</p>
-        {step.action && <Button size="sm" className="shrink-0" disabled={step.action.disabled} onClick={step.action.run}>{step.action.label}</Button>}
-      </div>
-      {note && <p className={`mt-2 pl-6 text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>{note}</p>}
+    <div className={`divide-y overflow-clip rounded-2xl border ${isDark ? 'divide-slate-800 border-slate-800 bg-slate-900' : 'divide-slate-200 border-slate-200 bg-white'}`}>
+      {children}
     </div>
   );
 }
 
-/** Filter advice for the object's type, in the same shell as the goals above it. */
+/** Filter advice for the object's type, under the goals. */
 export function FilterAdviceCard({ recommendations }: { recommendations: FilterRecommendation }) {
   const { isDark } = useTheme();
   return (
-    <div className={compactCardClass(isDark)}>
+    <div className="p-4">
       <FilterRecommendationPanel recommendations={recommendations} isDark={isDark} bare />
     </div>
   );
@@ -95,7 +41,7 @@ export function NightsAtThisPace({ objectId }: { objectId: string }) {
   const estimate = progress ? nightsNeeded(progress, nightRate) : null;
   if (!estimate) return null;
   return (
-    <p className={`px-1 text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+    <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
       {t('detail.moreNights', { count: estimate.nights, time: formatDuration(estimate.usableNightSec) })}
     </p>
   );
@@ -121,19 +67,26 @@ export function AboutCard({ catalogId, objectName, magnitude, distanceLy, size }
   ].filter((f): f is { label: string; value: string } => !!f);
   if (facts.length === 0 && !FRAMING_MOSAIC_ENABLED) return null;
   return (
-    <SessionPanel title={t('detail.about')} icon={Info}>
+    <section className="p-4">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className={`text-sm font-semibold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>{t('detail.about')}</h2>
+        {FRAMING_MOSAIC_ENABLED && (
+          <button type="button" onClick={() => setFraming(true)} className={`rounded-lg py-1 text-xs ${textLinkClass(isDark)}`}>
+            {tLibrary('objectDetail.framingMosaic')}
+          </button>
+        )}
+      </div>
       {facts.length > 0 && (
-        <dl className="grid grid-cols-3 gap-x-3">
-          {facts.map(f => <Fact key={f.label} label={f.label} value={f.value} />)}
+        <dl className="mt-2 space-y-1.5 text-sm">
+          {facts.map(f => (
+            <div key={f.label} className="flex justify-between gap-3">
+              <dt className={isDark ? 'text-slate-400' : 'text-slate-500'}>{f.label}</dt>
+              <dd className={`text-right font-medium tabular-nums ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>{f.value}</dd>
+            </div>
+          ))}
         </dl>
       )}
-      {FRAMING_MOSAIC_ENABLED && (
-        <Button variant="secondary" size="sm" className="mt-4 self-start" onClick={() => setFraming(true)}>
-          <Frame className="h-4 w-4" />
-          {tLibrary('objectDetail.framingMosaic')}
-        </Button>
-      )}
       {framing && <FramingModal catalogId={catalogId} objectName={objectName} isDark={isDark} onClose={() => setFraming(false)} />}
-    </SessionPanel>
+    </section>
   );
 }

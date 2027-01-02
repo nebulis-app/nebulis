@@ -107,8 +107,9 @@ describe('evaluateDew', () => {
     expect(d).toEqual({ level: 'none', from: null, lowTempC: 9 });
   });
 
-  it("ignores the forecast's stand-in for a missing value and has no answer with nothing usable", () => {
-    expect(evaluateDew([hr('2026-10-15T22:00:00Z', 0, 0)], start, end)).toBeNull();
+  it('counts a real foggy hour at 0 degrees, and has no answer with nothing usable', () => {
+    // An hour with no temperature never reaches here: the forecast leaves it out (forecastBlend.test.ts).
+    expect(evaluateDew([hr('2026-10-15T22:00:00Z', 0, 0)], start, end)).toMatchObject({ level: 'likely', lowTempC: 0 });
     expect(evaluateDew([], start, end)).toBeNull();
     expect(evaluateDew([hr('2026-10-15T22:00:00Z', Number.NaN, 1)], start, end)).toBeNull();
   });
@@ -160,6 +161,15 @@ describe('evaluateClearNight', () => {
     const r = evaluateClearNight(input(hours(), new Date('2026-10-16T00:00:00Z')))!;
     expect(r.longestStart).toBe('2026-10-16T00:00:00.000Z');
     expect(r.clearHours).toBe(Math.round(((win.end.getTime() - Date.parse('2026-10-16T00:00:00Z')) / 3_600_000) * 10) / 10);
+  });
+
+  it('says when the Moon rises to the minute, not to the next ten', () => {
+    // Flagstaff, 26 Dec 2026: MET Norway gives moonrise 20:45 local.
+    const r = evaluateClearNight({
+      ...input([]), lat: 35.198, lon: -111.651, timeZone: 'America/Phoenix', night: '2026-12-26', from: new Date('2026-12-26T22:00:00Z'),
+    })!;
+    expect(r.moonRise?.slice(0, 16)).toBe('2026-12-27T03:45');
+    expect(r.moonSet).toBeNull();
   });
 
   it('has no dark window where the sky never gets dark', () => {
@@ -255,7 +265,7 @@ describe('the evening check', () => {
     await _clearNightTickForTests();
     expect(received).toHaveLength(1);
     const body = JSON.parse(received[0]!);
-    expect(body).toMatchObject({ event: 'night.clear', title: 'Nuit dégagée ce soir : Test site', data: { night: NIGHT } });
+    expect(body).toMatchObject({ event: 'night.clear', title: expect.stringMatching(/^Ciel dégagé de \d\d:\d\d à \d\d:\d\d$/), data: { night: NIGHT } });
     expect(lastClearNightCheck()).toMatchObject({ night: NIGHT, sent: true, reason: 'sent' });
   });
 });

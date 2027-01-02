@@ -28,18 +28,18 @@ vi.mock('../../server/lib/smb', async (importOriginal) => {
       if (dirPath === '') return [{ type: 'dir' as const, name: 'M42' }];
       if (dirPath === 'M42') {
         return [
-          { type: 'file' as const, name: 'stacked_M42.fits', size: 5 },
-          { type: 'file' as const, name: '../../escaped.fits', size: 5 },
+          { type: 'file' as const, name: 'stacked_M42.fits', size: stubFits('fits1').length },
+          { type: 'file' as const, name: '../../escaped.fits', size: stubFits('fits1').length },
           { type: 'file' as const, name: '..', size: 0 },
         ];
       }
       return [];
     },
-    smbGetFile: async () => Buffer.from('fits1'),
+    smbGetFile: async () => stubFits('fits1'),
     // Local transport streams the copy directly (Phase 5.4) instead of going
     // through smbGetFile — the guard must hold on this path too.
     smbCopyFileTo: async (_srcPath: string, destPath: string) => {
-      fsSync.writeFileSync(destPath, 'fits1');
+      fsSync.writeFileSync(destPath, stubFits('fits1'));
     },
   };
 });
@@ -48,6 +48,7 @@ import os from 'os';
 import { runImport, claimImportLock } from '../../server/lib/library/import';
 import { createProfile } from '../../server/lib/telescopes';
 import { LIBRARY_DIR, DATA_DIR } from '../../server/lib/paths';
+import { stubFits } from './helpers/fitsBytes';
 
 afterAll(() => {
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true });

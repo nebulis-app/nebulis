@@ -1,8 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
-  SCORE_BANDS,
-  USABLE_SCORE,
   hourScore,
+  moonLight,
   scoreLabel,
   scoreNightHours,
   type NightScoreInput,
@@ -28,40 +27,38 @@ const input = (over: Partial<NightScoreInput> = {}): NightScoreInput => ({
 });
 
 describe('hourScore', () => {
-  it('caps a perfect dark, clear, new-moon, dry hour at 100', () => {
-    expect(hourScore(hour(), 0, true)).toBe(100); // raw 1.1
+  it('is the share of clear sky on a dark, clean night', () => {
+    expect(hourScore(hour(), 0, true)).toBe(100);
+    expect(hourScore(hour({ cloudCover: 30 }), 0, true)).toBe(70);
+    expect(hourScore(hour({ cloudCover: 70 }), 0, true)).toBe(30);
+    expect(hourScore(hour({ cloudCover: 100 }), 0, true)).toBe(0);
   });
 
-  it('weighs cloud 60, seeing 20, moon 20 and up to 10 for dry air', () => {
-    // cloud 50 -> 30, seeing unknown (0.5) -> 10, moon 50% lit -> 10, humidity 70 -> 5
-    expect(hourScore(hour({ cloudCover: 50, seeing: null, humidity: 70 }), 50, true)).toBe(55);
+  it('charges for moonlight, not for the lit percentage', () => {
+    expect(moonLight(100)).toBe(1);
+    expect(moonLight(50)).toBeCloseTo(0.091, 3);
+    expect(hourScore(hour(), 50, true)).toBe(97);
+    expect(hourScore(hour(), 100, true)).toBe(65);
+    // A narrowband filter keeps most of it out.
+    expect(hourScore(hour(), 100, true, true)).toBe(90);
   });
 
-  it('charges for the moon only while it is dark', () => {
-    // moon term is 20 points of weight; the 10 for dry air stays, so a full moon takes a perfect 100 to 90
-    expect(hourScore(hour(), 100, true)).toBe(90);
+  it('charges for the moon only while it is dark and the Moon is up', () => {
     expect(hourScore(hour(), 100, false)).toBe(100);
-    // Below the horizon it lights nothing, however full.
-    expect(hourScore({ ...hour(), moonUp: false }, 100, true)).toBe(100);
-    expect(hourScore({ ...hour(), moonUp: true }, 100, true)).toBe(90);
+    expect(hourScore(hour({ moonUp: false }), 100, true)).toBe(100);
+    expect(hourScore(hour({ moonUp: true }), 100, true)).toBe(65);
   });
 
-  it('lowers seeing for a fast jet stream and for unstable air', () => {
-    // seeing 3 = 0.5, minus 0.25 for a 100 km/h jet = 0.25 -> 5 points
-    expect(hourScore(hour({ cloudCover: 100, seeing: 3, jetStream: 100, humidity: 100 }), 100, true)).toBe(5);
-    // seeing 1 = 1.0, minus 0.10 for CAPE 600 = 0.9 -> 18 points, plus cloud 0 (60) + moon (20)
-    expect(hourScore(hour({ cape: 600, humidity: 100 }), 0, true)).toBe(98);
-    // CAPE at or below 100 is ignored
-    expect(hourScore(hour({ cape: 100, humidity: 100 }), 0, true)).toBe(100);
+  it('takes up to 10 for haze and 5 for fast upper wind, and nothing when neither is known', () => {
+    expect(hourScore(hour({ aerosol: 0.6, upperWind: 200 }), 0, true)).toBe(85);
+    expect(hourScore(hour({ aerosol: 3, upperWind: 400 }), 0, true)).toBe(85);
+    expect(hourScore(hour({ aerosol: 0.15, upperWind: 100 }), 0, true)).toBe(100);
+    expect(hourScore(hour({ aerosol: null, upperWind: null }), 0, true)).toBe(100);
   });
 
-  it('never goes below 0', () => {
-    expect(hourScore(hour({ cloudCover: 100, seeing: 5, jetStream: 150, cape: 2000, humidity: 100 }), 100, true)).toBe(0);
-  });
-
-  it('ignores rain chance and wind, which the clouds already speak for', () => {
-    const calm = hourScore(hour({ cloudCover: 30 }), 40, true);
-    expect(hourScore(hour({ cloudCover: 30, precipProb: 100, wind: 90 }), 40, true)).toBe(calm);
+  it('leaves out what cannot be forecast well or the clouds already say', () => {
+    const rest = { seeing: 5, humidity: 100, cape: 3000, jetStream: 200, precipProb: 100, wind: 90 };
+    expect(hourScore(hour({ cloudCover: 30, ...rest }), 40, true)).toBe(hourScore(hour({ cloudCover: 30 }), 40, true));
   });
 });
 
@@ -71,10 +68,6 @@ describe('score bands', () => {
     [54, 'Fair'], [40, 'Fair'], [39, 'Poor'], [25, 'Poor'], [24, 'Bad'], [0, 'Bad'],
   ])('labels %d as %s', (score, label) => {
     expect(scoreLabel(score)).toBe(label);
-  });
-
-  it('keeps the usable cutoff on the Good boundary', () => {
-    expect(USABLE_SCORE).toBe(SCORE_BANDS.find((b) => b.label === 'Good')!.min);
   });
 });
 
@@ -88,10 +81,9 @@ describe('scoreNightHours', () => {
       hour({ time: '2026-10-28T03:00:00.000Z', cloudCover: 0 }),
       hour({ time: '2026-10-28T04:00:00.000Z', cloudCover: 100 }),
     ];
-    // 100 (capped) and 50 (the 60 for clear sky lost, 10 of dry air kept) -> 75
     const r = scoreNightHours(hours, input())!;
-    expect(r.score).toBe(75);
-    expect(r.rating).toBe('Great');
+    expect(r.score).toBe(50);
+    expect(r.rating).toBe('Fair');
     expect(r.avgCloudCover).toBe(50);
   });
 
@@ -113,7 +105,8 @@ describe('scoreNightHours', () => {
     const hours = [3, 4, 5, 6].map((h) => hour({ time: `2026-10-28T0${h}:00:00.000Z`, cloudCover: 20, seeing: 3 }));
     const dark = scoreNightHours(hours, input({ moonIllumination: 0 }))!.score;
     const full = scoreNightHours(hours, input({ moonIllumination: 96 }))!.score;
-    expect(dark - full).toBe(19); // 20 points of weight x 96% lit, each hour rounded
+    // 80% clear, and 96% lit is 0.57 of a full Moon's light: 80 x (1 - 0.35 x 0.57).
+    expect([dark, full]).toEqual([80, 64]);
   });
 
   it('uses a 19:00-05:00 local band for the moon when no dark window exists', () => {
@@ -121,7 +114,7 @@ describe('scoreNightHours', () => {
     const night = hour({ time: '2026-10-28T08:00:00.000Z' });     // 03:00 CDT
     const full = input({ darkWindow: null, moonIllumination: 100 });
     expect(scoreNightHours([afternoon], full)!.score).toBe(100);
-    expect(scoreNightHours([night], full)!.score).toBe(90);
+    expect(scoreNightHours([night], full)!.score).toBe(65);
   });
 
   it('labels the night from the same band table as the score', () => {

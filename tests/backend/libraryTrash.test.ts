@@ -40,9 +40,9 @@ function seedObject(objectId: string, dates: string[]): void {
 describe('library trash: object restore', () => {
   afterAll(() => fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true }));
 
-  it('is restorable after delete, and re-eligible for sync', () => {
+  it('is restorable after delete, and re-eligible for sync', async () => {
     seedObject('M81', ['2026-01-01']);
-    deleteLocalObject('M81');
+    await deleteLocalObject('M81');
 
     const before = stmts.getObject.get('M81');
     expect(before?.deleted).toBe(1);
@@ -68,14 +68,14 @@ describe('library trash: object restore', () => {
     expect(restoreLocalObject('NOT-A-REAL-OBJECT')).toBe(false);
   });
 
-  it('sorts by deletedAt descending, and excludes live objects', () => {
+  it('sorts by deletedAt descending, and excludes live objects', async () => {
     seedObject('M83', ['2026-01-01']);
     seedObject('M84', ['2026-01-01']);
-    deleteLocalObject('M83');
+    await deleteLocalObject('M83');
     // Two deletes in the same test can land in the same millisecond, which
     // would make the ordering assertion below flaky rather than meaningful —
     // so the timestamp is backdated deliberately instead of racing the clock.
-    deleteLocalObject('M84');
+    await deleteLocalObject('M84');
     stmts.markObjectDeleted.run(new Date(Date.now() - 60_000).toISOString(), 'M83');
 
     const trash = listDeletedObjects();
@@ -95,9 +95,9 @@ describe('library trash: object restore', () => {
 describe('library trash: session restore', () => {
   afterAll(() => fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true }));
 
-  it('is restorable after delete, without resurrecting the session until a re-sync', () => {
+  it('is restorable after delete, without resurrecting the session until a re-sync', async () => {
     seedObject('NGC1', ['2026-02-01', '2026-02-02']);
-    deleteLocalSession('NGC1', '2026-02-01');
+    await deleteLocalSession('NGC1', '2026-02-01');
 
     expect(getLocalSessions('NGC1').map(s => s.date)).not.toContain('2026-02-01');
     expect(restoreLocalSession('NGC1', '2026-02-01')).toBe(true);
@@ -111,12 +111,12 @@ describe('library trash: session restore', () => {
     expect(restoreLocalSession('NGC2', '2026-02-01')).toBe(false);
   });
 
-  it('lists deleted sessions, and excludes sessions of a fully-deleted object', () => {
+  it('lists deleted sessions, and excludes sessions of a fully-deleted object', async () => {
     seedObject('NGC3', ['2026-03-01', '2026-03-02']);
     seedObject('NGC4', ['2026-03-01']);
-    deleteLocalSession('NGC3', '2026-03-01');
-    deleteLocalSession('NGC3', '2026-03-02');
-    deleteLocalObject('NGC4'); // whole-object delete, not a per-session one
+    await deleteLocalSession('NGC3', '2026-03-01');
+    await deleteLocalSession('NGC3', '2026-03-02');
+    await deleteLocalObject('NGC4'); // whole-object delete, not a per-session one
 
     const trash = listDeletedSessions();
     const forNgc3 = trash.filter(s => s.objectId === 'NGC3').map(s => s.date);
@@ -130,9 +130,9 @@ describe('library trash: session restore', () => {
     expect(listDeletedSessions().some(s => s.objectId === 'NGC3')).toBe(false);
   });
 
-  it('keeps a deleted night off the calendar even when its files could not be removed', () => {
+  it('keeps a deleted night off the calendar even when its files could not be removed', async () => {
     seedObject('NGC5', ['2026-04-01', '2026-04-02']);
-    deleteLocalSession('NGC5', '2026-04-01');
+    await deleteLocalSession('NGC5', '2026-04-01');
     // deleteLocalSession writes the tombstone first and only then unlinks. When
     // an unlink fails it reports the file as `failed` and leaves it on disk;
     // the calendar used to read that leftover file as a live night.

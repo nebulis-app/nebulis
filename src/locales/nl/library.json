@@ -109,9 +109,9 @@
     },
     "status": {
       "expired": "Verlopen",
-      "expiredTitle": "Ouder dan de ingestelde geldigheidsduur (Instellingen → Bibliotheek → Geldigheid van darks/bias). Overweeg nieuwe kalibratieopnamen te maken en deze set te verwijderen.",
+      "expiredTitle": "Ouder dan de ingestelde geldigheidsduur (Instellingen → Telescopen → Geldigheid van darks/bias). Overweeg nieuwe kalibratieopnamen te maken en deze set te verwijderen.",
       "valid": "Geldig",
-      "validTitle": "Binnen de ingestelde geldigheidsduur (Instellingen → Bibliotheek → Geldigheid van darks/bias).",
+      "validTitle": "Binnen de ingestelde geldigheidsduur (Instellingen → Telescopen → Geldigheid van darks/bias).",
       "unknown": "Onbekend",
       "unknownTitle": "Er kon geen opnamedatum uit deze bestandsnamen worden gelezen, dus de geldigheid kan niet worden gecontroleerd."
     },
@@ -413,6 +413,8 @@
       "nights_other": "Nachten",
       "observationsHint_one": "{{count}} waarneming",
       "observationsHint_other": "{{count}} waarnemingen",
+      "withoutPictureHint_one": "nog {{count}} zonder opname",
+      "withoutPictureHint_other": "nog {{count}} zonder opname",
       "notMeasured": "Niet gemeten",
       "notMeasuredHint": "Geen sidecar, geen gesynchroniseerde subframes en geen aantal opnamen in de namen van de gestackte bestanden.",
       "frames": "Opnamen",
@@ -463,21 +465,27 @@
       "setSite": "Stel een waarneemlocatie in via <1>Instellingen</1> om te zien wanneer dit object zichtbaar is.",
       "chooseSite": "Kies een locatie",
       "previewFrom": "Voorbeeld vanaf",
-      "noDarkness": "Vannacht is er op deze locatie geen astronomische duisternis.",
+      "noDarkness": "Vannacht is er op deze locatie geen opnamevenster.",
       "climbsTo": "Bereikt rond <3>{{time}}</3> een hoogte van <1>{{deg}}°</1>.",
+      "highestAtStart": "Best bij het begin van de nacht: <1>{{deg}}°</1> om <3>{{time}}</3>.",
+      "stillUp": "Hoogste punt om <3>{{time}}</3>. Nog boven {{minAlt}}° tot <5>{{until}}</5>.",
+      "overTonight": "Te laag voor de rest van de nacht. Het hoogste punt was om <3>{{time}}</3>, op <1>{{deg}}°</1>.",
+      "timeLeft": "nog {{duration}}",
+      "noneLeft": "Vannacht niet meer",
       "risesButLow": "Komt vannacht op, maar blijft onder je minimumhoogte van {{minAlt}}°. Het is daarom geen geschikt object om je opstelling voor klaar te zetten.",
       "belowHorizon": "Vanaf hier de hele nacht onder de horizon.",
       "aboveLabel": "Boven {{minAlt}}°",
       "noneTonight": "Geen periode vannacht",
-      "aboveHint": "Hoe lang het object vannacht bij {{siteName}} boven je minimumhoogte blijft tijdens de astronomische duisternis.",
+      "aboveHint": "Hoe lang het object vannacht bij {{siteName}} boven je minimumhoogte blijft tijdens het opnamevenster.",
       "thisSite": "deze locatie",
       "bestMonths": "Beste maanden",
       "monthsRange": "{{start}} tot {{end}}",
       "neverWellPlaced": "Nooit gunstig aan de hemel",
       "unknown": "Onbekend",
       "bestMonthsHint": "De maanden waarin dit object in het donker minstens half zo lang boven je minimumhoogte staat als in zijn beste maand.",
-      "mostOfYear": "Bijna het hele jaar",
-      "mostOfYearHint": "Staat in elke maand behalve {{months}} lang genoeg in het donker aan de hemel."
+      "bestMonth": "Beste maand",
+      "bestMonthHint": "Staat deze maand het langst in het donker aan de hemel. Ook goed geplaatst in elke maand behalve {{months}}.",
+      "bestMonthAllYearHint": "Staat deze maand het langst in het donker aan de hemel en is het hele jaar goed geplaatst."
     },
     "trashModal": {
       "dateUnknown": "Datum onbekend",
@@ -501,6 +509,7 @@
       "download": "Downloaden",
       "setAsGallery": "Instellen als galerijafbeelding",
       "delete": "Verwijderen",
+      "deleteFailed": "De afbeelding kon niet worden verwijderd.",
       "dwarfRestack": "DWARF Restack",
       "noSpecificSession": "Geen specifieke sessie",
       "combinesNights": "Combineert {{count}} nachten: {{list}}",
@@ -573,6 +582,9 @@
         "basisSurface": "Gemiddelde oppervlaktehelderheid {{sb}} mag/boogsec², ingedeeld als {{brightness}}.",
         "basisType": "Geen grootte of magnitude in de catalogus, daarom op objecttype ingedeeld als {{brightness}}.",
         "dualBand": "Dubbelband",
+        "filterWhyLabel": "Waarom dit filter",
+        "filterWhyDualBand": "Dit object straalt vooral licht van waterstof en zuurstof uit. {{filter}} laat dat door en houdt veel van de hemelgloed tegen.",
+        "filterWhyBroadband": "Het licht van dit object beslaat het hele spectrum, dus een dubbelbandfilter zou er veel van tegenhouden.",
         "unnamedDualBand": "Gaat uit van een dubbelbandfilter. Hernoem de rij naar jouw filter.",
         "bands": {
           "narrowband": "smalband",
@@ -610,10 +622,14 @@
         "only": "Signaal-ruisverhouding {{snr}} van {{goal}}",
         "how": "Geschat uit {{measured}} van {{frames}} opnamen gemeten door de frame-analyse: elke opname zegt hoe ver het heldere deel van het object boven de ruis van de hemel uitsteekt, en een stack telt ze op als de wortel van de som van hun kwadraten. Afgekeurde en als slecht beoordeelde opnamen tellen niet mee.",
         "rate": "Eén uur meer met dit filter brengt op zichzelf ongeveer {{perHour}}.",
-        "goalWhere": "Het doel, {{goal}}, stel je in onder Instellingen → Bibliotheek.",
+        "goalWhere": "Het doel, {{goal}}, stel je in onder Instellingen → Bibliotheek → Analyse.",
         "far": "Signaal-ruisverhouding {{snr}} van {{goal}} · nog meer dan {{hours}} u",
         "farWhy": "Meer dan 100 uur betekent meestal dat het object in dit filter erg zwak is, of groter dan het beeldveld, waar het nauwelijks boven zijn omgeving uitkomt."
-      }
+      },
+      "perPanel_one": "{{count}} paneel: {{total}} in totaal, ongeveer {{each}} ervoor",
+      "perPanel_other": "{{count}} panelen: {{total}} in totaal, ongeveer {{each}} per paneel",
+      "perPanelGoal_one": "Per paneel, over {{count}} paneel ({{total}} in totaal)",
+      "perPanelGoal_other": "Per paneel, over {{count}} panelen ({{total}} in totaal)"
     },
     "projectArchivesSection": {
       "heading": "Bewerkingsbestanden",
@@ -621,21 +637,24 @@
       "countArchived_other": "{{count}} gearchiveerd",
       "noneYet": "Nog geen",
       "add": "Toevoegen",
-      "emptyHint": "Nog geen bewerkingsbestanden. Sla je Siril- of PixInsight-werk (procespictogrammen, masters, logbestanden) op als .zip om het later opnieuw te bekijken of verder te bewerken.",
+      "emptyHint": "Sla je Siril- of PixInsight-werk (procespictogrammen, masters, logbestanden) op als .zip van maximaal 20 GB, zodat je er later mee verder kunt.",
       "uploadZip": "Project als .zip uploaden",
       "adminOnlyUpload": "Log in als beheerder om te uploaden.",
       "download": "Downloaden",
       "delete": "Verwijderen",
       "confirmDeleteTitle": "Projectarchief verwijderen?",
       "confirmDeleteMessage": "Hierdoor wordt het geüploade projectarchief definitief verwijderd. Dit kan niet ongedaan worden gemaakt.",
-      "confirmDeleteConfirmLabel": "Verwijderen"
+      "confirmDeleteConfirmLabel": "Verwijderen",
+      "emptyTitle": "Nog geen bewerkingsbestanden",
+      "choose": "Kies een .zip",
+      "orDrop": "of sleep het hierheen"
     },
     "uploadProjectArchiveModal": {
       "title": "Bewerkingsbestand uploaden",
       "closeDisabledHint": "Gebruik Annuleren hieronder om het uploaden te stoppen",
       "close": "Sluiten",
       "onlyZipError": "Alleen .zip-archieven worden geaccepteerd.",
-      "dropHere": "Sleep het .zip-bestand van je project hierheen of klik om te bladeren",
+      "dropHere": "Sleep het .zip-bestand hierheen of klik om te bladeren",
       "acceptedFormatsHint": "Procespictogrammen, masters en logbestanden: alles wat Siril of PixInsight heeft geëxporteerd. Tot 20 GB.",
       "titleLabel": "Titel (optioneel)",
       "titlePlaceholder": "bijv. HOO-integratie, v2",
@@ -736,9 +755,55 @@
       "skipped_one": "{{count}} bestand met een onveilige naam is weggelaten.",
       "skipped_other": "{{count}} bestanden met onveilige namen zijn weggelaten.",
       "truncated": "Het archief bevat meer bestanden dan er getoond kunnen worden."
+    },
+    "climate": {
+      "title": "Seizoen, met het weer",
+      "bestWeeks": "Beste weken",
+      "bestHours": "Heldere uren in die weken",
+      "hoursPerYear": "Heldere uren per jaar",
+      "hours": "{{hours}} u",
+      "week": "Week van {{from}}: {{hours}} heldere uren per nacht.",
+      "chartLabel": "Heldere uren per nacht, week voor week",
+      "basis": "Gebruikte jaren weer: {{years}}. Telt uren met {{cloud}}% bewolking of minder en het object boven {{minAlt}}°.",
+      "never": "Er waren op deze locatie geen heldere uren boven {{minAlt}}°.",
+      "unavailable": "Het weerarchief kon niet worden opgehaald. Kijk over een half uur weer.",
+      "loading": "Bezig met berekenen...",
+      "fetching": "Weerarchief ophalen: {{done}} van {{total}} jaar.",
+      "thisWeek": "Deze week: ongeveer {{hours}} heldere uren per nacht."
+    },
+    "cards": {
+      "showAllProjects_one": "Alle {{count}} projecten tonen",
+      "showAllProjects_other": "Alle {{count}} projecten tonen",
+      "showAllFilters_one": "Alle {{count}} filters tonen",
+      "showAllFilters_other": "Alle {{count}} filters tonen",
+      "showFewer": "Minder tonen",
+      "toReview_one": "{{count}} beeld te beoordelen",
+      "toReview_other": "{{count}} beelden te beoordelen",
+      "noProjects": "Een project bundelt de nachten van een foto waaraan je werkt.",
+      "goalsTitle": "Integratiedoelen",
+      "close": "Sluiten",
+      "facts": "Gegevens",
+      "more": "Meer over dit object",
+      "nextNight": "Volgende goede nacht",
+      "planIt": "Plannen",
+      "forecast": "Voorspelling",
+      "checking": "Voorspelling controleren...",
+      "clear": "Helder van {{from}} tot {{to}}",
+      "above": "{{time}} boven {{alt}}°",
+      "moonDown": "De maan blijft de hele nacht onder",
+      "moonRises": "De maan blijft onder tot ongeveer {{time}}",
+      "moonSets": "De maan gaat rond {{time}} onder",
+      "moonUp": "De maan staat de hele nacht aan de hemel, {{percent}}% verlicht",
+      "noNight_one": "Geen in de komende nacht",
+      "noNight_other": "Geen in de komende {{count}} nachten"
     }
   },
   "galleryPage": {
+    "browseByType": "Bladeren op type",
+    "backToTypes": "Terug naar typen",
+    "allImages": "Alle afbeeldingen",
+    "pictureCount_one": "{{count}} afbeelding",
+    "pictureCount_other": "{{count}} afbeeldingen",
     "sortNameAsc": "Naam (A-Z)",
     "sortNameDesc": "Naam (Z-A)",
     "sortDateDesc": "Nieuwste eerst",
@@ -1001,7 +1066,25 @@
     "showLabel": "Laat de {{label}} zien",
     "archiveHintAll": "Met <1>Alles archiveren</1> worden ook deze bestanden gekopieerd. Dat neemt ongeveer {{size}} extra ruimte in beslag.",
     "archiveHintSome": "Met <1>Alles archiveren</1> worden ook {{count}} van deze bestanden gekopieerd. Dat neemt ongeveer {{size}} extra ruimte in beslag.",
-    "showFiles": "Bestanden"
+    "showFiles": "Bestanden",
+    "reasons": {
+      "not-a-real-file": "verborgen bestanden of systeembestanden",
+      "processing-artifact": "verwerkingsresten van de telescoop",
+      "failed-frame": "opnamen die de telescoop bij het stapelen heeft afgekeurd",
+      "non-observation-folder": "mappen zonder waarnemingen (kalibratieframes, opnieuw gestapelde beelden, foto's overdag)",
+      "undecodable-session-folder": "bestanden in sessiemappen waaruit Nebulis geen object en datum kon lezen",
+      "deleted-session": "bestanden van sessies die je hebt verwijderd en die nooit opnieuw worden geïmporteerd",
+      "date-dropped": "bestanden die bij de controle geen sessiedatum kregen",
+      "sub-frames-disabled": "subframes, omdat het importeren ervan uitstaat",
+      "sub-folder-preview": "voorbeeldafbeeldingen in subframemappen",
+      "thumbnails-disabled": "miniaturen, omdat het importeren ervan uitstaat",
+      "jpg-disabled": "JPG-afbeeldingen, omdat JPG-import uitstaat",
+      "fits-disabled": "FITS-afbeeldingen, omdat FITS-import uitstaat",
+      "videos-disabled": "video's, omdat video-import uitstaat",
+      "damaged-fits": "beschadigde FITS-bestanden (leeg, geen FITS of afgebroken)",
+      "damaged-image": "beschadigde afbeeldingen (leeg of afgebroken)",
+      "unsupported-type": "bestanden van een type dat Nebulis niet kan importeren"
+    }
   },
   "telescopeCard": {
     "notConfigured": "Voor deze telescoop is nog geen verbinding geconfigureerd",
@@ -1063,8 +1146,8 @@
     "truncatedWarning": "Deze map bevat een zeer groot aantal bestanden, dus de scan is vroegtijdig gestopt. Importeer wat er wordt weergegeven en scan vervolgens opnieuw om de rest op te halen.",
     "archivedFolders_one": "{{count}} map zonder waarnemingen wordt naar het archief van je bibliotheek gekopieerd en niet als object geïmporteerd: <1>{{names}}</1>",
     "archivedFolders_other": "{{count}} mappen zonder waarnemingen worden naar het archief van je bibliotheek gekopieerd en niet als objecten geïmporteerd: <1>{{names}}</1>",
-    "waitingTitle": "Wachten tot de huidige import is voltooid...",
-    "waitingHint": "Er loopt momenteel een andere import. Deze import start automatisch zodra deze is voltooid.",
+    "waitingTitle": "Wachten tot de bibliotheek vrij is...",
+    "waitingHint": "{{work}} Deze import start vanzelf zodra dat klaar is.",
     "importSummary": "<1>{{files}}</1> importeren in <3>{{sessions}}</3> van {{objects}}.",
     "filesCount_one": "{{count}} bestand",
     "filesCount_other": "{{count}} bestanden",
@@ -1079,7 +1162,7 @@
     "cancelling": "Annuleren…",
     "cancelImport": "Importeren annuleren",
     "importCancelledError": "Importeren geannuleerd",
-    "lostConnectionWaiting": "Verbinding verbroken tijdens het wachten tot de actieve import is voltooid.",
+    "lostConnectionWaiting": "De verbinding met Nebulis is tijdens het wachten verbroken.",
     "done": "Klaar",
     "importComplete": "Importeren voltooid",
     "filesImported": "{{files}} van {{objects}} geïmporteerd in je bibliotheek.",
@@ -1193,6 +1276,7 @@
     "discardUnsavedEdits": "Niet-opgeslagen wijzigingen verwerpen?"
   },
   "imageEditorModal": {
+    "discardUnsaved": "Je bewerkingen verwerpen?",
     "header": {
       "close": "Sluiten",
       "title": "Afbeelding bewerken",
@@ -1434,7 +1518,8 @@
     "jumpForward_other": "Ga {{count}} afbeeldingen vooruit"
   },
   "lightboxImage": {
-    "loadFailed": "Deze afbeelding kon niet worden geladen."
+    "loadFailed": "Deze afbeelding kon niet worden geladen.",
+    "loadingFull": "Volledige grootte laden…"
   },
   "lightboxFrame": {
     "zoomOutTitle": "Uitzoomen (-)",
@@ -1544,6 +1629,12 @@
     "uploadComplete": "Uploaden voltooid",
     "dropDifferentFolder": "Sleep een andere map hierheen of klik om er een te kiezen",
     "dropFolderHere": "Sleep een map hierheen of klik om er een te kiezen",
+    "readFolderFailed": "Die map kon niet worden gelezen, dus er is niets gekozen. Klik op het vak om de map te kiezen, of controleer of je browser de map mag openen.",
+    "emptyFolder": "Er staan geen bestanden in die map.",
+    "nothingUsable_one": "Het {{count}} bestand in deze map kan niet worden geïmporteerd. Nebulis importeert foto's als FITS, JPG, PNG en TIFF, en video's als AVI, MP4 en MOV.",
+    "nothingUsable_other": "Geen van de {{count}} bestanden in deze map kan worden geïmporteerd. Nebulis importeert foto's als FITS, JPG, PNG en TIFF, en video's als AVI, MP4 en MOV.",
+    "leftOut_one": "{{count}} bestand wordt weggelaten: een type dat Nebulis niet importeert, of een opname die de telescoop als mislukt heeft gemarkeerd.",
+    "leftOut_other": "{{count}} bestanden worden weggelaten: typen die Nebulis niet importeert, of opnamen die de telescoop als mislukt heeft gemarkeerd.",
     "readingFolder": "Map lezen...",
     "acceptedFormatsHint": "FITS, JPG, PNG, TIFF ondersteund",
     "includeSubframes": "Subframes meenemen",
@@ -1602,6 +1693,7 @@
     "backToDrop": "Terug naar slepen en neerzetten",
     "notMatched": "Nebulis kon die map niet op deze computer terugvinden. Selecteer de map hier om deze te koppelen of te kopiëren zonder te uploaden.",
     "notMatchedNamed": "Nebulis kon \"{{name}}\" niet op deze computer terugvinden. Selecteer de map hier om deze te koppelen of te kopiëren zonder te uploaden.",
+    "uploadAnyway": "Deze bestanden toch uploaden",
     "titleLink": "Map koppelen",
     "reviewLink": "Controleren",
     "step3NameLink": "Controleren en koppelen",
@@ -1801,11 +1893,8 @@
     "group": {
       "hideFits": "FITS-bestanden verbergen",
       "showFits": "FITS-bestanden tonen",
-      "hideFitsShort": "Verbergen",
-      "showFitsShort": "Tonen",
       "openFits_one": "FITS-bestand openen",
       "openFits_other": "{{count}} FITS-bestanden openen",
-      "fitsFiles": "FITS-bestanden",
       "across": "Over meerdere nachten",
       "across_sun": "Over meerdere dagen",
       "projects": "Bewerkingsbestanden",
@@ -1825,8 +1914,11 @@
       "frames_other": "{{count}} frames",
       "framesExposure": "{{count}} × {{exposure}}",
       "integration": "{{time}} integratie",
-      "mosaicPanels": "Mozaïekpanelen",
-      "showMore": "Nog {{n}} tonen"
+      "showMore": "Nog {{n}} tonen",
+      "fitsCount_one": "{{count}} FITS-bestand",
+      "fitsCount_other": "{{count}} FITS-bestanden",
+      "panelsCount_one": "{{count}} mozaïekpaneel",
+      "panelsCount_other": "{{count}} mozaïekpanelen"
     },
     "tile": {
       "markUnprocessed": "Markeren als onbewerkt",
@@ -1876,14 +1968,7 @@
       "title_other": "{{count}} nachten",
       "titleDays_one": "{{count}} dag",
       "titleDays_other": "{{count}} dagen",
-      "allNights": "Alle {{count}} nachten",
-      "allDays": "Alle {{count}} dagen",
-      "goals": "Doelen",
-      "done": "{{done}} van {{goal}}",
-      "fromStacks": "De voortgang komt uit de gestackte bestanden totdat subframes zijn gesynchroniseerd.",
-      "noGoal": "Geen doel ingesteld. Een doel maakt van de nachten hierboven voortgang.",
-      "noGoalWithTotal": "Tot nu toe {{total}}, geen doel ingesteld.",
-      "setGoal": "Doel instellen"
+      "done": "{{done}} van {{goal}}"
     },
     "nightIndex": {
       "title": "{{frames}} frames over {{nights}} nachten · {{toDecide}} te beslissen",
@@ -1932,6 +2017,9 @@
       "noNotes_sun": "Geen notities voor deze dag.",
       "openPage": "Open de nachtpagina",
       "openPage_sun": "Open de dagpagina"
+    },
+    "picture": {
+      "added": "Toegevoegd op {{date}}"
     }
   },
   "annotate": {
@@ -2006,9 +2094,13 @@
     "solarSystem": {
       "loading": "IMCCE SkyBoT wordt gevraagd…",
       "inexact": "Vereist een astrometrisch opgeloste foto: een geschat veld is te onnauwkeurig voor punten.",
-      "disabled": "Zet eerst Planetoïden en kometen aan bij Instellingen → Bibliotheek.",
+      "disabled": "Zet eerst ‘Planetoïden en kometen in foto's benoemen’ aan bij Instellingen → Bibliotheek → Analyse.",
       "noTime": "Voor deze foto is geen enkele opnametijd bekend (een integratie van meerdere nachten, of een export zonder FITS-bestand ernaast).",
-      "unavailable": "SkyBoT is niet bereikbaar. Probeer het later opnieuw.",
+      "failing": "De asteroïdendienst (SkyBoT) antwoordt niet goed. Het ligt niet aan je foto of je server.",
+      "unreachable": "De Nebulis-server kon geen verbinding maken met de asteroïdendienst (SkyBoT). Controleer de internetverbinding van de server.",
+      "retryIn": "Nieuwe poging over {{seconds}} s.",
+      "tryNow": "Nu proberen",
+      "lookupFailed": "Het opzoeken is mislukt. Probeer het opnieuw.",
       "none": "Geen planetoïde of komeet helderder dan magnitude 20.",
       "found_one": "{{count}} planetoïde of komeet.",
       "found_other": "{{count}} planetoïden en kometen.",

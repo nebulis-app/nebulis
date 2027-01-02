@@ -297,11 +297,10 @@ describe('the ISS pass alert', () => {
       endsInShadow: true, leadMinutes: 10, staleDays: null,
     };
     const en = formatAlert({ type: 'iss.pass', occurredAt: data.start, data }, 'en');
-    expect(en.title).toBe('ISS in 10 min: Paris');
-    expect(en.body).toContain('From W at 17:50, highest 62° in the S at 17:53, then E at 17:56');
-    expect(en.body).toContain("It fades into Earth's shadow before it sets.");
+    expect(en.title).toBe('ISS visible at 17:50');
+    expect(en.body).toBe('Look W. Highest at 17:53, 62° up in the S.');
     const fr = formatAlert({ type: 'iss.pass', occurredAt: data.start, data: { ...data, staleDays: 4 } }, 'fr');
-    expect(fr.body).toContain('Depuis le O à 17:50');
+    expect(fr.title).toBe('ISS visible à 17:50');
     expect(fr.body).toContain('vieilles de 4 jours');
   });
 });

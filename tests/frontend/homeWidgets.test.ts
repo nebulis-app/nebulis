@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import {
   BUILT_IN_DASHBOARD_LAYOUTS, HOME_DEFAULT_LAYOUT, HOME_MAX_WIDGETS, HOME_WIDGETS, HOME_WIDGET_LIST,
-  averageSeeing, imageForObject, moonInWindow, fitIntoGap, nextClearNight, packLayout, sanitizeHomeLayout, snapSize, targetsStillUp, upUntil, widgetSpan,
+  averageSeeing, imageForObject, moonInWindow, fitIntoGap, nextClearNight, packLayout, sanitizeHomeLayout, snapSize, widgetSpan,
   type HomeWidgetType,
 } from '../../src/components/home/homeWidgets';
+import { targetsStillUp, upUntil } from '../../src/lib/tonightLeft';
 import en from '../../src/locales/en/home.json';
 
 function get(obj: unknown, path: string): unknown {
@@ -137,10 +138,21 @@ describe('Home widget layout', () => {
 
   it('says what the Moon does while the sky is dark', () => {
     const hour = 3_600_000;
-    expect(moonInWindow(() => -1, 0, 10 * hour)).toEqual({ kind: 'down' });
-    expect(moonInWindow(() => 1, 0, 10 * hour)).toEqual({ kind: 'up' });
-    expect(moonInWindow(ms => (ms < 3 * hour ? 1 : -1), 0, 10 * hour)).toEqual({ kind: 'sets', at: 3 * hour });
-    expect(moonInWindow(ms => (ms < 7 * hour ? -1 : 1), 0, 10 * hour)).toEqual({ kind: 'rises', at: 7 * hour });
+    const night = (rise: number | null, set: number | null, upAtStart?: boolean) => {
+      const iso = (h: number | null) => (h === null ? null : new Date(h * hour).toISOString());
+      return moonInWindow({ moonRise: iso(rise), moonSet: iso(set) }, 0, 10 * hour, upAtStart);
+    };
+    expect(night(12, 20)).toEqual({ kind: 'down' });
+    expect(night(12, -1)).toEqual({ kind: 'down' });
+    expect(night(-2, 11)).toEqual({ kind: 'up' });
+    expect(night(-4, 3)).toEqual({ kind: 'sets', at: 3 * hour });
+    expect(night(7, 20)).toEqual({ kind: 'rises', at: 7 * hour });
+    // Up at dusk, down for a while, up again: what happens first is what is said.
+    expect(night(7, 3)).toEqual({ kind: 'sets', at: 3 * hour });
+    // Near the poles it can do neither for days; the forecast's hours still know where it is.
+    expect(night(null, null, true)).toEqual({ kind: 'up' });
+    expect(night(null, null, false)).toEqual({ kind: 'down' });
+    expect(night(null, null)).toBeNull();
   });
 
   it('averages tonight\'s seeing and keeps it on the scale', () => {

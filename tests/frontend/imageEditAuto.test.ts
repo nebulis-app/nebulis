@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { autoPlan } from '../../src/components/processing/autoPlan';
+import { autoPlan, madeWith } from '../../src/components/processing/autoPlan';
 import type { Recipe } from '../../src/lib/api/imageEdits';
 
 const autoRecipe: Recipe = {
@@ -23,6 +23,15 @@ const finished = (look: 'natural' | 'vivid', uses: 'graxpert' | 'native', now = 
 };
 
 describe('Auto process', () => {
+  it('tells from the settings which look and method made them, even with a few changed by hand', () => {
+    for (const look of ['natural', 'vivid'] as const) for (const method of ['graxpert', 'native'] as const) {
+      const made = finished(look, method);
+      expect(madeWith(made, edit)).toEqual({ look, method });
+      expect(madeWith({ ...made, adjust: { ...made.adjust, saturation: 1.2, brightness: 0.3 } }, edit)).toEqual({ look, method });
+    }
+    expect(madeWith(autoRecipe, { autoRecipe, vividRecipe: autoRecipe }).look).toBeNull();
+  });
+
   it('ends at the Vivid recipe for the Vivid look', () => {
     expect(finished('vivid', 'native')).toEqual({ ...vividRecipe, background: { method: 'native', smoothing: 0 } });
   });
@@ -51,8 +60,8 @@ describe('Auto process', () => {
     expect([after(1), after(0.75), after(1.6), after(0.9)]).toEqual([0.75, 0.75, 0.75, 0.9]);
   });
 
-  it('sharpens after the denoise, so the slow work is done once', () => {
-    expect(autoPlan(edit, 'vivid', 'native', autoRecipe.adjust, null).stages.map(s => s.id))
-      .toEqual(['background', 'color', 'denoise', 'sharpen', 'stretch']);
+  it('lists the steps in the order of the step list, and does the sharpen and denoise as one', () => {
+    const { stages } = autoPlan(edit, 'vivid', 'native', autoRecipe.adjust, null);
+    expect(stages.map(s => s.ids)).toEqual([['background'], ['color'], ['sharpen', 'denoise'], ['stars', 'stretch', 'adjust']]);
   });
 });

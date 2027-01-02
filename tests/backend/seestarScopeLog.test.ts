@@ -72,6 +72,46 @@ function rig(id: string, over: Partial<RecorderDeps> = {}) {
 const capture: Imaging = { reason: 'capture', target: 'M42', framesTaken: 12, framesStacked: 11 };
 
 describe('scope recorder', () => {
+  it('keeps the counts the run ended on, which a short run only has once it has stopped', async () => {
+    const id = newScope();
+    let figures = { exposureS: 10, stacked: null as number | null, dropped: null as number | null };
+    const r = rig(id, { run: () => figures });
+    r.setImaging(capture);
+    await r.tick();
+    r.setImaging(null);
+    figures = { exposureS: 10, stacked: 4, dropped: 1 };
+    await r.tick();
+    expect(listSessions(id)[0]).toMatchObject({ framesStacked: 4, framesDropped: 1 });
+  });
+
+  it('starts a new session for a new run, so its count does not replace the one before', async () => {
+    const id = newScope();
+    let figures = { exposureS: 10, stacked: 17 as number | null, dropped: 0 as number | null, runNumber: 1 };
+    const r = rig(id, { run: () => figures });
+    r.setImaging(capture);
+    await r.tick();
+    // Stopped and started again inside the grace the recorder gives a run that goes quiet.
+    r.setImaging(null);
+    await r.tick();
+    figures = { exposureS: 10, stacked: 9, dropped: 0, runNumber: 2 };
+    r.setImaging(capture);
+    await r.tick();
+    expect(listSessions(id).map(session => session.framesStacked).sort()).toEqual([17, 9].sort());
+  });
+
+  it('takes the filter from the frames being stacked, not from before the wheel had turned', async () => {
+    const id = newScope();
+    const r = rig(id);
+    r.setImaging({ ...capture, framesStacked: 0 });
+    r.queue(telemetry({ filterPos: 1 }), telemetry({ filterPos: 2 }), telemetry({ filterPos: 1 }));
+    await r.tick();
+    expect(listSessions(id)[0].filterName).toBe('IRCUT');
+    r.setImaging(capture);
+    await r.tick();
+    await r.tick();
+    expect(listSessions(id)[0].filterName).toBe('LP');
+  });
+
   it('stops reading on Disconnect, even while the telescope keeps imaging, and resumes on Connect', async () => {
     const id = newScope();
     const r = rig(id);

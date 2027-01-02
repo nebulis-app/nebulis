@@ -4,6 +4,8 @@ import './lib/threadpool.js';
 // Must run before paths.ts/db.ts open the database: handles `--reset-password`
 // / `--list-users` and exits before the DB is created. No-op on normal boot.
 import './lib/recoveryCli.js';
+// Must run before db.ts, which would make a new, empty database where one was lost.
+import { startupFinished } from './lib/databaseGuardBoot.js';
 import './lib/logger.js'; // sets up file logging and crash capture for normal boot
 import { log } from './lib/logger.js';
 import express from 'express';
@@ -85,12 +87,14 @@ import { runPostImport } from './lib/library/postImport.js';
 import { startEventLoopMonitor } from './lib/eventLoopMonitor.js';
 import { startForecastRefresh } from './lib/forecastCache.js';
 import { startLinkedSourceScheduler } from './lib/library/linkedSourceScheduler.js';
+import { removeOrphanedLinkedFiles } from './lib/library/librarySources.js';
 import { startAutoSolveScheduler } from './lib/annotate/autoSolve.js';
 import { startAutoMeasureScheduler } from './lib/frameAnalysis/autoMeasure.js';
 import { startUploadExpiryScheduler } from './lib/library/chunkedUploads.js';
 import { startAlerts } from './lib/alerts/index.js';
 import { startScopeRecorder } from './lib/seestar/scopeRecorder.js';
 import { startScopeAutoSync } from './lib/seestar/scopeAutoSync.js';
+import { startScopeAutoCleanup } from './lib/seestar/scopeAutoCleanup.js';
 import { startArmCloseWatcher } from './lib/seestar/armCloseWatcher.js';
 import { startRunAdoption } from './lib/seestar/native/adoption.js';
 import { backfillSessionFocals } from './lib/library/sessionOptics.js';
@@ -125,6 +129,7 @@ import fs from 'fs';
 import dgram from 'dgram';
 import { spawn } from 'child_process';
 import Bonjour from 'bonjour-service';
+import { emptyLibraryTrash } from './lib/library/libraryTrash.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -724,6 +729,7 @@ app.use((err: unknown, req: express.Request, res: express.Response, _next: expre
     requestComplete: req.complete,
     socketDestroyed: req.socket?.destroyed,
   }, 'unhandled_route_error');
+  res.locals.errorLogged = true;
   if (!res.headersSent) {
     // Return a generic message for 5xx to avoid leaking internal paths, SQL
     // fragments, or library internals. 4xx errors from upstream (e.g. archiver)
@@ -811,6 +817,7 @@ function startUDPResponder(httpPort: number): void {
 // --- Start ---
 
 function onListening(): void {
+  startupFinished();
   console.log(`Nebulis v${APP_VERSION} running on port ${PORT}`);
   console.log(`  UI:            http://localhost:${PORT}`);
   console.log(`  API (v1):      http://localhost:${PORT}/api/v1`);
@@ -854,11 +861,13 @@ function onListening(): void {
     repairAliasDirectories();
     // Leftover .tmp files from a crashed import. Walks the whole library, so it runs in the background, never before listening.
     void sweepStaleTmpFiles();
+    // Folders a delete moved aside and a restart kept it from removing.
+    void emptyLibraryTrash();
     // Fix objects whose stored layout fell out of sync with the disk (a boot
     // migration that rekeyed an objectId used to drop the `layout` column,
     // leaving a nested object marked flat so every session read as empty).
     try {
-      const relayered = reconcileLayoutFromDisk();
+      const relayered = await reconcileLayoutFromDisk();
       if (relayered > 0) console.log(`[library] Reconciled layout for ${relayered} object(s) from on-disk structure`);
     } catch (err) {
       console.warn('[library] layout reconcile failed:', err instanceof Error ? err.message : err);
@@ -899,6 +908,12 @@ function onListening(): void {
     startEventLoopMonitor();
     startPlannerNightlyScheduler();
     startForecastRefresh();
+    try {
+      const orphaned = removeOrphanedLinkedFiles();
+      if (orphaned > 0) console.log(`[library] Removed ${orphaned} file entries of linked folders that were unlinked`);
+    } catch (err) {
+      console.warn('[library] Clearing unlinked folder entries failed:', err instanceof Error ? err.message : err);
+    }
     startLinkedSourceScheduler();
     // Read the FITS focal length of nights not looked at yet, so the
     // observations list can group the whole library by optical train.
@@ -907,6 +922,7 @@ function onListening(): void {
     startAutoMeasureScheduler();
     startScopeRecorder();
     startScopeAutoSync();
+    startScopeAutoCleanup();
     startArmCloseWatcher();
     startRunAdoption();
     // Drop chunked uploads left unfinished past their expiry.

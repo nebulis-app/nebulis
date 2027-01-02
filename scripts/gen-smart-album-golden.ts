@@ -28,12 +28,20 @@ const candidates = objects.flatMap(([objectId, type], i) => [0, 1, 2].map(n => (
   catalogId: objectId,
   processed: (i + n) % 3 !== 0,
   favorite: (i * 2 + n) % 5 === 0,
+  // A processed picture has none. Some stacks tie, and the deepest is not always the newest.
+  frames: (i + n) % 3 !== 0 ? 0 : 40 * ((i * 2 + n) % 4),
   // Some nights are shared, so ties are settled by the picture's id.
   taken: `${2024 + ((i + n) % 3)}-${String(1 + ((i * 3 + n) % 12)).padStart(2, '0')}-${String(1 + (i % 4)).padStart(2, '0')}`,
 })));
+// An object with only telescope stacks: the deepest stands for it, not the newest, and the newer of two as deep.
+const stacksOnly = (['M33', 'M81'] as const).flatMap(objectId => [240, 240, 90, 0].map((frames, n) => ({
+  id: `s${objectId}${'abcd'[n]}`, objectId, type: 'Spiral Galaxy', catalogId: objectId, processed: false, favorite: false, frames,
+  taken: `2026-0${n + 1}-10`,
+})));
+candidates.push(...stacksOnly);
 // More than an album holds.
 const many = Array.from({ length: 130 }, (_, i) => ({
-  id: `m${String(i).padStart(3, '0')}`, objectId: 'M31', type: 'Galaxy', catalogId: 'M31', processed: true, favorite: false,
+  id: `m${String(i).padStart(3, '0')}`, objectId: 'M31', type: 'Galaxy', catalogId: 'M31', processed: true, favorite: false, frames: 0,
   taken: `2026-${String(1 + (i % 12)).padStart(2, '0')}-${String(1 + (i % 28)).padStart(2, '0')}`,
 }));
 

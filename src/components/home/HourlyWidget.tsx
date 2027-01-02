@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { ObservingSite } from '../../lib/api/sites';
 import { getSettings } from '../../lib/api/settings';
 import { hoursInWindow, resolveImagingWindow } from '../../lib/forecastNights';
+import { forecastHref } from '../../lib/forecastTab';
 import { ImagingWindow } from '../forecast/ImagingWindow';
 import type { HomeData } from './useHomeData';
 
@@ -19,7 +20,7 @@ export function HourlyWidget({ data, site }: { data: HomeData; site: ObservingSi
     return (
       <div className="flex h-full flex-col items-start justify-center gap-2 text-[0.6875rem] text-slate-500">
         <span>{!site ? t('hero.noSiteBody') : data.forecastLoading ? t('hero.loading') : data.forecastError ? t('hero.error') : t('widgets.hourly.empty')}</span>
-        <Link to={site ? '/forecast' : '/settings?tab=sky&section=sites'} className="font-medium text-accent-500 hover:text-accent-400">
+        <Link to={site ? forecastHref('tonight') : '/settings?tab=sky&section=sites'} className="font-medium text-accent-500 hover:text-accent-400">
           {site ? t('widgets.weather.open') : t('hero.noSite')}
         </Link>
       </div>

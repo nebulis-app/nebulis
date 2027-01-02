@@ -38,7 +38,7 @@ import { annotateFrame, type FrameAnnotation } from './catalogQuery.js';
 import { getSolverStatus, solve as runSolve, SolveFailedError, type SolveHint, type SolverStatus } from './astap.js';
 import { approximateWcs, parseWcs, scaleWcs, transformWcs, wcsFromFitsSolution, type GeometryEdit, type Wcs } from './wcs.js';
 import { notableInFrame } from './notableObjects.js';
-import { bodiesForPicture, fieldCone, solarSystemMarks, SkybotError, type SkybotFetch } from './skybot.js';
+import { bodiesForPicture, fieldCone, solarSystemMarks, SkybotError, type SkybotFailure, type SkybotFetch } from './skybot.js';
 import { activeSiteTimeZone } from '../siteTimeZone.js';
 import { zonedDateTimeToUtc } from '../timezone.js';
 
@@ -564,6 +564,8 @@ export interface SolarSystemResult {
   /** Bodies in the field fainter than the marks' limit, not drawn. */
   fainter: number;
   message: string | null;
+  /** Set when `unavailable`: SkyBoT itself is failing, or this server cannot connect to it. */
+  failure: SkybotFailure | null;
 }
 
 const fileTimeStmt = db.prepare<[string], { captureDate: string | null; captureTime: string | null }>(
@@ -603,7 +605,7 @@ export function captureInstant(
 
 /** The asteroids and comets in a picture at its capture time, from IMCCE SkyBoT. Asks the service at most once per picture. */
 export async function getSolarSystem(relPath: string, fetcher?: SkybotFetch): Promise<SolarSystemResult> {
-  const empty = { epoch: null, epochSource: null, annotations: [], fainter: 0, message: null };
+  const empty = { epoch: null, epochSource: null, annotations: [], fainter: 0, message: null, failure: null };
   const ctx = await buildContext(relPath);
   if (getSettingsData().annotateSolarSystem !== true) return { ...empty, status: 'disabled' };
   if (isUnsolvableObject(ctx.objectId)) return { ...empty, status: 'inexact' };
@@ -621,7 +623,7 @@ export async function getSolarSystem(relPath: string, fetcher?: SkybotFetch): Pr
   } catch (err) {
     if (!(err instanceof SkybotError)) throw err;
     log.warn({ relPath: path.basename(relPath), err: err.message }, '[annotate] asteroid and comet lookup failed');
-    return { ...empty, ...stamp, status: 'unavailable', message: err.message };
+    return { ...empty, ...stamp, status: 'unavailable', message: err.message, failure: err.failure };
   }
 }
 /**

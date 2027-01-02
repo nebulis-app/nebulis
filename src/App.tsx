@@ -73,6 +73,7 @@ import { LibraryLayout } from './components/library/LibraryLayout';
 import { ObservationsLayout } from './components/observations/ObservationsLayout';
 import { LegacySharesRedirect } from './components/library/LegacySharesRedirect';
 import { LegacyBooksRedirect } from './components/library/LegacyBooksRedirect';
+import { libText } from './lib/libText';
 
 /** How long the app shell waits for the saved UI settings before rendering with this browser's own copy. */
 const UI_SETTINGS_WAIT_MS = 3000;
@@ -97,7 +98,7 @@ function useUiSettingsReady(hasToken: boolean): boolean {
 // minimal so it doesn't flash heavy chrome for the usually-instant local load.
 function RouteFallback() {
   return (
-    <div className="flex items-center justify-center py-24" role="status" aria-label="Loading">
+    <div className="flex items-center justify-center py-24" role="status" aria-label={libText('loading')}>
       <div className="w-6 h-6 rounded-full border-2 border-accent-500/30 border-t-accent-500 animate-spin" />
     </div>
   );

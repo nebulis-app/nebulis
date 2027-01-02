@@ -4,6 +4,7 @@
  */
 import fs from 'fs';
 import path from 'path';
+import { setTimeout as delay } from 'timers/promises';
 import { fileURLToPath } from 'url';
 import { availableBytes } from '../archive/archiveSpace.js';
 import { measureOffThread } from '../frameAnalysis/measureOffThread.js';
@@ -26,6 +27,8 @@ const STACKS_DIR = path.join(DATA_DIR, 'stacks');
 const MASTERS_DIR = path.join(STACKS_DIR, 'masters');
 const KEEP_MASTERS_MS = 30 * 24 * 3600 * 1000;
 const FILES_AT_ONCE = 4;
+/** The waits before a frame's copy is tried again. */
+const COPY_RETRY_MS = [500, 2000];
 
 const canceled = new Error('canceled'), stopping = new Error('the server is stopping');
 
@@ -37,8 +40,11 @@ let current: Job | null = null;
 export class UnknownStackError extends Error {}
 
 /** Starts the named stacks of these nights. One already waiting or running is returned instead of started again. */
-export async function startStacks(objectId: string, nights: string[], specIds: string[], rejection: StackSettings['rejection']): Promise<StackRun[]> {
-  const { stacks } = await planStacks(objectId, nights);
+export async function startStacks(
+  objectId: string, nights: string[], specIds: string[], rejection: StackSettings['rejection'],
+  options: { combineGains?: boolean } = {},
+): Promise<StackRun[]> {
+  const { stacks } = await planStacks(objectId, nights, options);
   const chosen = stacks.filter(s => specIds.includes(s.id));
   if (specIds.some(id => !stacks.some(s => s.id === id))) throw new UnknownStackError('No such stack for these nights');
   const free = await freeForStacks();
@@ -152,7 +158,12 @@ async function stack({ id, spec, rejection, abort: { signal } }: Job, work: stri
 
   const file = path.join(work, 'stack.fit');
   const engine = await runStack({
-    frames: spec.frames.map((f, i) => ({ path: local[i], exposureSec: f.exposureSec, night: f.night, calibration: f.calibration, hint: f.hint })),
+    // The judge compares like with like by night, exposure and calibration. Gain goes in that key for a combined stack,
+    // so each gain keeps its own ordinary frame instead of a night's bright gain being taken for cloud on a dim one.
+    frames: spec.frames.map((f, i) => ({
+      path: local[i], exposureSec: f.exposureSec, night: spec.combineGains ? `${f.night}\u0000gain:${f.gain ?? '?'}` : f.night,
+      calibration: f.calibration, hint: f.hint,
+    })),
     calibrations: masters, output: file, settings: { ...DEFAULT_SETTINGS, rejection }, cards: await cardsFor(spec, local),
     workers: defaultWorkers(), memoryBytes: defaultMemoryBytes(), workerFile,
   }, hooks);
@@ -198,15 +209,30 @@ async function copyFrames(frames: PlannedFrame[], dir: string, { progress, signa
   await each(frames, async (f, i) => {
     signal.throwIfAborted();
     await fs.promises.mkdir(path.dirname(copies[i]), { recursive: true });
-    await fs.promises.copyFile(f.path, copies[i]).catch(async (err: unknown) => {
-      const failure = asStackingError(err, signal);
-      if (failure instanceof StackingError && failure.code === 'noSpace') throw failure;
-      await fs.promises.rm(copies[i], { force: true });
-    });
+    await copyFrame(f.path, copies[i], signal);
     progress('preparing', ++done, frames.length);
   });
   if (!await isLibraryAvailable()) throw new StackingError('libraryUnreachable');
   return copies;
+}
+
+/** A share that drops for a moment must not cost the stack its frames, so a failed copy is tried again. A full disk is not. */
+async function copyFrame(from: string, to: string, signal: AbortSignal): Promise<void> {
+  for (let attempt = 0; ; attempt++) {
+    try { await fs.promises.copyFile(from, to); return; }
+    catch (err) {
+      const failure = asStackingError(err, signal);
+      if (failure instanceof StackingError && failure.code === 'noSpace') throw failure;
+      await fs.promises.rm(to, { force: true });
+      signal.throwIfAborted();
+      const wait = COPY_RETRY_MS[attempt];
+      if (wait === undefined) {
+        log.warn({ err, frame: path.basename(from), attempts: attempt + 1 }, '[stacking] a frame could not be copied and is left out');
+        return;
+      }
+      await delay(wait, undefined, { signal }).catch(() => { signal.throwIfAborted(); });
+    }
+  }
 }
 
 /** The first failure stops the rest, and is reported once no work is left that could still write. */
@@ -259,6 +285,7 @@ async function cardsFor(spec: StackSpec, local: string[]): Promise<FitsCard[]> {
   const cards: FitsCard[] = ['INSTRUME', 'TELESCOP', 'FOCALLEN', 'XPIXSZ', 'YPIXSZ', 'GAIN', 'XBINNING', 'YBINNING', 'RA', 'DEC', 'OBJCTRA', 'OBJCTDEC']
     .flatMap(key => (header[key] === undefined ? [] : [[key, header[key]] satisfies FitsCard]));
   if (spec.filter) cards.push(['FILTER', spec.filter]);
+  if (spec.gains.length > 1) cards.push(['HISTORY', `Combined gains: ${spec.gains.map(g => g ?? 'unknown').join(', ')}`]);
   const { dark, flat, bias } = spec.calibration;
   cards.push(['HISTORY', `Calibration: dark ${dark}, flat ${flat}, bias ${bias}`]);
   return cards;

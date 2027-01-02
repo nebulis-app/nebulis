@@ -89,28 +89,28 @@ describe('object-id path containment', () => {
     expect(dir!.startsWith(path.resolve(LIBRARY_DIR) + path.sep)).toBe(true);
   });
 
-  it('deleteLocalObject(".") does not remove the library root', () => {
-    deleteLocalObject('.');
+  it('deleteLocalObject(".") does not remove the library root', async () => {
+    await deleteLocalObject('.');
     expect(fs.existsSync(path.join(LIBRARY_DIR, '.nebulis-library.json'))).toBe(true);
     expect(fs.existsSync(path.join(LIBRARY_DIR, OBJECT_FOLDER))).toBe(true);
   });
 
-  it('deleteLocalObject on a traversal id leaves the outside directory alone', () => {
+  it('deleteLocalObject on a traversal id leaves the outside directory alone', async () => {
     const { abs, rel } = outsideDir();
     fs.writeFileSync(path.join(abs, 'keep.txt'), 'keep');
-    deleteLocalObject(rel);
+    await deleteLocalObject(rel);
     expect(fs.existsSync(path.join(abs, 'keep.txt'))).toBe(true);
   });
 
-  it('the session deleters refuse a traversal id', () => {
+  it('the session deleters refuse a traversal id', async () => {
     const { abs, rel } = outsideDir();
     const name = 'Stacked_1_M31_10.0s_LP_20241008-220000.fit';
     fs.writeFileSync(path.join(abs, name), 'fits');
 
-    deleteLocalSession(rel, DATE);
+    await deleteLocalSession(rel, DATE);
     expect(fs.existsSync(path.join(abs, name))).toBe(true);
 
-    expect(deleteSessionSubFrames(rel, DATE)).toEqual({ deleted: 0, failed: [] });
+    expect(await deleteSessionSubFrames(rel, DATE)).toEqual({ deleted: 0, failed: [] });
     expect(fs.existsSync(path.join(abs, name))).toBe(true);
   });
 

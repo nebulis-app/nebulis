@@ -1,5 +1,8 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { apiEnvelope } from '../../server/middleware/apiEnvelope';
+import { log } from '../../server/lib/logger';
+
+vi.mock('../../server/lib/logger', () => ({ log: { error: vi.fn(), warn: vi.fn() } }));
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function mockRes(): any {
@@ -124,5 +127,52 @@ describe('apiEnvelope middleware', () => {
     res.json(alreadyWrapped);
 
     expect(res._jsonData).toEqual(alreadyWrapped);
+  });
+});
+
+describe('apiEnvelope logs server errors', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  function setup() {
+    const req = { method: 'POST', baseUrl: '/api/v1/library', path: '/import', headers: {} } as unknown as Record<string, unknown>;
+    const res = mockRes();
+    res.locals = {};
+    apiEnvelope(req as never, res, vi.fn());
+    return res;
+  }
+
+  it('logs apiError(500)', () => {
+    setup().apiError(500, 'X', 'disk full');
+    expect(log.error).toHaveBeenCalledTimes(1);
+    expect(log.error).toHaveBeenCalledWith(expect.objectContaining({ status: 500, code: 'X', message: 'disk full', method: 'POST', path: '/api/v1/library/import' }), 'api_error');
+  });
+
+  it('logs res.status(500).json({ error })', () => {
+    setup().status(500).json({ error: 'disk full' });
+    expect(log.error).toHaveBeenCalledWith(expect.objectContaining({ status: 500, code: 'INTERNAL_ERROR', message: 'disk full' }), 'api_error');
+  });
+
+  it('logs an already wrapped 500 body', () => {
+    setup().status(500).json({ ok: false, data: null, error: { code: 'Y', message: 'no space' } });
+    expect(log.error).toHaveBeenCalledWith(expect.objectContaining({ code: 'Y', message: 'no space' }), 'api_error');
+  });
+
+  it.each([502, 503, 504])('logs %i as a warning, so a telescope that is off does not fill the error log', status => {
+    setup().apiError(status, 'UNREACHABLE', 'no answer');
+    expect(log.warn).toHaveBeenCalledTimes(1);
+    expect(log.error).not.toHaveBeenCalled();
+  });
+
+  it('does not log a 404', () => {
+    setup().apiError(404, 'NOT_FOUND', 'gone');
+    expect(log.error).not.toHaveBeenCalled();
+    expect(log.warn).not.toHaveBeenCalled();
+  });
+
+  it('does not log twice when the error is already logged', () => {
+    const res = setup();
+    res.locals.errorLogged = true;
+    res.apiError(500, 'X', 'disk full');
+    expect(log.error).not.toHaveBeenCalled();
   });
 });

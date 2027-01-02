@@ -21,6 +21,7 @@ import { LIBRARY_DIR } from '../../server/lib/paths';
 import { createProfile } from '../../server/lib/telescopes';
 import { stmts } from '../../server/lib/library/objects';
 import { getLibraryFileRow } from '../../server/lib/library/libraryFiles';
+import { stubFits } from './helpers/fitsBytes';
 
 function tmpDir(prefix: string): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
@@ -61,7 +62,7 @@ describe('syncSessionSubFrames — scoped writes', () => {
     fs.mkdirSync(path.join(deviceRoot, 'NGC7293_sub'));
     fs.writeFileSync(
       path.join(deviceRoot, 'NGC7293_sub', 'Light_NGC7293_10.0s_IRCUT_20260621-120000.fit'),
-      'sub1',
+      stubFits('sub1').toString(),
     );
 
     const profile = createProfile({
@@ -101,7 +102,7 @@ describe('syncSessionSubFrames — scoped writes', () => {
     fs.mkdirSync(path.join(deviceRoot, 'NGC7293_sub'));
     fs.writeFileSync(
       path.join(deviceRoot, 'NGC7293_sub', 'Light_NGC7293_10.0s_IRCUT_20260621-120000.fit'),
-      'sub1',
+      stubFits('sub1').toString(),
     );
 
     const profile = createProfile({
@@ -136,7 +137,7 @@ describe('syncSessionSubFrames — scoped writes', () => {
     fs.mkdirSync(path.join(deviceRoot, 'C 63_sub'));
     fs.writeFileSync(
       path.join(deviceRoot, 'C 63_sub', 'Light_C63_10.0s_IRCUT_20260621-120000.fit'),
-      'sub1',
+      stubFits('sub1').toString(),
     );
 
     const profile = createProfile({
@@ -161,7 +162,7 @@ describe('syncSessionSubFrames — scoped writes', () => {
     const name = 'Light_NGC7293_10.0s_IRCUT_20260621-120000.fit';
     const deviceRoot = tmpDir('subsync-partial-device-');
     fs.mkdirSync(path.join(deviceRoot, 'NGC7293_sub'));
-    fs.writeFileSync(path.join(deviceRoot, 'NGC7293_sub', name), 'sub1'); // 4 bytes on the device
+    fs.writeFileSync(path.join(deviceRoot, 'NGC7293_sub', name), stubFits('sub1').toString()); // 4 bytes on the device
 
     fs.mkdirSync(path.join(LIBRARY_DIR, 'NGC7293'), { recursive: true });
     fs.writeFileSync(path.join(LIBRARY_DIR, 'NGC7293', name), 'su');      // 2 of 4: interrupted copy
@@ -176,8 +177,8 @@ describe('syncSessionSubFrames — scoped writes', () => {
     expect(claimImportLock()).toBe(true);
     await syncSessionSubFrames('NGC7293', '2026-06-21', { telescopeId: profile.id });
 
-    expect(fs.readFileSync(path.join(LIBRARY_DIR, 'NGC7293', name), 'utf8')).toBe('sub1');
-    expect(getLibraryFileRow(`NGC7293/${name}`)?.bytes).toBe(4);
+    expect(fs.readFileSync(path.join(LIBRARY_DIR, 'NGC7293', name), 'utf8')).toBe(stubFits('sub1').toString());
+    expect(getLibraryFileRow(`NGC7293/${name}`)?.bytes).toBe(stubFits('sub1').length);
   });
 
   // The other half of the same problem: when a copy fails, the partial file stays, and its row used
@@ -188,7 +189,7 @@ describe('syncSessionSubFrames — scoped writes', () => {
     const deviceRoot = tmpDir('subsync-fail-device-');
     const deviceFile = path.join(deviceRoot, 'NGC7293_sub', name);
     fs.mkdirSync(path.join(deviceRoot, 'NGC7293_sub'));
-    fs.writeFileSync(deviceFile, 'sub1'); // 4 bytes on the device
+    fs.writeFileSync(deviceFile, stubFits('sub1').toString()); // 4 bytes on the device
 
     const destFile = path.join(LIBRARY_DIR, 'NGC7293', name);
     fs.mkdirSync(path.join(LIBRARY_DIR, 'NGC7293'), { recursive: true });
@@ -251,28 +252,28 @@ describe('syncSessionSubFrames — repairing what is already on disk', () => {
   }
 
   it('replaces a copy whose length does not match the telescope', async () => {
-    const profile = deviceWith('hello-fits');
+    const profile = deviceWith(stubFits('hello-fits').toString());
     const dest = plantLibraryCopy('hel');
 
     expect(claimImportLock()).toBe(true);
     await syncSessionSubFrames('NGC7293', '2026-06-21', { telescopeId: profile.id });
 
-    expect(fs.readFileSync(dest, 'utf8')).toBe('hello-fits');
+    expect(fs.readFileSync(dest, 'utf8')).toBe(stubFits('hello-fits').toString());
   });
 
   it('leaves a complete copy alone on an ordinary sync', async () => {
-    const profile = deviceWith('hello-fits');
-    const dest = plantLibraryCopy('older-data'); // same length, different frame
+    const profile = deviceWith(stubFits('hello-fits').toString());
+    const dest = plantLibraryCopy(stubFits('older-data').toString()); // same length, different frame
 
     expect(claimImportLock()).toBe(true);
     await syncSessionSubFrames('NGC7293', '2026-06-21', { telescopeId: profile.id });
 
-    expect(fs.readFileSync(dest, 'utf8')).toBe('older-data');
+    expect(fs.readFileSync(dest, 'utf8')).toBe(stubFits('older-data').toString());
   });
 
   it('replaces it when the run asks for every frame again', async () => {
-    const profile = deviceWith('hello-fits');
-    const dest = plantLibraryCopy('older-data');
+    const profile = deviceWith(stubFits('hello-fits').toString());
+    const dest = plantLibraryCopy(stubFits('older-data').toString());
 
     expect(claimImportLock()).toBe(true);
     await syncSessionSubFrames('NGC7293', '2026-06-21', {
@@ -280,6 +281,6 @@ describe('syncSessionSubFrames — repairing what is already on disk', () => {
       forceRedownload: true,
     });
 
-    expect(fs.readFileSync(dest, 'utf8')).toBe('hello-fits');
+    expect(fs.readFileSync(dest, 'utf8')).toBe(stubFits('hello-fits').toString());
   });
 });

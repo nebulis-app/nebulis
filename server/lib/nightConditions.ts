@@ -14,12 +14,14 @@
  */
 import SunCalc from 'suncalc';
 import { withMoonUp } from './moonTimes.js';
+import { brightTimes, getNightWindow, sunStaysUp } from './astroCalc.js';
 import db from './db.js';
 import { addDaysToDateKey, timeZoneOrLocal, zonedDateTimeToUtc } from './timezone.js';
 import { observingNightDateKey } from './telescopeFiles.js';
 import type { ForecastHour } from './forecastCache.js';
-import { scoreNightHours, type NightScore } from './nightScore.js';
-import { DEFAULT_WINDOW_PREFS, resolveWindow, type ImagingWindowPrefs } from './imagingWindow.js';
+import { hourScore, scoreNightHours, type NightScore } from './nightScore.js';
+import { nightClouds, type NightClouds } from './cloudBlend.js';
+import { DEFAULT_WINDOW_PREFS, resolveWindow, type ImagingWindowPrefs, type TwilightDates, type WindowDarkness } from './imagingWindow.js';
 
 export type NightConditionsSource = 'forecast' | 'archive';
 
@@ -50,13 +52,22 @@ interface NightWindow {
   coreStart: Date;
   coreEnd: Date;
   /** Which of those `core*` is. `none` means the sun never gets 12 degrees down (high-latitude summer). */
-  darkKind: 'astronomical' | 'nautical' | 'none';
+  darkKind: WindowDarkness | 'none';
   darkHours: number;
   middle: Date;
 }
 
 function valid(d: Date | undefined): Date | null {
   return d && !Number.isNaN(d.getTime()) ? d : null;
+}
+
+/** One night's twilight times, from SunCalc's answers for its evening and the next morning. */
+function twilightOf(today: ReturnType<typeof SunCalc.getTimes>, next: ReturnType<typeof SunCalc.getTimes>): TwilightDates {
+  return {
+    astronomicalDusk: valid(today.night), astronomicalDawn: valid(next.nightEnd),
+    nauticalDusk: valid(today.nauticalDusk), nauticalDawn: valid(next.nauticalDawn),
+    brightDusk: valid(brightTimes(today).brightDusk), brightDawn: valid(brightTimes(next).brightDawn),
+  };
 }
 
 /** Sunset to sunrise of the night that begins on `night` (yyyy-MM-dd) at this place, with the site's imaging window inside it. */
@@ -68,16 +79,13 @@ export function nightWindow(night: string, lat: number, lon: number, timeZone: s
   const sunrise = valid(next.sunrise);
   if (!sunset || !sunrise || sunrise <= sunset) return null;
 
-  const imaging = resolveWindow({
-    astronomicalDusk: valid(today.night), astronomicalDawn: valid(next.nightEnd),
-    nauticalDusk: valid(today.nauticalDusk), nauticalDawn: valid(next.nauticalDawn),
-  }, prefs);
+  const imaging = resolveWindow(twilightOf(today, next), prefs);
   let coreStart = sunset, coreEnd = sunrise, darkHours = 0;
   let darkKind: NightWindow['darkKind'] = 'none';
   if (imaging) {
     coreStart = imaging.start; coreEnd = imaging.end; darkKind = imaging.darkness;
-    // Hours of astronomical dark only, as before: a nautical window reports 0.
-    if (imaging.darkness === 'astronomical') darkHours = (imaging.end.getTime() - imaging.start.getTime()) / 3600000;
+    // Hours of the window on a full or nautical night; a bright night has none.
+    if (imaging.darkness !== 'bright') darkHours = (imaging.end.getTime() - imaging.start.getTime()) / 3600000;
   }
   return {
     sunset, sunrise, coreStart, coreEnd, darkKind,
@@ -105,12 +113,43 @@ export function scoreNightWindow(
   });
 }
 
+/** A bright night is what a narrowband filter is for, so it carries that score too. */
+function brightExtras(hours: ForecastHour[], start: number, end: number): { level: 'bright'; narrowbandScore: number } {
+  const moon = Math.round(SunCalc.getMoonIllumination(new Date((start + end) / 2)).fraction * 100);
+  const scores = hours.map((h) => hourScore(h, moon, true, true));
+  return { level: 'bright', narrowbandScore: Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) };
+}
+
+/**
+ * What tonight is, whatever the weather: when the Sun is lowest, how far down it gets, and the first later night with
+ * nautical dark or better.
+ */
+export function nightFacts(night: string, lat: number, lon: number, timeZone: string): { darkestAt: string; sunDepth: number; nextDarkDate: string | null } | null {
+  const tz = timeZoneOrLocal(timeZone);
+  const noonOf = (date: string) => zonedDateTimeToUtc(date, { hour: 12 }, tz);
+  const darkest = valid(SunCalc.getTimes(new Date(noonOf(night).getTime() + 86_400_000), lat, lon).nadir);
+  if (!darkest) return null;
+  let nextDarkDate: string | null = null;
+  for (let d = 1; d <= 250 && !nextDarkDate; d++) {
+    const date = addDaysToDateKey(night, d);
+    const w = getNightWindow(noonOf(date), lat, lon).imaging;
+    if (w && w.darkness !== 'bright') nextDarkDate = date;
+  }
+  return {
+    darkestAt: darkest.toISOString(),
+    sunDepth: Math.round((-SunCalc.getPosition(darkest, lat, lon).altitude * 1800) / Math.PI) / 10,
+    nextDarkDate,
+  };
+}
+
 /**
  * The score of one observing night, from a forecast's hours: the dark window's
- * hours when the sun sets and rises, else the fixed 20:00-06:00 local band
- * (midnight sun, polar night), where there is no dark window to measure against
- * and the Moon is judged over 19:00-05:00. Null when fewer than two hours fall
- * in the night. This is what the Forecast outlook cards show.
+ * hours when the sun sets and rises, else (polar night) the fixed 20:00-06:00
+ * local band, where there is no dark window to measure against and the Moon is
+ * judged over 19:00-05:00. Null when the Sun stays up, or when fewer than two
+ * hours fall in the night. This is what the Forecast outlook cards show, with the night's clear hours and how well the weather
+ * models agree on them. The polar night has no sunset but does get dark, so its clear hours run from dusk to dawn, the
+ * window the hero uses. A night that never gets dark has none to offer.
  */
 export function scoreObservingNight(
   hours: ForecastHour[],
@@ -119,17 +158,24 @@ export function scoreObservingNight(
   lon: number,
   timeZone: string,
   prefs: ImagingWindowPrefs = DEFAULT_WINDOW_PREFS,
-): NightScore | null {
+): (NightScore & NightClouds & { level?: 'bright'; narrowbandScore?: number }) | null {
   const tz = timeZoneOrLocal(timeZone);
   const w = nightWindow(night, lat, lon, tz, prefs);
   if (w) {
+    // Never dark enough, even for a bright night: nothing to rate.
+    if (w.darkKind === 'none') return null;
     const start = w.coreStart.getTime(), end = w.coreEnd.getTime();
     const inNight = withMoonUp(hours, lat, lon).filter((h) => {
       const t = new Date(h.time).getTime();
       return t >= start && t <= end;
     });
-    return inNight.length < 2 ? null : scoreNightWindow(inNight, w, tz);
+    const score = inNight.length < 2 ? null : scoreNightWindow(inNight, w, tz);
+    // The hours either side reach half an hour into the window.
+    return score && { ...score, ...nightClouds(hours, { start, end }), ...(w.darkKind === 'bright' ? brightExtras(inNight, start, end) : {}) };
   }
+
+  // Midnight sun: there is no night to rate.
+  if (sunStaysUp(zonedDateTimeToUtc(night, { hour: 12 }, tz), lat, lon)) return null;
 
   const anchor = zonedDateTimeToUtc(night, { hour: 22 }, tz).getTime();
   const inBand = withMoonUp(hours, lat, lon).filter((h) => {
@@ -137,11 +183,16 @@ export function scoreObservingNight(
     return diff >= -2 && diff <= 8;
   });
   if (inBand.length < 2) return null;
-  return scoreNightHours(inBand, {
+  const score = scoreNightHours(inBand, {
     moonIllumination: Math.round(SunCalc.getMoonIllumination(new Date(anchor)).fraction * 100),
     darkWindow: null,
     timeZone: tz,
   });
+  if (!score) return null;
+  const today = SunCalc.getTimes(zonedDateTimeToUtc(night, { hour: 12 }, tz), lat, lon);
+  const next = SunCalc.getTimes(zonedDateTimeToUtc(addDaysToDateKey(night, 1), { hour: 12 }, tz), lat, lon);
+  const dark = resolveWindow(twilightOf(today, next), prefs);
+  return { ...score, ...nightClouds(hours, dark && dark.end > dark.start ? { start: dark.start.getTime(), end: dark.end.getTime() } : null) };
 }
 
 function median(values: number[]): number | null {
@@ -244,10 +295,9 @@ export interface RecordInput {
  *
  * That night is picked by the 7 AM rule, not by the forecast's own "tonight":
  * between midnight and 7 AM the forecast has already moved on to the coming
- * evening, but the night actually in progress is still the one to finish. The
- * forecast also starts at today's midnight, so an early-morning fetch holds
- * only the second half of that night; merging by hour keeps the evening that
- * an earlier fetch already stored instead of replacing it with half a night.
+ * evening, but the night actually in progress is still the one to finish.
+ * Merging by hour keeps what an earlier fetch stored for any hour this one
+ * lacks, such as seeing.
  *
  * Never throws: recording history must not be able to break serving a forecast.
  */

@@ -13,6 +13,7 @@ export const HELP_GUIDE_TEXT = {
   'tour-gallery': ['tourGallery'],
   'tour-observations': ['tourObservations'],
   'tour-forecast': ['tourForecast'],
+  darkness: ['darkness'],
   'tour-planner': ['tourPlanner'],
   'tour-explore': ['tourExplore'],
   'tour-catalogs': ['tourCatalogs'],
@@ -53,7 +54,7 @@ export const HELP_GUIDE_TEXT = {
 
 export type HelpGuideId = keyof typeof HELP_GUIDE_TEXT;
 
-export const NOT_A_GUIDE = ['page', 'rail', 'nav', 'mobileAppsPromo', 'whatsNewV20', 'whatsNewV22', 'whatsNewV23'];
+export const NOT_A_GUIDE = ['page', 'rail', 'nav', 'mobileAppsPromo', 'whatsNewV20', 'whatsNewV22', 'whatsNewV23', 'whatsNewV24'];
 
 export interface HelpPassage {
   guide: HelpGuideId;

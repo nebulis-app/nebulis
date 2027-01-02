@@ -51,6 +51,7 @@ describe('processing status from what an object holds', () => {
         ['M1', 'processed'], // nothing at all, marked Processed by hand: kept
         ['M8', 'processing'], // nothing: work may be under way outside Nebulis
         ['M45', 'unprocessed'], // only a Dwarf re-stack
+        ['M31', 'unprocessed'], // an open project
       ] as const;
       for (const [id, s] of seed) {
         objects.stmts.upsertObject.run(id, id, 0, new Date().toISOString(), 0, null, null, null, null, null, null, null, null, null, null);
@@ -67,12 +68,14 @@ describe('processing status from what an object holds', () => {
         `INSERT INTO projectArchives (id, objectId, filename, originalName, title, notes, software, size, mimeType, uploadedAt)
          VALUES ('p1', 'M20', 'p.zip', 'p.zip', '', '', '', 1, 'application/zip', ?)`,
       ).run(new Date().toISOString());
-      db.prepare('UPDATE appSettings SET processingStatusContentSyncDone = 0 WHERE id = 1').run();
+      const now = new Date().toISOString();
+      db.prepare("INSERT INTO projects (id, objectId, name, includeNewNights, createdAt, updatedAt) VALUES ('pr1', 'M31', 'M31', 1, ?, ?)").run(now, now);
+      db.prepare('UPDATE appSettings SET processingStatusContentSyncDone = 0, processingStatusProjectSyncDone = 0 WHERE id = 1').run();
       db.close();
     }
     {
       const { db } = await freshModules();
-      expect(statuses(db)).toEqual({ M20: 'processing', M42: 'processed', M1: 'processed', M8: 'processing', M45: 'unprocessed' });
+      expect(statuses(db)).toEqual({ M20: 'processing', M42: 'processed', M1: 'processed', M8: 'processing', M45: 'unprocessed', M31: 'processing' });
       db.prepare("UPDATE libraryObjects SET processingStatus = 'unprocessed' WHERE objectId = 'M42'").run();
       db.close();
     }

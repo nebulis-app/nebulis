@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { needsFullPicture, trueSize, type Size } from '../../lib/fullPicture';
 
 /**
  * Zoom and pan engine for the image lightboxes.
@@ -63,6 +64,8 @@ function parseGestureEvent(e: Event): GestureEventFields | null {
 export function useZoomPan(
   /** Changing this resets zoom and pan (used to reset on navigation). */
   resetKey: unknown,
+  /** The size of the file, when the `<img>` holds a smaller copy of it. Zoom is then measured in the file's pixels. */
+  fileSize?: Size | null,
 ) {
   // The pane is tracked as state, not a plain ref, because it does not exist on
   // the hook's first render: the viewers are mounted closed and return null
@@ -72,7 +75,9 @@ export function useZoomPan(
   const [node, setNode] = useState<HTMLDivElement | null>(null);
   const containerRef = useCallback((el: HTMLDivElement | null) => setNode(el), []);
 
-  const [natural, setNatural] = useState<{ w: number; h: number } | null>(null);
+  const [loaded, setLoaded] = useState<Size | null>(null);
+  const fileW = fileSize?.w, fileH = fileSize?.h;
+  const natural = useMemo(() => trueSize(loaded, fileW && fileH ? { w: fileW, h: fileH } : null), [loaded, fileW, fileH]);
   const [container, setContainer] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
   const [userZoom, setUserZoom] = useState<number | null>(null);
   const [pan, setPan] = useState({ x: 0, y: 0 });
@@ -103,8 +108,15 @@ export function useZoomPan(
     setSeenKey(resetKey);
     setUserZoom(null);
     setPan({ x: 0, y: 0 });
-    setNatural(null);
+    setLoaded(null);
     setRotation(0);
+  }
+
+  // The file's size can arrive after someone has zoomed. The picture stays the size it is on screen; only the number changes.
+  const [seenWidth, setSeenWidth] = useState(natural?.w);
+  if (seenWidth !== natural?.w) {
+    setSeenWidth(natural?.w);
+    if (userZoom !== null && seenWidth && natural) setUserZoom(userZoom * (seenWidth / natural.w));
   }
 
   /**
@@ -331,7 +343,7 @@ export function useZoomPan(
   const onImageLoad = useCallback((e: React.SyntheticEvent<HTMLImageElement>) => {
     const img = e.currentTarget;
     if (img.naturalWidth && img.naturalHeight) {
-      setNatural({ w: img.naturalWidth, h: img.naturalHeight });
+      setLoaded({ w: img.naturalWidth, h: img.naturalHeight });
     }
   }, []);
 
@@ -368,6 +380,8 @@ export function useZoomPan(
     zoomTo,
     zoomBy,
     onImageLoad,
+    /** True once the zoom shows more pixels than the loaded copy has. */
+    needsFull: !!loaded && !!natural && needsFullPicture(loaded, natural, zoom, isFit, window.devicePixelRatio || 1),
     /** Spread onto the pane element. */
     paneHandlers: {
       onPointerDown: (e: React.PointerEvent) => { onPointerDown(e); onTouchPointerDown(e); },

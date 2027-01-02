@@ -205,6 +205,8 @@ export interface ScopeLogSession {
   /** The library object the session is about, whether the library has it, and where its picture loads from. */
   objectId: string | null;
   inLibrary: boolean;
+  /** Whether files of the object came in since the session began. Absent from an older server. */
+  syncedSince?: boolean;
   pictureUrl: string | null;
   /** Sub-frames the library holds for the object inside the session's time window, and their exposure. Worked out by the server for a finished session with no figures of its own; null when there are none, absent from an older server. */
   libraryFrames?: number | null;
@@ -346,12 +348,17 @@ export const cancelPolarAlign = (id: string) => send<PolarAlignState>(id, '/pola
 export interface ScopeSubFolder {
   name: string;
   files: number;
+  /** The raw sub-frames among them, without the preview pictures. */
+  frames: number;
   bytes: number;
   /** Holds another folder, so it is listed but never deleted. */
   hasFolders: boolean;
-  /** Files with a copy in the library, and the ones that exist only on the telescope. */
+  /** When the folder was last changed on the telescope, in ms, or null when the share reports no folder times. */
+  mtimeMs: number | null;
+  /** Files with a copy in the library, and the ones that exist only on the telescope. Preview pictures are in neither count. */
   copied: number;
   notCopied: number;
+  framesNotCopied: number;
   notCopiedBytes: number;
 }
 

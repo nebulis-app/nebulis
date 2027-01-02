@@ -2,9 +2,7 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Eye } from 'lucide-react';
 import { Button } from '../ui/Button';
-
-const typing = (target: EventTarget | null) =>
-  target instanceof HTMLElement && !!target.closest('textarea, select, input:not([type="range"], [type="checkbox"], [type="radio"])');
+import { isTypingInto } from './typing';
 
 interface Props {
   label: string;
@@ -12,15 +10,17 @@ interface Props {
   onHold: (holding: boolean) => void;
   /** The B key presses this one too. */
   keyed?: boolean;
+  /** `md` in a bar beside the 40px controls. */
+  size?: 'sm' | 'md';
 }
 
 /** Shows another picture for as long as it is pressed. */
-export function HoldToCompare({ label, onHold, keyed }: Props) {
+export function HoldToCompare({ label, onHold, keyed, size = 'sm' }: Props) {
   const { t } = useTranslation('projects');
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
-      if (e.key.toLowerCase() === 'b' && !e.metaKey && !e.ctrlKey && !e.altKey && !typing(e.target)) onHold(true);
+      if (e.key.toLowerCase() === 'b' && !e.metaKey && !e.ctrlKey && !e.altKey && !isTypingInto(e.target)) onHold(true);
     };
     const up = (e: KeyboardEvent) => { if (e.key.toLowerCase() === 'b') onHold(false); };
     // Leaving the window with a key or a finger down sends no release.
@@ -42,7 +42,7 @@ export function HoldToCompare({ label, onHold, keyed }: Props) {
   return (
     <Button
       variant="secondary"
-      size="sm"
+      size={size}
       title={keyed ? t('edit.holdCompareTip') : undefined}
       className="touch-none select-none"
       onPointerDown={e => { if (e.button > 0) return; e.currentTarget.setPointerCapture?.(e.pointerId); onHold(true); }}

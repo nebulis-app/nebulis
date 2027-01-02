@@ -81,8 +81,8 @@ const siblingTelescopeStmt = db.prepare<[string, number, string], { telescopeId:
  *   - `bytes`, from the archived file (the upsert used to zero it),
  *   - the capture date and time from the filename, falling back to the session
  *     folder's date for a name that carries none,
- *   - the telescope, from another file of the same night, which came from the same
- *     rig.
+ *   - the telescope, from the archive's record, or from another file of the same
+ *     night, which came from the same rig.
  * What cannot be recovered is a night the user pinned by hand (`sessionDateOverride`);
  * the restore dialog says so.
  */
@@ -92,6 +92,7 @@ function restoredRowFields(
   sessionFolder: string | null,
   fileName: string,
   bytes: number,
+  recordedTelescopeId: string | undefined,
 ): { bytes: number; captureDate: string | null; captureTime: string | null; telescopeId: string | null } {
   const parsed = parseFilename(fileName);
   let captureDate: string | null = parsed.date ?? null;
@@ -101,8 +102,8 @@ function restoredRowFields(
     captureTime = null;
   }
 
-  let telescopeId: string | null = null;
-  if (sessionFolder !== null) {
+  let telescopeId: string | null = recordedTelescopeId ?? null;
+  if (telescopeId === null && sessionFolder !== null) {
     const prefix = `${folderName}/${sessionFolder}/`;
     telescopeId = siblingTelescopeStmt.get(objectId, prefix.length, prefix)?.telescopeId ?? null;
   }
@@ -301,7 +302,7 @@ export async function restoreArchivedFiles(
       const segments = request.relPath.split('/');
       const sessionFolder = segments.length > 1 ? segments[0] : null;
       const fileName = segments[segments.length - 1];
-      const fields = restoredRowFields(objectId, request.folderName, sessionFolder, fileName, archivedStat.size);
+      const fields = restoredRowFields(objectId, request.folderName, sessionFolder, fileName, archivedStat.size, recordedFile.telescopeId);
       recordLibraryFile({
         objectId,
         folderName: request.folderName,

@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Check, CircleDot, Clock, Send, Square, SkipForward } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { getTelescopePlan, stopTelescopePlan, type TelescopePlanTargetView } from '../../lib/api/planRun';
 import { getFocusGuard } from '../../lib/api/seestarControl';
 import { FOCUS_GUARD_KEY, FocusGuardStatus } from './FocusGuardStatus';
@@ -16,10 +16,11 @@ import { planProgress } from '../../lib/planProgress';
 import { formatHm } from '../../lib/timeFormat';
 import type { PlannedSession } from '../../lib/api/plannedSessions';
 import { STREAM_SAFETY_POLL_MS, useStreamLive } from '../../hooks/useControlStream';
+import { formatClock } from '../../lib/formatLocale';
 
 /** A minute count after the telescope's midnight as a clock time. Past 1440 is after midnight, so it wraps. */
 const clockTime = (minute: number): string =>
-  new Date(2000, 0, 1, Math.floor(minute / 60) % 24, minute % 60).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  formatClock(new Date(2000, 0, 1, Math.floor(minute / 60) % 24, minute % 60));
 
 function formatSeconds(seconds: number): string {
   const minutes = Math.round(seconds / 60);
@@ -72,10 +73,19 @@ export function TonightsPlan({ isDark, isAdmin, telescopeId, keyPresent }: Props
     );
   }
 
+  // Outside the branches below: the card changes as soon as the telescope takes the plan, and a dialog inside one of them was
+  // destroyed before it could say the plan was sent, then rebuilt when the plan ended.
+  const withDialog = (body: ReactNode) => (
+    <>
+      {body}
+      {sending && <RunPlanModal isDark={isDark} isAdmin={isAdmin} sessions={tonight.blocks} timeZone={tonight.timeZone} telescopeId={telescopeId} onClose={() => setSending(false)} />}
+    </>
+  );
+
   if (firmware.data?.state === 'working' || (guardBusy && firmware.data?.view)) {
     const view = firmware.data.view;
     const progress = planProgress(view);
-    return (
+    return withDialog(
       <div className="space-y-2 p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="font-display text-[0.875rem] font-semibold">{t('telescopeControl.mission.plan.telescopeRunning')}</span>
@@ -109,7 +119,7 @@ export function TonightsPlan({ isDark, isAdmin, telescopeId, keyPresent }: Props
   }
 
   if (tonight.blocks.length > 0) {
-    return (
+    return withDialog(
       <div className="space-y-3 p-3 text-sm">
         <div>
           <p className="font-display text-[0.875rem] font-semibold">{t('telescopeControl.mission.plan.readyTitle')}</p>
@@ -129,16 +139,15 @@ export function TonightsPlan({ isDark, isAdmin, telescopeId, keyPresent }: Props
         <FocusGuardStatus isDark={isDark} id={telescopeId} isAdmin={isAdmin} stacking={false} statusOnly />
         <DewHeaterStatus isDark={isDark} id={telescopeId} isAdmin={isAdmin} running={false} statusOnly />
         {firmware.error instanceof Error && <p role="alert" className="text-sm text-red-500">{firmware.error.message}</p>}
-        {sending && <RunPlanModal isDark={isDark} isAdmin={isAdmin} sessions={tonight.blocks} timeZone={tonight.timeZone} telescopeId={telescopeId} onClose={() => setSending(false)} />}
       </div>
     );
   }
 
   if (tonight.failed) {
-    return <div className="p-4"><QueryFailure queries={tonight.queries} /></div>;
+    return withDialog(<div className="p-4"><QueryFailure queries={tonight.queries} /></div>);
   }
 
-  return (
+  return withDialog(
     <div className="space-y-3 p-4 text-sm">
       <p className="font-display text-[0.875rem] font-semibold">{t('telescopeControl.mission.plan.noneTitle')}</p>
       <p className={isDark ? 'text-slate-400' : 'text-slate-500'}>{t('telescopeControl.mission.plan.noneBody')}</p>

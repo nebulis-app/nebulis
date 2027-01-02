@@ -10,10 +10,13 @@ import type { Settings as SettingsType } from '../types';
 import { SettingsNav } from '../components/settings/SettingsNav';
 import { SettingsMenu, SettingsPageBar } from '../components/settings/SettingsMenu';
 import { useMediaQuery } from '../hooks/useMediaQuery';
+import { useLeaveGuard } from '../hooks/useLeaveGuard';
+import { ConfirmModal } from '../components/ConfirmModal';
 import { SETTINGS_NAV, normalizeSettingsSection, visibleSettingsNav } from '../components/settings/settingsNavItems';
 import { SettingsHeader } from '../components/settings/SettingsHeader';
 import { GeneralSection } from '../components/settings/GeneralSection';
-import { PlannerSection } from '../components/settings/PlannerSection';
+import { BestTargetsSection } from '../components/settings/BestTargetsSection';
+import { PlannerCometsRow } from '../components/settings/PlannerCometsRow';
 import { SharingSection } from '../components/settings/SharingSection';
 import { LibrarySection, type LibraryPane } from '../components/settings/LibrarySection';
 import { SoftwareUpdateCard } from '../components/settings/SoftwareUpdateCard';
@@ -125,6 +128,8 @@ export function SettingsPage() {
     [isAdmin, formInitialized, form, settings],
   );
 
+  const guard = useLeaveGuard(isDirty, { sameAddressKeeps: true });
+
   const saveMutation = useMutation({
     mutationFn: updateSettings,
     onSuccess: (data) => {
@@ -133,9 +138,6 @@ export function SettingsPage() {
       // Settings changes affect object naming/enrichment; the library grid keys
       // on ['library-objects'], not ['objects'] (which nothing declares).
       queryClient.invalidateQueries({ queryKey: ['library-objects'] });
-      // The planner keeps its comets answer for ten minutes, and that answer says whether the Comets setting is on:
-      // without this, turning it on left the Comets tab saying to turn it on until the cache ran out.
-      queryClient.invalidateQueries({ queryKey: ['planner-comets'] });
       setJustSaved(true);
       setTimeout(() => setJustSaved(false), 1500);
     },
@@ -187,7 +189,7 @@ export function SettingsPage() {
       case 'library':
         return <LibrarySection isDark={isDark} form={form} setForm={setForm} pane={(resolvedSection ?? 'display') as LibraryPane} />;
       case 'planner':
-        return <PlannerSection isDark={isDark} />;
+        return <BestTargetsSection isDark={isDark} cometsRow={isAdmin && !isViewer ? <PlannerCometsRow isDark={isDark} form={form} setForm={setForm} /> : undefined} />;
       case 'updates':
         return <SoftwareUpdateCard isDark={isDark} form={form} setForm={setForm} />;
       case 'account':
@@ -278,6 +280,16 @@ export function SettingsPage() {
           </div>
         )}
       </div>
+
+      {guard.asking && (
+        <ConfirmModal
+          title={t('page.leaveTitle')}
+          message={t('page.leaveMessage')}
+          confirmLabel={t('page.leave')}
+          onCancel={guard.stay}
+          onConfirm={guard.leave}
+        />
+      )}
 
       {/* Save bar (kept identical in behavior) */}
       <div

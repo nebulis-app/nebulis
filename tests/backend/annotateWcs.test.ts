@@ -134,20 +134,18 @@ describe('annotateFrame labels and oversize', () => {
   const eagle = approximateWcs({ raDeg: 274.72, decDeg: -13.83, width: 1080, height: 1920, longSideDeg: 1.28 });
 
   it('gives two rings with one name distinct labels, the better-ranked keeping the name', () => {
-    const found = annotateFrame(eagle, { targetId: 'M16' });
-    const m16 = found.find(a => a.id === 'M16')!;
-    const core = found.find(a => a.id === 'IC4703')!;
-    expect(m16.label).toBe('Eagle Nebula');
-    expect(core.label).toBe('IC4703');
-    expect(core.designation).toBeNull();
-    const labels = found.map(a => a.label.toLowerCase());
-    expect(new Set(labels).size).toBe(labels.length);
+    const twins = approximateWcs({ raDeg: 189.14, decDeg: 11.25, width: 1080, height: 1920, longSideDeg: 1.28 });
+    const found = annotateFrame(twins, { targetId: 'NGC4567' });
+    expect(found.find(a => a.id === 'NGC4567')!.label).toBe('Butterfly Galaxies');
+    expect(found.find(a => a.id === 'NGC4568')).toMatchObject({ label: 'NGC4568', designation: null, oversized: false });
   });
 
-  it('flags an object bigger than the frame as oversized, and a small one not', () => {
+  it('draws the Eagle once, flagged as bigger than the frame', () => {
     const found = annotateFrame(eagle, { targetId: 'M16' });
-    expect(found.find(a => a.id === 'M16')!.oversized).toBe(true);
-    expect(found.find(a => a.id === 'IC4703')!.oversized).toBe(false);
+    expect(found.find(a => a.id === 'M16')).toMatchObject({ label: 'Eagle Nebula', oversized: true });
+    expect(found.some(a => a.id === 'IC4703')).toBe(false);
+    const labels = found.map(a => a.label.toLowerCase());
+    expect(new Set(labels).size).toBe(labels.length);
   });
 });
 

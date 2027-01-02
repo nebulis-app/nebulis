@@ -58,7 +58,10 @@ export interface DsoRecord {
   ra: number | null;
   /** Decimal degrees. */
   dec: number | null;
+  /** Visual (V), never blue. */
   magnitude: number | null;
+  /** True when `magnitude` was worked out from a blue magnitude and the galaxy's type, not measured. */
+  magnitudeEstimated: boolean;
   sizeArcmin: number | null;
   /** The shorter axis, from OpenNGC's axis ratio applied to `sizeArcmin`. Null when only one width is known. */
   minorArcmin: number | null;
@@ -154,6 +157,7 @@ export function parseDsoRecord(value: unknown): DsoRecord | null {
     ra: num(value.ra),
     dec: num(value.dec),
     magnitude: num(value.magnitude),
+    magnitudeEstimated: value.magnitudeEstimated === true,
     sizeArcmin: num(value.sizeArcmin),
     minorArcmin: num(value.minorArcmin),
     distanceLy: num(value.distanceLy),

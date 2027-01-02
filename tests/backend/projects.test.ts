@@ -26,6 +26,7 @@ import { addProcessedImage, deleteProcessedImage } from '../../server/lib/librar
 import { createProcessingRun } from '../../server/lib/library/processingRuns';
 import { resetLibraryData } from '../../server/lib/db';
 import { LIBRARY_DIR } from '../../server/lib/paths';
+import { planStacks } from '../../server/lib/stacking/stackPlan';
 import db from '../../server/lib/db';
 
 let server: http.Server;
@@ -91,6 +92,15 @@ function addNight(objectId: string, night: string, count = 2): void {
   stmts.addSession.run(objectId, night);
 }
 
+/** The telescope's own stack of `frames` sub-frames of ten seconds, without the sub-frames. */
+function addStack(objectId: string, night: string, frames: number): void {
+  const day = night.replace(/-/g, '');
+  const fileName = `Stacked_${frames}_${objectId}_10.0s_IRCUT_${day}-233000.jpg`;
+  fs.writeFileSync(path.join(LIBRARY_DIR, objectId, fileName), 'x');
+  recordLibraryFile({ objectId, folderName: objectId, fileName, role: 'stacked', captureDate: night, captureTime: '233000' });
+  stmts.addSession.run(objectId, night);
+}
+
 /** A finished picture filed under `date`, made from `runDates` when it combines nights. */
 function addPicture(objectId: string, date: string | null, runDates: string[] = []): string {
   const source = path.join(TEST_DATA_DIR, `upload-${Math.random().toString(36).slice(2)}.jpg`);
@@ -99,8 +109,36 @@ function addPicture(objectId: string, date: string | null, runDates: string[] = 
   return addProcessedImage(objectId, date, source, 'finished.jpg', 'image/jpeg', '', '', runId).id;
 }
 
+/** A FITS stack filed under `date`, dated `uploadedAt`. */
+function addFitsStack(objectId: string, date: string, uploadedAt: string): string {
+  const source = path.join(TEST_DATA_DIR, `stack-${Math.random().toString(36).slice(2)}.fit`);
+  fs.writeFileSync(source, fits(10));
+  const { id } = addProcessedImage(objectId, date, source, 'stack.fit', 'application/fits', '', '');
+  db.prepare('UPDATE sessionProcessedImages SET uploadedAt = ?, createdAt = ? WHERE id = ?').run(uploadedAt, uploadedAt, id);
+  return id;
+}
+const OLD = '2000-01-01T00:00:00.000Z';
+const NEW = '2099-01-01T00:00:00.000Z';
+
 const create = async (body: Record<string, unknown>) => (await call('POST', '/', body)).body.data;
 const read = async (id: string) => (await call('GET', `/${id}`)).body.data;
+
+describe('a project of a capture that cannot be stacked', () => {
+  it.each(['Star Trails', 'Milky Way', 'Meteors'])('never calls %s ready to stack', async type => {
+    seedObject('WIDE');
+    db.prepare('UPDATE libraryObjects SET objectType = ? WHERE objectId = ?').run(type, 'WIDE');
+    addNight('WIDE', '2026-10-01');
+    const project = await create({ objectId: 'WIDE' });
+    expect(project).toMatchObject({ stackable: false, status: 'collecting', unstackedNights: 0 });
+    expect(await planStacks('WIDE', ['2026-10-01'])).toEqual({ stacks: [], unmeasured: 0 });
+  });
+
+  it('says a deep-sky object can be stacked', async () => {
+    seedObject('M31');
+    addNight('M31', '2026-10-01');
+    expect(await create({ objectId: 'M31' })).toMatchObject({ stackable: true, status: 'ready', unstackedNights: 1 });
+  });
+});
 
 describe('the nights of a project', () => {
   beforeEach(() => {
@@ -111,7 +149,7 @@ describe('the nights of a project', () => {
 
   it('takes every night by default, with the hours the object page counts', async () => {
     const project = await create({ objectId: 'M31' });
-    expect(project).toMatchObject({ name: 'M31', nights: ['2026-10-02', '2026-10-01'], subFrames: 4, exposureSec: 14400, includeNewNights: true });
+    expect(project).toMatchObject({ name: 'M31', nights: ['2026-10-02', '2026-10-01'], frames: 4, exposureSec: 14400, subFrames: 4, subFrameSec: 14400, includeNewNights: true });
   });
 
   it('adds a night imported later only while the switch is on', async () => {
@@ -162,6 +200,30 @@ describe('the picture on a project card', () => {
     expect(after.pictureUrl).toBeTruthy();
     expect((await call('PATCH', `/${project.id}`, { finalImageId: imageId })).body.data.pictureUrl).toBe(after.pictureUrl);
   });
+
+  // The 256 px grid thumbnail, stretched across a card, was a blur.
+  it('uses the preview of a FITS stack, not its grid thumbnail', async () => {
+    seedObject('M31');
+    addNight('M31', '2026-10-01');
+    const project = await create({ objectId: 'M31' });
+    const source = path.join(TEST_DATA_DIR, 'stack.fit');
+    fs.writeFileSync(source, fits(10));
+    addProcessedImage('M31', '2026-10-01', source, 'stack.fit', 'application/fits', '', '');
+    expect((await read(project.id)).pictureUrl).toContain('size=preview');
+  });
+
+  it('shows a JPG ahead of a newer FITS stack, unless the stack is chosen', async () => {
+    seedObject('M31');
+    addNight('M31', '2026-10-01');
+    const project = await create({ objectId: 'M31' });
+    addPicture('M31', '2026-10-01');
+    const source = path.join(TEST_DATA_DIR, 'newer.fit');
+    fs.writeFileSync(source, fits(10));
+    const stack = addProcessedImage('M31', '2026-10-01', source, 'newer.fit', 'application/fits', '', '');
+    db.prepare('UPDATE sessionProcessedImages SET uploadedAt = ? WHERE id = ?').run('2099-01-01T00:00:00.000Z', stack.id);
+    expect((await read(project.id)).pictureUrl).toContain('/file/thumbnail');
+    expect((await call('PATCH', `/${project.id}`, { finalImageId: stack.id })).body.data.pictureUrl).toContain('fits-thumbnail');
+  });
 });
 
 describe('status', () => {
@@ -181,9 +243,14 @@ describe('status', () => {
     expect((await read(project.id)).status).toBe('ready');
   });
 
-  it('needs sub-frames when its nights have none here and no picture', async () => {
+  it('needs sub-frames when its nights have only the stack, and says how long was shot', async () => {
+    addStack('M31', '2026-10-01', 100);
+    expect(await create({ objectId: 'M31' })).toMatchObject({ status: 'needsSubs', frames: 100, exposureSec: 1000, subFrames: 0, subFrameSec: 0 });
+  });
+
+  it('offers no night that was only logged', async () => {
     db.prepare('INSERT INTO librarySessions (objectId, date) VALUES (?, ?)').run('M31', '2026-10-01');
-    expect((await create({ objectId: 'M31' })).status).toBe('needsSubs');
+    expect(await create({ objectId: 'M31' })).toMatchObject({ status: 'planning', objectNights: [] });
   });
 
   it('counts an uploaded picture of its nights, and forgets it when deleted', async () => {
@@ -212,6 +279,56 @@ describe('status', () => {
     expect(chosen.finalImageId).toBe(picture);
     expect(chosen.pictures).toHaveLength(1);
     expect((await call('PATCH', `/${project.id}`, { finalImageId: 'proc_nope' })).status).toBe(422);
+  });
+
+  it('is picture ready once an edit is the final picture, until a newer stack or its deletion', async () => {
+    addNight('M31', '2026-10-01');
+    const project = await create({ objectId: 'M31' });
+    addFitsStack('M31', '2026-10-01', OLD);
+    const edit = addPicture('M31', '2026-10-01');
+    expect(await read(project.id)).toMatchObject({ status: 'stacked', finalIsCurrent: false });
+    await call('PATCH', `/${project.id}`, { finalImageId: edit });
+    expect(await read(project.id)).toMatchObject({ status: 'pictureReady', finalIsCurrent: true });
+    expect((await call('GET', '/')).body.data.projects[0].status).toBe('pictureReady');
+    const newer = addFitsStack('M31', '2026-10-01', NEW);
+    expect(await read(project.id)).toMatchObject({ status: 'stacked', finalIsCurrent: false });
+    deleteProcessedImage(newer);
+    deleteProcessedImage(edit);
+    expect(await read(project.id)).toMatchObject({ status: 'stacked', finalIsCurrent: false });
+  });
+
+  it('dates a picture by when it was added, not by its last save', async () => {
+    addNight('M31', '2026-10-01');
+    const project = await create({ objectId: 'M31' });
+    const edit = addPicture('M31', '2026-10-01');
+    db.prepare('UPDATE sessionProcessedImages SET createdAt = ?, uploadedAt = ? WHERE id = ?').run(OLD, OLD, edit);
+    await call('PATCH', `/${project.id}`, { finalImageId: edit });
+    const stack = addFitsStack('M31', '2026-10-01', '2020-01-01T00:00:00.000Z');
+    // Cropping the old edit and saving over it moves its `uploadedAt` past the stack.
+    db.prepare('UPDATE sessionProcessedImages SET uploadedAt = ? WHERE id = ?').run(NEW, edit);
+    expect(await read(project.id)).toMatchObject({ status: 'stacked', finalIsCurrent: false });
+    // Restoring the stack in place does not make it newer than a later edit either.
+    db.prepare('UPDATE sessionProcessedImages SET createdAt = ? WHERE id = ?').run('2030-01-01T00:00:00.000Z', edit);
+    db.prepare('UPDATE sessionProcessedImages SET uploadedAt = ? WHERE id = ?').run(NEW, stack);
+    expect(await read(project.id)).toMatchObject({ status: 'pictureReady', finalIsCurrent: true });
+  });
+
+  it('is not picture ready when the final picture is a raw stack', async () => {
+    addNight('M31', '2026-10-01');
+    const project = await create({ objectId: 'M31' });
+    const stack = addFitsStack('M31', '2026-10-01', OLD);
+    expect((await call('PATCH', `/${project.id}`, { finalImageId: stack })).body.data)
+      .toMatchObject({ status: 'stacked', finalIsCurrent: false });
+  });
+
+  it('goes back to the earlier step for a new night or time left on a goal', async () => {
+    addNight('M31', '2026-10-01');
+    const project = await create({ objectId: 'M31' });
+    await call('PATCH', `/${project.id}`, { finalImageId: addPicture('M31', '2026-10-01') });
+    addNight('M31', '2026-10-02');
+    expect((await read(project.id)).status).toBe('ready');
+    setIntegrationGoals('M31', [{ filter: 'IRCUT', goalSec: 10 * 3600 }]);
+    expect(await read(project.id)).toMatchObject({ status: 'collecting', finalIsCurrent: true });
   });
 });
 
@@ -277,15 +394,35 @@ describe('not in a project', () => {
     expect((await loose()).objects).toMatchObject([{ nights: ['2026-10-02'], projects: [{ id: project.id }] }]);
     await call('PUT', `/${project.id}/nights`, { dates: ['2026-10-02'], included: true });
     await call('PATCH', `/${project.id}`, { finished: true });
-    expect(await loose()).toEqual({ total: 0, objects: [] });
+    expect(await loose()).toEqual({ total: 0, objects: [], noSubsTotal: 0, noSubs: [] });
   });
 
-  it('lists a goal with no nights until it has a project, and not a met goal', async () => {
+  it('lists an object with only stacks apart, and not one that was only logged', async () => {
+    seedObject('M33');
+    addStack('M33', '2026-10-01', 60);
+    seedObject('M34');
+    stmts.addSession.run('M34', '2026-10-01');
+    expect(await loose()).toEqual({
+      total: 0,
+      objects: [],
+      noSubsTotal: 1,
+      noSubs: [{ objectId: 'M33', objectName: 'M33', nights: ['2026-10-01'], frames: 60, exposureSec: 600 }],
+    });
+    await create({ objectId: 'M33' });
+    expect((await loose()).noSubs).toEqual([]);
+  });
+
+  it('shows only the nights with sub-frames of an object that has both', async () => {
+    seedObject('M33');
+    addNight('M33', '2026-10-01');
+    addStack('M33', '2026-10-02', 60);
+    expect(await loose()).toMatchObject({ total: 1, objects: [{ nights: ['2026-10-01'], subFrames: 2, subFrameSec: 7200 }], noSubs: [] });
+  });
+
+  it('does not list an object for its goal alone', async () => {
     seedObject('IC1396');
     setIntegrationGoals('IC1396', [{ filter: 'Ha', goalSec: 3600 }]);
-    expect((await loose()).objects).toMatchObject([{ objectId: 'IC1396', nights: [], goals: [{ filter: 'Ha', goalSec: 3600, doneSec: 0 }] }]);
-    await create({ objectId: 'IC1396' });
-    expect((await loose()).objects).toEqual([]);
+    expect(await loose()).toMatchObject({ total: 0, objects: [], noSubs: [] });
   });
 
   it('returns as many rows as asked for, with the total', async () => {
@@ -293,5 +430,42 @@ describe('not in a project', () => {
     const data = (await call('GET', '/unassigned?limit=2')).body.data;
     expect(data.total).toBe(3);
     expect(data.objects).toHaveLength(2);
+  });
+});
+
+describe('the object\'s processing status', () => {
+  const add = (id: string) => stmts.upsertObject.run(id, id, 0, new Date().toISOString(), 0, null, null, null, null, null, null, null, null, null, null);
+  const status = (id: string) => stmts.getObject.get(id)?.processingStatus;
+  const make = async (objectId: string) => (await call('POST', '/', { objectId })).body.data.id as string;
+
+  it('is "processing" while a project is open, and goes back when the last one is deleted', async () => {
+    add('M31');
+    const [a, b] = [await make('M31'), await make('M31')];
+    expect(status('M31')).toBe('processing');
+    await call('DELETE', `/${a}`);
+    expect(status('M31')).toBe('processing');
+    await call('DELETE', `/${b}`);
+    expect(status('M31')).toBe('unprocessed');
+  });
+
+  it('leaves an object that is already processed alone', async () => {
+    add('M42');
+    stmts.setProcessingStatus.run('processed', 'M42');
+    const id = await make('M42');
+    expect(status('M42')).toBe('processed');
+    await call('DELETE', `/${id}`);
+    expect(status('M42')).toBe('processed');
+  });
+
+  it('is "processed" once there is a picture, and "processing" again without it', async () => {
+    add('M33');
+    await make('M33');
+    const file = path.join(TEST_DATA_DIR, 'staged.jpg');
+    fs.writeFileSync(file, 'jpeg bytes');
+    fs.mkdirSync(path.join(LIBRARY_DIR, 'M33'), { recursive: true });
+    const picture = addProcessedImage('M33', null, file, 'a.jpg', 'image/jpeg', '', '');
+    expect(status('M33')).toBe('processed');
+    deleteProcessedImage(picture.id);
+    expect(status('M33')).toBe('processing');
   });
 });

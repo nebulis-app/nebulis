@@ -9,7 +9,7 @@ test.describe('Image Gallery', () => {
   test.beforeEach(async ({ page }) => {
     await mockAdminAuth(page);
     await mockAllRoutes(page);
-    await page.goto('/library/gallery');
+    await page.goto('/library/gallery?type=all');
   });
 
   test('shows page heading or gallery title', async ({ page }) => {
@@ -44,7 +44,7 @@ test.describe('Image Gallery', () => {
         body: JSON.stringify(ok({ items: MOCK.libraryImages, total: 2, nextOffset: null })),
       })), 200)));
 
-    await page.goto('/library/gallery');
+    await page.goto('/library/gallery?type=all');
     // Content appears eventually
     await expect(page.getByText('Orion Nebula')).toBeVisible();
   });
@@ -68,7 +68,7 @@ test.describe('Image Gallery', () => {
           nextOffset: null,
         })),
       }));
-    await page.goto('/library/gallery');
+    await page.goto('/library/gallery?type=all');
 
     const favBtn = page.getByRole('button', { name: 'Favorites', exact: true });
     await expect(favBtn).toHaveAttribute('aria-pressed', 'false');
@@ -158,10 +158,13 @@ test.describe('Image Gallery', () => {
       await page.getByRole('button', { name: /^nebula\b/i }).click();
       await page.keyboard.press('Escape');
 
-      const view = await page.getByRole('button', { name: 'View', exact: true }).boundingBox();
-      const processed = await chip(page, 'Processed').boundingBox();
-      expect(view!.x + view!.width).toBeLessThanOrEqual(width);
-      expect(Math.abs(view!.y - processed!.y)).toBeLessThan(4);
+      // The type filter lives in the URL, so the toolbar re-lays out a moment after the click.
+      await expect(async () => {
+        const view = await page.getByRole('button', { name: 'View', exact: true }).boundingBox();
+        const processed = await chip(page, 'Processed').boundingBox();
+        expect(view!.x + view!.width).toBeLessThanOrEqual(width);
+        expect(Math.abs(view!.y - processed!.y)).toBeLessThan(4);
+      }).toPass({ timeout: 5_000 });
     });
   }
 
@@ -375,12 +378,95 @@ test.describe('Image Gallery', () => {
         contentType: 'application/json',
         body: JSON.stringify(ok({ items: [], total: 0, nextOffset: null })),
       }));
-    await page.goto('/library/gallery');
+    await page.goto('/library/gallery?type=all');
 
     await expect(
       page.getByText(/no images|empty|nothing here/i)
         .or(page.locator('[class*="empty"]'))
     ).toBeVisible();
+  });
+});
+
+// ─── Type browser ────────────────────────────────────────────────────────────
+
+test.describe('Image Gallery type browser', () => {
+  test.beforeEach(async ({ page }) => {
+    await mockAdminAuth(page);
+    await mockAllRoutes(page);
+    await page.goto('/library/gallery');
+  });
+
+  test('drops on object-type tiles and the way into all images', async ({ page }) => {
+    await expect(page.getByRole('heading', { name: 'Browse by type' })).toBeVisible();
+    const nebula = page.getByRole('link', { name: /^Nebula\b/ });
+    const galaxy = page.getByRole('link', { name: /^Galaxy\b/ });
+    await expect(nebula).toContainText('2 pictures');
+    await expect(galaxy).toContainText('1 picture');
+    await expect(page.getByRole('link', { name: /^All Images\b/ })).toContainText('3');
+    // The grid's toolbar belongs to the drilled-in view, not the landing screen.
+    await expect(page.getByPlaceholder('Search by object name...')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Filters' })).toHaveCount(0);
+  });
+
+  test('a type tile drills into that type only, with Back returning to the types', async ({ page }) => {
+    await page.getByRole('link', { name: /^Nebula\b/ }).click();
+    await expect(page).toHaveURL(/\/library\/gallery\?type=nebula$/);
+    await expect(page.getByRole('heading', { name: 'Nebula', level: 2 })).toBeVisible();
+    await expect(page.getByText('Orion Nebula')).toBeVisible();
+    await expect(page.getByText('North America Nebula')).toBeVisible();
+    await expect(page.getByText('Andromeda Galaxy')).not.toBeVisible();
+
+    await page.getByRole('link', { name: 'Back to types' }).click();
+    await expect(page).toHaveURL('/library/gallery');
+    await expect(page.getByRole('heading', { name: 'Browse by type' })).toBeVisible();
+  });
+
+  test('browser back from a drilled-in type returns to the types', async ({ page }) => {
+    await page.getByRole('link', { name: /^Galaxy\b/ }).click();
+    await expect(page).toHaveURL(/\/library\/gallery\?type=galaxy$/);
+    await expect(page.getByText('Andromeda Galaxy')).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL('/library/gallery');
+    await expect(page.getByRole('heading', { name: 'Browse by type' })).toBeVisible();
+  });
+
+  test('All Images opens the full grid with the toolbar and every picture', async ({ page }) => {
+    await page.getByRole('link', { name: /^All Images\b/ }).click();
+    await expect(page).toHaveURL(/\/library\/gallery\?type=all$/);
+    await expect(page.getByRole('heading', { name: 'All Images', level: 2 })).toBeVisible();
+    await expect(page.getByPlaceholder('Search by object name...')).toBeVisible();
+    await expect(page.getByText('Orion Nebula')).toBeVisible();
+    await expect(page.getByText('Andromeda Galaxy')).toBeVisible();
+    await expect(page.getByText('North America Nebula')).toBeVisible();
+  });
+
+  test('a type in the address opens that grid directly, as a bookmark', async ({ page }) => {
+    await page.goto('/library/gallery?type=galaxy');
+    await expect(page.getByRole('heading', { name: 'Galaxy', level: 2 })).toBeVisible();
+    await expect(page.getByText('Andromeda Galaxy')).toBeVisible();
+    await expect(page.getByText('Orion Nebula')).not.toBeVisible();
+    await expect(page.getByRole('link', { name: 'Back to types' })).toBeVisible();
+  });
+
+  test('a type the library no longer has falls back to All Images', async ({ page }) => {
+    await page.goto('/library/gallery?type=no-such-type');
+    await expect(page.getByRole('heading', { name: 'All Images', level: 2 })).toBeVisible();
+    await expect(page.getByText('Orion Nebula')).toBeVisible();
+    await expect(page.getByText('Andromeda Galaxy')).toBeVisible();
+    await expect(page.getByText('North America Nebula')).toBeVisible();
+  });
+
+  test('slideshow starts from the type browser and from inside a type', async ({ page }) => {
+    await page.getByRole('button', { name: 'Slideshow' }).click();
+    await expect(page.getByRole('button', { name: 'Exit Slideshow' })).toBeVisible();
+    await expect(page.getByText(/Orion Nebula|Andromeda Galaxy|North America Nebula/).first()).toBeVisible();
+    await page.getByRole('button', { name: 'Exit Slideshow' }).click();
+
+    await page.getByRole('link', { name: /^Nebula\b/ }).click();
+    await page.getByRole('button', { name: 'Slideshow' }).click();
+    await expect(page.getByRole('button', { name: 'Exit Slideshow' })).toBeVisible();
+    await expect(page.getByText(/Orion Nebula|North America Nebula/).first()).toBeVisible();
+    await expect(page.getByText('Andromeda Galaxy')).toHaveCount(0);
   });
 });
 

@@ -60,9 +60,21 @@ type TFunc = (key: string, opts?: Record<string, unknown>) => string;
 const corruptMessage = (t?: TFunc) =>
   t ? t('errors:fitsCorruptOrEmpty') : 'This FITS file is empty or corrupted and cannot be displayed.';
 
+/** The file itself cannot be shown. Asking for it again gets the same answer. */
+export class FitsDamagedError extends Error {
+  override name = 'FitsDamagedError';
+  constructor(t?: TFunc) {
+    super(corruptMessage(t));
+  }
+}
+
+/** For a query of a frame: once a file is known to be damaged it is not fetched again, on a remount or a refocus. */
+export const unlessDamaged = (enabled: boolean) => (query: { state: { error: unknown } }): boolean =>
+  enabled && !(query.state.error instanceof FitsDamagedError);
+
 export function parseFits(buffer: ArrayBuffer, t?: TFunc): FitsData {
   if (buffer.byteLength < 2880) {
-    throw new Error(corruptMessage(t));
+    throw new FitsDamagedError(t);
   }
 
   const view = new DataView(buffer);
@@ -73,7 +85,7 @@ export function parseFits(buffer: ArrayBuffer, t?: TFunc): FitsData {
   while (!headerDone) {
     for (let i = 0; i < 36 && !headerDone; i++) {
       if (offset + 80 > buffer.byteLength) {
-        throw new Error(corruptMessage(t));
+        throw new FitsDamagedError(t);
       }
       const card = new TextDecoder('ascii').decode(new Uint8Array(buffer, offset, 80));
       offset += 80;
@@ -121,19 +133,19 @@ export function parseFits(buffer: ArrayBuffer, t?: TFunc): FitsData {
   // 30000x30000 claim is a 3.6 GB Float32Array) and then leave the missing tail
   // zeroed by the `break` in readPlane, rendering a plausible half-black frame.
   if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
-    throw new Error(corruptMessage(t));
+    throw new FitsDamagedError(t);
   }
   const pixelCount = width * height;
   // An unsupported BITPIX used to fall into the Int16 branch below and render a plausible garbage image.
   if (!isFitsBitpix(bitpix)) {
-    throw new Error(corruptMessage(t));
+    throw new FitsDamagedError(t);
   }
   const bytesPerPixel = Math.abs(bitpix) / 8;
   // Only the planes this viewer decodes have to be present: plane 0 always, and
   // all three for an RGB cube. A 4-plane cube (LRGB) still only reads plane 0.
   const planesToRead = naxis3 === 3 ? 3 : 1;
   if (offset + pixelCount * bytesPerPixel * planesToRead > buffer.byteLength) {
-    throw new Error(corruptMessage(t));
+    throw new FitsDamagedError(t);
   }
 
   const readPlane = (planeIndex: number): Float32Array => {

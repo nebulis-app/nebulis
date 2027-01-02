@@ -14,6 +14,7 @@ import { ImportStepIndicator } from './ImportStepIndicator';
 import { getDebugLoggingStatus } from '../lib/api/settings';
 import { useTheme } from '../hooks/useTheme';
 import { formatBytes } from '../lib/utils';
+import { Button } from './ui/Button';
 import { Modal } from './ui/Modal';
 import { Checkbox } from './ui/Checkbox';
 import { CloseConfirm } from './ui/CloseConfirm';
@@ -51,7 +52,8 @@ async function readDirEntry(entry: FileSystemDirectoryEntry, prefix: string): Pr
 }
 
 /** Strip the common leading folder name from all relative paths so the server
- *  temp dir IS the scan root (no extra nesting).
+ *  temp dir IS the scan root (no extra nesting). The name itself is sent
+ *  beside the files, for the ones that then have no folder of their own.
  *
  *  Exception: if stripping would leave all paths flat (no remaining `/`), the
  *  prefix is the object folder itself — not a container. Keep it so the server
@@ -92,6 +94,19 @@ const ACCEPTED_EXTS = new Set([
   '.avi', '.mp4', '.mov',
 ]);
 
+type FileFate = 'accepted' | 'leftOut' | 'hidden';
+
+function fateOf(relativePath: string): FileFate {
+  const basename = relativePath.split('/').pop() ?? '';
+  // What the operating system leaves in a folder is nobody's picture: not worth counting.
+  if (basename.startsWith('.') || /^(?:thumbs\.db|desktop\.ini)$/i.test(basename)) return 'hidden';
+  // Dwarf marks rejected frames with a "failed_" prefix; anchored so a user's own
+  // file containing "failed" elsewhere in the name isn't dropped.
+  if (/^failed_/i.test(basename)) return 'leftOut';
+  const dot = basename.lastIndexOf('.');
+  return ACCEPTED_EXTS.has(dot >= 0 ? basename.slice(dot).toLowerCase() : '') ? 'accepted' : 'leftOut';
+}
+
 type Phase = 'idle' | 'staging' | 'uploading' | 'done';
 /** How the chosen folder gets into the library. */
 type Method = 'link' | 'copy' | 'upload';
@@ -121,6 +136,10 @@ export function ImportModal({ onClose, onReview, onLink, resume }: {
   const [serverPath, setServerPath] = useState<string | null>(resume?.path ?? null);
   const [phase, setPhase] = useState<Phase>('idle');
   const [picked, setPicked] = useState<PickedFile[]>([]);
+  /** Name of the chosen folder when the upload paths leave it off. */
+  const [strippedName, setStrippedName] = useState('');
+  /** Files in the chosen folder that will not be uploaded. */
+  const [leftOut, setLeftOut] = useState(0);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [confirmingClose, setConfirmingClose] = useState(false);
@@ -156,6 +175,8 @@ export function ImportModal({ onClose, onReview, onLink, resume }: {
   const [entryChoice, setEntryChoice] = useState<'link' | 'upload' | null>(resume ? 'link' : null);
   const [method, setMethod] = useState<Exclude<Method, 'link'> | null>(null);
   const [locateStatus, setLocateStatus] = useState<'idle' | 'checking' | 'missing'>('idle');
+  /** Upload the picked files even though this is the server's own computer: the folder could not be matched there. */
+  const [uploadAnyway, setUploadAnyway] = useState(false);
   const locateAbortRef = useRef<AbortController | null>(null);
 
   // This component has no other useEffect — both aborts above were only ever
@@ -187,8 +208,9 @@ export function ImportModal({ onClose, onReview, onLink, resume }: {
   // quietly turn into an upload: the folder browser takes over, where one pick
   // gives Nebulis a real path to link or copy from. Derived, not stored, so it
   // is correct whether the locality answer arrives before or after the lookup
-  // finishes. Anywhere else a miss just means the upload path.
-  const missedOnThisComputer = sameMachine && locateStatus === 'missing' && sourceChoice === 'upload';
+  // finishes. Anywhere else a miss just means the upload path. The user can still
+  // choose to upload: the folder may be one Nebulis is not allowed to read.
+  const missedOnThisComputer = sameMachine && locateStatus === 'missing' && sourceChoice === 'upload' && !uploadAnyway;
   const source: Source = missedOnThisComputer ? 'local' : sourceChoice;
   // The selected telescope's local-mirror transport path, if it has one —
   // offered as a one-click starting point in the folder browser so the user
@@ -207,18 +229,19 @@ export function ImportModal({ onClose, onReview, onLink, resume }: {
   function acceptFiles(files: PickedFile[]) {
     const first = files[0]?.relativePath ?? '';
     const top = first.includes('/') ? first.slice(0, first.indexOf('/')) : '';
-    setPickedName(top && files.every(f => f.relativePath.startsWith(`${top}/`)) ? top : '');
+    const name = top && files.every(f => f.relativePath.startsWith(`${top}/`)) ? top : '';
     const stripped = stripTopFolder(files);
-    // Drop failed frames client-side so they never reach the upload. Dwarf
-    // marks rejected frames with a "failed_" prefix; anchored so a user's own
-    // file containing "failed" elsewhere in the name isn't silently dropped.
-    const filtered = stripped.filter(({ relativePath }) => {
-      const basename = relativePath.split('/').pop() ?? '';
-      if (/^failed_/i.test(basename)) return false;
-      const dot = basename.lastIndexOf('.');
-      const ext = dot >= 0 ? basename.slice(dot).toLowerCase() : '';
-      return ACCEPTED_EXTS.has(ext);
-    });
+    // Rejected frames and other file types never reach the upload, and the dialog says how many.
+    const filtered = stripped.filter(f => fateOf(f.relativePath) === 'accepted');
+    const left = stripped.filter(f => fateOf(f.relativePath) === 'leftOut').length;
+    if (filtered.length === 0) {
+      clearPicked();
+      setError(left > 0 ? t('importModal.nothingUsable', { count: left }) : t('importModal.emptyFolder'));
+      return;
+    }
+    setPickedName(name);
+    setStrippedName(stripped === files ? '' : name);
+    setLeftOut(left);
     setPicked(filtered);
     setError(null);
     setPhase('staging');
@@ -233,6 +256,7 @@ export function ImportModal({ onClose, onReview, onLink, resume }: {
   function probeServerForFolder(preStrip: PickedFile[], filtered: PickedFile[]) {
     locateAbortRef.current?.abort();
     setLocatedPath(null);
+    setUploadAnyway(false);
 
     // A miss only records that the folder was not found. Where to go next
     // depends on whether this browser is on the server's own computer, which
@@ -303,21 +327,29 @@ export function ImportModal({ onClose, onReview, onLink, resume }: {
     setEnumerating(true);
 
     const items = e.dataTransfer.items;
-    if (!items) { setEnumerating(false); acceptFiles([]); return; }
+    // All of them now: the browser empties the list as soon as this function waits for anything.
+    const entries = Array.from(items ?? [], item => item.webkitGetAsEntry?.() ?? null);
 
     const allFiles: PickedFile[] = [];
-    for (let i = 0; i < items.length; i++) {
-      const entry = items[i].webkitGetAsEntry?.();
-      if (!entry) continue;
-      if (isFileEntry(entry)) {
-        const file = await new Promise<File>((res, rej) => entry.file(res, rej));
-        allFiles.push({ file, relativePath: file.name });
-      } else if (isDirectoryEntry(entry)) {
-        const sub = await readDirEntry(entry, entry.name);
-        allFiles.push(...sub);
+    try {
+      for (const entry of entries) {
+        if (!entry) continue;
+        if (isFileEntry(entry)) {
+          const file = await new Promise<File>((res, rej) => entry.file(res, rej));
+          allFiles.push({ file, relativePath: file.name });
+        } else if (isDirectoryEntry(entry)) {
+          const sub = await readDirEntry(entry, entry.name);
+          allFiles.push(...sub);
+        }
       }
+    } catch {
+      // One folder the browser may not open. Taking the rest would leave files behind without a word.
+      clearPicked();
+      setError(t('importModal.readFolderFailed'));
+      return;
+    } finally {
+      setEnumerating(false);
     }
-    setEnumerating(false);
     acceptFiles(allFiles);
   }
 
@@ -369,6 +401,7 @@ export function ImportModal({ onClose, onReview, onLink, resume }: {
         debug,
         controller.signal,
         id => { tmpIdRef.current = id; },
+        strippedName || undefined,
       );
       // Handed off to the review step, which now owns the staged files: it
       // deletes them on commit, or discards the session itself if the user
@@ -400,6 +433,7 @@ export function ImportModal({ onClose, onReview, onLink, resume }: {
   function clearPicked() {
     locateAbortRef.current?.abort();
     setLocatedPath(null);
+    setUploadAnyway(false);
     setLocateStatus('idle');
     setPicked([]);
     setPickedName('');
@@ -426,6 +460,7 @@ export function ImportModal({ onClose, onReview, onLink, resume }: {
       // carrying over state from the other path.
       locateAbortRef.current?.abort();
       setLocatedPath(null);
+      setUploadAnyway(false);
       setLocateStatus('idle');
       setPicked([]);
       setPickedName('');
@@ -435,6 +470,8 @@ export function ImportModal({ onClose, onReview, onLink, resume }: {
       setEntryChoice(null);
       setStep(0);
     } else {
+      // Back at the folder: the choice between finding it and uploading it is open again.
+      if (step === 2) setUploadAnyway(false);
       setStep(step === 3 ? 2 : 1);
     }
   }
@@ -471,9 +508,9 @@ export function ImportModal({ onClose, onReview, onLink, resume }: {
     // "Link Data" means link: copy from a server folder lives under "Upload Data".
     copy: entryChoice !== 'link' && !!serverTarget,
     // Uploading a folder that already lives on the server's own computer buys
-    // nothing, so it is never offered there. Under "Link Data" the source is
+    // nothing, so it is offered there only for one that could not be matched. Under "Link Data" the source is
     // always a server folder, so this is false there too.
-    upload: source === 'upload' && picked.length > 0 && !sameMachine,
+    upload: source === 'upload' && picked.length > 0 && (!sameMachine || uploadAnyway),
   };
   // Only recommend when we can actually justify it: a dropped folder that the
   // server can already read is cheaper to copy than to upload.
@@ -499,6 +536,9 @@ export function ImportModal({ onClose, onReview, onLink, resume }: {
     else if (chosen === 'copy' && serverTarget) onReview(serverTarget, includeSubframes, includeFits, telescopeId || null, archiveAll, null, opticalConfigId || null);
     else if (chosen === 'upload') void handleUpload();
   }
+
+  const zoneHasControls = enumerating || picked.length > 0;
+  const Zone = zoneHasControls ? 'div' : 'button';
 
   return (
     <Modal
@@ -596,26 +636,35 @@ export function ImportModal({ onClose, onReview, onLink, resume }: {
             {source === 'local' ? (
               <>
                 {missedOnThisComputer && (
-                  <p className={`text-sm rounded-xl px-3 py-2 ${isDark ? 'bg-amber-500/10 text-amber-300' : 'bg-amber-50 text-amber-800'}`}>
-                    {pickedName
-                      ? t('importModal.notMatchedNamed', { name: pickedName })
-                      : t('importModal.notMatched')}
-                  </p>
+                  <div className={`space-y-2 text-sm rounded-xl px-3 py-2 ${isDark ? 'bg-amber-500/10 text-amber-300' : 'bg-amber-50 text-amber-800'}`}>
+                    <p>
+                      {pickedName
+                        ? t('importModal.notMatchedNamed', { name: pickedName })
+                        : t('importModal.notMatched')}
+                    </p>
+                    {picked.length > 0 && (
+                      <Button variant="secondary" size="sm" onClick={() => { setServerPath(null); setUploadAnyway(true); setStep(2); }}>
+                        <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                        {t('importModal.uploadAnyway')}
+                      </Button>
+                    )}
+                  </div>
                 )}
                 <ServerFolderPicker isDark={isDark} onChange={setServerPath} suggestedPath={suggestedFolderPath} />
                 <p className={`text-xs ${mutedText}`}>{t('importModal.noUploadNote')}</p>
               </>
             ) : (
               <>
-                <div
+                <Zone
+                  type={zoneHasControls ? undefined : 'button'}
                   onDragOver={e => { e.preventDefault(); setDragging(true); }}
                   onDragLeave={() => setDragging(false)}
                   onDrop={onDrop}
-                  onClick={() => fileInputRef.current?.click()}
-                  className={`relative border-2 border-dashed rounded-xl py-10 flex flex-col items-center gap-3 transition-colors ${
+                  onClick={zoneHasControls ? undefined : () => fileInputRef.current?.click()}
+                  className={`relative w-full border-2 border-dashed rounded-xl py-10 flex flex-col items-center gap-3 transition-colors ${
                     dragging
                       ? isDark ? 'border-accent-500 bg-accent-500/10 cursor-copy' : 'border-accent-400 bg-accent-50 cursor-copy'
-                      : isDark ? 'border-slate-700 hover:border-slate-600 cursor-pointer' : 'border-slate-300 hover:border-slate-400 cursor-pointer'
+                      : isDark ? 'border-slate-700 hover:border-slate-600' : 'border-slate-300 hover:border-slate-400'
                   }`}
                 >
                   {enumerating ? (
@@ -646,12 +695,17 @@ export function ImportModal({ onClose, onReview, onLink, resume }: {
                               ? t('importModal.checkingServer')
                               : t('importModal.notOnServer', { name: t('importModal.entryLink.title') })}
                         </p>
+                        {leftOut > 0 && !locatedPath && locateStatus !== 'checking' && (
+                          <p className={`text-xs ${isDark ? 'text-amber-300' : 'text-amber-700'}`}>{t('importModal.leftOut', { count: leftOut })}</p>
+                        )}
                         <p className={`text-xs pt-1 ${mutedText}`}>
-                          {t('importModal.dropDifferentFolder')}
+                          <button type="button" onClick={() => fileInputRef.current?.click()} className="underline transition hover:text-accent-500">
+                            {t('importModal.dropDifferentFolder')}
+                          </button>
                           <span aria-hidden> · </span>
                           <button
                             type="button"
-                            onClick={e => { e.stopPropagation(); clearPicked(); }}
+                            onClick={clearPicked}
                             className="hover:text-red-500 underline transition"
                           >
                             {t('importModal.clear')}
@@ -662,23 +716,23 @@ export function ImportModal({ onClose, onReview, onLink, resume }: {
                   ) : (
                     <>
                       <FolderOpen className={`w-10 h-10 ${dragging ? 'text-accent-500' : mutedText}`} />
-                      <div className="text-center">
-                        <p className={`text-sm font-medium ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+                      <span className="block text-center">
+                        <span className={`block text-sm font-medium ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
                           {t('importModal.dropFolderHere')}
-                        </p>
-                        <p className={`text-xs mt-1 ${mutedText}`}>{t('importModal.acceptedFormatsHint')}</p>
-                      </div>
+                        </span>
+                        <span className={`block text-xs mt-1 ${mutedText}`}>{t('importModal.acceptedFormatsHint')}</span>
+                      </span>
                     </>
                   )}
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    webkitdirectory=""
-                    multiple
-                    className="hidden"
-                    onChange={handleInputChange}
-                  />
-                </div>
+                </Zone>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  webkitdirectory=""
+                  multiple
+                  className="hidden"
+                  onChange={handleInputChange}
+                />
 
                 {picked.length === 0 && (
                   <p className={`text-xs text-center ${mutedText}`}>{t('importModal.detectionNote')}</p>
@@ -731,6 +785,9 @@ export function ImportModal({ onClose, onReview, onLink, resume }: {
                 {source === 'upload' ? (pickedName || t('importModal.selectedFiles')) : serverPath}
                 {source === 'upload' && ` · ${formatBytes(pickedBytes)}`}
               </p>
+              {leftOut > 0 && chosen === 'upload' && (
+                <p className={`text-xs mt-1 ${isDark ? 'text-amber-300' : 'text-amber-700'}`}>{t('importModal.leftOut', { count: leftOut })}</p>
+              )}
             </div>
             <div role="radiogroup" aria-label={t('importModal.step3Title')} className="space-y-3">
               {/* "Recommended" only means something next to an alternative — on

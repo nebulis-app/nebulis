@@ -109,7 +109,7 @@ export function AnnotationDock({ annotations, canInstall, zoomedPastEstimate, zp
         aria-label={t('annotate.restore')}
         className="on-photo inline-flex items-center gap-0.5 rounded-r-xl bg-black/60 py-2 pl-1.5 pr-1 text-white/80 outline-none ring-1 ring-inset ring-white/10 backdrop-blur-md transition hover:bg-black/75 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60"
       >
-        <ScanSearch className="h-4 w-4 text-accent-400" aria-hidden="true" />
+        <ScanSearch className="h-4 w-4 text-white/60" aria-hidden="true" />
         <ChevronsRight className="h-3.5 w-3.5" aria-hidden="true" />
       </button>
     </Tip>
@@ -166,7 +166,7 @@ export function AnnotationDock({ annotations, canInstall, zoomedPastEstimate, zp
               aria-label={t('annotate.restore')}
               className="on-photo inline-flex items-center gap-0.5 rounded-r-xl bg-black/60 py-2 pl-1.5 pr-1 text-white/80 outline-none ring-1 ring-inset ring-white/10 backdrop-blur-md transition hover:bg-black/75 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60"
             >
-              <ScanSearch className="h-4 w-4 text-accent-400" aria-hidden="true" />
+              <ScanSearch className="h-4 w-4 text-white/60" aria-hidden="true" />
               <ChevronsRight className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </Tip>

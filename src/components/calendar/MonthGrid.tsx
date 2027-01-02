@@ -11,10 +11,10 @@
  * The month stepper, the month/year picker and the way back to today live in
  * the toolbar above the grid (see ObservationsToolbar). This component just draws the month it is given.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { CalendarOff, Clock, NotebookPen } from 'lucide-react';
+import { CalendarOff, Clock, Layers, NotebookPen } from 'lucide-react';
 import type { ObservationSummary } from '../../lib/api/observations';
 import type { TelescopeProfile } from '../../lib/api/telescopes';
 import type { DayPlan } from '../../lib/planNights';
@@ -22,19 +22,11 @@ import { PlanResultInline, PlannedNightEntry } from './PlanNightBadges';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { formatDate, weekdayLabels, weekStartsOn } from '../../lib/formatLocale';
 import { nightSafeColor } from '../../lib/nightSafeColor';
+import { observationEntryLabel } from '../../lib/observationDisplay';
+import { fitMonth, splitDay, type MonthFit } from '../../lib/monthGridFit';
 
-/** Per-entry height (thumbnail + padding + gap) at each size tier, in px. */
-function entryHeight(width: number): number {
-  return width >= 2400 ? 38 : 34;
-}
-/** Space a cell spends on everything but entries: padding, day number, "+N more". */
-const CELL_CHROME = 64;
-/** Space left under the grid: main's bottom padding plus a small buffer. */
+/** Kept free under the grid when the page's own bottom padding cannot be read. */
 const BOTTOM_BUFFER = 48;
-/** Share of the free viewport height the grid fills; the rest is breathing room. */
-const FIT_HEIGHT_SHARE = 0.95;
-/** At and above this width the month is fitted to the viewport height. */
-const FIT_MIN_WIDTH = 1800;
 
 export interface CalendarDay {
   date: string;
@@ -55,8 +47,8 @@ interface Props {
   onGoToNearest: () => void;
 
   telescopeById: Map<string, TelescopeProfile>;
-  showTelescopeUI: boolean;
-  obsName: (obs: ObservationSummary) => string;
+  /** Mark each entry with its telescope's color. Only worth it when the month has more than one. */
+  showTelescopeDots: boolean;
   formatTime: (timestamp: string) => string;
 
   /** Reports how many entries each cell shows, so the "+N more" popup lists
@@ -85,11 +77,12 @@ function localeWeekdayHeaders(): string[] {
 
 export function MonthGrid({
   days, observationsByDate, planByDate, monthLabel, today, nearestDate, onGoToNearest,
-  telescopeById, showTelescopeUI, obsName, formatTime,
+  telescopeById, showTelescopeDots, formatTime,
   onVisiblePerDayChange, onExpandDay, onEntryHoverEnter, onEntryHoverLeave, onEntryClick,
   isDark, isNight, isSpace, accentText,
 }: Props) {
   const { t } = useTranslation('observations');
+  const { t: tl } = useTranslation('library');
   // Six rows are generated so every month has the same maximum, but a month
   // that fits in five leaves the last one entirely outside itself. Rendering it
   // added a row of empty cells taller than most weeks' content.
@@ -108,30 +101,34 @@ export function MonthGrid({
   // twice. `md` matches the Tailwind breakpoint the grid used to appear at.
   const asAgenda = useMediaQuery('(max-width: 767px)');
   const weekdayHeaders = localeWeekdayHeaders();
-  // On wide screens the month is sized to the viewport so it fits without
-  // scrolling: rows share the height left below the grid's top edge, and the
-  // number of entries per cell follows from the row height.
+  // The month is sized to the viewport so it fits without scrolling: rows
+  // share the height left below the grid's top edge, and what an entry shows
+  // and how many fit follow from the row height (lib/monthGridFit.ts).
   const cellsRef = useRef<HTMLDivElement>(null);
-  const [fit, setFit] = useState<{ height: number; perDay: number } | null>(null);
+  const [fit, setFit] = useState<MonthFit | null>(null);
   const weekCount = weeks.length;
-  useEffect(() => {
+  useLayoutEffect(() => {
     const measure = () => {
       const el = cellsRef.current;
-      if (!el || window.innerWidth < FIT_MIN_WIDTH) { setFit(null); return; }
+      if (!el) { setFit(null); return; }
       const top = el.getBoundingClientRect().top + window.scrollY;
-      const height = Math.max(320, Math.floor((window.innerHeight - top - BOTTOM_BUFFER) * FIT_HEIGHT_SHARE));
-      const rowH = height / weekCount;
-      const perDay = Math.max(1, Math.floor((rowH - CELL_CHROME) / entryHeight(window.innerWidth)));
-      setFit(prev => (prev && prev.height === height && prev.perDay === perDay ? prev : { height, perDay }));
+      const rootPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      // The page's own bottom padding, plus 2 for the card's border.
+      const main = el.closest('main');
+      const below = main ? parseFloat(getComputedStyle(main).paddingBottom) + 2 : BOTTOM_BUFFER;
+      const next = fitMonth(window.innerHeight - top - below, weekCount, rootPx);
+      setFit(prev => (prev && prev.height === next.height && prev.perDay === next.perDay && prev.compact === next.compact ? prev : next));
     };
     measure();
     window.addEventListener('resize', measure);
     const ro = new ResizeObserver(measure);
-    // Anything above the grid (hero, toolbar) changing height moves its top edge.
-    ro.observe(document.body);
+    // Anything above the grid changing height moves its top edge. Every ancestor is watched, because the body is at
+    // least as tall as the window and so does not always change with them.
+    for (let node = cellsRef.current?.parentElement; node; node = node.parentElement) ro.observe(node);
     return () => { window.removeEventListener('resize', measure); ro.disconnect(); };
   }, [weekCount, asAgenda]);
   const visiblePerDay = fit?.perDay ?? 3;
+  const compact = fit?.compact ?? false;
   useEffect(() => { onVisiblePerDayChange?.(visiblePerDay); }, [visiblePerDay, onVisiblePerDayChange]);
 
   return (
@@ -178,6 +175,7 @@ export function MonthGrid({
                 <div className="min-w-0 flex-1 space-y-1.5">
                   {dayObs.map(obs => {
                     const scope = obs.telescopeId ? telescopeById.get(obs.telescopeId) : null;
+                    const { name, mosaic } = observationEntryLabel(obs);
                     return (
                       <Link
                         key={obs.id}
@@ -204,7 +202,7 @@ export function MonthGrid({
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="flex items-center gap-1.5">
-                            {showTelescopeUI && scope && (
+                            {showTelescopeDots && scope && (
                               <span
                                 className="h-1.5 w-1.5 shrink-0 rounded-full"
                                 style={{ backgroundColor: nightSafeColor(scope.color, isNight) }}
@@ -214,11 +212,12 @@ export function MonthGrid({
                             <span className={`block truncate text-[0.8125rem] font-medium ${
                               isDark ? 'text-slate-100' : 'text-slate-800'
                             }`}>
-                              {obsName(obs)}
+                              {name}
                             </span>
+                            {mosaic && <Layers className="h-3 w-3 shrink-0 text-slate-400" aria-label={tl('objectMedia.tile.mosaic')} />}
                             {obs.hasNotes && (
                               <NotebookPen
-                                className={`h-3 w-3 shrink-0 ${accentText}`}
+                                className="h-3 w-3 shrink-0 text-slate-400"
                                 aria-label={t('monthGrid.hasSessionNotes')}
                               />
                             )}
@@ -242,7 +241,7 @@ export function MonthGrid({
                     );
                   })}
                   {dayPlan?.unmatched.map(plan => (
-                    <PlannedNightEntry key={plan.objectId} plan={plan} isDark={isDark} compact={false} />
+                    <PlannedNightEntry key={plan.objectId} plan={plan} isDark={isDark} size="row" />
                   ))}
                 </div>
               </li>
@@ -273,44 +272,29 @@ export function MonthGrid({
       >
         {visibleDays.map(day => {
           const dayObs = observationsByDate.get(day.date) ?? [];
-          const hasObs = dayObs.length > 0;
           const isToday = day.date === today;
           const dayPlan = planByDate?.get(day.date);
+          const shown = splitDay(dayObs, day.isCurrentMonth ? dayPlan?.unmatched ?? [] : [], visiblePerDay);
+          const hiddenCount = shown.hiddenObservations.length + shown.hiddenPlans.length;
 
           return (
             <div
               key={day.date}
               className={`min-h-[96px] min-w-0 overflow-hidden border-b border-r p-1.5 transition-colors last:border-r-0 ${
                 !day.isCurrentMonth
-                  ? isDark ? 'border-slate-800/60 bg-slate-950/40' : 'border-slate-100 bg-slate-50/60'
+                  ? isDark ? 'border-slate-800 bg-slate-950' : 'border-slate-200 bg-slate-50'
                   : isDark ? 'border-slate-800' : 'border-slate-200'
-              } ${
-                // A tinted cell makes the shape of the month readable before you
-                // read a single entry.
-                hasObs && day.isCurrentMonth
-                  ? isDark ? 'bg-accent-500/[0.04]' : 'bg-accent-50/50'
-                  : ''
               }`}
             >
               <div className="mb-1 flex items-center justify-between px-0.5">
-                <span className="inline-flex items-center gap-1">
-                  <span className={`text-xs font-medium tabular-nums ${
-                    isToday
-                      ? `${accentText} font-bold`
-                      : !day.isCurrentMonth
-                        ? isDark ? 'text-slate-500' : 'text-slate-400'
-                        : isDark ? 'text-slate-400' : 'text-slate-600'
-                  }`}>
-                    {day.day}
-                  </span>
-                  {/* Today's own badge already calls out the date, so the dot
-                      would be a second signal for the same cell. */}
-                  {hasObs && day.isCurrentMonth && !isToday && (
-                    <span
-                      className={`h-1 w-1 rounded-full ${isDark ? 'bg-accent-400' : 'bg-accent-500'}`}
-                      aria-hidden="true"
-                    />
-                  )}
+                <span className={`text-xs font-medium tabular-nums ${
+                  isToday
+                    ? `${accentText} font-bold`
+                    : !day.isCurrentMonth
+                      ? isDark ? 'text-slate-500' : 'text-slate-400'
+                      : isDark ? 'text-slate-300' : 'text-slate-600'
+                }`}>
+                  {day.day}
                 </span>
                 {isToday && (
                   <span className={`rounded-full px-1.5 py-px text-[0.625rem] font-semibold uppercase tracking-wider ${
@@ -321,18 +305,19 @@ export function MonthGrid({
                 )}
               </div>
 
-              <div className="space-y-1">
-                {dayObs.slice(0, visiblePerDay).map(obs => {
+              <div className={compact ? 'space-y-0.5' : 'space-y-1'}>
+                {shown.observations.map(obs => {
                   const scope = obs.telescopeId ? telescopeById.get(obs.telescopeId) : null;
+                  const { name, mosaic } = observationEntryLabel(obs);
                   return (
                     <Link
                       key={obs.id}
                       to={`/observations/${encodeURIComponent(obs.objectId)}/${encodeURIComponent(obs.date)}`}
-                      title={scope ? `${obsName(obs)} · ${scope.name}` : obsName(obs)}
+                      title={[name, mosaic && tl('objectMedia.tile.mosaic'), obs.startTime && formatTime(obs.startTime), scope?.name].filter(Boolean).join(' · ')}
                       onMouseEnter={e => onEntryHoverEnter(obs, e.currentTarget)}
                       onMouseLeave={onEntryHoverLeave}
                       onClick={onEntryClick}
-                      className={`flex items-center gap-1.5 rounded-lg p-1 transition ${
+                      className={`flex items-center gap-1.5 rounded-lg transition ${compact ? 'h-5 overflow-hidden pr-1' : 'p-1'} ${
                         isNight
                           ? 'bg-red-950/30 hover:bg-red-950/50'
                           : isSpace
@@ -344,7 +329,9 @@ export function MonthGrid({
                     >
                       {/* The picture is the fastest way to recognize a night.
                           A 404 hides the tile rather than the whole entry. */}
-                      <span className={`h-6 w-6 min-[1800px]:h-[22px] min-[1800px]:w-[22px] min-[2400px]:h-[26px] min-[2400px]:w-[26px] shrink-0 overflow-hidden rounded-lg ${
+                      <span className={`shrink-0 overflow-hidden ${
+                        compact ? 'h-5 w-5' : 'h-6 w-6 rounded-lg'
+                      } ${
                         isDark ? 'bg-slate-900' : 'bg-slate-100'
                       }`}>
                         {obs.thumbnailUrl && (
@@ -362,26 +349,27 @@ export function MonthGrid({
 
                       <span className="min-w-0 flex-1">
                         <span className={`flex items-center gap-1`}>
-                          {showTelescopeUI && scope && (
+                          {showTelescopeDots && scope && (
                             <span
                               className="h-1.5 w-1.5 shrink-0 rounded-full"
                               style={{ backgroundColor: nightSafeColor(scope.color, isNight) }}
                               aria-hidden="true"
                             />
                           )}
-                          <span className={`block truncate text-[0.6875rem] min-[1800px]:text-[0.6875rem] min-[2400px]:text-[0.75rem] font-medium ${
+                          <span className={`block truncate text-[0.6875rem] font-medium ${
                             isDark ? 'text-slate-100' : 'text-slate-800'
                           }`}>
-                            {obsName(obs)}
+                            {name}
                           </span>
+                          {mosaic && <Layers className="h-3 w-3 shrink-0 text-slate-400" aria-label={tl('objectMedia.tile.mosaic')} />}
                           {obs.hasNotes && (
                             <NotebookPen
-                              className={`h-2.5 w-2.5 shrink-0 ${accentText}`}
+                              className="h-2.5 w-2.5 shrink-0 text-slate-400"
                               aria-label={t('monthGrid.hasSessionNotes')}
                             />
                           )}
                         </span>
-                        {(obs.startTime || dayPlan?.byObject.has(obs.objectId)) && (
+                        {!compact && (obs.startTime || dayPlan?.byObject.has(obs.objectId)) && (
                           <span className={`flex items-center gap-1 text-[0.625rem] tabular-nums ${
                             isDark ? 'text-slate-300' : 'text-slate-400'
                           }`}>
@@ -392,34 +380,35 @@ export function MonthGrid({
                               </>
                             )}
                             {dayPlan?.byObject.get(obs.objectId) && (
-                              <PlanResultInline plan={dayPlan.byObject.get(obs.objectId)!} isDark={isDark} />
+                              <PlanResultInline plan={dayPlan.byObject.get(obs.objectId)!} isDark={isDark} iconOnly="narrow" />
                             )}
                           </span>
                         )}
                       </span>
+                      {compact && dayPlan?.byObject.get(obs.objectId) && (
+                        <PlanResultInline plan={dayPlan.byObject.get(obs.objectId)!} isDark={isDark} iconOnly />
+                      )}
                     </Link>
                   );
                 })}
 
-                {dayObs.length > visiblePerDay && (
+                {shown.plans.map(plan => (
+                  <PlannedNightEntry key={plan.objectId} plan={plan} isDark={isDark} size={compact ? 'line' : 'cell'} />
+                ))}
+
+                {hiddenCount > 0 && (
                   <button
                     onClick={e => {
                       e.stopPropagation();
                       onExpandDay(day.date, e.currentTarget.getBoundingClientRect());
                     }}
-                    className={`w-full rounded-lg px-2 py-0.5 text-left text-[0.625rem] font-medium transition ${
+                    className={`block w-full rounded-lg px-2 py-0.5 text-left text-[0.625rem] font-medium transition ${
                       isDark ? 'text-slate-500 hover:bg-accent-500/10 hover:text-accent-400' : 'text-slate-400 hover:bg-accent-50 hover:text-accent-600'
                     }`}
                   >
-                    {t('monthGrid.moreCount', { count: dayObs.length - visiblePerDay })}
+                    {t('monthGrid.moreCount', { count: hiddenCount })}
                   </button>
                 )}
-
-                {/* Planned in the Planner but nothing imaged that night. Only
-                    on days of this month, two at most to keep cells short. */}
-                {day.isCurrentMonth && dayPlan?.unmatched.slice(0, 2).map(plan => (
-                  <PlannedNightEntry key={plan.objectId} plan={plan} isDark={isDark} compact />
-                ))}
               </div>
             </div>
           );

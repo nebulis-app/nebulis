@@ -1,8 +1,9 @@
-import type { AstroObject, Session, ProcessedImage, ProjectArchive, ProjectArchiveContents, SessionCaptureSummary, ProcessingStatus, GalleryCrop, SessionFile } from '../../types';
+import type { AstroObject, Session, ProcessedImage, ProjectArchive, ProjectArchiveContents, ProcessingStatus, GalleryCrop, SessionFile } from '../../types';
 export type { ProcessedImage, ProjectArchive, ProjectArchiveContents, ProcessingStatus };
-import { fetchJSON, authHeaders, BASE, ApiRequestError } from './client';
+import { fetchJSON, authHeaders, BASE, ApiRequestError, errorMessage } from './client';
 import type { ConnectionType as TransportKind } from './telescopes';
 import { currentThemeId } from '../catalogImage';
+import { libText } from '../libText';
 
 // FITS header inspection
 type FitsValue = string | number | boolean;
@@ -32,6 +33,8 @@ export type ImportSkipReason =
   | 'jpg-disabled'
   | 'fits-disabled'
   | 'videos-disabled'
+  | 'damaged-fits'
+  | 'damaged-image'
   | 'unsupported-type';
 
 /** One reason files were left out of an import, and how many. `label` is
@@ -221,7 +224,7 @@ export interface CalibrationSettingsGroup {
   files: CalibrationFile[];
   /** Latest capture timestamp among this bundle's files. */
   capturedAt: string | null;
-  /** True once older than Settings → Library → "Dark/bias validity" — bias/
+  /** True once older than Settings → Telescopes → "Dark/bias validity" — bias/
    *  dark bundles only (resolved per-bundle for a `mixed` group), always
    *  false for flat/flat-dark. */
   isExpired: boolean;
@@ -476,16 +479,6 @@ export const getLibrarySessions = (objectId: string, opts?: { includeVariants?: 
   fetchJSON<Session[]>(
     `/library/objects/${encodeURIComponent(objectId)}/sessions${opts?.includeVariants ? '?includeVariants=true' : ''}`
   );
-/**
- * What the telescope recorded for each night of one object, keyed by observing
- * night. Backed by the device's own sidecar, so a night is absent when nothing
- * was recorded: render that as unknown, never as zero. Telescopes that write no
- * sidecar (currently anything but a Dwarf) return an empty object.
- */
-export const getObjectCapture = (objectId: string) =>
-  fetchJSON<Record<string, SessionCaptureSummary>>(
-    `/library/objects/${encodeURIComponent(objectId)}/capture`,
-  );
 
 export const getLibraryFitsHeaders = (path: string) =>
   fetchJSON<FitsHeaderData>(`/library/headers?path=${encodeURIComponent(path)}`);
@@ -560,6 +553,8 @@ export async function createManualObservation(params: {
   notes?: string;
   image?: File | null;
   telescopeId?: string;
+  /** Set by the page of an object in the library: the server refuses the save if it has since been deleted. */
+  existingObjectId?: string;
 }): Promise<{ objectId: string; date: string }> {
   const formData = new FormData();
   formData.append('objectName', params.objectName);
@@ -567,8 +562,11 @@ export async function createManualObservation(params: {
   if (params.notes) formData.append('notes', params.notes);
   if (params.image) formData.append('image', params.image, params.image.name);
   if (params.telescopeId) formData.append('telescopeId', params.telescopeId);
+  if (params.existingObjectId) formData.append('existingObjectId', params.existingObjectId);
 
   const res = await fetch(`${BASE}/library/manual-observations`, { method: 'POST', headers: authHeaders(), body: formData });
+  // errorMessage translates the server's error code; readUploadResult would show its English text.
+  if (!res.ok) throw new Error(errorMessage(await res.json().catch(() => ({})), res.statusText));
   return parseObjectDateResult(await readUploadResult(res), 'Manual observation');
 }
 
@@ -716,11 +714,7 @@ function asRecord(value: unknown): Record<string, unknown> | null {
  *  `errorMessage` in client.ts this does not translate server codes; these
  *  call sites never did.) */
 function uploadErrorText(body: unknown, fallback: string): string {
-  const error = asRecord(body)?.error;
-  const message = asRecord(error)?.message;
-  if (typeof message === 'string' && message) return message;
-  if (typeof error === 'string' && error) return error;
-  return fallback;
+  return errorMessage(body, fallback);
 }
 
 /** Shared tail of the raw-`fetch` multipart uploads (fetchJSON can't be used:
@@ -854,7 +848,10 @@ export function discardImportTempSession(tmpId: string): void {
  *  `onTmpId` fires as soon as the server names the staging session, which is
  *  after the first batch rather than at the end. A caller that cancels partway
  *  needs that id to tell the server to drop what was already staged: without
- *  it, an abandoned upload holds its bytes until the sweeper runs. */
+ *  it, an abandoned upload holds its bytes until the sweeper runs.
+ *
+ *  `folderName` is the chosen folder's name when `relativePaths` leave it off. The server
+ *  stages the files under it, so the scan knows what the folder was called. */
 export async function uploadFolderTemp(
   files: File[],
   relativePaths: string[],
@@ -862,6 +859,7 @@ export async function uploadFolderTemp(
   debug = false,
   signal?: AbortSignal,
   onTmpId?: (tmpId: string) => void,
+  folderName?: string,
 ): Promise<{ tmpPath: string; tmpId: string | null; fileCount: number }> {
   // Split into batches: max 500 MB or 100 files per request.
   const BATCH_BYTES = 500 * 1024 * 1024;
@@ -920,6 +918,7 @@ export async function uploadFolderTemp(
       // and the folder scan falls back to a file's mtime when nothing else dates it.
       formData.append('lastModified', JSON.stringify(batch.files.map(f => f.lastModified)));
       if (tmpId) formData.append('tmpId', tmpId);
+      if (folderName) formData.append('folderName', folderName);
 
       const xhr = new XMLHttpRequest();
       xhr.open('POST', `${BASE}/library/import/upload-temp`);
@@ -953,7 +952,7 @@ export async function uploadFolderTemp(
               fileCount,
             });
           } catch {
-            reject(new Error('Invalid response from server'));
+            reject(new Error(libText('request.invalid')));
           }
         } else {
           try {
@@ -964,7 +963,7 @@ export async function uploadFolderTemp(
           }
         }
       };
-      xhr.onerror = () => reject(new Error('Network error'));
+      xhr.onerror = () => reject(new Error(libText('request.network')));
       xhr.onabort = () => reject(new DOMException('Upload canceled', 'AbortError'));
       signal?.addEventListener('abort', () => xhr.abort(), { once: true });
       xhr.send(formData);
@@ -1252,18 +1251,18 @@ export function uploadProjectArchive(
           const body: unknown = JSON.parse(xhr.responseText);
           resolve(parseProjectArchive(asRecord(body)?.data ?? body));
         } catch {
-          reject(new Error('Invalid response from server'));
+          reject(new Error(libText('request.invalid')));
         }
       } else {
         try {
           const body: unknown = JSON.parse(xhr.responseText);
           reject(new Error(uploadErrorText(body, xhr.statusText)));
         } catch {
-          reject(new Error(xhr.statusText || `Upload failed (${xhr.status})`));
+          reject(new Error(xhr.statusText || libText('request.uploadFailed', { status: xhr.status })));
         }
       }
     };
-    xhr.onerror = () => reject(new Error('Network error'));
+    xhr.onerror = () => reject(new Error(libText('request.network')));
     xhr.onabort = () => reject(new DOMException('Upload canceled', 'AbortError'));
     signal?.addEventListener('abort', () => xhr.abort(), { once: true });
     xhr.send(formData);
@@ -1624,6 +1623,9 @@ export interface MediaItem {
   /** The mosaic panel a sub-frame was shot for (`1-2`). Absent on older servers. */
   panel?: string | null;
   frameCount: number | null;
+  /** Finished pictures only: the time in the stack it was made from, and the project it is the final picture of. Absent on older servers. */
+  integrationSec?: number | null;
+  finalOf?: { id: string; name: string } | null;
   format: string;
   size: number;
   capturedAt: string | null;
@@ -1756,7 +1758,14 @@ export interface FilterIntegration {
   exposureSec: number;
   goalSec: number | null;
   nights: NightIntegration[];
+  /** Mosaic panels the time is spread over, when two or more. Absent otherwise, and from an older server. */
+  panels?: number;
+  /** What counts toward the goal on a mosaic: what each panel has. Absent when all of `exposureSec` counts. */
+  goalExposureSec?: number;
 }
+
+/** What counts toward a filter's goal: its whole integration, or on a mosaic what each panel has. */
+export const goalExposureOf = (f: Pick<FilterIntegration, 'exposureSec' | 'goalExposureSec'>): number => f.goalExposureSec ?? f.exposureSec;
 
 export interface IntegrationBreakdown {
   objectId: string;
@@ -1776,8 +1785,20 @@ export interface FilterAlias {
   canonical: string;
 }
 
-export const getIntegrationByFilter = (objectId: string) =>
-  fetchJSON<IntegrationBreakdown>(`/library/objects/${encodeURIComponent(objectId)}/integration/filters?includeVariants=true`);
+export const getIntegrationByFilter = (objectId: string, includeVariants = true) =>
+  fetchJSON<IntegrationBreakdown>(`/library/objects/${encodeURIComponent(objectId)}/integration/filters${includeVariants ? '?includeVariants=true' : ''}`);
+
+/** An object's nights with what was shot on each, its variants included. Only nights with a picture are in the totals. */
+export interface ObjectNightTotals {
+  totalFrames: number;
+  totalExposureSec: number;
+  /** Oldest first. `date` is 'unknown' for sub-frames with no date; `subFrames` are those in the library. */
+  sessions: { date: string; frames: number; exposureSec: number; subFrames: number; subFrameSec: number }[];
+  nightsWithoutPicture: string[];
+}
+
+export const getObjectNightTotals = (objectId: string) =>
+  fetchJSON<ObjectNightTotals>(`/reports/integration/${encodeURIComponent(objectId)}?includeVariants=true`);
 
 export const saveIntegrationGoals = (objectId: string, goals: IntegrationGoal[]) =>
   fetchJSON<IntegrationGoal[]>(
@@ -1794,7 +1815,10 @@ export interface FilterRemaining {
   filter: string | null;
   goalSec: number;
   exposureSec: number;
+  /** On a mosaic, the time left per panel. */
   remainingSec: number;
+  /** Mosaic panels, when two or more. Absent otherwise. */
+  panels?: number;
   /** Hours left to the signal-to-noise goal; 0 once reached, null when not measured. Absent from an older server. */
   snrHoursLeft?: number | null;
 }

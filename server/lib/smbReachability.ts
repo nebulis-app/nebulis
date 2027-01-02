@@ -195,16 +195,46 @@ export interface SmbOpHealth {
   checkedAt: number;
   /** Failure reason, when ok is false. */
   error?: string;
+  /** The host did not answer on the network at all, so its next answer disproves this failure. */
+  gone?: boolean;
 }
+
+/** How long a failure counts while the host answers. Long enough that a host that answers but cannot
+ *  serve its share stays flagged, short enough that it recovers when nothing reads from it. */
+const OP_HEALTH_FRESH_MS = 5 * 60_000;
 
 const opHealth = new Map<string, SmbOpHealth>();
 
 /** Record the outcome of a real SMB operation (auth + share access) for `host`.
  *  Called by the SMB dispatcher on every network op — success proves the share
  *  is usable; a failure means it isn't, regardless of what TCP-445 reports. */
-export function recordSmbOpResult(host: string | undefined, ok: boolean, error?: string): void {
+export function recordSmbOpResult(host: string | undefined, ok: boolean, error?: string, gone = false): void {
   if (!host) return;
-  opHealth.set(host, { ok, checkedAt: Date.now(), error: ok ? undefined : error });
+  opHealth.set(host, { ok, checkedAt: Date.now(), error: ok ? undefined : error, gone: ok ? undefined : gone });
+}
+
+/** Record a listing that failed after the connection was made. One probe tells a telescope that dropped out
+ *  from one that answers but cannot be read. `address` and `port` are what the transport connects to. */
+export async function recordListingFailure(
+  host: string | undefined, error: string, address = host, port = SMB_PORT,
+): Promise<void> {
+  if (!host || !address) return;
+  const last = opHealth.get(host);
+  // Just found gone: a run of failed listings does not wait out a probe each.
+  const knownGone = last?.gone === true && Date.now() - last.checkedAt < UNREACHABLE_TTL_MS;
+  recordSmbOpResult(host, false, error, knownGone || (await tcpProbe(address, port)) === null);
+}
+
+/**
+ * Does the last failed operation still mean the telescope is not usable? `answeredAt` is when it last answered
+ * a probe, or null. A telescope that was gone is back once it answers. One that answers but could not be read
+ * stays flagged until an operation succeeds or the failure ages out, because an answer proves nothing there.
+ */
+export function opFailureStands(host: string, answeredAt: number | null): boolean {
+  const health = opHealth.get(host);
+  if (!health || health.ok) return false;
+  if (health.gone && answeredAt !== null && answeredAt > health.checkedAt) return false;
+  return Date.now() - health.checkedAt <= OP_HEALTH_FRESH_MS;
 }
 
 /** Last recorded real-op outcome for `host`, or undefined if none yet. */

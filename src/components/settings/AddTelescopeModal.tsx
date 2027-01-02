@@ -481,8 +481,8 @@ export function AddTelescopeModal({
           isDark ? 'border-slate-800' : 'border-slate-200'
         }`}>
           <div className="flex items-center gap-3">
-            <div className={`p-2 rounded-xl ${isDark ? 'bg-accent-500/10' : 'bg-accent-50'}`}>
-              <TelescopeIcon className="w-5 h-5 text-accent-500" />
+            <div className={`p-2 rounded-xl ${isDark ? 'bg-slate-800' : 'bg-slate-100'}`}>
+              <TelescopeIcon className="w-5 h-5 text-slate-400" />
             </div>
             <h3 className={`font-display font-semibold text-lg ${isDark ? 'text-white' : 'text-slate-900'}`}>
               {isEdit ? (existing?.name ? t('addTelescopeModal.editTitle', { name: existing.name }) : t('addTelescopeModal.editTitleFallback')) : t('addTelescopeModal.addTitle')}

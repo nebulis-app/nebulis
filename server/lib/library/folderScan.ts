@@ -17,6 +17,7 @@ import {
   isSubFolder,
   getObjectFromSubFolder,
   isRealFile,
+  isSidecarFile,
   observingNightDate,
 } from '../telescopeFiles.js';
 import { identifyObjectFromFolderName } from './objectIdentification.js';
@@ -39,6 +40,9 @@ import {
 } from '../walkers/index.js';
 import type { TelescopeKind } from '../telescopes.js';
 import { log } from '../logger.js';
+import { isFitsFileName } from '../fitsIntegrity.js';
+import { damageReason } from '../imageIntegrity.js';
+import { fitsObjectName } from '../fitsObject.js';
 import { withDeadline } from '../deadline.js';
 import { createYielder } from './sourceWalk.js';
 
@@ -56,6 +60,8 @@ export interface ObjectSource {
   /** When set, only files whose basename is in this set are included. Used when
    *  a flat folder is split into per-target sources by filename parsing. */
   fileNames?: Set<string>;
+  /** Folder names directly inside a source dir that are not walked: they hold no observations and are handled apart. */
+  skipDirs?: Set<string>;
 }
 
 /** What `collectObjectSources` found under a scan root. */
@@ -380,6 +386,28 @@ function collectAsiairObjectSources(rootPath: string): CollectedSources | null {
   return { sources, excludedFolders: excludedFolders.sort(), resolvedRoot, basePathDetected };
 }
 
+/** A catalog designation opening a file name, as in "M101_final_edit.jpg". */
+const LEADING_DESIGNATION = /^((?:M|NGC|IC|Sh2-)\s?\d+)(?=[_\s.-])/i;
+
+/** Add each file that names a catalog object to that object's group, and return the ones that name none. */
+function fileByOwnObject(dir: string, names: readonly string[], groups: Map<string, string[]>): string[] {
+  const identified = (name: string): string | undefined => identifyObjectFromFolderName(name)?.targetObjectId;
+  const groupOf = new Map([...groups.keys()].map(key => [identified(key) ?? key, key]));
+  const rest: string[] = [];
+  for (const name of names) {
+    const said = (isFitsFileName(name) ? fitsObjectName(path.join(dir, name)) : null) ?? LEADING_DESIGNATION.exec(name)?.[1];
+    const object = said ? identified(said) : undefined;
+    if (!object) {
+      rest.push(name);
+      continue;
+    }
+    const key = groupOf.get(object) ?? object;
+    groupOf.set(object, key);
+    groups.set(key, [...(groups.get(key) ?? []), name]);
+  }
+  return rest;
+}
+
 export function collectObjectSources(rootPath: string, telescopeKind?: TelescopeKind): CollectedSources {
   containerProbesLeft = CONTAINER_PROBE_BUDGET;
   // ASIAIR nests targets two levels down under a capture-mode and frame-type
@@ -481,6 +509,36 @@ function isContainerDir(absDir: string, name: string, depth: number): boolean {
     .some(k => identifyObjectFromFolderName(k) !== null || isContainerDir(path.join(absDir, k), k, depth + 1));
 }
 
+/**
+ * True when `name` identifies a catalog object and no folder or file under `dir` names a different one. A folder directly
+ * inside that names the same object is the object's folder, and `dir` just holds it ("M31 backup" with "M31" in it).
+ */
+function holdsOnlyItsOwnObject(dir: string, name: string): boolean {
+  const own = identifyObjectFromFolderName(name)?.targetObjectId;
+  if (!own) return false;
+  const isOther = (target: string | null): boolean => {
+    if (!target) return false;
+    const found = identifyObjectFromFolderName(target)?.targetObjectId;
+    return found !== undefined && found !== own;
+  };
+  const visit = (current: string, depth: number): boolean => {
+    if (readRealFileNames(current).some(f => isOther(targetFromFileName(f)))) return false;
+    return readChildDirs(current)
+      .filter(k => !k.startsWith('.') && !isNonObjectFolder(k))
+      .every(k => {
+        // A session folder names its target even when the catalog does not know it.
+        if (isDwarfSessionFolder(k)) return false;
+        if (isOther(isSubFolder(k) ? getObjectFromSubFolder(k) : k)) return false;
+        if (depth + 1 >= MAX_CONTAINER_DEPTH || containerProbesLeft <= 0) return true;
+        containerProbesLeft--;
+        return visit(path.join(current, k), depth + 1);
+      });
+  };
+  const holdsOwnFolder = readChildDirs(dir)
+    .some(k => !isSubFolder(k) && identifyObjectFromFolderName(k)?.targetObjectId === own);
+  return !holdsOwnFolder && visit(dir, 0);
+}
+
 /** A folder named for a night: `2025-03-01`, `2025-03-01_2126`, `20250301`. */
 const NIGHT_FOLDER_NAME = /^(?:(?:19|20)\d{2}-\d{2}-\d{2}|(?:19|20)\d{6})(?!\d)/;
 /** The random id an upload is staged under (a UUID). */
@@ -521,11 +579,14 @@ function collectLevel(
   // folders are its sessions, not objects of their own. Without this, pointing the wizard at `NGC1499` offered one
   // object per night. An import's staging folder is named by a random id, which says nothing about the object, so
   // it keeps the per-night reading.
+  // The same goes for a folder named for one object whose sub-folders say nothing else ("M31" holding LIGHTS and
+  // stacked): each of those became an object, and the night was split between them.
   if (depth === 0 && candidateDirs.length > 0 && !STAGING_FOLDER_NAME.test(selfName)
-    && candidateDirs.every(e => NIGHT_FOLDER_NAME.test(e.name))) {
+    && (candidateDirs.every(e => NIGHT_FOLDER_NAME.test(e.name)) || holdsOnlyItsOwnObject(rootPath, selfName))) {
+    const excluded = allDirs.filter(e => isNonObjectFolder(e.name)).map(e => e.name).sort();
     return {
-      sources: [{ folderName: selfName, sourceDirs: [rootPath], topLevelOnly: false }],
-      excludedFolders: allDirs.filter(e => isNonObjectFolder(e.name)).map(e => relPrefix + e.name).sort(),
+      sources: [{ folderName: selfName, sourceDirs: [rootPath], topLevelOnly: false, skipDirs: new Set(excluded) }],
+      excludedFolders: excluded.map(name => relPrefix + name),
     };
   }
   // Hand-organized trees group objects under category folders ("1. Caldwell
@@ -690,17 +751,22 @@ function collectLevel(
   const looseFiles = entries.filter(e => e.isFile() && isRealFile(e.name));
   if (looseFiles.length > 0) {
     const rootName = path.basename(rootPath.replace(/(?<![\\/])[\\/]+$/, '')) || 'Imported';
-    const { byTarget: targetGroups, unnamed: unnamedFiles } = groupByTarget(looseFiles.map(e => e.name));
+    const { byTarget: targetGroups, unnamed } = groupByTarget(looseFiles.map(e => e.name));
+    // Beside named targets, a file can still say it is something else: a FITS header, or a designation at the start of
+    // its name. Only what says nothing goes along with a sole target.
+    const soleTarget = targetGroups.size === 1 ? [...targetGroups.keys()][0] : null;
+    const unnamedFiles = targetGroups.size > 0 ? fileByOwnObject(rootPath, unnamed, targetGroups) : unnamed;
 
     if (targetGroups.size > 0) {
       // When there's exactly one target and some files have no parseable target,
       // merge unnamed files into that group rather than creating a separate object.
       // This handles Dwarf session folders where utility files (stacked.jpg,
       // stacked_thumbnail.jpg, etc.) don't encode the target name.
-      if (targetGroups.size === 1 && unnamedFiles.length > 0) {
-        const [[target, fileNames]] = Array.from(targetGroups.entries());
-        const merged = new Set([...fileNames, ...unnamedFiles]);
-        sources.push({ folderName: target, sourceDirs: [rootPath], topLevelOnly: true, fileNames: merged });
+      if (soleTarget !== null && unnamedFiles.length > 0) {
+        for (const [target, fileNames] of targetGroups) {
+          const names = new Set(target === soleTarget ? [...fileNames, ...unnamedFiles] : fileNames);
+          sources.push({ folderName: target, sourceDirs: [rootPath], topLevelOnly: true, fileNames: names });
+        }
       } else {
         for (const [target, fileNames] of targetGroups) {
           sources.push({ folderName: target, sourceDirs: [rootPath], topLevelOnly: true, fileNames: new Set(fileNames) });
@@ -766,6 +832,7 @@ export async function walkObjectFiles(
       const abs = path.join(current, ent.name);
       if (ent.isDirectory()) {
         if (source.topLevelOnly) continue;
+        if (depth === 0 && source.skipDirs?.has(ent.name)) continue;
         if (depth >= MAX_DEPTH) continue;
         // A `Thumbnail/` directory holds per-frame previews the app has no use
         // for, so it is skipped normally. Archive mode wants a complete copy, so
@@ -797,6 +864,11 @@ export async function walkObjectFiles(
         continue;
       }
       const relPath = path.relative(baseDir, abs).split(path.sep).join('/');
+      const damage = await damageReason(ent.name, abs);
+      if (damage) {
+        countSkip(skipped, damage, 1, stat.size, [relPath]);
+        continue;
+      }
       const useMtimeFallback = settings.importMtimeFallback !== false;
       const derived = deriveFileDate(abs, relPath, stat, { useMtimeFallback, timeZone });
       files.push({ absPath: abs, relPath, name: ent.name, size: stat.size, derived, fromSubFolder: inSub });
@@ -919,6 +991,11 @@ export async function scanImportFolder(
       countSkip(skipTotals, reason, v.count, v.bytes, v.samples);
     }
     if (files.length === 0) continue;
+    // Notes and logs beside the pictures are kept with them, but alone they are not an observation of anything.
+    if (settings.archiveAllFiles !== true && files.every(f => isSidecarFile(f.name))) {
+      countSkip(skipTotals, 'unsupported-type', files.length, files.reduce((sum, f) => sum + f.size, 0), files.map(f => f.relPath));
+      continue;
+    }
 
     const { sessions, unsortedCount, unsortedBytes } = summarizeSessions(files);
     const bytes = files.reduce((sum, f) => sum + f.size, 0);

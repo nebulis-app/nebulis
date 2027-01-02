@@ -16,14 +16,14 @@ import { NightQuality } from './SubframeNights';
 import { isFinishedPicture } from './tileSizing';
 import type { NightsLayout } from './MediaToolbar';
 
-/** Thumbnail, night, pictures, frames, integration, quality, calibration and the way in. Below `md` the figures fold
- *  into one line. Quality and calibration have a column only when a night has sub-frames; without any, a column of
+/** Thumbnail, night, pictures, frames, integration, quality, calibration and the way in. In a table narrower
+ *  than 50rem the figures fold into one line, and under 64rem the columns stand closer, since the cards beside it take their width. Quality and calibration have a column only when a night has sub-frames; without any, a column of
  *  dashes said "broken" for every Seestar library. */
-const COLUMNS_WITH_QUALITY = 'md:grid-cols-[6rem_minmax(12rem,2fr)_minmax(4rem,0.8fr)_minmax(7rem,1.2fr)_minmax(5rem,1fr)_minmax(8rem,1.3fr)_minmax(10.5rem,1.4fr)_2rem]';
-const COLUMNS = 'md:grid-cols-[6rem_minmax(12rem,2fr)_minmax(5rem,1fr)_minmax(7rem,1.2fr)_minmax(5rem,1fr)_2rem]';
+const COLUMNS_WITH_QUALITY = '@[50rem]:grid-cols-[5rem_minmax(9rem,1.6fr)_minmax(3rem,0.6fr)_minmax(6.5rem,1.1fr)_minmax(4.5rem,0.8fr)_minmax(7rem,1.2fr)_minmax(8rem,1.3fr)_1rem] @[64rem]:grid-cols-[6rem_minmax(12rem,2fr)_minmax(4rem,0.8fr)_minmax(7rem,1.2fr)_minmax(5rem,1fr)_minmax(8rem,1.3fr)_minmax(10.5rem,1.4fr)_2rem]';
+const COLUMNS = '@[50rem]:grid-cols-[6rem_minmax(12rem,2fr)_minmax(5rem,1fr)_minmax(7rem,1.2fr)_minmax(5rem,1fr)_2rem]';
 
-const NO_INTEGRATION_COLUMNS_WITH_QUALITY = 'md:grid-cols-[6rem_minmax(12rem,2fr)_minmax(5rem,1fr)_minmax(7rem,1.2fr)_minmax(8rem,1.3fr)_2rem]';
-const NO_INTEGRATION_COLUMNS = 'md:grid-cols-[6rem_minmax(12rem,2fr)_minmax(5rem,1fr)_minmax(7rem,1.2fr)_2rem]';
+const NO_INTEGRATION_COLUMNS_WITH_QUALITY = '@[50rem]:grid-cols-[6rem_minmax(12rem,2fr)_minmax(5rem,1fr)_minmax(7rem,1.2fr)_minmax(8rem,1.3fr)_2rem]';
+const NO_INTEGRATION_COLUMNS = '@[50rem]:grid-cols-[6rem_minmax(12rem,2fr)_minmax(5rem,1fr)_minmax(7rem,1.2fr)_2rem]';
 
 /** The variant a night's files sit under (a mosaic, a filter run), as the Nights cards badge it; nothing for the object itself. */
 function VariantBadge({ home, objectId, panels }: { home: string; objectId: string; panels: number }) {
@@ -188,13 +188,13 @@ export function NightsList({ objectId, observations, items, solar = false, layou
   });
 
   const cell = (value: React.ReactNode, title?: string, quiet = false) => (
-    <span className={`hidden text-sm tabular-nums md:block ${value ? (quiet ? muted : strong) : faint}`} title={title}>{value ?? '–'}</span>
+    <span className={`hidden text-sm tabular-nums @[50rem]:block ${value ? (quiet ? muted : strong) : faint}`} title={title}>{value ?? '–'}</span>
   );
   const framesText = (frames: number, exposure: string | null): string =>
     exposure ? t('objectMedia.group.framesExposure', { count: frames, exposure }) : t('objectMedia.group.frames', { count: frames });
   const fromStacksTitle = t('objectMedia.nights.fromStacks');
   // The whole row is the link (the date carries it and stretches over the row); the settings chevron sits above it.
-  const rowClass = `group relative grid grid-cols-[6rem_minmax(0,1fr)] items-center gap-x-4 px-4 py-2.5 transition ${columns} ${
+  const rowClass = `group relative grid grid-cols-[6rem_minmax(0,1fr)] items-center gap-x-4 px-4 py-2.5 transition @[50rem]:gap-x-2 @[64rem]:gap-x-4 ${columns} ${
     isDark ? 'hover:bg-slate-800/60' : 'hover:bg-slate-50'
   }`;
   const stretchedLink = `after:absolute after:inset-0 after:content-[''] focus:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-accent-500`;
@@ -262,10 +262,10 @@ export function NightsList({ objectId, observations, items, solar = false, layou
   }
 
   return (
-    <div>
+    <div className="@container">
       {qualityHint}
       <div className={`overflow-hidden rounded-xl border ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
-        <div className={`hidden gap-x-4 border-b md:grid ${columns} ${header} ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
+        <div className={`hidden gap-x-2 border-b @[50rem]:grid @[64rem]:gap-x-4 ${columns} ${header} ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
           <span />
           <span>{t(solar ? 'objectMedia.nights.col.day' : 'objectMedia.nights.col.night')}</span>
           <span>{t('objectMedia.nights.col.pictures')}</span>
@@ -301,7 +301,7 @@ export function NightsList({ objectId, observations, items, solar = false, layou
               <li key={n.date}>
                 <div className={rowClass}>
                   {/* 16:9, like the pictures themselves: a square crop of a galaxy looks the same every night. */}
-                  <span className={`flex h-14 w-24 items-center justify-center overflow-hidden rounded-lg ${isDark ? 'bg-slate-800' : 'bg-slate-100'}`}>
+                  <span className={`flex h-14 w-24 items-center @[50rem]:w-20 @[64rem]:w-24 justify-center overflow-hidden rounded-lg ${isDark ? 'bg-slate-800' : 'bg-slate-100'}`}>
                     {cover?.thumbUrl
                       ? <img src={cover.thumbUrl} alt="" loading="lazy" decoding="async" draggable={false} className="h-full w-full object-cover" />
                       : <ImageOff className={`h-4 w-4 ${faint}`} aria-hidden="true" />}
@@ -319,7 +319,7 @@ export function NightsList({ objectId, observations, items, solar = false, layou
                       )}
                       <span className="truncate">
                         {telescope?.name}
-                        <span className="md:hidden">{telescope && summary ? ' · ' : ''}{summary}</span>
+                        <span className="@[50rem]:hidden">{telescope && summary ? ' · ' : ''}{summary}</span>
                       </span>
                       {logged.length > 0 && (
                         // Above the row's own link, to the night's Logbook tab.
@@ -344,13 +344,13 @@ export function NightsList({ objectId, observations, items, solar = false, layou
                     </span>
                   </span>
                   {/* Stacks and finished pictures told apart, since "2 images" never said which. */}
-                  <span className="hidden min-w-0 md:block">
+                  <span className="hidden min-w-0 @[50rem]:block">
                     {cell(totals.pictures > 0 ? String(totals.pictures) : null)}
                     {totals.processed > 0 && (
                       <span className={`block truncate text-[0.6875rem] ${muted}`}>{t('objectMedia.nights.processedCount', { count: totals.processed })}</span>
                     )}
                   </span>
-                  <span className="hidden min-w-0 md:block">
+                  <span className="hidden min-w-0 @[50rem]:block">
                     {cell(frames, totals.fromStacks ? fromStacksTitle : undefined, totals.fromStacks)}
                     {expandable && (
                       <button
@@ -368,19 +368,19 @@ export function NightsList({ objectId, observations, items, solar = false, layou
                   </span>
                   {showIntegration && cell(integration, totals.fromStacks ? fromStacksTitle : undefined, totals.fromStacks)}
                   {anySubs && (
-                    <span className="hidden md:block">
+                    <span className="hidden @[50rem]:block">
                       {totals.subCount > 0 ? <NightQuality objectId={home} date={n.date} /> : <span className={`text-sm ${faint}`}>–</span>}
                     </span>
                   )}
                   {showCalibration && (
-                    <span className="hidden md:block">
+                    <span className="hidden @[50rem]:block">
                       {totals.subCount > 0
                         ? <NightCalibration {...calibrationOf(n.date, ids)} />
                         : <span className={`text-sm ${faint}`}>–</span>}
                     </span>
                   )}
                   {/* The arrow shows on hover and focus: six "Open night" labels down a column said nothing six times. */}
-                  <span className={`hidden w-8 items-center justify-end opacity-0 md:inline-flex transition group-hover:opacity-100 group-focus-within:opacity-100 ${isDark ? 'text-accent-400' : 'text-accent-600'}`} aria-hidden="true">
+                  <span className={`hidden w-4 items-center justify-end @[64rem]:w-8 opacity-0 @[50rem]:inline-flex transition group-hover:opacity-100 group-focus-within:opacity-100 ${isDark ? 'text-accent-400' : 'text-accent-600'}`} aria-hidden="true">
                     <ArrowRight className="h-4 w-4" />
                   </span>
                 </div>
@@ -390,7 +390,7 @@ export function NightsList({ objectId, observations, items, solar = false, layou
                     type="button"
                     onClick={() => toggle(n.date)}
                     aria-expanded={expanded}
-                    className={`flex w-full items-center gap-1.5 px-4 pb-2 pl-[8rem] text-xs font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-500 md:hidden ${
+                    className={`flex w-full items-center gap-1.5 px-4 pb-2 pl-[8rem] text-xs font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-500 @[50rem]:hidden ${
                       isDark ? 'text-accent-400 hover:text-accent-300' : 'text-accent-600 hover:text-accent-700'
                     }`}
                   >
@@ -411,7 +411,7 @@ export function NightsList({ objectId, observations, items, solar = false, layou
                             <span />
                             <span className={`min-w-0 truncate pl-3 text-sm font-medium ${strong}`}>
                               {exposureOf(g)}
-                              <span className={`md:hidden ${muted}`}>
+                              <span className={`@[50rem]:hidden ${muted}`}>
                                 {' · '}{[
                                   settingPictures > 0 ? t('objectMedia.nights.pictures', { count: settingPictures }) : null,
                                   g.frames > 0 ? framesText(g.frames, exposureOf(g)) : null,
@@ -424,7 +424,7 @@ export function NightsList({ objectId, observations, items, solar = false, layou
                             {showIntegration && cell(settingIntegration, quiet ? fromStacksTitle : undefined, quiet)}
                             {anySubs && cell(null)}
                             {showCalibration && cell(null)}
-                            <span className="hidden w-8 md:block" />
+                            <span className="hidden @[50rem]:block" />
                           </Link>
                         </li>
                       );
@@ -436,7 +436,7 @@ export function NightsList({ objectId, observations, items, solar = false, layou
           })}
         </ul>
         {nights.length > 1 && (
-          <div className={`hidden gap-x-4 border-t px-4 py-2.5 text-sm font-medium tabular-nums md:grid ${columns} ${strong} ${isDark ? 'border-slate-800 bg-slate-900/40' : 'border-slate-200 bg-slate-50/60'}`}>
+          <div className={`hidden gap-x-2 border-t px-4 @[64rem]:gap-x-4 py-2.5 text-sm font-medium tabular-nums @[50rem]:grid ${columns} ${strong} ${isDark ? 'border-slate-800 bg-slate-900/40' : 'border-slate-200 bg-slate-50/60'}`}>
             <span />
             <span>{t(solar ? 'objectMedia.nights.totalDays' : 'objectMedia.nights.totalNights', { count: nights.length })}</span>
             <span>{grand.pictures > 0 ? grand.pictures : ''}</span>

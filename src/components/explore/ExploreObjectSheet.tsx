@@ -71,6 +71,7 @@ export function ExploreObjectSheet({
         target={target}
         isImaged={row.isImaged}
         libraryObjectId={row.libraryObjectId}
+        siteId={siteId}
         observerLat={planner.data?.observerLat ?? null}
         observerLon={planner.data?.observerLon ?? null}
         minAlt={minAlt}

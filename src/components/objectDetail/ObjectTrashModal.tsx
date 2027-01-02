@@ -69,7 +69,7 @@ export function ObjectTrashModal({
     >
       <div className={`flex items-center justify-between px-5 py-4 border-b ${isDark ? 'border-slate-800' : 'border-slate-100'}`}>
         <div className="flex items-center gap-2">
-          <RotateCcw className="w-4 h-4 text-accent-500" />
+          <RotateCcw className="w-4 h-4 text-slate-400" />
           <h2 className={`font-display font-semibold text-base ${isDark ? 'text-slate-100' : 'text-slate-800'}`}>
             {t('objectDetail.trashModal.title', { name: objectName })}
           </h2>

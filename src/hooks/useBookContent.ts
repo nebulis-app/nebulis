@@ -13,6 +13,8 @@ import { usePictureTints } from './usePictureTints';
 
 export type BookDraft = Omit<Book, 'id' | 'createdAt' | 'updatedAt'>;
 
+export type PictureState = 'pending' | 'known' | 'failed';
+
 /** A small copy of a picture, for a strip of pages or a tint. A FITS file has its own preview. */
 export const smallPicture = (p: StoryPicture, px = 200): string =>
   (p.url.includes('-thumbnail?') ? p.url.replace(/([?&]size=)print\b/, '$1preview') : getLibraryFileThumbnailUrl(p.path, px, px));
@@ -38,10 +40,15 @@ export function useBookContent(book: BookDraft | undefined) {
   // Until each list's first answer, good or bad (see useStoryPictures).
   const picturesPending = processed.some(q => !q.isFetched) || stacks.some(q => !q.isFetched);
 
+  const pictureStates = new Map(ids.map((id, i): [string, PictureState] => {
+    const lists = [processed[i], stacks[i]];
+    return [id, lists.some(q => !q?.isFetched) ? 'pending' : lists.some(q => q.data === undefined) ? 'failed' : 'known'];
+  }));
+
   // Nights filed under a mosaic or another of an object's folders are that object's, as its pages count them.
   const nightsSeen = useMemo(() => {
     const baseId = baseIdLookup(objects.data);
-    return (observations.data ?? []).map(o => ({ ...o, objectId: baseId(o.objectId) }));
+    return (observations.data ?? []).filter(o => o.hasPicture !== false).map(o => ({ ...o, objectId: baseId(o.objectId) }));
   }, [objects.data, observations.data]);
   const first = useMemo(() => firstNights(nightsSeen), [nightsSeen]);
   const chapters = useMemo(() => {
@@ -118,6 +125,8 @@ export function useBookContent(book: BookDraft | undefined) {
     /** The page color for an object's pages, or for the book's own pages when none is given. Null for the plain paper. */
     tint: (objectId?: string) => (tinted ? tintFor(objectId ? pictures.get(objectId)?.main : coverPicture) : null),
     nameOf: (id: string) => design?.objects[id]?.name || objects.data?.find(o => o.id === id)?.name || id,
+    /** Whether an object's pictures are known yet: still being asked for, answered, or the question failed. */
+    pictureState: (id: string): PictureState => pictureStates.get(id) ?? 'pending',
     isLoading: objects.isLoading || observations.isLoading || (ids.length > 0 && picturesPending),
   };
 }

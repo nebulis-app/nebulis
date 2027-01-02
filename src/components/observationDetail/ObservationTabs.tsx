@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../hooks/useTheme';
 import { formatNumber } from '../../lib/formatLocale';
-import { TAB_ACTIVE, TAB_COUNT_ACTIVE } from '../filters/selection';
+import { TAB_ACTIVE } from '../filters/selection';
+import { TabCount } from '../ui/TabCount';
 
 export type ObservationTab = 'images' | 'subframes' | 'processed' | 'videos' | 'log' | 'logbook';
 
@@ -40,7 +41,7 @@ export function ObservationTabs({ active, onChange, counts, onDropFileOnProcesse
   const accentBorder = 'border-accent-500';
 
   const tabs: { id: ObservationTab; label: string; count?: number }[] = [
-    { id: 'images', label: t('observationDetail.tabs.images'), count: counts.images },
+    { id: 'images', label: t('observationDetail.nightPage.all'), count: counts.images },
     ...(!hideEmpty || counts.subframes > 0 || active === 'subframes'
       ? [{ id: 'subframes' as const, label: t('observationDetail.tabs.subframes'), count: counts.subframes }]
       : []),
@@ -101,13 +102,7 @@ export function ObservationTabs({ active, onChange, counts, onDropFileOnProcesse
           >
             {acceptsDrop && (dragActive || isDropTarget) ? t('observationDetail.tabs.dropToMarkProcessed') : label}
             {count != null && !(acceptsDrop && (dragActive || isDropTarget)) && (
-              <span className={`text-[0.6875rem] font-sans tabular-nums px-1.5 py-px rounded-full ${
-                isActive
-                  ? TAB_COUNT_ACTIVE
-                  : isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-500'
-              }`}>
-                {formatNumber(count)}
-              </span>
+              <TabCount active={isActive} isDark={isDark}>{formatNumber(count)}</TabCount>
             )}
           </button>
         );

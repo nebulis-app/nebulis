@@ -108,4 +108,15 @@ test.describe('App-wide location', () => {
     // The full name is still available on hover.
     await expect(menu.getByTitle(long.name)).toBeVisible();
   });
+
+  test('the menu stays on screen on a narrow phone', async ({ page }) => {
+    // The icon sits left of the menu's own width there, so a menu hung from its right edge ran off the left side.
+    await page.setViewportSize({ width: 360, height: 800 });
+    await mockSites(page);
+    await page.goto('/forecast');
+    await page.getByRole('button', { name: /Switch observing site: Backyard/ }).click();
+    const box = await page.getByRole('menu').boundingBox();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(360 + 0.5);
+  });
 });

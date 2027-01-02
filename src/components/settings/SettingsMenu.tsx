@@ -96,7 +96,7 @@ export function SettingsPageBar({ group, sectionId, isDark, onBack }: { group: S
   }, [page]);
 
   return (
-    <div className={`sticky top-16 z-30 -mx-4 -mt-8 flex h-14 items-center gap-1 border-b px-4 backdrop-blur-xl sm:-mx-6 sm:px-6 ${isDark ? 'border-slate-800 bg-slate-950/85' : 'border-slate-200 bg-white/85'}`}>
+    <div className={`sticky top-(--nav-h) z-30 -mx-4 -mt-8 flex h-14 items-center gap-1 border-b px-4 backdrop-blur-xl sm:-mx-6 sm:px-6 ${isDark ? 'border-slate-800 bg-slate-950/85' : 'border-slate-200 bg-white/85'}`}>
       <button
         type="button"
         onClick={onBack}

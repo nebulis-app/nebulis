@@ -8,6 +8,7 @@ import { runUpdateCheck, isAutoUpdateEnabled } from '../lib/appUpdate/updater.js
 import { isDesktopBuild } from '../lib/appUpdate/platform.js';
 import { getCurrentVersion } from '../lib/appUpdate/platform.js';
 import { logEvent } from '../lib/systemLog.js';
+import { log } from '../lib/logger.js';
 
 const router = Router();
 
@@ -130,7 +131,9 @@ router.get('/version', (_req: Request, res: Response) => {
 router.get('/changelog', (_req: Request, res: Response) => {
   try {
     res.apiSuccess(parseChangelog());
-  } catch {
+  } catch (err) {
+    log.error({ err }, 'changelog_read_failed');
+    res.locals.errorLogged = true;
     res.apiError(500, 'CHANGELOG_READ_ERROR', 'Could not read changelog');
   }
 });

@@ -68,6 +68,21 @@ export function formatClock(date: Date, timeZone?: string): string {
   }
 }
 
+/** A date with a time, in the browser's clock style like `formatClock`. A zone Intl rejects falls back to the device's own. */
+export function formatDateTime(
+  date: Date,
+  options: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' },
+  timeZone?: string,
+): string {
+  const shape: Intl.DateTimeFormatOptions = { ...options, hourCycle: browserHourCycle() };
+  if (!timeZone) return date.toLocaleString(activeLocale(), shape);
+  try {
+    return date.toLocaleString(activeLocale(), { ...shape, timeZone });
+  } catch {
+    return date.toLocaleString(activeLocale(), shape);
+  }
+}
+
 export function formatNumber(value: number, options?: Intl.NumberFormatOptions): string {
   return value.toLocaleString(activeLocale(), options);
 }

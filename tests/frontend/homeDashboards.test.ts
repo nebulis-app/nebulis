@@ -1,14 +1,23 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
-import { BUILT_IN_DASHBOARD_LAYOUTS, HOME_DEFAULT_LAYOUT, HOME_LAYOUT_KEY, loadHomeLayout, sameLayout, type PlacedHomeWidget } from '../../src/components/home/homeWidgets';
+import { BUILT_IN_DASHBOARD_LAYOUTS, HOME_DEFAULT_LAYOUT, HOME_LAYOUT_KEY, loadHomeLayout, sameLayout, type BuiltInDashboardId, type PlacedHomeWidget } from '../../src/components/home/homeWidgets';
 import {
   HOME_DASHBOARDS_KEY, HOME_DASHBOARDS_MAX, addDashboard, availableBuiltInDashboards, hasControlScope, loadHomeBoard, saveHomeBoard, dashboardLayout, deleteDashboard, isModified, loadDashboardState,
-  nameTaken, needsNameOnDone, overwriteDashboard, unusedName, parseDashboards, renameDashboard, serializeDashboards, type DashboardState,
+  nameTaken, overwriteDashboard, unusedName, parseDashboards, renameDashboard, serializeDashboards, doneAction, duplicateDashboard, settleDashboards, type DashboardState,
 } from '../../src/components/home/homeDashboards';
 import en from '../../src/locales/en/home.json';
 
 const mine: PlacedHomeWidget[] = [{ type: 'forecast', size: { w: 6, h: 2 } }, { type: 'moon', size: { w: 3, h: 2 } }];
 const start: DashboardState = { active: 'tonight', saved: [] };
+const other: PlacedHomeWidget[] = [{ type: 'moon', size: { w: 4, h: 3 } }];
+const copyName = (id: BuiltInDashboardId | null) => (id ? `${(en.board.dashboards as Record<string, string>)[id]} copy` : 'My dashboard');
+
+/** `count` dashboards named D0, D1… with `active` open. */
+function withSaved(count: number, active: string | null): DashboardState {
+  let state = start;
+  for (let i = 0; i < count; i += 1) state = addDashboard(state, `D${i}`, mine);
+  return { ...state, active };
+}
 
 describe('Home dashboards', () => {
   beforeEach(() => localStorage.clear());
@@ -69,17 +78,6 @@ describe('Home dashboards', () => {
     expect(isModified(start, BUILT_IN_DASHBOARD_LAYOUTS.tonight)).toBe(false);
     expect(isModified(start, mine)).toBe(true);
     expect(isModified({ active: null, saved: [] }, mine)).toBe(false);
-  });
-
-  it('asks for a name on Done only for a changed built-in with room to save', () => {
-    expect(needsNameOnDone(start, mine)).toBe(true);
-    expect(needsNameOnDone(start, BUILT_IN_DASHBOARD_LAYOUTS.tonight)).toBe(false);
-    const own = addDashboard(start, 'A', mine);
-    expect(needsNameOnDone(own, BUILT_IN_DASHBOARD_LAYOUTS.photo)).toBe(false);
-    expect(needsNameOnDone({ active: null, saved: [] }, mine)).toBe(false);
-    let full = start;
-    for (let i = 0; i < HOME_DASHBOARDS_MAX; i += 1) full = addDashboard(full, `D${i}`, mine);
-    expect(needsNameOnDone({ ...full, active: 'tonight' }, mine)).toBe(false);
   });
 
   it('numbers a suggested name that is already taken', () => {
@@ -195,10 +193,125 @@ describe('what the board stores', () => {
 
   it('opens the active built-in when there is no stored copy', () => {
     localStorage.setItem(HOME_DASHBOARDS_KEY, serializeDashboards({ active: 'photo', saved: [] }));
-    expect(loadHomeBoard('Migrated').layout).toEqual(BUILT_IN_DASHBOARD_LAYOUTS.photo);
+    expect(loadHomeBoard('Migrated', copyName).layout).toEqual(BUILT_IN_DASHBOARD_LAYOUTS.photo);
   });
 
   it('starts a new install on Tonight', () => {
-    expect(loadHomeBoard('Migrated')).toEqual({ layout: BUILT_IN_DASHBOARD_LAYOUTS.tonight, dashboards: start });
+    expect(loadHomeBoard('Migrated', copyName)).toEqual({ layout: BUILT_IN_DASHBOARD_LAYOUTS.tonight, dashboards: start });
+  });
+});
+
+describe('Done', () => {
+  const tonight = BUILT_IN_DASHBOARD_LAYOUTS.tonight;
+
+  it('Done closes when nothing changed', () => {
+    expect(doneAction(addDashboard(start, 'A', mine), mine, mine)).toBe('close');
+    expect(doneAction(start, tonight, tonight)).toBe('close');
+    // A built-in left changed by an older version, with no room for a copy: this session did not change it.
+    expect(doneAction(withSaved(HOME_DASHBOARDS_MAX, 'tonight'), mine, mine)).toBe('close');
+  });
+
+  it('Done closes on a built-in put back the way it ships', () => {
+    expect(doneAction(start, tonight, mine)).toBe('close');
+  });
+
+  it('Done saves a changed dashboard of your own', () => {
+    expect(doneAction(addDashboard(start, 'A', mine), other, mine)).toBe('save');
+    const full = withSaved(HOME_DASHBOARDS_MAX, null);
+    expect(doneAction({ ...full, active: full.saved[3].id }, other, mine)).toBe('save');
+  });
+
+  it('Done on a changed built-in asks for a name, or says it is full', () => {
+    expect(doneAction(withSaved(HOME_DASHBOARDS_MAX - 1, 'tonight'), mine, tonight)).toBe('name');
+    expect(doneAction(withSaved(HOME_DASHBOARDS_MAX, 'tonight'), mine, tonight)).toBe('full');
+  });
+
+  it('Done on a board from no dashboard', () => {
+    expect(doneAction({ active: null, saved: [] }, mine, mine)).toBe('close');
+    expect(doneAction({ active: null, saved: [] }, other, mine)).toBe('name');
+    expect(doneAction(withSaved(HOME_DASHBOARDS_MAX, null), other, mine)).toBe('full');
+  });
+});
+
+describe('changes left unsaved', () => {
+  const active = (state: DashboardState) => state.saved.find(d => d.id === state.active);
+
+  it('settles a changed dashboard of your own into itself', () => {
+    const before = addDashboard(start, 'A', mine);
+    const after = settleDashboards(before, other, copyName);
+    expect(after.active).toBe(before.active);
+    expect(after.saved).toHaveLength(1);
+    expect(active(after)?.layout).toEqual(other);
+  });
+
+  it('settles a changed built-in as a copy', () => {
+    const one = settleDashboards(start, mine, copyName);
+    expect(active(one)).toMatchObject({ name: 'Tonight copy', layout: mine });
+    const two = settleDashboards({ ...one, active: 'tonight' }, other, copyName);
+    expect(two.saved.map(d => d.name)).toEqual(['Tonight copy', 'Tonight copy 2']);
+    expect(active(two)?.layout).toEqual(other);
+  });
+
+  it('settles a changed built-in with ten saved by leaving it', () => {
+    const full = withSaved(HOME_DASHBOARDS_MAX, 'tonight');
+    expect(settleDashboards(full, other, copyName)).toBe(full);
+  });
+
+  it('settles a board from no dashboard', () => {
+    const none: DashboardState = { active: null, saved: [] };
+    expect(settleDashboards(none, BUILT_IN_DASHBOARD_LAYOUTS.photo, copyName)).toEqual({ active: 'photo', saved: [] });
+    expect(active(settleDashboards(none, mine, copyName))).toMatchObject({ name: 'My dashboard', layout: mine });
+    const full = withSaved(HOME_DASHBOARDS_MAX, null);
+    expect(settleDashboards(full, other, copyName)).toBe(full);
+  });
+
+  it('leaves an unchanged board alone', () => {
+    const own = addDashboard(start, 'A', mine);
+    expect(settleDashboards(own, mine, copyName)).toBe(own);
+    expect(settleDashboards(start, BUILT_IN_DASHBOARD_LAYOUTS.tonight, copyName)).toBe(start);
+  });
+
+  describe('at page load', () => {
+    beforeEach(() => localStorage.clear());
+    const store = (state: DashboardState, board: string) => {
+      localStorage.setItem(HOME_DASHBOARDS_KEY, serializeDashboards(state));
+      localStorage.setItem(HOME_LAYOUT_KEY, board);
+    };
+
+    it('saves the board into the dashboard it came from', () => {
+      store(addDashboard(start, 'A', mine), JSON.stringify(other));
+      const { layout, dashboards } = loadHomeBoard('Migrated', copyName);
+      expect(layout).toEqual(other);
+      expect(active(dashboards)).toMatchObject({ name: 'A', layout: other });
+    });
+
+    it('never saves a stand-in for an unreadable board over a dashboard', () => {
+      store(addDashboard(start, 'A', mine), '{broken');
+      const { layout, dashboards } = loadHomeBoard('Migrated', copyName);
+      expect(layout).toEqual(mine);
+      expect(active(dashboards)?.layout).toEqual(mine);
+    });
+
+    // A built-in stores no board, so another browser still holds the last one it showed when the account says Tonight is open.
+    it('opens the built-in, without a copy, when the board is just another dashboard left behind', () => {
+      const own = addDashboard(start, 'A', mine);
+      store({ ...own, active: 'tonight' }, JSON.stringify(mine));
+      expect(loadHomeBoard('Migrated', copyName)).toEqual({ layout: BUILT_IN_DASHBOARD_LAYOUTS.tonight, dashboards: { ...own, active: 'tonight' } });
+    });
+  });
+});
+
+describe('duplicating', () => {
+  it('duplicates a dashboard', () => {
+    const one = addDashboard(start, 'A', mine);
+    const id = one.saved[0].id;
+    const two = duplicateDashboard({ ...one, active: 'tonight' }, id, 'A copy');
+    expect(two.saved.map(d => d.name)).toEqual(['A', 'A copy']);
+    expect(two.active).toBe(two.saved[1].id);
+    expect(two.saved[1].layout).toEqual(mine);
+    expect(two.saved[0]).toEqual(one.saved[0]);
+    expect(duplicateDashboard(one, 'gone', 'x')).toBe(one);
+    const full = withSaved(HOME_DASHBOARDS_MAX, 'tonight');
+    expect(duplicateDashboard(full, full.saved[0].id, 'x')).toBe(full);
   });
 });

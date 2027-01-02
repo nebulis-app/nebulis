@@ -112,7 +112,7 @@ describe('a telescope’s night rate and filters', () => {
     addProfile(OTHER);
   });
 
-  it('reads a millisecond exposure from a file name as thousandths of a second', () => {
+  it('reads a millisecond exposure from a file name as thousandths of a second', async () => {
     // 400 x 5 ms is two seconds a night.
     for (const night of ['2026-01-10', '2026-01-11', '2026-01-12']) {
       for (let i = 0; i < 400; i++) {
@@ -124,26 +124,26 @@ describe('a telescope’s night rate and filters', () => {
         ).run(`RATE/${name}`, name, name, night, SCOPE);
       }
     }
-    expect(getTelescopeNightRate(SCOPE)).toMatchObject({ nights: 3, medianNightSec: 2 });
+    expect(await getTelescopeNightRate(SCOPE)).toMatchObject({ nights: 3, medianNightSec: 2 });
   });
 
-  it('takes the median of its nights, and none below two nights', () => {
+  it('takes the median of its nights, and none below two nights', async () => {
     expect(median([3, 1, 2])).toBe(2);
     expect(median([4, 1, 3, 2])).toBe(2.5);
     for (let i = 0; i < 12; i++) addSub(SCOPE, '2026-01-10', 300); // 1 h
-    expect(getTelescopeNightRate(SCOPE)).toMatchObject({ nights: 1, medianNightSec: null });
+    expect(await getTelescopeNightRate(SCOPE)).toMatchObject({ nights: 1, medianNightSec: null });
     for (let i = 0; i < 36; i++) addSub(SCOPE, '2026-01-11', 300); // 3 h
     for (let i = 0; i < 24; i++) addSub(SCOPE, '2026-01-12', 300); // 2 h
     addSub(OTHER, '2026-01-12', 99_999); // another telescope's frames do not count
-    expect(getTelescopeNightRate(SCOPE)).toMatchObject({ nights: 3, medianNightSec: 7200 });
+    expect(await getTelescopeNightRate(SCOPE)).toMatchObject({ nights: 3, medianNightSec: 7200 });
   });
 
-  it('reports the kept ratio only once enough subs were reviewed', () => {
+  it('reports the kept ratio only once enough subs were reviewed', async () => {
     for (let i = 0; i < MIN_REVIEWED - 1; i++) addSub(SCOPE, '2026-01-10', 300, i % 4 !== 0);
-    expect(getTelescopeNightRate(SCOPE)).toMatchObject({ reviewedFrames: MIN_REVIEWED - 1, keptRatio: null });
+    expect(await getTelescopeNightRate(SCOPE)).toMatchObject({ reviewedFrames: MIN_REVIEWED - 1, keptRatio: null });
     addSub(SCOPE, '2026-01-10', 300, false);
     addSub(SCOPE, '2026-01-10', 300); // not reviewed: not counted either way
-    const rate = getTelescopeNightRate(SCOPE);
+    const rate = await getTelescopeNightRate(SCOPE);
     expect(rate.reviewedFrames).toBe(MIN_REVIEWED);
     expect(rate.keptRatio).toBeCloseTo(14 / 20, 6);
   });

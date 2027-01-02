@@ -186,7 +186,8 @@ export async function measureMissing(objectIds: string[], night: string): Promis
   // use up every pass and keep newer frames from being measured.
   const blocked = new Set(blockedFramePaths());
   for (const objectId of objectIds) {
-    const missing = buildSessionReport([objectId], night).frames.filter(r => r.metrics === null && !blocked.has(r.path)).reverse();
+    const report = buildSessionReport([objectId], night);
+    const missing = report.graded ? report.frames.filter(r => r.metrics === null && !blocked.has(r.path)).reverse() : [];
     for (const row of missing) {
       if (budget-- <= 0) return;
       try {

@@ -1,19 +1,11 @@
-import { describe, it, expect, vi } from 'vitest';
-
-// The Moon's hours are the input under test; the ephemeris itself is covered
-// by plannerNight.test.ts.
-const up = vi.hoisted(() => ({ intervals: [] as { start: number; end: number }[] }));
-vi.mock('../../src/lib/plannerNight', () => ({ moonUpIntervals: () => up.intervals }));
-
+import { describe, it, expect } from 'vitest';
 import { nightFilterAdvice } from '../../src/lib/nightFilterAdvice';
 
 const darkStart = new Date('2026-09-05T20:00:00Z');
 const darkEnd = new Date('2026-09-06T04:00:00Z'); // 8 h
 const at = (h: number) => darkStart.getTime() + h * 3_600_000;
-const advice = (moonIllumination: number, intervals: [number, number][]) => {
-  up.intervals = intervals.map(([a, b]) => ({ start: at(a), end: at(b) }));
-  return nightFilterAdvice({ darkStart, darkEnd, lat: 45.5, lon: 1.5, moonIllumination });
-};
+const advice = (moonIllumination: number, intervals: [number, number][]) =>
+  nightFilterAdvice({ darkStart, darkEnd, moonIllumination, moonUp: intervals.map(([a, b]) => ({ start: at(a), end: at(b) })) });
 
 describe('nightFilterAdvice', () => {
   it('leaves the night to broadband under a faint or absent Moon', () => {
@@ -29,6 +21,12 @@ describe('nightFilterAdvice', () => {
   it('splits the night at moonset or moonrise', () => {
     expect(advice(60, [[0, 3]])).toEqual({ kind: 'broadbandFrom', at: new Date(at(3)) });
     expect(advice(60, [[5, 8]])).toEqual({ kind: 'broadbandUntil', at: new Date(at(5)) });
+  });
+
+  it('only counts the Moon while it is dark', () => {
+    // The planner hands over the hours from sunset to sunrise.
+    expect(advice(60, [[-2, 3]])).toEqual({ kind: 'broadbandFrom', at: new Date(at(3)) });
+    expect(advice(90, [[-2, 0.5], [8.5, 10]])).toEqual({ kind: 'broadband' });
   });
 
   it('falls back to narrowband when the Moon rises and sets inside the night', () => {

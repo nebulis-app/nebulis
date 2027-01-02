@@ -97,21 +97,24 @@ export interface PoorNightSources {
   name: (objectId: string) => string;
 }
 
-const measuredStmt = db.prepare<[number, string, string, number], {
+// Which of these count is decided on the rows, not in the query: the look has to move past the others too, or a library
+// measured again by a new analyzer version would be read from the same point every time.
+const measuredStmt = db.prepare<[string, number], {
   objectId: string; fileName: string; captureDate: string | null; captureTime: string | null; sessionDateOverride: string | null; measuredAt: string;
-}>(
-  `SELECT f.objectId, f.fileName, f.captureDate, f.captureTime, f.sessionDateOverride, m.measuredAt
-   FROM frameMetrics m JOIN libraryFiles f ON f.relPath = m.relPath
-   WHERE m.version = ? AND m.measuredAt > ? AND f.importedAt > ? AND f.role = 'sub' AND f.missingSince IS NULL
-   ORDER BY m.measuredAt LIMIT ?`,
+  version: number; importedAt: string; role: string; missingSince: string | null;
+} | { objectId: null; measuredAt: string }>(
+  `SELECT m.measuredAt, m.version, f.objectId, f.fileName, f.captureDate, f.captureTime, f.sessionDateOverride, f.importedAt, f.role, f.missingSince
+   FROM frameMetrics m INDEXED BY idx_frameMetrics_measuredAt LEFT JOIN libraryFiles f ON f.relPath = m.relPath
+   WHERE m.measuredAt > ? ORDER BY m.measuredAt LIMIT ?`,
 );
 const latestStmt = db.prepare<[], { at: string | null }>('SELECT MAX(measuredAt) AS at FROM frameMetrics');
 
-const librarySources: PoorNightSources = {
+export const libraryPoorNightSources: PoorNightSources = {
   measuredSince(since, importedSince) {
-    const rows = measuredStmt.all(FRAME_METRICS_VERSION, since, importedSince, BATCH);
+    const rows = measuredStmt.all(since, BATCH);
     const latest = new Map<string, { objectId: string; night: string; measuredAt: string }>();
     for (const row of rows) {
+      if (row.objectId === null || row.version !== FRAME_METRICS_VERSION || row.role !== 'sub' || row.missingSince || row.importedAt <= importedSince) continue;
       const night = sessionDateForRow(row);
       if (!night) continue;
       latest.set(nightKey(row.objectId, night), { objectId: row.objectId, night, measuredAt: row.measuredAt });
@@ -142,7 +145,7 @@ interface Destination {
 const retryAfter = new Map<string, number>();
 
 /** Judges every settled night measured since the last look and tells each destination about the ones poor by its margin. Returns how many alerts went out. */
-export async function runPoorNightCheck(now: Date, sources: PoorNightSources = librarySources): Promise<number> {
+export async function runPoorNightCheck(now: Date, sources: PoorNightSources = libraryPoorNightSources): Promise<number> {
   const destinations: Destination[] = [
     ...listAlertChannels().filter(c => c.enabled && c.events.includes('night.poor'))
       .map(c => ({ id: c.id, points: c.details.poorNightPoints, send: (e: AlertEvent) => sendToChannel(c, e) })),

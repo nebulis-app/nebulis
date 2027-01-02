@@ -12,6 +12,7 @@ import { ChevronLeft, ChevronRight, FileX, X } from 'lucide-react';
 import { Modal } from '../ui/Modal';
 import { formatNumber } from '../../lib/formatLocale';
 import type { ImportSkip } from '../../lib/api/library';
+import { skipReasonText } from '../../lib/libText';
 
 const PAGE_SIZE = 10;
 
@@ -27,7 +28,7 @@ export function SkippedFilesModal({
     <Modal
       isOpen={!!skip}
       onClose={onClose}
-      title={skip ? t('skippedFilesModal.filesFor', { label: skip.label }) : t('skippedFilesModal.title')}
+      title={skip ? t('skippedFilesModal.filesFor', { label: skipReasonText(skip) }) : t('skippedFilesModal.title')}
       className={`flex max-h-[70vh] w-full max-w-md flex-col overflow-hidden rounded-2xl ${
         isDark ? 'bg-slate-900 border border-slate-800' : 'bg-white shadow-xl'
       }`}
@@ -59,8 +60,8 @@ function SkippedFilesBody({
       }`}>
         <div className="min-w-0">
           <h3 className={`font-display flex items-center gap-2 font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>
-            <FileX className="h-4 w-4 shrink-0 text-accent-500" />
-            <span className="truncate">{cap(skip.label)}</span>
+            <FileX className="h-4 w-4 shrink-0 text-slate-400" />
+            <span className="truncate">{cap(skipReasonText(skip))}</span>
           </h3>
           <p className={`mt-0.5 text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
             {t('skippedFilesModal.leftOut', { count: skip.count })}

@@ -38,18 +38,18 @@ function sessionRows(objectId: string): string[] {
 afterAll(() => fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true }));
 
 describe('deleteLocalObject: session rows', () => {
-  it('removes the object\'s session rows along with its files', () => {
+  it('removes the object\'s session rows along with its files', async () => {
     seedObject('M83', ['2023-04-13', '2023-04-14']);
     expect(sessionRows('M83')).toHaveLength(2);
 
-    deleteLocalObject('M83');
+    await deleteLocalObject('M83');
 
     expect(sessionRows('M83')).toEqual([]);
   });
 
-  it('does not bring back empty sessions when the object comes back', () => {
+  it('does not bring back empty sessions when the object comes back', async () => {
     seedObject('NGC613', ['2024-09-28', '2024-09-29']);
-    deleteLocalObject('NGC613');
+    await deleteLocalObject('NGC613');
 
     // Restoring re-enables sync; it must not resurrect the deleted nights as
     // sessions with no files.
@@ -57,9 +57,9 @@ describe('deleteLocalObject: session rows', () => {
     expect(getLocalSessions('NGC613')).toEqual([]);
   });
 
-  it('does not tombstone the dates, so a later import of them is not refused', () => {
+  it('does not tombstone the dates, so a later import of them is not refused', async () => {
     seedObject('M20', ['2022-05-02']);
-    deleteLocalObject('M20');
+    await deleteLocalObject('M20');
     restoreLocalObject('M20');
 
     expect(listDeletedSessions().filter(s => s.objectId === 'M20')).toEqual([]);

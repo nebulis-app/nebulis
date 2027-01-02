@@ -19,18 +19,18 @@
  *     answers it from your active observing site.
  */
 import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { createAlbumFromObject } from '../lib/api/shares';
+import { createAlbumFromObject, getShareSettings } from '../lib/api/shares';
 import { ShareProblem } from '../components/share/ShareProblem';
 import { useQuery, useQueries, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { Fragment, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { AlertTriangle, ArrowLeft, RotateCcw, RotateCw } from 'lucide-react';
 import {
   getLibrarySessions, requestObjectDownloadUrl, deleteLibraryObject, deleteLibrarySession,
   getIntegrationByFilter, getObjectMedia,
-  getGalleryImage, getLibraryFileUrl, getLibraryObjectThumbnailUrl, getLibraryObjects, getObjectCapture, toggleFavorite,
+  getGalleryImage, getLibraryFileUrl, getLibraryObjectThumbnailUrl, getLibraryObjects, toggleFavorite,
   getDeletedObjects, getDeletedSessions, restoreLibraryObject, restoreLibrarySession,
-  setProcessingStatus,
+  setProcessingStatus, goalExposureOf,
 } from '../lib/api/library';
 import { getCatalogEntry } from '../lib/api/catalog';
 import { getObservations } from '../lib/api/observations';
@@ -49,6 +49,7 @@ import { useSyncSubframes } from '../contexts/SyncSubframesContext';
 import { GalleryImageModal } from '../components/GalleryImageModal';
 import { CompareSessionsModal } from '../components/CompareSessionsModal';
 import { CombineSubframesModal } from '../components/CombineSubframesModal';
+import { useBuiltInTools } from '../hooks/useBuiltInTools';
 import { StackingExportModal } from '../components/StackingExportModal';
 import { StackModal } from '../components/stacking/StackModal';
 import { ObjectProjects } from '../components/projects/ObjectProjects';
@@ -59,11 +60,17 @@ import { FramingModal } from '../components/catalogs/FramingModal';
 import { FRAMING_MOSAIC_ENABLED } from '../lib/framingMosaic';
 import { filterRecommendations } from '../lib/filterRecommendations';
 import { NewObservationModal } from '../components/NewObservationModal';
-import { formatDistanceLy } from '../lib/observationDisplay';
+import { formatAngularSize, formatDistanceLy } from '../lib/observationDisplay';
 import { FilterRecommendationPanel } from '../components/ui/FilterRecommendationPanel';
 import { ObjectAboutSection } from '../components/objectDetail/ObjectAboutSection';
+import { AboutDialog, FactsCard } from '../components/objectDetail/cards/FactsCard';
+import { IntegrationCard } from '../components/objectDetail/cards/IntegrationCard';
+import { NextNightCard } from '../components/objectDetail/cards/NextNightCard';
+import { ProjectsCard } from '../components/objectDetail/cards/ProjectsCard';
+import { hasLocation } from '../lib/api/sites';
 import { ObjectProjectPanel } from '../components/objectDetail/ObjectProjectPanel';
 import { ObjectHero } from '../components/objectDetail/ObjectHero';
+import { ObjectClimate } from '../components/objectDetail/ObjectClimate';
 import { TonightPanel } from '../components/objectDetail/TonightPanel';
 import { CometPanel } from '../components/objectDetail/CometPanel';
 import { ObservationsSection } from '../components/objectDetail/ObservationsSection';
@@ -132,11 +139,12 @@ export function ObjectDetail() {
   const [newObservationOpen, setNewObservationOpen] = useState(false);
   const [compareModalOpen, setCompareModalOpen] = useState(false);
   const [combineSubframesOpen, setCombineSubframesOpen] = useState(false);
+  const { stacking } = useBuiltInTools();
   const [stackingExportOpen, setStackingExportOpen] = useState(false);
   /** The nights stacking export opens on: one night when it was opened from that night's review, else all of them. */
   const [stackingNights, setStackingNights] = useState<string[] | undefined>(undefined);
   // The Stack dialog: null while closed. Stack again opens it on one earlier stack and its nights.
-  const [stackOpen, setStackOpen] = useState<{ nights?: string[]; stackId?: string } | null>(null);
+  const [stackOpen, setStackOpen] = useState<{ nights?: string[]; stackId?: string; combineGains?: boolean } | null>(null);
   const openStackingExport = useCallback((nights?: string[]) => { setStackingNights(nights); setStackingExportOpen(true); }, []);
   const [editObjectOpen, setEditObjectOpen] = useState(false);
   const [reclassifyOpen, setReclassifyOpen] = useState(false);
@@ -152,6 +160,7 @@ export function ObjectDetail() {
   const aboutRef = useRef<HTMLDivElement>(null);
   const openAbout = useCallback(() => {
     setAboutOpen(true);
+    // The Classic page has it as a row at its foot; on Combined it is a dialog.
     requestAnimationFrame(() => aboutRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   }, []);
   // Tracks how many times we've force-refetched gallery data after an image load
@@ -322,6 +331,9 @@ export function ObjectDetail() {
     ? (processingStatusMutation.variables ?? 'unprocessed')
     : (baseObject?.processingStatus ?? 'unprocessed');
 
+  // A link needs sharing switched on. Without this check each press made another saved album and gave no link.
+  const shareSettings = useQuery({ queryKey: ['share-settings'], queryFn: getShareSettings, enabled: isAdmin });
+  const shareOff = shareSettings.data?.enabled === false;
   const shareObjectMutation = useMutation({
     mutationFn: () => createAlbumFromObject(activeObjectId),
     onSuccess: ({ album, leftOut }) => {
@@ -364,15 +376,6 @@ export function ObjectDetail() {
     queryFn: () => getCatalogEntry(baseObjectId),
     enabled: !!baseObjectId,
     retry: false,
-  });
-
-  // What the telescope itself recorded per night: exposure, frames, integration.
-  // One indexed query, and empty for a telescope that writes no sidecar.
-  const { data: captureByDate } = useQuery({
-    queryKey: ['object-capture', activeObjectId],
-    queryFn: () => getObjectCapture(activeObjectId),
-    enabled: !!activeObjectId,
-    staleTime: 5 * 60 * 1000,
   });
 
   // Observation summaries carry the two things the sessions endpoint does not:
@@ -428,6 +431,8 @@ export function ObjectDetail() {
   // inputs, so retrying them is not a second attempt, it is the same 404
   // again — see handleHeaderImgError below.
   const headerImgHealable = !headerPinnedSource && !parseBuiltinSentinel(galleryData?.galleryImage) && !!galleryData?.galleryImage;
+  // The header shows the catalog's photo when it was picked as the cover, or when there is no picture to show instead.
+  const headerIsReference = !!headerPinnedSource || (galleryData !== undefined && !galleryData.galleryImage && !isStartrails);
   const headerCrop = galleryData?.galleryCrop ?? null;
   // The cover's file stamp, from the object list (`<path>@<mtime>`), only when it names this same picture. The
   // picture routes let a browser keep a response for hours and the image editor saves over the cover under its own
@@ -540,7 +545,7 @@ export function ObjectDetail() {
 
   const displayName = catalogEntry?.name || baseObject?.name || objectId || baseObjectId;
 
-  const totals = useMemo(() => summarizeObject(allSessions, captureByDate), [allSessions, captureByDate]);
+  const totals = useMemo(() => summarizeObject(allSessions), [allSessions]);
 
   // The goals set on this object, for the banner's progress bar under Integration. Shared cache with the
   // integration section below, so this is one request.
@@ -553,15 +558,10 @@ export function ObjectDetail() {
     const goalSec = (integrationByFilter?.filters ?? []).reduce((n, f) => n + (f.goalSec ?? 0), 0);
     if (goalSec <= 0) return null;
     const measured = integrationByFilter?.totalExposureSec ?? 0;
-    return { doneSec: measured > 0 ? measured : (totals.integrationSec ?? 0), goalSec };
+    // A mosaic counts each panel's share, as the integration section does.
+    const toward = (integrationByFilter?.filters ?? []).reduce((n, f) => n + goalExposureOf(f), 0);
+    return { doneSec: measured > 0 ? toward : (totals.integrationSec ?? 0), goalSec };
   }, [integrationByFilter, totals.integrationSec]);
-  // "Set a goal" from the media column opens the integration editor; a new key restarts its auto-edit.
-  const [goalEditRequest, setGoalEditRequest] = useState(0);
-  const integrationRef = useRef<HTMLDivElement>(null);
-  const requestGoalEdit = useCallback(() => {
-    setGoalEditRequest(n => n + 1);
-    requestAnimationFrame(() => integrationRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
-  }, []);
   // No counts until the sessions are known: "OBSERVATIONS 0" would be a claim, not a loading state.
   // What the object needs next, so the banner's main button is that step and not always "Add observation": decide the
   // frames still waiting (opening the night with the most left), then export for stacking once every night is decided.
@@ -598,11 +598,12 @@ export function ObjectDetail() {
         },
       };
     }
-    if (reviewState.allDecided) {
+    // Not for star trails: lining the stars up would remove the trails.
+    if (reviewState.allDecided && !isSyntheticDwarfObject) {
       return { kind: 'export' as const, label: t('objectDetail.hero.exportForStacking'), onClick: () => openStackingExport() };
     }
     return null;
-  }, [isAdmin, reviewDates.length, reviewState, activeObjectId, t, setSearchParams, openStackingExport]);
+  }, [isAdmin, reviewDates.length, reviewState, activeObjectId, isSyntheticDwarfObject, t, setSearchParams, openStackingExport]);
   // The banner's integration is the Integration card's number: two sources (the sessions' sum and the per-filter
   // totals) rounded two ways read 7h 46m above 7h 45m. The card's measured total wins; the sessions' sum is the fallback.
   // The Sun, Moon and planets get no deep sky figures: integration time and goals, filter advice, or Tonight.
@@ -659,9 +660,10 @@ export function ObjectDetail() {
       objectType: type,
       magnitude: typeof catalogEntry?.magnitude === 'number' ? catalogEntry.magnitude : null,
       majorAxisArcmin: catalogEntry?.majorAxisArcmin ?? null,
+      minorAxisArcmin: catalogEntry?.minorAxisArcmin ?? null,
       bortleClass: site?.bortleClass ?? null,
     };
-  }, [catalogEntry?.type, catalogEntry?.magnitude, catalogEntry?.majorAxisArcmin, baseObject?.type, disc, isSyntheticDwarfObject, site?.bortleClass]);
+  }, [catalogEntry?.type, catalogEntry?.magnitude, catalogEntry?.majorAxisArcmin, catalogEntry?.minorAxisArcmin, baseObject?.type, disc, isSyntheticDwarfObject, site?.bortleClass]);
 
   // Telescopes that have actually been on this target, in the library's own
   // recency order, resolved to names and colors.
@@ -702,7 +704,7 @@ export function ObjectDetail() {
           || `/api/library/objects/${encodeURIComponent(s.sessionObjectId)}/thumbnail`,
         weather: s.weather ?? null,
         variantLabel: s.variantLabel,
-        capture: captureByDate?.[s.date] ?? null,
+        framesStacked: s.framesStacked ?? null,
         telescope: telescope ? { name: telescope.name, color: telescope.color } : null,
         hasNote: summary?.hasNotes ?? false,
         // The object page's own session read has the freshest optics (it
@@ -710,10 +712,10 @@ export function ObjectDetail() {
         // the fallback for a server that predates it.
         opticsLabel: opticsLabel(s.optics ?? summary?.optics),
         rigKey: s.rigKey ?? summary?.rigKey,
-        integrationSec: disc ? null : captureByDate?.[s.date]?.integrationSec ?? s.integrationSec ?? null,
+        integrationSec: disc ? null : s.integrationSec ?? null,
       };
     });
-  }, [allSessions, observationSummaries, telescopes, captureByDate, disc]);
+  }, [allSessions, observationSummaries, telescopes, disc]);
 
   const raHours = parseRaHours(catalogEntry?.ra);
   const decDegrees = parseDecDegrees(catalogEntry?.dec);
@@ -829,8 +831,9 @@ export function ObjectDetail() {
   if (catalogEntry?.distanceLy != null) {
     heroFacts.push({ label: tObs('observationDetail.objectPanel.distance'), value: formatDistanceLy(catalogEntry.distanceLy) });
   }
-  if (catalogEntry?.size) {
-    heroFacts.push({ label: tObs('observationDetail.objectPanel.angularSize'), value: catalogEntry.size });
+  const angularSize = catalogEntry?.size || formatAngularSize(catalogEntry?.majorAxisArcmin, catalogEntry?.minorAxisArcmin);
+  if (angularSize) {
+    heroFacts.push({ label: tObs('observationDetail.objectPanel.angularSize'), value: angularSize });
   }
 
   // Names the banner already shows (the title and the catalog id in the
@@ -842,18 +845,19 @@ export function ObjectDetail() {
 
   // Reference text, last on both layouts. The numbers you check often and
   // tonight's visibility sit in the hero (see heroFacts / heroTonight).
-  const aboutPanels = (
-    <ObjectAboutSection
-      ref={aboutRef}
-      open={aboutOpen}
-      onToggle={() => setAboutOpen(o => !o)}
-      facts={heroFacts}
-      displayName={displayName}
-      info={{
+  // The object's season under a clear sky. Not for a target without a fixed place in the sky.
+  const climatePanel = !isSyntheticDwarfObject && !disc && baseObject?.type !== 'Comet'
+    && raHours != null && decDegrees != null && site?.latitude != null && site.longitude != null
+    ? <ObjectClimate siteId={site.id} raHours={raHours} decDegrees={decDegrees} />
+    : null;
+
+  const about = {
+    displayName,
+    info: {
         // Type and constellation are in the banner's eyebrow, so they are not repeated here. A synthetic target the
         // eyebrow has no type for (a video) keeps its own.
         type: !catalogEntry?.type && !isStartrails && isSyntheticDwarfObject ? baseObject?.type : undefined,
-        size: catalogEntry?.size,
+        size: angularSize,
         ra: catalogEntry?.ra != null ? String(catalogEntry.ra) : null,
         dec: catalogEntry?.dec != null ? String(catalogEntry.dec) : null,
         // Star Trails and Videos have no catalog entry (getCatalogEntry
@@ -861,13 +865,12 @@ export function ObjectDetail() {
         // library row itself — is the only source of one.
         description: catalogEntry?.description || (isSyntheticDwarfObject ? baseObject?.description : undefined),
         wikiUrl: catalogEntry?.wikiUrl,
-      }}
-      magnitude={typeof catalogEntry?.magnitude === 'number' ? catalogEntry.magnitude : null}
-      distanceLy={catalogEntry?.distanceLy ?? null}
-      // Only the names the banner has no room for.
-      alsoKnownAs={heroAlsoKnownAs.slice(HERO_ALIAS_LIMIT)}
-    />
-  );
+    },
+    magnitude: typeof catalogEntry?.magnitude === 'number' ? catalogEntry.magnitude : null,
+    distanceLy: catalogEntry?.distanceLy ?? null,
+    // Only the names the banner has no room for.
+    alsoKnownAs: heroAlsoKnownAs.slice(HERO_ALIAS_LIMIT),
+  };
 
   // Visibility-tonight math doesn't apply to a non-celestial synthetic target.
   // A comet has no catalog position: its panel comes from its ephemeris instead.
@@ -884,6 +887,14 @@ export function ObjectDetail() {
       </TonightPanel>
     );
 
+  // What is still needed and when it can be shot: on All with the other cards, and beside the list on Nights.
+  const goalCards = isSyntheticDwarfObject || disc ? null : (
+    <>
+      <IntegrationCard objectId={activeObjectId} isAdmin={isAdmin} suggestionTarget={suggestionTarget} fallbackIntegrationSec={totals.integrationSec} />
+      {catalogEntry?.id && raHours != null && hasLocation(site) && <NextNightCard catalogId={catalogEntry.id} site={site} />}
+    </>
+  );
+
   return (
     <div className="space-y-6">
       {deletedPanelContent && (
@@ -899,7 +910,8 @@ export function ObjectDetail() {
       <TourAnchor id="object-processed" className="block">
       <ShareProblem error={shareObjectMutation.error} />
       <ObjectHero
-        onShareObject={isAdmin ? () => shareObjectMutation.mutate() : null}
+        onShareObject={isAdmin && shareSettings.data?.available !== false ? () => shareObjectMutation.mutate() : null}
+        shareUnavailable={shareOff ? t('library:sharing.turnedOff') : undefined}
         onPrint={() => navigate(`/print/object/${encodeURIComponent(activeObjectId)}`)}
         onPrintStory={() => navigate(`/print/story/${encodeURIComponent(activeObjectId)}`)}
         onMakeBook={isAdmin ? () => navigate(newBookHref({ title: displayName, objectIds: [activeObjectId], coverObjectId: activeObjectId })) : null}
@@ -908,6 +920,7 @@ export function ObjectDetail() {
         imageSrc={headerImgSrc}
         imageFill={!!headerCrop}
         imageFailed={headerImgError}
+        isReference={headerIsReference}
         onImageError={handleHeaderImgError}
         onEditImage={isAdmin ? () => setGalleryModalOpen(true) : null}
         telescopes={heroTelescopes}
@@ -920,9 +933,9 @@ export function ObjectDetail() {
         onChangeProcessingStatus={isAdmin ? (status) => processingStatusMutation.mutate(status) : null}
         onAddObservation={isAdmin ? () => setNewObservationOpen(true) : null}
         nextStep={nextStep}
-        onCompare={allSessions.length >= 2 ? () => setCompareModalOpen(true) : null}
+        onCompare={allSessions.filter(night => night.hasPicture !== false).length >= 2 ? () => setCompareModalOpen(true) : null}
         onCombine={() => setCombineSubframesOpen(true)}
-        onStack={isAdmin && !disc && allSessions.some(s => s.subFrameCount > 0) ? () => setStackOpen({}) : null}
+        onStack={isAdmin && stacking && !disc && allSessions.some(s => s.subFrameCount > 0) ? () => setStackOpen({}) : null}
         onStackingExport={allSessions.some(s => s.subFrameCount > 0) ? () => openStackingExport() : null}
         onFraming={FRAMING_MOSAIC_ENABLED ? () => setFramingOpen(true) : null}
         onDownloadAll={handleDownloadAll}
@@ -955,9 +968,7 @@ export function ObjectDetail() {
         <p className={`text-sm ${isDark ? 'text-red-300' : 'text-red-600'}`} role="alert">{downloadError}</p>
       )}
 
-      <StackProgress objectId={activeObjectId} objectName={displayName} onStackAgain={run => setStackOpen({ nights: run.nights, stackId: run.specId })} />
-
-      {!isSyntheticDwarfObject && activeObjectId && <ObjectProjects objectId={activeObjectId} objectName={displayName} isAdmin={isAdmin} />}
+      <StackProgress objectId={activeObjectId} objectName={displayName} onStackAgain={run => setStackOpen({ nights: run.nights, stackId: run.specId, combineGains: run.combineGains })} />
 
       {layout === 'media' ? (
         <>
@@ -971,32 +982,26 @@ export function ObjectDetail() {
             onOpenTrash={isAdmin ? () => setTrashModalOpen(true) : null}
             onSyncSubframes={canSyncSubframes ? () => openObjectSync(activeObjectId) : null}
             syncTelescopeName={heroTelescopes.length === 1 ? heroTelescopes[0].name : null}
-            fallbackIntegrationSec={totals.integrationSec}
-            onSetGoal={isAdmin && !isSyntheticDwarfObject ? requestGoalEdit : null}
-            // Project archives live on the Projects tab; the integration by filter sits with the nights, under
-            // the pictures' column, and carries the goals.
-            integration={isSyntheticDwarfObject || disc ? null : (
-              <div ref={integrationRef} className="scroll-mt-20">
-                <ObjectProjectPanel key={`${activeObjectId}:${goalEditRequest}`} stacked sharedOpen={false}>
-                  <ObjectIntegrationSection
-                    objectId={activeObjectId}
-                    isAdmin={isAdmin}
-                    suggestionTarget={suggestionTarget}
-                    fallbackIntegrationSec={totals.integrationSec}
-                    autoEdit={goalEditRequest > 0}
-                    compact
-                    bare
-                  />
-                </ObjectProjectPanel>
-              </div>
+            cards={(
+              <Fragment key={activeObjectId}>
+                {!isSyntheticDwarfObject && !disc && (
+                  <>
+                    <ProjectsCard objectId={activeObjectId} objectName={displayName} isAdmin={isAdmin} />
+                    {goalCards}
+                  </>
+                )}
+                <FactsCard facts={heroFacts} open={aboutOpen} onOpen={() => setAboutOpen(true)} />
+              </Fragment>
             )}
-            onStackingExport={openStackingExport}
-            onStack={isAdmin && !disc ? nights => setStackOpen({ nights }) : null}
+            nightCards={goalCards && <Fragment key={activeObjectId}>{goalCards}</Fragment>}
+            season={climatePanel}
+            onStackingExport={isSyntheticDwarfObject ? null : openStackingExport}
+            onStack={isAdmin && stacking && !disc && !isSyntheticDwarfObject ? nights => setStackOpen({ nights }) : null}
             reviewNight={reviewNight}
             onReviewStarted={clearReviewNight}
           />
           </div>
-          {aboutPanels}
+          {aboutOpen && <AboutDialog {...about} onClose={() => setAboutOpen(false)} />}
         </>
       ) : (
         <>
@@ -1012,12 +1017,15 @@ export function ObjectDetail() {
             isAdmin={isAdmin}
           />
 
+          <div className="space-y-4">
           <ObjectProjectPanel key={activeObjectId} stacked>
             {!isSyntheticDwarfObject && !disc && (
               <ObjectIntegrationSection objectId={activeObjectId} isAdmin={isAdmin} suggestionTarget={suggestionTarget} fallbackIntegrationSec={totals.integrationSec} bare />
             )}
             <ObjectProjectArchivesSection objectId={activeObjectId} isAdmin={isAdmin} bare />
           </ObjectProjectPanel>
+          {!isSyntheticDwarfObject && <ObjectProjects objectId={activeObjectId} objectName={displayName} isAdmin={isAdmin} />}
+          </div>
         </div>
 
         <ObservationsSection
@@ -1031,7 +1039,8 @@ export function ObjectDetail() {
           trashCount={isAdmin ? trashCount : 0}
           onOpenTrash={isAdmin ? () => setTrashModalOpen(true) : null}
         />
-        {aboutPanels}
+        {climatePanel}
+        <ObjectAboutSection ref={aboutRef} open={aboutOpen} onToggle={() => setAboutOpen(o => !o)} facts={heroFacts} {...about} />
         </>
       )}
 
@@ -1059,7 +1068,7 @@ export function ObjectDetail() {
       )}
 
       {stackOpen && (
-        <StackModal objectId={activeObjectId} objectName={displayName} initialNights={stackOpen.nights} initialStackId={stackOpen.stackId} onClose={() => setStackOpen(null)} />
+        <StackModal objectId={activeObjectId} objectName={displayName} initialNights={stackOpen.nights} initialStackId={stackOpen.stackId} initialCombineGains={stackOpen.combineGains} onClose={() => setStackOpen(null)} />
       )}
 
       {stackingExportOpen && (
@@ -1116,6 +1125,7 @@ export function ObjectDetail() {
         onClose={() => setNewObservationOpen(false)}
         objectId={activeObjectId}
         objectName={displayName}
+        existingObjectId={baseObject?.id}
         onSuccess={result => {
           setNewObservationOpen(false);
           queryClient.invalidateQueries({ queryKey: ['library-sessions', result.objectId] });

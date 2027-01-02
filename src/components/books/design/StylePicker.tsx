@@ -5,7 +5,7 @@ import { BOOK_STYLES, type BookStyle } from '../../../lib/bookDesign';
 
 const line = (w: string, className = 'bg-slate-400') => <span className={`block h-[2px] rounded-full ${className}`} style={{ width: w }} />;
 const leaf = (dark: boolean, children: ReactNode) => <span className={`relative block h-14 w-11 overflow-hidden ${dark ? 'bg-slate-950' : 'bg-white'}`}>{children}</span>;
-const PICTURE = 'bg-linear-to-br from-indigo-500 via-rose-400 to-slate-900';
+const PICTURE = 'bg-linear-to-br from-slate-400 via-slate-500 to-slate-800';
 
 /** Two facing pages of each style, drawn small. */
 const SKETCH: Record<BookStyle, ReactNode> = {

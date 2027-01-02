@@ -8,6 +8,7 @@ import { formatDuration } from '../lib/captureMetrics';
 import { batteryVerdict, dropShare, goalProgress, runEndsAt } from '../lib/runFigures';
 import { targetWindow } from '../lib/sessionForecast';
 import { useIntegrationProgress } from './useIntegrationProgress';
+import { formatClock } from '../lib/formatLocale';
 
 export interface RunFigure {
   label: string;
@@ -65,9 +66,7 @@ export function useRunFigures(input: {
     const endsAt = runEndsAt(window?.dropsAt ?? null, Number.isFinite(nightEnd) ? nightEnd : null);
     if (telemetry && readAt > 0) {
       const verdict = batteryVerdict({ charging: telemetry.power.charging, minutesLeft: telemetry.power.minutesLeft ?? null, readAtMs: readAt, endsAtMs: endsAt });
-      const clock = (ms: number) => {
-        try { return new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZone }); } catch { return new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
-      };
+      const clock = (ms: number) => formatClock(new Date(ms), timeZone);
       if (verdict.kind === 'charging') out.push({ label: f('battery'), value: f('batteryCharging') });
       else if (verdict.kind === 'outlasts' && telemetry.power.batteryPercent !== null) out.push({ label: f('battery'), value: f('batteryPercent', { percent: Math.round(telemetry.power.batteryPercent) }) });
       else if (verdict.kind === 'short') {

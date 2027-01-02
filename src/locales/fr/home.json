@@ -4,9 +4,10 @@
     "title": "Nuit {{verdict}} pour imager.",
     "titleNoForecast": "Votre nuit en un coup d'œil.",
     "summary": "{{advice}}",
-    "summaryNoAdvice": "La nuit est à vous.",
     "dark": "Nuit astronomique",
     "best": "Meilleure fenêtre",
+    "nextWindow": "Prochaine fenêtre",
+    "windowPassed": "Passée",
     "moon": "Lune",
     "darkSub": "{{hours}} h de ciel noir",
     "moonSub": "{{phase}} · coucher {{time}}",
@@ -27,7 +28,9 @@
   },
   "board": {
     "count": "{{count}} sur {{max}} widgets",
-    "customize": "Modifier le tableau de bord",
+    "widgetCount_one": "{{count}} widget",
+    "widgetCount_many": "{{count}} widgets",
+    "widgetCount_other": "{{count}} widgets",
     "done": "Terminé",
     "add": "Ajouter un widget",
     "remove": "Retirer {{name}}",
@@ -35,7 +38,7 @@
     "moveLater": "Déplacer après",
     "size": "Taille",
     "open": "Ouvrir la page complète",
-    "customizeBoard": "Modifier le tableau de bord",
+    "customizeBoard": "Modifier les widgets",
     "addTitle": "Ajouter un widget",
     "addSubtitle": "{{count}} sur {{max}} placés",
     "search": "Rechercher des widgets",
@@ -72,28 +75,34 @@
       "imaging": "Télescope",
       "custom": "Disposition personnalisée",
       "migrated": "Mon tableau de bord",
-      "modified": "Modifié",
-      "save": "Enregistrer",
-      "saveAs": "Enregistrer sous…",
       "saveShort": "Enregistrer",
       "rename": "Renommer",
       "delete": "Supprimer",
       "deleteConfirm": "Supprimer",
-      "revert": "Annuler les modifications",
       "nameLabel": "Nom",
       "taken": "Vous avez déjà un tableau de bord portant ce nom.",
       "full": "Vous pouvez garder jusqu'à {{max}} tableaux de bord. Supprimez-en un pour en enregistrer un autre.",
       "saveAsTitle": "Enregistrer comme nouveau tableau de bord",
       "builtInHint": "{{name}} est fourni et ne peut pas être modifié. Nommez votre version pour la conserver.",
-      "notNow": "Pas maintenant",
       "renameTitle": "Renommer le tableau de bord",
       "deleteTitle": "Supprimer « {{name}} » ?",
       "deleteBody": "Le tableau de bord est supprimé et l’accueil revient à Tonight.",
+      "deleteBodyOther": "Le tableau de bord est supprimé. Celui qui est ouvert ne change pas.",
       "copyName": "{{name}} (copie)",
       "openedToast": "{{name}} ouvert",
       "savedToast": "{{name}} enregistré",
       "deletedToast": "{{name}} supprimé",
-      "revertedToast": "Modifications annulées"
+      "keepEditing": "Continuer la modification",
+      "discardedToast": "Modifications abandonnées",
+      "fullWhileEditing": "Vous avez déjà {{max}} tableaux de bord. Choisissez Annuler, puis supprimez-en un pour faire de la place.",
+      "new": "Nouveau tableau de bord",
+      "startFrom": "Partir de",
+      "startCopy": "Une copie de {{name}}",
+      "startBlank": "Vide",
+      "create": "Créer",
+      "duplicate": "Dupliquer",
+      "rowOptions": "Options de {{name}}",
+      "customizeCopy": "Personnaliser une copie"
     },
     "cancel": "Annuler"
   },
@@ -164,6 +173,7 @@
       "backup": "Sauvegarde",
       "online": "En ligne",
       "offline": "Hors ligne",
+      "offlineNamed": "{{name}} hors ligne",
       "none": "Non configuré",
       "running": "Synchronisation",
       "never": "Jamais",
@@ -198,9 +208,12 @@
       "rises": "Lever {{time}}",
       "sets": "Coucher {{time}}"
     },
+    "targetScore": {
+      "label": "Score de la cible",
+      "hint": "L’intérêt de cette cible ce soir, sur 100. Il tient compte de sa hauteur, de sa durée de visibilité, de son éclat et de sa taille, de la Lune et de son intérêt photographique. La météo n’est pas incluse."
+    },
     "suggested": {
       "title": "Cible suggérée",
-      "eyebrow": "Suggérée pour votre catalogue",
       "add": "Ajouter à la liste",
       "added": "Dans la liste",
       "empty": "Aucune nouvelle cible à suggérer.",
@@ -253,7 +266,7 @@
     },
     "hourly": {
       "title": "Heure par heure",
-      "empty": "Aucune heure sombre dans les prévisions de cette nuit."
+      "empty": "Aucune heure de prévision dans la fenêtre d’imagerie de cette nuit."
     },
     "targetGrid": {
       "title": "Cibles de cette nuit",
@@ -269,7 +282,7 @@
       "planned": "{{name}} est planifié cette nuit",
       "done": "{{name}} planifié de {{start}} à {{end}}",
       "noRoom": "Plus de temps libre cette nuit pour {{name}}.",
-      "noWindow": "Pas de créneau sombre cette nuit.",
+      "noWindow": "Pas de fenêtre d’imagerie cette nuit.",
       "failed": "Impossible de planifier {{name}}."
     },
     "control": {

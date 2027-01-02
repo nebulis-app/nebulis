@@ -22,10 +22,26 @@ export const BOOK_BACK_PAGES = ['nights', 'log', 'index', 'equipment', 'author',
 export type BookBackPage = (typeof BOOK_BACK_PAGES)[number];
 export const BOOK_COVER_TITLES = ['below', 'top', 'center', 'bottom'] as const;
 export type BookCoverTitle = (typeof BOOK_COVER_TITLES)[number];
-export const BOOK_CONTENTS = ['list', 'pictures'] as const;
+export const BOOK_CONTENTS = ['list', 'pictures', 'picturesPlain'] as const;
 export const BOOK_SECTIONS = ['none', 'type', 'season', 'constellation'] as const;
 export type BookSections = (typeof BOOK_SECTIONS)[number];
 export const BOOK_MARGINS = ['normal', 'wide'] as const;
+export const BOOK_BLEEDS_MM = [0, 3, 5] as const;
+export type BookBleed = (typeof BOOK_BLEEDS_MM)[number];
+export const BOOK_PRINT_PARTS = ['all', 'cover', 'inside', 'wrap'] as const;
+export type BookPrintPart = (typeof BOOK_PRINT_PARTS)[number];
+export const BOOK_BINDINGS = ['perfect', 'saddle', 'hardcover'] as const;
+export type BookBinding = (typeof BOOK_BINDINGS)[number];
+export interface BookProduction {
+  bleedMm: BookBleed;
+  marks: boolean;
+  even: boolean;
+  part: BookPrintPart;
+  spineMm: number | null;
+  binding: BookBinding;
+}
+export const DEFAULT_PRODUCTION: BookProduction = { bleedMm: 0, marks: false, even: false, part: 'all', spineMm: null, binding: 'perfect' };
+export const productionOf = (design: BookDesign): BookProduction => design.production ?? DEFAULT_PRODUCTION;
 
 /** What an object's pages show. */
 export interface BookLook {
@@ -75,8 +91,12 @@ export interface BookDesign {
   dedication?: string | null;
   authorText?: string | null;
   closingText?: string | null;
+  backText?: string | null;
+  spineText?: string | null;
   sections: BookSections;
   sectionTitles?: Record<string, string>;
+  /** How the book is prepared for a print run. Kept optional for books saved before it existed. */
+  production?: BookProduction;
   /** By object id: only what differs from `look`. */
   objects: Record<string, BookObjectDesign>;
 }
@@ -114,7 +134,12 @@ const STYLES: Record<BookStyle, StyleValues> = {
 /** The paper color that goes with a style. */
 export const styleTone = (style: BookStyle): 'light' | 'dark' => (style === 'photo' ? 'dark' : 'light');
 
-export const newDesign = (style: BookStyle): BookDesign => ({ ...structuredClone(STYLES[style]), sections: 'none', objects: {} });
+export const newDesign = (style: BookStyle): BookDesign => ({
+  ...structuredClone(STYLES[style]),
+  sections: 'none',
+  production: { ...DEFAULT_PRODUCTION, bleedMm: style === 'photo' ? 3 : 0 },
+  objects: {},
+});
 
 /** The same book in another style: words, crops, pictures and sections stay, the choices a style sets start over. */
 export function withStyle(design: BookDesign, style: BookStyle): BookDesign {

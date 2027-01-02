@@ -15,6 +15,7 @@ import fs from 'fs';
 import path from 'path';
 import request from 'supertest';
 import { libraryRouter } from '../../../server/routes/library';
+import { claimImportLock, releaseImportLock } from '../../../server/lib/library/import';
 import { LIBRARY_DIR } from '../../../server/lib/paths';
 import { routeApp } from '../helpers/routeApp';
 import { updateSettingsData } from '../../../server/lib/telescopes';
@@ -117,12 +118,15 @@ describe('import scan and commit', () => {
 
   it('refuses a second commit while one is already running', async () => {
     const plan = [{ folderName: 'M42', targetObjectId: 'M42', targetFolderName: 'M42', sessionMap: { '2024-01-15': '2024-01-15' } }];
-    const [a, b] = await Promise.all([
-      request(app).post('/import/commit').send({ rootPath: sourceRoot, importFits: true, objects: plan }),
-      request(app).post('/import/commit').send({ rootPath: sourceRoot, importFits: true, objects: plan }),
-    ]);
-    expect([a.status, b.status].sort()).toEqual([200, 409]);
-    await until(importStatus, s => !s.running, 'the repeat import');
+    // Hold the lock here. Two requests sent together do not prove this: a repeat import copies
+    // nothing and can finish before the second request is handled.
+    expect(claimImportLock()).toBe(true);
+    try {
+      const res = await request(app).post('/import/commit').send({ rootPath: sourceRoot, importFits: true, objects: plan });
+      expect([res.status, res.body.error.code]).toEqual([409, 'IMPORT_RUNNING']);
+    } finally {
+      releaseImportLock();
+    }
   });
 
   it('import status, history and cancel answer in the expected shape', async () => {
@@ -341,5 +345,35 @@ describe('admin-only routes refuse a viewer and change nothing', () => {
 
   it('the library is exactly as it was afterwards', async () => {
     expect(await objectIds()).toEqual(['M42', 'NGC7000']);
+  });
+});
+
+describe('nights that are not on the calendar', () => {
+  const commit = (night: string | null) => request(app).post('/import/commit').send({
+    // A folder that is not there: INVALID_PATH means the plan itself was accepted, and nothing is imported.
+    rootPath: path.join(sourceRoot, 'nope'),
+    objects: [{ folderName: 'a', targetObjectId: 'a', targetFolderName: 'a', sessionMap: { '2024-01-15': night } }],
+  });
+
+  it.each(['2026-13-45', '2026-02-30', '2026-02-29', 'soon'])('commit refuses %s', async (night) => {
+    const res = await commit(night);
+    expect([res.status, res.body.error.code, res.body.error.message]).toEqual([400, 'VALIDATION_ERROR', 'That night is not a date on the calendar']);
+  });
+
+  // null drops the night; so does the empty string a cleared date field leaves behind.
+  it.each(['2028-02-29', null, ''])('commit accepts %j', async (night) => {
+    expect((await commit(night)).body.error.code).toBe('INVALID_PATH');
+  });
+
+  it.each(['2026-13-45', '2026-02-30', '2026-02-29'])('a manual observation refuses %s', async (date) => {
+    const res = await request(app).post('/manual-observations').send({ objectName: 'M42', date });
+    expect([res.status, res.body.error.code]).toEqual([400, 'INVALID_DATE']);
+    const nights = (await request(app).get('/objects/M42/sessions')).body.data.map((s: { date: string }) => s.date);
+    expect(nights).not.toContain(date);
+  });
+
+  it('a manual observation takes a leap day', async () => {
+    const res = await request(app).post('/manual-observations').send({ objectName: 'M42', date: '2024-02-29' });
+    expect(res.status).toBe(200);
   });
 });

@@ -30,6 +30,7 @@ import { getLibraryDir } from '../libraryPath.js';
 import { ILLEGAL_FS_CHARS } from './importNaming.js';
 import { isNonObjectFolder } from './objectDiscovery.js';
 import { sha256File } from '../archive/archiveDigest.js';
+import { LIBRARY_TRASH_DIR } from './libraryTrash.js';
 
 /**
  * Reserved directory at the library root holding archived non-observation
@@ -72,7 +73,7 @@ export const LINKED_SOURCE_DIR_NAME = '@src';
 /** True for a library-root directory that is bookkeeping rather than an object.
  *  Every sweep over the library root must consult this. */
 export function isReservedLibraryDir(name: string): boolean {
-  return name === ARCHIVE_DIR_NAME || name === RESTACKED_ROOT_DIR_NAME || name === LINKED_SOURCE_DIR_NAME;
+  return name === ARCHIVE_DIR_NAME || name === RESTACKED_ROOT_DIR_NAME || name === LINKED_SOURCE_DIR_NAME || name === LIBRARY_TRASH_DIR;
 }
 
 /** Library-root folder Dwarf restack leftovers land in. No telescope scoping

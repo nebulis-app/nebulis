@@ -2,7 +2,7 @@
  * Request and response shapes of the projects routes (see routes/projects.ts and lib/projects.ts).
  */
 import { z } from 'zod';
-import type { LooseObject, ProjectDetail, ProjectSummary } from './projects.js';
+import type { LooseObject, LooseObjects, ProjectDetail, ProjectSummary } from './projects.js';
 
 const night = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'dates must be YYYY-MM-DD');
 const nights = z.array(night).max(3660);
@@ -40,17 +40,24 @@ const GoalSchema = z.object({
   leftSec: z.number(),
 }).nullable().describe("The object's integration goals, over all its nights. Null without goals.");
 
+/** What one or more nights hold. */
+const figures = {
+  frames: z.number().int().describe('Frames shot, from the sub-frames here or the telescope\'s own record'),
+  exposureSec: z.number().describe('Time shot'),
+  subFrames: z.number().int().describe('Sub-frames in the library, which can be stacked'),
+  subFrameSec: z.number().describe('Time of those sub-frames'),
+};
+
 const summaryShape = {
   id: z.string(),
   objectId: z.string(),
   objectName: z.string(),
   name: z.string(),
-  status: z.enum(['finished', 'planning', 'collecting', 'needsSubs', 'ready', 'stacked']),
+  status: z.enum(['finished', 'planning', 'collecting', 'needsSubs', 'ready', 'stacked', 'pictureReady']),
   finishedAt: z.string().nullable(),
   includeNewNights: z.boolean().describe('Nights imported later join by themselves'),
   nights: z.array(z.string()).describe('The nights in the project, newest first'),
-  subFrames: z.number().int(),
-  exposureSec: z.number(),
+  ...figures,
   unstackedNights: z.number().int().describe('Nights with sub-frames that no picture was made from'),
   goal: GoalSchema,
   pictureUrl: z.string().nullable().describe("The final picture, else the newest; null to show the object's own"),
@@ -77,23 +84,23 @@ export const ProjectDetailResponseSchema = z.object({
   ...summaryShape,
   notes: z.string(),
   finalImageId: z.string().nullable(),
+  finalIsCurrent: z.boolean().describe('The final picture is an edit and no FITS stack is newer, so nothing is left to process'),
+  stackable: z.boolean().describe('False for captures that are never stacked, such as Star Trails'),
   objectNights: z.array(z.object({
     date: z.string(),
     included: z.boolean(),
-    subFrames: z.number().int(),
-    exposureSec: z.number(),
+    ...figures,
     filters: z.array(z.string()),
     pictured: z.boolean().describe('A picture was made from this night'),
-  })).describe('Every night of the object, newest first, in the project or not'),
+  })).describe('Every night of the object that has a picture or frames, newest first, in the project or not'),
   pictures: z.array(PictureSchema).describe("Pictures made from any of the project's nights, and the final picture"),
 });
 
 export const LooseObjectResponseSchema = z.object({
   objectId: z.string(),
   objectName: z.string(),
-  nights: z.array(z.string()).describe('Nights with sub-frames that no project holds, newest first'),
-  subFrames: z.number().int(),
-  exposureSec: z.number(),
+  nights: z.array(z.string()).describe('Nights with sub-frames here that no project holds, newest first'),
+  ...figures,
   goals: z.array(z.object({
     filter: z.string().nullable(),
     goalSec: z.number(),
@@ -105,10 +112,14 @@ export const LooseObjectResponseSchema = z.object({
 export const LooseObjectsResponseSchema = z.object({
   total: z.number().int(),
   objects: z.array(LooseObjectResponseSchema),
+  noSubsTotal: z.number().int(),
+  noSubs: z.array(LooseObjectResponseSchema.pick({ objectId: true, objectName: true, nights: true, frames: true, exposureSec: true }))
+    .describe('Objects whose nights outside projects have no sub-frames here, so there is nothing to stack. The figures are what was shot'),
 });
 
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
 const summary: Same<ProjectSummary, z.infer<typeof ProjectSummaryResponseSchema>> = true;
 const detail: Same<keyof ProjectDetail, keyof z.infer<typeof ProjectDetailResponseSchema>> = true;
 const loose: Same<LooseObject, z.infer<typeof LooseObjectResponseSchema>> = true;
-void [summary, detail, loose];
+const looseList: Same<LooseObjects, z.infer<typeof LooseObjectsResponseSchema>> = true;
+void [summary, detail, loose, looseList];

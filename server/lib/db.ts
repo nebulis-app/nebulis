@@ -682,6 +682,16 @@ db.exec(`
   -- shot at 60s/gain 60 and again at 120s/gain 40 on the same evening — so a
   -- night-keyed row would have to discard one of them. sessionDate is stored
   -- alongside for querying but is not the identity.
+  -- A telescope stack that was moved to another object with its night. The telescope's later re-stack of several nights
+  -- still holds those frames, so the object left behind must not count them again (lib/library/nightRecord.ts).
+  CREATE TABLE IF NOT EXISTS departedStacks (
+    objectId    TEXT NOT NULL,
+    night       TEXT NOT NULL,
+    fileName    TEXT NOT NULL,
+    telescopeId TEXT,
+    PRIMARY KEY (objectId, night, fileName)
+  );
+
   CREATE TABLE IF NOT EXISTS captureInfo (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
     objectId      TEXT NOT NULL,
@@ -991,6 +1001,7 @@ db.exec(`
     panel       TEXT,
     rigLabel    TEXT,
     rejection   TEXT NOT NULL,
+    combineGains INTEGER NOT NULL DEFAULT 0,
     state       TEXT NOT NULL,
     error       TEXT,
     report      TEXT,
@@ -1282,10 +1293,12 @@ db.exec(`
     exposureSec REAL,
     cachedAt    TEXT NOT NULL
   );
+  -- The filter without the rest of the row, for seenGear.ts, which names this index in its query.
+  CREATE INDEX IF NOT EXISTS idx_subFrameHeaderCache_filter ON subFrameHeaderCache(relPath, rawFilter);
 `);
 
 // An object's integration totals, kept with a fingerprint of everything they were added up from (integration.ts):
-// kind 'nights' for GET /objects/:id/integration, 'filters' for the per-filter card and goal progress. Reads compare
+// kind 'nights' for GET /objects/:id/integration, 'record' for the night record (storedTotals.ts lists them). Reads compare
 // the fingerprint, taken from the database, and add up again only when it differs, so no code that changes files
 // has to remember to clear this. A cache: an earlier shape of it is dropped rather than migrated.
 {
@@ -1305,6 +1318,10 @@ db.exec(`
 
 // ─── Column migrations for existing databases ────────────────────────────────
 {
+  // Whether a run combined frames of different gains. Older runs were one gain only.
+  const stackCols = db.prepare<[], { name: string }>('PRAGMA table_info(stackRuns)').all();
+  if (!stackCols.some(c => c.name === 'combineGains')) db.prepare('ALTER TABLE stackRuns ADD COLUMN combineGains INTEGER NOT NULL DEFAULT 0').run();
+
   // Where a logging session took place, written once from its first reading.
   const logCols = db.prepare<[], { name: string }>('PRAGMA table_info(scopeLogSessions)').all();
   for (const [name, type] of [
@@ -1386,6 +1403,10 @@ addBookColumns(db);
   if (!siteCols.some(c => c.name === 'windowEndOffsetMin')) {
     db.prepare('ALTER TABLE observingSites ADD COLUMN windowEndOffsetMin INTEGER NOT NULL DEFAULT 0').run();
   }
+  // 1 when a person chose the Bortle class. 0 for the ones already stored: until now only the satellite lookup filled it in.
+  if (!siteCols.some(c => c.name === 'bortleManual')) {
+    db.prepare('ALTER TABLE observingSites ADD COLUMN bortleManual INTEGER NOT NULL DEFAULT 0').run();
+  }
 }
 {
   // Linked library sources (see librarySources above). sourceId NULL on every
@@ -1425,6 +1446,62 @@ addBookColumns(db);
   // safe, unlike putting it inside the `if` above — which would skip a fresh
   // install entirely, since its column already existed and the branch never ran.
   db.prepare('CREATE INDEX IF NOT EXISTS idx_libraryFiles_source ON libraryFiles(sourceId)').run();
+  // Holds only the missing files, so listing them does not read every row (38 seconds on a cold disk). Queries reach
+  // it through MISSING_MANAGED_FILES in libraryIndex.ts.
+  db.prepare('CREATE INDEX IF NOT EXISTS idx_libraryFiles_missing ON libraryFiles(objectId, relPath) WHERE missingSince IS NOT NULL').run();
+  // Numbers every change to a file row, for the library (scope '') and for its object (scope 'object:<id>'), so a reader
+  // can tell in one lookup whether what it worked out before still holds (storedTotals.ts). Kept by triggers because
+  // about twenty places write these rows. An object's number is taken from the library's, which only goes up, so it
+  // never comes back to an earlier value. The parsed* columns are left out: they follow from the name.
+  {
+    const watched = ['objectId', 'relPath', 'fileName', 'role', 'captureDate', 'captureTime', 'sessionDateOverride',
+      'telescopeId', 'bytes', 'mtimeMs', 'sourceId', 'missingSince'];
+    const next = `INSERT INTO libraryFileChanges (scope, number) VALUES ('', 1)
+          ON CONFLICT(scope) DO UPDATE SET number = number + 1;`;
+    const mark = (row: 'OLD' | 'NEW'): string => `INSERT INTO libraryFileChanges (scope, number)
+          VALUES ('object:' || ${row}.objectId, (SELECT number FROM libraryFileChanges WHERE scope = ''))
+          ON CONFLICT(scope) DO UPDATE SET number = excluded.number;`;
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS libraryFileChanges (scope TEXT PRIMARY KEY, number INTEGER NOT NULL);
+      DROP TRIGGER IF EXISTS libraryFiles_change_insert;
+      DROP TRIGGER IF EXISTS libraryFiles_change_delete;
+      DROP TRIGGER IF EXISTS libraryFiles_change_update;
+      CREATE TRIGGER libraryFiles_change_insert AFTER INSERT ON libraryFiles BEGIN ${next} ${mark('NEW')} END;
+      CREATE TRIGGER libraryFiles_change_delete AFTER DELETE ON libraryFiles BEGIN ${next} ${mark('OLD')} END;
+      CREATE TRIGGER libraryFiles_change_update AFTER UPDATE OF ${watched.join(', ')} ON libraryFiles
+        WHEN ${watched.map(c => `OLD.${c} IS NOT NEW.${c}`).join(' OR ')}
+        BEGIN ${next} ${mark('OLD')} ${mark('NEW')} END;
+    `);
+  }
+  // The same for what belongs to a file but lives in its own table: the exposure in its header, and whether it was kept.
+  // trainRate.ts reads both. Writers must not use INSERT OR REPLACE: the row it overwrites is
+  // removed without the delete trigger, so the object that row belonged to is not counted. storedTotalsGuard.test.ts checks it.
+  for (const [table, scope, columns] of [['subFrameHeaderCache', 'headers', ['exposureSec']], ['frameReview', 'reviews', ['keep']]] as const) {
+    const mark = (row: 'OLD' | 'NEW'): string => `BEGIN INSERT INTO libraryFileChanges (scope, number)
+          SELECT '${scope}:' || objectId, 1 FROM libraryFiles WHERE relPath = ${row}.relPath
+          ON CONFLICT(scope) DO UPDATE SET number = number + 1; END;`;
+    db.exec(`
+      DROP TRIGGER IF EXISTS ${table}_change_insert;
+      DROP TRIGGER IF EXISTS ${table}_change_delete;
+      DROP TRIGGER IF EXISTS ${table}_change_update;
+      CREATE TRIGGER ${table}_change_insert AFTER INSERT ON ${table} ${mark('NEW')}
+      CREATE TRIGGER ${table}_change_delete AFTER DELETE ON ${table} ${mark('OLD')}
+      CREATE TRIGGER ${table}_change_update AFTER UPDATE OF ${columns.join(', ')} ON ${table}
+        WHEN ${columns.map(c => `OLD.${c} IS NOT NEW.${c}`).join(' OR ')} ${mark('NEW')}
+    `);
+  }
+  // Finding a telescope's file by its name (copiedSourceFileNames). Few files have another name than the source gave them.
+  db.prepare('CREATE INDEX IF NOT EXISTS idx_libraryFiles_fileName ON libraryFiles(fileName)').run();
+  db.prepare('CREATE INDEX IF NOT EXISTS idx_libraryFiles_originalName ON libraryFiles(originalName) WHERE originalName <> fileName').run();
+  // What was measured since the poor-night alert last looked.
+  db.prepare('CREATE INDEX IF NOT EXISTS idx_frameMetrics_measuredAt ON frameMetrics(measuredAt)').run();
+  // Whether an object has linked or copied files, without reading them all (analyze.ts, libraryRenest.ts).
+  db.prepare('CREATE INDEX IF NOT EXISTS idx_libraryFiles_objectSource ON libraryFiles(objectId, sourceId)').run();
+  // The linked pictures the Gallery shows, without the linked sub-frames beside them (gallery.ts).
+  db.prepare(`CREATE INDEX IF NOT EXISTS idx_libraryFiles_linkedPictures ON libraryFiles(sourceId, objectId)
+    WHERE sourceId IS NOT NULL AND role NOT IN ('sub', 'thumbnail', 'preview')`).run();
+  // One telescope's files in path order, for seenGear.ts, which names this index in its query.
+  db.prepare('CREATE INDEX IF NOT EXISTS idx_libraryFiles_telescope ON libraryFiles(telescopeId, relPath)').run();
 
   // The import options a source was linked with (JSON: importSubFrames,
   // importFits). A rescan must read the tree with the same options the link
@@ -1764,6 +1841,10 @@ addBookColumns(db);
   if (!upCols.some(c => c.name === 'uiSettings')) {
     db.prepare("ALTER TABLE userPreferences ADD COLUMN uiSettings TEXT NOT NULL DEFAULT '{}'").run();
   }
+  // What this account wants "best" to lean toward, as JSON (server/lib/best/settings.ts). NULL: not chosen yet.
+  if (!upCols.some(c => c.name === 'bestSettings')) {
+    db.prepare('ALTER TABLE userPreferences ADD COLUMN bestSettings TEXT').run();
+  }
 
   // Version of the curated-description backfill that has been applied to
   // libraryObjects. curated-descriptions.json was merged into the one catalog
@@ -1786,6 +1867,11 @@ addBookColumns(db);
   // Whether every object's status has been set once from what it holds (objects.ts, `syncProcessingStatus`).
   if (!asColsForCurated.some(c => c.name === 'processingStatusContentSyncDone')) {
     db.prepare('ALTER TABLE appSettings ADD COLUMN processingStatusContentSyncDone INTEGER NOT NULL DEFAULT 0').run();
+  }
+
+  // Whether objects that already had a project (projects.ts) have been set to "processing" once.
+  if (!asColsForCurated.some(c => c.name === 'processingStatusProjectSyncDone')) {
+    db.prepare('ALTER TABLE appSettings ADD COLUMN processingStatusProjectSyncDone INTEGER NOT NULL DEFAULT 0').run();
   }
 
   const lsCols = db.prepare<[], { name: string }>('PRAGMA table_info(librarySessions)').all();
@@ -1972,6 +2058,16 @@ db.exec(`
   }
 }
 
+// Settings → Library → "Stacking and processing". Off hides the built-in tool for people who do that work elsewhere.
+{
+  const toolCols = db.prepare<[], { name: string }>('PRAGMA table_info(appSettings)').all();
+  for (const column of ['stackingEnabled', 'processingEnabled']) {
+    if (!toolCols.some(c => c.name === column)) {
+      db.prepare(`ALTER TABLE appSettings ADD COLUMN ${column} INTEGER NOT NULL DEFAULT 1`).run();
+    }
+  }
+}
+
 // Settings → Library → "Object pages". 'nights' is the long-standing page (a grid
 // of observations); 'media' shows every picture of an object on one page. Defaults
 // to 'nights' so nothing changes for anyone who has not opted in.
@@ -1982,14 +2078,14 @@ db.exec(`
   }
 }
 
-// Settings → Sky data → "Solve new pictures automatically". On by default: a plate solution is what makes
+// Settings → Library → Analysis → "Solve new pictures automatically". On by default: a plate solution is what makes
 // Annotate exact and instant, and the background job only ever works while the library is otherwise idle.
 {
   const solveCols = db.prepare<[], { name: string }>('PRAGMA table_info(appSettings)').all();
   if (!solveCols.some(c => c.name === 'annotateAutoSolve')) {
     db.prepare('ALTER TABLE appSettings ADD COLUMN annotateAutoSolve INTEGER NOT NULL DEFAULT 1').run();
   }
-  // Settings → Library → "Asteroids and comets". Off by default: it asks a third-party service (IMCCE SkyBoT) about
+  // Settings → Library → Analysis → "Label asteroids and comets in pictures". Off by default: it asks a third-party service (IMCCE SkyBoT) about
   // the sky in a picture, which nothing else in Annotate does.
   if (!solveCols.some(c => c.name === 'annotateSolarSystem')) {
     db.prepare('ALTER TABLE appSettings ADD COLUMN annotateSolarSystem INTEGER NOT NULL DEFAULT 0').run();
@@ -2017,13 +2113,25 @@ db.exec(`
   }
 }
 
-// Settings → Library → "Comets and asteroids in the planner". Off by default: it asks a third-party service
+// Settings → Planner → "Suggest comets and asteroids". Off by default: it asks a third-party service
 // (JPL Horizons) for their positions from the site.
 {
   const cometCols = db.prepare<[], { name: string }>('PRAGMA table_info(appSettings)').all();
   if (!cometCols.some(c => c.name === 'cometEphemerides')) {
     db.prepare('ALTER TABLE appSettings ADD COLUMN cometEphemerides INTEGER NOT NULL DEFAULT 0').run();
   }
+  // Hours known only from stacked files count toward "finished" (Settings, Best targets). Off: only sub-frames count.
+  if (!cometCols.some(c => c.name === 'countStackedHours')) {
+    db.prepare('ALTER TABLE appSettings ADD COLUMN countStackedHours INTEGER NOT NULL DEFAULT 0').run();
+  }
+  // Good hours on each object's best night of the year at one place (server/lib/best/yearBest.ts), worked out in the background.
+  db.exec(`CREATE TABLE IF NOT EXISTS bestYear (
+    siteKey    TEXT NOT NULL,
+    narrowband INTEGER NOT NULL,
+    good       TEXT NOT NULL,
+    computedAt TEXT NOT NULL,
+    PRIMARY KEY (siteKey, narrowband)
+  )`);
 }
 
 // Settings → Library → "Signal-to-noise goal". The stacked signal-to-noise of an object's brighter part that counts
@@ -2093,6 +2201,10 @@ db.exec('CREATE INDEX IF NOT EXISTS idx_clientMetrics_name_received ON clientMet
   const metaCols = db.prepare<[], { name: string }>('PRAGMA table_info(libraryMeta)').all();
   if (!metaCols.some(c => c.name === 'nightlyBatchRanDate')) {
     db.prepare('ALTER TABLE libraryMeta ADD COLUMN nightlyBatchRanDate TEXT').run();
+  }
+  // Library folders the user told Library health to stop listing: a JSON array of names (unknownFolders.ts).
+  if (!metaCols.some(c => c.name === 'ignoredFolders')) {
+    db.prepare('ALTER TABLE libraryMeta ADD COLUMN ignoredFolders TEXT').run();
   }
 }
 
@@ -2923,6 +3035,7 @@ export const RESET_LIBRARY_TABLES = [
   'asiairLogFiles',
   'asiairEvents',
   'asiairGuideRuns',
+  'departedStacks',
 ] as const;
 
 /** Purges every library-data table (keeps settings, users, telescope

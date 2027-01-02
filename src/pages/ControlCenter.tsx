@@ -7,15 +7,15 @@
  * it holds (DwarfControl). With none set up, the page says how to add one; a non-admin whose only device is an ASIAIR is told to
  * ask an admin.
  */
-import { Fragment, useEffect } from 'react';
-import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
+import { Fragment, useEffect, useRef, type ReactNode } from 'react';
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Telescope } from 'lucide-react';
+import { Telescope, X } from 'lucide-react';
 import { useTheme } from '../hooks/useTheme';
 import { getAllTelescopeStatus, listTelescopes } from '../lib/api/telescopes';
 import { isAsiairKind, isScheduleDwarfKind, isSeestarKind } from '../lib/telescopePresets';
-import { choosePaneTelescope, defaultCompanion, pairHref, pickCompanion, pickTelescope, readRemembered, remember } from '../lib/controlTelescope';
+import { choosePaneTelescope, defaultCompanion, isPairImages, pairHref, pickCompanion, pickTelescope, readRemembered, remember } from '../lib/controlTelescope';
 import { TelescopeControl } from './TelescopeControl';
 import { AsiairControl } from '../components/telescopeControl/AsiairControl';
 import { DwarfControl } from './DwarfControl';
@@ -24,6 +24,7 @@ import { buttonClasses } from '../components/telescopeControl/styles';
 import { useAuth } from '../contexts/AuthContext';
 import { QueryFailure } from '../components/ui/QueryFailure';
 import { failedQueries } from '../lib/failedQuery';
+import { ControlClockProvider } from '../components/telescopeControl/ControlClock';
 
 // Product names, the same in every language.
 const DEVICES = [
@@ -33,6 +34,10 @@ const DEVICES = [
 ] as const;
 
 export function ControlCenter() {
+  return <ControlClockProvider><ControlCenterView /></ControlClockProvider>;
+}
+
+function ControlCenterView() {
   const { id: requested } = useParams();
   const { search } = useLocation();
   const { t } = useTranslation('settings');
@@ -100,18 +105,19 @@ export function ControlCenter() {
   }
 
   const companionId = activeId !== null && isDwarf(activeId) ? null : pickCompanion(liveScopes, activeId, new URLSearchParams(search).get('with'), allowSame);
-  const singleSearch = (() => { const params = new URLSearchParams(search); params.delete('with'); const q = params.toString(); return q ? `?${q}` : ''; })();
+  const singleSearch = (() => { const params = new URLSearchParams(search); params.delete('with'); params.delete('view'); const q = params.toString(); return q ? `?${q}` : ''; })();
 
   // /control, or an address naming a telescope that is gone: go to the one that will show, keeping the tab.
   if (requested !== activeId) return <Navigate to={`/control/${encodeURIComponent(activeId)}${search}`} replace />;
 
   if (companionId !== null) {
     const pair = { first: activeId, second: companionId };
+    const imagesOnly = !asiairs.has(pair.first) && !asiairs.has(pair.second) && isPairImages(search);
     // A pane's pill for a DWARF leaves side by side for the DWARF's own page.
     const paneHref = (which: 'first' | 'second', chosen: string) => isDwarf(chosen)
       ? `/control/${encodeURIComponent(chosen)}`
-      : pairHref(choosePaneTelescope(pair, which, chosen, allowSame), search);
-    const pairSwitcher = (which: 'first' | 'second') => (
+      : pairHref(choosePaneTelescope(pair, which, chosen, allowSame), search, false);
+    const paneSwitcher = (which: 'first' | 'second') => (
       <TelescopeSwitcher
         onDark
         isDark={isDark}
@@ -143,16 +149,41 @@ export function ControlCenter() {
         key={`${which}:${pair[which]}`}
         id={pair[which]}
         compact
+        imageOnly={imagesOnly}
         paneKey={`-${which}`}
         keyLanding={which === 'first'}
-        leading={pairSwitcher(which)}
+        leading={imagesOnly ? undefined : paneSwitcher(which)}
       />
     );
+    if (imagesOnly) {
+      return (
+        <ImageOnlyPair exitTo={pairHref(pair, search, false)} label={t('telescopeControl.center.imageOnly')}>
+          {pane('first')}
+          {pane('second')}
+        </ImageOnlyPair>
+      );
+    }
     // Below about 1200px two columns do not fit, so the panes stack and the page scrolls.
-    return <div className="grid items-start gap-4 min-[1200px]:grid-cols-2">{pane('first')}{pane('second')}</div>;
+    return (
+      <div className="relative grid items-start gap-4 min-[1200px]:grid-cols-2">
+        {/* A hairline down the middle, so the two telescopes read as two columns. */}
+        <div role="separator" aria-orientation="vertical" className={`pointer-events-none absolute inset-y-0 left-1/2 hidden w-px -translate-x-1/2 min-[1200px]:block ${isDark ? 'bg-slate-800' : 'bg-slate-300'}`} />
+        {pane('first')}
+        {pane('second')}
+      </div>
+    );
   }
 
   const companionToOffer = defaultCompanion(isDwarf(activeId) ? [] : liveScopes, activeId, allowSame);
+  const pairLink = companionToOffer ? (() => {
+    const pair = { first: activeId, second: companionToOffer };
+    const label = t(companionToOffer === activeId ? 'telescopeControl.center.sideBySideTest' : 'telescopeControl.center.sideBySide');
+    const menu = !asiairs.has(companionToOffer) ? [
+      { to: pairHref(pair, singleSearch, false), label: t('telescopeControl.center.fullControls') },
+      { to: pairHref(pair, singleSearch, true), label: t('telescopeControl.center.imageOnly') },
+    ] : undefined;
+    return { to: pairHref(pair, singleSearch, false), label, wideOnly: companionToOffer === activeId, menu };
+  })() : undefined;
   const singleSwitcher = (
     <TelescopeSwitcher
       onDark
@@ -160,7 +191,7 @@ export function ControlCenter() {
       scopes={scopes}
       activeId={activeId}
       search={singleSearch}
-      pairLink={companionToOffer ? { to: pairHref({ first: activeId, second: companionToOffer }, search), label: t(companionToOffer === activeId ? 'telescopeControl.center.sideBySideTest' : 'telescopeControl.center.sideBySide'), wideOnly: companionToOffer === activeId } : undefined}
+      pairLink={pairLink}
     />
   );
   if (isDwarf(activeId)) return <DwarfControl key={activeId} id={activeId} leading={singleSwitcher} />;
@@ -175,4 +206,42 @@ export function ControlCenter() {
     );
   }
   return <TelescopeControl key={activeId} id={activeId} leading={singleSwitcher} />;
+}
+
+/** Side by side, image only: the two pictures fill the window, with just the exit button over them. */
+function ImageOnlyPair({ exitTo, label, children }: { exitTo: string; label: string; children: ReactNode }) {
+  const { t } = useTranslation('settings');
+  const navigate = useNavigate();
+  const exit = useRef<HTMLAnchorElement>(null);
+  const viewer = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    exit.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      // An open tool or the enlarged picture handles Escape first.
+      if ([...document.querySelectorAll('[role="dialog"]')].some(d => d !== viewer.current)) return;
+      navigate(exitTo);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [navigate, exitTo]);
+  return (
+    <div ref={viewer} role="dialog" aria-modal="true" aria-label={label} className="fixed inset-0 z-[60] flex flex-col bg-slate-950 text-slate-100">
+      <div className="flex h-14 shrink-0 items-center justify-end px-4">
+        <Link
+          ref={exit}
+          to={exitTo}
+          title={t('telescopeControl.center.exitImageOnly')}
+          className="inline-flex h-9 shrink-0 items-center gap-2 rounded-xl border border-white/15 bg-black/40 px-3 text-sm font-medium text-white backdrop-blur-sm transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+        >
+          <X className="h-4 w-4" aria-hidden="true" />
+          {t('telescopeControl.center.exitImageOnly')}
+        </Link>
+      </div>
+      <div className="relative grid min-h-0 flex-1 grid-cols-2 gap-3 px-3 pb-4 sm:gap-4 sm:px-4">
+        <div role="separator" aria-orientation="vertical" className="pointer-events-none absolute inset-y-2 left-1/2 w-px -translate-x-1/2 bg-slate-800" />
+        {children}
+      </div>
+    </div>
+  );
 }

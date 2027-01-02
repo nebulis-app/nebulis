@@ -1,5 +1,16 @@
 import { describe, it, expect } from 'vitest';
-import { calendarYearOf, isDateKey, rangeProblem, presetOf, presetRange } from '../../src/lib/season';
+import { calendarYearOf, isDateKey, newestOfEachObject, rangeProblem, presetOf, presetRange } from '../../src/lib/season';
+
+describe('the pictures shown first', () => {
+  it('are the newest of each object, newest first', () => {
+    const images = [
+      { id: 'a', objectId: 'M31', addedAt: '2026-11-13T10:00:00Z' },
+      { id: 'b', objectId: 'M42', addedAt: '2026-11-20T10:00:00Z' },
+      { id: 'c', objectId: 'M31', addedAt: '2026-12-20T10:00:00Z' },
+    ];
+    expect(newestOfEachObject(images).map(i => i.id)).toEqual(['c', 'b']);
+  });
+});
 
 describe('season presets', () => {
   const today = new Date(2026, 11, 4, 21, 0);

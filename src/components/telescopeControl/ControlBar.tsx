@@ -12,6 +12,7 @@ import { LinkPulse } from './LinkPulse';
 import { useTheme } from '../../hooks/useTheme';
 import type { NowImaging, SeestarStatus } from '../../lib/api/seestarControl';
 import type { ScopeStage } from '../../lib/scopeStage';
+import { ControlZoneNote } from './ControlClock';
 
 interface Props {
   /** Side by side with a second telescope: the bar scrolls with the page instead of staying in view. */
@@ -133,6 +134,7 @@ export function ControlBar({ name, status, target, canControl, busy, stopping, o
         {leading}
         {tabs}
         <div className={`relative ml-auto flex min-w-0 flex-wrap items-center justify-end gap-x-2 gap-y-2 ${compact ? '' : 'xl:gap-x-3'}`}>
+          <ControlZoneNote className="text-slate-400" />
           {noticeControls}
           {help}
           {/* An unreachable telescope already has its notice pill; a second red "Not responding" would say the same thing twice. */}

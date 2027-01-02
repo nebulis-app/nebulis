@@ -45,8 +45,10 @@ import { prepare, readLinearImage, render, isStretched } from '../../server/lib/
 import { checkToolPath } from '../../server/lib/imageEdit/tools';
 import { RecipeSchema, type Recipe } from '../../server/lib/imageEdit/schemas';
 import { deleteProcessedImage } from '../../server/lib/library/processed';
-import { autoRecipe, previewJpeg } from '../../server/lib/imageEdit/service';
+import { autoRecipe, withOwnStarStretch, previewJpeg } from '../../server/lib/imageEdit/service';
 import { getById } from '../../server/lib/dsoCatalog.js';
+import { idForLibraryFile, isTelescopeStack } from '../../server/lib/imageEdit/sources';
+import { recordLibraryFile } from '../../server/lib/library/libraryFiles';
 import { expectedRatios } from '../../server/lib/imageEdit/colorCatalog.js';
 
 beforeAll(async () => {
@@ -475,7 +477,7 @@ describe('image edit routes', () => {
     const id = seed();
     const first = (await (await fetch(`${baseUrl}/${id}`)).json()).data;
     // M42 is a bright nebula, and Auto stretches it as one.
-    expect(first).toMatchObject({ objectId: 'M42', width: 120, height: 80, color: true, linear: true, graxpert: true, profile: 'brightNebula', autoRecipe: autoRecipe(true, true, true, null, 'brightNebula', getById('M42')?.typeCode ?? null) });
+    expect(first).toMatchObject({ objectId: 'M42', width: 120, height: 80, color: true, linear: true, graxpert: true, profile: 'brightNebula', autoRecipe: withOwnStarStretch(autoRecipe(true, true, true, null, 'brightNebula', getById('M42')?.typeCode ?? null), first.starnet, 'brightNebula') });
     // It opens with the stretch only: background, color, sharpen and denoise are slow, and Auto turns them on, as it does local contrast.
     expect(first.autoRecipe.sharpen).toEqual({ objects: 0.5, stars: 0.5 });
     // A picture that is already stretched is not deconvolved.
@@ -501,6 +503,46 @@ describe('image edit routes', () => {
     }
   });
 
+  it('says what a telescope stack holds, from its name, and nothing for a name that does not say', async () => {
+    const named = seed('Stacked_351_M42_10.0s_LP_20261221-210530.fit');
+    expect((await (await fetch(`${baseUrl}/${named}`)).json()).data.capture).toEqual({ integrationSec: 3510, frames: 351, filter: 'LP' });
+    const plain = seed('M42 stack.fit');
+    expect((await (await fetch(`${baseUrl}/${plain}`)).json()).data.capture).toBeNull();
+  });
+
+  it('takes a telescope stack as unstretched under a bright sky, and still guesses for every other picture', async () => {
+    const bright = fitsFile(120, 80, 3, (x, y, p) => (x === 10 && y === 10 ? 60_000 : 16_000 - p * 3_000 + ((x * 7 + y * 13) % 50) * 4 - (x === 0 ? 9_000 : 0)));
+    const linear = async (id: string) => (await (await fetch(`${baseUrl}/${id}`)).json()).data.linear;
+    // An uploaded picture may have been stretched somewhere else and kept the telescope's name.
+    expect(await linear(seed('Stacked_35_M42_20.0s_IRCUT_20260901-211140.fit', bright))).toBe(false);
+    const night = (fileName: string) => {
+      fs.writeFileSync(path.join(LIBRARY_DIR, 'M42', fileName), bright);
+      recordLibraryFile({ objectId: 'M42', folderName: 'M42', sessionFolder: null, fileName });
+      return linear(idForLibraryFile(`M42/${fileName}`));
+    };
+    expect(await night('stacked-16_C 2025 R3 PANSTARRS_30s60_Astro_20260416-062200347.fits')).toBe(true);
+    expect(await night('Stacked_35_Sh2-155_20.0s_IRCUT_20260901-211140.fit')).toBe(true);
+    expect(await night('my stretched M42.fit')).toBe(false);
+  });
+
+  it.each([
+    ['Stacked_35_Sh2-155_20.0s_IRCUT_20260901-211140.fit', true],
+    ['Stacked_210_mosaic_NGC 6992_10.0s_LP_20260704-231122.fit', true],
+    ['DSO_Stacked_1318_M 81_30.0s_20250323_060820.fit', true],
+    ['DSO_Stacked_1387_IC 5070_mosaic_20.0s_20250715_133040.fit', true],
+    ['stacked-16_C 27_Duo-Band_20250719-160706341.fits', true],
+    ['stacked-16_IC 1396_60s60_Duo-Band_20260705-232644420.fits', true],
+    ['DWARF_M31_2026-04-15_06-38-16_stacked-16.fits', true],
+    ['DWARF3_M31_2026-04-15_06-38-16.fits', true],
+    // The Sun and the Moon fill the frame, so the sky test is the better judge of them.
+    ['Stacked_100_Lunar_1.0ms_IRCUT_20260901-211140.fit', false],
+    ['2025-10-02-202949-Lunar.fit', false],
+    ['Stacked_35_Sh2-155_20.0s_IRCUT_20260901-211140 stretched.fit', false],
+    ['M42 stack.fit', false],
+  ])('knows a telescope stack by its name: %s', (name, expected) => {
+    expect(isTelescopeStack(name)).toBe(expected);
+  });
+
   it('draws a JPEG preview', async () => {
     const id = seed();
     const res = await post(`/${id}/preview`, { recipe: autoRecipe(true, true, false), size: 200 });
@@ -521,7 +563,7 @@ describe('image edit routes', () => {
     const id = seed();
     const res = await post(`/${id}/stages`, { recipe: autoRecipe(true, true, false) });
     const thumbs = (await res.json()).data as Record<string, string>;
-    expect(Object.keys(thumbs)).toEqual(['crop', 'background', 'color', 'sharpen', 'denoise', 'stretch', 'adjust']);
+    expect(Object.keys(thumbs)).toEqual(['crop', 'background', 'color', 'sharpen', 'denoise', 'stars', 'stretch', 'adjust']);
     expect(Object.values(thumbs).every(url => url.startsWith('data:image/jpeg;base64,'))).toBe(true);
   });
 
@@ -561,7 +603,7 @@ describe('image edit routes', () => {
     }
   });
 
-  it.each([['jpeg', 'jpg', 'uchar'], ['tiff', 'tif', 'ushort']] as const)('exports a %s under the same nights and leaves the source alone', async (format, ext, depth) => {
+  it.each([['jpeg', 'jpg', 'uchar'], ['png', 'png', 'uchar'], ['tiff', 'tif', 'ushort']] as const)('exports a %s under the same nights and leaves the source alone', async (format, ext, depth) => {
     const id = seed();
     const source = path.join(LIBRARY_DIR, 'M42', 'processed', 'M42 stack.fit');
     const before = fs.readFileSync(source);

@@ -61,7 +61,7 @@ function isAttachableType(type: CalibrationFrameType): boolean {
   return type === 'flat' || type === 'flatDark';
 }
 
-/** Only bias/darks age out (Settings → Library → "Dark/bias validity"), so only they show a validity status. See
+/** Only bias/darks age out (Settings → Telescopes → "Dark/bias validity"), so only they show a validity status. See
  *  calibrationScan.ts's isExpiredCalibration. Every type can be deleted. */
 function isAgingType(type: CalibrationFrameType): boolean {
   return type === 'bias' || type === 'dark';

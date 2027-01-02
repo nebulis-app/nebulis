@@ -30,7 +30,7 @@ describe('analyze frames after import', () => {
     expect((await tickAutoMeasure()).skippedBecause).toBe('disabled');
   });
 
-  it('queues raw FITS frames that have no current measurement, newest first, and nothing else', () => {
+  it('queues raw FITS frames that have no current measurement, newest first, and nothing else', async () => {
     addFile('M31/sub_001.fit', 'sub', '2026-10-01T00:00:00Z');
     addFile('M31/sub_002.fit', 'sub', '2026-10-02T00:00:00Z');
     addFile('M31/sub_003.fit', 'sub', '2026-10-03T00:00:00Z');
@@ -40,21 +40,21 @@ describe('analyze frames after import', () => {
     db.prepare(
       'INSERT INTO frameMetrics (relPath, size, mtimeMs, version, metricsJson, measuredAt) VALUES (?, 1, 1, ?, ?, ?)',
     ).run('M31/sub_001.fit', FRAME_METRICS_VERSION, '{}', '2026-10-01T00:00:00Z');
-    expect(pendingFrames(10)).toEqual(['M31/sub_003.fit', 'M31/sub_002.fit']);
+    expect(await pendingFrames(10)).toEqual(['M31/sub_003.fit', 'M31/sub_002.fit']);
   });
 
-  it('queues a frame measured by an older version of the analyzer again', () => {
+  it('queues a frame measured by an older version of the analyzer again', async () => {
     addFile('M31/sub_001.fit', 'sub');
     db.prepare(
       'INSERT INTO frameMetrics (relPath, size, mtimeMs, version, metricsJson, measuredAt) VALUES (?, 1, 1, ?, ?, ?)',
     ).run('M31/sub_001.fit', FRAME_METRICS_VERSION - 1, '{}', '2026-10-01T00:00:00Z');
-    expect(pendingFrames(10)).toEqual(['M31/sub_001.fit']);
+    expect(await pendingFrames(10)).toEqual(['M31/sub_001.fit']);
   });
 
-  it('does not queue frames whose file is gone from the library', () => {
+  it('does not queue frames whose file is gone from the library', async () => {
     addFile('M31/sub_001.fit', 'sub');
     db.prepare("UPDATE libraryFiles SET missingSince = '2026-10-05T00:00:00Z'").run();
-    expect(pendingFrames(10)).toEqual([]);
+    expect(await pendingFrames(10)).toEqual([]);
   });
 });
 
@@ -81,21 +81,21 @@ describe('analyze a linked folder at night', () => {
     updateSettingsData({ autoMeasureFrames: false });
   });
 
-  it('queues only the frames of enabled folders that asked for it', () => {
+  it('queues only the frames of enabled folders that asked for it', async () => {
     addSource('on', { importSubFrames: true, analyzeFrames: true });
     addSource('off', { importSubFrames: true });
     addSource('paused', { analyzeFrames: true }, 0);
     const wanted = addLinked('on', 'a.fit');
     addLinked('off', 'b.fit');
     addLinked('paused', 'c.fit');
-    expect(pendingLinkedFrames(10)).toEqual([wanted]);
+    expect(await pendingLinkedFrames(10)).toEqual([wanted]);
   });
 
-  it('does not depend on the global "Analyze frames after import" setting', () => {
+  it('does not depend on the global "Analyze frames after import" setting', async () => {
     addSource('on', { analyzeFrames: true });
     addLinked('on', 'a.fit');
     expect(getSettingsData().autoMeasureFrames).toBe(false);
-    expect(pendingLinkedFrames(10)).toHaveLength(1);
+    expect(await pendingLinkedFrames(10)).toHaveLength(1);
   });
 
   it('turns the option on and off without losing the folder\'s other link options', () => {
@@ -111,7 +111,7 @@ describe('analyze a linked folder at night', () => {
     const first = await measureNightlyFrames();
     expect(first).toEqual({ measured: 0, failed: 1, stoppedFor: 'done' });
     // The same unreadable frame is not retried on this run of the server.
-    expect(pendingLinkedFrames(10)).toEqual([]);
+    expect(await pendingLinkedFrames(10)).toEqual([]);
   });
 });
 

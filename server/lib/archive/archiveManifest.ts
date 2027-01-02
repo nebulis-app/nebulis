@@ -44,6 +44,9 @@ export interface ArchiveManifestFile {
    *  classification. Re-deriving this from the filename on the archive side would
    *  be a second, divergent definition. */
   isSubframe: boolean;
+  /** The telescope the library had this file from, so a restore can say so again. Absent when it had none, and on a
+   *  record written before this was kept. */
+  telescopeId?: string;
   /** What the run that archived this file saw, so an unchanged file is not hashed
    *  again. Absent on a record written before these were kept. Never used to decide
    *  that a file is safe to delete: deletion always re-verifies in full. */
@@ -92,10 +95,11 @@ export const EMPTY_ARCHIVE_MANIFEST: ArchiveManifest = { version: MANIFEST_VERSI
 
 function parseManifestFile(value: unknown): ArchiveManifestFile | null {
   if (!isRecord(value)) return null;
-  const { relPath, isSubframe, bytes, mtimeMs, sha256 } = value;
+  const { relPath, isSubframe, telescopeId, bytes, mtimeMs, sha256 } = value;
   if (typeof relPath !== 'string' || relPath.length === 0) return null;
   if (typeof isSubframe !== 'boolean') return null;
   const entry: ArchiveManifestFile = { relPath, isSubframe };
+  if (typeof telescopeId === 'string' && telescopeId) entry.telescopeId = telescopeId;
   // The digest fields are only meaningful together; a partial set is dropped so the
   // file is simply re-verified rather than trusted on half a record.
   if (typeof bytes === 'number' && Number.isFinite(bytes) && typeof mtimeMs === 'number' && Number.isFinite(mtimeMs)
@@ -291,6 +295,7 @@ export function mergeArchiveRun(
   for (const candidate of candidates) {
     const entry = byFolder.get(candidate.folderName) ?? { objectId: candidate.objectId, files: [] };
     const file: ArchiveManifestFile = { relPath: candidate.relPath, isSubframe: candidate.role === 'sub' };
+    if (candidate.telescopeId) file.telescopeId = candidate.telescopeId;
     if (candidate.sha256 !== undefined) {
       file.bytes = candidate.bytes;
       file.mtimeMs = candidate.mtimeMs;
@@ -305,7 +310,8 @@ export function mergeArchiveRun(
     const sameObject = existing !== undefined && existing.objectId !== '' && existing.objectId === incoming.objectId;
     const merged = new Map<string, ArchiveManifestFile>();
     for (const file of existing?.files ?? []) merged.set(file.relPath, file);
-    for (const file of incoming.files) merged.set(file.relPath, file);
+    // A file the library no longer knows the telescope of keeps the one recorded before.
+    for (const file of incoming.files) merged.set(file.relPath, { telescopeId: merged.get(file.relPath)?.telescopeId, ...file });
     objects[folderName] = {
       objectId: incoming.objectId,
       firstArchivedAt: sameObject ? existing.firstArchivedAt : nowIso,

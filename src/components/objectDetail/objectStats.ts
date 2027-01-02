@@ -7,12 +7,11 @@
  * turn and add them up yourself. These roll the same per-night figures the
  * observation page shows into a lifetime total.
  *
- * Capture data is optional by nature. It comes from the device's own sidecar,
- * which only some telescopes write, so integration and frame counts are null
- * when nothing recorded them. Null means unknown and must never render as 0.
+ * Integration and frame counts are null when the server could not tell them.
+ * Null means unknown and must never render as 0.
  */
 import { formatDuration, type CaptureMetric } from '../../lib/captureMetrics';
-import type { Session, SessionCaptureSummary } from '../../types';
+import type { Session } from '../../types';
 import { formatRelativeDuration, formatDate, formatNumber } from '../../lib/formatLocale';
 
 /** The subset of react-i18next's `t` these plain (non-hook) functions need. */
@@ -24,9 +23,11 @@ export interface ObjectTotals {
   /** Distinct calendar nights, which is smaller than `observations` when a
    *  variant was shot on the same night as its base. */
   nights: number;
+  /** Nights on record that have no picture. They are listed but not counted in `nights`. */
+  withoutPicture: number;
   firstNight: string | null;
   lastNight: string | null;
-  /** Summed from the device sidecar. Null when no night recorded any. */
+  /** Summed from the nights that count. Null when no night has a known time. */
   integrationSec: number | null;
   framesStacked: number | null;
   /** Always available: counted from the files on disk. */
@@ -35,10 +36,7 @@ export interface ObjectTotals {
   stacked: number;
 }
 
-export function summarizeObject(
-  allSessions: readonly Session[],
-  captureByDate: Record<string, SessionCaptureSummary> | undefined,
-): ObjectTotals {
+export function summarizeObject(allSessions: readonly Session[]): ObjectTotals {
   // A night with no picture left is not counted, here as on the Nights tab. (An older server sends no flag.)
   const sessions = allSessions.filter(s => s.hasPicture !== false);
   const nights = new Set<string>();
@@ -60,27 +58,20 @@ export function summarizeObject(
     stacked += s.stackedCount ?? 0;
   }
 
-  // Keyed by night. A night's sidecar record is held per date, so it is read once. The session rows' own figures
-  // (the server's fallbacks: sub-frame exposures, else the stacked file's name) are per object, so a night that has
-  // both a base and a variant session adds both.
-  let integrationSec: number | null = null;
-  let framesStacked: number | null = null;
+  // Each session carries its night's figures from the server's night record. A variant shot beside the base has its
+  // own, so both are added.
   const addKnown = (total: number | null, value: number | null | undefined) =>
     value == null ? total : (total ?? 0) + value;
-  for (const date of nights) {
-    const capture = captureByDate?.[date];
-    const ofNight = sessions.filter(s => s.date === date);
-    const nightIntegration = capture?.integrationSec
-      ?? ofNight.reduce<number | null>((n, s) => addKnown(n, s.integrationSec), null);
-    const nightFrames = capture?.framesStacked
-      ?? ofNight.reduce<number | null>((n, s) => addKnown(n, s.framesStacked), null);
-    integrationSec = addKnown(integrationSec, nightIntegration);
-    framesStacked = addKnown(framesStacked, nightFrames);
-  }
+  const integrationSec = sessions.reduce<number | null>((n, s) => addKnown(n, s.integrationSec), null);
+  const framesStacked = sessions.reduce<number | null>((n, s) => addKnown(n, s.framesStacked), null);
+  const withoutPicture = new Set(allSessions
+    .filter(s => s.hasPicture === false && s.date && s.date !== 'unknown' && !nights.has(s.date))
+    .map(s => s.date)).size;
 
   return {
     observations: sessions.length,
     nights: nights.size,
+    withoutPicture,
     firstNight,
     lastNight,
     integrationSec,
@@ -91,7 +82,6 @@ export function summarizeObject(
   };
 }
 
-/** Seconds as "12h 30m" / "45m". Matches the observation page's capture rail. */
 /** Integration as every other place on the object page writes it (`formatDuration`), so the banner, the Integration
  *  card and a night's heading never disagree by a rounding. */
 export function formatIntegration(seconds: number): string {
@@ -141,12 +131,16 @@ export function buildObjectMetrics(totals: Omit<ObjectTotals, 'processed'> & { /
   const metrics: CaptureMetric[] = [];
 
   // Nights, not observations: a variant shot beside its base on one night used to count twice and read as a
-  // different number from the Nights tab. The observation count rides along as the hint when the two differ.
+  // different number from the Nights tab. The hint names the nights left out for having no picture, else the
+  // observation count when that differs.
   metrics.push({
     key: 'nights',
     value: String(totals.nights),
     label: t('objectDetail.captureStats.nights', { count: totals.nights }),
-    hint: totals.nights !== totals.observations ? t('objectDetail.captureStats.observationsHint', { count: totals.observations }) : undefined,
+    showHint: totals.withoutPicture > 0,
+    hint: totals.withoutPicture > 0
+      ? t('objectDetail.captureStats.withoutPictureHint', { count: totals.withoutPicture })
+      : totals.nights !== totals.observations ? t('objectDetail.captureStats.observationsHint', { count: totals.observations }) : undefined,
   });
 
   // Integration is the number an imager tracks on a target, so it has a cell even when nothing recorded it: an

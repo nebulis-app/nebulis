@@ -49,7 +49,7 @@ import { formatNumber } from '../lib/formatLocale';
 import { horizonMatrix, altAzFromMatrix, equatorialVector } from '../lib/skyProjection';
 import { buildScene, projectScene, objectStates, frameAltAz, OBJECT_BLOCKED, OBJECT_HIDDEN } from '../lib/skyMapScene';
 import {
-  ALL_STATUSES, STATUS_FILTER_ALL, SCRUB_STEP_MINUTES, SKY_MAP_FOLDS_KEY, parseSkyMapFolds, scrubSteps, stepAtTime,
+  ALL_STATUSES, STATUS_FILTER_ALL, SCRUB_STEP_MINUTES, SKY_MAP_FOLDS_KEY, parseSkyMapFolds, scrubSteps, stepAtTime, darkStep, thumbPosition,
   timeAtStep, type SkyMapFolds, type SkyMapPanel, type StatusFilter, type ViewInsets,
 } from '../lib/skyMapView';
 import { useMediaQuery } from '../hooks/useMediaQuery';
@@ -557,7 +557,7 @@ export function SkyMapPage() {
           {/* From md up the map is the whole window under the nav (65 px); on a phone it is a card with the panels
               following it. */}
           <div
-            className={`relative h-[min(75dvh,44rem)] min-h-[26rem] overflow-hidden rounded-2xl border md:h-[calc(100dvh-4.0625rem)] md:min-h-[32rem] md:rounded-none md:border-0 group-[:fullscreen]/stage:h-dvh group-[:fullscreen]/stage:rounded-none group-[:fullscreen]/stage:border-0 ${
+            className={`relative h-[min(75dvh,44rem)] min-h-[26rem] overflow-hidden rounded-2xl border md:h-[calc(100dvh-4.0625rem-var(--safe-top))] md:min-h-[32rem] md:rounded-none md:border-0 group-[:fullscreen]/stage:h-dvh group-[:fullscreen]/stage:rounded-none group-[:fullscreen]/stage:border-0 ${
               isNight ? 'border-red-950 bg-black' : 'border-slate-800 bg-[var(--sky-stage-bg)]'
             }`}
           >
@@ -1117,15 +1117,23 @@ interface ScrubberProps {
 function TimeScrubber({ start, end, dark, marks, step, steps, tz, isNight, timeLabel, onStep, moon }: ScrubberProps) {
   const { t } = useTranslation('planner');
   const span = end.getTime() - start.getTime();
-  const pct = (d: Date) => Math.max(0, Math.min(100, ((d.getTime() - start.getTime()) / span) * 100));
   const inside = (d: Date | null): d is Date => d != null && d >= start && d <= end;
+  // Marks are drawn where the thumb goes for their step, so pressing one picks it. Dusk and dawn go to the first and
+  // last step that is dark; their exact times are in the imaging window beside the bar.
   const ticks = [
-    { at: marks.sunset, label: t('skyMap.marks.sunset') },
-    { at: marks.astroEnd, label: t('skyMap.marks.nightFalls') },
-    { at: marks.astroStart, label: t('skyMap.marks.nightEnds') },
-    { at: marks.sunrise, label: t('skyMap.marks.sunrise') },
-  ].filter((m): m is { at: Date; label: string } => inside(m.at));
+    { at: marks.sunset, label: t('skyMap.marks.sunset'), toward: null },
+    { at: marks.astroEnd, label: t('skyMap.marks.nightFalls'), toward: 'up' },
+    { at: marks.astroStart, label: t('skyMap.marks.nightEnds'), toward: 'down' },
+    { at: marks.sunrise, label: t('skyMap.marks.sunrise'), toward: null },
+  ].filter((m): m is { at: Date; label: string; toward: 'up' | 'down' | null } => inside(m.at));
   const twilight = ticks.map(m => `${m.label} ${formatHm(m.at, tz)}`).join(' · ');
+  const left = (atStep: number) => {
+    const { percent, px } = thumbPosition(atStep / Math.max(1, steps));
+    return `calc(${percent}% + ${px}px)`;
+  };
+  const stepOf = (d: Date, toward: 'up' | 'down' | null) => (toward ? darkStep(start, end, d, toward) : stepAtTime(start, end, d));
+  const darkFrom = dark && darkStep(start, end, dark.start, 'up');
+  const darkTo = dark && darkStep(start, end, dark.end, 'down');
 
   return (
     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
@@ -1133,16 +1141,26 @@ function TimeScrubber({ start, end, dark, marks, step, steps, tz, isNight, timeL
         className="relative h-7 w-full shrink-0 overflow-hidden rounded-lg sm:w-auto sm:min-w-0 sm:flex-1"
         style={{ background: twilightGradientCss(marks, start.getTime(), span, 'to right', isNight, false) }}
       >
-        {dark && (
+        {darkFrom != null && darkTo != null && (
           <div
             className={`pointer-events-none absolute inset-y-0 border-x ${isNight ? 'border-red-700/70' : 'border-accent-400/70'}`}
-            style={{ left: `${pct(dark.start)}%`, width: `${pct(dark.end) - pct(dark.start)}%` }}
+            style={{ left: left(darkFrom), width: `calc(${left(darkTo)} - ${left(darkFrom)})` }}
             aria-hidden="true"
           />
         )}
-        {ticks.map(m => (
-          <div key={m.label} className={`pointer-events-none absolute inset-y-0 w-px ${isNight ? 'bg-red-900' : 'bg-slate-400/60'}`} style={{ left: `${pct(m.at)}%` }} aria-hidden="true" />
-        ))}
+        {ticks.map(m => {
+          const at = stepOf(m.at, m.toward);
+          return (
+            <div key={m.label} className={`pointer-events-none absolute inset-y-0 w-px ${isNight ? 'bg-red-900' : 'bg-slate-400/60'}`} style={{ left: left(at) }} aria-hidden="true" data-sky-mark data-step={at}>
+              {/* Only dusk and dawn are named on the bar: sunset and sunrise are a few pixels from its ends. */}
+              {m.toward && (
+                <span className={`absolute top-1/2 -translate-y-1/2 whitespace-nowrap text-[10px] leading-none ${m.toward === 'up' ? 'left-1.5' : 'right-1.5'} ${isNight ? 'text-red-700' : 'text-white/70'}`}>
+                  {m.label}
+                </span>
+              )}
+            </div>
+          );
+        })}
         <input
           type="range"
           min={0}

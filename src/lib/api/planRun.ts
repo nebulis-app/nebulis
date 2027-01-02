@@ -71,7 +71,7 @@ export interface TelescopePlanView {
 
 export interface TelescopePlanState { state: string | null; plan: unknown; view?: TelescopePlanView }
 
-export const startTelescopePlan = (req: { telescopeId: string; sessionIds: number[]; lightPollutionFilter?: boolean; autofocus?: boolean; parkWhenDone?: boolean; focusGuard?: boolean; dewHeater?: boolean }) =>
+export const startTelescopePlan = (req: { telescopeId: string; sessionIds: number[]; lightPollutionFilter?: boolean; autofocus?: boolean; parkWhenDone?: boolean; focusGuard?: boolean; dewHeater?: boolean; exposureS?: number }) =>
   post<TelescopePlanResult>('/telescope-plan', { ...req });
 export const getTelescopePlan = (telescopeId: string) => fetchJSON<TelescopePlanState | null>(`/plan-runs/telescope-plan/${encodeURIComponent(telescopeId)}`);
 export const stopTelescopePlan = (telescopeId: string) => post<{ stopped: boolean }>(`/telescope-plan/${encodeURIComponent(telescopeId)}/stop`);

@@ -8,15 +8,17 @@ import { useMemo, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Cloud, Compass, Info, ListOrdered, type LucideIcon } from 'lucide-react';
-import { getRawForecastForSite, getPlannerCurve, getPlannerTargets } from '../../lib/api/planner';
+import { getRawForecastForSite, getPlannerCurve } from '../../lib/api/planner';
 import type { ScopeTelemetry } from '../../lib/api/seestarScope';
-import { BEST_NOW_MIN_ALT, selectBestNow } from '../../lib/bestNow';
+import { selectBestNow } from '../../lib/bestNow';
 import { getCatalogThumbnailUrl } from '../../lib/catalogImage';
 import { formatDuration } from '../../lib/captureMetrics';
 import { targetWindow } from '../../lib/sessionForecast';
 import { Tip } from '../ui/Tip';
 import type { GoToTarget } from './MountPanel';
+import { useBestNow } from './useBestNow';
 import { MICRO_LABEL } from './styles';
+import { useControlClock } from '../../hooks/useControlClock';
 
 export type InsightPart = 'tonight' | 'sky' | 'next';
 
@@ -31,7 +33,6 @@ interface Props {
   siteId: string | null;
   /** Something is being imaged, so there is less on the mission card and more room for these. */
   imaging: boolean;
-  timeZone?: string;
   /** Puts an object in the target form, ready for the next run. It never moves the telescope. */
   onPick: (target: GoToTarget) => void;
   /** For a column that fits itself to the window (useFitColumn): each part's priority, in place of the fixed height cut-offs. */
@@ -55,7 +56,7 @@ function Card({ isDark, title, icon: Icon, aside, className, fit, children }: { 
   return (
     <section aria-label={title} data-fit={fit} className={`rounded-2xl border p-3 ${isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white'} ${className}`}>
       <div className="mb-1.5 flex items-center gap-2">
-        <Icon className="h-3.5 w-3.5 shrink-0 text-accent-500" aria-hidden="true" />
+        <Icon className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
         <h2 className="min-w-0 truncate font-display text-[0.8125rem] font-semibold">{title}</h2>
         {aside && <span className="ml-auto shrink-0 font-display tabular-nums text-xs tabular-nums opacity-80">{aside}</span>}
       </div>
@@ -70,28 +71,28 @@ const CHART = { width: 320, height: 56 } as const;
  * The target's height through the night, the limit it should stay above, and a line at now. The scale runs from the horizon to a little
  * above tonight's peak, so the curve uses the height it is given; the part below the horizon is left out rather than drawn as a flat line.
  */
-function AltitudeCurve({ points, nowMs, label, startLabel, endLabel }: { points: Array<{ at: number; alt: number }>; nowMs: number; label: string; startLabel: string; endLabel: string }) {
+function AltitudeCurve({ points, nowMs, minAlt, label, startLabel, endLabel }: { points: Array<{ at: number; alt: number }>; nowMs: number; minAlt: number; label: string; startLabel: string; endLabel: string }) {
   const start = points[0].at;
   const span = Math.max(1, points[points.length - 1].at - start);
   const peak = Math.max(...points.map(p => p.alt));
-  const top = Math.min(90, Math.ceil((Math.max(peak, BEST_NOW_MIN_ALT) + 10) / 10) * 10);
+  const top = Math.min(90, Math.ceil((Math.max(peak, minAlt) + 10) / 10) * 10);
   const x = (at: number) => ((at - start) / span) * CHART.width;
   const y = (alt: number) => CHART.height - 1 - (Math.max(0, Math.min(top, alt)) / top) * (CHART.height - 3);
   // A new segment starts wherever the curve comes back above the horizon.
   const line = points.map((p, i) => (p.alt < 0 ? '' : `${i && points[i - 1].alt >= 0 ? 'L' : 'M'}${x(p.at).toFixed(1)} ${y(p.alt).toFixed(1)}`)).join('');
   const inNight = nowMs >= start && nowMs <= start + span;
-  const limitPct = (y(BEST_NOW_MIN_ALT) / CHART.height) * 100;
+  const limitPct = (y(minAlt) / CHART.height) * 100;
   return (
     <div className="flex min-h-0 flex-col xl:flex-1">
       <div className="relative min-h-0 xl:flex-1">
         <svg role="img" aria-label={label} viewBox={`0 0 ${CHART.width} ${CHART.height}`} preserveAspectRatio="none" className="block h-16 w-full xl:h-full xl:min-h-16">
           <line x1="0" x2={CHART.width} y1={CHART.height - 0.5} y2={CHART.height - 0.5} stroke="currentColor" strokeOpacity="0.15" vectorEffect="non-scaling-stroke" />
-          <line x1="0" x2={CHART.width} y1={y(BEST_NOW_MIN_ALT)} y2={y(BEST_NOW_MIN_ALT)} stroke="currentColor" strokeOpacity="0.3" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
+          <line x1="0" x2={CHART.width} y1={y(minAlt)} y2={y(minAlt)} stroke="currentColor" strokeOpacity="0.3" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
           <path d={line} fill="none" stroke="var(--color-accent-500)" strokeWidth="1.75" vectorEffect="non-scaling-stroke" />
           {inNight && <line x1={x(nowMs)} x2={x(nowMs)} y1="0" y2={CHART.height} stroke="currentColor" strokeOpacity="0.7" vectorEffect="non-scaling-stroke" />}
         </svg>
         {/* The limit's number sits in HTML: text inside the stretched SVG would be squashed. */}
-        <span aria-hidden="true" className="absolute left-0 -translate-y-full pb-px font-display tabular-nums text-[0.625rem] tabular-nums opacity-50" style={{ top: `${limitPct}%` }}>{BEST_NOW_MIN_ALT}°</span>
+        <span aria-hidden="true" className="absolute left-0 -translate-y-full pb-px font-display tabular-nums text-[0.625rem] tabular-nums opacity-50" style={{ top: `${limitPct}%` }}>{minAlt}°</span>
       </div>
       <div aria-hidden="true" className="mt-0.5 flex justify-between font-display tabular-nums text-[0.6875rem] tabular-nums opacity-60">
         <span>{startLabel}</span>
@@ -101,18 +102,11 @@ function AltitudeCurve({ points, nowMs, label, startLabel, endLabel }: { points:
   );
 }
 
-export function SessionInsights({ isDark, parts, objectId, telemetry, siteId, imaging, timeZone, onPick, fit, skyNow }: Props) {
+export function SessionInsights({ isDark, parts, objectId, telemetry, siteId, imaging, onPick, fit, skyNow }: Props) {
   const { t } = useTranslation('settings');
   const i = (key: string, values?: Record<string, unknown>) => t(`telescopeControl.insights.${key}`, values);
-  // In the observing site's zone, written the way the rest of the page writes a time. A zone Intl rejects falls back to the device's.
-  const time = (ms: number) => {
-    const shape = { hour: 'numeric', minute: '2-digit' } as const;
-    try {
-      return new Date(ms).toLocaleTimeString([], { ...shape, timeZone });
-    } catch {
-      return new Date(ms).toLocaleTimeString([], shape);
-    }
-  };
+  const { clock } = useControlClock();
+  const time = (ms: number) => clock(new Date(ms));
   const mode = imaging ? 'run' : 'idle';
   const place = (part: InsightPart) => (fit?.[part] !== undefined ? { fit: fit[part], className: '' } : { className: FITS[part][mode] });
 
@@ -123,27 +117,20 @@ export function SessionInsights({ isDark, parts, objectId, telemetry, siteId, im
     staleTime: 10 * 60_000,
     retry: false,
   });
-  const best = useQuery({
-    queryKey: ['control-best-now'],
-    queryFn: () => getPlannerTargets({ minAlt: 25, limit: 60 }),
-    enabled: imaging && parts.includes('next'),
-    refetchInterval: 60_000,
-    staleTime: 30_000,
-    retry: false,
-  });
-
+  const best = useBestNow({ enabled: imaging && parts.includes('next'), retry: false });
+  const { minAlt, notDark } = best;
   // The telescope's own reading says what time it is, and moves on every 5 seconds.
   const readAt = telemetry ? Date.parse(telemetry.readAt) : curve.dataUpdatedAt;
   const curvePoints = useMemo(() => (Array.isArray(curve.data?.curve) ? curve.data.curve : []), [curve.data]);
   const points = useMemo(() => curvePoints.map(p => ({ at: Date.parse(p.time), alt: p.alt })).filter(p => Number.isFinite(p.at)), [curvePoints]);
-  const span = targetWindow(curvePoints, readAt, BEST_NOW_MIN_ALT);
+  const span = targetWindow(curvePoints, readAt, minAlt);
   // The catalog's own name for the object reads better than its id ("Horsehead Nebula", not "B33").
   const displayName = curve.data?.entry?.commonNames?.[0] || curve.data?.entry?.name || objectId;
   const nightEnd = curve.data?.nightEnd ? Date.parse(curve.data.nightEnd) : NaN;
   const nightEndMs = Number.isFinite(nightEnd) ? nightEnd : null;
   // Whole minutes of dark left, so the line does not tick every second.
   const darkLeftS = nightEndMs !== null && nightEndMs > readAt ? Math.round((nightEndMs - readAt) / 60_000) * 60 : null;
-  const aboveNow = span?.altNow != null && span.altNow >= BEST_NOW_MIN_ALT;
+  const aboveNow = span?.altNow != null && span.altNow >= minAlt;
   const peakEdge = !span || points.length < 2 ? null
     : span.peakAt === points[points.length - 1].at ? 'dawn'
     : span.peakAt === points[0].at ? 'dusk'
@@ -170,7 +157,11 @@ export function SessionInsights({ isDark, parts, objectId, telemetry, siteId, im
   const hasHours = skyHours.length > 1 && skyAverage !== null;
   const allClear = hasHours && skyHours.every(h => h.cloudCover < CLEAR_SKY_PERCENT);
 
-  const alternatives = useMemo(() => selectBestNow(best.data?.targets ?? [], best.dataUpdatedAt, { limit: 4, darkEnd: best.data?.nightEnd ?? best.data?.timelineEnd }).filter(row => row.target.id !== objectId).slice(0, 3), [best.data, best.dataUpdatedAt, objectId]);
+  const alternatives = useMemo(
+    () => selectBestNow(best.planner.data?.targets ?? [], best.readAt, { limit: 4, minAlt, darkStart: best.darkStart, darkEnd: best.darkEnd })
+      .filter(row => row.target.id !== objectId).slice(0, 3),
+    [best.planner.data, best.readAt, best.darkStart, best.darkEnd, minAlt, objectId],
+  );
 
   return (
     <>
@@ -220,7 +211,7 @@ export function SessionInsights({ isDark, parts, objectId, telemetry, siteId, im
         <Card isDark={isDark} title={i('tonight.title', { name: displayName })} icon={Compass} aside={span.altNow === null ? null : i('tonight.now', { alt: Math.round(span.altNow) })} {...place('tonight')} className={`${place('tonight').className} xl:flex xl:max-h-80 xl:flex-1 xl:flex-col`}>
           {/* The curve takes what height is left and gives way first, below 680px, so the times under it stay on show. */}
           <div className="flex min-h-0 flex-col xl:flex-1 xl:[@media(max-height:679px)]:hidden">
-            <AltitudeCurve points={points} nowMs={readAt} label={i('tonight.chart', { name: displayName })} startLabel={time(points[0].at)} endLabel={time(points[points.length - 1].at)} />
+            <AltitudeCurve points={points} nowMs={readAt} minAlt={minAlt} label={i('tonight.chart', { name: displayName })} startLabel={time(points[0].at)} endLabel={time(points[points.length - 1].at)} />
           </div>
           <dl className="mt-1 grid grid-cols-3 gap-2 text-xs">
             <div className="min-w-0">
@@ -239,8 +230,8 @@ export function SessionInsights({ isDark, parts, objectId, telemetry, siteId, im
             </div>
             <div className="min-w-0">
               <dt className={`opacity-70 ${MICRO_LABEL}`}>
-                <Tip text={i('tonight.limitHint', { alt: BEST_NOW_MIN_ALT })} focusable className="inline-flex cursor-help items-center gap-1">
-                  {span.risesAt !== null ? i('tonight.rises') : span.dropsAt !== null ? i('tonight.drops') : i('tonight.above', { alt: BEST_NOW_MIN_ALT })}
+                <Tip text={i('tonight.limitHint', { alt: minAlt })} focusable className="inline-flex cursor-help items-center gap-1">
+                  {span.risesAt !== null ? i('tonight.rises') : span.dropsAt !== null ? i('tonight.drops') : i('tonight.above', { alt: minAlt })}
                   <Info className="h-3 w-3 opacity-60" aria-hidden="true" />
                 </Tip>
               </dt>
@@ -261,15 +252,16 @@ export function SessionInsights({ isDark, parts, objectId, telemetry, siteId, im
         </Card>
       )}
 
-      {parts.includes('next') && alternatives.length > 0 && (
+      {parts.includes('next') && (alternatives.length > 0 || notDark) && (
         <Card isDark={isDark} title={i('next.title')} icon={ListOrdered} {...place('next')}>
+          {notDark && <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{t(notDark.key, notDark.values)}</p>}
           <ul className="space-y-1">
             {alternatives.map(({ target }) => (
               <li key={target.id}>
                 <Tip text={i('next.pickHint')} className="block">
                   <button
                     type="button"
-                    onClick={() => onPick({ ra: target.ra, dec: target.dec, name: target.id })}
+                    onClick={() => onPick({ ra: target.ra, dec: target.dec, name: target.id, objectType: target.type })}
                     className={`flex w-full items-center gap-2 rounded-lg px-1 py-0.5 text-left text-xs transition ${isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-100'}`}
                   >
                     <img src={getCatalogThumbnailUrl(target.id, target.majorAxisArcmin)} alt="" loading="lazy" className="h-6 w-6 shrink-0 rounded-lg bg-slate-950 object-cover" />

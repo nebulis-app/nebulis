@@ -2,6 +2,7 @@
  * Picks tonight's targets so the grid is not ten of one thing: the best of each type family in turn
  * until it is full. The idea is jjmartres's (PR #16).
  */
+import { bestOrder } from '../../lib/best';
 import type { PlannerTarget } from '../../lib/api/planner';
 import { exploreCategoryForType } from '../../lib/exploreCategory';
 
@@ -22,7 +23,7 @@ export function targetFamily(type: string): TargetFamily {
 }
 
 export function targetRank(target: PlannerTarget): number {
-  return target.tonightRank ?? target.bestTonightScore ?? 0;
+  return bestOrder(target);
 }
 
 /** Pass `random` to shuffle; without it the answer is the same every time. */

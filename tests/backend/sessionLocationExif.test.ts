@@ -80,7 +80,8 @@ function dwarfFits(extra: Array<[string, string]> = []): Buffer {
     ...extra.map(([k, v]) => card(k, v)),
     'END'.padEnd(80),
   ].join('');
-  return Buffer.from(cards.padEnd(Math.ceil(cards.length / 2880) * 2880), 'ascii');
+  const header = Buffer.from(cards.padEnd(Math.ceil(cards.length / 2880) * 2880), 'ascii');
+  return Buffer.concat([header, Buffer.alloc(16 * 16 * 2)]);
 }
 
 /** A linked root holding one DWARF observation folder, laid out like the device's. */
@@ -168,7 +169,7 @@ describe('linked DWARF folder: location from stacked.jpg', () => {
   it('reaches the detail page and the world map', async () => {
     await commitSource(makeDwarfRoot(), SETTINGS, { label: 'dwarf' });
 
-    const detail = getLocalObservationDetail(OBJECT_ID, NIGHT);
+    const detail = await getLocalObservationDetail(OBJECT_ID, NIGHT);
     expect(detail).toMatchObject({
       coordinates: { lat: GPS.lat, lon: GPS.lon },
       locationSource: 'exif',
@@ -177,7 +178,7 @@ describe('linked DWARF folder: location from stacked.jpg', () => {
       fileElevationM: 900,
       matchedSite: null,
     });
-    const onMap = getObservationLocations().find(o => o.objectId === OBJECT_ID && o.date === NIGHT);
+    const onMap = (await getObservationLocations()).find(o => o.objectId === OBJECT_ID && o.date === NIGHT);
     expect(onMap).toMatchObject({ lat: GPS.lat, lon: GPS.lon, source: 'fits' });
   });
 
@@ -370,8 +371,8 @@ describe('matching a saved observing site within 50 m', () => {
     // Not written into siteId: a match stays the files' decision.
     const row = db.prepare('SELECT siteId FROM librarySessions WHERE objectId = ? AND date = ?').get(OBJECT_ID, NIGHT) as { siteId: string | null };
     expect(row.siteId).toBeNull();
-    expect(getLocalObservationDetail(OBJECT_ID, NIGHT)).toMatchObject({ locationLabel: 'Observatory', siteId: null, matchedSite: { id: obs.id } });
-    expect(getObservationLocations().find(o => o.objectId === OBJECT_ID)).toMatchObject({ source: 'fits' });
+    expect(await getLocalObservationDetail(OBJECT_ID, NIGHT)).toMatchObject({ locationLabel: 'Observatory', siteId: null, matchedSite: { id: obs.id } });
+    expect((await getObservationLocations()).find(o => o.objectId === OBJECT_ID)).toMatchObject({ source: 'fits' });
   });
 
   it('keeps the transient site when the nearest saved site is 70 m away', async () => {

@@ -1,0 +1,232 @@
+{
+  "about": "Known reads of the whole library, for tests/backend/wholeLibraryReads.test.ts. This list only shrinks. when: request, action (a person starts it), job (background), boot, small (a table or part of one that stays small).",
+  "queries": [
+    {
+      "file": "server/lib/annotate/autoSolve.ts",
+      "when": "request",
+      "why": "Solving status. Counts from an index.",
+      "sql": "SELECT (SELECT COUNT(*) FROM fileWcs) AS solved, (SELECT COUNT(*) FROM fileSolveFailures) AS failed"
+    },
+    {
+      "file": "server/lib/archive/archiveSelect.ts",
+      "when": "job",
+      "why": "Archive run and its dry run.",
+      "sql": "SELECT objectId, COUNT(*) AS n FROM libraryFiles WHERE sourceId IS NOT NULL AND missingSince IS NULL GROUP BY objectId"
+    },
+    {
+      "file": "server/lib/asiair/live.ts",
+      "when": "small",
+      "why": "One telescope's own log, newest first.",
+      "sql": "SELECT night, at FROM asiairEvents WHERE telescopeId = ? ORDER BY at DESC LIMIT 1"
+    },
+    {
+      "file": "server/lib/asiair/live.ts",
+      "when": "small",
+      "why": "One telescope's own guide runs.",
+      "sql": "SELECT pierSide, startAt FROM asiairGuideRuns WHERE telescopeId = ? AND pierSide IS NOT NULL ORDER BY startAt DESC LIMIT 1"
+    },
+    {
+      "file": "server/lib/asiair/live.ts",
+      "when": "small",
+      "why": "One telescope's own guide runs.",
+      "sql": "SELECT pixelScale FROM asiairGuideRuns WHERE telescopeId = ? AND pixelScale IS NOT NULL ORDER BY startAt DESC LIMIT 1"
+    },
+    {
+      "file": "server/lib/frameAnalysis/autoMeasure.ts",
+      "when": "small",
+      "why": "Only frames that could not be measured.",
+      "sql": "SELECT COUNT(*) AS n FROM frameMeasureFailures WHERE attempts >= ?"
+    },
+    {
+      "file": "server/lib/frameAnalysis/cache.ts",
+      "when": "action",
+      "why": "After an optical configuration changes.",
+      "sql": "DELETE FROM frameMetrics WHERE json_valid(metricsJson) AND json_extract(metricsJson, '$.rig.focal') IS NULL"
+    },
+    {
+      "file": "server/lib/frameAnalysis/failures.ts",
+      "when": "small",
+      "why": "Only frames that could not be measured.",
+      "sql": "SELECT relPath, message, attempts, lastAt FROM frameMeasureFailures"
+    },
+    {
+      "file": "server/lib/frameAnalysis/failures.ts",
+      "when": "small",
+      "why": "Only frames that could not be measured.",
+      "sql": "SELECT relPath, message, attempts, lastAt FROM frameMeasureFailures ORDER BY attempts DESC, lastAt ASC LIMIT ?"
+    },
+    {
+      "file": "server/lib/library/adoptReconcile.ts",
+      "when": "action",
+      "why": "Library health repair.",
+      "sql": "SELECT DISTINCT objectId FROM libraryFiles WHERE sourceId IS NULL"
+    },
+    {
+      "file": "server/lib/library/housekeeping.ts",
+      "when": "job",
+      "why": "Nightly.",
+      "sql": "DELETE FROM sessionImportLog WHERE outcome = 'skipped' OR importedAt < ?"
+    },
+    {
+      "file": "server/lib/library/libraryFiles.ts",
+      "when": "boot",
+      "why": "Before the server listens.",
+      "sql": "SELECT id, objectId, fileName, captureDate, captureTime, sessionDateOverride FROM libraryFiles WHERE sourceId IS NOT NULL AND captureDate IS NOT NULL AND sessionDateOverride IS NULL"
+    },
+    {
+      "file": "server/lib/library/libraryIndex.ts",
+      "when": "job",
+      "why": "Library index pass, a full scan per batch and one more to find none left.",
+      "sql": "SELECT id, fileName FROM libraryFiles WHERE parserVersion IS NOT ? LIMIT ?"
+    },
+    {
+      "file": "server/lib/library/libraryIndex.ts",
+      "when": "job",
+      "why": "Library index pass.",
+      "sql": "SELECT id, objectId, relPath, bytes, mtimeMs FROM libraryFiles WHERE sourceId IS NULL AND missingSince IS NULL AND mtimeMs IS NULL"
+    },
+    {
+      "file": "server/lib/library/librarySources.ts",
+      "when": "action",
+      "why": "Linking, rescanning, or removing one linked folder.",
+      "sql": "DELETE FROM libraryFiles WHERE sourceId = ?"
+    },
+    {
+      "file": "server/lib/library/librarySources.ts",
+      "when": "action",
+      "why": "Linking, rescanning, or removing one linked folder.",
+      "sql": "SELECT COUNT(*) AS files, COUNT(DISTINCT objectId) AS objects, COALESCE(SUM(bytes), 0) AS bytes FROM libraryFiles WHERE sourceId = ? AND missingSince IS NULL"
+    },
+    {
+      "file": "server/lib/library/librarySources.ts",
+      "when": "action",
+      "why": "Linking, rescanning, or removing one linked folder.",
+      "sql": "SELECT COUNT(*) AS n FROM libraryFiles WHERE sourceId = ?"
+    },
+    {
+      "file": "server/lib/library/librarySources.ts",
+      "when": "action",
+      "why": "Linking, rescanning, or removing one linked folder.",
+      "sql": "SELECT DISTINCT objectId FROM libraryFiles WHERE sourceId = ? AND missingSince IS NULL"
+    },
+    {
+      "file": "server/lib/library/librarySources.ts",
+      "when": "action",
+      "why": "Linking, rescanning, or removing one linked folder.",
+      "sql": "SELECT objectId, captureDate, captureTime, sessionDateOverride FROM libraryFiles WHERE sourceId = ?"
+    },
+    {
+      "file": "server/lib/library/librarySources.ts",
+      "when": "action",
+      "why": "Linking, rescanning, or removing one linked folder.",
+      "sql": "SELECT objectId, captureDate, captureTime, sessionDateOverride FROM libraryFiles WHERE sourceId = ? AND captureDate IS NOT NULL AND missingSince IS NULL"
+    },
+    {
+      "file": "server/lib/library/librarySources.ts",
+      "when": "action",
+      "why": "Linking, rescanning, or removing one linked folder.",
+      "sql": "SELECT relPath, fileName, objectId, sourcePath, bytes, mtimeMs, missingSince, captureDate, captureTime, sessionDateOverride FROM libraryFiles WHERE sourceId = ?"
+    },
+    {
+      "file": "server/lib/library/librarySources.ts",
+      "when": "boot",
+      "why": "One index step per linked folder: MIN stops at the first row it finds.",
+      "sql": "SELECT MIN(sourceId) AS id FROM libraryFiles WHERE sourceId > ?"
+    },
+    {
+      "file": "server/lib/library/linkedTelescope.ts",
+      "when": "action",
+      "why": "Linking, rescanning, or removing one linked folder.",
+      "sql": "SELECT DISTINCT objectId FROM libraryFiles WHERE sourceId = ?"
+    },
+    {
+      "file": "server/lib/library/linkedTelescope.ts",
+      "when": "action",
+      "why": "Linking, rescanning, or removing one linked folder.",
+      "sql": "UPDATE libraryFiles SET telescopeId = ? WHERE sourceId = ? AND (telescopeId IS NULL OR telescopeId = ?)"
+    },
+    {
+      "file": "server/lib/library/observations.ts",
+      "when": "boot",
+      "why": "At startup.",
+      "sql": "SELECT * FROM libraryFiles WHERE (fileName LIKE 'Stacked%' OR fileName LIKE 'DSO%Stacked%') AND captureTime >= '070000' AND captureTime < '120000'"
+    },
+    {
+      "file": "server/lib/library/observations.ts",
+      "when": "action",
+      "why": "Moving every night to another telescope.",
+      "sql": "UPDATE libraryFiles SET telescopeId = ? WHERE telescopeId = ?"
+    },
+    {
+      "file": "server/lib/rigTrends.ts",
+      "when": "small",
+      "why": "One telescope's own log.",
+      "sql": "SELECT night, COUNT(*) AS n FROM asiairEvents WHERE telescopeId = ? AND type IN ('guide_lost', 'guide_no_star', 'guide_settle_failed') GROUP BY night"
+    },
+    {
+      "file": "server/lib/rigTrends.ts",
+      "when": "small",
+      "why": "One telescope's own log.",
+      "sql": "SELECT night, at, dataJson FROM asiairEvents WHERE telescopeId = ? AND type = 'autofocus' ORDER BY at"
+    },
+    {
+      "file": "server/lib/rigTrends.ts",
+      "when": "small",
+      "why": "One telescope's own guide runs.",
+      "sql": "SELECT night, rmsTotal, frames, dropped, counted FROM asiairGuideRuns WHERE telescopeId = ?"
+    },
+    {
+      "file": "server/lib/systemLog.ts",
+      "when": "small",
+      "why": "The system log, which is pruned.",
+      "sql": "SELECT * FROM systemLog WHERE ? ORDER BY createdAt DESC LIMIT ? OFFSET ?"
+    },
+    {
+      "file": "server/lib/systemLog.ts",
+      "when": "small",
+      "why": "The system log, which is pruned.",
+      "sql": "SELECT COUNT(*) as count FROM systemLog WHERE ?"
+    }
+  ],
+  "routes": [
+    {
+      "route": "storage /cleanup",
+      "why": "Checks each sub-frame on the disk. Reads them in small windows, so it does not hold up a request."
+    },
+    {
+      "route": "storage /analyze",
+      "why": "Checks each file on the disk. Reads them in small windows, so it does not hold up a request."
+    },
+    {
+      "route": "telescopes /:id/seen-gear",
+      "why": "Reads in pages and yields between them, so it does not hold up a request."
+    }
+  ],
+  "unplanned": [
+    {
+      "file": "server/lib/library/libraryIndex.ts",
+      "sql": "sql",
+      "why": "Built at run time."
+    },
+    {
+      "file": "server/lib/library/objects.ts",
+      "sql": "m.sql",
+      "why": "Built at run time."
+    },
+    {
+      "file": "server/lib/library/objects.ts",
+      "sql": "m.sql",
+      "why": "Built at run time."
+    },
+    {
+      "file": "server/lib/seestar/scopeLogStore.ts",
+      "sql": "`INSERT OR REPLACE INTO scopeLogSamples (sessionId, ${SAMPLE_COLUMNS.join(', ')}) VALUES (?, ${SAMPLE_COLUMNS.map(() => '?').join(', ')})`",
+      "why": "Built at run time."
+    },
+    {
+      "file": "server/lib/seestar/scopeLogStore.ts",
+      "sql": "`SELECT batteryPercent FROM scopeLogSamples WHERE sessionId = ? AND batteryPercent IS NOT NULL ORDER BY at ${order} LIMIT 1`",
+      "why": "Built at run time."
+    }
+  ]
+}

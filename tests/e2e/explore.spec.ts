@@ -364,15 +364,15 @@ test.describe('Explore', () => {
     await mockExplore(page);
     await page.goto('/explore/galaxies');
     const button = page.getByRole('button', { name: /^Sort/ });
-    await expect(button).toHaveText('Best');
-    await expect(button).toHaveAccessibleName('Sort: Best');
+    await expect(button).toHaveText('Top picks');
+    await expect(button).toHaveAccessibleName('Sort: Top picks');
     await expect(page.locator('select')).toHaveCount(0);
 
     // Opening lands on the current choice; arrows move, Enter picks, focus comes back to the button.
     await button.focus();
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('option', { name: 'Best', exact: true })).toBeFocused();
-    await expect(page.getByRole('option', { name: 'Best', exact: true })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('option', { name: 'Top picks', exact: true })).toBeFocused();
+    await expect(page.getByRole('option', { name: 'Top picks', exact: true })).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');

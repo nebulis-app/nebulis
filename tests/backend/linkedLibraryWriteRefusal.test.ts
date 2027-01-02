@@ -92,7 +92,7 @@ describe('linked (non-copied) library files are never mutated or deleted', () =>
     expect(fs.existsSync(path.join(managedDir, 'Stacked_1.jpg'))).toBe(false);
   });
 
-  it('deleteLocalObject tombstones an object with linked files and drops all its libraryFiles rows, but never touches the linked bytes on disk', () => {
+  it('deleteLocalObject tombstones an object with linked files and drops all its libraryFiles rows, but never touches the linked bytes on disk', async () => {
     fs.writeFileSync(path.join(sourceRoot, 'photo.jpg'), 'still-here');
     const relPath = `@src/src_deleteobj/photo.jpg`;
     linkFile({ sourceId: 'src_deleteobj', rootPath: sourceRoot, objectId, relPath, sourcePath: 'photo.jpg' });
@@ -101,7 +101,7 @@ describe('linked (non-copied) library files are never mutated or deleted', () =>
       null, null, null, null, null, null, null, null, null,
     );
 
-    expect(() => deleteLocalObject(objectId)).not.toThrow();
+    await expect(deleteLocalObject(objectId)).resolves.toBeUndefined();
 
     const row = db.prepare<[string], { deleted: number }>(
       'SELECT deleted FROM libraryObjects WHERE objectId = ?',

@@ -167,7 +167,8 @@ export interface StoryNight {
 export function storyNights(observations: ObservationSummary[], ids: readonly string[], integration: IntegrationBreakdown | undefined): StoryNight[] {
   const byDate = new Map<string, ObservationSummary>();
   for (const id of ids) {
-    for (const o of observations) if (o.objectId === id && !byDate.has(o.date)) byDate.set(o.date, o);
+    // A night with no picture left is not counted, here as on the object page. (An older server sends no flag.)
+    for (const o of observations) if (o.objectId === id && o.hasPicture !== false && !byDate.has(o.date)) byDate.set(o.date, o);
   }
   return [...byDate.values()]
     .sort((a, b) => a.date.localeCompare(b.date))

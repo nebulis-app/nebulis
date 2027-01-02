@@ -29,7 +29,7 @@ for (const scroll of ['top', 'partway'] as const) {
       }
       const where = () => list.evaluate(el => Math.round(el.getBoundingClientRect().top));
       const start = await where();
-      for (const name of [/^Sub-frames/, /^Processed/, /^Images/, /^Processed/]) {
+      for (const name of [/^Sub-frames/, /^Processed/, /^All/, /^Processed/]) {
         await page.getByRole('tab', { name }).evaluate(el => (el as HTMLElement).click());
         await expect(page.getByRole('tab', { name })).toHaveAttribute('aria-selected', 'true');
         await page.waitForTimeout(300);

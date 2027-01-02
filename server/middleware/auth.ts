@@ -152,11 +152,15 @@ export function apiAuth(req: Request, res: Response, next: NextFunction) {
   // block below), because a ZIP of everything is both sensitive and expensive
   // and does not need to be a bare public URL the way an <img> src does.
   //
-  // READ METHODS ONLY. Several of these prefixes also host a mutating route:
-  // `DELETE /library/file` and `DELETE /telescope/files` both sit behind
-  // `requireAdmin`. If the bypass covered them it would strip `req.userRole`
-  // before that guard ran, so the guard would 403 EVERY caller including a real
-  // admin, making the route impossible to use (regression seen 2026-08).
+  // ORIGINAL FILES ARE NOT HERE: `/library/file`, `/telescope/files` and
+  // `/library/processed-images/:id` send a file's own bytes, and those can say
+  // where it was taken (FITS SITELAT/SITELONG, EXIF GPS). The web app's <img>
+  // and downloads carry the session cookie, and the apps send their token. The
+  // thumbnail routes below are re-encoded pictures, without that metadata.
+  //
+  // READ METHODS ONLY. If the bypass covered a mutating route on one of these
+  // paths it would strip `req.userRole` before `requireAdmin` ran, and the guard
+  // would 403 every caller including a real admin (regression seen 2026-08).
   //
   // Anchored explicitly to "?", "/", or end-of-path. Using \b after the path
   // matched arbitrary characters (e.g. `/library/file%00something`) because \b
@@ -195,7 +199,6 @@ export function apiAuth(req: Request, res: Response, next: NextFunction) {
 
   if (
     isReadMethod && (
-      req.path.match(/^\/library\/file(\?|\/|$)/) ||
       req.path.match(/^\/library\/file\/thumbnail(\?|\/|$)/) ||
       // <video src> and the native clients' AVPlayer/ExoPlayer cannot send an
       // Authorization header, same as <img>. Path-derived bytes, contained to the
@@ -209,7 +212,6 @@ export function apiAuth(req: Request, res: Response, next: NextFunction) {
       req.path.match(/^\/sites\/photos\/[0-9a-f-]{36}(\?|\/|$)/) ||
       // The owner's picture of a telescope: <img> sends no header. Random UUID id, read only.
       req.path.match(/^\/telescopes\/[0-9a-f-]{36}\/photo(\?|$)/) ||
-      req.path.match(/^\/library\/processed-images\//) ||
       // Fixed built-in artwork for the gallery-image picker; <img> sends no header.
       req.path.match(/^\/library\/builtin-art\/[a-z]+(\?|$)/) ||
       // Pre-built subframe ZIPs served by one-time token (the token IS the
@@ -217,7 +219,6 @@ export function apiAuth(req: Request, res: Response, next: NextFunction) {
       // whole-object ZIP route (`/library/download/objects/:id`) is handled
       // separately above via a signed `?t=` token.
       req.path.match(/^\/library\/download\/tmp\//) ||
-      req.path.match(/^\/telescope\/files(\?|\/|$)/) ||
       req.path.match(/^\/telescope\/objects\/[^/]+\/thumbnail(\?|\/|$)/) ||
       // The same thumbnail through the deprecated `/seestar/*` alias, so the rewrite
       // does not turn an unauthenticated <img> request into a 401. Mirrors the line

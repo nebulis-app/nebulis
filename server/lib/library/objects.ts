@@ -5,6 +5,7 @@
  * library-wide constants, and object-level CRUD/query helpers used across the
  * other library/* modules.
  */
+import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { getLibraryDir } from '../libraryPath.js';
@@ -19,6 +20,9 @@ import {
 } from '../telescopeFiles.js';
 import { resolveCanonicalId, expandSearchAliases, getAliasesForCanonical, normalizeDesignation, isDesignationShaped } from '../catalogAliases.js';
 import { getCatalogEntry } from '../catalogLookup.js';
+import { getOverride } from '../catalogOverrides.js';
+import { getBaseCatalogEntry } from '../../data/catalog.js';
+import { DSO_RECORDS, recordFor } from '../../data/dsoCatalogData.js';
 import { parseNicknames } from './nicknames.js';
 import { parseGalleryCrop } from './galleryCrop.js';
 import { SOLAR_SYSTEM_LOOKUP_KEYS } from '../../data/solar-system-catalog.js';
@@ -31,6 +35,7 @@ import { isEnrichmentCoolingDown } from './enrichmentCooldown.js';
 import { isReservedLibraryDir } from './archiveFolders.js';
 import { resolveLibraryFile, LinkedFileReadOnlyError } from './fileResolver.js';
 import { dropImageVersions, ownerKeysWithVersions } from './imageVersions.js';
+import { removeEdit } from '../imageEdit/versions.js';
 import {
   resolverFor,
   deleteLibraryFileRow,
@@ -42,6 +47,7 @@ import {
 } from './libraryFiles.js';
 import { existingSpelling } from './importObjectId.js';
 import { listObjectFiles, getObjectLayout } from './libraryLayout.js';
+import { forEachAtOnce, removeFile, removeFolder } from './libraryTrash.js';
 import { listIndexedEntries, objectFolderPresent } from './libraryIndex.js';
 import { rekeyLibraryObject } from './libraryRekey.js';
 import { consolidateObjectFolder } from './libraryConsolidate.js';
@@ -53,14 +59,16 @@ import { WIDE_CAPTURES, getWideCaptureObjectId, patchWideCaptureObjectMeta } fro
 import { isMilkyWayName, MILKY_WAY_DESCRIPTION, MILKY_WAY_WIKI_URL } from '../milkyWayCuration.js';
 import { looksLikeComet, isMovingObject } from './movingObject.js';
 import { tidyUnknownName } from './tidyName.js';
+import { picturedNightCounts } from './picturedNights.js';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
 /** Where a target sits in the user's own processing pipeline (Siril/PixInsight/etc.).
  *
- *  It follows what the object holds (`syncProcessingStatus`): a processed image or a processing project makes it
- *  "processed", and removing the last one sets it back to "unprocessed". The user can still set any status by hand
- *  (a re-edit under way is "processing"); it holds until the object's processed images or projects next change. */
+ *  It follows what the object holds (`syncProcessingStatus`): a processed image or an uploaded processing project file
+ *  makes it "processed"; without one, a project that is not finished makes it "processing", and nothing at all
+ *  "unprocessed". The user can still set any status by hand (a re-edit under way is "processing"); it holds until one of
+ *  those next changes. */
 export type ProcessingStatus = 'unprocessed' | 'processing' | 'processed';
 export const PROCESSING_STATUSES: readonly ProcessingStatus[] = ['unprocessed', 'processing', 'processed'];
 export function isProcessingStatus(value: unknown): value is ProcessingStatus {
@@ -298,6 +306,9 @@ try { db.prepare('SELECT importRunning FROM libraryMeta LIMIT 0').run(); }
 catch { db.prepare('ALTER TABLE libraryMeta ADD COLUMN importRunning INTEGER NOT NULL DEFAULT 0').run(); }
 try { db.prepare('SELECT importStartedAt FROM libraryMeta LIMIT 0').run(); }
 catch { db.prepare('ALTER TABLE libraryMeta ADD COLUMN importStartedAt TEXT').run(); }
+// The catalog the library's copied columns were last resolved from; see refreshLibraryCatalogColumns.
+try { db.prepare('SELECT catalogHash FROM libraryMeta LIMIT 0').run(); }
+catch { db.prepare('ALTER TABLE libraryMeta ADD COLUMN catalogHash TEXT').run(); }
 
 // Migration for libraryDeletedSessions: when a session was tombstoned, so the
 // trash view can sort and show it. Rows written before this column existed
@@ -904,7 +915,7 @@ export const stmts = {
   getAllObjects: db.prepare<[], LibraryObjectRow>('SELECT * FROM libraryObjects WHERE deleted = 0'),
   searchObjects: db.prepare<[string, string, string], LibraryObjectRow>(
     `SELECT * FROM libraryObjects WHERE deleted = 0 AND (
-       objectName LIKE ? OR objectId LIKE ? OR catalogId LIKE ?
+       objectName LIKE ? ESCAPE '!' OR objectId LIKE ? ESCAPE '!' OR catalogId LIKE ? ESCAPE '!'
      )`,
   ),
   upsertObject: db.prepare(
@@ -951,6 +962,9 @@ export const stmts = {
   countProcessingContent: db.prepare<[string, string], { n: number }>(
     `SELECT (SELECT COUNT(*) FROM sessionProcessedImages WHERE objectId = ? AND ${IS_USER_PROCESSED_SQL})
           + (SELECT COUNT(*) FROM projectArchives WHERE objectId = ?) AS n`,
+  ),
+  countOpenProjects: db.prepare<[string], { n: number }>(
+    'SELECT COUNT(*) AS n FROM projects WHERE objectId = ? AND finishedAt IS NULL',
   ),
 
   // Sessions
@@ -1081,11 +1095,7 @@ export const stmts = {
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ),
   deleteProcessedImageRow: db.prepare('DELETE FROM sessionProcessedImages WHERE id = ?'),
-  deleteProcessedImageRowByPath: db.prepare(
-    'DELETE FROM sessionProcessedImages WHERE objectId = ? AND filename = ?',
-  ),
-  // Read-only sibling of the delete above, so a by-path delete can sweep the
-  // picture's version history before the row that names its owner id is gone.
+  // Which picture a path is, so a delete by path can forget everything kept under its id.
   getProcessedImageIdByPath: db.prepare<[string, string], { id: string }>(
     'SELECT id FROM sessionProcessedImages WHERE objectId = ? AND filename = ?',
   ),
@@ -1205,12 +1215,24 @@ export function setProcessingStatus(objectId: string, status: ProcessingStatus):
 
 /**
  * Set an object's status from what it holds, after its processed images or processing projects changed: one or
- * more makes it "processed", none makes it "unprocessed". Called by every path that adds, removes or moves one.
+ * more makes it "processed", none makes it "processing" while a project is open and "unprocessed" otherwise. Called by every path that adds, removes or moves one.
  * A stack (`source` `dwarf-restack` or `nebulis-stack`) is not counted.
  */
 export function syncProcessingStatus(objectId: string): void {
   const n = stmts.countProcessingContent.get(objectId, objectId)?.n ?? 0;
-  stmts.setProcessingStatus.run(n > 0 ? 'processed' : 'unprocessed', objectId);
+  const open = stmts.countOpenProjects.get(objectId)?.n ?? 0;
+  stmts.setProcessingStatus.run(n > 0 ? 'processed' : open > 0 ? 'processing' : 'unprocessed', objectId);
+}
+
+/**
+ * Set an object's status after one of its projects was made, reopened or deleted. Starting one takes "unprocessed" to
+ * "processing", and deleting the last one takes it back. "Processed" is never touched, whether a picture made it so or
+ * the user did.
+ */
+export function followProjects(objectId: string): void {
+  const status = stmts.getObject.get(objectId)?.processingStatus;
+  const open = (stmts.countOpenProjects.get(objectId)?.n ?? 0) > 0;
+  if ((open && status === 'unprocessed') || (!open && status === 'processing')) syncProcessingStatus(objectId);
 }
 
 /** Fallback object info for GET /catalog/:id when there is no static catalog
@@ -1296,27 +1318,72 @@ export function resolveCatalogMeta(objectId: string, folderName?: string | null)
  *
  * `description` is only written when the catalog actually has one: enrichment
  * stores the Wikipedia extract in the same column, and an object whose catalog
- * entry carries no description must not have that blanked.
+ * entry carries no description must not have that blanked. With `keepExisting`
+ * a value the catalog lacks keeps what the row holds, except the magnitude: that only ever comes from the catalog, and
+ * one the catalog has dropped was wrong.
  *
  * Returns false when the id is not in the library (a pure catalog object).
  */
-export function applyCatalogMetaToLibraryObject(objectId: string): boolean {
+export function applyCatalogMetaToLibraryObject(objectId: string, opts: { keepExisting?: boolean } = {}): boolean {
   const exists = db
     .prepare<[string], { objectId: string }>('SELECT objectId FROM libraryObjects WHERE objectId = ?')
     .get(objectId);
   if (!exists) return false;
 
   const meta = resolveCatalogMeta(objectId);
+  // A variant ("IC1805_mosaic") resolves through its base object; an edit made on the variant itself still wins.
+  const own = getOverride(objectId);
+  const keep = (column: string) => (opts.keepExisting ? `COALESCE(?, ${column})` : '?');
   db.prepare(
-    `UPDATE libraryObjects SET catalogId=?, objectName=?, objectType=?, constellation=?,
-     description=COALESCE(?, description), magnitude=?, ra=?, dec=?, distanceLy=?
+    `UPDATE libraryObjects SET catalogId=?, objectName=?, objectType=?,
+     constellation=${opts.keepExisting ? "COALESCE(NULLIF(?, 'Unknown'), constellation)" : '?'},
+     description=COALESCE(?, description), magnitude=?, ra=${keep('ra')}, dec=${keep('dec')},
+     distanceLy=${keep('distanceLy')}, sizeArcmin=COALESCE(?, sizeArcmin)
      WHERE objectId=?`,
   ).run(
-    meta.catalogId, meta.objectName, meta.objectType, meta.constellation,
-    meta.description || null, meta.magnitude, meta.ra, meta.dec, meta.distanceLy,
+    meta.catalogId, own?.name ?? meta.objectName, own?.type ?? meta.objectType, own?.constellation ?? meta.constellation,
+    own?.description ?? (meta.description || null), own?.magnitude ?? meta.magnitude, own?.ra ?? meta.ra,
+    own?.dec ?? meta.dec, own?.distanceLy ?? meta.distanceLy, catalogSizeText(meta.catalogId),
     objectId,
   );
   return true;
+}
+
+/** The catalog's size for an object as the size column writes it ("12.3' x 4.5'"), or null when it has none. */
+export function catalogSizeText(id: string): string | null {
+  const record = recordFor(id) ?? recordFor(resolveCanonicalId(id));
+  const major = record?.sizeArcmin;
+  if (major == null || major < 0.05) return null;
+  const minor = record?.minorArcmin;
+  return minor != null && minor >= 0.05 ? `${major.toFixed(1)}' x ${minor.toFixed(1)}'` : `${major.toFixed(1)}'`;
+}
+
+/** Bump to run the refresh below again when how it resolves a row changes. */
+const CATALOG_REFRESH_VERSION = 1;
+
+/**
+ * `libraryObjects` keeps its own copy of the name, type, constellation, magnitude, position, distance and size, taken
+ * at import. This brings the copy up to date when the shipped catalog has changed since it was last done, so a
+ * corrected record reaches a library that already holds the object. User edits (catalogOverrides) win, a value the
+ * catalog lacks is kept (except the magnitude, which always follows the catalog), and anything that is not a catalog
+ * object (synthetic folders, comets, custom targets) is left alone. Returns the number of rows resolved.
+ */
+export function refreshLibraryCatalogColumns(): number {
+  const hash = crypto.createHash('sha256').update(`${CATALOG_REFRESH_VERSION}:${JSON.stringify(DSO_RECORDS)}`).digest('hex');
+  const stored = db.prepare<[], { catalogHash: string | null }>('SELECT catalogHash FROM libraryMeta WHERE id = 1').get();
+  if (stored?.catalogHash === hash) return 0;
+
+  const synthetic = new Set([getStartrailsObjectId(), getVideosObjectId(), ...WIDE_CAPTURES.map(getWideCaptureObjectId)]);
+  return db.transaction(() => {
+    let refreshed = 0;
+    for (const { objectId } of db.prepare<[], { objectId: string }>('SELECT objectId FROM libraryObjects').all()) {
+      if (synthetic.has(objectId) || looksLikeComet(objectId)) continue;
+      if (!getBaseCatalogEntry(normalizeCatalogId(objectId)) && !getBaseCatalogEntry(objectId)) continue;
+      if (applyCatalogMetaToLibraryObject(objectId, { keepExisting: true })) refreshed++;
+    }
+    db.prepare('UPDATE libraryMeta SET catalogHash = ? WHERE id = 1').run(hash);
+    return refreshed;
+  })();
 }
 
 /**
@@ -1462,6 +1529,13 @@ const notSynthetic = syntheticIds.map(() => '?').join(', ');
       WHERE objectId = 'Sun' AND objectType = 'Star'
         AND NOT EXISTS (SELECT 1 FROM catalogOverrides WHERE objectId = 'SUN' AND type IS NOT NULL)`,
   ).run();
+}
+
+// Bring the copied catalog columns up to date after a catalog change. Below the backfill, like it, so the synthetic
+// objects patched further down are not involved.
+{
+  const refreshed = refreshLibraryCatalogColumns();
+  if (refreshed > 0) console.log(`[library] Refreshed catalog data for ${refreshed} objects after a catalog change`);
 }
 
 // Refresh object names for rows whose stored objectName is still just the bare
@@ -1813,6 +1887,21 @@ const CURATED_DESCRIPTION_BACKFILL_VERSION = 1;
   }
 }
 
+// One-off: an object still at "unprocessed" that already has an open project becomes "processing", as it would if the
+// project were made now (`followProjects`). Once only, for the same reason as above.
+{
+  const marker = db
+    .prepare<[], { processingStatusProjectSyncDone: number }>('SELECT processingStatusProjectSyncDone FROM appSettings WHERE id = 1')
+    .get();
+  if (marker && marker.processingStatusProjectSyncDone === 0) {
+    db.transaction(() => {
+      db.prepare(`UPDATE libraryObjects SET processingStatus = 'processing' WHERE deleted = 0 AND processingStatus = 'unprocessed'
+        AND objectId IN (SELECT objectId FROM projects WHERE finishedAt IS NULL)`).run();
+      db.prepare('UPDATE appSettings SET processingStatusProjectSyncDone = 1 WHERE id = 1').run();
+    })();
+  }
+}
+
 // Async backfill: enrich objects missing Wikipedia/SIMBAD data (runs in background after startup)
 {
   // The cooldown is applied here as well as inside enrichObjectData, so the
@@ -2104,12 +2193,13 @@ export function getLocalObjects(userId = '', search = '', opts: { onlyIds?: Read
   const onlyIds = opts.onlyIds;
   const objects = search.trim()
     ? (() => {
-        const terms = expandSearchAliases(search.trim());
+        // `%` and `_` in what was typed are themselves, not wildcards.
+        const terms = expandSearchAliases(search.trim()).map(t => t.replace(/[!%_]/g, '!$&'));
         if (terms.length === 1) {
           const t = `%${terms[0]}%`;
           return stmts.searchObjects.all(t, t, t);
         }
-        const conds = terms.map(() => `(objectName LIKE ? OR objectId LIKE ? OR catalogId LIKE ?)`).join(' OR ');
+        const conds = terms.map(() => `(objectName LIKE ? ESCAPE '!' OR objectId LIKE ? ESCAPE '!' OR catalogId LIKE ? ESCAPE '!')`).join(' OR ');
         const params = terms.flatMap(t => [`%${t}%`, `%${t}%`, `%${t}%`]);
         return db.prepare<unknown[], LibraryObjectRow>(
           `SELECT * FROM libraryObjects WHERE deleted = 0 AND (${conds})`
@@ -2160,6 +2250,8 @@ export function getLocalObjects(userId = '', search = '', opts: { onlyIds?: Read
   const projectArchiveCountByObject = new Map<string, number>(
     stmts.getProjectArchiveCounts.all().map(r => [r.objectId, r.count]),
   );
+
+  const nightCounts = picturedNightCounts(wanted.map(o => o.objectId));
 
   return wanted.map(obj => {
     const sessionRows = sessionsByObject.get(obj.objectId) ?? [];
@@ -2259,7 +2351,8 @@ export function getLocalObjects(userId = '', search = '', opts: { onlyIds?: Read
       sessionsUrl: `${LIBRARY_API_BASE}/objects/${encodeURIComponent(obj.objectId)}/sessions`,
       filesUrl: `${LIBRARY_API_BASE}/objects/${encodeURIComponent(obj.objectId)}/files`,
       subFramesUrl: null,
-      sessionCount: sessions.length,
+      // The nights with a picture, as on the object page. A night without one is in the calendar only.
+      sessionCount: nightCounts.get(obj.objectId) ?? sessions.length,
       projectArchiveCount: projectArchiveCountByObject.get(obj.objectId) ?? 0,
       firstSessionDate: sessions.filter(d => d && d !== 'unknown').sort().at(0) ?? null,
       lastSessionDate: sessions.filter(d => d && d !== 'unknown').sort().at(-1) ?? null,
@@ -2340,10 +2433,27 @@ export function sharesFolder(objectId: string): boolean {
 }
 
 /**
+ * Forget a processed image whose file is gone: its row, its stars, the object's cover when it was this picture, its
+ * version history and its edit. Every path that removes a processed image ends here, so none of them leaves a picture
+ * the pages list and cannot show. The caller updates the object's status (`syncProcessingStatus`).
+ */
+export function forgetProcessedImage(row: { id: string; objectId: string; filename: string }): void {
+  const recordPath = `${getFolderName(row.objectId)}/processed/${row.filename}`;
+  stmts.deleteProcessedImageRow.run(row.id);
+  stmts.deleteImageFavoritesAt.run(recordPath);
+  // Left behind, the object's picture would point at a file that is gone, and the page would wait for it forever.
+  stmts.forgetGalleryImageAt.run(recordPath);
+  // Its history serves a picture that no longer exists: drop it with the row, so the
+  // versions dir never holds bytes nothing can restore.
+  dropImageVersions(`proc:${row.id}`);
+  removeEdit(row.id);
+}
+
+/**
  * Delete all local files for an object and mark it as deleted in the DB.
  * The tombstone prevents any future re-import from the telescope.
  */
-export function deleteLocalObject(objectId: string): void {
+export async function deleteLocalObject(objectId: string): Promise<void> {
   // Update DB FIRST so a crash mid-delete never leaves the DB referencing
   // removed files — and all three statements run in one transaction, so a
   // crash between them can't leave the object tombstoned while its
@@ -2352,8 +2462,18 @@ export function deleteLocalObject(objectId: string): void {
   const existing = stmts.getObject.get(objectId);
   const cat = existing ? null : resolveCatalogMeta(objectId);
   // Read before the rows go: they are the only record of which files in a shared folder are this object's.
-  const ownFiles = sharesFolder(objectId) ? getLibraryFilesForObject(objectId).filter(f => !f.sourceId) : null;
+  const processed = stmts.getAllProcessedImagesForObject.all(objectId);
+  const ownFiles = sharesFolder(objectId)
+    ? [
+      ...getLibraryFilesForObject(objectId).filter(f => !f.sourceId).map(f => f.relPath),
+      ...processed.map(p => `${getFolderName(objectId)}/processed/${p.filename}`),
+    ]
+    : null;
   const tombstoneAndPurgeRows = db.transaction(() => {
+    // The finished pictures go with the folder below. Kept rows came back with a restore as pictures that never load.
+    // Before the object is marked deleted, because a deleted object's status is not updated.
+    for (const picture of processed) forgetProcessedImage(picture);
+    if (processed.length > 0) syncProcessingStatus(objectId);
     if (existing) {
       stmts.markObjectDeleted.run(new Date().toISOString(), objectId);
     } else if (cat) {
@@ -2381,20 +2501,13 @@ export function deleteLocalObject(objectId: string): void {
   const objDir = resolveContainedObjectDir(objectId);
   if (objDir && objDir !== root && objDir.startsWith(root + path.sep) && fs.existsSync(objDir)) {
     if (ownFiles) {
-      for (const file of ownFiles) {
-        const abs = path.join(root, file.relPath);
-        if (abs.startsWith(objDir + path.sep)) fs.rmSync(abs, { force: true });
-      }
+      await forEachAtOnce(ownFiles.map(relPath => path.join(root, relPath)).filter(abs => abs.startsWith(objDir + path.sep)),
+        async abs => { await removeFile(abs); });
       return;
     }
     // The rows are already gone, so a failed removal cannot be reported as a failed delete; but it must
     // not be silent either, because the folder then lingers on disk holding the user's files.
-    try { fs.rmSync(objDir, { recursive: true, force: true }); } catch (err) {
-      log.warn(
-        { objectId, objDir, err: err instanceof Error ? err.message : String(err) },
-        '[library] deleted object rows but could not remove its folder',
-      );
-    }
+    if (!await removeFolder(objDir)) log.warn({ objectId, objDir }, '[library] deleted object rows but could not remove its folder');
   }
 }
 
@@ -2511,7 +2624,7 @@ export function deleteLocalFile(relativePath: string): void {
     ? stmts.getProcessedImageIdByPath.get(objectId, relSegments[2])?.id ?? null
     : null;
   if (isProcessedPath) {
-    stmts.deleteProcessedImageRowByPath.run(objectId, relSegments[2]);
+    if (processedId) forgetProcessedImage({ id: processedId, objectId, filename: relSegments[2] });
     syncProcessingStatus(objectId);
   }
   const objDir = path.join(LIBRARY_DIR, firstSegment);
@@ -2521,7 +2634,6 @@ export function deleteLocalFile(relativePath: string): void {
   // The deleted picture's versions serve an owner that no longer exists; drop them with
   // it, the same way forgetFrameAnalysis clears a deleted frame's measurements.
   dropImageVersions(`file:${normalized.split(path.sep).join('/')}`);
-  if (processedId) dropImageVersions(`proc:${processedId}`);
   try {
     // Layout-aware: a nested object's files live one level down in
     // per-session folders, so a top-level readdir would see directory names

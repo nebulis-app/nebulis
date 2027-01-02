@@ -25,7 +25,6 @@ export const ObjectAboutSection = forwardRef<HTMLDivElement, Props>(function Obj
 ) {
   const { isDark } = useTheme();
   const { t } = useTranslation('observations');
-  const accentText = 'text-accent-500';
   const Chevron = open ? ChevronDown : ChevronRight;
 
   return (
@@ -41,7 +40,7 @@ export const ObjectAboutSection = forwardRef<HTMLDivElement, Props>(function Obj
         }`}
       >
         <Chevron className={`h-4 w-4 shrink-0 ${isDark ? 'text-slate-500' : 'text-slate-400'}`} />
-        <Info className={`h-4 w-4 shrink-0 ${accentText}`} />
+        <Info className="h-4 w-4 shrink-0 text-slate-400" />
         <span className={`font-display text-[0.875rem] font-semibold tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
           {t('observationDetail.objectPanel.about', { name: panelProps.displayName })}
         </span>

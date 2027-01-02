@@ -27,7 +27,7 @@ const TEST_DATA_DIR = vi.hoisted(() => {
 import fs from 'fs';
 import { apiEnvelope } from '../../server/middleware/apiEnvelope';
 import { sitesRouter } from '../../server/routes/sites';
-import { createSite, deleteSite, listSites } from '../../server/lib/observingSites';
+import { createSite, deleteSite, getSite, listSites, updateSite } from '../../server/lib/observingSites';
 
 let server: http.Server;
 let baseUrl: string;
@@ -99,6 +99,22 @@ describe('POST /sites/:id/bortle-lookup', () => {
     expect(url).toContain('darkskysites.com');
     expect(url).toContain('lat=40.111100');
     expect(url).toContain('lng=-105.222200');
+  });
+
+  it('saves the class to the site as one nobody chose', async () => {
+    const id = makeSite(40.2, -105.3);
+    await lookup(id, vi.fn().mockResolvedValue(okPayload(5, 20.4)));
+    expect(getSite(id)).toMatchObject({ bortleClass: 5, bortleManual: false });
+  });
+
+  it('does not save over a class chosen, or a move made, while the lookup ran', async () => {
+    const chosen = makeSite(40.3, -105.4);
+    await lookup(chosen, vi.fn().mockImplementation(async () => { updateSite(chosen, { bortleClass: 2 }); return okPayload(5, 20.4); }));
+    expect(getSite(chosen)).toMatchObject({ bortleClass: 2, bortleManual: true });
+
+    const moved = makeSite(40.4, -105.5);
+    await lookup(moved, vi.fn().mockImplementation(async () => { updateSite(moved, { latitude: 10 }); return okPayload(5, 20.4); }));
+    expect(getSite(moved)?.bortleClass).toBeNull();
   });
 
   it('serves the second lookup from cache without calling out again', async () => {
@@ -183,5 +199,30 @@ describe('POST /sites/:id/bortle-lookup', () => {
     expect(status).toBe(403);
     expect(body.error?.code).toBe('FORBIDDEN');
     expect(mock).not.toHaveBeenCalled();
+  });
+});
+
+describe('a site\'s Bortle class when the site is edited', () => {
+  const looked = () => createSite({ name: 'Looked up', latitude: 30, longitude: -90, bortleClass: 6, bortleManual: false }).id;
+  const chosen = () => createSite({ name: 'Chosen', latitude: 30, longitude: -90, bortleClass: 6, bortleManual: true }).id;
+
+  it('clears a looked-up class when the site moves, even if an app sends the old one back', () => {
+    expect(updateSite(looked(), { longitude: 90 })?.bortleClass).toBeNull();
+    expect(updateSite(looked(), { longitude: 90, bortleClass: 6 })?.bortleClass).toBeNull();
+  });
+
+  it('keeps a chosen class when the site moves', () => {
+    expect(updateSite(chosen(), { longitude: 90, bortleClass: 6, bortleManual: true })).toMatchObject({ bortleClass: 6, bortleManual: true });
+    expect(updateSite(chosen(), { longitude: 90 })).toMatchObject({ bortleClass: 6, bortleManual: true });
+  });
+
+  it('keeps a looked-up class, still as looked up, through an edit that does not move the site', () => {
+    expect(updateSite(looked(), { name: 'Renamed', bortleClass: 6 })).toMatchObject({ bortleClass: 6, bortleManual: false });
+    expect(updateSite(looked(), { latitude: 30, longitude: -90, bortleManual: false })).toMatchObject({ bortleClass: 6, bortleManual: false });
+  });
+
+  it('takes the looked-up number as chosen when a person picks it, and drops a chosen one on Automatic', () => {
+    expect(updateSite(looked(), { bortleClass: 6, bortleManual: true })).toMatchObject({ bortleClass: 6, bortleManual: true });
+    expect(updateSite(chosen(), { bortleManual: false })).toMatchObject({ bortleClass: null, bortleManual: false });
   });
 });

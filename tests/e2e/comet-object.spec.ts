@@ -50,7 +50,7 @@ test.describe('Object page: a comet', () => {
   test('says how to turn positions on when the setting is off, and still links to the ephemeris', async ({ page }) => {
     await openComet(page, false);
     const panel = page.locator('[data-comet-panel]').first();
-    await expect(panel).toContainText('Turn on Comets and asteroids in Settings → Library');
+    await expect(panel).toContainText('Turn on “Suggest comets and asteroids” in Settings → Planner');
     await expect(panel.getByRole('link', { name: 'Ephemeris of C/2023 A3 (JPL)' })).toBeVisible();
   });
 });

@@ -209,7 +209,7 @@
       "luminance": {
         "label": "Luminance or clear filter",
         "short": "Lum",
-        "rationale": "Start with luminance for detail, then add Ha or OIII only if your skies are heavily light polluted or you want more contrast."
+        "rationale": "Shoot luminance for detail, then RGB for color. A galaxy shines across the whole spectrum, so narrowband filters block most of its light. Ha only adds its star-forming regions."
       },
       "ha-dual": {
         "label": "Ha or dual narrowband",
@@ -238,7 +238,7 @@
     "close": "Close",
     "title": "Plan Tonight · {{catalogLabel}}",
     "subtitle": "The {{catalogLabel}} objects you haven't imaged yet that climb highest on the night of {{nightLabel}}, picked to stay clear of the moon ({{moonPct}}% lit). Choose how many to include and we'll lay them out across the dark window.",
-    "noDarkWindow": "No dark window is available for your location right now.",
+    "noDarkWindow": "No imaging window is available for your location right now.",
     "allImagedNiceWork": "You've already imaged every object in this catalog. Nice work.",
     "noPlannableCoords": "None of the remaining objects in this catalog have coordinates we can plan with.",
     "howManyObjects": "How many objects?",
@@ -416,7 +416,7 @@
       "placeholder": "Search a name or number: Pelican, M42, NGC 7000, C14, Sh2-155",
       "clear": "Clear search",
       "results": "Search results",
-      "bestOfConstellation": "Best objects in {{name}}",
+      "bestOfConstellation": "Top picks in {{name}}",
       "constellationCount_one": "{{count}} object",
       "constellationCount_other": "{{count}} objects",
       "noResults": "Nothing found for \"{{query}}\"",
@@ -449,6 +449,11 @@
       "scheduledAt": "On tonight: {{range}}",
       "notUpTonight": "Not up tonight from your site",
       "noRoom": "No free slot tonight",
+      "planOn": "Plan {{date}}",
+      "addAnotherOnTitle": "Add another block at its highest free point on {{date}}",
+      "scheduledOn": "On {{date}}: {{range}}",
+      "notUpOn": "Not up on {{date}} from your site",
+      "noRoomOn": "No free slot on {{date}}",
       "planFailed": "Could not plan",
       "openPlanner": "Open in Planner",
       "openPlannerNamed": "Show {{name}} in the Planner"
@@ -515,21 +520,7 @@
       "configOption": "{{name}} · {{focal}} mm",
       "loading": "Looking for what suits this rig tonight…",
       "empty": "Nothing suits {{name}} well tonight from your site.",
-      "noOptics": "{{name}} has no optical configuration yet, so what fits its field cannot be judged: these are tonight's best targets, its goals first. Add one in Settings → Telescopes.",
-      "why": {
-        "goal": "In progress: {{filter}} goal, {{left}} left",
-        "goalNoFilter": "In progress: {{left}} left on its goal",
-        "started_one": "Shot {{count}} night with this rig",
-        "started_other": "Shot {{count}} nights with this rig",
-        "up": "Up {{range}}, {{hours}} h",
-        "upFlip": "Up {{range}}, {{hours}} h, flip at {{flip}} ({{pause}} min)",
-        "narrowband": "Narrowband: fine under the {{moon}} % Moon",
-        "narrowbandThrough": "Narrowband through {{filters}}: fine under the {{moon}} % Moon",
-        "dark": "Broadband on a dark night",
-        "darkThrough": "Broadband through {{filters}} on a dark night",
-        "broadbandMoon": "Broadband: {{moon}} % Moon, {{separation}}° away",
-        "broadbandMoonDown": "Broadband: the {{moon}} % Moon is down while it is up"
-      }
+      "noOptics": "{{name}} has no optical configuration yet, so what fits its field cannot be judged: these are tonight's best targets, its goals first. Add one in Settings → Telescopes."
     },
     "browse": {
       "title": "Browse by kind",
@@ -537,7 +528,7 @@
     },
     "results": {
       "forQuery": "Results for \"{{query}}\"",
-      "inConstellation": "Best in {{name}}",
+      "inConstellation": "Top picks in {{name}}",
       "all": "Everything",
       "count": "{{formatted}} objects",
       "loading": "Loading",
@@ -579,7 +570,7 @@
       "catalogAll": "All catalogs"
     },
     "sort": {
-      "best": "Best",
+      "best": "Top picks",
       "tonight": "Best tonight",
       "bright": "Brightest",
       "large": "Largest",
@@ -605,7 +596,7 @@
       "plan": "Plan",
       "planned": "Planned",
       "noRoom": "No free slot",
-      "noWindow": "No dark window",
+      "noWindow": "No imaging window",
       "failed": "Could not plan",
       "geometryNote": "Based on altitude and the moon only. Check the forecast for clouds.",
       "openPlanner": "Open Planner",
@@ -742,7 +733,8 @@
       "label": "Cover preview",
       "badge": "Cover",
       "useAsCover": "Use {{name}} on the cover",
-      "noCover": "No picture on the cover. Press the star on an object to put its picture there."
+      "noCover": "No picture on the cover. Press the star on an object to put its picture there.",
+      "guides": "Guides"
     },
     "moveEarlier": "Move {{name}} earlier",
     "moveLater": "Move {{name}} later",
@@ -855,6 +847,9 @@
       "introductionText": "Words of the introduction",
       "authorText": "A few words about you",
       "closingText": "Words of the closing line",
+      "backText": "Back cover words",
+      "spineText": "Spine words",
+      "spineHint": "Empty prints the title.",
       "emptyPage": "Not printed while it is empty.",
       "contentsAs": "Contents as",
       "indexBy": "Index sorted",
@@ -865,6 +860,10 @@
       "sectionTitle": "Section title: {{name}}",
       "margins": "Side margins",
       "tint": "Color each object's pages from its picture's sky",
+      "bookOrder": "Order and sections",
+      "pageGroup": "Page",
+      "colorGroup": "Color",
+      "pageColor": "Page color",
       "coverTitle": "Title on the cover",
       "crop": "Crop"
     },
@@ -925,7 +924,8 @@
     },
     "contentsAs": {
       "list": "A list",
-      "pictures": "Pictures with distances"
+      "pictures": "Pictures with distances",
+      "picturesPlain": "Pictures without distances"
     },
     "sections": {
       "none": "No sections",

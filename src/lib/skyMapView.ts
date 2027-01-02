@@ -141,6 +141,24 @@ export function stepAtTime(start: Date, end: Date, at: Date): number {
   return Math.max(0, Math.min(scrubSteps(start, end), k));
 }
 
+/** The first step at or after dusk (`up`), or the last at or before dawn (`down`), so a mark for dark is on a dark step. */
+export function darkStep(start: Date, end: Date, at: Date, toward: 'up' | 'down'): number {
+  const k = (toward === 'up' ? Math.ceil : Math.floor)((at.getTime() - start.getTime()) / STEP_MS);
+  return Math.max(0, Math.min(scrubSteps(start, end), k));
+}
+
+/** The scrubber thumb's width in pixels: `.nebulis-scrub` in index.css. */
+export const SCRUB_THUMB_PX = 6;
+
+/**
+ * Where along the bar the thumb's center sits for a fraction of the night. A range input keeps its thumb inside the
+ * track, so the travel is a thumb's width short of the bar, and a mark drawn at the plain percentage is not where a
+ * press picks that time.
+ */
+export function thumbPosition(fraction: number): { percent: number; px: number } {
+  return { percent: fraction * 100, px: SCRUB_THUMB_PX * (0.5 - fraction) };
+}
+
 /**
  * The Moon's glare as a circle on the dome. A stereographic projection maps circles on the sky to circles, and a
  * circle around a point is symmetric about the vertical through it, so its two crossings of that vertical give the

@@ -5,8 +5,8 @@ import { clampZoom, FIT, zoomAt, type Frame, type Zoom } from '../../lib/zoom';
 interface GestureEvent extends UIEvent { scale: number; clientX: number; clientY: number }
 
 /**
- * The zoom of a picture `width` by `height` pixels on a stage. Pinching a trackpad zooms (so does a wheel with Cmd or Ctrl),
- * and scrolling moves a zoomed picture. Fingers on a touch screen are handled by the stage itself.
+ * The zoom of a picture `width` by `height` pixels on a stage. Scrolling or pinching over it zooms, and dragging moves a zoomed
+ * picture; the editor fills the window, so the page has nothing to scroll. Fingers on a touch screen are handled by the stage.
  */
 export function useZoom(width: number, height: number, locked: boolean) {
   const [stage, setStage] = useState<HTMLDivElement | null>(null);
@@ -44,14 +44,9 @@ export function useZoom(width: number, height: number, locked: boolean) {
   useEffect(() => {
     if (!stage || locked) return;
     const wheel = (e: WheelEvent) => {
-      if (e.ctrlKey || e.metaKey) {
-        e.preventDefault();
-        const { px, py } = from(e.clientX, e.clientY);
-        by(Math.exp(-Math.min(50, Math.max(-50, e.deltaY)) / 100), px, py);
-      } else if (zoom.scale > 1) {
-        e.preventDefault();
-        pan(-e.deltaX, -e.deltaY);
-      }
+      e.preventDefault();
+      const { px, py } = from(e.clientX, e.clientY);
+      by(Math.exp(-Math.min(50, Math.max(-50, e.deltaY)) / 100), px, py);
     };
     const pinch = (event: Event) => {
       event.preventDefault();

@@ -1,5 +1,6 @@
 import { bestSlotFor } from '../../lib/plannerNight';
-import { DEFAULT_BLOCK_MINUTES, MIN_BLOCK_MINUTES, clampTime, minutesBetween, snapToGrid } from './scheduleGeometry';
+import { nightLeftFrom } from '../../lib/tonightLeft';
+import { DEFAULT_BLOCK_MINUTES, MIN_BLOCK_MINUTES, SNAP_MINUTES, clampTime, minutesBetween, snapToGrid } from './scheduleGeometry';
 
 export interface PlanSlotInput {
   /** Decimal hours. */
@@ -31,11 +32,7 @@ export interface PlanSlotInput {
 export function findDefaultBlock(input: PlanSlotInput): { start: Date; end: Date } | null {
   const windowStart = new Date(input.nightStart);
   const windowEnd = new Date(input.nightEnd);
-  const FIVE = 5 * 60_000;
-  const nowMs = input.nowMs ?? Date.now();
-  const earliest = nowMs > windowStart.getTime() && nowMs < windowEnd.getTime()
-    ? new Date(Math.ceil(nowMs / FIVE) * FIVE)
-    : windowStart;
+  const earliest = new Date(nightLeftFrom(windowStart.getTime(), windowEnd.getTime(), input.nowMs ?? Date.now()));
 
   const minutes = input.durationMinutes ?? DEFAULT_BLOCK_MINUTES;
   const slot = bestSlotFor({
@@ -49,8 +46,7 @@ export function findDefaultBlock(input: PlanSlotInput): { start: Date; end: Date
     busy: input.busy,
     moonIllumination: input.moonIllumination,
   });
-  // bestSlotFor falls back to the best overlapping slot when every free one is taken, because the Planner's own quick-add
-  // can be dragged afterwards. Explore and the Wishlist have no timeline to drag on, so an overlap here is "no room",
+  // bestSlotFor falls back to the best overlapping slot when every free one is taken, which here is "no room",
   // not a silent double-booking.
   if (!slot || slot.clashes) return null;
 
@@ -60,16 +56,43 @@ export function findDefaultBlock(input: PlanSlotInput): { start: Date; end: Date
   return { start, end };
 }
 
+/** Lengths to try, longest first: a late target takes what free time there is instead of none. */
+const SHORTER_BLOCKS = [DEFAULT_BLOCK_MINUTES, 60, 45, 30];
+
+export type PlacedBlock = { ok: true; start: Date; end: Date } | { ok: false; reason: 'full' | 'down' };
+
+/**
+ * Where the Planner's plus button puts a target: the best free time still ahead, in a shorter block when the usual length
+ * does not fit. It never lands on a target already there. `full` when no free time is left, `down` when the target is
+ * under the horizon for the rest of the night.
+ */
+export function placeBlock(input: Omit<PlanSlotInput, 'durationMinutes'>): PlacedBlock {
+  const start = new Date(input.nightStart).getTime();
+  const windowEnd = new Date(input.nightEnd);
+  const grid = SNAP_MINUTES * 60_000;
+  // On the timeline's grid from the start, so a found slot needs no rounding that could push it into its neighbor.
+  const windowStart = new Date(Math.ceil(nightLeftFrom(start, windowEnd.getTime(), input.nowMs ?? Date.now()) / grid) * grid);
+  const search = (durationMinutes: number, busy: PlanSlotInput['busy']) =>
+    bestSlotFor({ ra: input.ra, dec: input.dec, lat: input.lat, lon: input.lon, windowStart, windowEnd, durationMinutes, busy, stepMinutes: SNAP_MINUTES, moonIllumination: input.moonIllumination });
+  let everUp = false;
+  for (const minutes of SHORTER_BLOCKS) {
+    const free = search(minutes, input.busy);
+    if (free && !free.clashes && free.meanAlt > 0) return { ok: true, start: free.start, end: free.end };
+    everUp ||= (search(minutes, [])?.meanAlt ?? 0) > 0;
+  }
+  return { ok: false, reason: everUp || windowEnd.getTime() - windowStart.getTime() < SHORTER_BLOCKS[SHORTER_BLOCKS.length - 1] * 60_000 ? 'full' : 'down' };
+}
+
 /** The most any one quick-added block runs, however large the goal: a block longer than this is a night's plan, not a quick add. */
 const MAX_QUICK_BLOCK_MINUTES = 6 * 60;
 
-/** The goal time still to go on the filter that needs the most, or null with no open goal. Takes the shape of
+/** The goal time still to go on the filter that needs the most (over all panels of a mosaic), or null with no open goal. Takes the shape of
  *  ObjectIntegrationProgress without importing it, so this stays a plain module. */
 export function remainingGoalSec(
-  progress: { complete: boolean; filters: { remainingSec: number }[] } | undefined,
+  progress: { complete: boolean; filters: { remainingSec: number; panels?: number }[] } | undefined,
 ): number | null {
   if (!progress || progress.complete) return null;
-  const most = Math.max(0, ...progress.filters.map(f => f.remainingSec));
+  const most = Math.max(0, ...progress.filters.map(f => f.remainingSec * (f.panels ?? 1)));
   return most > 0 ? most : null;
 }
 

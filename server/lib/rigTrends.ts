@@ -17,8 +17,9 @@ import { getProfileById } from './telescopes.js';
 import { getOpticalConfigsForProfile } from './telescopeOpticalConfigs.js';
 import { resolveSessionOptics } from './library/sessionOptics.js';
 import { sessionDateForRow } from './library/libraryFiles.js';
-import { parseFilename } from './telescopeFiles.js';
-import { isDiscTarget } from './discTargets.js';
+import { observingNightGroupingEnabled, parseFilename } from './telescopeFiles.js';
+import { libraryChangeNumber } from './library/storedTotals.js';
+import { isUngradedObject } from './ungradedObjects.js';
 import { FRAME_METRICS_VERSION, type FrameMetrics } from './frameAnalysis/measure.js';
 import { coerceMetrics } from './frameAnalysis/metricsRecord.js';
 import { frameAnalysisGeneration } from './frameAnalysis/cache.js';
@@ -113,15 +114,16 @@ function median(values: number[]): number | null {
 const round = (v: number | null, digits: number): number | null => v === null ? null : Number(v.toFixed(digits));
 
 interface FrameRow {
-  relPath: string; metricsJson: string; objectId: string; fileName: string;
+  relPath: string; metricsJson: string; version: number; telescopeId: string | null; objectId: string; fileName: string;
   captureDate: string | null; captureTime: string | null; sessionDateOverride: string | null;
 }
 
 const stmts = {
+  /** One page of measured frames, of every telescope: the measurements are fewer than the files, often none. */
   frames: db.prepare<[string, number], FrameRow>(
-    `SELECT fm.relPath, fm.metricsJson, lf.objectId, lf.fileName, lf.captureDate, lf.captureTime, lf.sessionDateOverride
-       FROM frameMetrics fm JOIN libraryFiles lf ON lf.relPath = fm.relPath
-      WHERE lf.telescopeId = ? AND fm.version = ?`,
+    `SELECT fm.relPath, fm.metricsJson, fm.version, lf.telescopeId, lf.objectId, lf.fileName, lf.captureDate, lf.captureTime, lf.sessionDateOverride
+       FROM frameMetrics fm LEFT JOIN libraryFiles lf ON lf.relPath = fm.relPath
+      WHERE fm.relPath > ? ORDER BY fm.relPath LIMIT ?`,
   ),
   sessions: db.prepare<[string], { objectId: string; date: string; opticalConfigId: string | null; fileFocalMm: number | null }>(
     'SELECT objectId, date, opticalConfigId, fileFocalMm FROM librarySessions WHERE telescopeId = ?',
@@ -156,19 +158,29 @@ interface NightGroup { night: string; configId: string | null; frames: NightFram
 const FRAMES_PER_TURN = 500;
 const yieldTurn = (): Promise<void> => new Promise(resolve => setImmediate(resolve));
 
+async function* measuredFrames(): AsyncGenerator<FrameRow> {
+  let after = '';
+  for (;;) {
+    const page = stmts.frames.all(after, FRAMES_PER_TURN);
+    yield* page;
+    if (page.length < FRAMES_PER_TURN) return;
+    after = page.at(-1)!.relPath;
+    await yieldTurn();
+  }
+}
+
 /** The telescope's measured sub-frames, grouped by night and optical train. */
 async function frameGroups(telescopeId: string): Promise<NightGroup[]> {
   const configs = new Map([[telescopeId, getOpticalConfigsForProfile(telescopeId)]]);
   const chosen = new Map(stmts.sessions.all(telescopeId).map(s => [`${s.objectId}|${s.date}`, s.opticalConfigId]));
   const groups = new Map<string, NightGroup>();
-  const disc = new Map<string, boolean>();
-  let read = 0;
-  for (const row of stmts.frames.all(telescopeId, FRAME_METRICS_VERSION)) {
-    if (++read % FRAMES_PER_TURN === 0) await yieldTurn();
+  const ungraded = new Map<string, boolean>();
+  for await (const row of measuredFrames()) {
+    if (row.telescopeId !== telescopeId || row.version !== FRAME_METRICS_VERSION) continue;
     const parsed = parseFilename(row.fileName);
     if (parsed.type !== 'sub') continue;
-    if (!disc.has(row.objectId)) disc.set(row.objectId, isDiscTarget(row.objectId));
-    if (disc.get(row.objectId)) continue;
+    if (!ungraded.has(row.objectId)) ungraded.set(row.objectId, isUngradedObject(row.objectId));
+    if (ungraded.get(row.objectId)) continue;
     const night = sessionDateForRow(row);
     if (!night) continue;
     let metrics: FrameMetrics | null = null;
@@ -181,6 +193,33 @@ async function frameGroups(telescopeId: string): Promise<NightGroup[]> {
     group.frames.push({ filter: parsed.filter || null, exposure: parsed.exposure || null, metrics });
   }
   return [...groups.values()];
+}
+
+interface NightSummary { night: string; configId: string | null; focalMm: number | null; frames: TrendFrames }
+/** Each telescope's nights, kept until a file, a measurement or an optical configuration changes. */
+const nightCache = new Map<string, { state: string; nights: Promise<NightSummary[]> }>();
+
+function frameNights(telescopeId: string): Promise<NightSummary[]> {
+  const state = JSON.stringify([libraryChangeNumber(), frameAnalysisGeneration(), observingNightGroupingEnabled(),
+    getOpticalConfigsForProfile(telescopeId), stmts.sessions.all(telescopeId)]);
+  const hit = nightCache.get(telescopeId);
+  if (hit?.state === state) return hit.nights;
+  const nights = (async () => {
+    const out: NightSummary[] = [];
+    for (const g of await frameGroups(telescopeId)) {
+      await yieldTurn();
+      out.push({
+        night: g.night,
+        configId: g.configId,
+        focalMm: round(median(g.frames.flatMap(f => f.metrics.rig.focal !== null ? [f.metrics.rig.focal] : [])), 0),
+        frames: summarize(g.frames),
+      });
+    }
+    return out;
+  })();
+  nightCache.set(telescopeId, { state, nights });
+  nights.catch(() => { if (nightCache.get(telescopeId)?.nights === nights) nightCache.delete(telescopeId); });
+  return nights;
 }
 
 function summarize(frames: NightFrame[]): TrendFrames {
@@ -345,18 +384,8 @@ export async function rigTrends(telescopeId: string, now = Date.now()): Promise<
   const losses = new Map(stmts.losses.all(telescopeId).map(l => [l.night, l.n]));
   const guiding = nightGuiding(stmts.guideRuns.all(telescopeId), losses);
 
-  const nights: TrendNight[] = [];
-  for (const g of await frameGroups(telescopeId)) {
-    await yieldTurn();
-    nights.push({
-      night: g.night,
-      configId: g.configId,
-      focalMm: round(median(g.frames.flatMap(f => f.metrics.rig.focal !== null ? [f.metrics.rig.focal] : [])), 0),
-      frames: summarize(g.frames),
-      weather: weather.get(g.night) ?? null,
-      guiding: guiding.get(g.night) ?? null,
-    });
-  }
+  const nights: TrendNight[] = (await frameNights(telescopeId))
+    .map(n => ({ ...n, weather: weather.get(n.night) ?? null, guiding: guiding.get(n.night) ?? null }));
   // A night guided (or with weather) but with no measured frame still counts.
   const seen = new Set(nights.map(n => n.night));
   for (const night of new Set([...guiding.keys()])) {

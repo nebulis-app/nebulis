@@ -152,6 +152,41 @@ describe('sync a session to the library', () => {
   });
 });
 
+describe('whether a session has been synced since it began', () => {
+  const start = '2026-11-14T03:00:00.000Z';
+  const logged = () => { const id = session('M 81'); return listSessions(scope).find(x => x.id === id)!; };
+  const end = '2026-11-14T04:00:00.000Z';
+  const seen = (newest: string | null, has = true, endedAt: string | null = end) => {
+    const s = { ...logged(), startedAt: start, endedAt };
+    return withLibrary(s, () => has, () => newest).syncedSince;
+  };
+  it('needs a file that came in after the end, when the final picture exists', () => {
+    expect(seen('2026-11-13T05:00:00.000Z')).toBe(false);
+    expect(seen(null)).toBe(false);
+    // A sync that ran while imaging copied an earlier picture, not the final one.
+    expect(seen('2026-11-14T03:30:00.000Z')).toBe(false);
+    expect(seen('2026-11-14T04:30:00.000Z')).toBe(true);
+    expect(seen('2026-11-14T04:30:00.000Z', false)).toBe(false);
+    expect(seen('2026-11-14T04:30:00.000Z', true, null)).toBe(false);
+  });
+
+  it('reads it from the library: this telescope or none, and not a file that is gone', async () => {
+    const prefix = `M81/${scope}-sync/`;
+    const add = (n: number, telescopeId: string | null, missingSince: string | null = null) => db.prepare(
+      `INSERT INTO libraryFiles (objectId, relPath, fileName, originalName, role, telescopeId, missingSince, importedAt)
+       VALUES ('M81', ?, 'a.fit', 'a.fit', 'stacked', ?, ?, '2999-01-01T00:00:00Z')`).run(`${prefix}${n}`, telescopeId, missingSince);
+    const s = logged();
+    const synced = () => withLibrary(s, () => true).syncedSince;
+    try {
+      add(1, 'another-scope');
+      add(2, scope, '2026-11-21T00:00:00Z');
+      expect(synced()).toBe(false);
+      add(3, scope);
+      expect(synced()).toBe(true);
+    } finally { db.prepare('DELETE FROM libraryFiles WHERE relPath LIKE ?').run(`${prefix}%`); }
+  });
+});
+
 describe('library figures on a session', () => {
   const rows = Array.from({ length: 12 }, (_, i) => ({
     captureDate: '2026-11-20', captureTime: `20${String(7 + i).padStart(2, '0')}08`, fileName: `Light_M81_30.0s_IRCUT_20261120-20${String(7 + i).padStart(2, '0')}08.fit`, exposureSec: 30,

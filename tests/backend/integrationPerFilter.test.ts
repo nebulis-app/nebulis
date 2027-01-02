@@ -16,14 +16,12 @@ import {
   normalizeFilterName,
   readSubFrameHeader,
   getSubFrameHeader,
-  getIntegrationBreakdown,
   getIntegrationBreakdownAsync,
   setIntegrationGoals,
   getIntegrationGoals,
   getIntegrationProgressForGoalObjects,
   setFilterAliases,
   getFilterAliases,
-  DEFAULT_EXPOSURE_SEC,
   MAX_GOAL_SEC,
 } from '../../server/lib/library/integration';
 import { recordLibraryFile } from '../../server/lib/library/libraryFiles';
@@ -183,14 +181,14 @@ describe('getSubFrameHeader cache', () => {
 
 // ─── Breakdown ───────────────────────────────────────────────────────────────
 
-describe('getIntegrationBreakdown', () => {
-  it('splits one night shot in two filters into two totals', () => {
+describe('the integration breakdown', () => {
+  it('splits one night shot in two filters into two totals', async () => {
     addSub('ha1.fits', '2026-09-20', [['FILTER', 'Ha'], ['EXPTIME', 300]]);
     addSub('ha2.fits', '2026-09-20', [['FILTER', 'H-alpha'], ['EXPTIME', 300]]);
     addSub('o1.fits', '2026-09-20', [['FILTER', 'OIII'], ['EXPTIME', 300]], 40);
     addSub('o2.fits', '2026-09-21', [['FILTER', 'OIII'], ['EXPTIME', 600]]);
 
-    const b = getIntegrationBreakdown(OBJECT_ID);
+    const b = await getIntegrationBreakdownAsync(OBJECT_ID);
     expect(b.totalFrames).toBe(4);
     expect(b.totalExposureSec).toBe(1500);
     expect(b.unreadableFrames).toBe(0);
@@ -204,7 +202,7 @@ describe('getIntegrationBreakdown', () => {
     ]);
   });
 
-  it('falls back to the capture sidecar, then to the no-filter bucket and the default exposure', () => {
+  it('falls back to the capture sidecar, then to the no-filter bucket and no time', async () => {
     addSub('dwarf1.fits', '2026-09-22', []);
     saveCaptureInfo({
       objectId: OBJECT_ID, sessionFolder: 'run1', sessionDate: '2026-09-22',
@@ -214,14 +212,14 @@ describe('getIntegrationBreakdown', () => {
     });
     addSub('osc1.fits', '2026-09-23', []);
 
-    const b = getIntegrationBreakdown(OBJECT_ID);
+    const b = await getIntegrationBreakdownAsync(OBJECT_ID);
     expect(b.filters.map(f => [f.filter, f.exposureSec])).toEqual([
       ['Duo-Band', 60],
-      [null, DEFAULT_EXPOSURE_SEC],
+      [null, 0],
     ]);
   });
 
-  it('ignores the sidecar filter when runs that night disagree', () => {
+  it('ignores the sidecar filter when runs that night disagree', async () => {
     addSub('x.fits', '2026-09-24', [['EXPTIME', 120]]);
     for (const [folder, filter] of [['r1', 'Duo-Band'], ['r2', 'IR-cut']]) {
       saveCaptureInfo({
@@ -231,10 +229,10 @@ describe('getIntegrationBreakdown', () => {
         minTempC: null, maxTempC: null, raHours: null, decDeg: null, target: null, sourceRelPath: null,
       });
     }
-    expect(getIntegrationBreakdown(OBJECT_ID).filters.map(f => f.filter)).toEqual([null]);
+    expect((await getIntegrationBreakdownAsync(OBJECT_ID)).filters.map(f => f.filter)).toEqual([null]);
   });
 
-  it('counts only FITS subs, including subs on disk with no libraryFiles row', () => {
+  it('counts only FITS subs, including subs on disk with no libraryFiles row', async () => {
     addSub('ok.fits', '2026-09-20', [['FILTER', 'Ha'], ['EXPTIME', 300]]);
     recordLibraryFile({ objectId: OBJECT_ID, folderName: FOLDER, fileName: 'stack.jpg', role: 'preview', captureDate: null, captureTime: null });
     // A row whose file is gone: not on disk, so not a sub of this object any more.
@@ -245,7 +243,7 @@ describe('getIntegrationBreakdown', () => {
       fitsBuffer([['FILTER', 'H'], ['EXPTIME', 180]]),
     );
 
-    const b = getIntegrationBreakdown(OBJECT_ID);
+    const b = await getIntegrationBreakdownAsync(OBJECT_ID);
     expect(b.totalFrames).toBe(2);
     expect(b.unreadableFrames).toBe(0);
     expect(b.filters.map(f => [f.filter, f.frames, f.exposureSec])).toEqual([
@@ -254,22 +252,22 @@ describe('getIntegrationBreakdown', () => {
     ]);
   });
 
-  it('reports truncated subs as unreadable', () => {
+  it('reports truncated subs as unreadable', async () => {
     addSub('ok.fits', '2026-09-20', [['FILTER', 'Ha'], ['EXPTIME', 300]]);
     addSub('bad.fits', '2026-09-20', []);
     fs.writeFileSync(path.join(LIBRARY_DIR, FOLDER, 'bad.fits'), 'SIMPLE');
-    const b = getIntegrationBreakdown(OBJECT_ID);
+    const b = await getIntegrationBreakdownAsync(OBJECT_ID);
     expect(b.totalFrames).toBe(1);
     expect(b.unreadableFrames).toBe(1);
   });
 
-  it('applies user aliases at read time without re-reading headers', () => {
+  it('applies user aliases at read time without re-reading headers', async () => {
     addSub('a.fits', '2026-09-20', [['FILTER', 'Ha 7nm'], ['EXPTIME', 300]]);
     addSub('b.fits', '2026-09-21', [['FILTER', 'Ha'], ['EXPTIME', 300]]);
-    expect(getIntegrationBreakdown(OBJECT_ID).filters.map(f => f.filter)).toEqual(['Ha', 'Ha 7nm']);
+    expect((await getIntegrationBreakdownAsync(OBJECT_ID)).filters.map(f => f.filter)).toEqual(['Ha', 'Ha 7nm']);
 
     setFilterAliases([{ alias: 'Ha 7nm', canonical: 'Ha' }]);
-    const b = getIntegrationBreakdown(OBJECT_ID);
+    const b = await getIntegrationBreakdownAsync(OBJECT_ID);
     expect(b.filters.map(f => [f.filter, f.frames])).toEqual([['Ha', 2]]);
   });
 });
@@ -277,7 +275,7 @@ describe('getIntegrationBreakdown', () => {
 // ─── Goals ───────────────────────────────────────────────────────────────────
 
 describe('integration goals', () => {
-  it('normalizes filter names, removes zero goals and lists goal-only filters after the rest', () => {
+  it('normalizes filter names, removes zero goals and lists goal-only filters after the rest', async () => {
     addSub('ha.fits', '2026-09-20', [['FILTER', 'Ha'], ['EXPTIME', 300]]);
     setIntegrationGoals(OBJECT_ID, [
       { filter: 'H-alpha', goalSec: 36000 },
@@ -291,7 +289,7 @@ describe('integration goals', () => {
       { filter: 'SII', goalSec: 21600 },
     ]);
 
-    const b = getIntegrationBreakdown(OBJECT_ID);
+    const b = await getIntegrationBreakdownAsync(OBJECT_ID);
     expect(b.filters.map(f => [f.filter, f.exposureSec, f.goalSec])).toEqual([
       ['Ha', 300, 36000],
       ['SII', 0, 21600],
@@ -359,11 +357,11 @@ describe('a night counts the larger of its synced sub-frames and what its stacks
   }
   const sub = (name: string, night: string) => addSub(name, night, [['FILTER', 'IRCUT'], ['EXPTIME', 10]]);
 
-  it('counts a night that has a stack and no sub-frames, alongside a night that has them', () => {
+  it('counts a night that has a stack and no sub-frames, alongside a night that has them', async () => {
     sub('a.fits', '2026-10-01');
     addStack(100, '2026-10-02');
 
-    const result = getIntegrationBreakdown(OBJECT_ID);
+    const result = await getIntegrationBreakdownAsync(OBJECT_ID);
 
     expect(result.totalExposureSec).toBe(10 + 1000);
     expect(result.totalFrames).toBe(101);
@@ -371,30 +369,30 @@ describe('a night counts the larger of its synced sub-frames and what its stacks
     expect(result.filters[0]).toMatchObject({ filter: 'IRCUT', frames: 101, exposureSec: 1010 });
   });
 
-  it("uses the stack's figure for a night where only some sub-frames were synced, without counting it twice", () => {
+  it("uses the stack's figure for a night where only some sub-frames were synced, without counting it twice", async () => {
     sub('a.fits', '2026-10-01');
     sub('b.fits', '2026-10-01');
     addStack(100, '2026-10-01');
 
-    const result = getIntegrationBreakdown(OBJECT_ID);
+    const result = await getIntegrationBreakdownAsync(OBJECT_ID);
 
     expect(result.totalExposureSec).toBe(1000);
     expect(result.totalFrames).toBe(100);
     expect(result.filters[0].nights).toEqual([{ date: '2026-10-01', frames: 100, exposureSec: 1000 }]);
   });
 
-  it('keeps the sub-frames when they add up to more than the stack', () => {
+  it('keeps the sub-frames when they add up to more than the stack', async () => {
     for (let i = 0; i < 3; i++) sub(`${i}.fits`, '2026-10-01');
     addStack(2, '2026-10-01');
 
-    expect(getIntegrationBreakdown(OBJECT_ID)).toMatchObject({ totalExposureSec: 30, totalFrames: 3 });
+    expect(await getIntegrationBreakdownAsync(OBJECT_ID)).toMatchObject({ totalExposureSec: 30, totalFrames: 3 });
   });
 
-  it('files a stack-only night under the filter its name carries', () => {
+  it('files a stack-only night under the filter its name carries', async () => {
     sub('a.fits', '2026-10-01');
     addStack(50, '2026-10-02', 'LP');
 
-    const result = getIntegrationBreakdown(OBJECT_ID);
+    const result = await getIntegrationBreakdownAsync(OBJECT_ID);
 
     expect(result.filters.map(f => [f.filter, f.exposureSec])).toEqual(
       expect.arrayContaining([['IRCUT', 10], [normalizeFilterName('LP'), 500]]),
@@ -429,7 +427,7 @@ describe('a breakdown over an object and its variants', () => {
     ]);
   });
 
-  it('credits a re-stack only with the frames earlier stacks did not have', () => {
+  it('credits a re-stack only with the frames earlier stacks did not have', async () => {
     const put = (fileName: string, night: string) => {
       fs.mkdirSync(path.join(LIBRARY_DIR, 'M31'), { recursive: true });
       fs.writeFileSync(path.join(LIBRARY_DIR, 'M31', fileName), 'x');
@@ -443,6 +441,6 @@ describe('a breakdown over an object and its variants', () => {
     put('DSO_Stacked_100_M 31_10.0s_20261002_075300.fit', '2026-10-02');
     put('DSO_Stacked_150_M 31_10.0s_20261003_075300.fit', '2026-10-03');
 
-    expect(getIntegrationBreakdown('M31')).toMatchObject({ totalExposureSec: 1500, totalFrames: 150 });
+    expect(await getIntegrationBreakdownAsync('M31')).toMatchObject({ totalExposureSec: 1500, totalFrames: 150 });
   });
 });

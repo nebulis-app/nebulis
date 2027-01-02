@@ -158,6 +158,12 @@ describe('analyze/fix', () => {
       expect(res.body.error.code).toBe('BAD_CATEGORY');
     }
   });
+
+  it('accepts damagedFiles as a repair category', async () => {
+    const res = await request(app).post('/analyze/fix').send({ category: 'damagedFiles' });
+    expect(res.status).not.toBe(400);
+    if (res.status === 409) expect(['DAMAGED_CHECK_NOT_READY', 'LIBRARY_BUSY']).toContain(res.body.error.code);
+  });
 });
 
 describe('archive settings', () => {

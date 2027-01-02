@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { checkMoonProximity, moonThresholdForIllumination, moonVerdictFor } from '../../server/lib/moonProximity';
+import { blockVerdictFor, checkMoonProximity, minMoonDistance, moonThresholdForIllumination, moonVerdictFor } from '../../server/lib/moonProximity';
+import { blockVerdictFor as browserBlockVerdictFor } from '../../src/lib/moonProximity';
 
 // This is "the canonical implementation used by the planner's scheduling and
 // verdict endpoints" per the header comment in server/lib/moonProximity.ts,
@@ -112,5 +113,35 @@ describe('narrowband tolerance', () => {
     expect(moonVerdictFor(Infinity, 40)).toBe('ok');
     expect(moonVerdictFor(30, 40)).toBe('caution');
     expect(moonVerdictFor(20, 40)).toBe('warning');
+  });
+});
+
+describe('blockVerdictFor — the label on a planner block', () => {
+  const full = moonThresholdForIllumination(100);
+
+  it('is red only where Plan My Night would never put an object', () => {
+    expect(minMoonDistance(100)).toBe(35);
+    expect(blockVerdictFor(34.9, full, 100)).toBe('warning');
+    expect(blockVerdictFor(35, full, 100)).toBe('caution');
+  });
+
+  it('keeps the caution up to the filter distance', () => {
+    expect(blockVerdictFor(84.9, full, 100)).toBe('caution');
+    expect(blockVerdictFor(85, full, 100)).toBe('ok');
+  });
+
+  it('is ok when the Moon never rose', () => {
+    expect(blockVerdictFor(Infinity, full, 100)).toBe('ok');
+  });
+
+  it('reads the same in the browser', () => {
+    for (const illum of [0, 25, 50, 75, 100]) {
+      for (const band of ['broadband', 'narrowband'] as const) {
+        const threshold = moonThresholdForIllumination(illum, band);
+        for (let sep = 0; sep <= 90; sep += 2.5) {
+          expect(browserBlockVerdictFor(sep, threshold, illum)).toBe(blockVerdictFor(sep, threshold, illum));
+        }
+      }
+    }
   });
 });

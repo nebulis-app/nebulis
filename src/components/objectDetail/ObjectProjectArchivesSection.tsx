@@ -9,6 +9,7 @@ import { formatBytes } from '../../lib/utils';
 import { formatDate } from '../../lib/formatLocale';
 import { UploadProjectArchiveModal } from '../UploadProjectArchiveModal';
 import { ConfirmModal } from '../ConfirmModal';
+import { Button } from '../ui/Button';
 import { Tip } from '../ui/Tip';
 import { ProjectArchiveContentsView } from './ProjectArchiveContentsView';
 
@@ -92,8 +93,8 @@ export function ObjectProjectArchivesSection({
       : `flex flex-col rounded-2xl border ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'} ${
         isOpen ? openClassName : closedClassName
       }`}>
-      {/* An empty project tab is one short block, not a header, a paragraph and a drop zone each taking a row. */}
-      <div className={`flex items-center gap-2 ${compactEmpty ? 'px-4 pt-3 pb-1' : 'p-4 min-h-[68px]'} ${isOpen && !compactEmpty ? `border-b ${isDark ? 'border-slate-800' : 'border-slate-200'}` : ''}`}>
+      {/* An empty tab is one message with its button. A heading over it would say the tab's name and "None yet" again. */}
+      {!compactEmpty && <div className={`flex items-center gap-2 p-4 min-h-[68px] ${isOpen ? `border-b ${isDark ? 'border-slate-800' : 'border-slate-200'}` : ''}`}>
         <button
           type="button"
           onClick={() => setManualOpen(!isOpen)}
@@ -104,7 +105,7 @@ export function ObjectProjectArchivesSection({
           {alwaysOpen ? null : isOpen
             ? <ChevronDown className={`w-4 h-4 shrink-0 ${isDark ? 'text-slate-500' : 'text-slate-400'}`} />
             : <ChevronRight className={`w-4 h-4 shrink-0 ${isDark ? 'text-slate-500' : 'text-slate-400'}`} />}
-          <FileArchive className={`w-4 h-4 shrink-0 ${isDark ? 'text-accent-400' : 'text-accent-600'}`} />
+          <FileArchive className={`w-4 h-4 shrink-0 ${isDark ? 'text-slate-400' : 'text-slate-500'}`} />
           <span className={`text-sm font-semibold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
             {t('objectDetail.projectArchivesSection.heading')}
           </span>
@@ -128,25 +129,13 @@ export function ObjectProjectArchivesSection({
             {t('objectDetail.projectArchivesSection.add')}
           </button>
         )}
-      </div>
+      </div>}
 
       {isOpen && (
         <>
           {!hasArchives && (
-            <div className={compactEmpty ? 'px-4 pb-3 pt-1 space-y-2' : 'p-4 space-y-3'}>
-              <p className={`${compactEmpty ? 'text-xs' : 'text-sm'} ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-                {t('objectDetail.projectArchivesSection.emptyHint')}
-              </p>
-              {isAdmin ? (
-                <ObjectArchiveDropzone
-                  isDark={isDark}
-                  onFile={file => { setPendingFile(file); setUploadOpen(true); }}
-                />
-              ) : (
-                <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-400'}`}>
-                  {t('objectDetail.projectArchivesSection.adminOnlyUpload')}
-                </p>
-              )}
+            <div className={compactEmpty ? '' : 'p-4'}>
+              <EmptyArchives onFile={isAdmin ? file => { setPendingFile(file); setUploadOpen(true); } : null} />
             </div>
           )}
 
@@ -263,54 +252,52 @@ export function ObjectProjectArchivesSection({
 }
 
 /**
- * Empty-state drop target, shown the moment the section is expanded so
- * reaching a real drag/drop surface never takes a second click — matching
- * ObjectProcessedSection's own inline dropzone. The metadata fields
- * (title/software/notes) still need the modal's form, so a picked file is
- * handed up via `onFile` rather than uploaded directly from here.
+ * Nothing here yet: what the files are for and one button, the whole block taking a dropped .zip. The title, software
+ * and notes still need the dialog's form, so the file is handed up rather than uploaded from here.
  */
-function ObjectArchiveDropzone({ isDark, onFile }: { isDark: boolean; onFile: (file: File) => void }) {
+function EmptyArchives({ onFile }: { onFile: ((file: File) => void) | null }) {
+  const { isDark } = useTheme();
   const { t } = useTranslation('library');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
 
   return (
     <div
-      className={`rounded-xl border-2 border-dashed transition cursor-pointer py-3.5 px-4 ${
+      className={`rounded-2xl px-5 py-8 text-center transition ${onFile ? 'border-2 border-dashed' : ''} ${
         isDragging
           ? isDark ? 'border-accent-500/60 bg-accent-500/10' : 'border-accent-400 bg-accent-50'
-          : isDark ? 'border-slate-700 hover:border-slate-600' : 'border-slate-200 hover:border-slate-300'
+          : isDark ? 'border-slate-700' : 'border-slate-200'
       }`}
-      onClick={() => fileInputRef.current?.click()}
-      onDragOver={e => { e.preventDefault(); setIsDragging(true); }}
+      onDragOver={onFile ? e => { e.preventDefault(); setIsDragging(true); } : undefined}
       onDragLeave={() => setIsDragging(false)}
-      onDrop={e => {
+      onDrop={onFile ? e => {
         e.preventDefault();
         setIsDragging(false);
         const f = e.dataTransfer.files[0];
         if (f) onFile(f);
-      }}
+      } : undefined}
     >
-      {/* One row rather than a tall stacked target: in an empty project card
-          it sat beside a one-line Integration hint and set the card's height. */}
-      <div className="flex items-center gap-3">
-        <FileArchive className={`w-5 h-5 shrink-0 ${isDark ? 'text-slate-500' : 'text-slate-400'}`} />
-        <div className="min-w-0">
-          <p className={`text-sm font-medium ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-            {t('objectDetail.uploadProjectArchiveModal.dropHere')}
-          </p>
-          <p className={`text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
-            {t('objectDetail.uploadProjectArchiveModal.acceptedFormatsHint')}
-          </p>
+      <p className={`text-sm font-semibold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
+        {t('objectDetail.projectArchivesSection.emptyTitle')}
+      </p>
+      <p className={`mx-auto mt-1 max-w-lg text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+        {t(onFile ? 'objectDetail.projectArchivesSection.emptyHint' : 'objectDetail.projectArchivesSection.adminOnlyUpload')}
+      </p>
+      {onFile && (
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
+          <Button variant="quiet" onClick={() => fileInputRef.current?.click()}>
+            {t('objectDetail.projectArchivesSection.choose')}
+          </Button>
+          <span className={`text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{t('objectDetail.projectArchivesSection.orDrop')}</span>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".zip"
+            className="hidden"
+            onChange={e => { const f = e.target.files?.[0]; if (f) onFile(f); e.target.value = ''; }}
+          />
         </div>
-      </div>
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept=".zip"
-        className="hidden"
-        onChange={e => { const f = e.target.files?.[0]; if (f) onFile(f); e.target.value = ''; }}
-      />
+      )}
     </div>
   );
 }

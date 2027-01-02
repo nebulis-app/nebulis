@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { skipToken, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { targetsStillUp, type HomeWidgetType, type PlacedHomeWidget } from './homeWidgets';
+import { useNowMinute } from '../../hooks/useNowMinute';
+import { targetsStillUp } from '../../lib/tonightLeft';
+import { type HomeWidgetType, type PlacedHomeWidget } from './homeWidgets';
 import { hasLocation, type ObservingSite } from '../../lib/api/sites';
 import { getForecastForSite, getPlannerTargets, type ForecastData, type ForecastHour, type PlannerResponse, type PlannerTarget } from '../../lib/api/planner';
 import { getAllLibraryImages, getLibraryObjects, type LibraryImage } from '../../lib/api/library';
@@ -14,20 +16,10 @@ import { useWishlist } from '../../hooks/useWishlist';
 import { useIntegrationProgress } from '../../hooks/useIntegrationProgress';
 import { useTonightsBlocks } from '../../hooks/useTonightsBlocks';
 import type { AstroObject } from '../../types';
-import { addDaysToDateKey, hoursInWindow, localDateKey } from '../../lib/forecastNights';
+import { addDaysToDateKey, hoursInWindow, localDateKey, bufferedHours } from '../../lib/forecastNights';
 import { plannerDateKeyForInstant } from '../../lib/nightWindow';
 import { CATALOG_LIST } from '../../lib/catalogMeta';
 import type { DarkWindow } from '../../lib/forecastScore';
-
-/** Home's "now" only needs minute resolution: the rollover and the night rail both move by the minute. */
-function useNowMinute(): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
-    return () => window.clearInterval(timer);
-  }, []);
-  return now;
-}
 
 const HOME_CATALOGS = ['messier', 'caldwell', 'herschel400'] as const;
 const HOME_EVENT_DAYS = 30;
@@ -209,7 +201,7 @@ export function useHomeData(site: ObservingSite | null, isAdmin: boolean, layout
     if (!forecastQuery.data) return null;
     const raw = forecastQuery.data.tonight;
     const win = raw.imagingWindow !== undefined
-      ? raw.imagingWindow
+      ? raw.imagingWindow ?? raw.night?.window
       : raw.astronomicalTwilightEnd && raw.astronomicalTwilightStart
         ? { start: raw.astronomicalTwilightEnd, end: raw.astronomicalTwilightStart, darkness: 'astronomical' as const, startOffsetMin: 0, endOffsetMin: 0 }
         : raw.nauticalTwilightEnd && raw.nauticalTwilightStart
@@ -222,7 +214,12 @@ export function useHomeData(site: ObservingSite | null, isAdmin: boolean, layout
   }, [forecastQuery.data]);
 
   const hours = useMemo(() => {
-    if (!forecastQuery.data || !darkWindow) return [];
+    if (!forecastQuery.data) return [];
+    // With no dark window the night is sunset to sunrise, the same hours the Forecast page takes.
+    if (!darkWindow) {
+      const { sunset, sunrise } = forecastQuery.data.tonight;
+      return sunset && sunrise ? bufferedHours(forecastQuery.data.hourly, Date.parse(sunset), Date.parse(sunrise)) : [];
+    }
     const win = {
       startIso: new Date(darkWindow.start).toISOString(),
       endIso: new Date(darkWindow.end).toISOString(),

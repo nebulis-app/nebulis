@@ -290,14 +290,15 @@ export const seestarControlPaths: Record<string, Record<string, Json>> = Object.
   }),
   control('/dew-heater/settings/reset', { post: op(CONTROL, 'Reset the dew heater settings', 'Puts every setting back to its default.', { admin: true, body: empty, ok: 'The settings, defaults and limits' }) }),
   control('/sync-settings', {
-    get: op(CONTROL, 'Sync after imaging settings', 'Which automatic syncs are on for this telescope: after a plan target finishes, after a manual run is stopped or ends, and whether sub-frames are copied too (all off until switched on); whether the telescope\'s Save every frame is turned on before imaging (on by default); and frameSaving, the last such check ({ at, before: plan|mosaic|run, outcome: alreadyOn|turnedOn|failed|skipped, detail }) or null.', { ok: '{ config, defaults, frameSaving }' }),
-    put: op(CONTROL, 'Change the sync after imaging settings', 'Saves any of the four switches. Each is a boolean.', {
+    get: op(CONTROL, 'Sync after imaging settings', 'Which automatic syncs are on for this telescope: after a plan target finishes, after a manual run is stopped or ends, whether sub-frames are copied too (all off until switched on), whether the telescope\'s Save every frame is turned on before imaging (on by default), and whether old copied sub-frame folders are deleted from the telescope when storage runs low while imaging (off by default); and frameSaving, the last such check ({ at, before: plan|mosaic|run, outcome: alreadyOn|turnedOn|failed|skipped, detail }) or null.', { ok: '{ config, defaults, frameSaving }' }),
+    put: op(CONTROL, 'Change the sync after imaging settings', 'Saves any of the five switches. Each is a boolean.', {
       admin: true,
       body: body({
         syncAfterPlanTarget: bool('Sync an object once the telescope reports its plan target complete. A target stopped for a refocus is not complete.'),
         syncAfterManualRun: bool('Sync an object when a manual run is stopped or the telescope ends the stack. Never when a run fails.'),
         syncSubFrames: bool('Also copy the sub-frame files, for both syncs above. Independent of the telescope profile.'),
         keepFramesSaved: bool('Before a plan, mosaic or run starts, turn on the telescope\'s Save every frame when it saves no frames. On by default. Each check is logged; a change or a failure also goes to the System Log.'),
+        autoDeleteSubFrames: bool('While the telescope is imaging and free space is low, delete the oldest sub-frame folders whose files are already in the library. Off by default. Each cleanup is logged.'),
       }),
       ok: 'The settings and their defaults',
     }),
@@ -360,7 +361,7 @@ export const seestarControlPaths: Record<string, Record<string, Json>> = Object.
     post: op(SCOPE, 'Cancel polar alignment', 'Stops polar alignment.', { admin: true, body: empty, ok: 'State' }),
   }],
   ['/telescopes/{id}/scope/log', {
-    get: op(SCOPE, 'Session log', 'Whether recording is on, the logged sessions (each with objectId, inLibrary, pictureUrl, the run and star figures kept for it, and libraryFrames and libraryExposureS: the sub-frames the library holds for its object inside its time window, worked out when the log is read for a finished session with no figures of its own, null when there are none) and syncsSubFrames. The server samples the scope every 15 seconds while a Nebulis capture or plan run uses it, or while recording is switched on by hand.', { admin: true, ok: 'recording state and sessions[]' }),
+    get: op(SCOPE, 'Session log', 'Whether recording is on, the logged sessions (each with objectId, inLibrary (the library has the object, from any night), syncedSince (files of it came in after the session ended), pictureUrl, the run and star figures kept for it, and libraryFrames and libraryExposureS: the sub-frames the library holds for its object inside its time window, worked out when the log is read for a finished session with no figures of its own, null when there are none) and syncsSubFrames. The server samples the scope every 15 seconds while a Nebulis capture or plan run uses it, or while recording is switched on by hand.', { admin: true, ok: 'recording state and sessions[]' }),
   }],
   ['/telescopes/{id}/scope/log/recording', {
     post: op(SCOPE, 'Switch recording on or off', 'Starts or stops recording readings by hand.', { admin: true, body: body({ on: bool() }, ['on']), ok: 'recording state and sessions[]' }),

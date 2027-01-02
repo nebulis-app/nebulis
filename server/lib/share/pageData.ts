@@ -8,7 +8,7 @@
 import db from '../db.js';
 import { getCatalogEntry } from '../catalogLookup.js';
 import { listGear } from '../gear.js';
-import { getIntegrationBreakdown } from '../library/integration.js';
+import { getIntegrationBreakdownAsync } from '../library/integration.js';
 import { activeSiteTimeZone } from '../siteTimeZone.js';
 import { localDateKey } from '../timezone.js';
 import type { ShareAbout, ShareImageManifest, ShareRig } from './manifest.js';
@@ -48,8 +48,8 @@ function aboutFor(objectId: string): ShareAbout | null {
   };
 }
 
-function nightFigures(record: SharePicture): { frames: number; seconds: number; filters: string[] } {
-  const breakdown = getIntegrationBreakdown(record.objectId);
+async function nightFigures(record: SharePicture): Promise<{ frames: number; seconds: number; filters: string[] }> {
+  const breakdown = await getIntegrationBreakdownAsync(record.objectId);
   const filters = new Set<string>();
   let frames = 0;
   let seconds = 0;
@@ -92,9 +92,9 @@ export function albumTotalSeconds<T extends Pick<SharePicture, 'objectId' | 'dat
 }
 
 /** The whitelisted manifest entry for one picture. */
-export function shareImageManifest(record: SharePicture): ShareImageManifest {
+export async function shareImageManifest(record: SharePicture): Promise<ShareImageManifest> {
   const object = getCatalogEntry(record.objectId);
-  const figures = nightFigures(record);
+  const figures = await nightFigures(record);
   const uploaded = new Date(record.uploadedAt);
   const capturedOn = record.date
     ?? localDateKey(Number.isNaN(uploaded.getTime()) ? new Date() : uploaded, activeSiteTimeZone());

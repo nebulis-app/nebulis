@@ -15,10 +15,12 @@ interface Props {
    *  useTranslation() of its own, so the caller resolves it). Required when
    *  showLabel is true. */
   label?: string;
+  /** The band name set under the circle, where a long translation fits and a small dial stays readable. */
+  caption?: string;
   className?: string;
 }
 
-export function ScoreDial({ score, size = 132, showLabel = true, label, className = '' }: Props) {
+export function ScoreDial({ score, size = 132, showLabel = true, label, caption, className = '' }: Props) {
   const { isNight, isDark } = useTheme();
   // On a light surface the band colors written for a dark one are too pale to read, so the dial takes the darker ink of its band.
   const onLight = !isDark && !isNight;
@@ -27,7 +29,7 @@ export function ScoreDial({ score, size = 132, showLabel = true, label, classNam
   const circumference = 2 * Math.PI * R;
   const offset = circumference * (1 - Math.min(100, Math.max(0, score)) / 100);
 
-  return (
+  const dial = (
     <div className={`relative shrink-0 ${className}`} style={{ width: size, height: size }}>
       <div
         className="absolute inset-0 rounded-full"
@@ -62,6 +64,13 @@ export function ScoreDial({ score, size = 132, showLabel = true, label, classNam
           </span>
         )}
       </div>
+    </div>
+  );
+  if (!caption) return dial;
+  return (
+    <div className="flex shrink-0 flex-col items-center gap-1">
+      {dial}
+      <span className="whitespace-nowrap text-xs font-semibold" style={{ color: hex }}>{caption}</span>
     </div>
   );
 }

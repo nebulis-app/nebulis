@@ -39,7 +39,11 @@ COPY public/ ./public/
 COPY src/ ./src/
 # The Stellarium sky under public/stellarium is mostly not in git: what `npm run build`'s
 # prebuild does, download it from the committed file list, then build.
-COPY scripts/stellarium-* ./scripts/
+# Two lines: a wildcard that matches a folder copies what is in it, not the folder.
+COPY scripts/stellarium-*.* ./scripts/
+COPY scripts/stellarium-vendor/ ./scripts/stellarium-vendor/
+# The sky page is only written when every file it ships with is here, the license included.
+COPY LICENSE ./
 RUN node scripts/stellarium-files.mjs --ensure && pnpm exec vite build
 
 # ── Stage 3: Server JavaScript ──────────────────────────────────────

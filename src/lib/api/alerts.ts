@@ -60,6 +60,17 @@ export const POOR_NIGHT_POINT_CHOICES = [15, 25, 40] as const;
 /** Nothing extra: how every channel and phone starts. */
 export const NO_ALERT_DETAILS: AlertDetails = { dew: false, plan: false, dewLeadMinutes: 60, poorNightPoints: 25, issLeadMinutes: 10, issMinAltitude: 30, issTransitRadiusKm: 50 };
 
+/**
+ * A phone's details as the web saves them. The Time Sensitive switch and the clock are set on the phone; sending back
+ * the copies the dialog opened with would undo a change made there in the meantime.
+ */
+export function webPhoneDetails(details: AlertDetails & { timeSensitive?: boolean; clock24?: boolean }): AlertDetails {
+  const web = { ...details };
+  delete web.timeSensitive;
+  delete web.clock24;
+  return web;
+}
+
 export interface AlertChannel {
   id: string;
   name: string;
@@ -116,7 +127,7 @@ export interface ClearNightCheck {
   checkedAt: string;
   result: ClearNightResult | null;
   sent: boolean;
-  reason: 'sent' | 'not_clear_enough' | 'no_forecast' | 'no_dark_window' | 'no_site' | 'preview';
+  reason: 'sent' | 'not_clear_enough' | 'no_forecast' | 'no_dark_window' | 'bright_night' | 'no_site' | 'preview';
 }
 
 /** When the evening clear-night check runs next. `now` means it is due and runs within the minute. */

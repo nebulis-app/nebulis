@@ -128,69 +128,69 @@ describe('rekeyLibraryObject — merge (destination present)', () => {
 });
 
 describe('reconcileLayoutFromDisk', () => {
-  it("flips a flat-marked object to nested when the disk is nested", () => {
+  it("flips a flat-marked object to nested when the disk is nested", async () => {
     seedObject('M31_mosaic', 'M31_mosaic', 'flat');
     const sess = path.join(LIBRARY_DIR, 'M31_mosaic', '2025-10-22_00-00-00');
     fs.mkdirSync(sess, { recursive: true });
     fs.writeFileSync(path.join(sess, 'Stacked_1_M 31.jpg'), 'x');
 
-    expect(reconcileLayoutFromDisk()).toBe(1);
+    expect(await reconcileLayoutFromDisk()).toBe(1);
     expect(getObjectLayout('M31_mosaic')).toBe('nested');
   });
 
-  it('leaves a genuinely flat object alone', () => {
+  it('leaves a genuinely flat object alone', async () => {
     seedObject('M31', 'M31', 'flat');
     fs.mkdirSync(path.join(LIBRARY_DIR, 'M31'), { recursive: true });
     fs.writeFileSync(path.join(LIBRARY_DIR, 'M31', 'Stacked_1_M 31.jpg'), 'x');
 
-    expect(reconcileLayoutFromDisk()).toBe(0);
+    expect(await reconcileLayoutFromDisk()).toBe(0);
     expect(getObjectLayout('M31')).toBe('flat');
   });
 
-  it('does not touch an object already marked nested', () => {
+  it('does not touch an object already marked nested', async () => {
     seedObject('M42', 'M42', 'nested');
     setObjectLayout('M42', 'nested');
     // No disk presence at all.
-    expect(reconcileLayoutFromDisk()).toBe(0);
+    expect(await reconcileLayoutFromDisk()).toBe(0);
   });
 
   // A RESTACKED import used to leave exactly this behind: a flat row with no
   // folder and no files, which raised the "one-time update" prompt for an
   // object with nothing to convert.
-  it('flips an empty flat object with no folder on disk to nested', () => {
+  it('flips an empty flat object with no folder on disk to nested', async () => {
     seedObject('NGC6888', 'NGC6888', 'flat');
 
-    expect(reconcileLayoutFromDisk()).toBe(1);
+    expect(await reconcileLayoutFromDisk()).toBe(1);
     expect(getObjectLayout('NGC6888')).toBe('nested');
   });
 
-  it('flips a flat object whose folder holds only processed images to nested', () => {
+  it('flips a flat object whose folder holds only processed images to nested', async () => {
     seedObject('NGC6888', 'NGC6888', 'flat');
     const processed = path.join(LIBRARY_DIR, 'NGC6888', 'processed');
     fs.mkdirSync(processed, { recursive: true });
     fs.writeFileSync(path.join(processed, 'stacked.jpg'), 'x');
 
-    expect(reconcileLayoutFromDisk()).toBe(1);
+    expect(await reconcileLayoutFromDisk()).toBe(1);
     expect(getObjectLayout('NGC6888')).toBe('nested');
   });
 
-  it('keeps a flat object whose folder is missing but still has copied-file rows (drive not where expected)', () => {
+  it('keeps a flat object whose folder is missing but still has copied-file rows (drive not where expected)', async () => {
     seedObject('M31', 'M31', 'flat');
     db.prepare(
       `INSERT INTO libraryFiles (objectId, relPath, fileName, originalName, role, captureDate, bytes, importedAt)
        VALUES ('M31', 'M31/a.jpg', 'a.jpg', 'a.jpg', 'stack', '2025-01-01', 1, '2025-01-01T00:00:00Z')`,
     ).run();
 
-    expect(reconcileLayoutFromDisk()).toBe(0);
+    expect(await reconcileLayoutFromDisk()).toBe(0);
     expect(getObjectLayout('M31')).toBe('flat');
   });
 
-  it('keeps a flat object whose files are on disk with no rows yet (legacy, pre-backfill)', () => {
+  it('keeps a flat object whose files are on disk with no rows yet (legacy, pre-backfill)', async () => {
     seedObject('M42', 'M42', 'flat');
     fs.mkdirSync(path.join(LIBRARY_DIR, 'M42'), { recursive: true });
     fs.writeFileSync(path.join(LIBRARY_DIR, 'M42', 'b.jpg'), 'x');
 
-    expect(reconcileLayoutFromDisk()).toBe(0);
+    expect(await reconcileLayoutFromDisk()).toBe(0);
     expect(getObjectLayout('M42')).toBe('flat');
   });
 });

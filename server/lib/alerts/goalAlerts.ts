@@ -19,7 +19,7 @@ import { forecastHours } from '../forecastHours.js';
 import { visibilityWindow } from '../astroCalc.js';
 import { getAlertConfig, getAlertState, hasAlertListener, setAlertState } from './store.js';
 import type { GoalFilterProgress, GoalReachedAlertData, GoalWithinReach } from './types.js';
-import { getIntegrationProgressForGoalObjects, type ObjectIntegrationProgress } from '../library/integration.js';
+import { getIntegrationProgressForGoalObjects, telescopeSecLeft, type ObjectIntegrationProgress } from '../library/integration.js';
 import { getLibraryObjectNames } from '../library/objects.js';
 import { getActiveSite, type ObservingSite } from '../observingSites.js';
 import { siteTimeZone } from '../siteTimeZone.js';
@@ -91,8 +91,9 @@ export function goalsWithinReach(
     const up = hoursUp(object.objectId);
     if (up === null || up <= 0) continue;
     for (const f of open) {
-      if (f.remainingSec / 3600 > up) continue;
-      out.push({ objectId: object.objectId, objectName: nameOf(object.objectId), filter: f.filter, goalSec: f.goalSec, exposureSec: f.exposureSec, clearHours: up });
+      const leftSec = telescopeSecLeft(f);
+      if (leftSec / 3600 > up) continue;
+      out.push({ objectId: object.objectId, objectName: nameOf(object.objectId), filter: f.filter, goalSec: f.goalSec, exposureSec: f.exposureSec, leftSec, clearHours: up });
     }
   }
   return out;
@@ -120,7 +121,8 @@ export function hoursUpTonight(objectId: string, site: ObservingSite, night: str
   const { latitude: lat, longitude: lon } = site;
   const timezone = siteTimeZone(site);
   const dark = darkWindow(night, lat, lon, timezone, windowPrefsOf(site));
-  if (!dark) return 0;
+  // A bright night is no time to add to a goal, so it sends no alert.
+  if (!dark || dark.darkness === 'bright') return 0;
   const up = visibilityWindow(entry.ra, entry.dec, lat, lon, dark.start, dark.end, site.minAlt, site.horizonProfile);
   if (up.maxAlt < site.minAlt || !up.rises) return 0;
   const start = Math.max(up.rises.getTime(), dark.start.getTime(), sky ? sky.from.getTime() : 0);

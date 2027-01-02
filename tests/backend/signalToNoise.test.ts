@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { estimateSignalToNoise, objectSignalToNoise, snrFrames, type SnrFrame } from '../../server/lib/library/signalToNoise';
 
-const frame = (filter: string, snr: number | null, exposureSec = 300, rejected = false): SnrFrame => ({ filter, exposureSec, snr, rejected });
+const frame = (filter: string, snr: number | null, exposureSec = 300, rejected = false, panel: string | null = null): SnrFrame => ({ filter, exposureSec, snr, rejected, panel });
+const shots = (count: number, panel: string | null, snr: number | null) => Array.from({ length: count }, () => frame('Ha', snr, 300, false, panel));
 
 describe('signal-to-noise reached and hours left', () => {
   it('adds frames the way a stack adds them: the root of the sum of squares', () => {
@@ -39,6 +40,47 @@ describe('signal-to-noise reached and hours left', () => {
   });
 });
 
+describe('on a mosaic', () => {
+  it('gives what each panel has, and the hours for all of them', () => {
+    // Four panels of 5 frames at 10² each: 500 per panel, not 2000. Goal 50: 2000 missing in each, at 1200 per hour.
+    const [ha] = estimateSignalToNoise(['1-1', '1-2', '2-1', '2-2'].flatMap(p => shots(5, p, 10)), 50);
+    expect(ha).toMatchObject({ snr: 22.4, perHour: 1200, hoursLeft: 6.7, frames: 20, measuredFrames: 20 });
+  });
+
+  it('does not let a deep panel make up for a short one', () => {
+    const [ha] = estimateSignalToNoise([...shots(100, '1-1', 10), ...shots(5, '1-2', 10)], 50);
+    expect(ha.snr).toBeCloseTo(Math.sqrt((2500 + 500) / 2), 1);
+    expect(ha.hoursLeft).toBe(1.7);
+    expect(estimateSignalToNoise([...shots(25, '1-1', 10), ...shots(25, '1-2', 10)], 50)[0]).toMatchObject({ snr: 50, hoursLeft: 0 });
+  });
+
+  it('asks the same hours of a panel that shows only the faint edge, or where nothing could be measured', () => {
+    const plain = estimateSignalToNoise([...shots(5, '1-1', 10), ...shots(5, '1-2', 10)], 50);
+    expect(estimateSignalToNoise([...shots(5, '1-1', 10), ...shots(5, '1-2', 1)], 50)).toEqual(plain);
+    expect(estimateSignalToNoise([...shots(5, '1-1', 10), ...shots(5, '1-2', null)], 50)[0]).toMatchObject({ snr: 22.4, hoursLeft: plain[0].hoursLeft });
+  });
+
+  it('counts a hazy frame for little within its panel', () => {
+    const [ha] = estimateSignalToNoise([...shots(5, '1-1', 10), ...shots(5, '1-2', 10), ...shots(1, '1-2', 1)], 50);
+    expect(ha.snr).toBeCloseTo(Math.sqrt((500 + 501) / 2), 1);
+  });
+
+  it('adds two layouts of panels up, and does not take them for one mosaic of four', () => {
+    const one = [...shots(5, 'S50|1-1', 10), ...shots(5, 'S50|1-2', 10)];
+    const other = [...shots(10, 'DWARF|1', 5), ...shots(10, 'DWARF|2', 5)];
+    // 500 and 250 per panel. Both layouts are short by 1750 in each of two panels, at the faster telescope's rate.
+    const [ha] = estimateSignalToNoise([...one, ...other], 50);
+    expect(ha.snr).toBeCloseTo(Math.sqrt(750), 1);
+    expect(ha).toMatchObject({ perHour: 1200, hoursLeft: 2.9 });
+  });
+
+  it('counts frames with no panel for every panel, and one panel alone as an ordinary object', () => {
+    const [ha] = estimateSignalToNoise([...shots(5, '1-1', 10), ...shots(5, '1-2', 10), ...shots(5, null, 10)], 50);
+    expect(ha.snr).toBeCloseTo(Math.sqrt(1000), 1);
+    expect(estimateSignalToNoise(shots(5, '1-1', 10), 50)).toEqual(estimateSignalToNoise(shots(5, null, 10), 50));
+  });
+});
+
 // ─── Reading the library (the frame report and the saved headers, mocked) ───
 
 const lib = vi.hoisted(() => ({
@@ -54,6 +96,11 @@ vi.mock('../../server/lib/frameAnalysis/service', () => ({
     lib.reports++;
     return { frames: lib.frames.map(f => ({ path: f.path, kept: f.kept, metrics: f.snr === null ? null : { target: { snr: f.snr } } })) };
   },
+}));
+// Panel names are tested with the library in mosaicGoal.test.ts.
+vi.mock('../../server/lib/library/mosaicLayout', () => ({
+  layoutOfKey: (key: string) => key.slice(0, Math.max(0, key.lastIndexOf('|'))),
+  panelKeysOf: (objectId: string) => (relPath: string, fileName: string) => `${objectId}|${relPath}|${fileName}`,
 }));
 vi.mock('../../server/lib/library/integration', () => ({
   NO_FILTER: '',
@@ -75,6 +122,11 @@ describe('the frames read from the library', () => {
     expect(frames.map(f => f.rejected)).toEqual([false, true, false]);
     const [ha] = estimateSignalToNoise(frames, 100);
     expect(ha).toMatchObject({ filter: 'Ha', frames: 2, snr: 10 });
+  });
+
+  it('asks for the panel of each frame by its path and name', async () => {
+    lib.frames = [{ path: 'M31_mosaic/run/a.fit', kept: true, snr: 5 }];
+    expect((await snrFrames(['M31_mosaic'])).map(f => f.panel)).toEqual(['M31_mosaic|M31_mosaic/run/a.fit|a.fit']);
   });
 
   it('keeps an estimate until Frame Analysis measures more', async () => {

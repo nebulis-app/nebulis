@@ -20,7 +20,7 @@ import {
 } from '../telescopes.js';
 import { log } from '../logger.js';
 import { isProfileOnline } from './transportOnline.js';
-import { runImport, claimImportLock, getImportStatus, forceReleaseStaleLock, appendImportStatusError, getImportLockStartedAt, wasCancelRequested } from './import.js';
+import { runImport, claimImportLock, getImportStatus, forceReleaseStaleLock, appendImportStatusError, getImportLockStartedAt, wasCancelRequested, importCanceledAt } from './import.js';
 
 // Any real import (even a slow SMB pull of a large library) finishes well
 // inside this window. If the lock is still held past it, something crashed
@@ -302,7 +302,8 @@ export async function tick(): Promise<void> {
   const now = Date.now();
   const dueByTime = profiles.filter(p => {
     const intervalMs = Math.max(5, p.autoImportInterval ?? 60) * 60 * 1000;
-    return now - (telescopeLastRun.get(p.id) ?? 0) >= intervalMs;
+    // A sync the user canceled counts as a run, or the next tick would start it again.
+    return now - Math.max(telescopeLastRun.get(p.id) ?? 0, importCanceledAt(p.id)) >= intervalMs;
   });
 
   if (dueByTime.length === 0) {

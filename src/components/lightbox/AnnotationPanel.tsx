@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Checkbox } from '../ui/Checkbox';
 import { Tip } from '../ui/Tip';
@@ -26,12 +27,12 @@ function solarSystemStatusText(
 ): string {
   if (quality !== 'solved' && quality !== 'header') return t('annotate.solarSystem.inexact');
   if (loading) return t('annotate.solarSystem.loading');
-  if (error || !result) return t('annotate.solarSystem.unavailable');
+  if (error || !result) return t('annotate.solarSystem.lookupFailed');
   switch (result.status) {
     case 'disabled': return t('annotate.solarSystem.disabled');
     case 'inexact': return t('annotate.solarSystem.inexact');
     case 'no-time': return t('annotate.solarSystem.noTime');
-    case 'unavailable': return t('annotate.solarSystem.unavailable');
+    case 'unavailable': return t(result.failure === 'unreachable' ? 'annotate.solarSystem.unreachable' : 'annotate.solarSystem.failing');
     case 'ok': {
       const found = result.annotations.length > 0
         ? t('annotate.solarSystem.found', { count: result.annotations.length })
@@ -45,6 +46,39 @@ const BTN =
   'inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[0.75rem] font-medium '
   + 'text-white/90 outline-none transition hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-white/60 '
   + 'disabled:pointer-events-none disabled:opacity-40';
+
+/** "Trying again in 12 s." */
+function RetryCountdown({ at }: { at: number }) {
+  const { t } = useTranslation('library');
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return <p>{t('annotate.solarSystem.retryIn', { seconds: Math.max(1, Math.ceil((at - now) / 1000)) })}</p>;
+}
+
+/** What the asteroid and comet lookup found, and after a failure when it asks again and a button to ask now. */
+function SolarSystemStatus({ annotations, quality }: { annotations: AnnotationState; quality: AnnotateQuality }) {
+  const { t } = useTranslation('library');
+  const { solarSystem, solarSystemLoading: loading, solarSystemError: error, solarSystemNextTryAt: nextTryAt, retrySolarSystem } = annotations;
+  const failed = !loading && (!!error || solarSystem?.status === 'unavailable');
+  const waiting = failed && !error && nextTryAt !== null;
+
+  return (
+    <div className="px-1 text-[0.6875rem] leading-snug text-white/60">
+      <p role="status">{solarSystemStatusText(t, quality, solarSystem, loading, error)}</p>
+      {/* Outside the live region: a screen reader would read every second of it. */}
+      {waiting && <RetryCountdown key={nextTryAt} at={nextTryAt} />}
+      {failed && (
+        <button type="button" className={`${BTN} mt-1.5`} onClick={retrySolarSystem}>
+          <RotateCw className="h-3 w-3" aria-hidden="true" />
+          {t(waiting ? 'annotate.solarSystem.tryNow' : 'annotate.retry')}
+        </button>
+      )}
+    </div>
+  );
+}
 
 /**
  * What the annotation layer is doing and how far to trust it, as a small glass
@@ -65,7 +99,7 @@ export function AnnotationPanel({ annotations, canInstall, zoomedPastEstimate = 
 }) {
   const { t } = useTranslation('library');
   const { data, isLoading, error, install, installPending, retrySolve, hiddenIds, setShown, setAllShown, selectedId, select } = annotations;
-  const { layers, setLayer, hasNotable, solarSystem, solarSystemLoading, solarSystemError } = annotations;
+  const { layers, setLayer, hasNotable } = annotations;
 
   const installing = !!data && (data.solver.state === 'downloading' || data.solver.state === 'extracting');
   const percent = data ? Math.round(data.solver.progress * 100) : 0;
@@ -79,7 +113,7 @@ export function AnnotationPanel({ annotations, canInstall, zoomedPastEstimate = 
         text-xs text-white/80 ring-1 ring-inset ring-white/10 backdrop-blur-md"
     >
       <div className="flex items-center gap-2">
-        <ScanSearch className="h-3.5 w-3.5 flex-shrink-0 text-accent-400" aria-hidden="true" />
+        <ScanSearch className="h-3.5 w-3.5 flex-shrink-0 text-white/60" aria-hidden="true" />
         <span className="font-medium text-white">{t('annotate.title')}</span>
         {onMinimize && (
           <Tip text={t('annotate.minimize')} describe={false} className="-mr-1 ml-auto inline-flex">
@@ -133,11 +167,7 @@ export function AnnotationPanel({ annotations, canInstall, zoomedPastEstimate = 
               <Checkbox checked={layers.solarSystem} onChange={on => setLayer('solarSystem', on)} className="!min-h-0 !gap-2 rounded-lg px-1 py-0.5 !text-xs hover:bg-white/5">
                 <span className="text-white/90">{t('annotate.layers.solarSystem')}</span>
               </Checkbox>
-              {layers.solarSystem && (
-                <p className="px-1 text-[0.6875rem] leading-snug text-white/60" role="status">
-                  {solarSystemStatusText(t, data.quality, solarSystem, solarSystemLoading, solarSystemError)}
-                </p>
-              )}
+              {layers.solarSystem && <SolarSystemStatus annotations={annotations} quality={data.quality} />}
             </div>
           )}
           {data.quality !== 'unavailable' && data.annotations.length > 0 && (
@@ -163,7 +193,7 @@ export function AnnotationPanel({ annotations, canInstall, zoomedPastEstimate = 
                           {a.isTarget && <span className="ml-auto flex-shrink-0 text-accent-300">{t('annotate.target')}</span>}
                         </span>
                       </Checkbox>
-                      {/* The ring's own (i) is out of reach when zoomed past it, so every row can open its details too. */}
+                      {/* The ring's own name is out of reach when zoomed past it, so every row can open its details too. */}
                       <Tip text={t('annotate.info.open', { name: a.label })} describe={false} className="inline-flex shrink-0">
                         <button
                           type="button"

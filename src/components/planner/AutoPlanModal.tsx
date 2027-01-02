@@ -11,6 +11,7 @@
  * for the same inputs. This component only collects the knobs, renders the
  * result, and hands finished blocks back to the planner.
  */
+import { useBestSettings } from '../../hooks/useBestSettings';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Sparkles, Moon, ArrowUp, X, Shuffle, Clock, Hash, Telescope, Cloud, CloudOff, Wind, Hourglass, Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -164,6 +165,10 @@ export function AutoPlanModal({
   // Settings → Planner. With "Remember my Plan My Night choices" on, the choices below start where they were left.
   const prefs = usePlannerPreferences();
   const [remembered] = useState(readPlanMyNightChoices);
+  // With the server's ranking a block is as long as its object needs, and the length here is only a ceiling on it.
+  const ranked = useBestSettings().data?.ruleOn === true;
+  const [asNeeded, setAsNeeded] = useState(true);
+  const [notWorthIt, setNotWorthIt] = useState(false);
   const [splitMode, setSplitMode] = useState<SplitMode>(remembered?.splitMode ?? 'perObject');
   const [minutesPerObject, setMinutesPerObject] = useState(remembered?.minutesPerObject ?? 90);
   const [objectCount, setObjectCount] = useState(remembered?.objectCount ?? 4);
@@ -279,8 +284,8 @@ export function AutoPlanModal({
         observerLon,
         windowStart: new Date(s),
         windowEnd: new Date(e),
-        slotMinutes,
-        maxObjects,
+        slotMinutes: ranked && (splitMode === 'count' || asNeeded) ? undefined : slotMinutes,
+        maxObjects: ranked && splitMode === 'perObject' && asNeeded ? 12 : maxObjects,
         minAlt,
         moonIllumination,
         visibleSkyMap,
@@ -297,7 +302,7 @@ export function AutoPlanModal({
         preferences: plannerPreferencesForRequest(prefs),
       });
     },
-    [startMs, endMs, splitMode, minutesPerObject, objectCount, focus, unimagedOnly, avoidClouds, maxCloudCover, narrowband, fittedTargets, targetsWithGoals, anyGoals, favorGoals, observerLat, observerLon, minAlt, moonIllumination, visibleSkyMap, telescopeId, prefs],
+    [ranked, asNeeded, startMs, endMs, splitMode, minutesPerObject, objectCount, focus, unimagedOnly, avoidClouds, maxCloudCover, narrowband, fittedTargets, targetsWithGoals, anyGoals, favorGoals, observerLat, observerLon, minAlt, moonIllumination, visibleSkyMap, telescopeId, prefs],
   );
 
   /** Every object any take of this plan has shown, so a shuffle can move on from them. */
@@ -310,6 +315,7 @@ export function AutoPlanModal({
       const result = await build(0);
       shownIds.current = new Set(result.blocks.map(b => b.target.id));
       setBlocks(result.blocks);
+      setNotWorthIt(result.notWorthIt);
       setWeather(result.weather);
       setGoalsSummary(result.goals);
       setStep('preview');
@@ -427,7 +433,7 @@ export function AutoPlanModal({
             <X className="w-5 h-5" />
           </button>
           <h2 className="font-display text-xl font-bold flex items-center gap-2 pr-12">
-            <Sparkles className="w-5 h-5 text-accent-400" />
+            <Sparkles className="w-5 h-5 text-slate-400" />
             {t('autoPlanModal.title')}
           </h2>
           <p className={`text-sm mt-1 ${subtle}`}>
@@ -507,13 +513,18 @@ export function AutoPlanModal({
 
                 {splitMode === 'perObject' ? (
                   <div className="flex gap-1.5 flex-wrap">
+                    {ranked && (
+                      <button onClick={() => setAsNeeded(true)} aria-pressed={asNeeded} className={`${chip} ${asNeeded ? choiceSelected(isDark) : chipIdle}`}>
+                        {t('best.asNeeded')}
+                      </button>
+                    )}
                     {[30, 60, 90, 120, 150, 180].map((m) => (
                       <button
                         key={m}
-                        onClick={() => setMinutesPerObject(m)}
-                        aria-pressed={minutesPerObject === m}
+                        onClick={() => { setMinutesPerObject(m); setAsNeeded(false); }}
+                        aria-pressed={(!ranked || !asNeeded) && minutesPerObject === m}
                         className={`${chip} ${
-                          minutesPerObject === m ? choiceSelected(isDark) : chipIdle
+                          (!ranked || !asNeeded) && minutesPerObject === m ? choiceSelected(isDark) : chipIdle
                         }`}
                       >
                         {t('autoPlanModal.minutesShort', { count: m })}
@@ -638,7 +649,7 @@ export function AutoPlanModal({
                   <p className="text-sm">
                     {weather?.used && weather.skippedSlots.length > 0
                       ? t('autoPlanModal.allCloudy')
-                      : t('autoPlanModal.noFreshTargets')}
+                      : notWorthIt ? t('best.notWorthIt') : t('autoPlanModal.noFreshTargets')}
                   </p>
                   <p className="text-xs mt-1">{t('autoPlanModal.tryDifferent')}</p>
                 </div>
@@ -735,6 +746,10 @@ export function AutoPlanModal({
                       </div>
                     </div>
                   ))}
+                  {/* A number asked for is a ceiling: say so, or a short plan looks broken. */}
+                  {splitMode === 'count' && blocks.length < objectCount && (
+                    <p className={`text-xs ${subtle}`}>{t('autoPlanModal.fewerThanAsked', { count: objectCount })}</p>
+                  )}
                 </div>
               )}
 

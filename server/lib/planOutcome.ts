@@ -4,41 +4,39 @@
  * Planned blocks (plannedSessions) and captured frames (the library) used to
  * live side by side without ever meeting: once a night was over the timeline
  * kept showing the plan with no outcome. This module matches a past block
- * against the light sub-frames of its object and reports
+ * against its object's night in the library and reports
  *
  *   status:      upcoming | in_progress | awaiting_import | done | partial | missed | skipped
- *   achievedSec: summed exposure of the matched subs
- *   frames:      how many subs matched
+ *   achievedSec: how long was shot
+ *   frames:      how many frames were shot
  *
  * ── Matching ────────────────────────────────────────────────────────────────
  * A block's object id is a catalog id (what the Planner schedules); the
  * library may hold it under that id, or under a folder id whose `catalogId` is
- * it (mosaics and variants included). Subs are attributed to a block like so:
+ * it (mosaics and variants included). What was shot comes from the night
+ * record (library/nightRecord.ts), so a night with only its stack or the
+ * telescope's own record counts, as it does on the object page.
  *
  *   - The block's observing night is computed in the observer's time zone.
- *   - When the object has a single block that night, every sub of that object
- *     on that night counts. The plan's question is "did I image it that
- *     night", and this survives capture software writing UTC or local times.
- *   - When the object has several blocks that night (split sessions), subs are
- *     split by capture time: a sub counts for a block if it started within
- *     [start − 15 min, end + 15 min]. Subs with no capture time are ignored.
+ *   - One block of the object that night gets the whole night. The plan's
+ *     question is "did I image it that night", and this survives capture
+ *     software writing UTC or local times.
+ *   - Several blocks (split sessions) divide the sub-frames by capture time. A
+ *     frame goes to the block it was taken in, else the nearest one within
+ *     15 min, else to none.
+ *   - When that cannot be done, because the night is known from a stack or a
+ *     sidecar or a frame has no time, the blocks are judged together: all get
+ *     the night's status, and the time is divided by planned length so that
+ *     the blocks still add up to the night. `sharedNight` marks them.
  *
  * Nothing here is persisted except the user's own "skipped" mark: outcomes are
  * computed on read, so a late import or a reclassification is reflected the
- * next time the planner loads. FITS headers are cached per file (size + mtime)
- * so repeated reads only stat files.
+ * next time the planner loads.
  */
-import fs from 'fs';
-import path from 'path';
 import db from './db.js';
-import { getLibraryDir } from './libraryPath.js';
-import { parseFitsHeader } from './fitsParser.js';
-import { parseFilename, FITS_EXTENSIONS, OBSERVING_NIGHT_ROLLOVER_HOUR, observingNightDateKey } from './telescopeFiles.js';
-import { addDaysToDateKey, zonedDateTimeToUtc } from './timezone.js';
-import { getLibraryFilesForObject, resolverFor } from './library/libraryFiles.js';
-import { getObjectLayout } from './library/libraryLayout.js';
-import { listIndexedEntries, objectFolderPresent } from './library/libraryIndex.js';
-import { resolveLibraryFile } from './library/fileResolver.js';
+import { OBSERVING_NIGHT_ROLLOVER_HOUR, observingNightDateKey, observingNightGroupingEnabled } from './telescopeFiles.js';
+import { addDaysToDateKey, localDateKey, zonedDateTimeToUtc } from './timezone.js';
+import { objectNights, subFrameTimes, type NightRecord } from './library/nightRecord.js';
 import type { PlannedSession } from './plannedSessions.js';
 
 /** `awaiting_import`: the block has ended but nothing of it is in the library yet, within AWAITING_IMPORT_MS. The
@@ -49,22 +47,21 @@ export interface PlanOutcome {
   status: PlanOutcomeStatus;
   /** Planned duration of the block, seconds. */
   plannedSec: number;
-  /** Summed exposure of the matched subs, seconds (0 for upcoming). */
+  /** Seconds shot (0 for upcoming). A frame of unknown exposure adds none. */
   achievedSec: number;
   frames: number;
+  /** Set when the night's blocks of this object could not be told apart: status is the whole night's, and time and
+   *  frames are this block's share by planned length. */
+  sharedNight?: true;
 }
 
 /** Achieved / planned at or above this counts as done. Below 1 because a
  *  block's wall-clock time includes downloads, dithering and refocusing. */
 export const DONE_RATIO = 0.75;
-/** Slack around a block when splitting subs between several blocks. */
 /** How long after a block ends an empty result is still "awaiting import" rather than "missed". */
 export const AWAITING_IMPORT_MS = 24 * 3_600_000;
+/** Slack around a block when splitting subs between several blocks. */
 export const MATCH_TOLERANCE_MS = 15 * 60_000;
-/** Used when a sub carries no EXPTIME/EXPOSURE. Same default as the library stats. */
-export const DEFAULT_EXPOSURE_SEC = 10;
-
-const HEADER_READ_BYTES = 2880 * 10;
 
 // ─── Library side ────────────────────────────────────────────────────────────
 
@@ -73,63 +70,18 @@ interface SubFrame {
   night: string | null;
   /** Capture instant, or null when the sub has no capture time. */
   at: number | null;
-  exposureSec: number;
+  /** Null when no source gives it. */
+  exposureSec: number | null;
 }
 
 const objectStmts = {
-  byCatalog: db.prepare<[string, string], { objectId: string; folderName: string }>(
-    'SELECT objectId, folderName FROM libraryObjects WHERE deleted = 0 AND (objectId = ? OR catalogId = ?)',
+  byCatalog: db.prepare<[string, string], { objectId: string }>(
+    'SELECT objectId FROM libraryObjects WHERE deleted = 0 AND (objectId = ? OR catalogId = ?)',
   ),
-  deletedSessions: db.prepare<[string], { date: string }>('SELECT date FROM libraryDeletedSessions WHERE objectId = ?'),
 };
 
-const headerCacheStmt = db.prepare<[string], { bytes: number; exposureSec: number | null }>(
-  'SELECT bytes, exposureSec FROM subFrameHeaderCache WHERE relPath = ?',
-);
-
-/** The exposure the sub-frame header cache holds for a file of this size, or null when it has no answer. A size that
- *  differs means the file changed since it was read. */
-function cachedExposure(relPath: string, bytes: number): number | null {
-  if (!(bytes > 0)) return null;
-  const hit = headerCacheStmt.get(relPath);
-  return hit && hit.bytes === bytes && hit.exposureSec !== null && hit.exposureSec > 0 ? hit.exposureSec : null;
-}
-
-const exposureCache = new Map<string, { size: number; mtimeMs: number; exposureSec: number | null }>();
-const EXPOSURE_CACHE_MAX = 50_000;
-
-function readExposure(absPath: string): number | null {
-  let stat: fs.Stats;
-  try {
-    stat = fs.statSync(absPath);
-  } catch {
-    return null;
-  }
-  const cached = exposureCache.get(absPath);
-  if (cached && cached.size === stat.size && cached.mtimeMs === stat.mtimeMs) return cached.exposureSec;
-
-  let exposureSec: number | null = null;
-  let fd: number | null = null;
-  try {
-    fd = fs.openSync(absPath, 'r');
-    const buf = Buffer.alloc(HEADER_READ_BYTES);
-    const n = fs.readSync(fd, buf, 0, buf.length, 0);
-    const header = parseFitsHeader(buf.subarray(0, n - (n % 80)));
-    const raw = header.values['EXPTIME'] ?? header.values['EXPOSURE'];
-    const num = typeof raw === 'number' ? raw : Number.parseFloat(String(raw ?? ''));
-    exposureSec = Number.isFinite(num) && num > 0 ? num : null;
-  } catch {
-    exposureSec = null;
-  } finally {
-    if (fd !== null) { try { fs.closeSync(fd); } catch { /* ignore */ } }
-  }
-  if (exposureCache.size >= EXPOSURE_CACHE_MAX) exposureCache.clear();
-  exposureCache.set(absPath, { size: stat.size, mtimeMs: stat.mtimeMs, exposureSec });
-  return exposureSec;
-}
-
 /** Local capture date + HHMMSS → instant, in the observer's zone. */
-function captureInstant(date: string | null | undefined, hms: string | null | undefined, timeZone: string): number | null {
+function captureInstant(date: string | null, hms: string | null, timeZone: string): number | null {
   if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !hms || !/^\d{6}$/.test(hms)) return null;
   const t = zonedDateTimeToUtc(date, {
     hour: Number(hms.slice(0, 2)),
@@ -140,68 +92,26 @@ function captureInstant(date: string | null | undefined, hms: string | null | un
 }
 
 /** Observing night of a local capture date/time (rolls early-morning back). */
-function nightOf(date: string | null | undefined, hms: string | null | undefined): string | null {
+function nightOf(date: string | null, hms: string | null): string | null {
   if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
   if (!hms || hms.length < 2) return date;
   const hour = Number(hms.slice(0, 2));
   return Number.isFinite(hour) && hour < OBSERVING_NIGHT_ROLLOVER_HOUR ? addDaysToDateKey(date, -1) : date;
 }
 
-/**
- * Light subs of every library object filed under `catalogId`, enumerated the
- * same way the observation cards count them: managed files walked off disk
- * (row when there is one, filename otherwise), linked files from their rows.
- */
-function subFramesForCatalogId(catalogId: string, timeZone: string): SubFrame[] {
-  const out: SubFrame[] = [];
-  for (const { objectId, folderName } of objectStmts.byCatalog.all(catalogId, catalogId)) {
-    const deleted = new Set(objectStmts.deletedSessions.all(objectId).map(r => r.date));
-    const rowsByRel = new Map(getLibraryFilesForObject(objectId).map(r => [r.relPath, r]));
-    const push = (
-      abs: string,
-      date: string | null | undefined,
-      hms: string | null | undefined,
-      override: string | null | undefined,
-      known?: { relPath: string; bytes: number },
-    ) => {
-      const night = override ?? nightOf(date, hms);
-      if (night && deleted.has(night)) return;
-      out.push({
-        night,
-        at: captureInstant(date, hms, timeZone),
-        // The header cache answers without touching the file; only a sub it has not seen is read off the disk.
-        exposureSec: (known ? cachedExposure(known.relPath, known.bytes) : null) ?? readExposure(abs) ?? DEFAULT_EXPOSURE_SEC,
-      });
-    };
-
-    const objDir = path.join(getLibraryDir(), folderName);
-    if (objectFolderPresent(objectId, objDir)) {
-      const identity = resolverFor(objectId);
-      for (const entry of listIndexedEntries(objectId, objDir, getObjectLayout(objectId))) {
-        if (!FITS_EXTENSIONS.has(path.extname(entry.fileName).toLowerCase())) continue;
-        const parsed = parseFilename(entry.fileName);
-        if (identity.role(entry.relPath) !== 'sub' && parsed.type !== 'sub') continue;
-        const row = rowsByRel.get(`${folderName}/${entry.relPath}`);
-        push(
-          path.join(objDir, entry.relPath),
-          row ? row.captureDate : parsed.date,
-          row ? row.captureTime : parsed.timestamp?.slice(-6),
-          row?.sessionDateOverride,
-          row ? { relPath: row.relPath, bytes: row.bytes } : undefined,
-        );
-      }
-    }
-
-    for (const row of rowsByRel.values()) {
-      if (!row.sourceId || row.missingSince) continue;
-      if (!FITS_EXTENSIONS.has(path.extname(row.fileName).toLowerCase())) continue;
-      if (row.role !== 'sub' && parseFilename(row.fileName).type !== 'sub') continue;
-      const resolved = resolveLibraryFile(row.relPath);
-      if (!resolved) continue;
-      push(resolved.abs, row.captureDate, row.captureTime, row.sessionDateOverride, { relPath: row.relPath, bytes: row.bytes });
-    }
-  }
-  return out;
+/** What the library holds of a catalog id, read at most once per request. */
+function libraryOf(catalogId: string, timeZone: string) {
+  const ids = objectStmts.byCatalog.all(catalogId, catalogId).map(r => r.objectId);
+  let nights: Promise<NightRecord[]> | undefined;
+  let subs: Promise<SubFrame[]> | undefined;
+  return {
+    nights: () => nights ??= Promise.all(ids.map(objectNights)).then(lists => lists.flat()),
+    subs: () => subs ??= Promise.all(ids.map(subFrameTimes)).then(lists => lists.flat().map(f => ({
+      night: f.nightOverride ?? nightOf(f.captureDate, f.captureTime),
+      at: captureInstant(f.captureDate, f.captureTime, timeZone),
+      exposureSec: f.exposureSec,
+    }))),
+  };
 }
 
 // ─── Outcomes ────────────────────────────────────────────────────────────────
@@ -219,63 +129,120 @@ export interface OutcomeOptions {
   skippedIds?: ReadonlySet<number>;
 }
 
+interface Block { id: number; start: number; end: number; plannedSec: number }
+interface Got { frames: number; sec: number }
+
+/** The sub-frames of a night, each given to one block at most. */
+function splitByTime(blocks: readonly Block[], subs: readonly SubFrame[]): Map<number, Got> {
+  const got = new Map(blocks.map(b => [b.id, { frames: 0, sec: 0 }]));
+  for (const { at, exposureSec } of subs) {
+    if (at === null) continue;
+    let nearest: Block | null = null;
+    let best = MATCH_TOLERANCE_MS;
+    for (const b of blocks) {
+      const away = Math.max(b.start - at, at - b.end, 0);
+      if (away < best || (away === best && !nearest)) { nearest = b; best = away; }
+    }
+    if (!nearest) continue;
+    const g = got.get(nearest.id)!;
+    g.frames++;
+    g.sec += exposureSec ?? 0;
+  }
+  return got;
+}
+
+/** A night divided over its blocks by planned length, in whole frames and seconds that add up to the night. */
+function shareByLength(blocks: readonly Block[], night: Got): Map<number, Got> {
+  const planned = blocks.reduce((n, b) => n + b.plannedSec, 0);
+  const got = new Map<number, Got>();
+  let before = 0;
+  blocks.forEach((b, i) => {
+    const after = planned > 0 ? before + b.plannedSec / planned : (i + 1) / blocks.length;
+    const part = (total: number) => Math.round(after * total) - Math.round(before * total);
+    got.set(b.id, { frames: part(night.frames), sec: part(Math.round(night.sec)) });
+    before = after;
+  });
+  return got;
+}
+
+function endedStatus(plannedSec: number, got: Got, endedAgoMs: number): PlanOutcomeStatus {
+  if (plannedSec > 0 && Math.round(got.sec) >= plannedSec * DONE_RATIO) return 'done';
+  if (got.frames > 0) return 'partial';
+  return endedAgoMs < AWAITING_IMPORT_MS ? 'awaiting_import' : 'missed';
+}
+
 /**
  * Outcome for each session, keyed by id. Library reads happen once per
  * object, only for blocks that have started.
  */
-export function computePlanOutcomes(sessions: readonly PlannedSession[], opts: OutcomeOptions): Map<number, PlanOutcome> {
+export async function computePlanOutcomes(sessions: readonly PlannedSession[], opts: OutcomeOptions): Promise<Map<number, PlanOutcome>> {
   const now = (opts.now ?? new Date()).getTime();
+  const skipped = (id: number) => opts.skippedIds?.has(id) ?? false;
   const result = new Map<number, PlanOutcome>();
+  const grouped = observingNightGroupingEnabled();
 
-  // How many blocks each object has per night, across the sessions given.
-  const nightKey = (s: PlannedSession) => `${s.objectId}\u0000${observingNightOfInstant(new Date(s.startTime), opts.timeZone)}`;
-  const blocksPerNight = new Map<string, number>();
-  for (const s of sessions) blocksPerNight.set(nightKey(s), (blocksPerNight.get(nightKey(s)) ?? 0) + 1);
-
-  const framesByObject = new Map<string, SubFrame[]>();
-  const framesFor = (objectId: string) => {
-    let f = framesByObject.get(objectId);
-    if (!f) {
-      f = subFramesForCatalogId(objectId, opts.timeZone);
-      framesByObject.set(objectId, f);
-    }
-    return f;
-  };
-
+  // The blocks of one object in one night, across the sessions given.
+  const groups = new Map<string, { objectId: string; night: string; blocks: Block[] }>();
   for (const s of sessions) {
     const start = Date.parse(s.startTime);
     const end = Date.parse(s.endTime);
-    const plannedSec = Math.max(0, Math.round((end - start) / 1000));
-
-    if (start > now) {
-      result.set(s.id, { status: opts.skippedIds?.has(s.id) ? 'skipped' : 'upcoming', plannedSec, achievedSec: 0, frames: 0 });
-      continue;
-    }
-
     const night = observingNightOfInstant(new Date(start), opts.timeZone);
-    const shared = (blocksPerNight.get(nightKey(s)) ?? 1) > 1;
-    let frames = 0;
-    let exposure = 0;
-    for (const f of framesFor(s.objectId)) {
-      if (shared) {
-        if (f.at === null || f.at < start - MATCH_TOLERANCE_MS || f.at > end + MATCH_TOLERANCE_MS) continue;
-      } else if (f.night !== night) {
-        continue;
-      }
-      frames++;
-      exposure += f.exposureSec;
+    const key = `${s.objectId}\u0000${night}`;
+    const group = groups.get(key) ?? { objectId: s.objectId, night, blocks: [] };
+    group.blocks.push({ id: s.id, start, end, plannedSec: Math.max(0, Math.round((end - start) / 1000)) });
+    groups.set(key, group);
+  }
+
+  const libraries = new Map<string, ReturnType<typeof libraryOf>>();
+  for (const { objectId, night, blocks } of groups.values()) {
+    for (const b of blocks) {
+      if (b.start > now) result.set(b.id, { status: skipped(b.id) ? 'skipped' : 'upcoming', plannedSec: b.plannedSec, achievedSec: 0, frames: 0 });
     }
-    const achievedSec = Math.round(exposure);
+    const started = blocks.filter(b => b.start <= now);
+    if (started.length === 0) continue;
 
-    let status: PlanOutcomeStatus;
-    if (opts.skippedIds?.has(s.id)) status = 'skipped';
-    else if (end > now) status = 'in_progress';
-    else if (plannedSec > 0 && achievedSec >= plannedSec * DONE_RATIO) status = 'done';
-    else if (frames > 0) status = 'partial';
-    else if (now - end < AWAITING_IMPORT_MS) status = 'awaiting_import';
-    else status = 'missed';
+    const library = libraries.get(objectId) ?? libraryOf(objectId, opts.timeZone);
+    libraries.set(objectId, library);
 
-    result.set(s.id, { status, plannedSec, achievedSec, frames });
+    // With "group by observing night" off, the library files a night under its calendar dates.
+    const filedUnder = new Set(grouped ? [night] : started.map(b => localDateKey(new Date(b.start), opts.timeZone)));
+    const records = (await library.nights()).filter(n => filedUnder.has(n.night));
+    const whole: Got = {
+      frames: records.reduce((n, r) => n + r.shotFrames, 0),
+      sec: records.reduce((n, r) => n + r.shotSec, 0),
+    };
+
+    let got = new Map<number, Got>();
+    let sharedNight = false;
+    if (grouped && blocks.length === 1) {
+      got.set(blocks[0]!.id, whole);
+    } else {
+      const onlySubs = records.every(r => r.parts.every(p => p.source === 'subs'));
+      const subs = onlySubs ? (await library.subs()).filter(f => f.night === night) : [];
+      if (onlySubs && blocks.length === 1) {
+        got.set(blocks[0]!.id, { frames: subs.length, sec: subs.reduce((n, f) => n + (f.exposureSec ?? 0), 0) });
+      } else if (onlySubs && subs.every(f => f.at !== null)) {
+        got = splitByTime(blocks, subs);
+      } else {
+        // A skipped block was not shot, unless every one is marked so.
+        const kept = started.filter(b => !skipped(b.id));
+        got = shareByLength(kept.length > 0 ? kept : started, whole);
+        sharedNight = got.size > 1;
+      }
+    }
+
+    const sharedPlannedSec = started.filter(b => got.has(b.id)).reduce((n, b) => n + b.plannedSec, 0);
+    for (const b of started) {
+      const mine = got.get(b.id) ?? { frames: 0, sec: 0 };
+      let status: PlanOutcomeStatus;
+      if (skipped(b.id)) status = 'skipped';
+      else if (b.end > now) status = 'in_progress';
+      else status = sharedNight ? endedStatus(sharedPlannedSec, whole, now - b.end) : endedStatus(b.plannedSec, mine, now - b.end);
+      result.set(b.id, {
+        status, plannedSec: b.plannedSec, achievedSec: Math.round(mine.sec), frames: mine.frames,
+        ...(sharedNight && got.has(b.id) && { sharedNight: true as const }),
+      });
+    }
   }
   return result;
 }

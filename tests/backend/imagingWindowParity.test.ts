@@ -38,6 +38,16 @@ describe('imaging window: browser and server rules agree', () => {
     }
   });
 
+  it('gives the same reason for a night without a window', () => {
+    for (const night of [NIGHT, NO_ASTRO, NONE]) {
+      for (const prefs of PREFS) {
+        for (const sunUp of [false, true]) {
+          expect(client.noWindowReason(night, prefs, sunUp)).toBe(server.noWindowReason(night, prefs, sunUp));
+        }
+      }
+    }
+  });
+
   it('reads a site’s settings the same way, defaulting what is missing', () => {
     for (const site of [null, {}, { darkness: 'nautical' as const, windowStartOffsetMin: 30 }, { darkness: 'astronomical' as const, windowEndOffsetMin: 1000 }]) {
       expect(client.windowPrefsOf(site)).toEqual(server.windowPrefsOf(site));

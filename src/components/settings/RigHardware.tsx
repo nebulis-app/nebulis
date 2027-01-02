@@ -10,12 +10,14 @@
  */
 import { useId, useRef, useState } from 'react';
 import { Tip } from '../ui/Tip';
+import { Select } from '../ui/Select';
+import { FILTER_TYPES } from '../../lib/filterBands';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Cpu, Plus, Wand2, X } from 'lucide-react';
 import { createGear, gearLabel, listGear, updateGear, type GearItem, type GearItemInput, type GearKind } from '../../lib/api/gear';
 import { getSeenGear, type SeenGear } from '../../lib/api/telescopes';
-import { cameraSensorType, filterForFrameName, filterNamesToLink, frameNameOf, rigGear, suggestCameraMatch, suggestFilterGear } from '../../lib/opticalGear';
+import { cameraSensorType, filterForFrameName, filterNamesToLink, filterTypeOf, frameNameOf, rigGear, suggestCameraMatch, suggestFilterGear } from '../../lib/opticalGear';
 
 type GearChange = { id: string; patch: Partial<GearItemInput> };
 
@@ -191,6 +193,25 @@ export function RigHardwareEditor({ profileId, isDark, inputClass, labelClass, h
     if (changes.length > 0) save.mutate(changes);
   };
 
+  /** What a filter passes. Shows what its name says until the owner picks, so most need no pick. */
+  const typeMenu = (f: GearItem) => {
+    const type = filterTypeOf(f);
+    return (
+      <Select
+        size="sm"
+        isDark={isDark}
+        className="w-full shrink-0 sm:w-36"
+        aria-label={t('addTelescopeModal.gear.filterType', { filter: gearLabel(f) })}
+        value={type ?? ''}
+        disabled={save.isPending}
+        onChange={e => save.mutate([{ id: f.id, patch: { specs: { ...f.specs, type: e.target.value } } }])}
+      >
+        {type === null && <option value="" disabled>{t('addTelescopeModal.gear.filterTypeUnset')}</option>}
+        {FILTER_TYPES.map(v => <option key={v} value={v}>{t(`addTelescopeModal.gear.filterTypes.${v}`)}</option>)}
+      </Select>
+    );
+  };
+
   const detach = (item: GearItem) => save.mutate([{ id: item.id, patch: { telescopeId: null, specs: withFrameName(item, null) } }]);
 
   /** Fill what the frames tell: the camera's name, and each unlinked filter name to the one filter of that name or band. */
@@ -305,7 +326,7 @@ export function RigHardwareEditor({ profileId, isDark, inputClass, labelClass, h
           const linked = filterForFrameName(rig.filters, name);
           const frames = framesOf(name);
           return (
-            <div key={name} className="flex items-center gap-2" data-testid={`gear-filter-${name}`}>
+            <div key={name} className="flex flex-wrap items-center gap-2 sm:flex-nowrap" data-testid={`gear-filter-${name}`}>
               <span className={`w-24 shrink-0 truncate text-sm font-medium ${strong}`} title={name}>
                 {name}
                 {frames !== null && <span className={`block text-[0.6875rem] font-normal ${muted}`}>{t('addTelescopeModal.gear.frames', { count: frames })}</span>}
@@ -314,19 +335,21 @@ export function RigHardwareEditor({ profileId, isDark, inputClass, labelClass, h
                 <GearNameBox kind="filter" current={linked} onLink={id => linkFilter(name, id)} inputClass={inputClass}
                   placeholder={t('addTelescopeModal.gear.filterPlaceholder')} label={name} testId={`filter-${name}`} />
               </div>
+              {linked && typeMenu(linked)}
             </div>
           );
         })}
         {rig.filters.filter(f => !frameNameOf(f)).map(f => (
-          <div key={f.id} className="flex items-center gap-2">
+          <div key={f.id} className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
             <span className={`w-24 shrink-0 text-xs ${muted}`}>{t('addTelescopeModal.gear.unlinked')}</span>
             <span className={`min-w-0 flex-1 truncate text-sm ${strong}`}>{gearLabel(f)}</span>
-            <Tip text={t('addTelescopeModal.gear.detach')} describe={false} className="inline-flex">
+            <Tip text={t('addTelescopeModal.gear.detach')} describe={false} className="inline-flex sm:order-last">
               <button type="button" onClick={() => detach(f)} aria-label={t('addTelescopeModal.gear.detach')}
                 className={`p-1.5 rounded-lg ${isDark ? 'hover:bg-slate-800 text-slate-400' : 'hover:bg-slate-200 text-slate-500'}`}>
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </Tip>
+            {typeMenu(f)}
           </div>
         ))}
         <div className="flex gap-2">

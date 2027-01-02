@@ -5,8 +5,11 @@
  * Safety rules, in order:
  *   1. Validate the target (writable, distinct from source, not nested, enough
  *      free space, not already holding a different Nebulis library).
- *   2. Lock the library so nothing writes during the copy (isLibraryMigrating).
+ *   2. Hold the shared library lock from start to finish, so no import, scan or
+ *      archive run overlaps the move, and refuse other writes during the copy
+ *      (isLibraryMigrating).
  *   3. Copy every file old → new. The source is NEVER modified or deleted.
+ *      Anything that cannot be read or copied stops the move.
  *   4. Verify the copy (file count + total bytes match).
  *   5. Only then write the marker at the new location and flip the configured
  *      path. If any step before this fails, the old location stays live.
@@ -26,6 +29,7 @@ import {
   setLibraryPath,
   setNetworkLibraryConfig,
   writeMarker,
+  isRetiredCopy,
   retireLibraryCopy,
   readMarker,
   isDefaultLocation,
@@ -35,6 +39,7 @@ import {
   MARKER_FILENAME,
 } from './libraryPath.js';
 import { setLibraryMigrating } from './libraryMaintenance.js';
+import { acquireLibraryLock, libraryBusyMessage } from './libraryBusy.js';
 import { RETIRED_MARKER_FILENAME } from './libraryLocator.js';
 import {
   type NetworkLibraryConfig,
@@ -42,6 +47,7 @@ import {
   ensureNetworkLibraryConnected,
   isNetworkLibraryMounted,
 } from './libraryNetwork.js';
+import { LIBRARY_TRASH_DIR } from './library/libraryTrash.js';
 
 export type MigrationPhase =
   | 'idle'
@@ -65,6 +71,8 @@ export interface MigrationStatus {
   completedAt: number | null;
   /** After success: the old location the user should verify, then delete. */
   previousPath: string | null;
+  /** Where an older copy that was already in the chosen folder was renamed to, or null. */
+  setAsidePath: string | null;
   /** After adopting an existing library: what was registered and cleaned up. */
   adopted: AdoptReconcileResult | null;
 }
@@ -81,6 +89,7 @@ const status: MigrationStatus = {
   startedAt: null,
   completedAt: null,
   previousPath: null,
+  setAsidePath: null,
   adopted: null,
 };
 
@@ -123,34 +132,46 @@ interface TreeStats {
  * reconcilable regardless of the destination filesystem.
  */
 function isIgnoredName(name: string): boolean {
-  return name === MARKER_FILENAME || name === RETIRED_MARKER_FILENAME || name === '.DS_Store' || name.startsWith('._');
+  return name === MARKER_FILENAME || name === RETIRED_MARKER_FILENAME || name === '.DS_Store' || name === LIBRARY_TRASH_DIR || name.startsWith('._');
+}
+
+/**
+ * What a folder holds, for the measure and the copy. The library folder itself may not exist yet (moving it before the
+ * first import), which counts as empty. Anything else that cannot be listed stops the move: skipped on both sides, it
+ * passed the check at the end, and the old copy was then offered for deletion with those pictures still only in it.
+ */
+async function listForMove(dir: string, isRoot: boolean): Promise<fs.Dirent[]> {
+  try {
+    return (await fsp.readdir(dir, { withFileTypes: true })).filter(e => !isIgnoredName(e.name));
+  } catch (err) {
+    const code = err instanceof Error && 'code' in err ? err.code : undefined;
+    if (isRoot && code === 'ENOENT') return [];
+    throw new MigrationError(`Nebulis cannot read the folder ${dir}, so its files would be left behind. Nothing was moved. Fix its permissions and try again.`);
+  }
+}
+
+/** A link points outside the library, so copying the library would not bring what it leads to. */
+function linkError(full: string): MigrationError {
+  return new MigrationError(`${full} is a link to another place, so its files would be left behind. Nothing was moved. Replace it with the real files, or remove it, and try again.`);
 }
 
 /** Recursively total the bytes and file count under a directory, skipping
  *  ignored entries (marker + OS sidecars). */
-async function measureTree(dir: string): Promise<TreeStats> {
+async function measureTree(dir: string, isRoot = true): Promise<TreeStats> {
   let bytes = 0;
   let files = 0;
-  let entries: fs.Dirent[];
-  try {
-    entries = await fsp.readdir(dir, { withFileTypes: true });
-  } catch {
-    return { bytes, files };
-  }
+  const entries = await listForMove(dir, isRoot);
   for (const entry of entries) {
-    if (isIgnoredName(entry.name)) continue;
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      const sub = await measureTree(full);
+      const sub = await measureTree(full, false);
       bytes += sub.bytes;
       files += sub.files;
     } else if (entry.isFile()) {
-      try {
-        bytes += (await fsp.stat(full)).size;
-        files += 1;
-      } catch {
-        /* skip unreadable file */
-      }
+      bytes += (await fsp.stat(full)).size;
+      files += 1;
+    } else if (entry.isSymbolicLink()) {
+      throw linkError(full);
     }
   }
   return { bytes, files };
@@ -159,22 +180,14 @@ async function measureTree(dir: string): Promise<TreeStats> {
 /** Copy a directory tree, updating progress counters as it goes. Ignored
  *  entries (marker + OS sidecars) are skipped; a fresh marker is written at
  *  finalize. */
-async function copyTree(src: string, dest: string): Promise<void> {
+async function copyTree(src: string, dest: string, isRoot = true): Promise<void> {
   await fsp.mkdir(dest, { recursive: true });
-  // Source may not exist yet (e.g. relocating during onboarding before any
-  // import). Treat a missing source as empty.
-  let entries: fs.Dirent[];
-  try {
-    entries = await fsp.readdir(src, { withFileTypes: true });
-  } catch {
-    return;
-  }
+  const entries = await listForMove(src, isRoot);
   for (const entry of entries) {
-    if (isIgnoredName(entry.name)) continue;
     const from = path.join(src, entry.name);
     const to = path.join(dest, entry.name);
     if (entry.isDirectory()) {
-      await copyTree(from, to);
+      await copyTree(from, to, false);
     } else if (entry.isFile()) {
       await fsp.copyFile(from, to);
       try {
@@ -192,6 +205,23 @@ function isSameOrInside(child: string, parent: string): boolean {
   const c = path.resolve(child);
   const p = path.resolve(parent);
   return c === p || c.startsWith(p + path.sep);
+}
+
+/**
+ * Rename an old copy of this library out of the way. Copying into it would mix the two, and everything deleted since
+ * the library left would come back. Nothing is removed: the copy stays beside the folder under a dated name.
+ */
+async function setAsideOldCopy(target: string): Promise<string | null> {
+  if (!isRetiredCopy(target)) return null;
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  const aside = `${path.resolve(target)} (old copy ${stamp})`;
+  try {
+    await fsp.rename(target, aside);
+  } catch {
+    throw new MigrationError(`${target} holds an old copy of this library that could not be renamed. Empty it or pick another folder.`);
+  }
+  log.info({ from: target, to: aside }, 'set an old library copy aside');
+  return aside;
 }
 
 async function validate(source: string, target: string): Promise<void> {
@@ -236,7 +266,8 @@ async function validate(source: string, target: string): Promise<void> {
     if (marker && marker.libraryId !== getLibraryId()) {
       throw new MigrationError('That folder already holds a different Nebulis library. Pick an empty folder.');
     }
-    if (!marker) {
+    // Our own old copy is set aside before the files are copied, so it neither blocks the move nor mixes with it.
+    if (!marker && !isRetiredCopy(resolvedTarget)) {
       const existing = (await fsp.readdir(resolvedTarget)).filter(n => !isIgnoredName(n));
       if (existing.length > 0) {
         throw new MigrationError('That folder is not empty. Pick an empty folder or a new one.');
@@ -297,7 +328,7 @@ async function adoptExisting(source: string, target: string, networkConfig?: Net
   // The rows were written for the previous location, so bring them in line.
   // The location is already switched, so a failure here must not read as a failed move.
   try {
-    status.adopted = await reconcileAdoptedLibrary();
+    status.adopted = await reconcileAdoptedLibrary({ lockHeld: true });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     log.warn({ err: message }, 'adopted library could not be reconciled');
@@ -358,6 +389,7 @@ async function run(
       return;
     }
     await validate(source, target);
+    status.setAsidePath = await setAsideOldCopy(target);
 
     const measured = await measureTree(source);
     status.bytesTotal = measured.bytes;
@@ -426,6 +458,8 @@ export function startMigration(
       'The library location is set by the LIBRARY_DIR environment variable. Change that to move the library.',
     );
   }
+  const release = acquireLibraryLock('relocate');
+  if (release === null) throw new MigrationError(libraryBusyMessage());
   const source = getLibraryDir();
 
   // Reset status for the new run. The network target isn't known yet (it
@@ -442,8 +476,9 @@ export function startMigration(
   status.completedAt = null;
   status.previousPath = null;
   status.adopted = null;
+  status.setAsidePath = null;
 
   // Fire and forget; progress is observed via getMigrationStatus().
-  void run(source, networkConfig ? '' : path.resolve(target), networkConfig, options.adopt === true);
+  void run(source, networkConfig ? '' : path.resolve(target), networkConfig, options.adopt === true).finally(release);
   return getMigrationStatus();
 }

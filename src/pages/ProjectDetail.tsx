@@ -1,9 +1,11 @@
-import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useState, type ReactNode } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Archive, CalendarPlus, Check, ChevronLeft, Download, Loader2, Package, Pencil, RotateCcw, SquareStack, Telescope, Trash2, Wand2 } from 'lucide-react';
+import { Archive, CalendarPlus, Check, ChevronLeft, Download, ImagePlus, ListChecks, Loader2, Package, Pencil, RotateCcw, SquareStack, Telescope, Trash2, Wand2 } from 'lucide-react';
 import { useTheme } from '../hooks/useTheme';
+import { useBuiltInTools } from '../hooks/useBuiltInTools';
+import { UploadProcessedModal } from '../components/UploadProcessedModal';
 import { useAuth } from '../contexts/AuthContext';
 import { useArchiveJob } from '../hooks/useArchiveJob';
 import { pageTabClass } from '../components/ui/pageTabClass';
@@ -24,21 +26,28 @@ import {
   deleteProject, getProject, PROJECTS_QUERY_KEY, setProjectNights, updateProject, type ProjectDetail as Project, type ProjectPatch,
 } from '../lib/api/projects';
 import { newestToProcess } from '../lib/projectPictures';
+import { projectNextStep } from '../lib/projectNextStep';
+import { GoalBar } from '../components/projects/GoalBar';
 import { buttonClass } from '../components/ui/buttonClass';
-import { startSubframesArchive } from '../lib/api/library';
+import { getIntegrationByFilter, startSubframesArchive } from '../lib/api/library';
 import { getCatalogEntry } from '../lib/api/catalog';
 import { getActiveSite } from '../lib/api/sites';
 import { formatDuration } from '../lib/captureMetrics';
 import { filterRecommendations } from '../lib/filterRecommendations';
-import { parseDecDegrees, parseRaHours } from '../lib/observationDisplay';
+import { formatAngularSize, parseDecDegrees, parseRaHours } from '../lib/observationDisplay';
 import { formatHm } from '../lib/timeFormat';
 import { useSyncSubframes } from '../contexts/SyncSubframesContext';
 import { usePlanObject, type PlanResult } from '../components/explore/usePlanObject';
 import { CometPanel } from '../components/objectDetail/CometPanel';
 import { ProjectPicture } from '../components/projects/ProjectPicture';
-import { AboutCard, FilterAdviceCard, NextStepCard, NightsAtThisPace } from '../components/projects/ProjectSidebar';
+import { AboutCard, FilterAdviceCard, NightsAtThisPace, ProjectSidePanel } from '../components/projects/ProjectSidebar';
+import { TabCount } from '../components/ui/TabCount';
 
 type Tab = 'nights' | 'pictures' | 'notes';
+
+/** On a phone the amber button takes its own row and the others share the next one. */
+const PRIMARY_WIDTH = 'basis-full sm:basis-auto';
+const SECONDARY_WIDTH = 'flex-1 sm:flex-none';
 
 /** One project: its nights and what has been made from them, with the object's sky, goals and facts beside them. */
 export function ProjectDetail() {
@@ -67,7 +76,20 @@ function ProjectView({ project }: { project: Project }) {
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<Tab>('nights');
   const [stackNights, setStackNights] = useState<string[] | null>(null);
+  const [stackCombineGains, setStackCombineGains] = useState(false);
+  const openStack = (nights: string[], combineGains = false) => { setStackCombineGains(combineGains); setStackNights(nights); };
+  const { stacking, processing } = useBuiltInTools();
+  // Non-null while a picture made elsewhere is being added; the nights it starts with.
+  const [addNights, setAddNights] = useState<string[] | null>(null);
   const [exportNights, setExportNights] = useState<string[] | null>(null);
+  // Which night's frames are open, and which one asked for its viewer. Here so the header's Review can set both.
+  const [openDate, setOpenDate] = useState<string | null>(null);
+  const [reviewDate, setReviewDate] = useState<string | null>(null);
+  // Every night's frames in one list. In the address, so Back returns to the nights and the list can be linked to.
+  const [params, setParams] = useSearchParams();
+  const setAllFrames = (on: boolean) => setParams(on ? { frames: 'all' } : {}, { replace: !on });
+  const [reviewAll, setReviewAll] = useState(false);
+  const [toolbarSlot, setToolbarSlot] = useState<HTMLElement | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const zip = useArchiveJob();
@@ -109,7 +131,14 @@ function ProjectView({ project }: { project: Project }) {
     queryClient.setQueryData([...PROJECTS_QUERY_KEY, 'one', project.id], next);
     void refresh();
   };
-  const update = useMutation({ mutationFn: (patch: ProjectPatch) => updateProject(project.id, patch), onSuccess: store });
+  const update = useMutation({
+    mutationFn: (patch: ProjectPatch) => updateProject(project.id, patch),
+    onSuccess: (next, patch) => {
+      store(next);
+      // Reopening can change its object's processing status.
+      if (patch.finished === false) void queryClient.invalidateQueries({ queryKey: ['library-objects'] });
+    },
+  });
   const nights = useMutation({
     mutationFn: (v: { dates: string[]; included: boolean }) => setProjectNights(project.id, v.dates, v.included),
     onSuccess: store,
@@ -118,6 +147,8 @@ function ProjectView({ project }: { project: Project }) {
     mutationFn: () => deleteProject(project.id),
     onSuccess: () => {
       void refresh();
+      // Deleting the last one can change its object's processing status.
+      void queryClient.invalidateQueries({ queryKey: ['library-objects'] });
       navigate('/projects', { replace: true });
     },
     onSettled: () => setDeleting(false),
@@ -125,38 +156,121 @@ function ProjectView({ project }: { project: Project }) {
 
   const withSubs = project.objectNights.filter(n => n.included && n.subFrames > 0).map(n => n.date);
   const quiet = isDark ? 'text-slate-400' : 'text-slate-500';
+  // Star Trails and the other wide captures are never stacked, so nothing here offers it.
+  const stackable = project.stackable !== false;
   const toProcess = isAdmin ? newestToProcess(project.pictures) : undefined;
 
   // The same request the Nights tab makes (same key), so the next step knows whether frames are left to decide without asking twice.
   const reviewDates = [...withSubs].sort((a, b) => b.localeCompare(a));
   const reviewNights = useFrameNights(project.objectId, reviewDates, reviewDates.length > 0, false);
-  const toDecide = reviewNights.isError ? 0 : reviewStateOf(reviewNights.data?.nights, reviewDates.length).toDecide;
-  // Every night is stacked and a stack is waiting: processing it is the next step, so it takes the amber and Stack steps back.
-  const processNext = !!toProcess && project.unstackedNights === 0 && toDecide === 0;
+  const queue = reviewStateOf(reviewNights.data?.nights, reviewDates.length);
+  const toDecide = reviewNights.isError ? 0 : queue.toDecide;
+  const step = projectNextStep(project, {
+    nightsWithFrames: withSubs.length,
+    queueSettled: withSubs.length === 0 || reviewNights.isError || queue.settled,
+    toDecide,
+    // With both tools off there is nothing left to do to a picture here.
+    hasStack: !!toProcess && (processing || stacking),
+    processing,
+  });
+  // The nights an added picture most likely used: those still without one, else the newest.
+  const unpictured = project.objectNights.filter(n => n.included && n.subFrames > 0 && !n.pictured).map(n => n.date);
+  const openAdd = () => setAddNights(unpictured.length > 0 ? unpictured : reviewDates.slice(0, 1));
+  // The list takes the page's width: its columns need it, and the cards beside it are not about single frames.
+  const allFrames = tab === 'nights' && params.get('frames') === 'all' && withSubs.length > 1;
+  const review = (date: string) => {
+    // With every night listed, one pass goes through all of them.
+    if (allFrames) { setReviewAll(true); return; }
+    setTab('nights');
+    setOpenDate(date);
+    setReviewDate(date);
+  };
+
+  // The project counts this object only. A mosaic or filter version of it is counted apart, and named in Integration.
+  const allVersions = useQuery({ queryKey: ['integration-by-filter', project.objectId], queryFn: () => getIntegrationByFilter(project.objectId) });
+  const ownOnly = useQuery({ queryKey: ['integration-by-filter', project.objectId, 'own'], queryFn: () => getIntegrationByFilter(project.objectId, false) });
+  const elsewhereSec = allVersions.data && ownOnly.data ? allVersions.data.totalExposureSec - ownOnly.data.totalExposureSec : 0;
 
   const download = (keptOnly: boolean) =>
     void zip.start(() => startSubframesArchive(project.objectId, withSubs, undefined, false, undefined, keptOnly));
-  const exportItems: FrameMoreItem[] = [
-    { id: 'stacking', label: t('detail.exportStacking'), icon: Package, onSelect: () => setExportNights(withSubs) },
-    { id: 'all', label: t('detail.downloadAll'), icon: Download, disabled: zip.phase === 'running', onSelect: () => download(false) },
-    { id: 'kept', label: t('detail.downloadKept'), icon: Archive, disabled: zip.phase === 'running', onSelect: () => download(true) },
-  ];
+  const canPlan = isAdmin && !comet && project.status !== 'finished' && raHours !== null && decDegrees !== null;
+  const zipping = zip.phase === 'running';
+  // The menu holds whatever the header does not show as its amber button.
   const moreItems: FrameMoreItem[] = [
-    { id: 'rename', label: t('detail.rename'), icon: Pencil, onSelect: () => setRenaming(project.name) },
-    project.status === 'finished'
-      ? { id: 'reopen', label: t('detail.reopen'), icon: RotateCcw, onSelect: () => update.mutate({ finished: false }) }
-      : { id: 'finish', label: t('detail.finish'), icon: Check, onSelect: () => update.mutate({ finished: true }) },
-    { id: 'delete', label: t('detail.delete'), icon: Trash2, danger: true, onSelect: () => setDeleting(true) },
+    ...(canPlan && step !== 'collecting' ? [{ id: 'plan', label: t('detail.plan'), icon: CalendarPlus, disabled: plan.isPending, onSelect: () => plan.mutate() }] : []),
+    // With stacking off, Export has its own button in the header.
+    ...(stackable && withSubs.length > 0 && stacking ? [
+      { id: 'stacking', label: t('detail.exportStacking'), icon: Package, onSelect: () => setExportNights(withSubs) },
+    ] : []),
+    ...(withSubs.length > 0 ? [
+      { id: 'all', label: t('detail.downloadAll'), icon: Download, disabled: zipping, onSelect: () => download(false) },
+      { id: 'kept', label: t('detail.downloadKept'), icon: Archive, disabled: zipping, onSelect: () => download(true) },
+    ] : []),
+    ...(isAdmin ? [
+      { id: 'rename', label: t('detail.rename'), icon: Pencil, onSelect: () => setRenaming(project.name) },
+      ...(step === 'finished' || step === 'goalMet' || step === 'finish' ? [] : [{ id: 'finish', label: t('detail.finish'), icon: Check, onSelect: () => update.mutate({ finished: true }) }]),
+      { id: 'delete', label: t('detail.delete'), icon: Trash2, danger: true, onSelect: () => setDeleting(true) },
+    ] : []),
   ];
+  const processLink = (primary: boolean) => processing && toProcess && (
+    <Link to={`/edit/${encodeURIComponent(toProcess.id)}`} state={{ back: `/projects/${project.id}` }} className={buttonClass(primary ? 'primary' : 'secondary', 'md', isDark, primary ? PRIMARY_WIDTH : SECONDARY_WIDTH)}>
+      <Wand2 className="h-4 w-4" />
+      {t('detail.process')}
+    </Link>
+  );
+  const amber = (label: string, Icon: typeof Check, run: () => void, disabled = false) => (
+    <Button className={PRIMARY_WIDTH} disabled={disabled} onClick={run}>
+      <Icon className="h-4 w-4" />
+      {label}
+    </Button>
+  );
+  const primaryAction = (): ReactNode => {
+    if (!isAdmin) return null;
+    switch (step) {
+      case 'finished': return amber(t('detail.reopen'), RotateCcw, () => update.mutate({ finished: false }));
+      case 'needFrames': return amber(t('detail.getSubs'), Telescope, () => openObjectSync(project.objectId));
+      case 'review': return amber(t('detail.reviewFrames', { count: toDecide }), ListChecks, () => review(queue.nextNight!));
+      case 'stack': return stacking
+        ? amber(t('stack'), SquareStack, () => openStack(withSubs))
+        : amber(t('detail.exportStacking'), Package, () => setExportNights(withSubs));
+      case 'process': return processLink(true);
+      case 'download': return toProcess && (
+        <a href={toProcess.url} download={toProcess.originalName} className={buttonClass('primary', 'md', isDark, PRIMARY_WIDTH)}>
+          <Download className="h-4 w-4" />
+          {t('detail.downloadStack')}
+        </a>
+      );
+      case 'collecting': return canPlan ? amber(t('detail.plan'), plan.isPending ? Loader2 : CalendarPlus, () => plan.mutate(), plan.isPending) : null;
+      case 'finish':
+      case 'goalMet': return amber(t('detail.finish'), Check, () => update.mutate({ finished: true }));
+      default: return null;
+    }
+  };
+  // Every night counts here, also one whose sub-frames are not on the server: it can still be missing from the picture.
+  const pictured = project.objectNights.filter(n => n.included && n.pictured).length;
+  const stepText: Partial<Record<typeof step, string>> = {
+    finished: t('detail.next.finished'),
+    noNights: t('detail.next.noNights'),
+    needFrames: project.goal && project.goal.leftSec > 0
+      ? `${t('detail.next.needFrames')} · ${t('goalLeft', { time: formatDuration(project.goal.leftSec) })}`
+      : t('detail.next.needFrames'),
+    review: t('detail.next.decide', { count: toDecide }),
+    stack: t(stacking ? 'unstacked' : 'withoutPicture', { count: project.unstackedNights }),
+    process: t(stacking ? 'detail.next.process' : 'detail.next.processPicture'),
+    download: t('detail.next.download'),
+    collecting: t('detail.next.collecting', { time: formatDuration(project.goal?.leftSec ?? 0) }),
+    goalMet: t('goalMet'),
+    finish: t('detail.next.finish'),
+    nothing: stacking ? t('nothingNew')
+      : pictured === project.nights.length ? t('allPictured')
+      : t('picturedOf', { done: pictured, total: project.nights.length }),
+  };
   const tabs: { id: Tab; label: string; count?: number }[] = [
     { id: 'nights', label: t('detail.tabNights'), count: project.nights.length },
     { id: 'pictures', label: t('detail.tabPictures'), count: project.pictures.length },
     { id: 'notes', label: t('detail.tabNotes') },
   ];
   const leavesNightsOut = project.objectNights.some(n => !n.included);
-  // Nights are here but their frames are not: fetching them is the thing to do next.
-  const needsFrames = isAdmin && project.nights.length > 0 && withSubs.length === 0;
-  const canPlan = isAdmin && !comet && project.status !== 'finished' && raHours !== null && decDegrees !== null;
   const about = [
     project.name !== project.objectName ? project.objectName : null,
     project.objectId !== project.objectName ? project.objectId : null,
@@ -184,44 +298,36 @@ function ProjectView({ project }: { project: Project }) {
             </p>
             <div className="flex flex-wrap items-center gap-2">
               <StatusChip status={project.status} toReview={toDecide > 0} />
-              <span className={`text-sm tabular-nums ${quiet}`}>
-                {formatDuration(project.exposureSec)}
-              </span>
+              {stepText[step] && <span role="status" className={`text-sm tabular-nums ${isDark ? 'text-slate-200' : 'text-slate-700'}`}>{stepText[step]}</span>}
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {zip.phase === 'running' && (
+            {zipping && (
               <span role="status" className={`text-xs tabular-nums ${quiet}`}>
                 {t('detail.zipping', { done: zip.status?.filesDone ?? 0, total: zip.status?.filesTotal ?? 0 })}
               </span>
             )}
             {zip.phase === 'error' && <span role="alert" className="text-xs text-red-500">{t('detail.zipFailed')}</span>}
-            {withSubs.length > 0 && <FrameMoreMenu items={exportItems} label={t('detail.export')} text={t('detail.export')} filled />}
-            {isAdmin && withSubs.length > 0 && (
-              <Button variant={processNext ? 'secondary' : 'primary'} onClick={() => setStackNights(withSubs)}>
+            {primaryAction()}
+            {isAdmin && stackable && withSubs.length > 0 && step !== 'stack' && (stacking ? (
+              <Button variant="secondary" className={SECONDARY_WIDTH} onClick={() => openStack(withSubs)}>
                 <SquareStack className="h-4 w-4" />
                 {t('stack')}
               </Button>
-            )}
-            {toProcess && (
-              <Link to={`/edit/${encodeURIComponent(toProcess.id)}`} state={{ back: `/projects/${project.id}` }} className={buttonClass(processNext ? 'primary' : 'secondary', 'md', isDark)}>
-                <Wand2 className="h-4 w-4" />
-                {t('detail.process')}
-              </Link>
-            )}
-            {needsFrames && (
-              <Button onClick={() => openObjectSync(project.objectId)}>
-                <Telescope className="h-4 w-4" />
-                {t('detail.getSubs')}
+            ) : (
+              <Button variant="secondary" className={SECONDARY_WIDTH} onClick={() => setExportNights(withSubs)}>
+                <Package className="h-4 w-4" />
+                {t('detail.exportStacking')}
+              </Button>
+            ))}
+            {isAdmin && !stacking && withSubs.length > 0 && !['review', 'checking', 'finished'].includes(step) && (
+              <Button variant="secondary" className={SECONDARY_WIDTH} onClick={openAdd}>
+                <ImagePlus className="h-4 w-4" />
+                {t('detail.addPicture')}
               </Button>
             )}
-            {canPlan && (
-              <Button variant="secondary" disabled={plan.isPending} onClick={() => plan.mutate()}>
-                {plan.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <CalendarPlus className="h-4 w-4" />}
-                {t('detail.plan')}
-              </Button>
-            )}
-            {isAdmin && <FrameMoreMenu items={moreItems} label={t('detail.more')} filled />}
+            {step !== 'process' && processLink(false)}
+            <FrameMoreMenu items={moreItems} label={t('detail.more')} filled />
           </div>
         </div>
         {plan.data && (
@@ -234,58 +340,22 @@ function ProjectView({ project }: { project: Project }) {
 
       {(update.isError || nights.isError || remove.isError) && <p role="alert" className="text-sm text-red-500">{t('saveFailed')}</p>}
 
-      <StackProgress objectId={project.objectId} objectName={project.objectName} onStackAgain={run => setStackNights(run.nights)} />
+      <StackProgress objectId={project.objectId} objectName={project.objectName} onStackAgain={run => openStack(run.nights, run.combineGains)} />
 
-      {/* One column on a phone: the next step and the goals, then the project, then the year and the facts. */}
-      <div className="grid gap-x-5 gap-y-4 lg:grid-cols-[minmax(0,1fr)_24rem] lg:grid-rows-[auto_auto_1fr] lg:items-start">
-        <div className="min-w-0 space-y-3 lg:col-start-2 lg:row-start-2" data-testid="project-tonight">
-          {comet && <CometPanel libraryObjectId={project.objectId} timeZone={site.data?.timezone || undefined} />}
-          <ObjectIntegrationSection
-            objectId={project.objectId}
-            isAdmin={isAdmin}
-            compact
-            startFolded
-            lead={(
-              <NextStepCard
-                project={project}
-                // The goals are the object's and count all its nights, which is worth saying once nights are left out.
-                note={leavesNightsOut ? t('detail.goalsOf', { object: project.objectName }) : undefined}
-                actions={{
-                  isAdmin,
-                  nightsWithFrames: withSubs.length,
-                  toDecide,
-                  processNext,
-                  canPlan,
-                  planning: plan.isPending,
-                  onStack: () => setStackNights(withSubs),
-                  onGetFrames: () => openObjectSync(project.objectId),
-                  onPlan: () => plan.mutate(),
-                  onFinish: () => update.mutate({ finished: true }),
-                  onReopen: () => update.mutate({ finished: false }),
-                }}
-              />
-            )}
-            suggestionTarget={entry?.type?.trim() ? {
-              objectType: entry.type,
-              magnitude,
-              majorAxisArcmin: entry.majorAxisArcmin ?? null,
-              bortleClass: site.data?.bortleClass ?? null,
-            } : null}
-          />
-          <NightsAtThisPace objectId={project.objectId} />
-          {/* Advice for choosing what to shoot: of no use once the data is in. */}
-          {filterAdvice && ['planning', 'collecting', 'needsSubs'].includes(project.status) && <FilterAdviceCard recommendations={filterAdvice} />}
-        </div>
-
-        <div role="tablist" aria-label={t('detail.tabsLabel')} className={`flex min-w-0 gap-1 overflow-x-auto border-b lg:col-span-2 lg:row-start-1 ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
+      <div className="grid gap-x-5 gap-y-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+        {/* The tabs, then the open tab's controls across both columns, when it needs the page's width. */}
+        <div className="min-w-0 space-y-4 lg:col-span-2">
+        <div role="tablist" aria-label={t('detail.tabsLabel')} className={`flex min-w-0 gap-1 overflow-x-auto border-b ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
           {tabs.map(x => (
             <button key={x.id} role="tab" type="button" aria-selected={tab === x.id} className={pageTabClass(tab === x.id, isDark)} onClick={() => setTab(x.id)}>
               {x.label}
-              {x.count !== undefined && <span className="text-xs tabular-nums opacity-70">{x.count}</span>}
+              {x.count !== undefined && <TabCount active={tab === x.id} isDark={isDark}>{x.count}</TabCount>}
             </button>
           ))}
         </div>
-        <div className="min-w-0 lg:col-start-1 lg:row-start-2 lg:row-span-2">
+        {allFrames && <div ref={setToolbarSlot} />}
+        </div>
+        <div className={`min-w-0 ${allFrames ? 'lg:col-span-2' : ''}`}>
           <div role="tabpanel">
             {tab === 'nights' && (
               <ProjectNightsTab
@@ -295,12 +365,21 @@ function ProjectView({ project }: { project: Project }) {
                 onSetNights={(dates, included) => nights.mutate({ dates, included })}
                 onIncludeNewNights={on => update.mutate({ includeNewNights: on })}
                 onFramesChanged={() => void refresh()}
-                onStack={setStackNights}
-                onExport={setExportNights}
+                onStack={stackable ? dates => openStack(dates) : undefined}
+                onExport={stackable ? setExportNights : undefined}
+                openDate={openDate}
+                onOpenDate={setOpenDate}
+                reviewDate={reviewDate}
+                onReviewDate={setReviewDate}
+                toolbarSlot={toolbarSlot}
+                allFrames={allFrames}
+                onAllFrames={setAllFrames}
+                reviewAll={reviewAll}
+                onReviewAllStarted={() => setReviewAll(false)}
               />
             )}
             {tab === 'pictures' && (
-              <ProjectPicturesTab project={project} isAdmin={isAdmin} pending={update.isPending} onSetFinal={finalImageId => update.mutate({ finalImageId })} />
+              <ProjectPicturesTab project={project} isAdmin={isAdmin} pending={update.isPending} onSetFinal={finalImageId => update.mutate({ finalImageId })} onAdd={isAdmin && !stacking && withSubs.length > 0 ? openAdd : undefined} />
             )}
             {tab === 'notes' && (
               <ProjectNotesTab project={project} isAdmin={isAdmin} pending={update.isPending} onSave={notes => update.mutate({ notes })} />
@@ -308,16 +387,55 @@ function ProjectView({ project }: { project: Project }) {
           </div>
         </div>
 
-        <div className="min-w-0 space-y-3 lg:col-start-2 lg:row-start-3">
-          {entry && (
-            <AboutCard
-              catalogId={entry.id || project.objectId}
-              objectName={project.objectName}
-              magnitude={magnitude}
-              distanceLy={entry.distanceLy ?? null}
-              size={entry.size || [entry.majorAxisArcmin, entry.minorAxisArcmin].flatMap(a => (a ? [`${Math.round(a)}′`] : [])).join(' × ') || null}
+        {/* After the nights on a phone. */}
+        <div className={`min-w-0 space-y-3 ${allFrames ? 'hidden' : ''}`} data-testid="project-tonight">
+          {comet && <CometPanel libraryObjectId={project.objectId} timeZone={site.data?.timezone || undefined} />}
+          <ProjectSidePanel>
+            <ObjectIntegrationSection
+              objectId={project.objectId}
+              isAdmin={isAdmin}
+              compact
+              totalSec={project.exposureSec}
+              startFolded
+              ownOnly
+              footer={(
+                <div className={`space-y-1.5 text-xs ${quiet}`}>
+                  {project.goal && <GoalBar goal={project.goal} />}
+                  {/* The share of the time that can be stacked here. A goal has the bar to itself. */}
+                  {!project.goal && project.subFrames > 0 && project.subFrameSec < project.exposureSec && (
+                    <div aria-hidden="true" className={`h-1.5 overflow-hidden rounded-full ${isDark ? 'bg-slate-800' : 'bg-slate-100'}`}>
+                      <div className="h-full rounded-full bg-slate-500" style={{ width: `${(project.subFrameSec / project.exposureSec) * 100}%` }} />
+                    </div>
+                  )}
+                  {project.subFrameSec < project.exposureSec && (
+                    <p>{project.subFrames > 0 ? t('detail.timeWithSubs', { time: formatDuration(project.subFrameSec) }) : t('detail.noSubs')}</p>
+                  )}
+                  {elsewhereSec >= 60 && <p>{t('detail.timeElsewhere', { time: formatDuration(elsewhereSec), object: project.objectName })}</p>}
+                  {/* The goals are the object's and count all its nights, which is worth saying once nights are left out. */}
+                  {leavesNightsOut && <p>{t('detail.goalsOf', { object: project.objectName })}</p>}
+                  <NightsAtThisPace objectId={project.objectId} />
+                </div>
+              )}
+              suggestionTarget={entry?.type?.trim() ? {
+                objectType: entry.type,
+                magnitude,
+                majorAxisArcmin: entry.majorAxisArcmin ?? null,
+                minorAxisArcmin: entry.minorAxisArcmin ?? null,
+                bortleClass: site.data?.bortleClass ?? null,
+              } : null}
             />
-          )}
+            {/* Advice for choosing what to shoot: of no use once the data is in. */}
+            {filterAdvice && ['planning', 'collecting', 'needsSubs'].includes(project.status) && <FilterAdviceCard recommendations={filterAdvice} />}
+            {entry && (
+              <AboutCard
+                catalogId={entry.id || project.objectId}
+                objectName={project.objectName}
+                magnitude={magnitude}
+                distanceLy={entry.distanceLy ?? null}
+                size={entry.size || formatAngularSize(entry.majorAxisArcmin, entry.minorAxisArcmin)}
+              />
+            )}
+          </ProjectSidePanel>
         </div>
       </div>
 
@@ -326,11 +444,21 @@ function ProjectView({ project }: { project: Project }) {
           objectId={project.objectId}
           objectName={project.objectName}
           initialNights={stackNights}
+          initialCombineGains={stackCombineGains}
           onClose={() => { setStackNights(null); void refresh(); }}
         />
       )}
       {exportNights && (
         <StackingExportModal objectId={project.objectId} initialNights={exportNights} onClose={() => setExportNights(null)} />
+      )}
+      {addNights && (
+        <UploadProcessedModal
+          isOpen
+          onClose={() => setAddNights(null)}
+          objectId={project.objectId}
+          date={[...addNights].sort().at(-1)!}
+          initialDates={addNights}
+        />
       )}
       {renaming !== null && (
         <Modal

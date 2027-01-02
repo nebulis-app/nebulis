@@ -7,7 +7,16 @@
  * since that's when DSO imaging actually pays off.
  */
 import SunCalc from 'suncalc';
-import { resolveWindow, type ImagingWindowPrefs } from './imagingWindow';
+import { BRIGHT_SUN_DEPTH, DEFAULT_WINDOW_PREFS, resolveWindow, type ImagingWindowPrefs, type WindowDarkness } from './imagingWindow';
+import { formatDate } from './formatLocale';
+
+// The end of the darkest level a window can use. SunCalc only ships 6, 12 and 18 degrees.
+SunCalc.addTime(-BRIGHT_SUN_DEPTH, 'brightDawn', 'brightDusk');
+
+/** SunCalc's answer with the two times added above, which its types do not know. */
+export function brightTimes(times: unknown): { brightDawn?: Date; brightDusk?: Date } {
+  return times as { brightDawn?: Date; brightDusk?: Date };
+}
 
 /**
  * The hour (local time) the observing-night calendar date rolls over. 07:00
@@ -64,15 +73,32 @@ export function observerNoonAnchor(date: Date, lon: number, dayOffset: number): 
  * SunCalc returns Invalid Date when an event doesn't occur (astronomical twilight never reaches at high summer
  * latitudes), which `validDate` turns into null so the resolver can fall back.
  */
-export function nightWindowFor(date: Date, lat: number, lon: number, prefs: ImagingWindowPrefs): { start: Date; end: Date } | null {
+export function nightWindowFor(date: Date, lat: number, lon: number, prefs: ImagingWindowPrefs): { start: Date; end: Date; darkness: WindowDarkness } | null {
   const evening = SunCalc.getTimes(observerNoonAnchor(date, lon, 0), lat, lon);
   const morning = SunCalc.getTimes(observerNoonAnchor(date, lon, 1), lat, lon);
-  const validDate = (d: Date): Date | null => (d instanceof Date && !isNaN(d.getTime()) ? d : null);
+  const validDate = (d: Date | undefined): Date | null => (d instanceof Date && !isNaN(d.getTime()) ? d : null);
   const w = resolveWindow({
     astronomicalDusk: validDate(evening.night), astronomicalDawn: validDate(morning.nightEnd),
     nauticalDusk: validDate(evening.nauticalDusk), nauticalDawn: validDate(morning.nauticalDawn),
+    brightDusk: validDate(brightTimes(evening).brightDusk), brightDawn: validDate(brightTimes(morning).brightDawn),
   }, prefs);
-  return w ? { start: w.start, end: w.end } : null;
+  return w ? { start: w.start, end: w.end, darkness: w.darkness } : null;
+}
+
+/** The first night after `date`'s with nautical dark or better, within 250 days, as yyyy-MM-dd. */
+export function nextDarkDate(date: Date, lat: number, lon: number): string | null {
+  for (let d = 1; d <= 250; d++) {
+    const night = new Date(date.getFullYear(), date.getMonth(), date.getDate() + d, 12);
+    const w = nightWindowFor(night, lat, lon, DEFAULT_WINDOW_PREFS);
+    if (w && w.darkness !== 'bright') return localDateKey(night);
+  }
+  return null;
+}
+
+/** When the Sun is lowest in the night that begins on `date`'s evening, and how many degrees down it is then. */
+export function darkestMoment(date: Date, lat: number, lon: number): { at: Date; sunDepth: number } {
+  const at = SunCalc.getTimes(observerNoonAnchor(date, lon, 1), lat, lon).nadir;
+  return { at, sunDepth: Math.round((-SunCalc.getPosition(at, lat, lon).altitude * 1800) / Math.PI) / 10 };
 }
 
 /**
@@ -94,8 +120,10 @@ export function timelineWindowFor(
   const evening = SunCalc.getTimes(observerNoonAnchor(date, lon, 0), lat, lon);
   const morning = SunCalc.getTimes(observerNoonAnchor(date, lon, 1), lat, lon);
 
-  const rawStart = evening.sunset ?? evening.dusk;
-  const rawEnd = morning.sunrise ?? morning.dawn;
+  // SunCalc gives an Invalid Date, not null, for an event that does not happen, so `??` alone never falls through.
+  const happens = (d: Date) => !Number.isNaN(d.getTime());
+  const rawStart = happens(evening.sunset) ? evening.sunset : evening.dusk;
+  const rawEnd = happens(morning.sunrise) ? morning.sunrise : morning.dawn;
 
   const validStart = rawStart instanceof Date && !isNaN(rawStart.getTime());
   const validEnd = rawEnd instanceof Date && !isNaN(rawEnd.getTime());
@@ -167,7 +195,7 @@ function addDaysToDateKey(key: string, days: number): string {
 
 /** "Sat, May 17, 2026" */
 export function formatPlannerDate(d: Date): string {
-  return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+  return formatDate(d, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
 }
 
 /** Two Date instances refer to the same local calendar day. */

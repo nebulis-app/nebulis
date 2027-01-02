@@ -118,7 +118,7 @@ test.describe('Control page, parts the main spec leaves out', () => {
     await setup(page);
     await page.route('**/api/telescopes/seestar-1/scope/telemetry', r => r.fulfill(json(ok(telemetry(8000)))));
     await page.route('**/api/telescopes/seestar-1/scope/subs', r => r.fulfill(json(ok({
-      folders: [{ name: 'M31_sub', files: 120, bytes: 4_000_000_000, hasFolders: false, copied: 120, notCopied: 0, notCopiedBytes: 0 }], totalBytes: 4_000_000_000, syncsSubFrames: true,
+      folders: [{ name: 'M31_sub', files: 120, frames: 40, bytes: 4_000_000_000, hasFolders: false, copied: 120, notCopied: 0, framesNotCopied: 0, notCopiedBytes: 0 }], totalBytes: 4_000_000_000, syncsSubFrames: true,
     }))));
     const deletes: unknown[] = [];
     await page.route('**/api/telescopes/seestar-1/scope/subs/delete', r => { deletes.push(r.request().postDataJSON()); return r.fulfill(json(ok({ results: [{ name: 'M31_sub', files: 120, bytesFreed: 4_000_000_000, error: null }], bytesFreed: 4_000_000_000, filesDeleted: 120 }))); });
@@ -130,7 +130,7 @@ test.describe('Control page, parts the main spec leaves out', () => {
     await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
     // The second question names the exact size, and nothing is deleted before it is answered.
     await expect(page.getByRole('heading', { name: 'Delete from the Seestar?' }).last()).toBeVisible();
-    await expect(page.getByText(/permanently deletes M31_sub/)).toContainText('120 files');
+    await expect(page.getByText(/permanently deletes M31_sub/)).toContainText('sub-frames: 40');
     expect(deletes).toHaveLength(0);
   });
 });

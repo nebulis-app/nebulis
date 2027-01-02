@@ -134,7 +134,7 @@ const row = (page: Page, date: string) => page.getByTestId(`project-night-${date
 test.describe('Review a project', () => {
   test('totals what is left across nights and opens the newest one', async ({ page }) => {
     await open(page);
-    await expect(page.getByText('24 sub-frames on 2 nights · 5 to decide')).toBeVisible();
+    await expect(page.getByText('24 sub-frames · 5 to decide')).toBeVisible();
     await expect(row(page, NEWER).getByText('3 to decide')).toBeVisible();
     await expect(row(page, OLDER).getByText('2 to decide')).toBeVisible();
 
@@ -145,13 +145,13 @@ test.describe('Review a project', () => {
 
   test('a viewer sees the counts and no Review button', async ({ page }) => {
     await open(page, { viewer: true });
-    await expect(page.getByText('24 sub-frames on 2 nights · 5 to decide')).toBeVisible();
+    await expect(page.getByText('24 sub-frames · 5 to decide')).toBeVisible();
     await expect(page.getByRole('button', { name: /^Review \d/ })).toHaveCount(0);
   });
 
   test('says nothing is left once every frame is decided', async ({ page }) => {
     await open(page, { newer: { flagged: 0 }, older: { flagged: 0 } });
-    await expect(page.getByText('24 sub-frames on 2 nights · All reviewed')).toBeVisible();
+    await expect(page.getByText('24 sub-frames · All reviewed')).toBeVisible();
     await expect(page.getByRole('button', { name: /^Review \d/ })).toHaveCount(0);
   });
 
@@ -201,7 +201,7 @@ test.describe('Review a project', () => {
     await expect(page.getByText('5 bad frames rejected')).toBeVisible();
     const decisions = () => (sent.at(-1)?.body as { decisions: { path: string; keep: boolean | null }[] }).decisions;
     expect(decisions().map(d => d.keep)).toEqual([false, false, false, false, false]);
-    await expect(page.getByText('24 sub-frames on 2 nights · All reviewed')).toBeVisible();
+    await expect(page.getByText('24 sub-frames · All reviewed')).toBeVisible();
 
     await page.getByRole('button', { name: 'Undo' }).click();
     await expect(page.getByText('5 frames put back')).toBeVisible();
@@ -218,7 +218,7 @@ test.describe('Review a project', () => {
 
   test('does not call ungraded frames decided', async ({ page }) => {
     await open(page, { newer: { flagged: 0, graded: false }, older: { flagged: 0, graded: false } });
-    await expect(page.getByText('Sun, Moon and planet frames are not graded.')).toBeVisible();
+    await expect(page.getByText('Star trail, Milky Way and meteor frames are not graded.')).toBeVisible();
     await expect(page.getByText('All reviewed')).toHaveCount(0);
   });
 
@@ -239,6 +239,87 @@ test.describe('Review a project', () => {
 
     await expect(page.getByText('2 nights could not be read')).toBeVisible();
     await expect(page.getByText('All reviewed')).toHaveCount(0);
+  });
+
+  test('an open night leaves the columns where they were, and the picture clear of the date', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page);
+    const time = row(page, OLDER).getByText('1h', { exact: false }).filter({ visible: true }).first();
+    const before = (await time.boundingBox())!.x;
+    const picture = (await row(page, OLDER).getByRole('link').boundingBox())!;
+    const date = (await row(page, OLDER).getByText(/21/).first().boundingBox())!;
+    expect(date.x).toBeGreaterThan(picture.x + picture.width);
+
+    await row(page, NEWER).getByRole('button', { name: /^Review frames/ }).click();
+    await expect(row(page, NEWER).locator('[data-frame-path]').first()).toBeVisible();
+    expect((await time.boundingBox())!.x).toBe(before);
+  });
+
+  test('opens a night from anywhere on its row', async ({ page }) => {
+    await open(page);
+    await row(page, OLDER).click({ position: { x: 400, y: 20 } });
+    await expect(row(page, OLDER).getByTestId('frame-review')).toBeVisible();
+    await expect(row(page, OLDER).getByRole('button', { name: 'Hide frames' })).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  test('lists every night together, one night at a time if wanted, and goes back', async ({ page }) => {
+    await open(page);
+    await page.getByRole('button', { name: 'Review all frames' }).click();
+    const list = page.getByTestId('frame-review');
+    const frames = list.locator('[data-frame-path]');
+
+    // Opens on what is left to decide, over both nights.
+    await expect(frames).toHaveCount(5);
+    await list.getByRole('button', { name: /^All ?\d/ }).click();
+    await expect(frames).toHaveCount(10);
+    // Newest night first, as the page lists them, and in time order within it.
+    await expect(frames.first()).toHaveAttribute('data-frame-path', new RegExp(`${NEWER}/sub_00`));
+    await expect(frames.nth(6)).toHaveAttribute('data-frame-path', new RegExp(`${OLDER}/sub_00`));
+    await expect(page.getByTestId('project-tonight')).toBeHidden();
+
+    // Scores are each night's own, and the list says so once it mixes nights by them.
+    await list.getByRole('columnheader', { name: 'Score' }).click();
+    await expect(list.getByText(/scored against its own typical frame/)).toBeVisible();
+
+    await list.getByRole('button', { name: 'Night: All nights' }).click();
+    await page.getByRole('menuitemradio').nth(1).click();
+    await expect(frames).toHaveCount(6);
+    await expect(list.getByText(/scored against its own typical frame/)).toHaveCount(0);
+
+    await page.goBack();
+    await expect(row(page, NEWER)).toBeVisible();
+    await expect(page).toHaveURL(/\/projects\/p1$/);
+  });
+
+  test('one pass through the combined list crosses nights', async ({ page }) => {
+    const sent = await open(page);
+    await page.getByRole('button', { name: 'Review all frames' }).click();
+    // The header's own Review button, which here goes through every night.
+    await page.getByRole('button', { name: 'Review 5' }).first().click();
+    for (const n of [0, 1, 2, 0, 1]) await reject(page, sent, n);
+    const nights = sent.map(s => (s.body as { path: string }).path.split('/').at(-2));
+    expect(nights).toEqual([NEWER, NEWER, NEWER, OLDER, OLDER]);
+  });
+
+  test('a night\'s box ticks that night only, and the heading counts what was decided', async ({ page }) => {
+    const sent = await open(page);
+    await page.getByRole('button', { name: 'Review all frames' }).click();
+    const heading = page.getByTestId(`frame-night-${OLDER}`);
+    await page.getByTestId('frame-review').getByRole('button', { name: /^All ?\d/ }).click();
+    await heading.getByRole('checkbox').check();
+    await page.getByRole('button', { name: 'Reject', exact: true }).click();
+    await expect.poll(() => (sent.at(-1)?.body as { decisions?: { path: string }[] })?.decisions?.map(d => d.path.split('/').at(-2)))
+      .toEqual([OLDER, OLDER, OLDER, OLDER]);
+    await expect(heading).toContainText('Rejected 4');
+  });
+
+  test('rejects a selection from both nights in one go', async ({ page }) => {
+    const sent = await open(page);
+    await page.getByRole('button', { name: 'Review all frames' }).click();
+    await page.getByRole('button', { name: 'Reject 5 bad' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Reject 5 bad' }).click();
+    await expect.poll(() => (sent.at(-1)?.body as { decisions?: unknown[] })?.decisions?.length).toBe(5);
+    await expect(page.getByText('24 sub-frames on 2 nights · All reviewed')).toBeVisible();
   });
 
   test('works without the queue', async ({ page }) => {

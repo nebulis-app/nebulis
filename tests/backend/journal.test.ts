@@ -126,6 +126,40 @@ describe('journal attachments', () => {
   });
 });
 
+/** A row written before nights were checked against the calendar. */
+function oldBadEntry(body = 'old'): string {
+  const e = createEntry({ night: '2026-02-01', body });
+  db.prepare('UPDATE journalEntries SET night = ? WHERE id = ?').run('2026-02-30', e.id);
+  return e.id;
+}
+
+describe('nights that are not on the calendar', () => {
+  it.each(['2026-13-45', '2026-02-30', '2026-02-29', '2026-04-31', '2026-00-10'])('refuses a new entry for %s', (night) => {
+    expect(() => createEntry({ night, body: 'x' })).toThrow(/not a date on the calendar/);
+    expect(listEntries()).toHaveLength(0);
+  });
+
+  it('takes a leap day', () => {
+    expect(createEntry({ night: '2028-02-29' }).night).toBe('2028-02-29');
+  });
+
+  it('refuses to move an entry to one', () => {
+    const e = createEntry({ night: '2026-10-06' });
+    expect(() => updateEntry(e.id, { night: '2026-02-30' })).toThrow(/not a date on the calendar/);
+    expect(listEntries()[0].night).toBe('2026-10-06');
+  });
+
+  it('leaves an old entry readable, editable, correctable and deletable', () => {
+    const id = oldBadEntry();
+    expect(listEntries({ night: '2026-02-30' }).map((e) => e.id)).toEqual([id]);
+    expect(updateEntry(id, { body: 'edited' }).body).toBe('edited');
+    // The Mac sends the whole entry back, night included, to tick a checklist line.
+    expect(updateEntry(id, { night: '2026-02-30', body: 'ticked' }).body).toBe('ticked');
+    expect(updateEntry(id, { night: '2026-02-28' }).night).toBe('2026-02-28');
+    expect(deleteEntry(oldBadEntry())).toBe(true);
+  });
+});
+
 describe('journal routes', () => {
   let server: http.Server;
   let base = '';
@@ -169,6 +203,14 @@ describe('journal routes', () => {
 
     expect((await json('DELETE', `/${id}`)).status).toBe(200);
     expect((await json('GET', `/${id}`)).status).toBe(404);
+  });
+
+  it('answers an impossible night the way it answers other bad input', async () => {
+    const res = await json('POST', '/', { night: '2026-13-45', body: 'x' });
+    expect(res.status).toBe(422);
+    expect((await res.json()).error).toMatchObject({ code: 'VALIDATION_ERROR', message: 'That night is not a date on the calendar' });
+    const id = createEntry({ night: '2026-10-06' }).id;
+    expect((await json('PUT', `/${id}`, { night: '2026-02-30' })).status).toBe(422);
   });
 
   it('serves a picture inline', async () => {

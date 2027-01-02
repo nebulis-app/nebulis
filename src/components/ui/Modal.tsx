@@ -52,6 +52,8 @@ interface ModalProps {
   mobileSheet?: boolean;
   /** Overrides the outer viewport padding (defaults to p-4, or p-0 sm:p-6 for a mobile sheet). */
   paddingClassName?: string;
+  /** `alertdialog` for a question that needs an answer before anything else happens. */
+  role?: 'dialog' | 'alertdialog';
 }
 
 /**
@@ -78,6 +80,7 @@ export function Modal({
   hideTitle = false,
   mobileSheet = false,
   paddingClassName,
+  role = 'dialog',
 }: ModalProps) {
   const labelId = useId();
   // Client render mounts through a portal; a server render (ReactDOMServer in tests) gets
@@ -188,7 +191,7 @@ export function Modal({
       />
       <div
         ref={dialogRef}
-        role="dialog"
+        role={role}
         aria-modal="true"
         aria-label={hideTitle ? title : undefined}
         aria-labelledby={hideTitle ? undefined : labelId}

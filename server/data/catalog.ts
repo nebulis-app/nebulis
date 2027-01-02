@@ -7,7 +7,7 @@ import { isRecord } from './isRecord.js';
 // Every object is one record in server/data/dso-catalog.json, edited by hand
 // (see server/data/dsoCatalogData.ts for the fields). This module reads two
 // views of it: the curated layer (descriptions) and the listed browse rows.
-import { CURATED_ROWS, LISTED_ROWS, recordFor, displayDesignation, designationRank } from './dsoCatalogData.js';
+import { CURATED_ROWS, LISTED_ROWS, recordFor, displayDesignation, designationRank, normalizeCatalogNumber } from './dsoCatalogData.js';
 
 /** Runtime validator matching CatalogEntry's required (non-optional) fields. */
 function isCatalogEntry(value: unknown): value is CatalogEntry {
@@ -67,6 +67,7 @@ interface OpenNGCEntry {
   ngcName?: string;
   typeCode?: string;
   majorAxisArcmin?: number | null;
+  minorAxisArcmin?: number | null;
   commonNames?: string[];
 }
 
@@ -213,6 +214,8 @@ export function getBaseCatalogEntry(id: string): CatalogEntry | undefined {
       description: '',
       ra: ngc.ra != null ? String(ngc.ra) : undefined,
       dec: ngc.dec != null ? String(ngc.dec) : undefined,
+      majorAxisArcmin: ngc.majorAxisArcmin,
+      minorAxisArcmin: ngc.minorAxisArcmin,
     };
   }
 
@@ -234,6 +237,7 @@ export function getBaseCatalogEntry(id: string): CatalogEntry | undefined {
       ra: String(record.ra),
       dec: String(record.dec),
       majorAxisArcmin: record.sizeArcmin,
+      minorAxisArcmin: record.minorArcmin,
     };
   }
 
@@ -323,6 +327,13 @@ export function searchCatalog(query: string): CatalogEntry[] {
       });
       seen.add(matchId);
     }
+  }
+
+  // An exact catalog number of a lookup-only record (in neither list above) resolves to that record, first.
+  const own = normalizeCatalogNumber(query) ? recordFor(query) : undefined;
+  if (own && !own.listed && !own.curated) {
+    const entry = getBaseCatalogEntry(own.id);
+    if (entry) scored.push({ entry, score: 101 });
   }
 
   return scored.sort((a, b) => b.score - a.score).map(r => r.entry);

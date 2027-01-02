@@ -238,20 +238,17 @@ describe('the ISS transit alert', () => {
     expect(pushes()).toHaveLength(firstRound.length + sent);
   });
 
-  it('says when, how long, where to stand, how old the data is, and warns about the Sun', () => {
+  it('says when, how long, where to stand, and warns about the Sun', () => {
     const data = {
       siteName: 'Cartagena', timeZone: 'Europe/Madrid', body: 'sun' as const, time: '2026-11-26T12:03:20.700Z', durationSec: 1.94,
       distanceKm: 12.3, bearingDeg: 315, siteInBand: false, bandHalfWidthKm: 4.95, stage: 'final' as const, tleAgeHours: 7.6,
     };
     const en = formatAlert({ type: 'iss.transit', occurredAt: '2026-11-26T10:33:20.000Z', data }, 'en');
-    expect(en.title).toBe('ISS crosses the Sun in 90 min');
-    expect(en.body).toContain('At 13:03:20.7, for 1.9 s.');
-    expect(en.body).toContain('The center line is 12.3 km to the NW: the band is 9.9 km wide.');
-    expect(en.body).toContain('Worked out again with orbit data 8 h old.');
-    expect(en.body).toContain('Solar filter');
-    const fr = formatAlert({ type: 'iss.transit', occurredAt: '2026-11-25T13:03:20.000Z', data: { ...data, body: 'moon', siteInBand: true, distanceKm: 2.3, stage: 'day' } }, 'fr');
-    expect(fr.title).toBe("L'ISS passe devant la Lune dans 23 h");
-    expect(fr.body).toContain('Vous êtes dans la bande, à 2.3 km de la ligne centrale.');
-    expect(fr.body).not.toContain('Filtre solaire');
+    expect(en.title).toBe('ISS crosses the Sun at 13:03:21');
+    expect(en.body).toBe('Use a solar filter. Lasts 1.9 s, best seen 12.3 km NW of you.');
+    const day = { ...data, body: 'moon' as const, siteInBand: true, distanceKm: 2.3, stage: 'day' as const };
+    const fr = formatAlert({ type: 'iss.transit', occurredAt: '2026-11-25T13:03:20.000Z', data: day }, 'fr');
+    expect(fr.title).toBe("L'ISS passe devant la Lune demain");
+    expect(fr.body).toBe("13:03 pendant 1.9 s, vous êtes au bon endroit. L'heure exacte arrive 2 h avant.");
   });
 });

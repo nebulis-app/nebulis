@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Camera, Frame, Loader2, Moon, X } from 'lucide-react';
 import { Modal } from '../ui/Modal';
-import { AltitudeChart } from '../AltitudeChart';
+import { TonightAltitudeChart } from '../TonightAltitudeChart';
 import { SkyChart } from '../planner/SkyChart';
 import { FitBadge } from '../FitBadge';
 import { FilterRecommendationPanel } from '../ui/FilterRecommendationPanel';
@@ -143,7 +143,7 @@ export function ControlObjectModal({ isDark, target, site, imaging, onClose, dar
             <div className="flex flex-col gap-4">
               {filterRec && <FilterRecommendationPanel recommendations={filterRec} isDark={isDark} />}
               {site && (
-                <AltitudeChart
+                <TonightAltitudeChart
                   fill
                   ra={target.ra}
                   dec={target.dec}

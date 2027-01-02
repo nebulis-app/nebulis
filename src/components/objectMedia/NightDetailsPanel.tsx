@@ -53,7 +53,7 @@ export function NightDetailsPanel({ objectId, date, isAdmin }: {
   return (
     <div className="space-y-3 pb-3">
       <div className="grid gap-3 lg:grid-cols-3">
-        <ConditionsPanel weather={observation?.weather} sky={observation?.note} tempUnit={settings?.temperatureUnit ?? 'fahrenheit'} />
+        <ConditionsPanel weather={observation?.weather} sky={observation?.note} tempUnit={settings?.temperatureUnit ?? 'fahrenheit'} night={date} siteId={observation?.siteId ?? null} />
         {observation && (
           <SitePanel
             objectId={objectId}

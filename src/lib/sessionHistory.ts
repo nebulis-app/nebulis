@@ -71,7 +71,7 @@ export function nightSummary(sessions: ScopeLogSession[]): {
   const framesKnown = counted.length > 0 && counted.every(s => (s.framesStacked ?? s.libraryFrames ?? null) !== null);
   const droppedKnown = counted.length > 0 && counted.every(s => s.framesStacked !== null);
   return {
-    targets: new Set(counted.map(s => nightTargetKey(s.target))).size,
+    targets: new Set(counted.map(objectKey)).size,
     imagingS: counted.reduce((total, s) => total + s.durationS, 0),
     integratedS: integrations.length > 0 && integrations.every(v => v !== null) ? integrations.reduce<number>((total, v) => total + (v ?? 0), 0) : null,
     framesStacked: framesKnown ? counted.reduce((total, s) => total + (s.framesStacked ?? s.libraryFrames ?? 0), 0) : null,
@@ -150,7 +150,6 @@ export function mosaicPanelOf(target: string | null): MosaicPanel | null {
 }
 
 /** What a target counts as in a night's totals: a mosaic's panels are one object, not one each. */
-const nightTargetKey = (target: string | null): string => mosaicPanelOf(target)?.key ?? targetKey(target);
 
 const sum = (values: Array<number | null>): number | null => {
   const known = values.filter((v): v is number => v !== null);
@@ -172,15 +171,36 @@ export interface MosaicRun {
 }
 
 /**
+ * The object a session is about, however it was named: a plan files "Orion Nebula" and a run started by hand "M42". The server says
+ * which library object each is; without that (an older server), the name decides. A mosaic's panel goes by the mosaic's name.
+ */
+const objectKey = (s: { target: string | null; objectId?: string | null }): string =>
+  mosaicPanelOf(s.target)?.key ?? targetKey(s.objectId || s.target);
+
+/** One name for each object in the list: the shortest it was logged under, which is the catalog number where there is one. */
+function namesByObject(sessions: ScopeLogSession[]): Map<string, string> {
+  const names = new Map<string, string>();
+  for (const s of sessions) {
+    if (mosaicPanelOf(s.target)) continue;
+    const key = objectKey(s);
+    const name = (s.target as string).trim();
+    const held = names.get(key);
+    if (held === undefined || name.length < held.length) names.set(key, name);
+  }
+  return names;
+}
+
+/**
  * One run out of the sessions a refocus split: the same target, the same night, each starting within [RUN_GAP_MS] of the one before
  * ending. A mosaic's panels count as one run too: the Mac sends each panel as "<object> r<row>c<column>", one after another, and a
  * night should read as one mosaic rather than a row per panel. The run carries the light, time and readings of all its parts, the
  * first start and last end, and the newest picture and star health; it takes the id of its newest part, so opening or syncing it
  * works on the latest session. Only finished sessions with a target are in a run. Newest run first. Pure.
  */
-export function mergeRuns<T extends ScopeLogSession>(sessions: T[]): Array<T & { parts: T[]; mosaic: MosaicRun | null }> {
+export function mergeRuns<T extends ScopeLogSession>(sessions: T[]): Array<T & { parts: T[]; mosaic: MosaicRun | null; label: string | null }> {
   const ordered = sessions.filter(isListed).sort((a, b) => a.startedAt.localeCompare(b.startedAt));
   const runs: T[][] = [];
+  const names = namesByObject(ordered);
   for (const session of ordered) {
     const current = runs[runs.length - 1];
     const previous = current?.[current.length - 1];
@@ -188,6 +208,7 @@ export function mergeRuns<T extends ScopeLogSession>(sessions: T[]): Array<T & {
     const panel = mosaicPanelOf(session.target);
     const sameObject = previous !== undefined && (
       targetKey(previous.target) === targetKey(session.target)
+      || (previousPanel === null && panel === null && objectKey(previous) === objectKey(session))
       || (previousPanel !== null && panel !== null && previousPanel.key === panel.key)
     );
     const joins = previous !== undefined
@@ -211,6 +232,8 @@ export function mergeRuns<T extends ScopeLogSession>(sessions: T[]): Array<T & {
     return {
       ...last,
       target: mosaic?.name ?? last.target,
+      // What the row is called. The target stays as logged: the telescope files its folders under it.
+      label: mosaic?.name ?? names.get(objectKey(last)) ?? last.target,
       parts,
       mosaic,
       startedAt: first.startedAt,
@@ -229,21 +252,24 @@ export function mergeRuns<T extends ScopeLogSession>(sessions: T[]): Array<T & {
       framesDropped: sum(parts.map(p => p.framesDropped)),
       libraryFrames: sum(parts.map(p => p.libraryFrames ?? null)),
       libraryExposureS: newest('libraryExposureS'),
+      // A run is synced when its last part is: a sync takes the whole object, so it brought the earlier parts too.
+      syncedSince: last.syncedSince,
       picture: newest('picture'),
       pictureUrl: newest('pictureUrl'),
       health: withHealth?.health ?? null,
       healthFrames: parts.flatMap(p => p.healthFrames).sort((a, b) => a.at.localeCompare(b.at)),
-    } as T & { parts: T[]; mosaic: MosaicRun | null };
+    } as T & { parts: T[]; mosaic: MosaicRun | null; label: string | null };
   }).sort((a, b) => b.startedAt.localeCompare(a.startedAt));
 }
 
 /**
  * Whether the library holds this session's own frames, which is what "Sync again" should mean. A session with a frame count of its own
- * goes by the object (the library has it), but a telescope plan has no count, so its frames are in the library only when they were found
+ * goes by whether files of the object came in since it began (an older server does not say, and only tells whether the library has the object at
+ * all), but a telescope plan has no count, so its frames are in the library only when they were found
  * there: another night of the same object being in the library says nothing about this one.
  */
-export function hasItsFrames(session: { framesStacked: number | null; libraryFrames?: number | null; inLibrary: boolean }): boolean {
-  return session.framesStacked !== null ? session.inLibrary : session.libraryFrames != null;
+export function hasItsFrames(session: { framesStacked: number | null; libraryFrames?: number | null; inLibrary: boolean; syncedSince?: boolean }): boolean {
+  return session.framesStacked !== null ? session.syncedSince ?? session.inLibrary : session.libraryFrames != null;
 }
 
 /**

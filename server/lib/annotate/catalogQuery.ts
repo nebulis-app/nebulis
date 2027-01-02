@@ -149,8 +149,8 @@ function mergeDuplicates(hits: Hit[]): Hit[] {
 }
 
 /**
- * Two rings can legitimately carry one name: OpenNGC calls both M 16 and its
- * core IC 4703 "Eagle Nebula", and the Rosette has the same pattern. Two
+ * Two rings can legitimately carry one name: NGC 4567 and NGC 4568 are together
+ * the Butterfly Galaxies. Two
  * identical labels cannot be told apart on the picture, so the better-ranked
  * ring (the list is already in rank order) keeps the name and the other shows
  * only its designation. Its details card still carries the full name.

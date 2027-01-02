@@ -25,6 +25,12 @@ describe('nightsNeeded', () => {
     expect(nightsNeeded(progress([6 * H]), rate(4 * H, 0.5))?.nights).toBe(3);
   });
 
+  it('counts the time left on every panel of a mosaic', () => {
+    const mosaic = progress([4 * H]);
+    mosaic.filters[0]!.panels = 4;
+    expect(nightsNeeded(mosaic, rate(4 * H))?.nights).toBe(4);
+  });
+
   it('says nothing without a rate, with nothing left, or once complete', () => {
     expect(nightsNeeded(progress([4 * H]), null)).toBeNull();
     expect(nightsNeeded(progress([4 * H]), rate(null))).toBeNull();

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RotateCcw } from 'lucide-react';
 import { Sec, Row, RowGroup, Seg, Toggle } from './SettingsUI';
@@ -21,7 +22,7 @@ import {
  * changes (no Save bar), and sent with each plan; web only. Restore defaults puts every row back to the planner's
  * own rules.
  */
-export function PlannerSection({ isDark }: { isDark: boolean }) {
+export function PlannerSection({ isDark, cometsRow }: { isDark: boolean; cometsRow?: ReactNode }) {
   const { t } = useTranslation('settings');
   const prefs = usePlannerPreferences();
   const set = <K extends keyof PlannerPreferences>(key: K, value: PlannerPreferences[K]) =>
@@ -78,6 +79,7 @@ export function PlannerSection({ isDark }: { isDark: boolean }) {
         <Seg label={t('plannerSection.framing.label')} value={prefs.framing} options={options(FRAMING_PREFERENCES, 'framing')}
           onChange={v => set('framing', v)} isDark={isDark} />
       </Row>
+      {cometsRow}
 
       <RowGroup label={t('plannerSection.groups.planMyNight')} isDark={isDark} />
       <Row label={t('plannerSection.rememberChoices.label')} description={t('plannerSection.rememberChoices.description')} isDark={isDark}>

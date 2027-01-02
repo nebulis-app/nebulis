@@ -3,8 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Loader2, Printer } from 'lucide-react';
 import { Button } from '../ui/Button';
+import { Tip } from '../ui/Tip';
 import { QueryFailure } from '../ui/QueryFailure';
 import { failedQueries, type QueryLike } from '../../lib/failedQuery';
+import { formatDateTime } from '../../lib/formatLocale';
 
 /**
  * A page made to be printed or saved as PDF: an A4 sheet in ink on white whatever the app's theme, with a toolbar that
@@ -32,11 +34,12 @@ export function PrintDocument({ title, subtitle, loading, waiting, needs = [], c
           {t('print.back')}
         </Button>
         <div className="flex items-center gap-3">
-          <span className="text-xs text-slate-500">{t('print.hint')}</span>
-          <Button onClick={() => window.print()} disabled={loading || waiting || failed}>
-            <Printer className="h-4 w-4" />
-            {t('print.print')}
-          </Button>
+          <Tip text={t('print.hint')} className="inline-flex">
+            <Button onClick={() => window.print()} disabled={loading || waiting || failed}>
+              <Printer className="h-4 w-4" />
+              {t('print.print')}
+            </Button>
+          </Tip>
         </div>
       </div>
       {failed ? <QueryFailure queries={needs} /> : (
@@ -50,7 +53,7 @@ export function PrintDocument({ title, subtitle, loading, waiting, needs = [], c
         </header>
         {loading ? <Loader2 className="h-5 w-5 animate-spin text-slate-400" /> : children}
         <footer className="mt-6 border-t border-slate-200 pt-2 text-[8pt] text-slate-500">
-          {t('print.footer', { date: new Date().toLocaleString() })}
+          {t('print.footer', { date: formatDateTime(new Date()) })}
         </footer>
       </article>
       )}

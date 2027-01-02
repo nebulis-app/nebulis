@@ -24,7 +24,7 @@ import { dropLiveStack } from '../lib/liveStack/session.js';
 import { dropHealthTracker } from '../lib/seestar/sessionHealth.js';
 import { smbListDir } from '../lib/smb.js';
 import { parseShareName } from '../lib/smb.shared.js';
-import { tcpProbe, getSmbOpHealth, invalidateSmbReachability, SMB_PORT } from '../lib/smbReachability.js';
+import { tcpProbe, opFailureStands, invalidateSmbReachability, SMB_PORT } from '../lib/smbReachability.js';
 import { ftpTestConnection, parseFtpHost } from '../lib/smb.ftp.js';
 import { getWalkerConfig, isDwarfKind } from '../lib/walkers/index.js';
 import { log } from '../lib/logger.js';
@@ -33,7 +33,7 @@ import { isObjectFolder } from '../lib/telescopeFiles.js';
 import type { TelescopeKind } from '../lib/telescopes.js';
 import { isAsiairKind } from '../lib/types/telescopeKind.js';
 import { rigTrends } from '../lib/rigTrends.js';
-import { MaintenanceBodySchema, MaintenancePatchSchema, addMaintenance, deleteMaintenance, getMaintenance, listMaintenance, updateMaintenance } from '../lib/telescopeMaintenance.js';
+import { MaintenanceBodySchema, MaintenancePatchSchema, addMaintenance, deleteMaintenance, getMaintenance, hasImpossibleDay, listMaintenance, updateMaintenance } from '../lib/telescopeMaintenance.js';
 import {
   TelescopeProfileBodySchema,
   OpticalConfigBodySchema,
@@ -437,13 +437,13 @@ const photoUpload = multer({
 
 // GET /api/v1/telescopes/:id/photo   The picture (WebP). 404 when the telescope has none.
 // What this telescope gathers in a night and keeps, for the planner's "nights left" estimate.
-router.get('/:id/night-rate', (req: Request, res: Response) => {
+router.get('/:id/night-rate', async (req: Request, res: Response) => {
   const id = String(req.params.id);
   if (!getProfileById(id)) {
     res.apiError(404, 'NOT_FOUND', 'Telescope profile not found');
     return;
   }
-  res.apiSuccess(getTelescopeNightRate(id));
+  res.apiSuccess(await getTelescopeNightRate(id));
 });
 
 // GET /api/v1/telescopes/:id/asiair/live   An ASIAIR's night as it happens (lib/asiair/live.ts). Listening only: asking
@@ -505,6 +505,10 @@ router.post('/:id/maintenance', requireAdmin, (req: Request, res: Response) => {
     res.apiError(422, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? 'Invalid request body');
     return;
   }
+  if (hasImpossibleDay(parsed.data)) {
+    res.apiError(422, 'VALIDATION_ERROR', 'That date is not on the calendar');
+    return;
+  }
   res.apiSuccess(addMaintenance(id, parsed.data));
 });
 
@@ -517,6 +521,10 @@ router.put('/:id/maintenance/:mid', requireAdmin, (req: Request, res: Response) 
   const parsed = MaintenancePatchSchema.safeParse(req.body);
   if (!parsed.success) {
     res.apiError(422, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? 'Invalid request body');
+    return;
+  }
+  if (hasImpossibleDay(parsed.data, existing)) {
+    res.apiError(422, 'VALIDATION_ERROR', 'That date is not on the calendar');
     return;
   }
   res.apiSuccess(updateMaintenance(existing.id, parsed.data));
@@ -629,13 +637,13 @@ router.get('/:id/optical-configs', requireAdmin, (req: Request, res: Response) =
 });
 
 // The cameras and filters this telescope's frames name, for linking an optical configuration's gear.
-router.get('/:id/seen-gear', requireAdmin, (req: Request, res: Response) => {
+router.get('/:id/seen-gear', requireAdmin, async (req: Request, res: Response) => {
   const id = String(req.params.id);
   if (!getProfileById(id)) {
     res.apiError(404, 'NOT_FOUND', 'Telescope profile not found');
     return;
   }
-  res.apiSuccess(seenGearForTelescope(id));
+  res.apiSuccess(await seenGearForTelescope(id));
 });
 
 router.post('/:id/optical-configs', requireAdmin, (req: Request, res: Response) => {
@@ -906,22 +914,13 @@ function applyHysteresis(succeeded: boolean, latencyMs: number | null, cached: S
   return { online, latencyMs, checkedAt: Date.now(), consecutiveFailures };
 }
 
-// How long a recorded real-op failure keeps overriding a TCP-reachable host.
-// Long enough that a host that answers on 445 but can't actually serve its
-// share stays flagged, short enough that it recovers once a real op succeeds
-// (which overwrites the health) or the failure ages out.
-const OP_HEALTH_FRESH_MS = 5 * 60_000;
-
-/** Fold the last real-SMB-op outcome into a TCP-derived status. TCP-445 only
- *  proves the host answers; if the most recent real op against it failed
- *  recently, the share isn't actually usable, so it should not read as online.
- *  Never upgrades an offline TCP result — only downgrades a would-be-online one. */
+/** Fold the last real operation into a TCP-derived status: port 445 only proves the host answers, so after a
+ *  failed operation the telescope may still not be usable (see opFailureStands). Never upgrades an offline
+ *  result, only downgrades a would-be-online one. */
 function foldSmbOpHealth(status: StatusCache, hostname: string): StatusCache {
   if (!status.online) return status;
-  const health = getSmbOpHealth(hostname);
-  if (!health || health.ok) return status;
-  if (Date.now() - health.checkedAt > OP_HEALTH_FRESH_MS) return status;
-  return { ...status, online: false };
+  const answeredAt = status.latencyMs === null ? null : status.checkedAt;
+  return opFailureStands(hostname, answeredAt) ? { ...status, online: false } : status;
 }
 
 // A probe in progress, keyed the same as statusCacheByHost. Overlapping status

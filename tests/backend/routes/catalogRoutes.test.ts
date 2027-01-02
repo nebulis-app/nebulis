@@ -321,11 +321,15 @@ describe('geocode', () => {
     spy.mockRestore();
   });
 
-  it('forward search returns an empty list rather than an error when the provider is down', async () => {
+  it('forward search says it could not search, rather than that there is no such place', async () => {
     const spy = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('offline'));
-    const res = await request(app).get('/geocode/search?q=nowhere-offline');
-    expect(res.status).toBe(200);
-    expect(res.body.data).toEqual([]);
+    const offline = await request(app).get('/geocode/search?q=nowhere-offline');
+    spy.mockResolvedValue(new Response('down', { status: 503 }));
+    const refused = await request(app).get('/geocode/search?q=nowhere-refused');
+    for (const res of [offline, refused]) {
+      expect(res.status).toBe(502);
+      expect(res.body.error.code).toBe('GEOCODE_UNAVAILABLE');
+    }
     spy.mockRestore();
   });
 });

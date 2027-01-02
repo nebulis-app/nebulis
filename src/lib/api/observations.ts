@@ -9,6 +9,8 @@ export interface ObservationSummary {
   type: string;
   constellation: string;
   date: string;
+  /** False for a night logged without a picture. Absent from servers that predate it. */
+  hasPicture?: boolean;
   startTime: string | null;
   endTime: string | null;
   fileCount: number;

@@ -20,6 +20,11 @@ interface Props {
   /** The images have not arrived (loading, or the request failed). The summary is all zeros then, and that must
    *  not be shown as "0 images". */
   pending: boolean;
+  /** The open type's name (or "All Images") once drilled into the grid. Omit on the type browser, where the lit
+   *  Library tab already names the page. */
+  title?: string;
+  /** Shown beside the title on a drilled-in grid, as a chevron back to the type browser. */
+  back?: { to: string; label: string };
 }
 
 const ACTION = 'inline-flex h-10 shrink-0 items-center gap-2 rounded-xl px-3 text-sm font-medium ring-1 ring-inset transition-colors sm:px-4';
@@ -33,7 +38,7 @@ function monthYear(date: string): string | null {
   return formatDate(new Date(y, m - 1, 1), { month: 'short', year: 'numeric' });
 }
 
-export function GalleryHeader({ summary, isDark, onLaunchSlideshow, canLaunchSlideshow, pending }: Props) {
+export function GalleryHeader({ summary, isDark, onLaunchSlideshow, canLaunchSlideshow, pending, title, back }: Props) {
   const { t } = useTranslation('library');
   const { t: tc } = useTranslation('common');
 
@@ -43,9 +48,10 @@ export function GalleryHeader({ summary, isDark, onLaunchSlideshow, canLaunchSli
 
   return (
     <PageTitleRow
-      title={tc('nav.gallery')}
+      title={title ?? tc('nav.gallery')}
       nested
-      hideTitle
+      hideTitle={!title}
+      back={back}
       isDark={isDark}
       showStats={!pending && summary.total > 0}
       stats={[

@@ -28,7 +28,7 @@ import { WishlistCard } from './WishlistCard';
 import { useAuth } from '../../contexts/AuthContext';
 import { choiceSelected, toolbarIdle } from '../filters/selection';
 import { SortMenu } from '../filters/SortMenu';
-import { WishlistViewMenu } from './WishlistViewMenu';
+import { ViewMenu } from '../filters/ViewMenu';
 import { CatalogPicture } from '../ui/CatalogPicture';
 
 const FILTER_MIN_ITEMS = 12;
@@ -280,7 +280,12 @@ export function WishlistList({
           </div>
         )}
         {hasItems && (onLayoutChange ? (
-          <WishlistViewMenu
+          <ViewMenu
+            labels={{
+              view: t('wishlistPanel.viewLabel'), button: t('wishlistPanel.viewButton'),
+              layoutHeading: t('wishlistPanel.layoutHeading'), sortHeading: t('wishlistPanel.sortHeading'),
+              grid: t('wishlistPanel.layoutGrid'), list: t('wishlistPanel.layoutList'),
+            }}
             className="ml-auto"
             isDark={isDark}
             layout={layout}

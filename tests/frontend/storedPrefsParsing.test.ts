@@ -118,7 +118,7 @@ describe('NavVisibilityProvider initial state from storage', () => {
     const order = readNavState().order;
 
     expect(order).toEqual([
-      'home', 'library', 'projects', 'observations', 'explore',
+      'home', 'library', 'observations', 'projects', 'explore',
       'forecast', 'planner', 'sky', 'control', 'calibrations', 'logbook',
     ]);
   });

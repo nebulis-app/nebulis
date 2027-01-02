@@ -106,6 +106,7 @@ describe('the Forecast outlook cards match the Planner strip, night for night', 
       timezone: TZ,
       hourly: {
         time, cloud_cover: cloud, relative_humidity_2m: humidity, wind_speed_10m: wind,
+        temperature_2m: time.map(() => 8), dew_point_2m: time.map(() => 2),
         precipitation_probability: precip, wind_speed_500hPa: jet, cape,
       },
     };

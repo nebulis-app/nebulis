@@ -98,7 +98,7 @@ export function StackingExportModal({ objectId, initialNights, onClose }: {
     >
       <div className={`flex items-center justify-between border-b px-5 py-4 ${isDark ? 'border-slate-800' : 'border-slate-100'}`}>
         <div className="flex items-center gap-2">
-          <PackageCheck className="h-4 w-4 text-accent-500" aria-hidden="true" />
+          <PackageCheck className="h-4 w-4 text-slate-400" aria-hidden="true" />
           <h2 className={`font-display text-base font-semibold ${strong}`}>{t('stackingExport.title')}</h2>
         </div>
         <button

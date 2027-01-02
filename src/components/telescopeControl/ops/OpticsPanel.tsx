@@ -7,9 +7,10 @@ import { Aperture, Loader2 } from 'lucide-react';
 import { SessionPanel } from '../../ui/Panel';
 import { Fact } from './parts';
 import { DASH, plateScale, show } from './helpers';
-import { formatDate, formatNumber, formatTimeAuto } from '../../../lib/formatLocale';
+import { formatNumber } from '../../../lib/formatLocale';
 import { formatDecDms, formatRaHms } from '../../../lib/seestarCoords';
 import { startSolve, type ScopeTelemetry } from '../../../lib/api/seestarScope';
+import { useControlClock } from '../../../hooks/useControlClock';
 
 /** The Moon's mean angular diameter in degrees. */
 const MOON_DEGREES = 0.52;
@@ -32,6 +33,7 @@ function FieldDiagram({ shortDeg, longDeg, label, moonLabel }: { shortDeg: numbe
 }
 
 export function OpticsPanel({ isDark, id, canEdit, telemetry }: { isDark: boolean; id: string; canEdit: boolean; telemetry: ScopeTelemetry }) {
+  const { clock, day } = useControlClock();
   const { t } = useTranslation('settings');
   const o = (key: string, options?: Record<string, unknown>) => t(`telescopeControl.ops.optics.${key}`, options);
   const { solve, device, cameras } = telemetry;
@@ -91,7 +93,7 @@ export function OpticsPanel({ isDark, id, canEdit, telemetry }: { isDark: boolea
             <div className="md:col-span-2"><Fact isDark={isDark} label={o('where')}>{`${formatRaHms(solve.raHours)}  ${solve.decDeg === null ? DASH : formatDecDms(solve.decDeg)}`}</Fact></div>
             <Fact isDark={isDark} label={o('stars')}>{show(solve.stars, n => formatNumber(n))}</Fact>
             <Fact isDark={isDark} label={o('rotation')}>{show(solve.angleDeg, n => `${formatNumber(n, { maximumFractionDigits: 1 })}°`)}</Fact>
-            {solve.at && <Fact isDark={isDark} label={o('lastSolveAt')}>{`${formatDate(new Date(solve.at), { month: 'short', day: 'numeric' })} ${formatTimeAuto(new Date(solve.at), { hour: 'numeric', minute: '2-digit' })}`}</Fact>}
+            {solve.at && <Fact isDark={isDark} label={o('lastSolveAt')}>{`${day(new Date(solve.at), { month: 'short', day: 'numeric' })} ${clock(new Date(solve.at))}`}</Fact>}
           </dl>
         )}
       </div>

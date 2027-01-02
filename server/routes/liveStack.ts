@@ -12,6 +12,7 @@ import { nativeImagingState } from '../lib/seestar/native/imagingService.js';
 import { previewRunning, startPreview, stopPreview } from '../lib/seestar/native/previewView.js';
 import { ControlError } from '../lib/seestar/controlTypes.js';
 import { annotateLivePicture, liveFieldOf, liveSolveState } from '../lib/liveStack/annotate.js';
+import { log } from '../lib/logger.js';
 
 /**
  * Mounted at /telescopes/:id/live-stack. Shows the stack a Seestar is building, fetched from its imaging port. It runs on its own while
@@ -104,7 +105,9 @@ liveStackRouter.get('/preview.jpg', async (req: Request, res: Response) => {
     if (!jpeg) { res.apiError(404, 'NO_IMAGE', 'The telescope has not sent a stack yet.'); return; }
     res.set({ 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' });
     res.send(jpeg);
-  } catch {
+  } catch (err) {
+    log.error({ err }, 'live_stack_render_failed');
+    res.locals.errorLogged = true;
     res.apiError(500, 'RENDER_FAILED', 'The stack could not be drawn.');
   }
 });

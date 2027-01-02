@@ -8,11 +8,11 @@
  * A DWARF 3 can be picked too: it takes the plan as an on-device shooting schedule, with its own checks and per-block capture settings
  * (DwarfRunPanel), and shoots it without Nebulis.
  */
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { AlertTriangle, Ban, Check, Gauge, Play, X } from 'lucide-react';
+import { AlertTriangle, Ban, Check, Gauge, Info, Play, X } from 'lucide-react';
 import { listTelescopes } from '../../lib/api/telescopes';
 import { isScheduleDwarfKind, isSeestarKind } from '../../lib/telescopePresets';
 import { preflightPlanRun, startTelescopePlan, type PreflightItem, type PlanRunRequest } from '../../lib/api/planRun';
@@ -24,6 +24,9 @@ import { Checkbox } from '../ui/Checkbox';
 import { setUiSetting } from '../../lib/uiSettings';
 import { DwarfRunPanel } from './DwarfRunPanel';
 import { Modal } from '../ui/Modal';
+import { Tip } from '../ui/Tip';
+import { ChoiceRow } from '../telescopeControl/missionParts';
+import { NATIVE_EXPOSURES, NATIVE_KEYS, storedNativeSettings } from '../telescopeControl/nativeImagingOptions';
 
 interface Props {
   isDark: boolean;
@@ -45,8 +48,31 @@ function rememberedTelescope(): string | null {
   try { return localStorage.getItem(LAST_TELESCOPE_KEY); } catch { return null; }
 }
 
+/** A tick box whose explanation sits behind an (i), so the list of options stays short. */
+function PlanOption({ isDark, label, aboutLabel, help, checked, onChange }: { isDark: boolean; label: string; aboutLabel: string; help: string; checked: boolean; onChange: (checked: boolean) => void }) {
+  const helpId = useId();
+  return (
+    <div className="flex items-center gap-1">
+      <Checkbox checked={checked} onChange={onChange} inputProps={{ 'aria-describedby': helpId }}>
+        <span>{label}</span>
+      </Checkbox>
+      <span id={helpId} className="sr-only">{help}</span>
+      <Tip text={help} describe={false} className="inline-flex shrink-0">
+        <button
+          type="button"
+          aria-label={aboutLabel}
+          className={`inline-flex h-9 w-9 items-center justify-center rounded-lg ${isDark ? 'text-slate-500 hover:bg-slate-800 hover:text-slate-300' : 'text-slate-400 hover:bg-slate-100 hover:text-slate-600'}`}
+        >
+          <Info className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+      </Tip>
+    </div>
+  );
+}
+
 export function RunPlanModal({ isDark, isAdmin, sessions, timeZone, night, telescopeId: pinnedTelescopeId, onClose }: Props) {
   const { t } = useTranslation('planner');
+  const { t: tSettings } = useTranslation('settings');
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [telescopeId, setTelescopeId] = useState<string | null>(rememberedTelescope);
@@ -54,6 +80,12 @@ export function RunPlanModal({ isDark, isAdmin, sessions, timeZone, night, teles
   const [parkWhenDone, setParkWhenDone] = useState(false);
   const [focusGuard, setFocusGuard] = useState(false);
   const [dewHeater, setDewHeater] = useState(false);
+  // The same choice as Control's "Telescope imaging", remembered in the same place.
+  const [exposureS, setExposureS] = useState(() => storedNativeSettings().exposure);
+  const pickExposure = (value: number) => {
+    setExposureS(value);
+    try { setUiSetting(NATIVE_KEYS.exposure, String(value)); } catch { /* the choice still applies this time */ }
+  };
 
   const telescopes = useQuery({ queryKey: ['telescopes'], queryFn: listTelescopes });
   const seestars = useMemo(
@@ -99,6 +131,7 @@ export function RunPlanModal({ isDark, isAdmin, sessions, timeZone, night, teles
         parkWhenDone,
         focusGuard,
         dewHeater,
+        exposureS,
       });
       if (!sent.sent) throw new Error(t('planRun.method.notSent'));
       return sent.plan?.targets.length ?? blocks.length;
@@ -210,25 +243,27 @@ export function RunPlanModal({ isDark, isAdmin, sessions, timeZone, night, teles
                 {otherCount > 0 && <p className={`mt-2 text-xs ${faint}`}>{t('dwarfExport.otherTelescope', { count: otherCount, name: chosen.name })}</p>}
               </section>
 
-              <section aria-label={t('planRun.options')} className="space-y-2">
-                <Checkbox checked={autofocus} onChange={setAutofocus} hint={t('planRun.focusEachHelp')}>
-                  <span className="block">{t('planRun.focusEach')}</span>
-                </Checkbox>
-                <Checkbox checked={parkWhenDone} onChange={setParkWhenDone} hint={t('planRun.parkHelp')}>
-                  <span className="block">{t('planRun.park')}</span>
-                </Checkbox>
-                <Checkbox checked={focusGuard} onChange={setFocusGuard} hint={t('planRun.monitorFocusHelp')}>
-                  <span className="block">{t('planRun.monitorFocus')}</span>
-                </Checkbox>
+              <ChoiceRow
+                isDark={isDark}
+                label={tSettings('telescopeControl.capture.exposure')}
+                disabled={!isAdmin || start.isPending}
+                options={NATIVE_EXPOSURES.map(value => ({ value: value as number, label: tSettings('telescopeControl.capture.seconds', { count: value }) }))}
+                selected={exposureS}
+                labelClassName={`text-xs font-semibold ${faint}`}
+                onSelect={pickExposure}
+              />
+
+              <section aria-label={t('planRun.options')}>
+                <PlanOption isDark={isDark} label={t('planRun.focusEach')} aboutLabel={tSettings('alerts.about', { name: t('planRun.focusEach') })} help={t('planRun.focusEachHelp')} checked={autofocus} onChange={setAutofocus} />
+                <PlanOption isDark={isDark} label={t('planRun.park')} aboutLabel={tSettings('alerts.about', { name: t('planRun.park') })} help={t('planRun.parkHelp')} checked={parkWhenDone} onChange={setParkWhenDone} />
+                <PlanOption isDark={isDark} label={t('planRun.monitorFocus')} aboutLabel={tSettings('alerts.about', { name: t('planRun.monitorFocus') })} help={t('planRun.monitorFocusHelp')} checked={focusGuard} onChange={setFocusGuard} />
                 {focusGuard && (
                   <p role="note" className={`flex items-start gap-2 rounded-lg bg-amber-500/15 px-3 py-2 text-xs ${isDark ? 'text-amber-400' : 'text-amber-700'}`}>
                     <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>{t('planRun.monitorFocusWarning')}</span>
                   </p>
                 )}
-                <Checkbox checked={dewHeater} onChange={setDewHeater} hint={t('planRun.dewHeaterHelp')}>
-                  <span className="block">{t('planRun.dewHeater')}</span>
-                </Checkbox>
+                <PlanOption isDark={isDark} label={t('planRun.dewHeater')} aboutLabel={tSettings('alerts.about', { name: t('planRun.dewHeater') })} help={t('planRun.dewHeaterHelp')} checked={dewHeater} onChange={setDewHeater} />
               </section>
 
               <section aria-label={t('planRun.checks')}>

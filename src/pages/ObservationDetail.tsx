@@ -1,5 +1,5 @@
 import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { isDiscTarget, isSunObject } from '../lib/solarObject';
+import { isDiscTarget, isSunObject, isWideCaptureType } from '../lib/solarObject';
 import { SolarObjectContext, useSunWording } from '../components/objectMedia/solarObjectContext';
 import { useQuery, useQueryClient, useMutation, useMutationState } from '@tanstack/react-query';
 import { isImageFavoriteVars, type ImageFavoriteVars } from '../lib/favoriteMutations';
@@ -8,7 +8,7 @@ import { QueryFailure } from '../components/ui/QueryFailure';
 import { failedQueries, isNotFound } from '../lib/failedQuery';
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, ChevronRight, X, Loader2, Columns } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronRight, X, Loader2, Columns, Printer, Share2 } from 'lucide-react';
 import { getObservationDetail, getNightScopeLog, getObjectInfo } from '../lib/api/observations';
 import {
   setSessionImage as apiSetSessionImage,
@@ -19,6 +19,8 @@ import {
   setGalleryImage,
   getImageFavorites,
   toggleImageFavorite,
+  getLibrarySessions,
+  getObjectMedia,
 } from '../lib/api/library';
 import { getSettings } from '../lib/api/settings';
 import { getTelescopeStatus, listTelescopes } from '../lib/api/telescopes';
@@ -41,28 +43,38 @@ import { ImageCompareModal, type CompareFile } from '../components/ImageCompareM
 import { ConfirmModal } from '../components/ConfirmModal';
 import { useSyncSubframes } from '../contexts/SyncSubframesContext';
 import { SessionHero, type HeroBadge, type HeroMedia } from '../components/observationDetail/SessionHero';
-import { buildCaptureMetrics, exposureSeconds } from '../lib/captureMetrics';
-import { NightReviewBar } from '../components/observationDetail/NightReviewBar';
-import { NightFacts } from '../components/observationDetail/NightFacts';
+import { buildCaptureMetrics, exposureSeconds, formatDuration } from '../lib/captureMetrics';
+import { isPartlySynced, neighborNights, nightNextStep } from '../lib/nightNextStep';
+import { useFrameNights } from '../lib/frameReview/useFrameNights';
+import { queueOf } from '../lib/frameReview/logic';
+import { opticsLabel } from '../lib/rigLabel';
+import { burnSources } from '../lib/annotateBurn';
+import type { SharedPicture } from '../lib/pictureShareFacts';
+import { ShareDialog } from '../components/lightbox/ShareDialog';
+import { CardDialog } from '../components/objectDetail/cards/CardDialog';
+import type { ShareMenuItem } from '../components/objectDetail/HeroShareMenu';
+import { FEATURED_MAX } from '../components/objectMedia/FeaturedProcessed';
+import { FramesCard } from '../components/observationDetail/FramesCard';
+import { NightProjectsCard } from '../components/observationDetail/NightProjectsCard';
+import { PlaceCard } from '../components/observationDetail/PlaceCard';
+import { NightStepper } from '../components/observationDetail/NightStepper';
+import { OtherNights } from '../components/observationDetail/OtherNights';
 import { ScopeLogPanel } from '../components/observationDetail/ScopeLogPanel';
 import { CaptureLogPanel } from '../components/observationDetail/CaptureLogPanel';
 import { getNightCaptureLog } from '../lib/api/captureLog';
 import { MaintenanceDialog } from '../components/rigTrends/MaintenanceForm';
+import { useBuiltInTools } from '../hooks/useBuiltInTools';
 import { StackingExportModal } from '../components/StackingExportModal';
 import { StackModal } from '../components/stacking/StackModal';
-import { ObjectProjects } from '../components/projects/ObjectProjects';
 import { StackProgress } from '../components/stacking/StackProgress';
-import { ObjectPanel } from '../components/observationDetail/ObjectPanel';
 import { ConditionsPanel } from '../components/observationDetail/ConditionsPanel';
-import { cloudVerdict } from '../lib/cloudVerdict';
 import { SessionNightPanel } from '../components/observationDetail/SessionNightPanel';
 import { NightLogbook } from '../components/logbook/NightLogbook';
 import { useNightJournal } from '../hooks/useNightJournal';
 import { entriesFor } from '../lib/logbook';
-import { SitePanel } from '../components/observationDetail/SitePanel';
 import { ObservationTabs, type ObservationTab } from '../components/observationDetail/ObservationTabs';
 import { VideoPanel } from '../components/observationDetail/VideoPanel';
-import { SessionFileControls, SessionFileGrid } from '../components/observationDetail/SessionFileGrid';
+import { PictureTools, SessionFileGrid } from '../components/observationDetail/SessionFileGrid';
 import { SubframesPanel } from '../components/observationDetail/SubframesPanel';
 import { ProcessedImagesGrid } from '../components/observationDetail/ProcessedImagesGrid';
 import { useTheme } from '../hooks/useTheme';
@@ -71,18 +83,11 @@ import { useAuth } from '../contexts/AuthContext';
 import type { SessionFile, ProcessedImage } from '../types';
 import type { CompareItem } from '../components/observationDetail/types';
 import { invalidatePictureQueries } from '../lib/pictureQueries';
-import { setUiSetting } from '../lib/uiSettings';
 import { captureClock, parseCaptureTime } from '../lib/captureTime';
 
 /**
- * An observation, laid out as: the picture and what it cost, then what the
- * object is, what the sky was doing and where you stood, then the files.
- *
- * The reading half of the page is always visible; only the file grids are
- * behind tabs. That is the reverse of the old arrangement, where the capture
- * settings, the conditions and the location all sat in a Details tab nobody
- * opened while the picture itself was capped at 420px beside a rail of 10px
- * labels.
+ * One night of one object: the banner says what was shot, when, how the sky was and what to do next; under it the
+ * pictures stand beside three cards (frames, projects, place), and the other tabs hold the sub-frames and the logs.
  */
 // Stable across renders (unlike `observation?.files || []`, a fresh array
 // literal every time observation is loading) so `files` itself is a safe
@@ -91,10 +96,11 @@ const EMPTY_FILES: SessionFile[] = [];
 
 /** The Sun is imaged by day, so wording that says "night" for other objects says "day" for it. */
 export function ObservationDetail() {
-  const { objectId = '' } = useParams<{ objectId: string }>();
+  const { objectId = '', date = '' } = useParams<{ objectId: string; date: string }>();
   return (
     <SolarObjectContext.Provider value={isSunObject(objectId)}>
-      <ObservationDetailPage />
+      {/* A page of its own per night, so stepping to the next one never carries over a tab, a dialog or a pick to compare. */}
+      <ObservationDetailPage key={`${objectId}/${date}`} />
     </SolarObjectContext.Provider>
   );
 }
@@ -102,7 +108,8 @@ export function ObservationDetail() {
 function ObservationDetailPage() {
   const sun = useSunWording();
   const { objectId = '', date = '' } = useParams<{ objectId: string; date: string }>();
-  const { t } = useTranslation('observations');
+  const { t } = useTranslation(['observations', 'library']);
+  const { stacking } = useBuiltInTools();
   const { isDark, isNight, isSpace } = useTheme();
   const { isAdmin } = useAuth();
   const queryClient = useQueryClient();
@@ -117,17 +124,13 @@ function ObservationDetailPage() {
   >(null);
   const [galleryIndex, setGalleryIndex] = useState(0);
   const [galleryOpen, setGalleryOpen] = useState(false);
-  // Defaults to 'all' so the tab's contents match the count on its badge. A
-  // session whose stack is a FITS looked empty under the old image-only default.
-  const [viewMode, setViewMode] = useState<'all' | 'fits' | 'image'>('all');
   const [headerFile, setHeaderFile] = useState<SessionFile | null>(null);
   const [galleryPage, setGalleryPage] = useState(0);
-  // Reset paging when the file-type filter changes (render-phase, no extra render).
-  const [pagedViewMode, setPagedViewMode] = useState(viewMode);
-  if (pagedViewMode !== viewMode) {
-    setPagedViewMode(viewMode);
-    setGalleryPage(0);
-  }
+  const [fitsPage, setFitsPage] = useState(0);
+  // Null until the person opens or folds the FITS files: they start folded when there are pictures to look at.
+  const [fitsPicked, setFitsPicked] = useState<boolean | null>(null);
+  const [conditionsOpen, setConditionsOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showMoveModal, setShowMoveModal] = useState(false);
 
@@ -162,18 +165,9 @@ function ObservationDetailPage() {
   const [notesModalOpen, setNotesModalOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   // The Stack dialog: null while closed. Stack again opens it on one earlier stack and its nights.
-  const [stackOpen, setStackOpen] = useState<{ nights: string[]; stackId?: string } | null>(null);
+  const [stackOpen, setStackOpen] = useState<{ nights: string[]; stackId?: string; combineGains?: boolean } | null>(null);
   // The rig a maintenance entry is being written for, from its card on the Telescope log tab.
   const [maintenanceRig, setMaintenanceRig] = useState<string | null>(null);
-  const [detailsOpen, setDetailsOpen] = useState(() => {
-    try { return localStorage.getItem('nebulis.observationDetails') === 'open'; } catch { return false; }
-  });
-  const toggleDetails = () => {
-    setDetailsOpen(open => {
-      try { setUiSetting('nebulis.observationDetails', open ? 'closed' : 'open'); } catch { /* not persisted */ }
-      return !open;
-    });
-  };
   // `null` until the user picks a tab; the shown tab is then derived (see
   // `activeTab` below, after the file tallies it depends on).
   // `?tab=logbook` opens the night on its logbook (the object's Nights tab links there).
@@ -260,6 +254,30 @@ function ObservationDetailPage() {
   const stacks = useMemo(() => processedImages.filter(img => img.source === 'nebulis-stack'), [processedImages]);
   const finishedImages = useMemo(() => processedImages.filter(img => img.source !== 'nebulis-stack'), [processedImages]);
 
+  // The time in the stack each finished picture was made from.
+  const { data: finishedMedia } = useQuery({
+    queryKey: ['object-media', objectId, 'night-processed', date],
+    queryFn: () => getObjectMedia(objectId, { kind: 'processed', group: 'none', sort: 'newest', night: date, limit: 100 }),
+    enabled: finishedImages.length > 0,
+    staleTime: 60_000,
+  });
+  const pictureSeconds = useMemo(
+    () => new Map((finishedMedia?.items ?? []).flatMap(i => (i.recordId && i.integrationSec ? [[i.recordId, i.integrationSec] as const] : []))),
+    [finishedMedia],
+  );
+
+  // The object's nights, for the steps to the one before and after and for the pictures of the others.
+  const { data: objectSessions } = useQuery({
+    queryKey: ['library-sessions', objectId],
+    queryFn: () => getLibrarySessions(objectId),
+    enabled: !!objectId,
+  });
+  const neighbors = useMemo(() => neighborNights((objectSessions ?? []).map(s => s.date), date), [objectSessions, date]);
+  const otherNights = useMemo(
+    () => (objectSessions ?? []).filter(s => s.date !== date && /^\d{4}-\d{2}-\d{2}$/.test(s.date)).sort((a, b) => b.date.localeCompare(a.date)),
+    [objectSessions, date],
+  );
+
   const { data: telescopeStatus } = useQuery({
     queryKey: ['telescope-status'],
     queryFn: getTelescopeStatus,
@@ -308,10 +326,12 @@ function ObservationDetailPage() {
   const subFrames = useMemo(() => files.filter(f => f.fileType === 'sub'), [files]);
   // The night's hardware: the optical configuration's gear, and the filters its sub-frames used.
   const gearList = useQuery({ queryKey: ['gear'], queryFn: listGear, staleTime: 60_000 });
-  const nightGear = useMemo(() => {
+  const { hardware, filters: nightFilters } = useMemo(() => {
     const config = telescopeForObs?.opticalConfigs.find(c => c.id === observation?.optics?.configId) ?? null;
-    return nightGearParts(telescopeForObs?.id, config, gearList.data ?? [], observation?.optics?.fileCamera ?? null,
-      subFrames.map(f => f.filter).filter((x): x is string => !!x));
+    const parts = (filters: string[]) => nightGearParts(telescopeForObs?.id, config, gearList.data ?? [], observation?.optics?.fileCamera ?? null, filters);
+    const withoutFilters = parts([]);
+    // The filters come last, so what is left after the rest is theirs.
+    return { hardware: withoutFilters, filters: parts(subFrames.map(f => f.filter).filter((x): x is string => !!x)).slice(withoutFilters.length) };
   }, [telescopeForObs, observation?.optics, gearList.data, subFrames]);
   // With subframes synced, each frame's own timestamp and exposure say when the
   // telescope was actually capturing. Frames closer than a few minutes belong to
@@ -340,19 +360,12 @@ function ObservationDetailPage() {
     }
     return spans;
   }, [subFrames, siteZone]);
-  const filteredFiles = useMemo(() => files.filter(f => {
-    if (f.fileType === 'sub') return false;
-    if (viewMode === 'fits') return f.type === 'fits';
-    if (viewMode === 'image') return f.type === 'image';
-    return f.type === 'fits' || f.type === 'image';
-  }), [files, viewMode]);
-
-  // The Images tab badge counts everything that tab can ever show, not what the
-  // current All/Image/FITS filter happens to leave visible. Using the filtered
-  // length would make the badge change every time the user flips that toggle.
-  const imageTabCount = files.filter(
-    f => f.fileType !== 'sub' && (f.type === 'image' || f.type === 'fits'),
-  ).length;
+  // The night's own pictures, then its FITS files: the order the page and the viewer list them in.
+  const imageFiles = useMemo(() => files.filter(f => f.fileType !== 'sub' && f.type === 'image'), [files]);
+  const fitsFiles = useMemo(() => files.filter(f => f.fileType !== 'sub' && f.type === 'fits'), [files]);
+  const filteredFiles = useMemo(() => [...imageFiles, ...fitsFiles], [imageFiles, fitsFiles]);
+  // Everything the All tab shows, so its badge matches it.
+  const allCount = filteredFiles.length + stacks.length + finishedImages.length;
 
   // Lunar/planetary video and timelapse captures. Their own tab: a video has no
   // thumbnail to crown or compare, and the gallery lightbox only knows stills.
@@ -381,11 +394,10 @@ function ObservationDetailPage() {
   // Stacked FITS fallback: some sessions have a stacked .fit but no rendered .jpg.
   const stackedFits = files.find(f => f.fileType === 'stacked' && f.type === 'fits');
 
-  // The shown tab: whatever the user pinned, else the first one with something in it (Images, Processed, Sub-frames,
+  // The shown tab: whatever the user pinned, else the first one with something in it (All, Sub-frames,
   // Videos), so a night of raw frames only or a lunar timelapse never opens on an empty grid.
   const activeTab: ObservationTab = pinnedTab ?? (
-    imageTabCount + stacks.length > 0 ? 'images'
-      : finishedImages.length > 0 ? 'processed'
+    allCount > 0 ? 'images'
       : subFrames.length > 0 ? 'subframes'
       : videoFiles.length > 0 ? 'videos'
       : logCount > 0 ? 'log'
@@ -393,7 +405,7 @@ function ObservationDetailPage() {
   );
   const stackInList = activeTab === 'subframes' && subFrames.length > 0;
   const stackProgress = (inCard: boolean) => objectId && date ? (
-    <StackProgress objectId={objectId} objectName={displayName} night={date} inCard={inCard} onStackAgain={run => setStackOpen({ nights: run.nights, stackId: run.specId })} />
+    <StackProgress objectId={objectId} objectName={displayName} night={date} inCard={inCard} onStackAgain={run => setStackOpen({ nights: run.nights, stackId: run.specId, combineGains: run.combineGains })} />
   ) : null;
 
   // Picking a tab never moves the page, the same as on the object page.
@@ -596,9 +608,13 @@ function ObservationDetailPage() {
       alt: img.title || img.originalName,
       onEdit: () => openImageEditor(img.url, img.title || img.originalName, 'processed', { kind: 'processed', id: img.id }),
     };
+    // A finished picture is often made from several nights, which the figures beside it do not say.
+    const combined = img.runDates && img.runDates.length > 1 ? t('observationDetail.nightPage.nights', { count: img.runDates.length }) : null;
+    const seconds = combined ? pictureSeconds.get(img.id) : undefined;
+    const from = [combined, seconds ? formatDuration(seconds) : null];
     heroBadge = designatedProcessedImage
-      ? { tone: 'crown', text: t('observationDetail.page.sessionImageBadge') }
-      : { tone: 'processed', text: t('observationDetail.page.processedBadge') };
+      ? { tone: 'crown', text: [t('observationDetail.page.sessionImageBadge'), ...from].filter(Boolean).join(' · ') }
+      : { tone: 'processed', text: [t('observationDetail.page.processedBadge'), ...from].filter(Boolean).join(' · ') };
     openHeroMedia = () => {
       const idx = finishedImages.findIndex(p => p.id === img.id);
       if (idx >= 0) openProcessedGallery(idx);
@@ -625,8 +641,6 @@ function ObservationDetailPage() {
       : null;
     openHeroMedia = () => {
       const idx = filteredFiles.findIndex(f => f.path === file.path);
-      // A stacked FITS is in filteredFiles under the default 'all' view but not
-      // once the user switches to Image, so fall back to a gallery of just it.
       if (idx >= 0) openGallery(idx);
       else openSingleFileGallery(file);
     };
@@ -657,7 +671,40 @@ function ObservationDetailPage() {
 
   // The Sun, Moon and planets: no integration time, and no tab for files they do not have.
   const disc = isDiscTarget(objectId ?? '');
-  const openStack = isAdmin && !disc && date && subFrames.length > 0 ? () => setStackOpen({ nights: [date] }) : null;
+  // Lining the stars up from frame to frame would remove the trails, so their exposures are not offered for stacking.
+  const wide = [objectInfo?.type, observation?.type].some(isWideCaptureType);
+  const canCombine = isAdmin && !disc && !wide && !!date && subFrames.length > 0;
+  const openStack = canCombine && stacking ? () => setStackOpen({ nights: [date] }) : null;
+  /** With stacking off, exporting for another program is what a reviewed night is ready for. */
+  const exportInstead = canCombine && !stacking ? () => setExportOpen(true) : null;
+  const review = useFrameNights(objectId, [date], subFrames.length > 0, false);
+  const reviewAnswer = review.data?.nights?.[0];
+  const reviewReport = reviewAnswer && !('error' in reviewAnswer) ? reviewAnswer : null;
+  const reviewQueue = reviewReport ? queueOf(reviewReport) : undefined;
+  const reviewFailed = review.isError || (!!reviewAnswer && 'error' in reviewAnswer);
+  const stackedByTelescope = observation?.night?.framesStacked ?? observation?.capture?.framesStacked ?? null;
+  const partlySynced = isPartlySynced(subFrames.length, stackedByTelescope);
+  const librarySec = subFrames.reduce((sum, f) => sum + (exposureSeconds(f.exposure ?? '') ?? 0), 0);
+  // What a stack would use: every frame that was not rejected.
+  const stackLabel = t('observationDetail.nightPage.stack', {
+    count: Math.max(0, subFrames.length - (reviewReport?.frames.filter(f => f.review === 'reject').length ?? 0)),
+  });
+  const getFrames = isAdmin && !disc ? () => openSync(objectId, date) : null;
+  const step = isAdmin && !disc ? nightNextStep({
+    inLibrary: subFrames.length,
+    stacked: stackedByTelescope,
+    toReview: reviewQueue ? (reviewQueue.graded ? reviewQueue.toDecide : 0) : reviewFailed ? 0 : null,
+    canStack: openStack !== null || exportInstead !== null,
+    telescopeOnline,
+  }) : null;
+  // The banner's export button is the next step itself, so the menu does not repeat it.
+  const exportIsNext = step === 'stack' && !openStack && exportInstead !== null;
+  const nextStep = step === 'sync' && getFrames ? { kind: step, label: t('observationDetail.nightPage.getOthers'), run: getFrames }
+    : step === 'review' ? { kind: step, label: t('library:objectDetail.hero.reviewFrames', { count: reviewQueue?.toDecide ?? 0 }), run: () => openTab('subframes') }
+      : step === 'stack' && openStack ? { kind: step, label: stackLabel, run: openStack }
+        : step === 'stack' && exportInstead ? { kind: 'export' as const, label: t('library:objectDetail.hero.exportForStacking'), run: exportInstead }
+          : null;
+
   const captureMetrics = buildCaptureMetrics({
     capture: observation?.capture,
     night: observation?.night,
@@ -767,17 +814,6 @@ if (isLoading) {
     );
   }
 
-  // The facts worth seeing without opening the section: how clear it was,
-  // where, and how warm.
-  const cloudNow = observation?.weather?.cloudCover;
-  const tempNow = observation?.weather?.temperature;
-  const detailsSummary = [
-    cloudNow != null ? `${cloudVerdict(cloudNow, t, isNight).label} · ${Math.round(cloudNow)}%` : null,
-    locationName,
-    tempNow != null
-      ? (tempUnit === 'fahrenheit' ? `${Math.round(tempNow * 9 / 5 + 32)}°F` : `${Math.round(tempNow)}°C`)
-      : null,
-  ].filter(Boolean).join(' · ');
   // The night's sky beside the title. Needs everything the chart needs: where
   // the object is, where you stood, and when the first frame was taken.
   const nightCoords = observation?.coordinates ?? observation?.fileCoordinates ?? null;
@@ -785,32 +821,121 @@ if (isLoading) {
   const nightDec = parseDecDegrees(objectInfo?.dec ?? observation?.dec);
   const nightStart = observation?.startTime ? parseCaptureTime(observation.startTime, siteZone) : null;
   const nightEnd = observation?.endTime ? parseCaptureTime(observation.endTime, siteZone) : null;
-  const nightPanel = nightCoords && nightRa != null && nightDec != null && nightStart ? (
+  const nightPanel = (
     <SessionNightPanel
-      raHours={nightRa}
-      decDegrees={nightDec}
-      lat={nightCoords.lat}
-      lon={nightCoords.lon}
-      timeZone={siteZone}
-      start={nightStart}
-      end={nightEnd}
+      sky={nightCoords && nightRa != null && nightDec != null && nightStart
+        ? { raHours: nightRa, decDegrees: nightDec, lat: nightCoords.lat, lon: nightCoords.lon, timeZone: siteZone, start: nightStart, end: nightEnd }
+        : null}
       captureSpans={captureSpans}
-      timeRange={timeRange}
-      cloudCover={observation?.weather?.cloudCover}
+      partlySynced={partlySynced}
+      weather={observation?.weather}
+      tempUnit={tempUnit}
       moonIllumination={observation?.note?.moonIllumination}
+      onAllConditions={() => setConditionsOpen(true)}
     />
-  ) : null;
+  );
 
-  // The Moon is judged at the middle of the imaging, from where it was shot.
-  const moonSky = nightCoords && nightRa != null && nightDec != null && nightStart
+  // One telescope with several optical trains still needs the chip, to say (and pick) which train shot the night.
+  const telescopeChip = showTelescopeUI || (telescopeForObs?.opticalConfigs?.length ?? 0) >= 2 ? telescopeForObs : null;
+  const train = opticsLabel(observation?.optics);
+  const metric = (key: string) => captureMetrics.find(m => m.key === key);
+  const stats = ['integration', 'frames', 'exposure', 'subs'].flatMap(key => {
+    const m = metric(key);
+    if (!m || (key === 'integration' && disc)) return [];
+    return [key === 'subs' ? { ...m, label: t('observationDetail.nightPage.inLibrary') } : m];
+  });
+  const fact = (label: string, value: string | null | undefined) => (value ? [{ label, value }] : []);
+  const fromGps = !!observation && observation.siteId === null && !observation.matchedSite && observation.fileCoordinatesSource === 'exif';
+  const placeFacts = [
+    ...fact(t('observationDetail.nightPage.site'), locationName ?? (fromGps ? t('observationDetail.observedFromPanel.fromTelescopeGps') : null)),
+    ...fact(t('observationDetail.nightPage.telescope'), telescopeForObs?.name),
+    ...fact(t('observationDetail.nightPage.focalLength'), train),
+    ...fact(t('observationDetail.nightFacts.gear'), hardware.join(' · ')),
+    ...fact(t('observationDetail.captureMetrics.filter'), nightFilters.join(', ')),
+    ...fact(t('observationDetail.captureMetrics.gain'), metric('gain')?.value),
+    ...fact(t('observationDetail.nightPage.sensorTemp'), metric('sensor')?.value),
+  ];
+
+  const heroPicture: SharedPicture | null = effectiveProcessedImage
     ? {
-      raHours: nightRa,
-      decDegrees: nightDec,
-      lat: nightCoords.lat,
-      lon: nightCoords.lon,
-      at: nightEnd && nightEnd > nightStart ? new Date((nightStart.getTime() + nightEnd.getTime()) / 2) : nightStart,
+      path: effectiveProcessedImage.path,
+      fileName: effectiveProcessedImage.originalName,
+      originalUrl: effectiveProcessedImage.url,
+      sources: burnSources({ url: effectiveProcessedImage.url, name: effectiveProcessedImage.originalName }, effectiveProcessedImage.previewUrl),
+      objectId, objectName: displayName, date: effectiveProcessedImage.date ?? date, isProcessed: true,
     }
-    : null;
+    : heroFile && !heroIsFits
+      ? {
+        path: heroFile.path,
+        fileName: heroFile.name,
+        originalUrl: heroFile.downloadUrl,
+        sources: burnSources({ url: heroFile.downloadUrl, name: heroFile.name }, previewSrcFor(heroFile)),
+        objectId, objectName: displayName, date, isProcessed: false,
+      }
+      : null;
+  const shareItems: ShareMenuItem[] = [
+    ...(heroPicture ? [{ id: 'picture', icon: Share2, label: t('observationDetail.nightPage.sharePicture'), title: t('observationDetail.nightPage.sharePictureTitle'), onSelect: () => setShareOpen(true) }] : []),
+    {
+      id: 'print', icon: Printer, label: t('observationDetail.hero.print'), title: t('observationDetail.nightPage.printTitle', sun),
+      onSelect: () => navigate(`/print/night/${encodeURIComponent(objectId)}/${encodeURIComponent(date)}`),
+    },
+  ];
+  const sectionHeading = `text-xs font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`;
+  const fitsCount = fitsFiles.length + stacks.length;
+  const fitsOpen = fitsPicked ?? imageFiles.length + finishedImages.length === 0;
+  const FoldIcon = fitsOpen ? ChevronDown : ChevronRight;
+  const processedGrid = (featured: boolean) => (
+    <ProcessedImagesGrid
+      processedImages={finishedImages}
+      origins={pictureSeconds}
+      featured={featured}
+      compareMode={compareMode}
+      compareItems={compareItems}
+      toggleCompareItem={toggleCompareItem}
+      openProcessedGallery={openProcessedGallery}
+      sessionImagePath={effectiveProcessedImage?.path}
+      isAdmin={isAdmin}
+      handleSetSessionImage={handleSetSessionImage}
+      settingSessionImage={settingSessionImage}
+      handleSetProcessedAsGallery={handleSetProcessedAsGallery}
+      settingGalleryId={settingGalleryId}
+      deletingProcessedId={deletingProcessedId}
+      onRequestDelete={setConfirmDeleteProcessedId}
+      onRequestUnmark={setConfirmUnmarkId}
+      isDragging={isDragging}
+      setIsDragging={setIsDragging}
+      onUploadClick={() => addImage?.()}
+      onDropFile={file => { setPendingUploadFile(file); setShowUploadModal(true); }}
+    />
+  );
+  /** `from` is where these files start in the viewer's list. */
+  const fileGrid = (list: SessionFile[], from: number, withStacks: ProcessedImage[], page: number, setPage: React.Dispatch<React.SetStateAction<number>>) => (
+    <SessionFileGrid
+      files={list}
+      stacks={withStacks}
+      onOpenStack={index => { setGallerySource({ kind: 'stacks' }); setGalleryIndex(index); setGalleryOpen(true); }}
+      onDeleteStack={setConfirmDeleteProcessedId}
+      galleryPage={page}
+      setGalleryPage={setPage}
+      compareMode={compareMode}
+      compareItems={compareItems}
+      toggleCompareItem={toggleCompareItem}
+      heroPath={heroPath}
+      handleSetSessionImage={handleSetSessionImage}
+      settingSessionImage={settingSessionImage}
+      imageFavoriteSet={imageFavoriteSet}
+      onToggleFavorite={(imagePath, isFavorite) => imageFavoriteMutation.mutate({ imagePath, isFavorite })}
+      openGallery={index => openGallery(from + index)}
+      isAdmin={isAdmin}
+      onMarkProcessed={setConfirmMarkProcessedPath}
+      draggingPath={draggingPath}
+      onDragPathChange={setDraggingPath}
+    />
+  );
+  const addImage = isAdmin ? () => { setPendingUploadFile(null); setShowUploadModal(true); } : null;
+  // The crown marks the picture the banner shows. That is a finished one when there is one, and then no telescope
+  // picture carries it.
+  const heroPath = (effectiveProcessedImage ?? heroFile ?? stackedFits)?.path;
 
   if (failedQueries([observationQuery]).length > 0) {
     return (
@@ -837,7 +962,6 @@ if (isLoading) {
     <div className="space-y-6">
       <SessionHero
         objectId={objectId}
-        onPrint={() => navigate(`/print/night/${encodeURIComponent(objectId)}/${encodeURIComponent(date)}`)}
         date={date}
         displayName={displayName}
         formattedDate={formattedDate}
@@ -849,40 +973,30 @@ if (isLoading) {
         onOpenMedia={openHeroMedia}
         onResetCrown={canResetCrown && !settingSessionImage ? () => handleSetSessionImage(null) : null}
         emptyReason={files.some(f => f.type === 'fits') ? t('observationDetail.page.rawFitsOnly') : t('observationDetail.page.noImagesCaptured')}
-        // One telescope with several optical trains still needs the chip, to
-        // say (and pick) which train shot the night.
-        telescope={showTelescopeUI || (telescopeForObs?.opticalConfigs?.length ?? 0) >= 2 ? telescopeForObs : null}
+        stepper={<NightStepper objectId={objectId} nights={neighbors} />}
+        telescope={telescopeChip}
+        telescopeLabel={[telescopeForObs?.name, train].filter(Boolean).join(', ') || null}
+        filter={metric('filter')?.value ?? null}
         telescopes={telescopes}
         optics={observation?.optics}
         isAdmin={isAdmin}
-        captureMetrics={disc ? captureMetrics.filter(m => m.key !== 'integration') : captureMetrics}
+        stats={stats}
         accent={accent}
         sidePanel={nightPanel}
         onOpenNotes={observation && (isAdmin || !!existingNote) ? () => setNotesModalOpen(true) : null}
-        hasNote={!!existingNote}
-        onStack={openStack}
-        onExport={isAdmin && subFrames.length > 0 ? () => setExportOpen(true) : null}
+        note={existingNote?.notes?.trim() || null}
+        nextStep={nextStep}
+        stack={openStack && step !== 'stack' ? { label: t('stacking.stack'), run: openStack } : null}
+        onGetFrames={getFrames && telescopeOnline && subFrames.length === 0 && !!stackedByTelescope ? getFrames : null}
+        share={shareItems}
+        onExport={!exportIsNext && isAdmin && !wide && subFrames.length > 0 ? () => setExportOpen(true) : null}
         emptyTabActions={disc && isAdmin ? {
           syncSubframes: subFrames.length === 0 && objectId && date ? { run: () => openSync(objectId, date), online: telescopeOnline } : null,
           addProcessed: finishedImages.length === 0 ? () => { setPendingUploadFile(null); setShowUploadModal(true); } : null,
         } : undefined}
-        details={(
-          <NightFacts
-            weather={observation?.weather}
-            tempUnit={tempUnit}
-            sky={moonSky}
-            location={locationName}
-            fromTelescopeGps={!!observation && observation.siteId === null && !observation.matchedSite && observation.fileCoordinatesSource === 'exif'}
-            note={existingNote?.notes?.trim() || null}
-            onOpenNote={() => setNotesModalOpen(true)}
-            gear={nightGear}
-          />
-        )}
         onMove={observation && isAdmin ? () => setShowMoveModal(true) : null}
         onDelete={observation && isAdmin ? () => setShowDeleteModal(true) : null}
       />
-
-      {objectId && date && <ObjectProjects objectId={objectId} objectName={displayName} date={date} isAdmin={isAdmin} />}
 
       {/* Compare mode page-level banner */}
       {compareMode && (
@@ -908,18 +1022,6 @@ if (isLoading) {
         </div>
       )}
 
-      {/* The session's files. One grid at a time, each with the full page
-          width, so a new file category becomes a tab rather than another band
-          down the page. */}
-      {subFrames.length > 0 && (
-        <NightReviewBar
-          objectId={objectId}
-          date={date}
-          isAdmin={isAdmin}
-          onReview={() => openTab('subframes')}
-        />
-      )}
-
       {/* The tab row is held with the content: on a phone it is taller while it carries the image controls. */}
       <div ref={tabsSectionRef} style={tabHold}>
         <ObservationTabs
@@ -928,16 +1030,15 @@ if (isLoading) {
           onChange={pickTab}
           onDropFileOnProcessed={isAdmin ? handleMarkFileAsProcessed : undefined}
           dragActive={draggingPath !== null}
-          trailing={activeTab === 'images' ? (
-            <SessionFileControls
-              viewMode={viewMode}
-              onViewModeChange={mode => { setViewMode(mode); setGalleryPage(0); }}
+          trailing={activeTab === 'images' || activeTab === 'processed' ? (
+            <PictureTools
               compareMode={compareMode}
-              onToggleCompareMode={() => compareMode ? exitCompareMode() : setCompareMode(true)}
+              onToggleCompareMode={compareMode ? exitCompareMode : imageFiles.length + finishedImages.length > 1 ? () => setCompareMode(true) : null}
+              onAddImage={addImage}
             />
           ) : undefined}
           counts={{
-            images: imageTabCount + stacks.length,
+            images: allCount,
             subframes: subFrames.length,
             processed: finishedImages.length,
             videos: videoFiles.length,
@@ -959,33 +1060,88 @@ if (isLoading) {
         {/* Under the tabs, so they never move. On Sub-frames it sits inside the list, beside the button that started it. */}
         {!stackInList && stackProgress(false)}
         {activeTab === 'images' && (
-        <SessionFileGrid
-          files={filteredFiles}
-          stacks={viewMode === 'image' ? [] : stacks}
-          onOpenStack={index => { setGallerySource({ kind: 'stacks' }); setGalleryIndex(index); setGalleryOpen(true); }}
-          onDeleteStack={setConfirmDeleteProcessedId}
-          galleryPage={galleryPage}
-          setGalleryPage={setGalleryPage}
-          compareMode={compareMode}
-          compareItems={compareItems}
-          toggleCompareItem={toggleCompareItem}
-          sessionImagePath={observation?.sessionImage}
-          // The crown marks whatever is actually being shown as the hero, so it
-          // has to be heroFile, not the raw "first stacked file" pick. Those
-          // diverge: hero selection prefers a cheaply displayable image, so a
-          // Dwarf's `stacked.jpg` beats `img_stacked_all.tif` even though the
-          // TIFF classifies as the stack.
-          stackedImagePath={(heroFile ?? stackedFits)?.path}
-          handleSetSessionImage={handleSetSessionImage}
-          settingSessionImage={settingSessionImage}
-          imageFavoriteSet={imageFavoriteSet}
-          onToggleFavorite={(imagePath, isFavorite) => imageFavoriteMutation.mutate({ imagePath, isFavorite })}
-          openGallery={openGallery}
-          isAdmin={isAdmin}
-          onMarkProcessed={setConfirmMarkProcessedPath}
-          draggingPath={draggingPath}
-          onDragPathChange={setDraggingPath}
-        />
+          <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_22.5rem] xl:items-start xl:gap-4">
+            {/* Sticky only in a window tall enough to show them all, as on the object page. */}
+            <div className="mb-4 grid grid-cols-1 items-start gap-2 sm:grid-cols-2 xl:col-start-2 xl:row-start-1 xl:mb-0 xl:grid-cols-1 xl:gap-3 xl:[@media(min-height:52rem)]:sticky xl:[@media(min-height:52rem)]:top-20">
+              {!disc && (
+                <FramesCard
+                  objectId={objectId}
+                  inLibrary={subFrames.length}
+                  stacked={stackedByTelescope}
+                  librarySec={librarySec}
+                  queue={reviewQueue}
+                  failed={reviewFailed}
+                  isAdmin={isAdmin}
+                  canStack={openStack !== null}
+                  telescopeOnline={telescopeOnline}
+                />
+              )}
+              {!disc && <NightProjectsCard objectId={objectId} objectName={displayName} date={date} isAdmin={isAdmin} />}
+              {observation && (
+                <PlaceCard
+                  facts={placeFacts}
+                  site={{
+                    objectId,
+                    date,
+                    siteId: observation.siteId,
+                    coordinates: observation.coordinates,
+                    fileCoordinates: observation.fileCoordinates,
+                    fileCoordinatesSource: observation.fileCoordinatesSource ?? null,
+                    fileElevationM: observation.fileElevationM ?? null,
+                    matchedSite: observation.matchedSite ?? null,
+                    locationName,
+                    isAdmin,
+                  }}
+                />
+              )}
+            </div>
+            <div className="min-w-0 space-y-6 xl:col-start-1 xl:row-start-1">
+              {finishedImages.length > 0 && (
+                <section aria-label={t('library:objectMedia.featured.title')} className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <h3 className={sectionHeading}>{t('library:objectMedia.featured.title')}</h3>
+                    {finishedImages.length > FEATURED_MAX && (
+                      <button
+                        type="button"
+                        onClick={() => pickTab('processed')}
+                        className={`rounded-lg text-xs font-medium hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${isDark ? 'text-accent-400' : 'text-accent-600'}`}
+                      >
+                        {t('library:objectMedia.featured.seeAll', { count: finishedImages.length })}
+                      </button>
+                    )}
+                  </div>
+                  {processedGrid(true)}
+                </section>
+              )}
+              {allCount === 0 && <p className={`py-8 text-center text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{t('observationDetail.sessionFileGrid.empty')}</p>}
+              {/* A night with one or two pictures shares its row with the object's other nights. */}
+              <div className={imageFiles.length > 0 && imageFiles.length <= 2 && otherNights.length > 0 ? 'grid gap-6 lg:grid-cols-2' : 'space-y-6'}>
+                {imageFiles.length > 0 && (
+                  <section aria-label={t('observationDetail.nightPage.fromThisNight', sun)} className="min-w-0 space-y-2">
+                    <h3 className={sectionHeading}>{t('observationDetail.nightPage.fromThisNight', sun)}</h3>
+                    {fileGrid(imageFiles, 0, [], galleryPage, setGalleryPage)}
+                  </section>
+                )}
+                <OtherNights objectId={objectId} objectName={displayName} nights={otherNights} max={imageFiles.length > 0 && imageFiles.length <= 2 ? 2 : 5} />
+              </div>
+              {fitsCount > 0 && (
+                <section aria-label={t('observationDetail.nightPage.fitsFiles', { count: fitsCount })}>
+                  <button
+                    type="button"
+                    onClick={() => setFitsPicked(!fitsOpen)}
+                    aria-expanded={fitsOpen}
+                    className={`-ml-2 inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${
+                      isDark ? 'text-slate-300 hover:text-slate-100' : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <FoldIcon className="h-4 w-4" aria-hidden="true" />
+                    {t('observationDetail.nightPage.fitsFiles', { count: fitsCount })}
+                  </button>
+                  {fitsOpen && <div className="pt-2">{fileGrid(fitsFiles, imageFiles.length, stacks, fitsPage, setFitsPage)}</div>}
+                </section>
+              )}
+            </div>
+          </div>
         )}
 
         {activeTab === 'videos' && (
@@ -1010,6 +1166,7 @@ if (isLoading) {
           isAdmin={isAdmin}
           telescopeOnline={telescopeOnline}
           onStack={openStack}
+          onExport={exportInstead}
           status={stackProgress(true)}
           onOpenSync={() => objectId && date && openSync(objectId, date)}
           onFramesDeleted={() => {
@@ -1019,87 +1176,17 @@ if (isLoading) {
         />
         )}
 
-        {activeTab === 'processed' && (
-        <ProcessedImagesGrid
-          processedImages={finishedImages}
-          compareMode={compareMode}
-          compareItems={compareItems}
-          toggleCompareItem={toggleCompareItem}
-          openProcessedGallery={openProcessedGallery}
-          sessionImagePath={observation?.sessionImage}
-          isAdmin={isAdmin}
-          handleSetSessionImage={handleSetSessionImage}
-          settingSessionImage={settingSessionImage}
-          handleSetProcessedAsGallery={handleSetProcessedAsGallery}
-          settingGalleryId={settingGalleryId}
-          deletingProcessedId={deletingProcessedId}
-          onRequestDelete={setConfirmDeleteProcessedId}
-          onRequestUnmark={setConfirmUnmarkId}
-          isDragging={isDragging}
-          setIsDragging={setIsDragging}
-          onUploadClick={() => { setPendingUploadFile(null); setShowUploadModal(true); }}
-          onDropFile={file => { setPendingUploadFile(file); setShowUploadModal(true); }}
-        />
-        )}
+        {activeTab === 'processed' && processedGrid(false)}
 
         </div>
       </div>
 
-      {/* What the object is, what the sky was doing and where you were. The
-          pictures come first because they are what a session page is for; this
-          is reference, so it folds away (and its map is not loaded) until
-          opened. The choice is remembered. */}
-      <section>
-        <button
-          type="button"
-          onClick={toggleDetails}
-          aria-expanded={detailsOpen}
-          className={`flex w-full items-center gap-2 rounded-xl px-1 py-2 text-left text-sm font-medium transition ${
-            isDark ? 'text-slate-300 hover:text-slate-100' : 'text-slate-600 hover:text-slate-900'
-          }`}
-        >
-          <ChevronRight className={`h-4 w-4 transition-transform ${detailsOpen ? 'rotate-90' : ''}`} />
-          {t('observationDetail.page.sessionDetails')}
-          {!detailsOpen && detailsSummary && (
-            <span className={`truncate font-normal ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
-              {detailsSummary}
-            </span>
-          )}
-        </button>
-        {detailsOpen && (
-          <div className="pt-2">
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)]">
-                  <ObjectPanel
-                    displayName={displayName}
-                    info={objectInfo}
-                    magnitude={observation?.magnitude}
-                    distanceLy={observation?.distanceLy}
-                  />
-          
-                  <ConditionsPanel
-                    weather={observation?.weather}
-                    sky={observation?.note}
-                    tempUnit={tempUnit}
-                  />
-          
-                  {observation && (
-                    <SitePanel
-                      objectId={objectId}
-                      date={date}
-                      siteId={observation.siteId}
-                      coordinates={observation.coordinates}
-                      fileCoordinates={observation.fileCoordinates}
-                      fileCoordinatesSource={observation.fileCoordinatesSource ?? null}
-                      fileElevationM={observation.fileElevationM ?? null}
-                      matchedSite={observation.matchedSite ?? null}
-                      locationName={locationName}
-                      isAdmin={isAdmin}
-                    />
-                  )}
-                </div>
-          </div>
-        )}
-      </section>
+      {conditionsOpen && (
+        <CardDialog title={t('observationDetail.conditionsPanel.title')} onClose={() => setConditionsOpen(false)}>
+          <ConditionsPanel bare weather={observation?.weather} sky={observation?.note} tempUnit={tempUnit} night={date} siteId={observation?.siteId ?? null} />
+        </CardDialog>
+      )}
+      {shareOpen && heroPicture && <ShareDialog picture={heroPicture} onClose={() => setShareOpen(false)} />}
 
       <UploadProcessedModal
         isOpen={showUploadModal}
@@ -1122,7 +1209,7 @@ if (isLoading) {
         <MaintenanceDialog isOpen={maintenanceRig !== null} onClose={() => setMaintenanceRig(null)} night={date} telescopeId={maintenanceRig} />
       )}
       {stackOpen && (
-        <StackModal objectId={objectId} objectName={displayName} initialNights={stackOpen.nights} initialStackId={stackOpen.stackId} onClose={() => setStackOpen(null)} />
+        <StackModal objectId={objectId} objectName={displayName} initialNights={stackOpen.nights} initialStackId={stackOpen.stackId} initialCombineGains={stackOpen.combineGains} onClose={() => setStackOpen(null)} />
       )}
       {exportOpen && (
         <StackingExportModal objectId={objectId} initialNights={[date]} onClose={() => setExportOpen(false)} />

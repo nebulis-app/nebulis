@@ -1,6 +1,6 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import fs from 'fs';
-import { mockAllRoutes, MOCK } from './fixtures/mocks';
+import { mockAllRoutes, mockAdminAuth, MOCK } from './fixtures/mocks';
 
 test.describe('Observations Calendar', () => {
   test.beforeEach(async ({ page }) => {
@@ -159,31 +159,28 @@ test.describe('Observation Detail', () => {
     await expect(page.getByText(/March 15, 2024/i)).toBeVisible();
   });
 
-  test('shows file listing', async ({ page }) => {
-    await expect(page.getByTitle('Stacked_M42_2024-03-15.fit', { exact: true })).toBeVisible();
+  test('shows the pictures, with the FITS files folded under them', async ({ page }) => {
     await expect(page.getByText('M42_2024-03-15.jpg')).toBeVisible();
-  });
-
-  test('shows RA/Dec coordinates', async ({ page }) => {
-    // Reference facts live in the Session details section, closed until asked.
-    await page.getByRole('button', { name: /session details/i }).click();
-    await expect(page.getByText(/05h 35m/i)).toBeVisible();
-  });
-
-  test('file filter buttons are present', async ({ page }) => {
-    // "All", "FITS", "Images" filter tabs
-    await expect(page.getByRole('button', { name: /^all$/i })
-      .or(page.getByText(/^all$/i))
-    ).toBeVisible();
-  });
-
-  test('clicking FITS filter shows only FITS files', async ({ page }) => {
-    const fitsFilter = page.getByRole('button', { name: 'FITS', exact: true });
-    await expect(fitsFilter).toBeVisible();
-    await expect(page.getByText('M42_2024-03-15.jpg')).toBeVisible();
-    await fitsFilter.click();
+    await expect(page.getByTitle('Stacked_M42_2024-03-15.fit', { exact: true })).toHaveCount(0);
+    await page.getByRole('button', { name: /FITS file/ }).click();
     await expect(page.getByTitle('Stacked_M42_2024-03-15.fit', { exact: true })).toBeVisible();
-    await expect(page.getByText('M42_2024-03-15.jpg')).toHaveCount(0);
+  });
+
+  test('steps to the night before, which opens on its own page', async ({ page }) => {
+    await expect(page.getByText('Night 2 of 2')).toBeVisible();
+    // There is no later night, so the step says so and goes nowhere.
+    await expect(page.getByRole('link', { name: 'Next night' })).toHaveAttribute('aria-disabled', 'true');
+    await page.getByRole('link', { name: /^Previous night, Feb 10/ }).click();
+    await expect(page).toHaveURL(/\/observations\/M42\/2024-02-10$/);
+    await expect(page.getByText('Night 1 of 2')).toBeVisible();
+  });
+
+  test('all the conditions and the map open from the page', async ({ page }) => {
+    await page.getByRole('button', { name: 'All conditions' }).click();
+    await expect(page.getByRole('dialog', { name: 'Conditions' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.getByRole('region', { name: 'Place and setup' }).getByRole('button', { name: 'Change' }).click();
+    await expect(page.getByRole('dialog', { name: 'Place and setup' })).toBeVisible();
   });
 
   test('notes panel is visible', async ({ page }) => {
@@ -292,5 +289,54 @@ test.describe('Observation Detail hero image', () => {
     // a stuck loading placeholder would leave the spinner on screen forever
     // instead of ever revealing the image.
     await expect(page.locator('.animate-spin')).toHaveCount(0);
+  });
+});
+
+test.describe('Observation Detail: the banner picture and the next step', () => {
+  const sub = MOCK.sessionFiles[2];
+  const finished = {
+    id: 'p1', objectId: 'M42', date: '2024-03-15', filename: 'edit.jpg', originalName: 'edit.jpg', title: 'My edit', notes: '', size: 10,
+    mimeType: 'image/jpeg', uploadedAt: '2024-03-20T10:00:00Z', url: '/api/library/file?path=edit.jpg', path: 'M42/processed/edit.jpg',
+    thumbUrl: null, previewUrl: null, runId: null, runDates: ['2024-02-10', '2024-03-15'], source: 'user',
+  };
+  async function openNight(page: Page, { online, stacked }: { online: boolean; stacked: number }) {
+    await mockAllRoutes(page);
+    await mockAdminAuth(page);
+    const answer = (data: unknown) => ({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, data }) });
+    await page.route('**/api/telescopes/status', r => r.fulfill(answer({ online })));
+    await page.route('**/api/library/file**', r => r.fulfill({ status: 200, contentType: 'image/jpeg', body: fs.readFileSync('tests/e2e/fixtures/tiny.jpg') }));
+    await page.route('**/api/library/objects/M42/sessions/2024-03-15/processed-images', r => r.fulfill(answer([finished])));
+    await page.route('**/api/library/objects/M42/frame-analysis/nights**', r => r.fulfill(answer({
+      objectId: 'M42',
+      nights: [{ date: '2024-03-15', total: 1, measured: 1, pending: 0, failures: {}, frames: [{ path: sub.path, review: 'keep', verdict: { grade: 'good', flags: [] } }] }],
+    })));
+    await page.route('**/api/library/observations/M42/2024-03-15', r => r.fulfill(answer({
+      ...MOCK.observationDetail, files: MOCK.sessionFiles, night: { integrationSec: 5090, framesStacked: stacked },
+    })));
+    await page.goto('/observations/M42/2024-03-15');
+  }
+
+  test('a finished picture in the banner carries the crown, not the telescope stack', async ({ page }) => {
+    await openNight(page, { online: false, stacked: 1 });
+    await expect(page.getByText(/^Processed · 2 nights/)).toBeVisible();
+    const mine = page.getByRole('region', { name: 'Your processed images' });
+    await expect(mine.locator('.lucide-crown')).toHaveCount(1);
+    await expect(mine.getByRole('button', { name: 'Set as session image' })).toHaveCount(0);
+    // The telescope's picture offers the crown instead of showing it.
+    await expect(page.getByRole('region', { name: 'From this night' }).getByRole('button', { name: 'Set as session image' })).toHaveCount(1);
+  });
+
+  test('a partly synced night asks for the rest of its frames', async ({ page }) => {
+    await openNight(page, { online: true, stacked: 509 });
+    await expect(page.getByRole('button', { name: 'Get the other frames' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Stack', exact: true })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Frames', exact: true })).toContainText('1 of 509 in your library');
+  });
+
+  test('with the telescope off, stacking what is here is the next step', async ({ page }) => {
+    await openNight(page, { online: false, stacked: 509 });
+    await expect(page.getByRole('button', { name: 'Stack 1 frame' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Get the other frames' })).toHaveCount(0);
+    await expect(page.getByText('Turn on the telescope to get the rest.')).toBeVisible();
   });
 });

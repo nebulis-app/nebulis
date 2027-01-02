@@ -4,9 +4,10 @@
     "title": "{{verdict}} nacht om te fotograferen.",
     "titleNoForecast": "Je nacht in één oogopslag.",
     "summary": "{{advice}}",
-    "summaryNoAdvice": "De nacht is van jou.",
     "dark": "Astronomische duisternis",
     "best": "Beste venster",
+    "nextWindow": "Volgende periode",
+    "windowPassed": "Voorbij",
     "moon": "Maan",
     "darkSub": "{{hours}} u donkere hemel",
     "moonSub": "{{phase}} · onder {{time}}",
@@ -27,7 +28,8 @@
   },
   "board": {
     "count": "{{count}} van {{max}} widgets",
-    "customize": "Dashboard bewerken",
+    "widgetCount_one": "{{count}} widget",
+    "widgetCount_other": "{{count}} widgets",
     "done": "Klaar",
     "add": "Widget toevoegen",
     "remove": "{{name}} verwijderen",
@@ -35,7 +37,7 @@
     "moveLater": "Naar achteren",
     "size": "Grootte",
     "open": "Volledige pagina openen",
-    "customizeBoard": "Dashboard bewerken",
+    "customizeBoard": "Widgets bewerken",
     "addTitle": "Widget toevoegen",
     "addSubtitle": "{{count}} van {{max}} geplaatst",
     "search": "Widgets zoeken",
@@ -72,28 +74,34 @@
       "imaging": "Telescoop",
       "custom": "Eigen indeling",
       "migrated": "Mijn dashboard",
-      "modified": "Gewijzigd",
-      "save": "Opslaan",
-      "saveAs": "Opslaan als…",
       "saveShort": "Opslaan",
       "rename": "Hernoemen",
       "delete": "Verwijderen",
       "deleteConfirm": "Verwijderen",
-      "revert": "Wijzigingen ongedaan maken",
       "nameLabel": "Naam",
       "taken": "Je hebt al een dashboard met die naam.",
       "full": "Je kunt maximaal {{max}} dashboards bewaren. Verwijder er een om een ander op te slaan.",
       "saveAsTitle": "Opslaan als nieuw dashboard",
       "builtInHint": "{{name}} is meegeleverd en kan niet worden gewijzigd. Geef je versie een naam om die te bewaren.",
-      "notNow": "Niet nu",
       "renameTitle": "Dashboard hernoemen",
       "deleteTitle": "“{{name}}” verwijderen?",
       "deleteBody": "Het dashboard wordt verwijderd en Home gaat terug naar Tonight.",
+      "deleteBodyOther": "Het dashboard wordt verwijderd. Het geopende dashboard verandert niet.",
       "copyName": "Kopie van {{name}}",
       "openedToast": "{{name}} geopend",
       "savedToast": "{{name}} opgeslagen",
       "deletedToast": "{{name}} verwijderd",
-      "revertedToast": "Wijzigingen ongedaan gemaakt"
+      "keepEditing": "Verder bewerken",
+      "discardedToast": "Wijzigingen verworpen",
+      "fullWhileEditing": "Je hebt al {{max}} dashboards. Kies Annuleren en verwijder er daarna een om ruimte te maken.",
+      "new": "Nieuw dashboard",
+      "startFrom": "Beginnen met",
+      "startCopy": "Een kopie van {{name}}",
+      "startBlank": "Leeg",
+      "create": "Maken",
+      "duplicate": "Dupliceren",
+      "rowOptions": "Opties voor {{name}}",
+      "customizeCopy": "Kopie aanpassen"
     },
     "cancel": "Annuleren"
   },
@@ -163,6 +171,7 @@
       "backup": "Back-up",
       "online": "Bereikbaar",
       "offline": "Niet bereikbaar",
+      "offlineNamed": "{{name}} niet bereikbaar",
       "none": "Niet ingesteld",
       "running": "Synchroniseren",
       "never": "Nooit",
@@ -197,9 +206,12 @@
       "rises": "Opkomst {{time}}",
       "sets": "Ondergang {{time}}"
     },
+    "targetScore": {
+      "label": "Doelscore",
+      "hint": "Hoe geschikt dit doel vannacht is, op 100. Het telt hoe hoog het komt, hoe lang het zichtbaar is, de helderheid en grootte, de maan en hoe de moeite waard het is om te fotograferen. Het weer telt niet mee."
+    },
     "suggested": {
       "title": "Voorgesteld doel",
-      "eyebrow": "Voorgesteld voor je catalogus",
       "add": "Aan verlanglijst",
       "added": "Op verlanglijst",
       "empty": "Geen nieuw doel om voor te stellen.",
@@ -252,7 +264,7 @@
     },
     "hourly": {
       "title": "Uur voor uur",
-      "empty": "Geen donkere uren in de verwachting voor vanavond."
+      "empty": "Geen verwachtingsuren in het opnamevenster van vannacht."
     },
     "targetGrid": {
       "title": "Doelen voor vanavond",
@@ -268,7 +280,7 @@
       "planned": "{{name}} staat vanavond gepland",
       "done": "{{name}} gepland van {{start}} tot {{end}}",
       "noRoom": "Vanavond geen vrije tijd meer voor {{name}}.",
-      "noWindow": "Vanavond geen donker venster.",
+      "noWindow": "Vannacht geen opnamevenster.",
       "failed": "{{name}} kon niet worden ingepland."
     },
     "control": {

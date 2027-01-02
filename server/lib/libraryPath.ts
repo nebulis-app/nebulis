@@ -486,6 +486,16 @@ export function retireLibraryCopy(dir: string, movedTo: string): void {
   }
 }
 
+/** Whether `dir` is an old copy this library left behind when it was moved away. */
+export function isRetiredCopy(dir: string): boolean {
+  try {
+    const note: unknown = JSON.parse(fs.readFileSync(path.join(dir, RETIRED_MARKER_FILENAME), 'utf8'));
+    return typeof note === 'object' && note !== null && 'libraryId' in note && note.libraryId === getLibraryId();
+  } catch {
+    return false;
+  }
+}
+
 /** Write (or refresh) the marker file at a library directory. */
 export function writeMarker(dir: string, libraryId: string, opts: { adoptedUnverified?: boolean } = {}): void {
   // A folder that becomes the library again (moved back to, or adopted) is no longer an old copy.

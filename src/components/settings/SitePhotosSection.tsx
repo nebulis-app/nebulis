@@ -165,7 +165,7 @@ function PhotoTile({
             onClick={onRemove}
             disabled={removing}
             aria-label={t('siteEditorModal.photosRemove')}
-            className="rounded-lg bg-black/60 p-1 text-white opacity-0 transition-opacity hover:bg-black/80 focus:opacity-100 group-hover:opacity-100 disabled:opacity-60"
+            className="rounded-lg bg-black/60 p-1 text-white opacity-0 transition-opacity hover:bg-black/80 focus:opacity-100 group-hover:opacity-100 touch:opacity-100 disabled:opacity-60"
           >
             {removing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
           </button>

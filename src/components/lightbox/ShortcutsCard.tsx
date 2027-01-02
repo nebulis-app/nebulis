@@ -51,7 +51,7 @@ export function ShortcutsCard({ review, edit = false, favorite = false, onClose 
   const p = 'lightboxFrame.';
   return (
     <div
-      className="absolute inset-0 z-30 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
+      className="on-dark absolute inset-0 z-30 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
       onClick={onClose}
     >
       <div

@@ -10,6 +10,7 @@ import { formatDuration } from '../../lib/captureMetrics';
 import { formatDate } from '../../lib/formatLocale';
 import type { MediaGroup as MediaGroupModel, MediaGroupBy, MediaItem, MediaTabId, MediaTelescope } from '../../lib/api/library';
 import { MediaTile, ProjectCard } from './MediaTile';
+import { FinishedPictures } from './FinishedPictures';
 import { NightFrameReview } from '../frameReview/NightFrameReview';
 import { gridColumns, MORE_PICTURES, TILE_COMPACT, type TileSize } from './tileSizing';
 import { NightDetailsPanel } from './NightDetailsPanel';
@@ -193,9 +194,9 @@ export const MediaGroupSection = memo(function MediaGroupSection({
 
   const fitsToggle = fitsFiles.length > 0 && !fitsAsChip ? (
     onToggleFits ? (
-      <FoldToggle label={`${t('objectMedia.group.fitsFiles')} · ${fitsFiles.length}`} open={!fitsHidden} onToggle={onToggleFits} />
+      <FoldToggle label={t('objectMedia.group.fitsCount', { count: fitsFiles.length })} open={!fitsHidden} onToggle={onToggleFits} />
     ) : (
-      <>{t('objectMedia.group.fitsFiles')} · {fitsFiles.length}</>
+      <>{t('objectMedia.group.fitsCount', { count: fitsFiles.length })}</>
     )
   ) : null;
 
@@ -245,10 +246,10 @@ export const MediaGroupSection = memo(function MediaGroupSection({
     <section
       aria-label={title}
       className="[content-visibility:auto] [contain-intrinsic-size:auto_320px]"
-      style={showHeader ? ({ '--frame-sticky-top': `calc(4rem + ${headerHeight}px)` } as CSSProperties) : undefined}
+      style={showHeader ? ({ '--frame-sticky-top': `calc(var(--nav-h) + ${headerHeight}px)` } as CSSProperties) : undefined}
     >
       {showHeader && (
-        <header ref={headerRef} className={`sticky top-16 z-20 -mx-1 flex flex-wrap items-center gap-x-4 gap-y-1.5 px-1 py-2.5 backdrop-blur-md ${
+        <header ref={headerRef} className={`sticky top-(--nav-h) z-20 -mx-1 flex flex-wrap items-center gap-x-4 gap-y-1.5 px-1 py-2.5 backdrop-blur-md ${
           isDark ? 'bg-slate-950/80' : 'bg-slate-50/85'
         }`}>
           {headerLead && (
@@ -278,7 +279,11 @@ export const MediaGroupSection = memo(function MediaGroupSection({
           </div>
         )}
 
-        {pictures.length > 0 && (
+        {pictures.length > 0 && tab === 'processed' && (
+          <FinishedPictures items={shownPictures} size={size} grouped={showHeader} onOpen={onOpen} onToggleFavorite={onToggleFavorite} onMarkUnprocessed={onMarkUnprocessed} onDelete={onDelete} />
+        )}
+
+        {pictures.length > 0 && tab !== 'processed' && (
           <div className="grid gap-2" style={gridStyle(size)}>
             {shownPictures.map(i => (
               <MediaTile key={i.id} item={i} size={size} onOpen={onOpen} onToggleFavorite={onToggleFavorite} onMarkProcessed={onMarkProcessed} onMarkUnprocessed={onMarkUnprocessed} onDelete={onDelete} />
@@ -295,7 +300,7 @@ export const MediaGroupSection = memo(function MediaGroupSection({
         {panels.length > 0 && (
           <div className="space-y-2">
             <h4 className={`text-xs font-medium ${muted}`}>
-              <FoldToggle label={`${t('objectMedia.group.mosaicPanels')} · ${panels.length}`} open={panelsOpen} onToggle={() => setPanelsOpen(o => !o)} />
+              <FoldToggle label={t('objectMedia.group.panelsCount', { count: panels.length })} open={panelsOpen} onToggle={() => setPanelsOpen(o => !o)} />
             </h4>
             {panelsOpen && (
               <div className="grid gap-2" style={gridStyle(TILE_COMPACT)}>
@@ -362,10 +367,8 @@ export const MediaGroupSection = memo(function MediaGroupSection({
   );
 });
 
-/** The heading of a block that folds: what is in it, how many, and Show or Hide. */
+/** The heading of a block that folds: what is in it and how many. The chevron says that it opens. */
 function FoldToggle({ label, open, onToggle }: { label: string; open: boolean; onToggle: () => void }) {
-  const { t } = useTranslation('library');
-  const { isDark } = useTheme();
   return (
     // The pseudo-element gives a finger more to hit than the line of small text.
     <button
@@ -376,9 +379,6 @@ function FoldToggle({ label, open, onToggle }: { label: string; open: boolean; o
     >
       {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
       {label}
-      <span className={`ml-1 normal-case tracking-normal ${isDark ? 'text-accent-400' : 'text-accent-600'}`}>
-        {open ? t('objectMedia.group.hideFitsShort') : t('objectMedia.group.showFitsShort')}
-      </span>
     </button>
   );
 }

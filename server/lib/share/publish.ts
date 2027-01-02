@@ -6,7 +6,7 @@
 import { randomBytes } from 'crypto';
 import { decrypt, encrypt } from '../crypto/secretBox.js';
 import { removeShare, writeShare } from './files.js';
-import { ShareAlbumManifestSchema, type ShareAlbumManifest } from './manifest.js';
+import { ShareAlbumManifestSchema, type ShareAlbumManifest, type ShareImageManifest } from './manifest.js';
 import { albumTotalSeconds, shareImageManifest } from './pageData.js';
 import { renderShareImage, type RenderedShareImage } from './render.js';
 import { SHARE_MAX_IMAGES, type ShareCreateInput, type ShareLanguage } from './schemas.js';
@@ -35,9 +35,10 @@ async function renderAlbum(album: Album, fullSize: boolean): Promise<RenderedSha
   return Promise.all(ids.map(id => renderShareImage(id, { fullSize, budget })));
 }
 
-function manifestFor(album: Album, images: RenderedShareImage[], opts: { lifetimeDays: 7 | 30 | 90; countViews: boolean; fullSize: boolean; lang: ShareLanguage }): ShareAlbumManifest {
+async function manifestFor(album: Album, images: RenderedShareImage[], opts: { lifetimeDays: 7 | 30 | 90; countViews: boolean; fullSize: boolean; lang: ShareLanguage }): Promise<ShareAlbumManifest> {
   const cover = album.coverImageId ? Math.max(0, publishedIds(album).indexOf(album.coverImageId)) : 0;
-  const entries = images.map(image => shareImageManifest(image.picture));
+  const entries: ShareImageManifest[] = [];
+  for (const image of images) entries.push(await shareImageManifest(image.picture));
   return ShareAlbumManifestSchema.parse({
     title: album.title || 'Nebulis album',
     description: album.description,
@@ -61,7 +62,7 @@ export async function publishSharedAlbum(input: ShareCreateInput): Promise<Share
   const fullSize = !!input.fullSize;
   const countViews = !!input.countViews;
   const images = await renderAlbum(album, fullSize);
-  const manifest = manifestFor(album, images, { lifetimeDays: input.lifetimeDays, countViews, fullSize, lang: input.lang });
+  const manifest = await manifestFor(album, images, { lifetimeDays: input.lifetimeDays, countViews, fullSize, lang: input.lang });
 
   const token = randomBytes(32).toString('base64url');
   const expiresAt = Date.now() + input.lifetimeDays * DAY_MS;
@@ -83,7 +84,7 @@ export async function updateSharedAlbum(shareId: string, lifetimeDays?: 7 | 30 |
 
   const days = lifetimeDays ?? lifetimeDaysFrom(link.expiresAt, link.publishedAt);
   const images = await renderAlbum(album, link.fullSize);
-  const manifest = manifestFor(album, images, { lifetimeDays: days, countViews: link.countViews, fullSize: link.fullSize, lang: link.lang });
+  const manifest = await manifestFor(album, images, { lifetimeDays: days, countViews: link.countViews, fullSize: link.fullSize, lang: link.lang });
   const expiresAt = Date.now() + days * DAY_MS;
   const token = decrypt(link.token);
   // Revoked while the pictures were being prepared: do not put it back.

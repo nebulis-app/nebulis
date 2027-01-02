@@ -1,3 +1,4 @@
+import { BestSettingsPatchSchema, BestSettingsResponseSchema } from '../lib/best/settings.js';
 import { DwarfExportBodySchema } from '../lib/dwarfSchedule/schemas.js';
 import { StackPlanBodySchema, StackPlanResponseSchema, StackRunResponseSchema, StackRunsResponseSchema, StackStartBodySchema } from '../lib/stacking/stackSchemas.js';
 import { Router, Request, Response } from 'express';
@@ -68,7 +69,9 @@ import {
   AlertDeletedSchema,
   AlertDeliveryResultSchema,
   AlertDetailsSchema,
+  AlertDeviceMuteSchema,
   AlertDevicePatchSchema,
+  AlertMuteResultSchema,
   AlertDeviceRegistrationSchema,
   AlertDeviceSchema,
   AlertDeviceTestResultSchema,
@@ -139,6 +142,9 @@ import {
 } from '../lib/userPreferences.js';
 import { seestarControlPaths } from './openapiSeestar.js';
 import { PanelPlanBodySchema } from '../lib/seestar/panelPlan.js';
+import { ForecastVerificationResponseSchema } from '../lib/forecastVerificationSchemas.js';
+import { SiteClimateResponseSchema } from '../lib/siteClimateSchemas.js';
+import { SkyTrendResponseSchema } from '../lib/skyTrendSchemas.js';
 
 const router = Router();
 
@@ -662,6 +668,7 @@ export const spec = {
           startedAt:    nullable({ type: 'integer', description: 'Unix ms' }),
           completedAt:  nullable({ type: 'integer', description: 'Unix ms' }),
           previousPath: nullable({ type: 'string' }),
+          setAsidePath: nullable({ type: 'string', description: 'Where an older copy already in the chosen folder was renamed to' }),
           adopted:      { oneOf: [{ $ref: '#/components/schemas/StorageAdoptReconcile' }, { type: 'null' }] },
         },
       },
@@ -824,6 +831,39 @@ export const spec = {
           duplicateFiles:     { type: 'object', required: ['count', 'objects', 'bytes'], properties: { count: { type: 'integer' }, objects: { type: 'integer' }, bytes: { type: 'integer' } } },
           missingProcessed:   { type: 'object', required: ['count', 'objects'], properties: { count: { type: 'integer' }, objects: { type: 'integer' } } },
           unreadable:         { type: 'integer', description: 'Non-zero means a repair will refuse until the paths can be checked' },
+          affected: {
+            type: 'object',
+            description: 'The paths behind the counts, by category (staleRecords, missingProcessed, missingObjects, layoutDrift, flatObjects). At most 500 each.',
+            additionalProperties: {
+              type: 'array',
+              items: { type: 'object', required: ['objectId', 'path'], properties: { objectId: { type: 'string' }, path: { type: 'string', description: 'Relative to the library folder' } } },
+            },
+          },
+          unknownFolders: {
+            type: 'object',
+            description: 'Top-level library folders that no object uses',
+            required: ['folders', 'ignored'],
+            properties: {
+              folders: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  required: ['name', 'files', 'bytes', 'partial', 'objectId', 'status', 'usedFolder'],
+                  properties: {
+                    name:       { type: 'string' },
+                    files:      { type: 'integer' },
+                    bytes:      { type: 'integer' },
+                    partial:    { type: 'boolean', description: 'Measuring stopped early: files and bytes are the least it holds' },
+                    objectId:   { type: 'string', description: 'The object it would be added as' },
+                    status:     { type: 'string', enum: ['new', 'in-library', 'in-trash'] },
+                    usedFolder: nullable({ type: 'string' }),
+                  },
+                },
+              },
+              ignored: { type: 'array', items: { type: 'string' } },
+            },
+          },
+          databaseFaults: { type: 'integer', description: 'Faults SQLite found in the database file' },
           ranAt:              { type: 'string', format: 'date-time' },
         },
       },
@@ -831,7 +871,7 @@ export const spec = {
         type: 'object',
         required: ['category'],
         properties: {
-          category:   { type: 'string', enum: ['staleRecords', 'missingObjects', 'layoutDrift', 'missingProcessed', 'duplicateFiles'] },
+          category:   { type: 'string', enum: ['staleRecords', 'missingObjects', 'layoutDrift', 'missingProcessed', 'duplicateFiles', 'damagedFiles'] },
           removed:    { type: 'integer' },
           retired:    { type: 'integer' },
           fixed:      { type: 'integer' },
@@ -902,7 +942,7 @@ export const spec = {
       StorageAnalyzeFixInput: {
         type: 'object',
         required: ['category'],
-        properties: { category: { type: 'string', enum: ['staleRecords', 'missingObjects', 'layoutDrift', 'missingProcessed', 'duplicateFiles'] } },
+        properties: { category: { type: 'string', enum: ['staleRecords', 'missingObjects', 'layoutDrift', 'missingProcessed', 'duplicateFiles', 'damagedFiles'] } },
       },
       StorageLocateInput: {
         type: 'object',
@@ -1003,7 +1043,7 @@ export const spec = {
         type: 'object',
         required: ['state', 'path', 'foundArchiveId', 'locationType', 'network', 'networkSupported', 'sameDiskAsLibrary'],
         properties: {
-          state:            { type: 'string', enum: ['unconfigured', 'invalid-path', 'offline', 'match', 'absent', 'foreign', 'invalid', 'unreadable'] },
+          state:            { type: 'string', enum: ['unconfigured', 'invalid-path', 'offline', 'missing', 'match', 'absent', 'foreign', 'invalid', 'unreadable'] },
           path:             { type: 'string' },
           foundArchiveId:   nullable({ type: 'string' }),
           locationType:     { type: 'string', enum: ['local', 'network'] },
@@ -1275,14 +1315,40 @@ export const spec = {
           isAlreadyImaged: { type: 'boolean' },
           libraryObjectId: nullable({ type: 'string' }),
           moonPenalty:     { type: 'number', description: 'How much the Moon costs this target tonight' },
-          bestTonightScore: { type: 'number', description: 'Conditions score, 0-100' },
-          tonightRank:      { type: 'number', description: 'Shared Best Tonight order, blending conditions and showpiece' },
+          bestTonightScore: { type: 'number', description: 'The score as 0-1 (best.score / 100). With the ranking before it (NEBULIS_BEST_RULE=0): the conditions score.' },
+          tonightRank:      { type: 'number', description: 'The same number. With the ranking before it: the shared order, blending conditions and showpiece.' },
+          best:             { $ref: '#/components/schemas/BestResult' },
         },
       },
 
+      BestResult: {
+        type: 'object',
+        description: 'The shared ranking\'s answer for one object tonight, and why. Absent when the object is not offered tonight. Sort by rank or nowRank, never by the scores.',
+        properties: {
+          score: { type: 'integer', minimum: 0, maximum: 100 },
+          nowScore: { type: 'number', nullable: true },
+          rank: { type: 'integer', minimum: 1 },
+          nowRank: { type: 'integer', nullable: true },
+          wellPlacedNow: { type: 'boolean' },
+          leftHours: { type: 'number' },
+          leftBasis: { type: 'string', enum: ['good', 'clock'] },
+          parts: { type: 'object', properties: { comesOut: { type: 'number' }, tonight: { type: 'number' }, fit: { type: 'number' }, worth: { type: 'number' } } },
+          goodHours: { type: 'number' },
+          neededHours: { type: 'number' },
+          haveHours: { type: 'object', properties: { measured: { type: 'number' }, estimated: { type: 'number' } } },
+          finished: { type: 'boolean' },
+          from: { type: 'string', format: 'date-time', nullable: true },
+          to: { type: 'string', format: 'date-time', nullable: true },
+          telescopeId: { type: 'string', nullable: true },
+          brightnessKnown: { type: 'boolean' },
+          reasons: { type: 'array', maxItems: 3, items: { type: 'object', required: ['key'], properties: {
+            key: { type: 'string' }, hours: { type: 'number' }, need: { type: 'number' }, goal: { type: 'number' }, percent: { type: 'number' },
+          } } },
+        },
+      },
       PlannerResponse: {
         type: 'object',
-        required: ['locationSet', 'targets', 'totalVisible', 'nightStart', 'nightEnd', 'sunset', 'sunrise', 'timelineStart', 'timelineEnd', 'moonIllumination', 'moonPhase', 'observerLat', 'observerLon', 'observerTimezone', 'siteId', 'siteName'],
+        required: ['locationSet', 'targets', 'totalVisible', 'nightStart', 'nightEnd', 'sunset', 'sunrise', 'timelineStart', 'timelineEnd', 'moonIllumination', 'moonPhase', 'moonUpIntervals', 'observerLat', 'observerLon', 'observerTimezone', 'siteId', 'siteName'],
         properties: {
           locationSet:    { type: 'boolean' },
           targets:        { type: 'array', items: { $ref: '#/components/schemas/PlannerTarget' } },
@@ -1295,11 +1361,18 @@ export const spec = {
           timelineEnd:    { ...isoDate },
           moonIllumination: { type: 'integer', minimum: 0, maximum: 100, description: 'Moon illumination %' },
           moonPhase:      { type: 'string', example: 'Waxing Crescent' },
+          moonUpIntervals: {
+            type: 'array',
+            description: 'When the Moon is up, from 12 hours before timelineStart to 12 hours after timelineEnd. Any other edge is a moonrise or moonset.',
+            items: { type: 'object', required: ['start', 'end'], properties: { start: { ...isoDate }, end: { ...isoDate } } },
+          },
           observerLat:    nullable({ type: 'number' }),
           observerLon:    nullable({ type: 'number' }),
           observerTimezone: nullable(strEx('America/Chicago')),
           siteId:         nullable({ type: 'string', description: 'Null for a transient site from ad-hoc coordinates' }),
           siteName:       { type: 'string' },
+          noDark:         { type: 'boolean', description: 'Sent, and true, where it does not get dark: no targets are offered.' },
+          bestTelescope:  nullable({ type: 'object', properties: { id: { type: 'string' }, name: { type: 'string' } } }),
         },
       },
 
@@ -1336,9 +1409,9 @@ export const spec = {
               required: ['filter', 'snr', 'goal', 'hoursLeft', 'frames', 'measuredFrames', 'exposureSec', 'perHour'],
               properties: {
                 filter:         nullable({ type: 'string' }),
-                snr:            { type: 'number', description: 'Stack signal-to-noise reached' },
+                snr:            { type: 'number', description: 'Stack signal-to-noise reached; on a mosaic, what each panel has on average, counted up to the goal' },
                 goal:           { type: 'number' },
-                hoursLeft:      nullable({ type: 'number', description: 'Hours of exposure left to the goal; 0 once reached; null with no measured frame' }),
+                hoursLeft:      nullable({ type: 'number', description: 'Hours of exposure left to the goal, over all panels of a mosaic; 0 once reached; null with no measured frame' }),
                 frames:         { type: 'integer', description: 'Light frames counted: the kept ones (not rejected, not graded bad)' },
                 measuredFrames: { type: 'integer' },
                 exposureSec:    { type: 'number' },
@@ -1379,7 +1452,7 @@ export const spec = {
       },
       PlannerPlanInput: {
         type: 'object',
-        required: ['targets', 'observerLat', 'observerLon', 'windowStart', 'windowEnd', 'slotMinutes', 'maxObjects', 'minAlt', 'moonIllumination'],
+        required: ['targets', 'observerLat', 'observerLon', 'windowStart', 'windowEnd', 'maxObjects', 'minAlt', 'moonIllumination'],
         properties: {
           targets: {
             type: 'array',
@@ -1390,7 +1463,7 @@ export const spec = {
           observerLon:      { type: 'number', minimum: -180, maximum: 180 },
           windowStart:      { type: 'string', format: 'date-time' },
           windowEnd:        { type: 'string', format: 'date-time' },
-          slotMinutes:      { type: 'number', exclusiveMinimum: 0 },
+          slotMinutes:      { type: 'number', exclusiveMinimum: 0, description: 'The longest a block may be. Omitted: as long as each object needs.' },
           maxObjects:       { type: 'integer', minimum: 1 },
           minAlt:           { type: 'number' },
           moonIllumination: { type: 'number', minimum: 0, maximum: 100 },
@@ -1568,7 +1641,7 @@ export const spec = {
       },
       AnnotateSolarSystemResult: {
         type: 'object',
-        required: ['status', 'epoch', 'epochSource', 'annotations', 'fainter', 'message'],
+        required: ['status', 'epoch', 'epochSource', 'annotations', 'fainter', 'message', 'failure'],
         properties: {
           status:      { type: 'string', enum: ['ok', 'disabled', 'inexact', 'no-time', 'unavailable'], description: 'disabled: the setting is off; inexact: no plate solve or header WCS; no-time: no single capture time; unavailable: SkyBoT failed (see message)' },
           epoch:       nullable({ type: 'string', format: 'date-time', description: 'The capture instant asked about, UTC' }),
@@ -1576,6 +1649,7 @@ export const spec = {
           annotations: { type: 'array', items: { $ref: '#/components/schemas/AnnotateFrameAnnotation' } },
           fainter:     { type: 'integer', description: 'Bodies in the field fainter than magnitude 20, not drawn' },
           message:     nullable({ type: 'string' }),
+          failure:     nullable({ type: 'string', enum: ['failing', 'unreachable'], description: 'Set when unavailable. failing: SkyBoT answered badly or not in time, so ask again later; unreachable: this server could not connect to it' }),
         },
       },
       AnnotateResult: {
@@ -2222,7 +2296,7 @@ export const spec = {
           sessionsUrl:   { type: 'string' },
           filesUrl:      { type: 'string' },
           subFramesUrl:  nullable({ type: 'string' }),
-          sessionCount:  { type: 'integer' },
+          sessionCount:  { type: 'integer', description: 'Nights with a picture. A night that is only on record is in the sessions, and is not counted here.' },
           projectArchiveCount: { type: 'integer' },
           firstSessionDate: nullable({ type: 'string', description: 'The night (YYYY-MM-DD) of the object\u2019s first session. The library marks it New for `libraryNewDays` (Settings) days after that night.' }),
           lastSessionDate: nullable({ type: 'string' }),
@@ -2263,8 +2337,8 @@ export const spec = {
           telescopeColor: nullable({ type: 'string' }),
           optics:        { $ref: '#/components/schemas/ObservationOptics' },
           rigKey:        { type: 'string' },
-          integrationSec: nullable({ type: 'number' }),
-          framesStacked: nullable({ type: 'integer' }),
+          integrationSec: nullable({ type: 'number', description: 'How long the night was shot, the same figure on every page. Null when it is not known.' }),
+          framesStacked: nullable({ type: 'integer', description: 'Frames shot that night, sub-frames included. Null when it is not known.' }),
           hasNote:       { type: 'boolean' },
           hasPicture:    { type: 'boolean', description: 'False for a night with no picture to show, which the object page does not count' },
           filters:       { type: 'array', items: { type: 'string' } },
@@ -2819,8 +2893,9 @@ export const spec = {
       LibraryFrameAnalysisResult: {
         type: 'object',
         additionalProperties: true,
-        description: 'The night\u2019s frames with their metrics, verdict, review and accepted state, plus the background queue counts. `graded` is false for the Sun, Moon and planets, whose frames carry no metrics or verdict.',
+        description: 'The night\u2019s frames with their metrics, verdict, review and accepted state, plus the background queue counts. `graded` is false for the Sun, Moon and planets and for Star Trails, Milky Way and Meteors, whose frames carry no metrics or verdict.',
       },
+      LibrarySkyTrend: jsonSchemaOf(SkyTrendResponseSchema),
       LibraryFrameNightsResult: {
         type: 'object',
         required: ['objectId', 'nights'],
@@ -2837,7 +2912,7 @@ export const spec = {
                 error:    { type: 'string' },
                 total:    { type: 'integer' },
                 measured: { type: 'integer' },
-                graded:   { type: 'boolean', description: 'False for the Sun, Moon and planets, which are never graded.' },
+                graded:   { type: 'boolean', description: 'False for the Sun, Moon and planets, Star Trails, Milky Way and Meteors, which are never graded.' },
                 pending:  { type: 'integer' },
                 failures: { type: 'object', additionalProperties: { type: 'string' } },
                 frames: {
@@ -3229,12 +3304,15 @@ export const spec = {
             items: {
               type: 'object',
               properties: {
-                date:        isoDateD,
-                frames:      { type: 'integer' },
-                exposureSec: { type: 'number' },
+                date:        { type: 'string', description: "The observing night, or 'unknown' for sub-frames with no date" },
+                frames:      { type: 'integer', description: 'Frames shot' },
+                exposureSec: { type: 'number', description: 'Time shot' },
+                subFrames:   { type: 'integer', description: 'Sub-frames in the library' },
+                subFrameSec: { type: 'number', description: 'Time of those sub-frames' },
               },
             },
           },
+          nightsWithoutPicture: { type: 'array', items: isoDateD, description: 'Nights on record that have no picture. They are not in the totals.' },
         },
       },
 
@@ -3261,6 +3339,8 @@ export const spec = {
                 frames:      { type: 'integer' },
                 exposureSec: { type: 'integer' },
                 goalSec:     nullable({ type: 'integer' }),
+                panels:      { type: 'integer', description: 'Mosaic panels the time is spread over, when two or more. Absent otherwise.' },
+                goalExposureSec: { type: 'integer', description: 'What counts toward the goal on a mosaic: the average time of its panels, each up to the goal. Absent when all of exposureSec counts.' },
                 nights: {
                   type: 'array',
                   items: {
@@ -3366,6 +3446,8 @@ export const spec = {
       AlertDevice: jsonSchemaOf(AlertDeviceSchema),
       AlertDeviceRegistration: jsonSchemaOf(AlertDeviceRegistrationSchema, 'input'),
       AlertDevicePatch: jsonSchemaOf(AlertDevicePatchSchema, 'input'),
+      AlertDeviceMute: jsonSchemaOf(AlertDeviceMuteSchema, 'input'),
+      AlertMuteResult: jsonSchemaOf(AlertMuteResultSchema),
       AlertConfig: jsonSchemaOf(AlertConfigSchema),
       AlertConfigInput: jsonSchemaOf(AlertConfigBodySchema, 'input'),
       AlertDetails: jsonSchemaOf(AlertDetailsSchema),
@@ -3467,8 +3549,15 @@ export const spec = {
           wind:            { type: 'number', description: 'km/h' },
           visibility:      nullable({ type: 'number' }),
           precipProb:      { type: 'number', minimum: 0, maximum: 100 },
-          jetStream:       nullable({ type: 'number', description: '500 hPa wind, km/h' }),
+          jetStream:       nullable({ type: 'number', description: '500 hPa wind, km/h. Not in the score.' }),
           cape:            nullable({ type: 'number', description: 'Convective available potential energy, J/kg' }),
+          upperWind:       nullable({ type: 'number', description: '250 hPa wind, km/h. Fast upper wind blurs stars.' }),
+          gusts:           nullable({ type: 'number', description: 'Strongest gust near the ground, km/h' }),
+          aerosol:         nullable({ type: 'number', description: 'Haze as aerosol optical depth: 0.1 is clean air, 0.6 thick haze or smoke. Null when it could not be fetched.' }),
+          cloudP25:        { type: 'number', minimum: 0, maximum: 100, description: 'The middle half of the weather models lies between cloudP25 and cloudP75. These four are absent for an hour that comes from one model.' },
+          cloudP75:        { type: 'number', minimum: 0, maximum: 100 },
+          cloudSpread:     { type: 'number', minimum: 0, description: 'Standard deviation between the models, percentage points' },
+          cloudModels:     { type: 'integer', minimum: 3, description: 'How many models had the hour' },
           moonUp:          { type: 'boolean', description: 'The Moon is above the horizon as the hour starts. The night score counts the Moon only then.' },
         },
       },
@@ -3495,7 +3584,7 @@ export const spec = {
             properties: {
               start:          { type: 'string', format: 'date-time' },
               end:            { type: 'string', format: 'date-time' },
-              darkness:       { type: 'string', enum: ['astronomical', 'nautical'], description: 'The twilight actually used; astronomical falls back to nautical where the Sun never gets 18 degrees down' },
+              darkness:       { type: 'string', enum: ['astronomical', 'nautical', 'bright'], description: 'The twilight actually used. Astronomical falls back to nautical where full dark is missing or under two hours, and to bright (Sun 9 degrees down) where nautical never comes. A bright window is sent as `night.window`, not here' },
               startOffsetMin: { type: 'integer', description: 'Minutes after dusk the window opens, as set on the site' },
               endOffsetMin:   { type: 'integer', description: 'Minutes before dawn the window closes, as set on the site' },
             },
@@ -3514,6 +3603,10 @@ export const spec = {
           avgWind:       { type: 'number' },
           precipChance:  { type: 'number', minimum: 0, maximum: 100 },
           confidence:    { type: 'string', enum: ['normal', 'low'] },
+          agreement:     nullable({ type: 'string', enum: ['agree', 'mostly', 'disagree'], description: 'How well the weather models agree over the dark hours. Null when only one answered.' }),
+          clearHours:    { type: 'number', minimum: 0, description: 'Dark hours at 30% cloud or less' },
+          clearStart:    nullable({ type: 'string', format: 'date-time', description: 'Start of the longest clear stretch' }),
+          clearEnd:      nullable({ type: 'string', format: 'date-time' }),
         },
       },
       ForecastResponse: {
@@ -3543,6 +3636,8 @@ export const spec = {
             properties: {
               weather: nullable({ type: 'string', enum: ['open-meteo'] }),
               seeing:  nullable({ type: 'string', enum: ['7timer'] }),
+              clouds:  { type: 'string', enum: ['six-models', 'best-match'], description: 'Where the cloud cover comes from' },
+              haze:    nullable({ type: 'string', enum: ['cams'], description: 'Where the haze comes from' }),
             },
           },
         },
@@ -3577,6 +3672,8 @@ export const spec = {
           models: { type: 'array', items: { $ref: '#/components/schemas/ForecastOutlookModel' } },
         },
       },
+      SiteClimate: jsonSchemaOf(SiteClimateResponseSchema),
+      ForecastVerification: jsonSchemaOf(ForecastVerificationResponseSchema),
       ForecastOutlook: {
         type: 'object',
         required: ['nights', 'thresholds', 'timeZone', 'models', 'source', 'fetchedAt'],
@@ -3727,6 +3824,8 @@ export const spec = {
         additionalProperties: { type: 'string' },
       },
       PreferencesUiSettingsPatch: jsonSchemaOf(UiSettingsPatchSchema, 'input'),
+      PreferencesBest: jsonSchemaOf(BestSettingsResponseSchema),
+      PreferencesBestPatch: jsonSchemaOf(BestSettingsPatchSchema, 'input'),
 
       // Device pairing and connected devices.
       PairStartBody: {
@@ -4108,6 +4207,7 @@ export const spec = {
           type:          { type: 'string' },
           constellation: { type: 'string' },
           date:          { type: 'string', format: 'date' },
+          hasPicture:    { type: 'boolean', description: 'False for a night with no picture, which the headline totals leave out' },
           startTime:     nullable({ type: 'string' }),
           endTime:       nullable({ type: 'string' }),
           fileCount:     { type: 'integer' },
@@ -4310,8 +4410,9 @@ export const spec = {
         properties: {
           status:      { type: 'string', enum: ['upcoming', 'in_progress', 'awaiting_import', 'done', 'partial', 'missed', 'skipped'] },
           plannedSec:  { type: 'number' },
-          achievedSec: { type: 'number' },
+          achievedSec: { type: 'number', description: 'Seconds shot that night, from the sub-frames here, the stack or the telescope\'s own record' },
           frames:      { type: 'integer' },
+          sharedNight: { type: 'boolean', description: 'True when the blocks of this object that night cannot be told apart. The status is then for all of them together, and achievedSec and frames are a share by planned length. Absent otherwise.' },
         },
       },
       PlannedSessionWithOutcome: {
@@ -4579,6 +4680,8 @@ export const spec = {
           nightlyHousekeepingLastRun: nullable({ type: 'integer', description: 'Unix ms of the last run, read-only' }),
           nightlyForecastLastRun: nullable({ type: 'integer', description: 'Unix ms of the last run, read-only' }),
           calibrationExpiryDays: { type: 'integer', description: 'Days an archived bias/dark bundle stays valid before the Calibrations page flags it expired' },
+          stackingEnabled: { type: 'boolean', description: 'Offer Nebulis\'s own stacking in the web app. Default true.' },
+          processingEnabled: { type: 'boolean', description: 'Offer Nebulis\'s own picture processing in the web app. Default true.' },
           pixinsightEnabled: { type: 'boolean', description: 'Serve the PixInsight connector update repository at /plugins/pixinsight/ (admin opt-in, default off)' },
           objectPageLayout: { type: 'string', enum: [...OBJECT_PAGE_LAYOUTS], description: "Object page layout: 'media' (Combined: every picture of the object on one page, the default) or 'nights' (Classic: a grid of observations)" },
           groupCatalogCompanions: { type: 'boolean', description: 'Catalog boards also count objects that sat inside the frame of an object you imaged (M43 when M42 was shot)' },
@@ -5290,6 +5393,26 @@ export const spec = {
       },
     },
 
+    '/preferences/best': {
+      get: {
+        summary: 'What this account wants "best" to lean toward',
+        tags: ['Settings'],
+        description: 'Used by every list of best targets and by Plan My Night. `countStacked` is one setting for the whole server.',
+        responses: { 200: jsonResponse('The settings, and whether they are all defaults', 'PreferencesBest') },
+      },
+      put: {
+        summary: 'Change what "best" leans toward',
+        tags: ['Settings'],
+        description: 'Keys not sent are kept. Open to viewers, except `countStacked`, which needs an admin.',
+        requestBody: jsonBody('PreferencesBestPatch'),
+        responses: {
+          200: jsonResponse('The settings as saved', 'PreferencesBest'),
+          403: { description: 'FORBIDDEN. `countStacked` sent by someone who is not an admin; nothing is saved.' },
+          422: { description: 'VALIDATION_ERROR' },
+        },
+      },
+    },
+
     // ── Device pairing ────────────────────────────────────────────────
     '/pair/start': {
       post: {
@@ -5546,6 +5669,51 @@ export const spec = {
           200: jsonResponse('The forecast', 'ForecastResponse'),
           400: { description: 'INVALID_COORDS' },
           500: { description: 'FORECAST_FAILED' },
+        },
+      },
+    },
+    '/forecast/climate': {
+      get: {
+        summary: 'Ten years of clear nights at a site',
+        tags: ['Forecast'],
+        description: [
+          'From ten years of hourly cloud cover (ERA5 through Open-Meteo): the share of clear nights per week and day of the year, and the clear nights per calendar month with the worst and best year. A night is clear with at least `minClearHours` hours of the imaging window at or under `maxCloudCover`, as in the outlook. With `ra` and `dec`, also the clear hours an object spent above the site\u2019s minimum altitude.',
+          'The first call for a site starts fetching the archive in the background and `loading` says how far it got; a complete year is kept. Only saved sites: a position is not accepted.',
+        ].join('\n'),
+        parameters: [
+          { name: 'siteId', in: 'query', schema: { type: 'string' }, description: 'An observing site; the active one when left out.' },
+          { name: 'maxCloudCover', in: 'query', schema: { type: 'number', minimum: 0, maximum: 100, default: 30 }, description: 'An hour up to this cloud cover (percent) is clear.' },
+          { name: 'ra', in: 'query', schema: { type: 'number', minimum: 0, maximum: 24 }, description: 'Right ascension of an object, hours. With `dec`.' },
+          { name: 'dec', in: 'query', schema: { type: 'number', minimum: -90, maximum: 90 }, description: 'Declination of the object, degrees. With `ra`.' },
+        ],
+        responses: {
+          200: jsonResponse('The statistics', 'SiteClimate'),
+          400: { description: 'INVALID_QUERY' },
+          404: { description: 'SITE_NOT_FOUND' },
+          409: { description: 'NO_SITE: the site has no position' },
+          500: { description: 'CLIMATE_FAILED' },
+        },
+      },
+    },
+    '/forecast/verification': {
+      get: {
+        summary: 'Weather models scored on the frames shot at a site',
+        tags: ['Forecast'],
+        description: [
+          'For every hour since 2024 with at least two measured sub-frames shot at the site: whether the frames saw clouds (half of them flagged `clouds` by Frame Analysis) against the cloud cover each model forecast the day before (Open-Meteo Previous Runs). A model gets a skill (balanced accuracy) once it has 5 nights, 15 hours, 5 cloudy and 10 clear ones.',
+          'The first call for a site starts fetching the past forecasts in the background and `loading` says how far it got; each day is fetched once and kept. The answer carries no coordinates.',
+        ].join('\n'),
+        parameters: [
+          { name: 'siteId', in: 'query', schema: { type: 'string' }, description: 'An observing site; the active one when left out.' },
+          { name: 'maxCloudCover', in: 'query', schema: { type: 'number', minimum: 0, maximum: 100, default: 30 }, description: 'A forecast above this cloud cover (percent) counts as cloudy.' },
+          { name: 'night', in: 'query', schema: { type: 'string', format: 'date' }, description: 'Adds the hours of this night.' },
+        ],
+        responses: {
+          200: jsonResponse('The scores', 'ForecastVerification'),
+          400: { description: 'INVALID_QUERY' },
+          404: { description: 'SITE_NOT_FOUND' },
+          409: { description: 'NO_SITE: the site has no position' },
+          500: { description: 'VERIFICATION_FAILED' },
         },
       },
     },
@@ -6309,7 +6477,7 @@ export const spec = {
           { name: 'path', in: 'query', required: true, schema: { type: 'string' } },
           { $ref: '#/components/parameters/format' },
         ],
-        responses: { 200: { description: 'File binary or base64 JSON' } },
+        responses: { 200: { description: 'File binary or base64 JSON' }, 401: { description: 'Not signed in: an original file can say where it was taken, so it needs a session, token or API key' } },
       },
       delete: {
         summary: 'Delete a file',
@@ -6489,7 +6657,8 @@ export const spec = {
                     filter:       nullable(strEx('D2')),
                     goalSec:      { type: 'integer' },
                     exposureSec:  { type: 'integer' },
-                    remainingSec: { type: 'integer' },
+                    remainingSec: { type: 'integer', description: 'On a mosaic, the time left per panel.' },
+                    panels:       { type: 'integer', description: 'Mosaic panels, when two or more. The telescope needs remainingSec times this. Absent otherwise.' },
                   },
                 } },
               },
@@ -6527,7 +6696,7 @@ export const spec = {
           { name: 'frameType', in: 'query', schema: { type: 'string', enum: ['light', 'dark', 'flat', 'bias', 'flatDark'] } },
           { name: 'filter', in: 'query', schema: { type: 'string', maxLength: 60 } },
         ],
-        responses: { 200: { description: 'File binary or base64 JSON' } },
+        responses: { 200: { description: 'File binary or base64 JSON' }, 401: { description: 'Not signed in: an original file can say where it was taken, so it needs a session, token or API key' } },
       },
       delete: {
         summary: 'Delete one library file',
@@ -6704,10 +6873,10 @@ export const spec = {
       post: {
         summary: 'Upload a folder for import',
         tags: ['Library (Local)'],
-        description: 'Admin only. multipart/form-data: the browser sends the folder\'s files under a UUID staging directory and receives its path for /import/scan.',
+        description: 'Admin only. multipart/form-data: the browser sends the folder\'s files under a UUID staging directory and receives its path for /import/scan. When `relativePaths` leave off the chosen folder\'s own name, send it as `folderName`: loose files are then named for that folder.',
         requestBody: {
           required: true,
-          content: { 'multipart/form-data': { schema: { type: 'object', additionalProperties: { type: 'string', format: 'binary' } } } },
+          content: { 'multipart/form-data': { schema: { type: 'object', properties: { folderName: { type: 'string' } }, additionalProperties: { type: 'string', format: 'binary' } } } },
         },
         responses: {
           200: jsonResponse('The staging path and file count', 'LibraryUploadTempResult'),
@@ -6735,7 +6904,7 @@ export const spec = {
           200: jsonResponse('What was linked', 'LibrarySourceCommitResult'),
           400: { description: 'VALIDATION_ERROR' },
           403: { description: 'FORBIDDEN. Admin only.' },
-          404: { description: 'SOURCE_NOT_FOUND' },
+          404: { description: 'LINKED_SOURCE_NOT_FOUND' },
           409: { description: 'ALREADY_LINKED, ALREADY_IMPORTED or an import is running' },
         },
       },
@@ -6750,7 +6919,7 @@ export const spec = {
           200: jsonResponse('The attribution plan', 'LibrarySourceScanResult'),
           400: { description: 'MISSING_PATH or an invalid folder' },
           403: { description: 'FORBIDDEN. Admin only.' },
-          404: { description: 'SOURCE_NOT_FOUND' },
+          404: { description: 'LINKED_SOURCE_NOT_FOUND' },
         },
       },
     },
@@ -6765,18 +6934,19 @@ export const spec = {
           200: jsonResponse('The updated source', 'LibrarySource'),
           400: { description: 'VALIDATION_ERROR' },
           403: { description: 'FORBIDDEN. Admin only.' },
-          404: { description: 'SOURCE_NOT_FOUND' },
+          404: { description: 'LINKED_SOURCE_NOT_FOUND' },
         },
       },
       delete: {
         summary: 'Unlink a folder',
         tags: ['Library (Local)'],
-        description: 'Admin only. Drops the index rows, never the files. Objects left with nothing are soft-deleted.',
+        description: 'Admin only. Drops the index rows, never the files. An object left with no files is soft-deleted, unless it has notes, a favorite, finished pictures, project files or a project.',
         parameters: [idParam],
         responses: {
           200: jsonResponse('What was unlinked', 'LibrarySourceDeleted'),
           403: { description: 'FORBIDDEN. Admin only.' },
-          404: { description: 'SOURCE_NOT_FOUND' },
+          404: { description: 'LINKED_SOURCE_NOT_FOUND' },
+          409: { description: 'IMPORT_RUNNING, or LIBRARY_BUSY with the running job in `error.work`. Nothing was unlinked.' },
         },
       },
     },
@@ -6789,7 +6959,7 @@ export const spec = {
         responses: {
           200: jsonResponse('What the scan found', 'LibrarySourceRescanResult'),
           403: { description: 'FORBIDDEN. Admin only.' },
-          404: { description: 'SOURCE_NOT_FOUND' },
+          404: { description: 'LINKED_SOURCE_NOT_FOUND' },
           409: { description: 'An import is running' },
         },
       },
@@ -7348,12 +7518,14 @@ export const spec = {
         parameters: [
           { name: 'path', in: 'query', required: true, schema: { type: 'string' } },
           { name: 'size', in: 'query', schema: { type: 'string', enum: ['preview', 'print'] } },
+          { name: 'look', in: 'query', schema: { type: 'string', enum: ['viewer'] }, description: 'With `size=preview`: draws the sky darker, as the web FITS viewer does.' },
           { name: 'v', in: 'query', schema: { type: 'string' }, description: 'Rendering pipeline version. Ignored; present so a pipeline change reaches clients that cached the old JPEG.' },
           { name: 't', in: 'query', schema: { type: 'string' }, description: 'The source file\u2019s mtime. Ignored; present so a client asks for the new render when the file itself changes.' },
         ],
         responses: {
           200: { description: 'The JPEG', content: { 'image/jpeg': { schema: { type: 'string', format: 'binary' } } } },
           404: { description: 'File not found' },
+          422: { description: 'FITS_DAMAGED. The file is empty or damaged and cannot be drawn.' },
         },
       },
     },
@@ -7544,9 +7716,9 @@ export const spec = {
     },
     '/library/objects/{objectId}/integration': {
       get: {
-        summary: 'Integration time of managed sub-frames',
+        summary: 'Frames and imaging time per night',
         tags: ['Library (Local)'],
-        description: 'Managed files only, per night. For linked folders and per-filter goals, use /objects/{objectId}/integration/filters.',
+        description: 'What was shot on each night with a picture, for this object without its variants: the longer of its sub-frames and what the telescope recorded. For totals and goals per filter, use /objects/{objectId}/integration/filters.',
         parameters: [subIdParam('objectId')],
         responses: {
           200: jsonResponse('The integration stats', 'IntegrationStats'),
@@ -7875,7 +8047,7 @@ export const spec = {
       post: {
         summary: 'File a manual observation',
         tags: ['Library (Local)'],
-        description: 'Admin only. multipart/form-data: one picture in `image`, plus `objectName` and `date`; `notes` and `telescopeId` are optional.',
+        description: 'Admin only. multipart/form-data: one picture in `image`, plus `objectName` and `date`; `notes`, `telescopeId` and `existingObjectId` are optional. Send `existingObjectId` from the page of an object already in the library, so a save after that object was deleted is refused instead of bringing it back.',
         requestBody: {
           required: true,
           content: {
@@ -7889,6 +8061,7 @@ export const spec = {
                   date:       { type: 'string', format: 'date' },
                   notes:      { type: 'string' },
                   telescopeId: { type: 'string' },
+                  existingObjectId: { type: 'string' },
                 },
               },
             },
@@ -7896,9 +8069,11 @@ export const spec = {
         },
         responses: {
           200: jsonResponse('The created observation', 'LibraryManualObservationResult'),
-          400: { description: 'MISSING_OBJECT or INVALID_DATE' },
+          400: { description: 'MISSING_OBJECT, INVALID_DATE or BAD_REQUEST' },
           403: { description: 'FORBIDDEN. Admin only.' },
-          500: { description: 'CREATE_FAILED' },
+          409: { description: 'OBJECT_DELETED. The `existingObjectId` object has been deleted; nothing was saved.' },
+          415: { description: 'UNSUPPORTED_IMAGE_TYPE. The picture is not a JPG or PNG; nothing was saved.' },
+          500: { description: 'IMAGE_READ_FAILED or CREATE_FAILED' },
         },
       },
     },
@@ -8075,6 +8250,7 @@ export const spec = {
         parameters: [subIdParam('id')],
         responses: {
           200: { description: 'The image', content: { 'application/octet-stream': { schema: { type: 'string', format: 'binary' } } } },
+          401: { description: 'Not signed in: an original file can say where it was taken, so it needs a session, token or API key' },
           404: { description: 'Not found' },
         },
       },
@@ -8319,6 +8495,22 @@ export const spec = {
         },
       },
     },
+    '/library/sky-background': {
+      get: {
+        summary: 'Sky background over the nights of a site',
+        tags: ['Library (Local)'],
+        description: 'From the background already measured on each sub: one series per setup, each night in magnitudes brighter than the setup\u2019s darkest moonless night. Only nights shot at the site count. Read-only; the position is not returned.',
+        parameters: [
+          { name: 'siteId', in: 'query', schema: { type: 'string' }, description: 'An observing site; the active one when left out.' },
+        ],
+        responses: {
+          200: jsonResponse('The sky by night, per setup', 'LibrarySkyTrend'),
+          404: { description: 'SITE_NOT_FOUND' },
+          409: { description: 'NO_SITE: the site has no position' },
+          500: { description: 'SKY_TREND_FAILED' },
+        },
+      },
+    },
     '/library/objects/{objectId}/frame-analysis/nights': {
       get: {
         summary: 'Review queue of several nights',
@@ -8453,7 +8645,7 @@ export const spec = {
       post: {
         summary: 'Which stacks these nights make',
         tags: ['Library (Local)'],
-        description: 'One stack per telescope setup, filter, gain, binning and mosaic panel, across all the nights. Frames and calibration are the ones the stacking export picks.',
+        description: 'One stack per telescope setup, filter, gain, binning and mosaic panel, across all the nights. With combineGains, gains are combined into one stack per telescope setup, filter, binning and panel instead. Frames and calibration are the ones the stacking export picks.',
         parameters: [subIdParam('objectId')],
         requestBody: jsonBody('LibraryStackPlanInput'),
         responses: {
@@ -8469,7 +8661,7 @@ export const spec = {
       post: {
         summary: 'Stack sub-frames on the server',
         tags: ['Library (Local)'],
-        description: 'Starts the chosen stacks, one after another. Each makes a linear 32-bit FITS in Processed. A stack that is already waiting or running is returned, not started again. Poll GET /library/stacks for progress.',
+        description: 'Starts the chosen stacks, one after another. Each makes a linear 32-bit FITS in Processed. A stack that is already waiting or running is returned, not started again. Poll GET /library/stacks for progress. With combineGains, the stack id must come from a plan asked with combineGains.',
         parameters: [subIdParam('objectId')],
         requestBody: jsonBody('LibraryStackStartInput'),
         responses: {
@@ -8666,11 +8858,24 @@ export const spec = {
         },
       },
     },
+    '/explore/best/{objectId}': {
+      get: {
+        summary: "One object's place in tonight's ranking, and why",
+        tags: ['Explore'],
+        parameters: [
+          { name: 'objectId', in: 'path', required: true, schema: { type: 'string' }, description: 'Catalog id' },
+          { name: 'siteId', in: 'query', schema: { type: 'string' } },
+          { name: 'date', in: 'query', schema: { type: 'string', format: 'date' } },
+          { name: 'telescopeId', in: 'query', schema: { type: 'string' } },
+        ],
+        responses: { 200: { description: 'best: the ranking answer, or null when the night gives the object nothing' } },
+      },
+    },
     '/explore/next-good-nights/{objectId}': {
       get: {
         summary: 'Upcoming nights ranked for one object',
         tags: ['Explore'],
-        description: 'Per night: peak altitude, hours above the site minimum, moon illumination and proximity verdict, and a 0-1 score. The three best are flagged `isBest`. Geometry only; cloud forecast is not factored in.',
+        description: 'Per night: peak altitude, hours above the site minimum and when they start and end (`visibleStart`, `visibleEnd`), moon illumination and proximity verdict, and a 0-1 score. The three best are flagged `isBest`. Geometry only; cloud forecast is not factored in.',
         parameters: [
           { name: 'objectId', in: 'path', required: true, schema: { type: 'string' } },
           { name: 'days', in: 'query', schema: { type: 'integer', default: 30, maximum: 60 } },
@@ -9021,11 +9226,11 @@ export const spec = {
         summary: 'A season looked back on',
         tags: ['Observations'],
         description: [
-          'A range of observing nights (the evening\'s date) added up from the library: hours, frames and nights by month, telescope and filter (the same breakdown as the object pages); every object imaged, with `isNew` (no night before `from`) and `finished` (a processed picture added in the range); the processed pictures added; and the best imaged nights.',
+          'A range of observing nights (the evening\'s date) added up from the library: hours, frames and nights by month, telescope and filter (the same hours as the object pages); every object imaged, with `isNew` (no night before `from`) and `finished` (a processed picture added in the range), shown with the user\'s own picture whenever it was made, or a catalog photo marked `isReference` when there is none; the processed pictures added; and the best imaged nights.',
           '`weather` counts the nights of the range so far as clear (average cloud at or under 30%), partly cloudy or cloudy (70% or more), imaged or not, at the active site. Nights the server has no record of are filled in from the Open-Meteo archive on the first request, except the last six, which the archive does not have yet.',
           'Pictures are dated by when they were first added, in observing nights at the site; a Dwarf re-stack does not count. `totals.finishedNotImaged` counts finished objects with no night in the range. An image `url` is null when its format cannot be shown.',
-          '`weatherStatus` is `ok`, `unavailable` (the archive could not be asked) or `no-site`. `unreadableFrames` counts sub-frames left out of the hours.',
-          '`previous` totals the year before for a calendar year (to the same date while it runs), else the same number of nights just before; null when nothing was imaged then. `moments` are `longestNight`, `firstLight` (first night on record with a telescope) and `hours` (a hundred hours passed). `highlights` are up to four pictures, no object twice, each with a `kind`: `mostTime`, `mostNights`, `favorite` (the caller\'s newest), `bestNight`, or `latest` when none of those applies.',
+          '`weatherStatus` is `ok`, `unavailable` (the archive could not be asked) or `no-site`. `unreadableFrames` counts sub-frames left out of the hours. `totals.nights` counts every night on record, also one logged by hand; `totals.nightsWithoutTime` says how many of them add no hours.',
+          '`previous` totals the year before for a calendar year (to the same date while it runs), else the same number of nights just before; null when nothing was imaged then. `moments` are `longestNight`, `firstLight` (first night on record with a telescope) and `hours` (a hundred hours passed). `highlights` are up to four pictures, no object twice, each with a `kind`: `mostTime`, `mostNights`, `favorite` (the caller\'s newest), `bestNight`, or `latest` when none of those applies; `isReference` marks a catalog photo there too.',
           'Nothing in the response says where the site is. Ranges span at most ten years.',
         ].join('\n'),
         parameters: [
@@ -9163,6 +9368,21 @@ export const spec = {
           200: jsonResponse('Deletion confirmed', 'AlertDeleted'),
           403: { description: 'FORBIDDEN. Admin only.' },
           404: { description: 'NOT_FOUND. Phone not found.' },
+        },
+      },
+    },
+    '/alerts/devices/{id}/mute': {
+      post: {
+        summary: 'Mute for tonight',
+        tags: ['Alerts'],
+        description: 'Admin only. A button under an alert on the phone. Stops alerts with this key from reaching this phone until the next 07:00 at the observing site.',
+        parameters: [idParam],
+        requestBody: jsonBody('AlertDeviceMute'),
+        responses: {
+          200: jsonResponse('When the mute ends', 'AlertMuteResult'),
+          403: { description: 'FORBIDDEN. Admin only.' },
+          404: { description: 'NOT_FOUND. Phone not found.' },
+          422: { description: 'VALIDATION_ERROR' },
         },
       },
     },
@@ -9809,6 +10029,7 @@ export const spec = {
           { name: 'minAlt', in: 'query', schema: { type: 'number' }, description: 'Override the saved minAlt setting (degrees)' },
           { name: 'type', in: 'query', schema: { type: 'string' }, description: 'Filter by DSO type code or label' },
           { name: 'limit', in: 'query', schema: { type: 'integer', default: 200, maximum: 500 } },
+          { name: 'telescopeId', in: 'query', schema: { type: 'string' }, description: 'The telescope each target\'s fit, filter and hours are judged for. Omitted: the first in use.' },
           { name: 'windowOnly', in: 'query', schema: { type: 'string', enum: ['true', 'false'] }, description: 'With `true`, the night window and Moon only: `targets` is empty and the catalog is not evaluated' },
         ],
         responses: {
@@ -9871,9 +10092,9 @@ export const spec = {
       get: {
         summary: 'List data that is in no project',
         tags: ['Projects'],
-        description: 'Objects with sub-frames no project holds, or a goal still short and no project. Newest data first.',
+        description: 'Objects with sub-frames here that no project holds, newest first. Objects with only stacks for those nights are listed apart in noSubs. The limit applies to each list.',
         parameters: [{ name: 'limit', in: 'query', required: false, schema: { type: 'integer', default: 20 } }],
-        responses: { 200: jsonResponse('The objects, and how many there are in all', 'ProjectLooseObjects') },
+        responses: { 200: jsonResponse('Both lists, and how many objects each has in all', 'ProjectLooseObjects') },
       },
     },
     '/projects/{id}': {
@@ -10255,8 +10476,11 @@ export const spec = {
       get: {
         summary: 'Total integration time for an object',
         tags: ['Reports'],
-        description: 'Reads FITS headers from all sub-frames for this object and aggregates exposure time per session.',
-        parameters: [{ $ref: '#/components/parameters/objectId' }],
+        description: 'Frames and time shot on each night with a picture, from the sub-frames in the library or the telescope\'s own record, whichever is longer. The same totals as the object page.',
+        parameters: [
+          { $ref: '#/components/parameters/objectId' },
+          { name: 'includeVariants', in: 'query', schema: { type: 'string', enum: ['true'] }, description: 'Add the object\'s variants, such as a mosaic' },
+        ],
         responses: {
           200: {
             description: 'Integration stats',
@@ -10269,7 +10493,7 @@ export const spec = {
       get: {
         summary: 'HTML session report',
         tags: ['Reports'],
-        description: 'Returns a self-contained dark-themed HTML page with thumbnail, frame quality breakdown, integration time, FITS metadata, and moon conditions. Suitable for saving, printing, or sharing.',
+        description: 'Returns a self-contained dark-themed HTML page with thumbnail, frames and time shot, gain, sensor temperature, filters, and moon conditions. Suitable for saving, printing, or sharing.',
         parameters: [
           { $ref: '#/components/parameters/objectId' },
           { name: 'sessionDate', in: 'path', required: true, schema: { ...isoDateD }, description: 'Session date YYYY-MM-DD' },
@@ -10393,7 +10617,7 @@ export const spec = {
           200: jsonResponse('The new location and the one that was abandoned', 'StorageLibraryResetResult'),
           400: { description: 'LIBRARY_PINNED. LIBRARY_DIR sets the location.' },
           403: { description: 'FORBIDDEN. Admin only.' },
-          409: { description: 'LIBRARY_BUSY. A migration is running.' },
+          409: { description: 'LIBRARY_MIGRATING, IMPORT_RUNNING, or LIBRARY_BUSY with the running job in `error.work`' },
         },
       },
     },
@@ -10407,7 +10631,7 @@ export const spec = {
           200: jsonResponse('The migration that was started', 'StorageMigrationWrapper'),
           400: { description: 'LIBRARY_PINNED, UNSUPPORTED_PLATFORM, INVALID_NETWORK_CONFIG, NETWORK_TO_NETWORK_UNSUPPORTED or INVALID_PATH' },
           403: { description: 'FORBIDDEN. Admin only.' },
-          409: { description: 'MIGRATION_FAILED' },
+          409: { description: 'MIGRATION_FAILED, IMPORT_RUNNING, or LIBRARY_BUSY with the running job in `error.work`' },
         },
       },
     },
@@ -10435,7 +10659,7 @@ export const spec = {
         responses: {
           200: { description: '`{ result }` for one object, or `{ started: true }` for the whole library' },
           403: { description: 'FORBIDDEN. Admin only.' },
-          409: { description: 'LIBRARY_BUSY, RENEST_RUNNING or IMPORT_RUNNING' },
+          409: { description: 'LIBRARY_MIGRATING, LIBRARY_BUSY, RENEST_RUNNING or IMPORT_RUNNING' },
           500: { description: 'RENEST_FAILED' },
           503: { description: 'LIBRARY_UNAVAILABLE' },
         },
@@ -10518,6 +10742,45 @@ export const spec = {
         },
       },
     },
+    '/storage/analyze/damaged': {
+      get: {
+        summary: 'Progress and result of the damaged files check',
+        tags: ['Storage'],
+        description: 'Admin only. Read-only. The last check since the server started, or the one running now.',
+        responses: {
+          200: { description: 'running, done, total, count, files[] ({ objectId, path, problem: empty | not-fits | truncated }, at most 500), error and finishedAt' },
+          403: { description: 'FORBIDDEN. Admin only.' },
+        },
+      },
+      post: {
+        summary: 'Look for damaged files',
+        tags: ['Storage'],
+        description: 'Admin only. Starts a background check, or joins the running one. Opens only files whose stored size is unusual for their folder, so a damaged file of the usual size is not found. Changes nothing.',
+        responses: {
+          200: { description: 'running, done, total, count, files[] ({ objectId, path, problem: empty | not-fits | truncated }, at most 500), error and finishedAt' },
+          403: { description: 'FORBIDDEN. Admin only.' },
+          503: { description: 'LIBRARY_UNAVAILABLE' },
+        },
+      },
+    },
+    '/storage/analyze/folders': {
+      post: {
+        summary: 'Add, ignore or stop ignoring a folder no object uses',
+        tags: ['Storage'],
+        description: 'Admin only. `add` registers the folder as an object where it is: no file is copied, moved or deleted.',
+        requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['folder', 'action'], properties: { folder: { type: 'string' }, action: { type: 'string', enum: ['add', 'ignore', 'unignore'] } } } } } },
+        responses: {
+          200: { description: 'folder and action, with objectId and files after `add`' },
+          400: { description: 'VALIDATION_ERROR' },
+          403: { description: 'FORBIDDEN. Admin only.' },
+          404: { description: 'NOT_FOUND. The folder is gone, or an object uses it.' },
+          409: { description: 'BUSY, or OBJECT_EXISTS when its object is already in the library' },
+          422: { description: 'NOT_READABLE. Nothing in the folder can be shown.' },
+          500: { description: 'ADD_FOLDER_FAILED' },
+          503: { description: 'LIBRARY_UNAVAILABLE' },
+        },
+      },
+    },
     '/storage/analyze/fix': {
       post: {
         summary: 'Repair one analysis category',
@@ -10528,7 +10791,7 @@ export const spec = {
           200: jsonResponse('The category and its repair counts', 'StorageRepairResult'),
           400: { description: 'BAD_CATEGORY' },
           403: { description: 'FORBIDDEN. Admin only.' },
-          409: { description: 'LIBRARY_UNREADABLE or library busy' },
+          409: { description: 'LIBRARY_UNREADABLE, DAMAGED_CHECK_NOT_READY or library busy' },
           500: { description: 'REPAIR_FAILED' },
           503: { description: 'LIBRARY_UNAVAILABLE' },
         },

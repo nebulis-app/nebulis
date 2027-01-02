@@ -21,6 +21,7 @@
  * sweepExpiredUploads (scheduled from server/index.ts).
  */
 import fs from 'fs';
+import { isUnreadablePicture } from '../imageIntegrity.js';
 import path from 'path';
 import { createHash, randomUUID } from 'crypto';
 import { Transform, type Readable } from 'stream';
@@ -518,6 +519,10 @@ export async function completeUpload(id: string, owner: string): Promise<{
     if (state.sha256 && sha256 !== state.sha256) {
       throw new UploadError(422, 'CHECKSUM_MISMATCH', 'The file received does not match the sha256 given at the start.',
         { expected: state.sha256, actual: sha256 });
+    }
+
+    if (state.target === 'processed-image' && await isUnreadablePicture(state.filename, partPath(id)).catch(() => false)) {
+      throw new UploadError(422, 'UNREADABLE_IMAGE', 'This file is not a readable picture. It may be empty, cut off or another kind of file.');
     }
 
     const record = state.target === 'project-archive'

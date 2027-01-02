@@ -44,13 +44,13 @@ annotateRouter.post('/solver/install', requireAdmin, (_req: Request, res: Respon
   res.apiSuccess(getSolverStatus());
 });
 
-annotateRouter.get('/auto-solve', (_req: Request, res: Response) => {
-  res.apiSuccess(getAutoSolveStatus());
+annotateRouter.get('/auto-solve', async (_req: Request, res: Response) => {
+  res.apiSuccess(await getAutoSolveStatus());
 });
 
-annotateRouter.post('/auto-solve/run', requireAdmin, (_req: Request, res: Response) => {
+annotateRouter.post('/auto-solve/run', requireAdmin, async (_req: Request, res: Response) => {
   void tickAutoSolve().catch(() => undefined);
-  res.apiSuccess(getAutoSolveStatus());
+  res.apiSuccess(await getAutoSolveStatus());
 });
 
 annotateRouter.get('/', async (req: Request, res: Response) => {

@@ -2,7 +2,7 @@ import { fetchJSON } from './client';
 
 /** Settings → Plugins (server/routes/plugins.ts). */
 
-export const PLUGIN_SCOPES = ['library:read', 'location:read', 'planner:read', 'forecast:read', 'equipment:read'] as const;
+export const PLUGIN_SCOPES = ['library:read', 'files:read', 'location:read', 'planner:read', 'forecast:read', 'equipment:read'] as const;
 export type PluginScope = (typeof PLUGIN_SCOPES)[number];
 
 export interface PluginManifest {

@@ -13,6 +13,7 @@
 import fs from 'fs';
 import path from 'path';
 import { withDeadline } from '../deadline.js';
+import { damageReason } from '../imageIntegrity.js';
 import { classifyImportFile, countSkip, summarizeSkips, type ImportSkipSummary, type SkipTally } from './importFilter.js';
 import { isCalibrationFolderName } from './calibrationFolders.js';
 
@@ -94,7 +95,12 @@ export interface SourceWalkResult {
 /** Walk `rootPath`, classifying every real file with `classifyImportFile` under
  *  `settings` (the same app import settings folderScan.ts's scan uses, so a
  *  linked source and a copy-import agree on what counts as real data). */
-export async function walkSource(rootPath: string, settings: Record<string, unknown>): Promise<SourceWalkResult> {
+export async function walkSource(
+  rootPath: string,
+  settings: Record<string, unknown>,
+  /** Already linked, so listed even when damaged: a file being rewritten must not read as deleted. */
+  isLinked: (relPath: string) => boolean = () => false,
+): Promise<SourceWalkResult> {
   const files: WalkedSourceFile[] = [];
   const skipped: SkipTally = new Map();
   const unreadableDirs: string[] = [];
@@ -182,6 +188,11 @@ export async function walkSource(rootPath: string, settings: Record<string, unkn
       try {
         stat = await withDeadline(fs.promises.stat(absPath), IO_DEADLINE_MS, 'stat');
       } catch {
+        continue;
+      }
+      const damage = isLinked(relPath) ? null : await damageReason(entry.name, absPath);
+      if (damage) {
+        countSkip(skipped, damage, 1, stat.size, [relPath]);
         continue;
       }
       files.push({ relPath, absPath, size: stat.size, mtimeMs: stat.mtimeMs });

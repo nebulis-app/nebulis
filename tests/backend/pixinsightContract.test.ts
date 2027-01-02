@@ -35,6 +35,7 @@ import { getArchiveDir } from '../../server/lib/library/archiveFolders';
 import { commitSource } from '../../server/lib/library/librarySources';
 import db from '../../server/lib/db';
 import { CONNECTOR_SOURCE, CORE_SOURCE, evalPjsr, loadConnector } from './helpers/pixinsightScript';
+import { stubFits } from './helpers/fitsBytes';
 
 // The server's per-minute limits are not what this file checks, and the many calls of its script runs would reach
 // the tightest one (30 a minute). The connector's answer to a 429 is tested in pixinsightCore.test.ts.
@@ -80,7 +81,7 @@ beforeAll(async () => {
   const id = 'M31';
   fs.mkdirSync(path.join(LIBRARY_DIR, id), { recursive: true });
   for (const n of [1, 2]) {
-    fs.writeFileSync(path.join(LIBRARY_DIR, id, `sub_0000${n}_M31_10.0s_LP_20241008-22000${n}.fit`), 'fits');
+    fs.writeFileSync(path.join(LIBRARY_DIR, id, `sub_0000${n}_M31_10.0s_LP_20241008-22000${n}.fit`), stubFits('fits'));
   }
   stmts.upsertObject.run(id, id, 2, new Date().toISOString(), 0, null,
     id, 'Andromeda Galaxy', 'Galaxy', 'Andromeda', '', null, null, null, null);
@@ -89,16 +90,16 @@ beforeAll(async () => {
   // A DWARF 3 night as its RAW TELE folder names the sub-frames: `60s60` is 60 s at gain 60 (#115).
   const dwarf = 'M76';
   fs.mkdirSync(path.join(LIBRARY_DIR, dwarf), { recursive: true });
-  fs.writeFileSync(path.join(LIBRARY_DIR, dwarf, 'M 76_60s60_Astro_20261103-210052583_18C.fits'), 'fits-a');
-  fs.writeFileSync(path.join(LIBRARY_DIR, dwarf, 'M 76_60s60_Astro_20261103-210152583_18C.fits'), 'fits-b');
-  fs.writeFileSync(path.join(LIBRARY_DIR, dwarf, 'M 76_120s60_VIS_20261103-211052583_18C.fits'), 'fits-vis');
+  fs.writeFileSync(path.join(LIBRARY_DIR, dwarf, 'M 76_60s60_Astro_20261103-210052583_18C.fits'), stubFits('fits-a'));
+  fs.writeFileSync(path.join(LIBRARY_DIR, dwarf, 'M 76_60s60_Astro_20261103-210152583_18C.fits'), stubFits('fits-b'));
+  fs.writeFileSync(path.join(LIBRARY_DIR, dwarf, 'M 76_120s60_VIS_20261103-211052583_18C.fits'), stubFits('fits-vis'));
   stmts.upsertObject.run(dwarf, dwarf, 3, new Date().toISOString(), 0, null,
     dwarf, 'Little Dumbbell Nebula', 'Planetary Nebula', 'Perseus', '', null, null, null, null);
   stmts.addSession.run(dwarf, '2026-11-03');
 
   const biasDir = path.join(getArchiveDir(null), 'Bias', 'G100_TECm8');
   fs.mkdirSync(biasDir, { recursive: true });
-  fs.writeFileSync(path.join(biasDir, 'Bias_5.0s_Bin1_Dark_gain100_20260815-193219_2deg_-8.0C_0001.fit'), 'frame-bytes');
+  fs.writeFileSync(path.join(biasDir, 'Bias_5.0s_Bin1_Dark_gain100_20260815-193219_2deg_-8.0C_0001.fit'), stubFits('frame-bytes'));
 });
 
 afterAll(async () => {
@@ -283,8 +284,8 @@ describe('connector → server contract: response shapes', () => {
     const first = body.data.files.find((f: { name: string }) => f.name.includes('210052583'));
     const whole = await fetch(`${baseUrl}/api/v1/library/file?path=${encodeURIComponent(first.path)}`);
     expect(whole.status).toBe(200);
-    expect(await whole.text()).toBe('fits-a');
-    const rest = await fetch(`${baseUrl}/api/v1/library/file?path=${encodeURIComponent(first.path)}`, { headers: { Range: 'bytes=4-' } });
+    expect(await whole.text()).toBe(stubFits('fits-a').toString());
+    const rest = await fetch(`${baseUrl}/api/v1/library/file?path=${encodeURIComponent(first.path)}`, { headers: { Range: `bytes=${stubFits('fits-a').length - 2}-` } });
     expect(rest.status).toBe(206);
     expect(await rest.text()).toBe('-a');
   });
@@ -330,7 +331,7 @@ describe('connector → server contract: response shapes', () => {
     const folder = path.join(root, 'M 31 - Andromeda');
     fs.mkdirSync(folder, { recursive: true });
     const names = [1, 2, 3].map(n => `Light_M 31_10.0s_IRCUT_20260101-20000${n}.fit`);
-    for (const n of names) fs.writeFileSync(path.join(folder, n), 'fits');
+    for (const n of names) fs.writeFileSync(path.join(folder, n), stubFits('fits'));
     await commitSource(root, { importJpg: true, importFits: true, importSubFrames: true }, { label: 'linked' });
     const objectId = (db.prepare('SELECT DISTINCT objectId FROM libraryFiles WHERE sourceId IS NOT NULL').get() as { objectId: string }).objectId;
     const night = (await api('GET', `/library/objects/${encodeURIComponent(objectId)}/sessions`)).body.data[0].date as string;

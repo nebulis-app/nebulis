@@ -2,15 +2,16 @@ import { QueryFailure } from '../components/ui/QueryFailure';
 import { failedQueries, heldFailure } from '../lib/failedQuery';
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useState, useMemo, useRef, useEffect, Suspense } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Map as MapIcon, MapPin, Clock, Calendar } from 'lucide-react';
+import { Map as MapIcon, MapPin, Clock, Calendar, Layers } from 'lucide-react';
 import { getObservations, getObservationLocations, type ObservationSummary } from '../lib/api/observations';
 import { getLibraryObjects } from '../lib/api/library';
 import { baseIdLookup } from '../lib/variantFamily';
 import { lazyRoute } from '../lib/chunkReload';
 import { CalendarShareModal } from '../components/calendar/CalendarShareModal';
 import { MonthGrid, type CalendarDay } from '../components/calendar/MonthGrid';
+import { PlannedNightEntry } from '../components/calendar/PlanNightBadges';
 import { ListShareModal } from '../components/observations/ListShareModal';
 import { MapShareModal } from '../components/observations/MapShareModal';
 import { ObservationsList } from '../components/observations/ObservationsList';
@@ -25,7 +26,7 @@ import {
   summarize,
   nearestObservedDate,
 } from '../lib/observationStats';
-import { resolveObjectLabel, formatObservationDate } from '../lib/observationDisplay';
+import { resolveObjectLabel, formatObservationDate, observationEntryLabel } from '../lib/observationDisplay';
 import type { CalendarShareData } from '../lib/calendarShare';
 import type { ListShareData } from '../lib/listShare';
 import { setUiSetting } from '../lib/uiSettings';
@@ -40,18 +41,13 @@ import type { ObservationsWorldMapHandle } from '../components/ObservationsWorld
 import { listTelescopes, type TelescopeProfile } from '../lib/api/telescopes';
 import { listPlanNights } from '../lib/api/plannedSessions';
 import { indexPlanByDate } from '../lib/planNights';
+import { splitDay } from '../lib/monthGridFit';
 import { useTheme } from '../hooks/useTheme';
 import { LibraryIndexNotice } from '../components/LibraryIndexNotice';
 import { useLocalToday } from '../hooks/useLocalToday';
 import { nightSafeColor } from '../lib/nightSafeColor';
-import { cleanCatalogId, formatObjectName } from '../lib/utils';
+import { cleanCatalogId } from '../lib/utils';
 import { formatDate, formatClock, weekStartsOn } from '../lib/formatLocale';
-
-function obsName(obs: ObservationSummary): string {
-  const id = cleanCatalogId(obs.objectId);
-  const name = cleanCatalogId(obs.objectName);
-  return formatObjectName(id, name);
-}
 
 export function ObservationsCalendar() {
   const [visiblePerDay, setVisiblePerDay] = useState(3);
@@ -64,6 +60,7 @@ export function ObservationsCalendar() {
     return () => { root.style.scrollbarGutter = previous; };
   }, []);
   const { t } = useTranslation('observations');
+  const { t: tl } = useTranslation('library');
   const { isDark, isNight, isSpace } = useTheme();
   /** Null until the user picks a month, so the landing month can follow the
    *  data (see `currentMonth` below) without an effect racing the query. */
@@ -152,7 +149,9 @@ export function ObservationsCalendar() {
   // come from more than one rig and the filter/rig column are worth showing.
   const showTelescopeUI = telescopes.length >= 2 || telescopes.some(s => (s.opticalConfigs?.length ?? 0) >= 2);
   const [view, setView] = useState<ObservationsView>('calendar');
-  const [telescopeFilter, setTelescopeFilter] = useState<string>(ALL_TELESCOPES_FILTER);
+  // A telescope's chip on a night links here with its id, so the page opens on that telescope.
+  const [searchParams] = useSearchParams();
+  const [telescopeFilter, setTelescopeFilter] = useState<string>(() => searchParams.get('telescopeId') || ALL_TELESCOPES_FILTER);
 
   // Observation-site coordinates power the map view; fetched lazily on first open.
   const locationsQuery = useQuery({
@@ -361,6 +360,11 @@ export function ObservationsCalendar() {
     year: 'numeric',
   });
 
+  // One color on every entry says nothing, so the dots wait for a month with two telescopes in it.
+  const showTelescopeDots = showTelescopeUI && new Set(
+    calendarDays.flatMap(d => (observationsByDate.get(d.date) ?? []).flatMap(o => o.telescopeId ?? [])),
+  ).size > 1;
+
   const navigateMonth = (direction: -1 | 1) => {
     setCurrentMonth(prev => {
       let { year, month } = prev;
@@ -375,12 +379,13 @@ export function ObservationsCalendar() {
 
   // Stats reflect the telescope filter, so the hero's numbers always describe
   // the same set of nights the grid is drawing.
-  // Folds mosaics into their object, so "objects" is the number the Library shows.
-  const { data: libraryObjects } = useQuery({ queryKey: ['library-objects'], queryFn: getLibraryObjects, staleTime: 5 * 60 * 1000 });
+  // Folds mosaics into their object, and with no filter counts the objects the Library shows, nights or not.
+  const { data: libraryObjects, isLoading: libraryLoading } = useQuery({ queryKey: ['library-objects'], queryFn: getLibraryObjects, staleTime: 5 * 60 * 1000 });
   const baseId = useMemo(() => baseIdLookup(libraryObjects), [libraryObjects]);
-  const totals = useMemo(() => summarize(filteredObservations, baseId), [filteredObservations, baseId]);
-  const totalObservations = totals.sessions;
-  const uniqueObjects = totals.objects;
+  const libraryCount = effectiveTelescopeFilter === ALL_TELESCOPES_FILTER ? libraryObjects?.length : undefined;
+  const totals = useMemo(() => summarize(filteredObservations, baseId, libraryCount), [filteredObservations, baseId, libraryCount]);
+  const totalObservations = totals.observations;
+  const uniqueObjects = totals.observedObjects;
 
   const observedDates = useMemo(
     () => [...new Set(filteredObservations.map(o => o.date))],
@@ -428,7 +433,8 @@ export function ObservationsCalendar() {
   // `filteredObservations` directly, so the export matches the table's
   // current sort instead of always reflecting some other default order.
   const listShareData: ListShareData = useMemo(() => ({
-    rows: listShareState.rows.map(obs => {
+    // The card counts its rows as observations, so a night without a picture stays off it.
+    rows: listShareState.rows.filter(obs => obs.hasPicture !== false).map(obs => {
       const { display, catalog } = resolveObjectLabel(obs);
       const scope = obs.telescopeId ? telescopeById.get(obs.telescopeId) : undefined;
       return {
@@ -448,7 +454,7 @@ export function ObservationsCalendar() {
   // locations — sharing an empty or still-loading map isn't a useful action.
   const canShare = view === 'map'
     ? !locationsLoading && filteredLocations.length > 0
-    : totalObservations > 0;
+    : filteredObservations.length > 0;
 
   const shareTitle = view === 'map'
     ? t('calendarPage.shareMapTitle')
@@ -472,7 +478,7 @@ export function ObservationsCalendar() {
       <LibraryIndexNotice isDark={isDark} />
       <TourAnchor id="observations" className="mb-4 block">
       <ObservationsHeader
-        pending={isLoading || loadFailed}
+        pending={isLoading || loadFailed || libraryLoading}
         totals={totals}
         isDark={isDark}
         filteredLabel={
@@ -488,7 +494,8 @@ export function ObservationsCalendar() {
       />
       </TourAnchor>
 
-      <div className={`overflow-hidden rounded-2xl border ${
+      {/* mb-0: a preview or popup opening after this card must not give it a margin, which made the page scroll. */}
+      <div className={`mb-0 overflow-hidden rounded-2xl border ${
         isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white'
       }`}>
       <ObservationsToolbar
@@ -587,8 +594,7 @@ export function ObservationsCalendar() {
             setCurrentMonth({ year: y, month: m - 1 });
           }}
           telescopeById={telescopeById}
-          showTelescopeUI={showTelescopeUI}
-          obsName={obsName}
+          showTelescopeDots={showTelescopeDots}
           formatTime={formatTime}
           onExpandDay={(date, rect) => {
             const next = expandedDay === date ? null : date;
@@ -629,29 +635,35 @@ export function ObservationsCalendar() {
           cannot clip it regardless of which row the day cell is in. */}
       {expandedDay && expandedDayRect && (() => {
         const POPUP_W = 224; // w-56
+        const POPUP_MAX_H = 260; // a busier night scrolls inside
         let popupLeft = expandedDayRect.left;
         if (popupLeft + POPUP_W > window.innerWidth - 8) popupLeft = window.innerWidth - POPUP_W - 8;
         popupLeft = Math.max(8, popupLeft);
         let popupTop = expandedDayRect.bottom + 4;
         // Flip above if there isn't enough room below
-        if (popupTop + 260 > window.innerHeight - 8) popupTop = Math.max(8, expandedDayRect.top - 260 - 4);
+        if (popupTop + POPUP_MAX_H > window.innerHeight - 8) popupTop = Math.max(8, expandedDayRect.top - POPUP_MAX_H - 4);
 
-        const overflowObs = (observationsByDate.get(expandedDay) ?? []).slice(visiblePerDay);
+        const { hiddenObservations: overflowObs, hiddenPlans } = splitDay(
+          observationsByDate.get(expandedDay) ?? [],
+          showPlanned ? planByDate.get(expandedDay)?.unmatched ?? [] : [],
+          visiblePerDay,
+        );
         const dateLabel = formatDate(new Date(expandedDay + 'T12:00:00'), { month: 'short', day: 'numeric' });
 
         return (
           <div
             ref={expandedRef}
-            className={`rounded-xl border shadow-lg p-2 space-y-1 ${
+            className={`overflow-y-auto rounded-xl border shadow-lg p-2 space-y-1 ${
               isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'
             }`}
-            style={{ position: 'fixed', top: popupTop, left: popupLeft, width: POPUP_W, zIndex: 50 }}
+            style={{ position: 'fixed', top: popupTop, left: popupLeft, width: POPUP_W, maxHeight: POPUP_MAX_H, zIndex: 50 }}
           >
             <div className={`text-[0.6875rem] font-medium px-2 py-1 ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
-              {t('calendarPage.moreAtDate', { count: overflowObs.length, date: dateLabel })}
+              {t('calendarPage.moreAtDate', { count: overflowObs.length + hiddenPlans.length, date: dateLabel })}
             </div>
             {overflowObs.map(obs => {
               const scope = obs.telescopeId ? telescopeById.get(obs.telescopeId) : null;
+              const { name, mosaic } = observationEntryLabel(obs);
               return (
                 <Link
                   key={obs.id}
@@ -659,7 +671,7 @@ export function ObservationsCalendar() {
                   onClick={() => { setExpandedDay(null); setExpandedDayRect(null); clearHoverTimers(); setHoverPreview(null); }}
                   onMouseEnter={e => handleObsHoverEnter(obs, e.currentTarget)}
                   onMouseLeave={handleObsHoverLeave}
-                  title={scope ? `${obsName(obs)} · ${scope.name}` : obsName(obs)}
+                  title={scope ? `${name} · ${scope.name}` : name}
                   className={`block rounded-lg px-2 py-1.5 text-xs transition ${
                     isNight
                       ? 'hover:bg-red-950/50 text-red-400'
@@ -671,14 +683,15 @@ export function ObservationsCalendar() {
                   }`}
                 >
                   <div className="flex items-center gap-1.5">
-                    {showTelescopeUI && scope && (
+                    {showTelescopeDots && scope && (
                       <span
                         className="w-1.5 h-1.5 rounded-full shrink-0"
                         style={{ backgroundColor: nightSafeColor(scope.color, isNight) }}
                         aria-hidden="true"
                       />
                     )}
-                    <div className="font-medium truncate">{obsName(obs)}</div>
+                    <div className="font-medium truncate">{name}</div>
+                    {mosaic && <Layers className="h-3 w-3 shrink-0 text-slate-400" aria-label={tl('objectMedia.tile.mosaic')} />}
                   </div>
                   {obs.startTime && (
                     <div className={`flex items-center gap-1 ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
@@ -692,6 +705,7 @@ export function ObservationsCalendar() {
                 </Link>
               );
             })}
+            {hiddenPlans.map(plan => <PlannedNightEntry key={plan.objectId} plan={plan} isDark={isDark} size="cell" />)}
           </div>
         );
       })()}
@@ -774,7 +788,7 @@ function ObservationHoverPreview({
       </div>
       <div className="px-3 py-2">
         <div className={`text-sm font-medium truncate ${isDark ? 'text-slate-100' : 'text-slate-800'}`}>
-          {obsName(obs)}
+          {observationEntryLabel(obs).name}
         </div>
         <div className={`text-xs truncate ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
           {cleanCatalogId(obs.catalogId)}

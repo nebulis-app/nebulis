@@ -4,9 +4,10 @@
     "title": "{{verdict}} — eine Nacht zum Fotografieren.",
     "titleNoForecast": "Deine Nacht auf einen Blick.",
     "summary": "{{advice}}",
-    "summaryNoAdvice": "Die Nacht gehört dir.",
     "dark": "Astronomische Dunkelheit",
     "best": "Bestes Zeitfenster",
+    "nextWindow": "Nächstes Fenster",
+    "windowPassed": "Vorbei",
     "moon": "Mond",
     "darkSub": "{{hours}} h dunkler Himmel",
     "moonSub": "{{phase}} · Untergang {{time}}",
@@ -27,7 +28,8 @@
   },
   "board": {
     "count": "{{count}} von {{max}} Widgets",
-    "customize": "Dashboard bearbeiten",
+    "widgetCount_one": "{{count}} Widget",
+    "widgetCount_other": "{{count}} Widgets",
     "done": "Fertig",
     "add": "Widget hinzufügen",
     "remove": "{{name}} entfernen",
@@ -35,7 +37,7 @@
     "moveLater": "Nach hinten verschieben",
     "size": "Größe",
     "open": "Ganze Seite öffnen",
-    "customizeBoard": "Dashboard bearbeiten",
+    "customizeBoard": "Widgets bearbeiten",
     "addTitle": "Widget hinzufügen",
     "addSubtitle": "{{count}} von {{max}} platziert",
     "search": "Widgets suchen",
@@ -72,28 +74,34 @@
       "imaging": "Teleskop",
       "custom": "Eigenes Layout",
       "migrated": "Mein Dashboard",
-      "modified": "Geändert",
-      "save": "Speichern",
-      "saveAs": "Speichern unter…",
       "saveShort": "Speichern",
       "rename": "Umbenennen",
       "delete": "Löschen",
       "deleteConfirm": "Löschen",
-      "revert": "Änderungen verwerfen",
       "nameLabel": "Name",
       "taken": "Du hast bereits ein Dashboard mit diesem Namen.",
       "full": "Du kannst bis zu {{max}} Dashboards behalten. Lösche eines, um ein weiteres zu speichern.",
       "saveAsTitle": "Als neues Dashboard speichern",
       "builtInHint": "{{name}} ist mitgeliefert und kann nicht geändert werden. Gib deiner Version einen Namen, um sie zu behalten.",
-      "notNow": "Jetzt nicht",
       "renameTitle": "Dashboard umbenennen",
       "deleteTitle": "„{{name}}“ löschen?",
       "deleteBody": "Das Dashboard wird entfernt und Start kehrt zu „Tonight“ zurück.",
+      "deleteBodyOther": "Das Dashboard wird entfernt. Das geöffnete bleibt, wie es ist.",
       "copyName": "{{name}} Kopie",
       "openedToast": "{{name}} geöffnet",
       "savedToast": "{{name}} gespeichert",
       "deletedToast": "{{name}} gelöscht",
-      "revertedToast": "Änderungen verworfen"
+      "keepEditing": "Weiter bearbeiten",
+      "discardedToast": "Änderungen verworfen",
+      "fullWhileEditing": "Du hast bereits {{max}} Dashboards. Wähle „Abbrechen“ und lösche dann eines, um Platz zu schaffen.",
+      "new": "Neues Dashboard",
+      "startFrom": "Beginnen mit",
+      "startCopy": "Kopie von „{{name}}“",
+      "startBlank": "Leer",
+      "create": "Erstellen",
+      "duplicate": "Duplizieren",
+      "rowOptions": "{{name}}: Optionen",
+      "customizeCopy": "Kopie anpassen"
     },
     "cancel": "Abbrechen"
   },
@@ -163,6 +171,7 @@
       "backup": "Sicherung",
       "online": "Erreichbar",
       "offline": "Nicht erreichbar",
+      "offlineNamed": "{{name}} nicht erreichbar",
       "none": "Nicht eingerichtet",
       "running": "Synchronisiert",
       "never": "Nie",
@@ -197,9 +206,12 @@
       "rises": "Aufgang {{time}}",
       "sets": "Untergang {{time}}"
     },
+    "targetScore": {
+      "label": "Zielwertung",
+      "hint": "Wie gut sich dieses Ziel heute Nacht eignet, von 100 Punkten. Es zählen Höhe, Dauer über dem Horizont, Helligkeit, Größe, der Mond und wie lohnend das Objekt ist. Das Wetter ist nicht enthalten."
+    },
     "suggested": {
       "title": "Vorgeschlagenes Ziel",
-      "eyebrow": "Für deinen Katalog vorgeschlagen",
       "add": "Zur Wunschliste",
       "added": "Auf der Wunschliste",
       "empty": "Kein neues Ziel als Vorschlag.",
@@ -252,7 +264,7 @@
     },
     "hourly": {
       "title": "Stunde für Stunde",
-      "empty": "Keine dunklen Stunden in der Vorhersage für heute Nacht."
+      "empty": "Keine Vorhersagestunden im Aufnahmefenster heute Nacht."
     },
     "targetGrid": {
       "title": "Ziele heute Nacht",
@@ -268,7 +280,7 @@
       "planned": "{{name}} ist für heute Nacht geplant",
       "done": "{{name}} geplant: {{start}}–{{end}}",
       "noRoom": "Heute Nacht ist keine Zeit mehr frei für {{name}}.",
-      "noWindow": "Heute Nacht gibt es kein Dunkelfenster.",
+      "noWindow": "Heute Nacht kein Aufnahmefenster.",
       "failed": "{{name}} konnte nicht eingeplant werden."
     },
     "control": {

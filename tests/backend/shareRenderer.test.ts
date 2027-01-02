@@ -92,7 +92,7 @@ describe('shareImageManifest', () => {
     const { picture } = await renderShareImage('p4');
 
     const dirty = { ...picture, filename: 'C:/secret/path.fit', siteName: 'Home', serial: 'SN-1' };
-    const manifest = shareImageManifest(dirty as typeof picture);
+    const manifest = await shareImageManifest(dirty as typeof picture);
     expect(ShareImageManifestSchema.parse(manifest)).toEqual(manifest);
     const json = JSON.stringify(manifest);
     expect(json).not.toContain('secret');

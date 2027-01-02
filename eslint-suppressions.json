@@ -81,7 +81,7 @@
   },
   "server/lib/library/import.ts": {
     "local/no-sync-fs": {
-      "count": 23
+      "count": 22
     }
   },
   "server/lib/library/importStaging.ts": {
@@ -116,7 +116,7 @@
   },
   "server/lib/library/libraryLayout.ts": {
     "local/no-sync-fs": {
-      "count": 4
+      "count": 2
     }
   },
   "server/lib/library/libraryRekey.ts": {
@@ -131,7 +131,7 @@
   },
   "server/lib/library/librarySources.ts": {
     "local/no-sync-fs": {
-      "count": 14
+      "count": 13
     }
   },
   "server/lib/library/manualObservation.ts": {
@@ -156,12 +156,12 @@
   },
   "server/lib/library/objects.ts": {
     "local/no-sync-fs": {
-      "count": 32
+      "count": 30
     }
   },
   "server/lib/library/observations.ts": {
     "local/no-sync-fs": {
-      "count": 38
+      "count": 33
     }
   },
   "server/lib/library/processed.ts": {
@@ -236,7 +236,7 @@
   },
   "server/routes/library.ts": {
     "local/no-sync-fs": {
-      "count": 57
+      "count": 56
     }
   },
   "server/routes/meta.ts": {

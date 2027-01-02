@@ -72,7 +72,9 @@ describe('timezone helpers', () => {
     expect(night.nightEnd).toBeNull();
     expect(night.nauticalDusk).toBeNull();
     expect(night.nauticalDawn).toBeNull();
-    expect(resolvePlannerDarkWindow(night)).toBeNull();
+    // A bright night (the Sun 9 degrees down around midnight), not an afternoon.
+    expect(night.imaging?.darkness).toBe('bright');
+    expect(['23', '00']).toContain(resolvePlannerDarkWindow(night)!.start.toLocaleTimeString('en-GB', { timeZone: 'Europe/Moscow' }).slice(0, 2));
   });
 
   // CODE_AUDIT.md Finding 24: zonedDateTimeToUtc's fixed-point iteration

@@ -29,6 +29,7 @@ import { setDriveBindings, driveBlocksForProfile, isClaimable, type DriveBlock, 
 import {
   getTransportsForProfile, selectActiveTransport, invalidateActiveTransportCache, type TelescopeTransport,
 } from './telescopeTransports.js';
+import { getWalkerConfig } from './walkers/index.js';
 import {
   getAllProfiles, getProfileByDeviceId, setProfileDeviceId, type TelescopeProfile,
 } from './telescopes.js';
@@ -153,6 +154,36 @@ function blockMessage(profile: TelescopeProfile, b: Pick<DriveBlock, 'path' | 'o
     : `The USB drive at ${b.path} is not the one Nebulis paired with ${profile.name}. Plug in ${profile.name}'s own drive, or unplug the other one.`;
 }
 
+async function isFolder(p: string): Promise<boolean> {
+  return fs.promises.stat(p).then(s => s.isDirectory(), () => false);
+}
+
+/**
+ * Why a USB import cannot run: the drive is not plugged in, or its path is not where the telescope keeps its files.
+ * Null when it can, or when this is not a USB import. A missing folder reads as an empty one further down, so without
+ * this the sync finished as if the telescope had nothing new.
+ */
+async function missingUsbStorage(profile: TelescopeProfile, transport: TelescopeTransport | null): Promise<string | null> {
+  if (transport && transport.kind !== 'local') return null;
+  if (!transport && driveBlocksForProfile(profile.id).length > 0) return null; // refused below, with its own reason
+  const saved = getTransportsForProfile(profile.id);
+  const localPath = transport?.localPath
+    ?? saved.find(t => t.kind === 'local' && t.localPath)?.localPath
+    // A telescope saved before connections had their own rows.
+    ?? (saved.length === 0 && profile.connectionType === 'local' ? profile.localPath : '');
+  if (!localPath) return null;
+  if (!await isFolder(localPath)) {
+    return `${profile.name}'s USB storage is not connected. Nebulis looked for it at ${localPath}. Plug it in and try again, or change the path in Settings, Telescopes.`;
+  }
+  const { basePath } = getWalkerConfig(profile.kind);
+  if (basePath && !await isFolder(path.join(localPath, basePath))) {
+    // The wrong drive, or an empty one, is explained better by the identity check.
+    if (profile.trackDeviceIdentity && (await inspectDriveFor(localPath, profile.kind)).hasOwnFolders === false) return null;
+    return `There is no ${basePath} folder in ${localPath}. Choose the folder that contains ${basePath} in Settings, Telescopes, ${profile.name}.`;
+  }
+  return null;
+}
+
 /**
  * Settle which transport an import should use, or say why none can be used. Replaces a bare `selectActiveTransport`
  * in the import paths: it scans first (so a drive that moved is followed), and it refuses to import from a USB drive
@@ -170,6 +201,9 @@ export async function prepareActiveTransport(
     error,
     ...(claimable ? { mismatch: { profileId: profile.id, transportId, path } } : {}),
   });
+
+  const absent = await missingUsbStorage(profile, transport);
+  if (absent) return { transport: null, error: absent };
 
   if (transport?.kind === 'local' && profile.trackDeviceIdentity) {
     // The scan is a few seconds old at most, but this is the last look before files are copied.

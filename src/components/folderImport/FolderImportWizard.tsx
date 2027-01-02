@@ -15,6 +15,7 @@ import {
   type ImportCommitPlan,
   type FailedFile,
 } from '../../lib/api/library';
+import { runWhenLibraryIsFree, WaitStoppedError } from '../../lib/libraryWait';
 import { useTheme } from '../../hooks/useTheme';
 import { formatBytes } from '../../lib/utils';
 import { Modal } from '../ui/Modal';
@@ -142,6 +143,8 @@ export function FolderImportWizard({
   // staging dir handleClose had already deleted via discardImportTempSession.
   // Same pattern as SyncSubframesModal's cancelledRef.
   const canceledRef = useRef(false);
+  /** While waiting: what is using the library, as a sentence. */
+  const [waitingFor, setWaitingFor] = useState('');
   useEffect(() => {
     canceledRef.current = false;
     return () => { canceledRef.current = true; };
@@ -171,44 +174,20 @@ export function FolderImportWizard({
   }, [startScan]);
 
   // ── Phase 2: commit ──────────────────────────────────────────────────────
-  // Retries on a lock conflict (409) instead of failing outright, mirroring
-  // SyncSubframesModal: the auto-import scheduler can fire at any moment, and
-  // a review session the user spent minutes on shouldn't be thrown away just
-  // because it lost a race to claim the lock.
+  // Waits for whatever is using the library instead of failing outright, like
+  // SyncSubframesModal: the auto-import scheduler, a linked folder's rescan or
+  // the nightly archive can start at any moment, and a review the user spent
+  // minutes on shouldn't be thrown away because it lost a race for the lock.
   const commitMutation = useMutation({
     mutationFn: async (plan: ImportCommitPlan) => {
-      let attempt = 0;
-      while (true) {
-        if (canceledRef.current) throw new Error(t('folderImportWizard.importCancelledError'));
-        try {
-          return await commitFolderImport(plan);
-        } catch (err) {
-          const msg = err instanceof Error ? err.message : '';
-          const isLocked = msg.toLowerCase().includes('already in progress');
-          if (!isLocked || attempt >= 20) throw err;
-          attempt++;
-          setPhase('waiting');
-          // Self-rescheduling poll (not setInterval) so a slow status call
-          // doesn't stack requests, with a bail after 5 straight failures so
-          // an unreachable server throws instead of hanging in 'waiting'.
-          const finished = await new Promise<boolean>(resolve => {
-            let waitErrors = 0;
-            const tick = async () => {
-              if (canceledRef.current) { resolve(false); return; }
-              try {
-                const s = await getImportStatus();
-                waitErrors = 0;
-                if (!s.running) { resolve(true); return; }
-              } catch {
-                if (++waitErrors >= 5) { resolve(false); return; }
-              }
-              if (!canceledRef.current) setTimeout(tick, 2000);
-            };
-            setTimeout(tick, 2000);
-          });
-          if (canceledRef.current) throw new Error(t('folderImportWizard.importCancelledError'));
-          if (!finished) throw new Error(t('folderImportWizard.lostConnectionWaiting'));
-        }
+      try {
+        return await runWhenLibraryIsFree(() => commitFolderImport(plan), {
+          isCanceled: () => canceledRef.current,
+          onWaiting: work => { setWaitingFor(work); setPhase('waiting'); },
+        });
+      } catch (err) {
+        if (!(err instanceof WaitStoppedError)) throw err;
+        throw new Error(t(err.reason === 'canceled' ? 'folderImportWizard.importCancelledError' : 'folderImportWizard.lostConnectionWaiting'));
       }
     },
     onSuccess: () => {
@@ -426,7 +405,7 @@ export function FolderImportWizard({
               {t('folderImportWizard.waitingTitle')}
             </p>
             <p className={`text-xs max-w-xs ${mutedText}`}>
-              {t('folderImportWizard.waitingHint')}
+              {t('folderImportWizard.waitingHint', { work: waitingFor })}
             </p>
           </div>
         )}
@@ -617,12 +596,16 @@ function CommitProgress({
       <div className="flex flex-col items-center gap-3 py-14 text-center">
         <CheckCircle2 className="w-10 h-10 text-emerald-500" />
         <p className={`font-medium ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>{t('folderImportWizard.importComplete')}</p>
-        <p className={`text-sm ${subText}`}>
-          {t('folderImportWizard.filesImported', {
-            files: t('folderImportWizard.filesCount', { count: filesDone }),
-            objects: t('folderImportWizard.objectsCount', { count: objectsTotal }),
-          })}
-        </p>
+        {/* filesDone also counts the files that were already there, so it is not the number imported. */}
+        {(filesImported > 0 || alreadyThere === 0) && (
+          <p className={`text-sm ${subText}`}>
+            {t('folderImportWizard.filesImported', {
+              files: t('folderImportWizard.filesCount', { count: filesImported }),
+              objects: t('folderImportWizard.objectsCount', { count: objectsTotal }),
+            })}
+          </p>
+        )}
+        {alreadyThere > 0 && <p className={`text-sm ${subText}`}>{t('folderImportWizard.alreadyThere', { count: alreadyThere })}</p>}
         {keptNotes}
       </div>
     );

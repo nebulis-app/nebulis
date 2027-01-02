@@ -2,11 +2,15 @@ import { describe, it, expect } from 'vitest';
 import { getCuratedDescription, getSiblingDescription } from '../../server/lib/curatedDescriptions.js';
 
 describe('getSiblingDescription', () => {
-  it('lends NGC6992\'s paragraph to NGC6995, which shares the Eastern Veil name', () => {
-    expect(getCuratedDescription('NGC6995')).toBeNull();
-    const text = getSiblingDescription('NGC6995');
-    expect(text?.extract.startsWith('NGC 6995 is a section of the Eastern Veil Nebula.')).toBe(true);
-    expect(text?.extract).toContain('NGC 6992 is the bright eastern arc');
+  it('can lend NGC4567\'s paragraph to NGC4568, which shares the Butterfly Galaxies name', () => {
+    const text = getSiblingDescription('NGC4568');
+    expect(text?.extract.startsWith('NGC 4568 is a section of the Butterfly Galaxies.')).toBe(true);
+    expect(text?.extract).toContain('NGC 4567 is the northern member');
+  });
+
+  it('has a paragraph of its own for NGC6995, the southern part of the Eastern Veil', () => {
+    expect(getCuratedDescription('NGC6995')?.extract).toContain('Eastern Veil Nebula');
+    expect(getSiblingDescription('NGC6995')).toBeNull();
   });
 
   it('does not lend a description to an object that has its own', () => {

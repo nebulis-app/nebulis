@@ -155,14 +155,14 @@ export function Canvas({ edit, recipe, preview, startTools, view, zoomer, origin
   };
 
   return (
-    <div className="relative flex h-[62vh] min-h-96 flex-col overflow-hidden bg-slate-950 p-3 lg:h-auto lg:min-h-0 lg:flex-1">
+    <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-slate-950 p-3">
       <div
         ref={attach}
         tabIndex={crop ? -1 : 0}
         role={crop ? undefined : 'application'}
         aria-label={crop ? undefined : t('edit.stageLabel')}
         className={`relative flex min-h-0 flex-1 select-none items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${
-          crop ? '' : `overflow-hidden ${zoomed ? 'cursor-grab touch-none active:cursor-grabbing' : comparing ? 'cursor-ew-resize touch-pan-y' : 'cursor-crosshair touch-pan-y'}`
+          crop ? '' : `overflow-hidden ${zoomed ? 'cursor-grab touch-none active:cursor-grabbing' : comparing ? 'cursor-ew-resize touch-pan-y' : 'cursor-default touch-pan-y'}`
         }`}
         onPointerDown={down}
         onPointerMove={move}
@@ -205,7 +205,7 @@ export function Canvas({ edit, recipe, preview, startTools, view, zoomer, origin
         )}
       </div>
 
-      {error && <p role="alert" className="absolute inset-x-3 bottom-3 rounded-xl bg-black/90 p-3 text-sm text-red-400">{t('edit.previewFailed')} {error}</p>}
+      {error && <p role="alert" className="on-dark absolute inset-x-3 bottom-3 rounded-xl bg-black/90 p-3 text-sm text-red-400">{t('edit.previewFailed')} {error}</p>}
       {(fetching || waiting) && (
         <p role="status" className="absolute right-3 top-3 flex items-center gap-2 rounded-full bg-black/80 px-3 py-1.5 text-xs text-on-dark">
           <Loader2 className="h-4 w-4 animate-spin text-accent-500" aria-hidden="true" />

@@ -27,7 +27,7 @@ function render(sessions: PlannedSession[], targets: unknown[], readAt = Date.pa
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
   client.setQueryData(['control-night-window'], { timelineStart: from, timelineEnd: to, nightStart: from, nightEnd: to, observerTimezone: 'America/Chicago', targets: [] });
   client.setQueryData(['planned-sessions', from, to], sessions, { updatedAt: readAt });
-  client.setQueryData(['control-best-now'], { locationSet: true, targets, nightStart: from, nightEnd: to }, { updatedAt: readAt });
+  client.setQueryData(['control-best-now', 30], { locationSet: true, targets, nightStart: from, nightEnd: to }, { updatedAt: readAt });
   return renderToStaticMarkup(
     <ThemeProvider><QueryClientProvider client={client}><MemoryRouter>
       <TonightCard isDark timeZone="America/Chicago" onPick={() => {}} />

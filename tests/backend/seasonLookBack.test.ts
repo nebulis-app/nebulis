@@ -49,7 +49,7 @@ describe('the moments of a season', () => {
 
 describe('the pictures at the top', () => {
   const object = (objectId: string, hours: number, nights: number) =>
-    ({ objectId, name: objectId, exposureSec: hours * 3600, nights, thumbnailUrl: `/thumb/${objectId}` });
+    ({ objectId, name: objectId, exposureSec: hours * 3600, nights, thumbnailUrl: `/thumb/${objectId}`, previewUrl: `/large/${objectId}`, isReference: false });
   const image = (objectId: string, day: string, path = `${objectId}-${day}.jpg`, shown = true) =>
     ({ objectId, objectName: objectId, path, addedAt: day, url: shown ? `/grid/${path}` : null, previewUrl: shown ? `/full/${path}` : null });
   const input = (over: Partial<HighlightInput>): HighlightInput => ({ objects: [], images: [], bestNights: [], favorites: new Set(), ...over });
@@ -73,7 +73,15 @@ describe('the pictures at the top', () => {
     expect(highlightsOf(input({ objects, images }))[0]).toMatchObject({ url: '/grid/M31-2026-02-01.jpg', favorite: false });
     expect(highlightsOf(input({ objects, images, favorites: new Set(['M31-2026-01-01.jpg']) }))[0]).toMatchObject({ url: '/grid/M31-2026-01-01.jpg', favorite: true });
     // XISF cannot be shown.
-    expect(highlightsOf(input({ objects, images }))[1]).toMatchObject({ url: '/thumb/M42', previewUrl: '/thumb/M42' });
+    expect(highlightsOf(input({ objects, images }))[1]).toMatchObject({ url: '/thumb/M42', previewUrl: '/large/M42' });
+  });
+
+  it('says when a picture is a catalog photo, and never of one the user made', () => {
+    const tiles = highlightsOf(input({
+      objects: [{ ...object('M31', 9, 2), isReference: true }, { ...object('M42', 8, 4), isReference: true }],
+      images: [image('M42', '2026-02-01')],
+    }));
+    expect(tiles.map(h => [h.objectId, h.isReference])).toEqual([['M31', true], ['M42', false]]);
   });
 
   it('leaves out a tile with nothing to say', () => {

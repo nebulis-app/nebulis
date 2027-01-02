@@ -8,14 +8,15 @@ describe('whatsNewRegistry', () => {
     expect(versionSeries('nonsense')).toBe('nonsense');
   });
 
-  it('has a reel for the 2.0, 2.2 and 2.3 series and no other', () => {
-    expect(Object.keys(ENHANCED_WHATS_NEW).sort()).toEqual(['2.0', '2.2', '2.3']);
+  it('has a reel for the 2.0, 2.2, 2.3 and 2.4 series and no other', () => {
+    expect(Object.keys(ENHANCED_WHATS_NEW).sort()).toEqual(['2.0', '2.2', '2.3', '2.4']);
   });
 
-  it('opens a reel for any 2.2.x or 2.3.x and falls back to the changelog for 2.1.x', () => {
+  it('opens a reel for any 2.2.x, 2.3.x or 2.4.x and falls back to the changelog for 2.1.x', () => {
     expect(hasEnhancedWhatsNew('2.2.0')).toBe(true);
     expect(hasEnhancedWhatsNew('2.2.3')).toBe(true);
     expect(hasEnhancedWhatsNew('2.3.0')).toBe(true);
+    expect(hasEnhancedWhatsNew('2.4.0')).toBe(true);
     expect(hasEnhancedWhatsNew('2.1.2')).toBe(false);
     expect(hasEnhancedWhatsNew(null)).toBe(false);
   });

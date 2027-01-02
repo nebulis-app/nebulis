@@ -16,6 +16,7 @@ import {
   POLAR_ALIGN_BANDS, cancelPolarAlign, getPolarAlign, startPolarAlign, type PolarAlignState, type ScopeTelemetry,
 } from '../../../lib/api/seestarScope';
 import { Select } from '../../ui/Select';
+import { useControlClock } from '../../../hooks/useControlClock';
 
 const SIZE = 220;
 const CENTER = SIZE / 2;
@@ -70,6 +71,7 @@ interface Props {
 }
 
 export function PolarAlignPanel({ isDark, id, telemetry, busy }: Props) {
+  const { dateTime } = useControlClock();
   const { t } = useTranslation('settings');
   const queryClient = useQueryClient();
   const p = (key: string, options?: Record<string, unknown>) => t(`telescopeControl.scope.polar.${key}`, options);
@@ -118,7 +120,7 @@ export function PolarAlignPanel({ isDark, id, telemetry, busy }: Props) {
             {shown && !running && <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{p('advice')}</p>}
             {!run && kept?.at && (
               <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                {t('telescopeControl.ops.polar.lastSeen', { time: new Date(kept.at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) })}
+                {t('telescopeControl.ops.polar.lastSeen', { time: dateTime(new Date(kept.at), { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) })}
               </p>
             )}
             {running && run?.step && (

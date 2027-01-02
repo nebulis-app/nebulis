@@ -25,6 +25,7 @@ import { getCaptureInfoForSession } from '../../server/lib/library/captureInfo';
 import { createProfile, updateSettingsData } from '../../server/lib/telescopes';
 import { LIBRARY_DIR } from '../../server/lib/paths';
 import db from '../../server/lib/db';
+import { stubFits } from './helpers/fitsBytes';
 
 /**
  * End-to-end proof that the "Generic SMB Layout" documented in the Add
@@ -38,10 +39,10 @@ function seedShare(): string {
   const session = path.join(root, 'M31', '2026-04-26_2030');
   fs.mkdirSync(path.join(session, 'lights'), { recursive: true });
   fs.mkdirSync(path.join(session, 'subframes'), { recursive: true });
-  fs.writeFileSync(path.join(session, 'lights', 'M31_stacked.fit'), 'stacked-fits-bytes');
+  fs.writeFileSync(path.join(session, 'lights', 'M31_stacked.fit'), stubFits('stacked-fits-bytes'));
   fs.writeFileSync(path.join(session, 'lights', 'M31_stacked.jpg'), 'stacked-jpg-bytes');
-  fs.writeFileSync(path.join(session, 'subframes', 'M31_001.fit'), 'sub-1');
-  fs.writeFileSync(path.join(session, 'subframes', 'M31_002.fit'), 'sub-2');
+  fs.writeFileSync(path.join(session, 'subframes', 'M31_001.fit'), stubFits('sub-1'));
+  fs.writeFileSync(path.join(session, 'subframes', 'M31_002.fit'), stubFits('sub-2'));
   fs.writeFileSync(path.join(session, 'meta.json'), JSON.stringify({
     exposureSec: 30, gain: 80, filter: 'L', frameCount: 120,
   }));
@@ -141,7 +142,7 @@ describe('Generic SMB Layout import (telescope kind "other")', () => {
 
   it('does not create a library object for a folder with no valid session', async () => {
     fs.mkdirSync(path.join(sharePath, 'EmptyObject', '2026-05-01_1900', 'subframes'), { recursive: true });
-    fs.writeFileSync(path.join(sharePath, 'EmptyObject', '2026-05-01_1900', 'subframes', 'a.fit'), 'x');
+    fs.writeFileSync(path.join(sharePath, 'EmptyObject', '2026-05-01_1900', 'subframes', 'a.fit'), stubFits('x'));
 
     await importShare();
 

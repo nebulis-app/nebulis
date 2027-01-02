@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { RADIO } from '../ui/radioClass';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Camera, RotateCcw, Trash2 } from 'lucide-react';
@@ -55,7 +56,7 @@ export function SnapshotsPanel({ imageId, recipe, quiet, onRestore, against, onA
         {snapshots.map(s => (
           <li key={s.id} className="flex items-center gap-1 text-sm">
             <label className="flex min-w-0 flex-1 items-center gap-2">
-              <input type="radio" name="snapshot-against" checked={against?.id === s.id} onChange={() => onAgainst(s)} aria-label={t('edit.snapshotCompareWith', { name: s.name })} />
+              <input type="radio" name="snapshot-against" className={RADIO} checked={against?.id === s.id} onChange={() => onAgainst(s)} aria-label={t('edit.snapshotCompareWith', { name: s.name })} />
               <span className="truncate">{s.name}</span>
             </label>
             <Button variant="ghost" size="sm" onClick={() => onRestore(s.recipe)} aria-label={t('edit.snapshotRestore', { name: s.name })}>

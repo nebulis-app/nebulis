@@ -154,13 +154,11 @@ describe('nightConditions', () => {
       expect(scoreObservingNight([], NIGHT, LAT, LON, TZ)).toBeNull();
     });
 
-    it('still scores a night where the sun never sets, over the 20:00-06:00 local band', () => {
-      // Tromso on midsummer night: no sunset, so no dark window to measure against.
+    it('gives no score to a night where the sun never sets', () => {
+      // Tromso on midsummer night: the Sun stays up, so there is no night to rate.
       expect(nightWindow('2026-06-21', 69.65, 18.96, 'Europe/Oslo')).toBeNull();
       const tromso = Array.from({ length: 12 }, (_, i) => hour(new Date(Date.UTC(2026, 5, 21, 18 + i)).toISOString(), { cloudCover: 20 }));
-      const score = scoreObservingNight(tromso, '2026-06-21', 69.65, 18.96, 'Europe/Oslo');
-      expect(score).not.toBeNull();
-      expect(score!.avgCloudCover).toBe(20);
+      expect(scoreObservingNight(tromso, '2026-06-21', 69.65, 18.96, 'Europe/Oslo')).toBeNull();
     });
   });
 

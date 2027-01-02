@@ -69,10 +69,17 @@ export function choosePaneTelescope(pair: Pair, pane: 'first' | 'second', chosen
   return next;
 }
 
-/** The address for a pair, keeping the rest of the query string. */
-export function pairHref(pair: Pair, search: string): string {
+/** The address for a pair, keeping the rest of the query string. `images` sets or clears the image-only view. */
+export function pairHref(pair: Pair, search: string, images?: boolean): string {
   const params = new URLSearchParams(search);
   params.delete('tab');
   params.set('with', pair.second);
+  if (images === true) params.set('view', 'images');
+  else if (images === false) params.delete('view');
   return `/control/${encodeURIComponent(pair.first)}?${params.toString()}`;
+}
+
+/** Side by side with only the two pictures: `?view=images`. */
+export function isPairImages(search: string): boolean {
+  return new URLSearchParams(search).get('view') === 'images';
 }

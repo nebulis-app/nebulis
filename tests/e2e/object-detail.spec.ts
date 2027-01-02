@@ -44,7 +44,7 @@ test.describe('Object Detail', () => {
 
   test('totals the object across its observations', async ({ page }) => {
     await expect(page.getByText('Observations', { exact: true })).toBeVisible();
-    // Integration comes from the capture sidecar: 5400s on the mocked night.
+    // The sessions carry it: 5400s on one of the two mocked nights.
     await expect(page.getByText('Integration', { exact: true }).first()).toBeVisible();
     await expect(page.getByText('1h 30m').first()).toBeVisible();
   });
@@ -192,6 +192,28 @@ test.describe('Object Detail — Processed Images .fit toggle', () => {
     await page.goto('/object/M42');
   });
 
+  test('the upload box opens the file picker from the keyboard, and still takes a dropped file', async ({ page }) => {
+    let uploads = 0;
+    await page.route('**/api/library/objects/*/processed-images', r => {
+      if (r.request().method() !== 'POST') return r.fallback();
+      uploads++;
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, data: {} }) });
+    });
+    const box = page.getByRole('button', { name: /Add another|Drop an image/i });
+    await box.focus();
+    const chooser = page.waitForEvent('filechooser');
+    await page.keyboard.press('Enter');
+    await chooser;
+
+    const data = await page.evaluateHandle(() => {
+      const transfer = new DataTransfer();
+      transfer.items.add(new File(['x'], 'mine.jpg', { type: 'image/jpeg' }));
+      return transfer;
+    });
+    await box.dispatchEvent('drop', { dataTransfer: data });
+    await expect.poll(() => uploads).toBeGreaterThan(0);
+  });
+
   test('FITS files are hidden by default, and the .fit pill shows their count', async ({ page }) => {
     const pill = page.getByRole('button', { name: 'FIT (1)' });
     await expect(pill).toBeVisible();
@@ -212,6 +234,30 @@ test.describe('Object Detail — Processed Images .fit toggle', () => {
     await page.reload();
     await expect(page.getByRole('button', { name: 'FIT (1)' })).toHaveAttribute('aria-pressed', 'false');
     await expect(page.getByText('stacked-16.fits')).toHaveCount(0);
+  });
+
+  test('the trash button asks before deleting, and says when the delete fails', async ({ page }) => {
+    let deletes = 0;
+    await page.route('**/api/library/objects/*/processed-images/*', r => {
+      if (r.request().method() !== 'DELETE') return r.fallback();
+      deletes += 1;
+      return r.fulfill({
+        status: 500, contentType: 'application/json',
+        body: JSON.stringify({ ok: false, data: null, error: { code: 'DELETE_FAILED', message: 'The file is in use.' } }),
+      });
+    });
+    const trash = page.getByRole('button', { name: 'Delete', exact: true }).first();
+    const dialog = page.getByRole('dialog', { name: 'Delete image?' });
+
+    await trash.click();
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).toHaveCount(0);
+    expect(deletes).toBe(0);
+
+    await trash.click();
+    await dialog.getByRole('button', { name: 'Delete' }).click();
+    await expect(page.getByRole('alert')).toContainText('The file is in use.');
+    expect(deletes).toBe(1);
   });
 
   test('opening a processed image uses the gallery viewer chrome', async ({ page }) => {

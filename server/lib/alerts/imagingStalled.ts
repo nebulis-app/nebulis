@@ -12,7 +12,9 @@ import { getAllProfiles } from '../telescopes.js';
 import { isSeestarKind } from '../types/telescopeKind.js';
 import { getScopeLink } from '../seestar/scopeLink.js';
 import { getTelemetry } from '../seestar/telemetry.js';
-import { getShareReading, stalledSinceS, type ShareReading } from '../seestar/nowImaging.js';
+import { getShareReading, sinceRunStart, stalledSinceS, type ShareReading } from '../seestar/nowImaging.js';
+import { nativeImagingState } from '../seestar/native/imagingService.js';
+import { activeKnownTimeZone } from '../siteTimeZone.js';
 import { log } from '../logger.js';
 
 let interval: ReturnType<typeof setInterval> | null = null;
@@ -44,7 +46,8 @@ export async function runImagingStalledChecks(now: number = Date.now()): Promise
     if (!isSeestarKind(profile.kind) || !profile.hostname.trim()) continue;
     let reading: ShareReading | null;
     try {
-      reading = await getShareReading(profile, now);
+      const run = nativeImagingState(profile.id);
+      reading = sinceRunStart(await getShareReading(profile, now), run.running && run.startedAt ? Date.parse(run.startedAt) : null);
     } catch {
       continue;
     }
@@ -64,7 +67,7 @@ export async function runImagingStalledChecks(now: number = Date.now()): Promise
       emitAlert({
         type: 'imaging.stalled',
         occurredAt: new Date(now).toISOString(),
-        data: { telescopeName: profile.name, target: reading.target, minutes: Math.round(decision.sinceS / 60), frames: reading.session.frames },
+        data: { telescopeName: profile.name, target: reading.target, minutes: Math.round(decision.sinceS / 60), frames: reading.session.frames, timeZone: activeKnownTimeZone() },
       });
       sent++;
     }

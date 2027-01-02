@@ -196,3 +196,19 @@ describe('a FITS thumbnail that failed to save', () => {
     expect(fs.readdirSync(path.dirname(thumbPath)).filter(name => name.endsWith('.tmp'))).toEqual([]);
   });
 });
+
+describe('FITS viewer preview', () => {
+  it('draws the viewer tier with a darker sky than the plain preview, in a file of its own', async () => {
+    const dir = fs.mkdtempSync(path.join(root, 'viewer-'));
+    const fitsPath = path.join(dir, 'frame.fit');
+    fs.writeFileSync(fitsPath, fits(false));
+
+    await generateFitsThumbnail(fitsPath, 'preview');
+    await generateFitsThumbnail(fitsPath, 'viewer');
+
+    const mean = async (tier: 'preview' | 'viewer') =>
+      (await sharp(fitsThumbnailPath(fitsPath, tier)).stats()).channels[0].mean;
+    expect(fitsThumbnailPath(fitsPath, 'viewer')).not.toBe(fitsThumbnailPath(fitsPath, 'preview'));
+    expect(await mean('viewer')).toBeLessThan((await mean('preview')) - 10);
+  });
+});

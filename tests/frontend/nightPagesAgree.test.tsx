@@ -12,6 +12,8 @@ import { ForecastPage } from '../../src/pages/ForecastPage';
 import { Home } from '../../src/pages/Home';
 import { nightWindowFor } from '../../src/lib/nightWindow';
 import { DEFAULT_WINDOW_PREFS } from '../../src/lib/imagingWindow';
+import { moonTimesForNight } from '../../server/lib/moonTimes';
+import { plannerMoonIntervals } from '../../server/lib/plannerNight';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -116,7 +118,7 @@ function times(text: string, label: string): string {
 describe('one night, three pages', () => {
   it('gives the same score, best window and cloud on Home, Forecast and Planner', async () => {
     const home = await open(<Home />);
-    const card = home.querySelector('a[href="/forecast"].flex-1')!;
+    const card = home.querySelector('a[href="/forecast?tab=tonight"].flex-1')!;
     const homeNight = {
       score: dial(card, 64),
       window: times(card.textContent!, 'Best window'),
@@ -126,7 +128,7 @@ describe('one night, three pages', () => {
     home.remove();
 
     const forecast = await open(<ForecastPage />);
-    const forecastNight = { score: dial(forecast, 132), window: times(forecast.textContent!, 'Best window') };
+    const forecastNight = { score: dial(forecast, 104), window: times(forecast.textContent!, 'Best window') };
     act(() => root!.unmount());
     forecast.remove();
 
@@ -142,5 +144,54 @@ describe('one night, three pages', () => {
     expect(forecastNight).toEqual({ score: homeNight.score, window: homeNight.window });
     expect(plannerNight).toEqual(homeNight);
     expect(parseInt(stripBar!.style.width, 10)).toBe(homeNight.score);
+  });
+});
+
+describe('one moonrise, three pages', () => {
+  it('shows the same minute on Home, Forecast and Planner', async () => {
+    // Flagstaff, 26 Dec 2026. MET Norway gives moonrise 20:45 and moonset 10:32; the pages said 8:33, 8:34 and 8:32 PM.
+    const [lat, lon] = [35.198, -111.651];
+    const timezone = 'America/Phoenix';
+    Object.assign(site, { latitude: lat, longitude: lon, timezone });
+    vi.setSystemTime(new Date('2026-12-26T22:00:00Z'));
+    const dark = nightWindowFor(new Date(2026, 11, 26, 12), lat, lon, DEFAULT_WINDOW_PREFS)!;
+    const sunset = new Date(dark.start.getTime() - 1.5 * HOUR);
+    const sunrise = new Date(dark.end.getTime() + 1.5 * HOUR);
+    const { rise, set } = moonTimesForNight(sunset, sunrise, lat, lon);
+    const first = data.forecast as { tonight: object; hourly: { time: string }[] };
+    data.forecast = {
+      ...first, location: { lat, lon }, timezone,
+      hourly: first.hourly.map((h, i) => ({ ...h, time: new Date(Math.ceil(dark.start.getTime() / HOUR) * HOUR + (i - 2) * HOUR).toISOString() })),
+      tonight: {
+        ...first.tonight, moonIllumination: 90, moonPhase: 'Waning Gibbous', moonRise: rise!.toISOString(), moonSet: set!.toISOString(),
+        sunset: sunset.toISOString(), sunrise: sunrise.toISOString(),
+        astronomicalTwilightEnd: dark.start.toISOString(), astronomicalTwilightStart: dark.end.toISOString(),
+        nauticalTwilightEnd: dark.start.toISOString(), nauticalTwilightStart: dark.end.toISOString(),
+      },
+    };
+    data.planner = {
+      ...(data.planner as object), observerTimezone: timezone, observerLat: lat, observerLon: lon, moonIllumination: 90, moonPhase: 'Waning Gibbous',
+      nightStart: dark.start.toISOString(), nightEnd: dark.end.toISOString(), sunset: sunset.toISOString(), sunrise: sunrise.toISOString(),
+      timelineStart: sunset.toISOString(), timelineEnd: sunrise.toISOString(),
+      moonUpIntervals: plannerMoonIntervals({ start: sunset, end: sunrise }, lat, lon),
+    };
+    const after = (text: string, label: string) => new RegExp(`${label}\\s*(${clock})`).exec(text)?.[1];
+
+    const seen: Record<string, string | undefined> = {};
+    const home = await open(<Home />);
+    seen.home = after(home.textContent!, 'Rises');
+    act(() => root!.unmount());
+    home.remove();
+    const forecast = await open(<ForecastPage />);
+    seen.forecast = after(forecast.textContent!, 'Rises');
+    act(() => root!.unmount());
+    forecast.remove();
+    const planner = await open(<PlannerPage />);
+    seen.planner = after(planner.textContent!, 'Moonrise');
+    seen.plannerFilter = after(planner.textContent!, 'Broadband until');
+
+    // The timeline runs past sunrise, where this Moon is still up: its end is no moonset.
+    expect(planner.textContent).not.toContain('Moonset');
+    expect(seen).toEqual({ home: '8:45 PM', forecast: '8:45 PM', planner: '8:45 PM', plannerFilter: '8:45 PM' });
   });
 });

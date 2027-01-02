@@ -10,6 +10,7 @@ import fs from 'fs';
 import path from 'path';
 import os from 'os';
 import dns from 'dns';
+import net from 'net';
 import { execFile, execFileSync } from 'child_process';
 import { promisify } from 'util';
 import {
@@ -128,43 +129,65 @@ export function parseMountLine(line: string): MountedShare | null {
 export type HostComparison = 'same' | 'different' | 'unknown';
 type Resolver = (host: string) => Promise<string[]>;
 
-/** The addresses a host name answers to. `Seestar._smb._tcp.local`, which is how a Finder mount is listed, is looked up as `Seestar.local`. */
-async function resolveHost(host: string): Promise<string[]> {
+type Lookup = (name: string, family: 4 | 6) => Promise<string[]>;
+
+const lookupFamily: Lookup = async (name, family) =>
+  (await dns.promises.lookup(name, { all: true, family })).map(a => a.address);
+
+const RESOLVE_TIMEOUT_MS = 2_000;
+
+/**
+ * The addresses a host name answers to. `Seestar._smb._tcp.local`, which is how a Finder mount is listed, is looked up as `Seestar.local`.
+ *
+ * IPv4 first, and IPv6 only when there is none. Asking for both at once waits for the slower answer, and a Seestar has no IPv6
+ * address: macOS then takes 5 seconds over a name whose IPv4 address it knew in 5 ms, which is past the deadline here.
+ */
+export async function resolveHost(host: string, lookup: Lookup = lookupFamily): Promise<string[]> {
   const name = host.replace('._smb._tcp', '');
-  if (/^[\d.]+$/.test(name) || name.includes(':')) return [name];
-  try {
-    const found = await Promise.race([
-      dns.promises.lookup(name, { all: true }),
-      new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), 2_000).unref()),
-    ]);
-    return found.map(a => a.address);
-  } catch {
-    return [];
+  if (net.isIP(name)) return [name];
+  const deadline = Date.now() + RESOLVE_TIMEOUT_MS;
+  for (const family of [4, 6] as const) {
+    const left = deadline - Date.now();
+    if (left <= 0) break;
+    try {
+      const found = await withDeadline(lookup(name, family), left, 'host lookup');
+      if (found.length > 0) return found;
+    } catch { /* no address of this family */ }
   }
+  return [];
 }
 
 /**
- * Whether two host names are one machine. 'different' only on positive evidence: both resolve and share no address. A name that
- * will not resolve is 'unknown', never 'different', because the same server is routinely mounted by IP and by Bonjour name.
+ * Whether two host names are one machine. 'different' only on positive evidence: both resolve, to addresses of the same family,
+ * and share none. A name that will not resolve is 'unknown', never 'different', because the same server is routinely mounted by
+ * IP and by Bonjour name.
  */
 export async function compareHosts(a: string, b: string, resolve: Resolver = resolveHost): Promise<HostComparison> {
   if (a.toLowerCase() === b.toLowerCase()) return 'same';
   const [ra, rb] = await Promise.all([resolve(a), resolve(b)]);
-  if (ra.length === 0 || rb.length === 0) return 'unknown';
-  return ra.some(x => rb.includes(x)) ? 'same' : 'different';
+  if (ra.some(x => rb.includes(x))) return 'same';
+  // An IPv4 address and an IPv6 one can belong to the same machine, so they prove nothing.
+  const comparable = ra.some(x => rb.some(y => net.isIP(x) === net.isIP(y)));
+  return comparable ? 'different' : 'unknown';
 }
 
 /**
  * Which of the shares already mounted under this share name and user is the profile's own. Two Seestars both call their share
- * `EMMC Images` and log in as `guest`, so with one open in Finder the other must not take its mount.
+ * `EMMC Images` and log in as `guest`, so with one mounted the other must not take its mount.
  *
- * The mount whose host is the profile's (by name or by address) wins. Failing that, a mount whose host cannot be resolved is taken
- * only if it is the one such mount. A mount that provably belongs to a different machine is never taken.
+ * Only a mount whose host is the profile's (by name or by address) is taken. One whose host cannot be looked up is taken only
+ * with `alreadyMounted`, which says macOS has just refused to mount this share because it is mounted already, and only if it is
+ * the one such mount. A mount that provably belongs to a different machine is never taken.
  */
-export async function pickExistingMount(candidates: MountedShare[], hostname: string, resolve: Resolver = resolveHost): Promise<string | null> {
+export async function pickExistingMount(
+  candidates: MountedShare[],
+  hostname: string,
+  { alreadyMounted = false, resolve = resolveHost }: { alreadyMounted?: boolean; resolve?: Resolver } = {},
+): Promise<string | null> {
   const verdicts = await Promise.all(candidates.map(async c => ({ c, v: await compareHosts(c.host, hostname, resolve) })));
   const same = verdicts.find(x => x.v === 'same');
   if (same) return same.c.mountPoint;
+  if (!alreadyMounted) return null;
   const unknown = verdicts.filter(x => x.v === 'unknown');
   return unknown.length === 1 ? unknown[0].c.mountPoint : null;
 }
@@ -196,12 +219,11 @@ async function mountStillMatches(entry: MountEntry, settings: SmbProfile): Promi
  * succeed and the reuse path was dead: any share already mounted (by Finder,
  * or by us before a dev-server restart) made Nebulis unusable for that share.
  *
- * Host is matched loosely on purpose. The same server is routinely mounted as
- * an IP by us and as a Bonjour name by Finder, so requiring an exact host
- * would reintroduce the same dead path. Share plus username is the identity we
- * can actually rely on; an exact host match is preferred when one exists.
+ * The same server is routinely mounted as an IP by us and as a Bonjour name by
+ * Finder, so hosts are compared by address, not by spelling. See
+ * pickExistingMount for what `alreadyMounted` allows.
  */
-async function findExistingMount(settings: SmbProfile): Promise<string | null> {
+async function findExistingMount(settings: SmbProfile, alreadyMounted = false): Promise<string | null> {
   const { share } = parseShareName(settings.shareName);
   const user = settings.username || 'guest';
   try {
@@ -211,7 +233,7 @@ async function findExistingMount(settings: SmbProfile): Promise<string | null> {
       .map(parseMountLine)
       .filter((m): m is MountedShare => m !== null && m.share === share && m.user === user);
     if (candidates.length === 0) return null;
-    return await pickExistingMount(candidates, settings.hostname);
+    return await pickExistingMount(candidates, settings.hostname, { alreadyMounted });
   } catch { /* ignore */ }
   return null;
 }
@@ -265,7 +287,13 @@ async function ensureMount(settings: SmbProfile): Promise<string> {
       await execFileAsync('mount_smbfs', [url, mp], { timeout: 15000 });
     } catch (err) {
       try { fs.rmdirSync(mp); } catch { /* ignore */ }
-      throw err;
+      // macOS compares the servers themselves, so "File exists" proves this share is mounted, even when its host name could not
+      // be looked up above. A different telescope with the same share name mounts normally and never gets here.
+      const refused = /File exists/i.test(`${err instanceof Error ? err.message : ''} ${childProcessOutput(err, 'stderr') ?? ''}`);
+      const mounted = refused ? await findExistingMount(settings, true) : null;
+      if (!mounted) throw err;
+      mounts.set(key, { mountDir: mounted, adopted: true });
+      return mounted;
     }
     mounts.set(key, { mountDir: mp, adopted: false });
     return mp;

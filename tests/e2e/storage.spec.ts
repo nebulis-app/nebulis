@@ -101,6 +101,13 @@ test.describe('Storage Dashboard', () => {
     await expect(page.getByText('/data', { exact: true })).toBeVisible();
   });
 
+  test('copies the data directory path', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const row = page.getByText('/data', { exact: true }).locator('xpath=ancestor::div[contains(@class,"rounded-xl")][1]');
+    await row.getByRole('button', { name: 'Copy path' }).click();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('/data');
+  });
+
   test('shows total library size', async ({ page }) => {
     // dataDir.sizeFormatted: '700 MB'
     await expect(page.getByText(/700 mb|700mb/i)).toBeVisible();

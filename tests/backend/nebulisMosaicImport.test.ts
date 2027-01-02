@@ -23,6 +23,7 @@ import { listSubFrameCandidates } from '../../server/lib/library/importListing';
 import { createProfile, updateSettingsData, getProfileById } from '../../server/lib/telescopes';
 import { LIBRARY_DIR } from '../../server/lib/paths';
 import db from '../../server/lib/db';
+import { stubFits } from './helpers/fitsBytes';
 
 const NAME = "Barnard's Merope Nebula";
 let sharePath: string;
@@ -34,7 +35,7 @@ function seedShare(base: string): string {
   for (const [rc, time] of [['r1c1', '210000'], ['r1c2', '213000']]) {
     const panel = `${base} ${rc}`;
     fs.mkdirSync(path.join(root, panel), { recursive: true });
-    fs.writeFileSync(path.join(root, panel, frame(panel, time)), `frame-${panel}`);
+    fs.writeFileSync(path.join(root, panel, frame(panel, time)), stubFits(`frame-${panel}`));
   }
   return root;
 }
@@ -117,7 +118,7 @@ describe('Nebulis mosaic panel names', () => {
       const panel = `${NAME} ${rc}`;
       const name = `Light_${panel}_10.0s_IRCUT_20240320-22000${i}.fit`;
       fs.mkdirSync(path.join(sharePath, `${panel}_sub`), { recursive: true });
-      fs.writeFileSync(path.join(sharePath, `${panel}_sub`, name), `sub-${panel}`);
+      fs.writeFileSync(path.join(sharePath, `${panel}_sub`, name), stubFits(`sub-${panel}`));
       return name;
     });
     const profile = createProfile({ name: 'Scope', kind: 'other', connectionType: 'local', localPath: sharePath });

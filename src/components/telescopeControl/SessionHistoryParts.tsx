@@ -11,6 +11,7 @@ import { AlertTriangle, CheckCircle2, Download, ExternalLink, ImageOff, Layers, 
 import { Modal } from '../ui/Modal';
 import { buttonClasses } from './styles';
 import { useImportStatus } from './useImportStatus';
+import type { ImportStatus } from '../../lib/api/library';
 import { Sparkline } from './ops/Sparkline';
 import { SessionLogDetail } from './ops/SessionLogDetail';
 import { deleteScopeLogSession, deleteScopeSubFolders, downloadScopeLogCsv, getScopeSubFolders, syncScopeLogSession, type ScopeLogSession } from '../../lib/api/seestarScope';
@@ -21,11 +22,11 @@ import { dateFromKey } from '../../lib/nightWindow';
 import { SESSION_GRID, SESSION_GRID_NARROW, formatTemp } from './ops/helpers';
 import { useTempUnit } from '../../hooks/useTempUnit';
 import { hasItsFrames, integrationSeconds, ranOutOfSpace, sessionVerdict, wantsSubFrames, type MosaicRun, type SessionVerdict } from '../../lib/sessionHistory';
+import { useControlClock } from '../../hooks/useControlClock';
 
 /** A session, or a run made of several (see `mergeRuns`), which is a mosaic when its parts were its panels. */
-type ShownSession = ScopeLogSession & { parts?: ScopeLogSession[]; mosaic?: MosaicRun | null };
+type ShownSession = ScopeLogSession & { parts?: ScopeLogSession[]; mosaic?: MosaicRun | null; label?: string | null };
 
-const timeOf = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
 /** The color of a measured frame quality, as the details window and the star-health charts use it. */
 const QUALITY_TONE: Record<NonNullable<ScopeLogSession['health']>['status'], string> = {
@@ -36,8 +37,8 @@ const QUALITY_TONE: Record<NonNullable<ScopeLogSession['health']>['status'], str
 };
 
 /** What a session is called: its target, or for one with no target how it began. */
-function sessionName(h: (key: string) => string, session: Pick<ScopeLogSession, 'target' | 'reason'>): string {
-  return (session.target?.trim() ?? '') !== '' ? (session.target as string) : h(session.reason === 'manual' ? 'page.handRecording' : 'page.noTarget');
+function sessionName(h: (key: string) => string, session: Pick<ShownSession, 'target' | 'reason' | 'label'>): string {
+  return (session.target?.trim() ?? '') !== '' ? (session.label ?? session.target as string) : h(session.reason === 'manual' ? 'page.handRecording' : 'page.noTarget');
 }
 
 /** The verdict in a few words: how the stars looked, or what cost the session its frames. */
@@ -62,6 +63,8 @@ const QUALITY_DOT: Record<NonNullable<ScopeLogSession['health']>['status'], stri
  */
 
 export function SessionRow({ isDark, session, compact = false, syncing, onOpen, onSync }: { isDark: boolean; session: ShownSession; /** A narrow pane: figures under the name, not in columns, whatever the window width. */ compact?: boolean; syncing: boolean; onOpen: () => void; onSync?: () => void }) {
+  const { clock } = useControlClock();
+  const timeOf = (iso: string) => clock(new Date(iso));
   const { t } = useTranslation('settings');
   const h = (key: string, options?: Record<string, unknown>) => t(`telescopeControl.history.${key}`, options);
   const integration = integrationSeconds(session);
@@ -149,7 +152,7 @@ export function SessionRow({ isDark, session, compact = false, syncing, onOpen, 
           <button
             type="button"
             onClick={onSync}
-            aria-label={h('sync', { name: session.target })}
+            aria-label={h('sync', { name: session.label ?? session.target })}
             className={`${buttonClasses(isDark)} shrink-0 !gap-1 !px-2.5 !py-1 !text-xs`}
           >
             <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -218,8 +221,8 @@ function FreeSubFrames({ isDark, id, target }: { isDark: boolean; id: string; ta
   const size = formatBytes(folder.bytes);
   return (
     <div className={`space-y-1.5 rounded-xl border px-3 py-2 text-sm ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
-      <p>{h('present', { size, count: folder.files })}</p>
-      {folder.notCopied > 0 && <p className="text-amber-500">{h('notCopied', { count: folder.notCopied })}</p>}
+      <p>{h('present', { size, count: folder.frames })}</p>
+      {folder.notCopied > 0 && <p className="text-amber-500">{folder.framesNotCopied > 0 ? h('notCopied', { count: folder.framesNotCopied }) : t('telescopeControl.ops.cleanup.otherNotCopied', { count: folder.notCopied })}</p>}
       {confirming ? (
         <div className="flex flex-wrap items-center gap-2">
           <span className={`text-xs ${muted}`}>{h('confirm')}</span>
@@ -240,6 +243,8 @@ function FreeSubFrames({ isDark, id, target }: { isDark: boolean; id: string; ta
 }
 
 export function SessionDetailModal({ isDark, id, session, syncsSubFrames, onClose }: { isDark: boolean; id: string; session: ShownSession; syncsSubFrames: boolean; onClose: () => void }) {
+  const { clock } = useControlClock();
+  const timeOf = (iso: string) => clock(new Date(iso));
   const { t } = useTranslation('settings');
   const h = (key: string, options?: Record<string, unknown>) => t(`telescopeControl.history.${key}`, options);
   const queryClient = useQueryClient();
@@ -250,9 +255,21 @@ export function SessionDetailModal({ isDark, id, session, syncsSubFrames, onClos
   const [outcome, setOutcome] = useState<{ ok: true } | { ok: false; message: string } | null>(null);
   const status = useImportStatus(asked);
   const running = status.data?.running === true;
+  const finish = (ended: ImportStatus | undefined) => {
+    setAsked(false);
+    const failed = ended?.error && !ended.canceled ? ended.error : null;
+    if (failed) setOutcome({ ok: false, message: failed });
+    else if (!ended?.canceled) setOutcome({ ok: true });
+  };
   const sync = useMutation({
     mutationFn: () => syncScopeLogSession(id, session.id, includeSubFrames),
-    onSuccess: () => { setOutcome(null); setAsked(true); },
+    onSuccess: async () => {
+      setOutcome(null);
+      // A small sync can be over before the next look at the status, so look now: the server marked it running before it answered.
+      const now = await status.refetch();
+      if (now.isSuccess && !now.data.running) finish(now.data);
+      else setAsked(true);
+    },
   });
   const csv = useMutation({ mutationFn: () => downloadScopeLogCsv(id, session) });
   // Deleting a run deletes every logged session it is made of. The pictures in the library are not touched, only the History entry and its readings.
@@ -268,12 +285,7 @@ export function SessionDetailModal({ isDark, id, session, syncsSubFrames, onClos
   // from other state, and not in an effect.
   if (asked && running !== wasRunning) {
     setWasRunning(running);
-    if (wasRunning && !running) {
-      setAsked(false);
-      const failed = status.data?.error && !status.data.canceled ? status.data.error : null;
-      if (failed) setOutcome({ ok: false, message: failed });
-      else if (!status.data?.canceled) setOutcome({ ok: true });
-    }
+    if (wasRunning && !running) finish(status.data);
   }
   // Once it has ended, the session list is asked again so "In library" shows there too.
   useEffect(() => {
@@ -308,6 +320,7 @@ export function SessionDetailModal({ isDark, id, session, syncsSubFrames, onClos
     : `${number(session.startBattery)}% → ${number(session.endBattery)}%`);
   add(h('figures.temperature'), session.maxCpuTempC !== null ? formatTemp(session.maxCpuTempC, tempUnit) : null);
   add(h('figures.wifi'), session.minSignalDbm !== null ? `${number(session.minSignalDbm)} dBm` : null);
+  const synced = !running && outcome?.ok !== false && (outcome?.ok === true || hasItsFrames(session));
   const progress = running && status.data && status.data.filesTotal > 0 ? h('progress', { done: status.data.filesDone, total: status.data.filesTotal }) : null;
 
   return (
@@ -396,7 +409,7 @@ export function SessionDetailModal({ isDark, id, session, syncsSubFrames, onClos
             {session.objectId && (
               <button type="button" className={buttonClasses(isDark, 'accent')} disabled={running || sync.isPending} onClick={() => sync.mutate()}>
                 {running ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <RefreshCw className="h-4 w-4" aria-hidden="true" />}
-                {running ? (progress ?? h('syncing')) : outcome?.ok || hasItsFrames(session) ? h('syncAgain') : h('sync', { name: session.objectId })}
+                {running ? (progress ?? h('syncing')) : synced || hasItsFrames(session) ? h('syncAgain') : h('sync', { name: session.objectId })}
               </button>
             )}
             {session.objectId && (
@@ -411,14 +424,15 @@ export function SessionDetailModal({ isDark, id, session, syncsSubFrames, onClos
               </Link>
             )}
           </div>
-          {outcome?.ok === true && (
+          {synced && (
             <p role="status" className="inline-flex items-center gap-1.5 text-sm font-medium text-emerald-500">
               <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
               {h('syncedToLibrary')}
             </p>
           )}
           {outcome?.ok === false && <p role="alert" className="text-sm text-red-500">{h('syncFailed', { message: outcome.message })}</p>}
-          {(session.inLibrary || outcome?.ok === true) && !running && <FreeSubFrames isDark={isDark} id={id} target={session.target} />}
+          {(session.inLibrary || outcome?.ok === true) && !running
+            && [...new Set((session.parts ?? [session]).map(part => part.target))].map(target => <FreeSubFrames key={target} isDark={isDark} id={id} target={target} />)}
           <p className={`text-xs ${muted}`}>{h('syncHelp')}</p>
           {/* Delete is rare and final, so it sits at the bottom with its note, not among the buttons people use. */}
           <div className={`flex items-center justify-between gap-3 border-t pt-3 ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>

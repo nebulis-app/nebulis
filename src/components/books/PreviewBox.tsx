@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next';
 import type { Paper } from '../../lib/objectStory';
 import { Tip } from '../ui/Tip';
 
-/** Beside the steps (lg up) the page's width is held to the window's height, so the strip under it still fits. */
-const BESIDE = 'w-full max-w-[16rem] sm:max-w-[20rem] lg:w-[min(100%,calc((100vh_-_24rem)*var(--cover-ratio)))] lg:max-w-none';
+/** Beside the steps (lg up) the page's width follows the height left for it under the preview's controls. */
+const BESIDE = 'w-full max-w-[16rem] sm:max-w-[20rem] lg:w-[min(100%,calc((100vh_-_28rem)*var(--cover-ratio)))] lg:max-w-[24rem] xl:max-w-[25rem] 2xl:max-w-[26rem]';
 /** In the review dialog the page takes the height left under the dialog's heading and strip. */
 const LARGE = 'w-[min(100%,calc((100vh_-_19rem)*var(--cover-ratio)))]';
 

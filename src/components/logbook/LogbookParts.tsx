@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Eye, Pencil, StickyNote, Trash2 } from 'lucide-react';
+import { useMutateOnce } from '../../hooks/useMutateOnce';
 import { useTheme } from '../../hooks/useTheme';
 import { Button } from '../ui/Button';
 import { Checkbox } from '../ui/Checkbox';
@@ -73,10 +74,11 @@ export function LogbookComposer({ night, objectId, objectName, entry, onDone }: 
     onError: (err: unknown) => setError(err instanceof Error ? err.message : t('logbook.saveFailed')),
   });
 
+  const saveOnce = useMutateOnce(save);
   const canSave = body.trim().length > 0 && !save.isPending;
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (canSave) save.mutate();
+    if (canSave) saveOnce();
   };
   const input = getInputClass(isDark);
 
@@ -97,7 +99,7 @@ export function LogbookComposer({ night, objectId, objectName, entry, onDone }: 
                 onClick={() => setKind(k)}
                 className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${
                   active
-                    ? isDark ? 'bg-slate-700 text-slate-100' : 'bg-slate-800 text-white'
+                    ? isDark ? 'chip-selected bg-slate-700 text-slate-100' : 'bg-slate-800 text-white'
                     : isDark ? 'text-slate-300 hover:bg-slate-800' : 'text-slate-600 hover:bg-slate-100'
                 }`}
               >
@@ -190,7 +192,7 @@ export function LogbookEntryRow({ entry, night, objectId, objectName, showObject
       </div>
       {canEdit && (
         // Always there on a phone, which has no hover; on a wider screen they show on hover or focus.
-        <span className="flex shrink-0 gap-1 transition sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+        <span className="flex shrink-0 gap-1 transition sm:opacity-0 sm:group-hover:opacity-100 sm:touch:opacity-100 sm:group-focus-within:opacity-100">
           <button type="button" onClick={() => setEditing(true)} aria-label={t('logbook.edit')}
             className={`grid h-9 w-9 place-items-center rounded-lg ${isDark ? 'text-slate-400 hover:bg-slate-800' : 'text-slate-500 hover:bg-slate-100'}`}>
             <Pencil className="h-4 w-4" aria-hidden="true" />

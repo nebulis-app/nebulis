@@ -11,6 +11,7 @@ import { NowImagingInfoModal } from './NowImagingInfoModal';
 import { useRunFigures } from '../../hooks/useRunFigures';
 import type { ScopeTelemetry } from '../../lib/api/seestarScope';
 import { STREAM_SAFETY_POLL_MS, useStreamLive } from '../../hooks/useControlStream';
+import { useControlClock } from '../../hooks/useControlClock';
 
 interface Props {
   isDark: boolean;
@@ -29,6 +30,7 @@ const POLL_MS = 15_000;
  * nearest where the mount points, marked as a guess. Nothing at all when none of that is known.
  */
 export function NowImagingCard({ isDark, id, telemetry = null, timeZone }: Props) {
+  const { clock } = useControlClock();
   const { t } = useTranslation('settings');
   const [infoOpen, setInfoOpen] = useState(false);
   const target = useQuery({
@@ -116,7 +118,7 @@ export function NowImagingCard({ isDark, id, telemetry = null, timeZone }: Props
     stats.push({ label: t('telescopeControl.target.frames'), value: String(session.frames) });
     stats.push({ label: t('telescopeControl.target.integration'), value: formatDuration(session.integrationS) });
     if (session.exposureS !== null) stats.push({ label: t('telescopeControl.target.exposure'), value: `${session.exposureS} s` });
-    stats.push({ label: t('telescopeControl.target.lastFrame'), value: new Date(session.lastFrameAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) });
+    stats.push({ label: t('telescopeControl.target.lastFrame'), value: clock(new Date(session.lastFrameAt)) });
   }
 
   stats.push(...runFigures);
@@ -154,7 +156,7 @@ export function NowImagingCard({ isDark, id, telemetry = null, timeZone }: Props
                 live ? 'bg-emerald-500/15 text-emerald-500' : isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-200 text-slate-600'
               }`}>
                 {live && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" aria-hidden="true" />}
-                {live ? t('telescopeControl.target.imagingNow') : t('telescopeControl.target.pointingAt')}
+                {live ? t('telescopeControl.target.imagingNow') : now?.aimUnconfirmed ? t('telescopeControl.target.aimUnconfirmed') : t('telescopeControl.target.pointingAt')}
               </span>
             </Tip>
           </div>

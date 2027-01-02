@@ -4,6 +4,7 @@
  *   GET /api/v1/explore/search?q=              typeahead rows (+ a constellation hint)
  *   GET /api/v1/explore/categories             browse tiles with counts for this site
  *   GET /api/v1/explore/browse                 paged, ranked, filtered object rows
+ *   GET /api/v1/explore/best/:objectId          one object's place in that ranking, and why
  *   GET /api/v1/explore/best-tonight           the "worth shooting tonight" rail
  *   GET /api/v1/explore/rig-tonight            what one telescope should shoot tonight, and why
  *   GET /api/v1/explore/next-good-nights/:id   ranked upcoming nights for one object
@@ -32,6 +33,12 @@ import { classifyFit, type FitAssessment, type FovDeg } from '../lib/explore/fit
 import { bestTonightEntries, inCategory, selectAndSort } from '../lib/explore/browse.js';
 import { rankNights } from '../lib/explore/nights.js';
 import { rankRigTonight } from '../lib/explore/rigTonight.js';
+import { buildNightGrid, goodRates, usesNarrowband } from '../lib/best/goodHours.js';
+import { bestTelescope, onePerPatch, rankSiteOf, rankTonight, type BestRanking, type RankSite } from '../lib/best/rank.js';
+import { getBestSettings } from '../lib/best/settings.js';
+import { bestRuleOn } from '../lib/best/switch.js';
+import type { BestResult } from '../lib/best/types.js';
+import { yearBestFor } from '../lib/best/yearBest.js';
 import { FRAMING_PREFERENCES, IMAGED_PREFERENCES, MOON_TOLERANCES } from '../lib/plannerPreferences.js';
 import { libraryStateFor, resolveRig } from '../lib/explore/rigProfile.js';
 import SunCalc from 'suncalc';
@@ -84,6 +91,10 @@ interface ExploreContext {
   library: Map<string, string>;
   /** Null when the client did not send a field of view. */
   fov: FovDeg | null;
+  /** The site as the shared ranking reads it, or null without a location. */
+  rankSite: RankSite | null;
+  /** Set by `withRanking`; null with the ranking before it. */
+  ranking: BestRanking | null;
 }
 
 async function buildContext(query: unknown): Promise<ExploreContext> {
@@ -102,6 +113,8 @@ async function buildContext(query: unknown): Promise<ExploreContext> {
     wishlist,
     library,
     fov,
+    rankSite: rankSiteOf(resolved),
+    ranking: null,
   };
   if (resolved.latitude === null || resolved.longitude === null) {
     return { ...base, locationSet: false, timezone: null, site: null, tonight: null, darkStart: null, darkEnd: null };
@@ -128,6 +141,17 @@ async function buildContext(query: unknown): Promise<ExploreContext> {
   };
 }
 
+/** The context with tonight's shared ranking for this account, when it is on and there is a night to rank. */
+async function withRanking(ctx: ExploreContext, req: Request, telescopeId?: string, configId?: string): Promise<ExploreContext> {
+  if (!bestRuleOn() || !ctx.rankSite || !ctx.tonight) return ctx;
+  const ranking = await rankTonight({
+    site: ctx.rankSite, start: ctx.tonight.start, end: ctx.tonight.end, userId: req.userId ?? 'default',
+    telescopeId: telescopeId ?? (typeof req.query.telescopeId === 'string' ? req.query.telescopeId : undefined),
+    configId, fov: ctx.fov, now: req.query.date ? undefined : new Date(),
+  });
+  return { ...ctx, ranking };
+}
+
 // ── Rows ─────────────────────────────────────────────────────────────────
 
 export interface ExploreRow {
@@ -151,8 +175,10 @@ export interface ExploreRow {
   isShowpiece: boolean;
   /** Null when no location is set. */
   visibility: Visibility | null;
-  /** The planner's 0-1 score for tonight, null when it is not up. */
+  /** The 0-1 score for tonight, null when it is not up. */
   tonightScore: number | null;
+  /** The shared ranking's answer and why (lib/best); absent when the object is not offered tonight. */
+  best?: BestResult;
   /** How the object sits in the client's field of view; null without a field
    *  of view or without a known size. */
   fit: FitAssessment | null;
@@ -178,7 +204,9 @@ function otherCommonNames(entry: DsoEntry, aliases: readonly string[]): string[]
 
 function toRow(entry: DsoEntry, ctx: ExploreContext): ExploreRow {
   const aliases = designationsFor(entry);
+  const best = ctx.ranking?.byId.get(entry.id);
   return {
+    ...(best ? { best } : {}),
     id: entry.id,
     name: entry.name,
     designation: entry.id,
@@ -196,7 +224,7 @@ function toRow(entry: DsoEntry, ctx: ExploreContext): ExploreRow {
     showpiece: showpieceScore(entry),
     isShowpiece: isShowpiece(entry),
     visibility: ctx.site ? visibilityFor(entry, ctx.site, ctx.tonight) : null,
-    tonightScore: ctx.tonight?.byId.get(entry.id)?.score ?? null,
+    tonightScore: ctx.ranking ? (best ? best.score / 100 : null) : ctx.tonight?.byId.get(entry.id)?.score ?? null,
     fit: ctx.fov ? classifyFit(ctx.fov, entry.majorAxisArcmin, entry.minorAxisArcmin) : null,
     isInWishlist: ctx.wishlist.has(entry.id),
     isImaged: ctx.library.has(entry.id),
@@ -233,7 +261,7 @@ router.get('/search', async (req: Request, res: Response) => {
     return;
   }
   const { q, limit } = parsed.data;
-  const ctx = await buildContext(req.query);
+  const ctx = await withRanking(await buildContext(req.query), req);
 
   const matches = searchScored(q).sort((a, b) => b.score - a.score || showpieceScore(b.entry) - showpieceScore(a.entry));
   const rows = matches.slice(0, limit).map(m => toRow(m.entry, ctx));
@@ -314,7 +342,7 @@ router.get('/browse', async (req: Request, res: Response) => {
     res.apiError(422, 'VALIDATION_ERROR', `Unknown category "${category}"`);
     return;
   }
-  const ctx = await buildContext(req.query);
+  const ctx = await withRanking(await buildContext(req.query), req);
   const query = q?.trim() ?? '';
 
   // Search keeps its relevance order unless the caller picked another sort, and
@@ -325,7 +353,10 @@ router.get('/browse', async (req: Request, res: Response) => {
 
   const list = selectAndSort(scored.map(s => s.entry), {
     category: category as ExploreCategoryId | 'all', catalog, constellation, notImaged, visibility, fitsOnly: onlyFits, sort, hasQuery: query.length > 0,
-  }, { site: ctx.site, tonight: ctx.tonight, fov: ctx.fov, isImaged: id => ctx.library.has(id) });
+  }, {
+    site: ctx.site, tonight: ctx.tonight, fov: ctx.fov, isImaged: id => ctx.library.has(id),
+    rankOf: ctx.ranking ? id => ctx.ranking?.byId.get(id)?.rank : undefined,
+  });
 
   const page = list.slice(offset, offset + limit).map(e => toRow(e, ctx));
   res.apiSuccess({ results: page, total: list.length, locationSet: ctx.locationSet });
@@ -343,15 +374,27 @@ router.get('/best-tonight', async (req: Request, res: Response) => {
     res.apiError(422, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? 'Invalid query parameters');
     return;
   }
-  const ctx = await buildContext(req.query);
+  const ctx = await withRanking(await buildContext(req.query), req);
   if (!ctx.tonight) {
     res.apiSuccess({ results: [], locationSet: ctx.locationSet });
     return;
   }
   const tonight = ctx.tonight;
-  const ranked = bestTonightEntries(getPlannerCatalog(), tonight, parsed.data.limit);
+  const ranked = ctx.ranking
+    ? onePerPatch(ctx.ranking.order, parsed.data.limit, e => e)
+    : bestTonightEntries(getPlannerCatalog(), tonight, parsed.data.limit);
 
   res.apiSuccess({ results: ranked.map(e => toRow(e, ctx)), locationSet: true });
+});
+
+router.get('/best/:objectId', async (req: Request, res: Response) => {
+  const parsed = SiteQuerySchema.safeParse(req.query);
+  if (!parsed.success) {
+    res.apiError(422, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? 'Invalid query parameters');
+    return;
+  }
+  const ctx = await withRanking(await buildContext(req.query), req);
+  res.apiSuccess({ best: ctx.ranking?.byId.get(String(req.params.objectId)) ?? null });
 });
 
 // ── Tonight for this rig ─────────────────────────────────────────────────
@@ -409,7 +452,9 @@ router.get('/rig-tonight', async (req: Request, res: Response) => {
     imaged: parsed.data.imaged,
     avoidMeridian: parsed.data.avoidMeridian === 'true',
   };
-  const key = [site.siteKey, tonight.start.toISOString(), rig.telescope.id, rig.config?.id ?? '', parsed.data.limit, ...Object.values(preferences)].join('|');
+  const userId = req.userId ?? 'default';
+  const key = [site.siteKey, tonight.start.toISOString(), rig.telescope.id, rig.config?.id ?? '', parsed.data.limit, ...Object.values(preferences),
+    userId, bestRuleOn() ? JSON.stringify(getBestSettings(userId)) : ''].join('|');
   const hit = rigTonightMemo.get(key);
   if (hit && Date.now() - hit.at < RIG_TONIGHT_MEMO_MS) {
     res.apiSuccess(hit.value);
@@ -423,7 +468,10 @@ router.get('/rig-tonight', async (req: Request, res: Response) => {
   const moonIllumination = Math.round(
     SunCalc.getMoonIllumination(new Date((tonight.start.getTime() + tonight.end.getTime()) / 2)).fraction * 100,
   );
+  // The rig's own field, as the shared ranking and the row's fit both use it.
+  const ranked = await withRanking({ ...ctx, fov: rig.fov }, req, rig.telescope.id, rig.config?.id);
   const picks = rankRigTonight({
+    order: ranked.ranking ? onePerPatch(ranked.ranking.order, parsed.data.limit, e => e) : undefined,
     entries: getPlannerCatalog(),
     site,
     tonight,
@@ -434,7 +482,7 @@ router.get('/rig-tonight', async (req: Request, res: Response) => {
     limit: parsed.data.limit,
     preferences,
   });
-  const rowCtx = { ...ctx, fov: rig.fov };
+  const rowCtx = ranked;
   const value = {
     locationSet: true,
     telescope,
@@ -479,6 +527,16 @@ router.get('/next-good-nights/:objectId', async (req: Request, res: Response) =>
     const date = addDaysToDateKey(firstNight, i);
     if (isPlausibleCalendarDate(date)) dates.push(date);
   }
+  let good: Parameters<typeof rankNights>[4];
+  if (bestRuleOn() && ctx.rankSite) {
+    const rankSite = ctx.rankSite;
+    const narrowbandCapable = bestTelescope(typeof req.query.telescopeId === 'string' ? req.query.telescopeId : undefined).narrowbandCapable;
+    const narrowband = usesNarrowband(entry.type, narrowbandCapable);
+    good = {
+      yearBest: yearBestFor(rankSite, narrowbandCapable)?.get(entry.id) ?? null,
+      hoursFor: dark => goodRates(buildNightGrid(rankSite, dark.start, dark.end), entry, { narrowband, minAlt, horizonProfile }).goodHours,
+    };
+  }
   const nights = rankNights(
     entry,
     { lat, lon, minAlt, horizonProfile, timezone: tz },
@@ -487,6 +545,7 @@ router.get('/next-good-nights/:objectId', async (req: Request, res: Response) =>
       const dark = resolvePlannerDarkWindow(getNightWindow(parseLocalNoon(date, tz), lat, lon, window));
       return dark ? { start: dark.start, end: dark.end } : null;
     },
+    good,
   );
 
   res.apiSuccess({ locationSet: true, objectId: entry.id, timezone: tz, nights });

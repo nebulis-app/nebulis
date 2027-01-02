@@ -103,6 +103,7 @@ describe('GET /planned-sessions/nights', () => {
   it('rejects malformed ranges', async () => {
     expect((await fetch(`${baseUrl}/planned-sessions/nights?from=2020-01-05&to=2020-01-01`)).status).toBe(422);
     expect((await fetch(`${baseUrl}/planned-sessions/nights?from=yesterday&to=2020-01-01`)).status).toBe(422);
+    expect((await fetch(`${baseUrl}/planned-sessions/nights?from=2020-01-01&to=2020-02-30`)).status).toBe(422);
   });
 });
 

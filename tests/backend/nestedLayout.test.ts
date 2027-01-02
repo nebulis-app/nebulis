@@ -26,6 +26,7 @@ import { commitFolderImport } from '../../server/lib/library/import';
 import { createProfile, updateSettingsData } from '../../server/lib/telescopes';
 import { LIBRARY_DIR } from '../../server/lib/paths';
 import db from '../../server/lib/db';
+import { contentFor, stubFits } from './helpers/fitsBytes';
 
 /**
  * The decisive case for nesting, taken verbatim from a real user's library:
@@ -49,7 +50,7 @@ function seedDevice(): string {
   for (const session of [SESSION_A, SESSION_B]) {
     const dir = path.join(root, 'Astronomy', session);
     fs.mkdirSync(dir, { recursive: true });
-    for (const f of SESSION_FILES) fs.writeFileSync(path.join(dir, f), `bytes-of-${session}-${f}`);
+    for (const f of SESSION_FILES) fs.writeFileSync(path.join(dir, f), contentFor(f, `bytes-of-${session}-${f}`));
     fs.writeFileSync(path.join(dir, 'shotsInfo.json'), '{"target":"C 5"}');
   }
   return root;
@@ -191,7 +192,7 @@ describe('nested import from a real Dwarf layout', () => {
 describe('nested deletes and moves', () => {
   it('deleting a session removes its files and prunes the emptied directories', async () => {
     await importDevice();
-    deleteLocalSession(OBJECT_ID, '2026-02-26');
+    await deleteLocalSession(OBJECT_ID, '2026-02-26');
     // Both source folders belonged to that night, so both directories go.
     const left = fs.existsSync(objDir())
       ? fs.readdirSync(objDir()).filter(d => !d.startsWith('.'))
@@ -215,7 +216,7 @@ describe('nested deletes and moves', () => {
     // Something the import never brings in, as a library copied by hand would have.
     fs.writeFileSync(path.join(objDir(), SESSION_A, 'telemetry.dat'), 'device log');
 
-    const { failed } = deleteLocalSession(OBJECT_ID, '2026-02-26');
+    const { failed } = await deleteLocalSession(OBJECT_ID, '2026-02-26');
 
     expect(failed).toEqual([]);
     expect(fs.readdirSync(objDir()).filter(d => !d.startsWith('.'))).toEqual([]);
@@ -232,7 +233,7 @@ describe('nested deletes and moves', () => {
        VALUES (?, ?, ?, ?, 'stacked', '2026-03-10', '215500', ?)`,
     ).run(OBJECT_ID, `${OBJECT_ID}/${SESSION_A}/${other}`, other, other, new Date().toISOString());
 
-    deleteLocalSession(OBJECT_ID, '2026-02-26');
+    await deleteLocalSession(OBJECT_ID, '2026-02-26');
 
     expect(fs.readdirSync(path.join(objDir(), SESSION_A))).toEqual([other]);
     expect(fs.existsSync(path.join(objDir(), SESSION_B))).toBe(false);
@@ -290,7 +291,7 @@ describe('archive mode, per telescope', () => {
   function seedArchivables(): void {
     const dir = path.join(devicePath, 'Astronomy', SESSION_A);
     fs.writeFileSync(path.join(dir, 'img_reference.png'), 'reference-frame');
-    fs.writeFileSync(path.join(dir, 'failed_C 5_60s60_Astro_20260226-215500123_31C.fits'), 'rejected');
+    fs.writeFileSync(path.join(dir, 'failed_C 5_60s60_Astro_20260226-215500123_31C.fits'), stubFits('rejected'));
     fs.writeFileSync(path.join(dir, 'telemetry.dat'), 'device log');
     fs.writeFileSync(path.join(dir, '.DS_Store'), 'os junk');
   }
@@ -318,7 +319,7 @@ describe('archive mode, per telescope', () => {
     // mode still brings the sub-frames, previews and thumbnails across.
     seedArchivables();
     const dir = path.join(devicePath, 'Astronomy', SESSION_A);
-    fs.writeFileSync(path.join(dir, 'C 5_60s60_Astro_20260226-215600001_31C.fits'), 'a-subframe');
+    fs.writeFileSync(path.join(dir, 'C 5_60s60_Astro_20260226-215600001_31C.fits'), stubFits('a-subframe'));
 
     await importDevice({ archiveAllFiles: true, allTypesOff: true });
 

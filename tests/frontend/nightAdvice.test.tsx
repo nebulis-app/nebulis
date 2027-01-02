@@ -28,7 +28,7 @@ describe('the advice for a night', () => {
     expect(night.score).toBeLessThan(55);
     expect(night.advice).toContain('scoreRecommendation.partOfNight');
     // Dark from 6:50 PM, inside the hour of the first clear row.
-    expect(night.advice).toMatch(/6:50.*10:00/);
+    expect(night.advice).toMatch(/6:50.*10:30/);
     expect(night.bestWindow!.start.getTime()).toBe(dark.start);
   });
 

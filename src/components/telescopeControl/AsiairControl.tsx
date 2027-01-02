@@ -12,13 +12,15 @@ import { getAsiairConditions, getAsiairLive, type AsiairLive } from '../../lib/a
 import { CAPTURE_PROBLEMS } from '../../lib/api/captureLog';
 import { eventLabel } from '../../lib/captureEvents';
 import { formatDuration } from '../../lib/captureMetrics';
-import { formatClock, formatNumber } from '../../lib/formatLocale';
+import { formatNumber } from '../../lib/formatLocale';
 import { formatDecDms, formatRaHms } from '../../lib/seestarCoords';
 import { GuidingChart } from '../observationDetail/CaptureLogPanel';
 import { ConditionsStrip } from './ConditionsStrip';
 import { OfflineCard } from './OfflineCard';
 import { VitalTile } from './VitalTile';
 import { MICRO_LABEL, statusCardClasses } from './styles';
+import { ControlZoneNote } from './ControlClock';
+import { useControlClock } from '../../hooks/useControlClock';
 
 const POLL_MS = 5_000;
 const ICON = 'h-3.5 w-3.5';
@@ -60,6 +62,7 @@ const DOT_TONE: Record<Activity, string> = {
 const GROUP = 'inline-flex items-center gap-2 overflow-hidden rounded-xl border border-white/15 bg-black/30 px-3.5 py-2 text-sm font-medium text-white/75 backdrop-blur-sm';
 
 export function AsiairControl({ id, name, leading }: { id: string; name: string; leading?: ReactNode }) {
+  const { clock } = useControlClock();
   const { t } = useTranslation('observations');
   const { isDark } = useTheme();
   const a: T = (key, options) => t(`asiairControl.${key}`, options);
@@ -82,6 +85,7 @@ export function AsiairControl({ id, name, leading }: { id: string; name: string;
             <h1 className="sr-only">{name}</h1>
             {leading}
             <div className="relative ml-auto flex min-w-0 flex-wrap items-center justify-end gap-x-2 gap-y-2">
+              <ControlZoneNote className="text-slate-400" />
               <span role="status" className={`inline-flex min-w-0 max-w-full items-center gap-2 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset xl:px-3 ${PILL_TONE[activity ?? 'idle']}`}>
                 <span className={`h-2 w-2 shrink-0 rounded-full ${DOT_TONE[activity ?? 'idle']}`} aria-hidden="true" />
                 <span className="truncate">{activityText}</span>
@@ -127,7 +131,7 @@ export function AsiairControl({ id, name, leading }: { id: string; name: string;
                   const problem = CAPTURE_PROBLEMS.has(e.type);
                   return (
                     <li key={`${e.at}-${i}`} className="flex gap-3" title={e.message}>
-                      <time dateTime={e.at} className={`shrink-0 tabular-nums ${muted(isDark)}`}>{formatClock(new Date(e.at))}</time>
+                      <time dateTime={e.at} className={`shrink-0 tabular-nums ${muted(isDark)}`}>{clock(new Date(e.at))}</time>
                       <span className={problem ? 'flex min-w-0 items-center gap-1 text-red-500' : 'min-w-0'}>
                         {problem && <AlertTriangle className={`${ICON} shrink-0`} aria-hidden="true" />}
                         <span className="truncate">{eventLabel({ ...e, objectId: null }, c)}</span>
@@ -144,8 +148,8 @@ export function AsiairControl({ id, name, leading }: { id: string; name: string;
             <details className={`px-1 text-xs ${muted(isDark)}`}>
               <summary className="cursor-pointer">{a('diagnostics')}</summary>
               <p className="mt-1">
-                {live.logReadAt ? a('logRead', { time: formatClock(new Date(live.logReadAt)) }) : a('logNotRead')}
-                {live.plan.lastLineAt && ` · ${a('lastLine', { time: formatClock(new Date(live.plan.lastLineAt)) })}`}
+                {live.logReadAt ? a('logRead', { time: clock(new Date(live.logReadAt)) }) : a('logNotRead')}
+                {live.plan.lastLineAt && ` · ${a('lastLine', { time: clock(new Date(live.plan.lastLineAt)) })}`}
                 {live.guider.pixelScale !== null && ` · ${a('pixelScale', { value: live.guider.pixelScale })}`}
                 {` · ${a('imager')} ${live.imager.connected ? '✓' : '✗'} · ${a('guider')} ${live.guider.connected ? '✓' : '✗'}`}
               </p>
@@ -222,6 +226,7 @@ function Gauges({ live, a, isDark, now }: CardProps) {
 
 /** What is being imaged, like a Seestar's Now imaging card: the target, a live pill, the batch and the night's figures. */
 function PlanCard({ live, a, isDark, now }: CardProps) {
+  const { clock } = useControlClock();
   const p = live.plan;
   const r = live.rig;
   // The imager's own counters when heard, else the batch the log describes.
@@ -241,11 +246,11 @@ function PlanCard({ live, a, isDark, now }: CardProps) {
   const alert = live.imager.lastAlert && live.now - live.imager.lastAlert.at < 30 * 60_000 ? live.imager.lastAlert : null;
   const facts: [string, string | null][] = [
     [a('plan.tonight'), p.lights ? `${formatNumber(p.lights)} · ${formatDuration(p.integrationSec)}` : null],
-    [a('plan.lastFrame'), p.lastFrameAt ? `${formatClock(new Date(p.lastFrameAt))} (${ago(p.lastFrameAt, a, now)})` : null],
+    [a('plan.lastFrame'), p.lastFrameAt ? `${clock(new Date(p.lastFrameAt))} (${ago(p.lastFrameAt, a, now)})` : null],
     [a('plan.autofocus'), r.autofocus?.state === 'complete' && (!p.lastAutofocus || r.autofocus.at > Date.parse(p.lastAutofocus.at))
-      ? [r.autofocus.position, r.autofocus.hfd !== null ? a('plan.hfd', { hfd: num(r.autofocus.hfd, 2) }) : null, formatClock(new Date(r.autofocus.at))].filter(v => v !== null).join(' · ')
-      : p.lastAutofocus ? [p.lastAutofocus.position, p.lastAutofocus.temperatureC !== null ? `${num(p.lastAutofocus.temperatureC)} °C` : null, formatClock(new Date(p.lastAutofocus.at))].filter(v => v !== null).join(' · ') : null],
-    [a('plan.flips'), p.flips ? `${p.flips}${p.lastFlipAt ? ` · ${formatClock(new Date(p.lastFlipAt))}` : ''}` : '0'],
+      ? [r.autofocus.position, r.autofocus.hfd !== null ? a('plan.hfd', { hfd: num(r.autofocus.hfd, 2) }) : null, clock(new Date(r.autofocus.at))].filter(v => v !== null).join(' · ')
+      : p.lastAutofocus ? [p.lastAutofocus.position, p.lastAutofocus.temperatureC !== null ? `${num(p.lastAutofocus.temperatureC)} °C` : null, clock(new Date(p.lastAutofocus.at))].filter(v => v !== null).join(' · ') : null],
+    [a('plan.flips'), p.flips ? `${p.flips}${p.lastFlipAt ? ` · ${clock(new Date(p.lastFlipAt))}` : ''}` : '0'],
   ];
   return (
     <section aria-label={a('plan.title')} className={card(isDark)}>
@@ -270,7 +275,7 @@ function PlanCard({ live, a, isDark, now }: CardProps) {
           {r.progress.planDone !== null && r.progress.planTotal !== null && ` · ${a('plan.planFrames', { done: r.progress.planDone, total: r.progress.planTotal })}`}
         </p>
       )}
-      {p.lastLineAt && <p className="mt-0.5 text-xs opacity-70">{a('lastLine', { time: `${formatClock(new Date(p.lastLineAt))} (${ago(p.lastLineAt, a, now)})` })}</p>}
+      {p.lastLineAt && <p className="mt-0.5 text-xs opacity-70">{a('lastLine', { time: `${clock(new Date(p.lastLineAt))} (${ago(p.lastLineAt, a, now)})` })}</p>}
       {exp && (
         <div className="mt-2">
           <div className="flex justify-between text-xs">
@@ -307,12 +312,12 @@ function PlanCard({ live, a, isDark, now }: CardProps) {
       </dl>
       {r.solve && (
         <p className={`mt-1.5 text-xs ${r.solve.ok ? muted(isDark) : 'text-amber-500'}`}>
-          {a(r.solve.ok ? 'plan.solveOk' : 'plan.solveFailed', { time: formatClock(new Date(r.solve.at)), stars: r.solve.stars ?? '-' })}
+          {a(r.solve.ok ? 'plan.solveOk' : 'plan.solveFailed', { time: clock(new Date(r.solve.at)), stars: r.solve.stars ?? '-' })}
         </p>
       )}
       {alert && (
         <p className="mt-1 flex items-center gap-1 text-xs text-amber-500">
-          <AlertTriangle className={`${ICON} shrink-0`} aria-hidden="true" />{a('alert', { time: formatClock(new Date(alert.at)), message: alert.message })}
+          <AlertTriangle className={`${ICON} shrink-0`} aria-hidden="true" />{a('alert', { time: clock(new Date(alert.at)), message: alert.message })}
         </p>
       )}
     </section>
@@ -320,6 +325,7 @@ function PlanCard({ live, a, isDark, now }: CardProps) {
 }
 
 function GuidingCard({ live, a, isDark, now }: CardProps) {
+  const { clock } = useControlClock();
   const g = live.guider;
   const steps = g.steps;
   const run = steps.length > 0 ? [{
@@ -337,10 +343,10 @@ function GuidingCard({ live, a, isDark, now }: CardProps) {
           {g.appState ? a(`guiding.state.${g.appState}`, { defaultValue: g.appState }) : a('guiding.unknown')}
           {g.settling && ` · ${a('guiding.settling')}`}
         </span>
-        {g.appState && g.appStateAt !== null && <span className={`text-xs ${muted(isDark)}`}>{a('guiding.since', { time: formatClock(new Date(g.appStateAt)) })}</span>}
+        {g.appState && g.appStateAt !== null && <span className={`text-xs ${muted(isDark)}`}>{a('guiding.since', { time: clock(new Date(g.appStateAt)) })}</span>}
         {lostRecently && (
           <span className="inline-flex items-center gap-1 text-xs font-semibold text-red-500">
-            <AlertTriangle className={ICON} aria-hidden="true" />{a('guiding.starLost', { time: formatClock(new Date(g.lastStarLostAt as number)) })}
+            <AlertTriangle className={ICON} aria-hidden="true" />{a('guiding.starLost', { time: clock(new Date(g.lastStarLostAt as number)) })}
           </span>
         )}
       </div>
@@ -349,11 +355,11 @@ function GuidingCard({ live, a, isDark, now }: CardProps) {
       {g.lastSettle && (
         <p className={`mt-1 text-xs ${g.lastSettle.ok ? muted(isDark) : 'text-amber-500'}`}>
           {g.lastSettle.ok
-            ? a('guiding.settleOk', { time: formatClock(new Date(g.lastSettle.at)) })
-            : a('guiding.settleFailed', { time: formatClock(new Date(g.lastSettle.at)), error: g.lastSettle.error ?? '' })}
+            ? a('guiding.settleOk', { time: clock(new Date(g.lastSettle.at)) })
+            : a('guiding.settleFailed', { time: clock(new Date(g.lastSettle.at)), error: g.lastSettle.error ?? '' })}
         </p>
       )}
-      {g.lastAlert && <p className={`mt-1 text-xs ${muted(isDark)}`}>{formatClock(new Date(g.lastAlert.at))} · {g.lastAlert.message}</p>}
+      {g.lastAlert && <p className={`mt-1 text-xs ${muted(isDark)}`}>{clock(new Date(g.lastAlert.at))} · {g.lastAlert.message}</p>}
     </section>
   );
 }
@@ -361,6 +367,7 @@ function GuidingCard({ live, a, isDark, now }: CardProps) {
 /** The rig, one row per device, like a Seestar's Mount card: what the night's log, the guide log and the imager's events say
  *  about each. Each figure is as of the line that said it, which the row's time gives. */
 function EquipmentCard({ live, a, isDark, now }: CardProps) {
+  const { clock } = useControlClock();
   const p = live.plan;
   const r = live.rig;
   // The mount as the ports said it, when that is newer than the log's last line about it.
@@ -368,7 +375,7 @@ function EquipmentCard({ live, a, isDark, now }: CardProps) {
   const m = liveMount
     ? { raHours: liveMount.raHours, decDeg: liveMount.decDeg, solved: false, at: new Date(liveMount.at).toISOString(), tracking: liveMount.tracking, home: liveMount.home }
     : p.mount;
-  const clockAgo = (iso: string | null) => (iso ? `${formatClock(new Date(iso))} (${ago(iso, a, now)})` : null);
+  const clockAgo = (iso: string | null) => (iso ? `${clock(new Date(iso))} (${ago(iso, a, now)})` : null);
   const rows: { icon: ReactNode; label: string; value: string; note: string | null }[] = [
     {
       icon: <Compass className={ICON} aria-hidden="true" />,

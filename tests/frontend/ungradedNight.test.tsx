@@ -62,6 +62,25 @@ describe('the frame list of a night that is not graded', () => {
   });
 });
 
+describe('the frame list of a wide capture', () => {
+  it('says star trail, Milky Way and meteor frames are not graded, and offers no grading', async () => {
+    api.getFrameAnalysis.mockResolvedValue({ ...moonNight, objectId: 'DWARF Star Trails' });
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    act(() => {
+      createRoot(host).render(<ThemeProvider><QueryClientProvider client={client}><MemoryRouter>
+        <FrameReview objectId="DWARF Star Trails" objectName="DWARF Star Trails" date="2026-11-20" isAdmin />
+      </MemoryRouter></QueryClientProvider></ThemeProvider>);
+    });
+    await waitFor(() => host.querySelectorAll('li[data-frame-path]').length === 2, 'both frames');
+    expect(host.textContent).toContain('Star trail, Milky Way and meteor frames are not graded.');
+    expect(host.textContent).not.toContain('Sun, Moon');
+    expect([...host.querySelectorAll('button')].some(b => /Reject \d+ bad/.test(b.textContent ?? ''))).toBe(false);
+    expect(api.queueFrameMeasuring).not.toHaveBeenCalled();
+  });
+});
+
 describe('the counts of a night that is not graded', () => {
   const queue = queueOf({ graded: false, total: 2, measured: 0, pending: 0, frames: [] });
 
@@ -104,21 +123,21 @@ describe('the night page tabs of the Sun, Moon or a planet', () => {
   };
 
   it('leaves out Sub-frames and Processed while they are empty', () => {
-    expect(tabs({ subframes: 0, processed: 0 })).toEqual(['Images', 'Logbook']);
+    expect(tabs({ subframes: 0, processed: 0 })).toEqual(['All', 'Logbook']);
   });
 
   it('shows each once it holds something', () => {
-    expect(tabs({ subframes: 8, processed: 2 })).toEqual(['Images', 'Sub-frames', 'Processed', 'Logbook']);
+    expect(tabs({ subframes: 8, processed: 2 })).toEqual(['All', 'Sub-frames', 'Processed', 'Logbook']);
   });
 
   it('keeps the tab being looked at, and offers the drop target while a picture is dragged', () => {
-    expect(tabs({ subframes: 0, processed: 0 }, { active: 'subframes' })).toEqual(['Images', 'Sub-frames', 'Logbook']);
+    expect(tabs({ subframes: 0, processed: 0 }, { active: 'subframes' })).toEqual(['All', 'Sub-frames', 'Logbook']);
     expect(tabs({ subframes: 0, processed: 0 }, { dragActive: true })).toHaveLength(3);
   });
 
   // The Logbook tab is on every night, so the first entry can be written.
   it('leaves other objects as they were', () => {
-    expect(tabs({ subframes: 0, processed: 0 }, { hideEmpty: false })).toEqual(['Images', 'Sub-frames', 'Processed', 'Logbook']);
+    expect(tabs({ subframes: 0, processed: 0 }, { hideEmpty: false })).toEqual(['All', 'Sub-frames', 'Processed', 'Logbook']);
   });
 });
 

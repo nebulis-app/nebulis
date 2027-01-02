@@ -118,3 +118,44 @@ test.describe('Dark theme contrast', () => {
     expect(ratio).toBeGreaterThanOrEqual(4.5);
   });
 });
+
+// Status text across the app: errors, warnings and "good" verdicts, on the canvas, on a card and on its own tint.
+test.describe('Light theme status colors', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('nebulis-theme', 'light'));
+    await mockAllRoutes(page);
+    await page.goto('/library');
+    await page.locator('#main-content').waitFor();
+  });
+
+  const probe = (page: Page, html: string) => page.evaluate(markup => {
+    const box = document.createElement('div');
+    box.innerHTML = markup;
+    document.querySelector('#main-content')!.append(box);
+  }, html);
+
+  for (const hue of ['red', 'emerald', 'amber']) {
+    for (const step of [300, 400, 500, 600]) {
+      test(`text-${hue}-${step} is readable`, async ({ page }) => {
+        // Only classes the app uses exist in the stylesheet.
+        const used = await page.evaluate(name => Array.from(document.styleSheets).some(sheet => {
+          const walk = (rules: CSSRuleList): boolean => Array.from(rules).some(rule =>
+            (rule instanceof CSSStyleRule && rule.selectorText.split(',').some(s => s.trim().endsWith(`.${name}`)))
+            || ('cssRules' in rule && walk((rule as CSSGroupingRule).cssRules)));
+          return walk(sheet.cssRules);
+        }), `text-${hue}-${step}`);
+        test.skip(!used, 'not used by the app');
+        await probe(page, `<p style="background:#f3f3f5"><span id="canvas" class="text-${hue}-${step}">x</span></p>`
+          + `<p style="background:#fff"><span id="card" class="bg-${hue}-500/10 text-${hue}-${step}">x</span></p>`);
+        expect(await contrastAgainstAncestorBg(page, '#canvas')).toBeGreaterThanOrEqual(4.5);
+        expect(await contrastAgainstAncestorBg(page, '#card')).toBeGreaterThanOrEqual(4.5);
+      });
+    }
+  }
+
+  test('a status label over a dark overlay keeps its bright color', async ({ page }) => {
+    await probe(page, '<div class="on-dark" style="background:#111"><span id="over" class="text-emerald-400">x</span><span id="warn" class="text-amber-300">x</span></div>');
+    expect(await contrastAgainstAncestorBg(page, '#over')).toBeGreaterThanOrEqual(4.5);
+    expect(await contrastAgainstAncestorBg(page, '#warn')).toBeGreaterThanOrEqual(4.5);
+  });
+});

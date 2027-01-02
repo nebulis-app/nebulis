@@ -9,8 +9,12 @@ const telemetry = vi.hoisted(() => vi.fn());
 vi.mock('../../server/lib/alerts/store.js', () => ({ hasAlertListener }));
 vi.mock('../../server/lib/alerts/delivery.js', () => ({ emitAlert }));
 vi.mock('../../server/lib/telescopes.js', () => ({ getAllProfiles }));
+// A site in Iowa: without a known zone the alert rightly carries no clock time.
+vi.mock('../../server/lib/siteTimeZone.js', () => ({ activeKnownTimeZone: () => 'America/Chicago' }));
 vi.mock('../../server/lib/seestar/scopeLink.js', () => ({ getScopeLink: (host: string) => ({ host }) }));
 vi.mock('../../server/lib/seestar/telemetry.js', () => ({ getTelemetry: telemetry }));
+const nativeRun = vi.hoisted(() => ({ state: { running: false, startedAt: null as string | null } }));
+vi.mock('../../server/lib/seestar/native/imagingService.js', () => ({ nativeImagingState: () => nativeRun.state }));
 vi.mock('../../server/lib/seestar/nowImaging.js', async importOriginal => {
   const real = await importOriginal<typeof import('../../server/lib/seestar/nowImaging.js')>();
   return { ...real, getShareReading };
@@ -78,6 +82,7 @@ describe('the check', () => {
   beforeEach(() => {
     _resetImagingStalledForTests();
     hasAlertListener.mockReset(); emitAlert.mockReset(); getAllProfiles.mockReset(); getShareReading.mockReset(); telemetry.mockReset();
+    nativeRun.state = { running: false, startedAt: null };
     hasAlertListener.mockReturnValue(true);
     getAllProfiles.mockReturnValue([profile, { id: 'dwarf', name: 'Dwarf', kind: 'dwarf-3', hostname: '192.168.1.20' }]);
     telemetry.mockResolvedValue({ mount: { armClosed: false } });
@@ -96,7 +101,7 @@ describe('the check', () => {
     expect(await runImagingStalledChecks(NOW + 1000)).toBe(1);
     expect(emitAlert).toHaveBeenCalledTimes(1);
     expect(emitAlert.mock.calls[0][0]).toMatchObject({
-      type: 'imaging.stalled', data: { telescopeName: 'Garden Seestar', target: 'NGC 925', minutes: 7, frames: 80 },
+      type: 'imaging.stalled', data: { telescopeName: 'Garden Seestar', target: 'NGC 925', minutes: 7, frames: 80, timeZone: 'America/Chicago' },
     });
     // Asked only for the one Seestar: the Dwarf is another brand.
     expect(getShareReading).toHaveBeenCalledTimes(2);
@@ -113,16 +118,23 @@ describe('the check', () => {
     getShareReading.mockRejectedValue(new Error('unreachable'));
     expect(await runImagingStalledChecks(NOW + 2000)).toBe(0);
   });
+
+  it('says nothing about a run that has only just started, whatever the last run left behind', async () => {
+    getShareReading.mockResolvedValueOnce(reading(10));
+    await runImagingStalledChecks(NOW);
+    getShareReading.mockResolvedValue(reading(720));
+    nativeRun.state = { running: true, startedAt: new Date(NOW - 75_000).toISOString() };
+    expect(await runImagingStalledChecks(NOW + 1000)).toBe(0);
+  });
 });
 
 describe('the alert text', () => {
-  it('names the target and the minutes in every language', () => {
+  it('names the target, when it stopped and its frames in every language', () => {
     for (const lang of ['en', 'fr', 'de', 'es', 'nl', 'it', 'pl', 'pt'] as const) {
-      const m = formatAlert({ type: 'imaging.stalled', occurredAt: '2026-10-29T03:00:00Z', data: { telescopeName: 'Seestar', target: 'NGC 925', minutes: 7, frames: 80 } }, lang);
+      const m = formatAlert({ type: 'imaging.stalled', occurredAt: '2026-10-29T03:00:00Z', data: { telescopeName: 'Seestar', target: 'NGC 925', minutes: 7, frames: 80, timeZone: 'America/Chicago' } }, lang);
       expect(m.title, lang).toContain('NGC 925');
-      expect(m.body, lang).toContain('7');
+      expect(m.title, lang).toContain('21:53');
       expect(m.body, lang).toContain('80');
-      expect(m.lead, lang).toBe(m.body.split('\n')[0]);
     }
   });
 });

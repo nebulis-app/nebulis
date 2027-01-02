@@ -3,9 +3,10 @@
  * stack made here and one made elsewhere from the export use the same files.
  */
 import crypto from 'crypto';
-import { isDiscTarget } from '../discTargets.js';
+import { isUngradedObject } from '../ungradedObjects.js';
+import { panelKeysOf } from '../library/mosaicLayout.js';
 import { buildStackingPlan, calibrationFiles, groupIdOf, type LightInfo, type PlanGroup } from '../library/stackingExport.js';
-import { comparePanels, framePanel } from '../mosaicPanel.js';
+import { comparePanels, rowColumnPanel } from '../mosaicPanel.js';
 import type { FrameHint } from './engine.js';
 import type { MasterInput } from './masters.js';
 
@@ -16,6 +17,7 @@ export interface PlannedFrame {
   path: string;
   relPath: string;
   exposureSec: number | null;
+  gain: number | null;
   night: string;
   /** Index into `calibrations`, -1 for none. */
   calibration: number;
@@ -30,7 +32,12 @@ export interface StackSpec {
   /** The telescope, when the nights hold frames of several. */
   rigLabel: string | null;
   panel: string | null;
+  /** The only gain, or null when the frames have several or none; `gains` lists them all. */
   gain: number | null;
+  /** Distinct gains in the stack, sorted. More than one only when gains were combined. */
+  gains: (number | null)[];
+  /** Whether frames of different gains were put in this stack. */
+  combineGains: boolean;
   binning: number | null;
   exposures: { seconds: number | null; frames: number }[];
   nights: string[];
@@ -45,19 +52,29 @@ export interface StackSpec {
   calibration: { dark: CalibrationState; flat: CalibrationState; bias: CalibrationState };
 }
 
-/** Gains, binnings and sensor sizes cannot be combined; different exposures of one filter can. */
-const stackKey = (objectId: string, l: LightInfo): string =>
-  JSON.stringify([l.rigSet ?? null, l.filter, l.gain, l.binning, l.rig?.sensorPx ?? null, framePanel(objectId, l.fileName)]);
+/** Gains, binnings and sensor sizes cannot be combined unless `combineGains` is asked for; different exposures of one filter can. */
+const stackKey = (l: LightInfo, panel: string | null, combineGains: boolean): string =>
+  JSON.stringify([l.rigSet ?? null, l.filter, combineGains ? '*' : l.gain, l.binning, l.rig?.sensorPx ?? null, panel]);
 
-export async function planStacks(objectId: string, nights: string[]): Promise<{ stacks: StackSpec[]; unmeasured: number }> {
-  if (isDiscTarget(objectId)) return { stacks: [], unmeasured: 0 };
+export interface StackPlanOptions {
+  /** One stack across gains, with each gain still judged and calibrated on its own. */
+  combineGains?: boolean;
+}
+
+export async function planStacks(objectId: string, nights: string[], options: StackPlanOptions = {}): Promise<{ stacks: StackSpec[]; unmeasured: number }> {
+  const combineGains = options.combineGains === true;
+  if (isUngradedObject(objectId)) return { stacks: [], unmeasured: 0 };
   const data = await buildStackingPlan(objectId, nights);
   const groups = new Map(data.plan.groups.map(g => [g.id, g]));
   const rigLabels = new Map((data.plan.rigs ?? []).map(r => [r.id, r.label]));
 
+  // A DWARF's panel numbers mean another place on another night, so its nights are joined by where the panels point.
+  const placed = panelKeysOf(objectId);
+  const panelOf = (l: LightInfo) => rowColumnPanel(objectId, l.fileName) ?? placed(l.relPath, l.fileName);
+
   const byStack = new Map<string, LightInfo[]>(), shot = new Map<string, number>();
   for (const light of data.lights) {
-    const key = stackKey(objectId, light), list = byStack.get(key);
+    const key = stackKey(light, panelOf(light), combineGains), list = byStack.get(key);
     shot.set(key, (shot.get(key) ?? 0) + 1);
     if (!light.kept) continue;
     if (list) list.push(light); else byStack.set(key, [light]);
@@ -72,7 +89,7 @@ export async function planStacks(objectId: string, nights: string[]): Promise<{ 
       const group = groups.get(groupIdOf(l));
       if (group) used.add(group);
       return {
-        path: l.abs, relPath: l.relPath, exposureSec: l.exposureSec, night: l.night, bytes: l.bytes, hint: l.measured ?? null,
+        path: l.abs, relPath: l.relPath, exposureSec: l.exposureSec, gain: l.gain, night: l.night, bytes: l.bytes, hint: l.measured ?? null,
         calibration: group && !l.precalibrated ? indexOf(group) : -1,
       };
     });
@@ -87,12 +104,15 @@ export async function planStacks(objectId: string, nights: string[]): Promise<{ 
     }
     const counts = new Map<number | null, number>();
     for (const l of lights) counts.set(l.exposureSec, (counts.get(l.exposureSec) ?? 0) + 1);
+    const gains = [...new Set(lights.map(l => l.gain))].sort((a, b) => (a ?? -1) - (b ?? -1));
     return {
       id: crypto.createHash('sha1').update(key).digest('hex').slice(0, 12),
       filter: first.filter,
       rigLabel: first.rigSet ? rigLabels.get(first.rigSet) ?? null : null,
-      panel: framePanel(objectId, first.fileName),
-      gain: first.gain,
+      panel: panelOf(first)?.split('|').pop() ?? null,
+      gain: gains.length === 1 ? gains[0] : null,
+      gains,
+      combineGains,
       binning: first.binning,
       exposures: [...counts].map(([seconds, n]) => ({ seconds, frames: n })).sort((a, b) => (a.seconds ?? 0) - (b.seconds ?? 0)),
       nights: [...new Set(lights.map(l => l.night))].sort(),

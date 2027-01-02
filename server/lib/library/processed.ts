@@ -4,15 +4,14 @@
  * User-uploaded post-processing results stored under `<objectFolder>/processed/`
  * with a row per file in `sessionProcessedImages`.
  */
-import { removeEdit } from '../imageEdit/versions.js';
 import fs from 'fs';
 import path from 'path';
 import { ILLEGAL_FS_CHARS } from './importNaming.js';
 import { isErrnoException } from '../errors.js';
+import { isLibraryAvailable } from '../libraryPath.js';
 import { moveFileAcrossDevices } from './moveFile.js';
 import { ReplaceFileError, swapInPlace } from './replaceFile.js';
 import {
-  dropImageVersions,
   hasImageVersions,
   imageVersionById,
   imageVersionFile,
@@ -29,12 +28,13 @@ import {
   resolveContainedObjectDir as resolveContainedObjectDirShared,
   LIBRARY_API_BASE,
   syncProcessingStatus,
+  forgetProcessedImage,
   type ProcessedImageRow,
   type ProcessedImageSource,
 } from './objects.js';
 import { getRunDates } from './processingRuns.js';
 import { recordLibraryFile } from './libraryFiles.js';
-import { moveImageFavorites, dropImageFavorites } from './favorites.js';
+import { moveImageFavorites } from './favorites.js';
 
 // Single source of truth for every processed-image format: which extensions
 // are accepted, whether each can be rendered in an <img> tag, and the MIME
@@ -213,6 +213,8 @@ export interface ProcessedImageRecord {
   size: number;
   mimeType: string;
   uploadedAt: string;
+  /** When the picture was first added. Unlike `uploadedAt`, a save or restore in place does not move it. */
+  createdAt?: string;
   url: string;
   /** Relative library path (folderName/processed/filename) — safe to pass to /library/file. */
   path: string;
@@ -521,14 +523,29 @@ export function deleteProcessedImage(id: string): void {
   } catch (err) {
     if (!isErrnoException(err) || err.code !== 'ENOENT') throw err;
   }
-  stmts.deleteProcessedImageRow.run(id);
+  forgetProcessedImage(row);
   syncProcessingStatus(row.objectId);
-  const recordPath = `${getFolderName(row.objectId)}/processed/${row.filename}`;
-  dropImageFavorites(recordPath);
-  // Left behind, the object's picture would point at a file that is gone, and the page would wait for it forever.
-  stmts.forgetGalleryImageAt.run(recordPath);
-  // Its history serves a picture that no longer exists: drop it with the row, so the
-  // versions dir never holds bytes nothing can restore.
-  dropImageVersions(`proc:${id}`);
-  removeEdit(id);
+}
+
+/**
+ * Forget an object's processed images whose files are gone. Run when a deleted object is restored: deleting it used to
+ * keep these rows, so an object deleted by an older version comes back listing pictures that never load.
+ * Does nothing while the library is unreachable, because then every file looks missing.
+ */
+export async function dropMissingProcessedImages(objectId: string): Promise<void> {
+  const rows = stmts.getAllProcessedImagesForObject.all(objectId);
+  if (rows.length === 0 || !(await isLibraryAvailable())) return;
+  let dropped = 0;
+  for (const row of rows) {
+    const filePath = resolveContainedObjectDir(objectId, 'processed', row.filename);
+    if (!filePath) continue;
+    try {
+      await fs.promises.access(filePath);
+    } catch (err) {
+      if (!isErrnoException(err) || err.code !== 'ENOENT') continue;
+      forgetProcessedImage(row);
+      dropped++;
+    }
+  }
+  if (dropped > 0) syncProcessingStatus(objectId);
 }

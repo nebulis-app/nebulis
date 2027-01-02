@@ -19,6 +19,9 @@ export interface StackIdentity { filter: string | null; rigLabel: string | null;
 export interface PlannedStack extends StackIdentity {
   id: string;
   gain: number | null;
+  /** Distinct gains in the stack, sorted. More than one when gains were combined. */
+  gains: (number | null)[];
+  combineGains: boolean;
   binning: number | null;
   exposures: { seconds: number | null; frames: number }[];
   nights: string[];
@@ -56,6 +59,7 @@ export interface StackRun extends StackIdentity {
   specId: string;
   nights: string[];
   rejection: StackRejection;
+  combineGains: boolean;
   state: 'queued' | 'running' | 'done' | 'failed' | 'canceled' | 'interrupted';
   stage: StackStage | null;
   done: number;
@@ -71,10 +75,10 @@ export interface StackRun extends StackIdentity {
 
 const objectStacks = (objectId: string) => `/library/objects/${encodeURIComponent(objectId)}/stacks`;
 
-export const getStackPlan = (objectId: string, dates: string[]) =>
-  fetchJSON<StackPlan>(`${objectStacks(objectId)}/plan`, { method: 'POST', body: JSON.stringify({ dates }) });
-export const startStacks = async (objectId: string, dates: string[], stackIds: string[], rejection: StackRejection): Promise<StackRun[]> =>
-  (await fetchJSON<{ runs: StackRun[] }>(objectStacks(objectId), { method: 'POST', body: JSON.stringify({ dates, stackIds, rejection }) })).runs;
+export const getStackPlan = (objectId: string, dates: string[], combineGains = false) =>
+  fetchJSON<StackPlan>(`${objectStacks(objectId)}/plan`, { method: 'POST', body: JSON.stringify({ dates, combineGains }) });
+export const startStacks = async (objectId: string, dates: string[], stackIds: string[], rejection: StackRejection, combineGains = false): Promise<StackRun[]> =>
+  (await fetchJSON<{ runs: StackRun[] }>(objectStacks(objectId), { method: 'POST', body: JSON.stringify({ dates, stackIds, rejection, combineGains }) })).runs;
 /** Newest first. */
 export const listStacks = async (objectId: string): Promise<StackRun[]> =>
   (await fetchJSON<{ runs: StackRun[] }>(`/library/stacks?objectId=${encodeURIComponent(objectId)}`)).runs;

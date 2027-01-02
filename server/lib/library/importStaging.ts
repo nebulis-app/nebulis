@@ -11,12 +11,13 @@
  * This module owns the staging path and everything that guards it: usage
  * reporting, purging, and the free-space preflight both the upload and the
  * commit run before they write. It deliberately depends on nothing but
- * `paths.ts` so it can be imported from routes, housekeeping, and the import
+ * `paths.ts` and the pure `uploadPath.ts` so it can be imported from routes, housekeeping, and the import
  * pipeline without a cycle.
  */
 import fs from 'fs';
 import path from 'path';
 import { DATA_DIR } from '../paths.js';
+import { stageUploadDestPath } from './uploadPath.js';
 
 export const IMPORT_TMP_BASE = path.join(DATA_DIR, 'import-tmp');
 
@@ -59,6 +60,22 @@ export function isStagedPath(p: string): boolean {
  */
 export function isImportStagingBase(p: string): boolean {
   return path.resolve(p) === IMPORT_TMP_BASE;
+}
+
+/**
+ * Where an upload session's files go: a folder of the name the person picked, inside the session dir, or the session
+ * dir itself when `folderName` is missing or is not one plain folder name.
+ */
+export function stagedRootFor(sessionDir: string, folderName: unknown): string {
+  if (typeof folderName !== 'string' || folderName.trim() === '' || /[\\/]/.test(folderName)) return sessionDir;
+  return stageUploadDestPath(sessionDir, folderName) ?? sessionDir;
+}
+
+/** Delete the whole upload session that `rootPath` is in, which is one level above it when the folder kept its name. */
+export async function removeStagedUpload(rootPath: string): Promise<void> {
+  const [session] = path.relative(IMPORT_TMP_BASE, path.resolve(rootPath)).split(path.sep);
+  if (!isStagedPath(rootPath) || !session || session === '..') return;
+  await fs.promises.rm(path.join(IMPORT_TMP_BASE, session), { recursive: true, force: true });
 }
 
 function dirSize(dir: string): { bytes: number; files: number } {

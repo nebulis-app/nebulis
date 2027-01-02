@@ -25,6 +25,7 @@ import {
 } from '../../server/lib/library/import';
 import { getLocalObjects, ensureLibraryDir } from '../../server/lib/library/objects';
 import { getLocalSessions } from '../../server/lib/library/observations';
+import { contentFor } from './helpers/fitsBytes';
 
 /**
  * Switching from "link my NAS copy of the Seestar" to "Nebulis imports from the Seestar":
@@ -58,7 +59,7 @@ function makeTree(tag: string, files: string[]): string {
   for (const rel of files) {
     const abs = path.join(root, rel);
     fs.mkdirSync(path.dirname(abs), { recursive: true });
-    fs.writeFileSync(abs, `bytes of ${rel}`);
+    fs.writeFileSync(abs, contentFor(rel, `bytes of ${rel}`));
   }
   return root;
 }

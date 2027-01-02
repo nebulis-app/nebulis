@@ -10,6 +10,7 @@ import { nightSafeColor } from '../../lib/nightSafeColor';
 import { formatDate } from '../../lib/formatLocale';
 import { localDateKeyOfTimestamp } from '../../lib/nightWindow';
 import { formatBytes } from '../../lib/utils';
+import { formatDuration } from '../../lib/captureMetrics';
 import { variantBadgeClass, variantLabelOf } from '../../lib/variantLabel';
 import type { MediaItem } from '../../lib/api/library';
 import { canDeleteFromTile, canMarkAsProcessed, canUnmarkAsProcessed, isFinishedPicture, opensInViewer, TILE_DATE_FROM, TILE_WIDE_FROM, type TileSize } from './tileSizing';
@@ -20,13 +21,12 @@ function nightLabel(date: string | null): string | null {
 }
 
 /**
- * One picture in the grid. No caption: the group header already names the
- * night, so a tile shows only what a picture cannot say for itself (a star if
- * it is a favorite, a format tag for FITS and TIFF, an outline when it is a
- * finished image), and the rest appears on hover.
+ * One picture in the grid. A caption on its lower edge gives the night and how
+ * much light went into it (the format, for FITS and TIFF); a star marks a
+ * favorite and an outline a finished image. The rest appears on hover.
  */
 export const MediaTile = memo(function MediaTile({
-  item, size, onOpen, onToggleFavorite, onMarkProcessed, onMarkUnprocessed, onDelete, fill = false, hiRes = false,
+  item, size, onOpen, onToggleFavorite, onMarkProcessed, onMarkUnprocessed, onDelete, fill = false, hiRes = false, captioned = false,
 }: {
   item: MediaItem;
   size: TileSize;
@@ -36,6 +36,8 @@ export const MediaTile = memo(function MediaTile({
   /** Fill the grid cell's height instead of keeping the tile's own aspect, for the pictures that stand beside the
    *  featured one and take their height from its rows. */
   fill?: boolean;
+  /** The date and name stand under the tile, so none is drawn on the picture. */
+  captioned?: boolean;
   onOpen: (item: MediaItem) => void;
   onToggleFavorite: (item: MediaItem) => void;
   /** Admin only. Offered on the telescope's own pictures, which can be promoted to a processed image. */
@@ -56,7 +58,8 @@ export const MediaTile = memo(function MediaTile({
   const kindLabel = t(`objectMedia.kind.${item.kind}`);
   const night = nightLabel(item.date);
   // The small date in the corner: the night, else the day a processed file or project was added. Left off the compact tiles.
-  const cornerDate = size >= TILE_DATE_FROM ? nightLabel(item.date ?? localDateKeyOfTimestamp(item.capturedAt)) : null;
+  const cornerDate = size >= TILE_DATE_FROM && !captioned ? nightLabel(item.date ?? localDateKeyOfTimestamp(item.capturedAt)) : null;
+  const seconds = item.frameCount && item.exposure ? item.frameCount * Number.parseFloat(item.exposure) : 0;
   const label = [kindLabel, night, item.telescope?.name].filter(Boolean).join(', ');
   const showFormat = item.format === 'FITS' || item.format === 'TIFF';
   const canMarkProcessed = !!onMarkProcessed && canMarkAsProcessed(item);
@@ -72,7 +75,8 @@ export const MediaTile = memo(function MediaTile({
   const deleteRight = canFavorite ? (canMarkUnprocessed ? 'right-16' : 'right-9') : 'right-1.5';
 
   const surface = isDark ? 'bg-slate-800' : 'bg-slate-100';
-  const outline = isFinishedPicture(item) ? 'border border-accent-500/50' : '';
+  // Where every picture is a finished one, the outline says nothing.
+  const outline = isFinishedPicture(item) && !captioned ? 'border border-accent-500/50' : '';
 
   const fileCard = (
     <div className={`flex h-full w-full flex-col items-center justify-center gap-2 ${isDark ? 'bg-slate-800/60' : 'bg-slate-100'}`}>
@@ -111,7 +115,7 @@ export const MediaTile = memo(function MediaTile({
   // the viewer. A small tile gets no line at all: it sits in a night's row that already says these things, and has
   // room only for its buttons.
   const hoverName = item.title || cornerDate || item.name;
-  const hoverBar = size >= TILE_DATE_FROM && (
+  const hoverBar = size >= TILE_DATE_FROM && !captioned && (
     <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center gap-1.5 bg-gradient-to-t from-black/75 to-transparent p-2 pt-6 text-[0.6875rem] leading-tight text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
       {item.telescope && (
         <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: nightSafeColor(item.telescope.color, isNight) }} />
@@ -148,15 +152,14 @@ export const MediaTile = memo(function MediaTile({
         </a>
       )}
 
-      {showFormat && (
+      {cornerDate ? (
+        <span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-baseline justify-between gap-2 rounded-b-xl bg-gradient-to-t from-black/80 to-transparent px-2.5 pb-2 pt-7 text-xs leading-tight tabular-nums text-white/85 group-focus-within:opacity-0 group-hover:opacity-0">
+          <span className="truncate font-semibold text-white">{cornerDate}</span>
+          {(showFormat || seconds > 0) && <span className="shrink-0">{showFormat ? item.format : formatDuration(seconds)}</span>}
+        </span>
+      ) : showFormat && (
         <span className="pointer-events-none absolute bottom-1.5 left-1.5 rounded-lg bg-black/55 px-1.5 py-0.5 font-mono text-[0.625rem] font-bold tracking-wide text-white/90 group-hover:opacity-0">
           {item.format}
-        </span>
-      )}
-
-      {cornerDate && (
-        <span className="pointer-events-none absolute bottom-1.5 right-1.5 rounded-lg bg-black/55 px-1.5 py-0.5 text-[0.625rem] font-medium tabular-nums text-white/90 group-hover:opacity-0">
-          {cornerDate}
         </span>
       )}
 
@@ -183,7 +186,7 @@ export const MediaTile = memo(function MediaTile({
             type="button"
             onClick={() => onMarkProcessed(item)}
             aria-label={t('objectMedia.tile.markProcessed')}
-            className="rounded-full bg-black/45 p-1.5 text-white opacity-0 transition-opacity focus:opacity-100 focus-visible:ring-2 focus-visible:ring-accent-500 group-hover:opacity-100"
+            className="rounded-full bg-black/45 p-1.5 text-white opacity-0 transition-opacity focus:opacity-100 focus-visible:ring-2 focus-visible:ring-accent-500 group-hover:opacity-100 touch:opacity-100"
           >
             <Sparkles className="h-3.5 w-3.5" />
           </button>
@@ -194,7 +197,7 @@ export const MediaTile = memo(function MediaTile({
         <ProcessLink
           picture={item}
           wrapClass={`absolute top-1.5 inline-flex ${canMarkProcessed || canMarkUnprocessed ? 'right-[66px]' : 'right-9'}`}
-          className="rounded-full bg-black/45 p-1.5 text-white opacity-0 transition-opacity hover:bg-black/70 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-accent-500 group-hover:opacity-100"
+          className="rounded-full bg-black/45 p-1.5 text-white opacity-0 transition-opacity hover:bg-black/70 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-accent-500 group-hover:opacity-100 touch:opacity-100"
         />
       )}
 
@@ -204,7 +207,7 @@ export const MediaTile = memo(function MediaTile({
             type="button"
             onClick={() => onMarkUnprocessed(item)}
             aria-label={t('objectMedia.tile.markUnprocessed')}
-            className="rounded-full bg-black/45 p-1.5 text-white opacity-0 transition-opacity focus:opacity-100 focus-visible:ring-2 focus-visible:ring-accent-500 group-hover:opacity-100"
+            className="rounded-full bg-black/45 p-1.5 text-white opacity-0 transition-opacity focus:opacity-100 focus-visible:ring-2 focus-visible:ring-accent-500 group-hover:opacity-100 touch:opacity-100"
           >
             <Undo2 className="h-3.5 w-3.5" />
           </button>
@@ -217,7 +220,7 @@ export const MediaTile = memo(function MediaTile({
             type="button"
             onClick={() => onDelete(item)}
             aria-label={t('objectMedia.tile.delete')}
-            className="rounded-full bg-slate-950/80 p-1.5 text-red-400 opacity-0 transition-opacity hover:text-red-300 focus:opacity-100 focus-visible:ring-2 focus-visible:ring-accent-500 group-hover:opacity-100 group-focus-within:opacity-100"
+            className="on-dark rounded-full bg-slate-950/80 p-1.5 text-red-400 opacity-0 transition-opacity hover:text-red-300 focus:opacity-100 focus-visible:ring-2 focus-visible:ring-accent-500 group-hover:opacity-100 touch:opacity-100 group-focus-within:opacity-100"
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>
@@ -232,7 +235,7 @@ export const MediaTile = memo(function MediaTile({
             aria-pressed={item.isFavorite}
             aria-label={item.isFavorite ? t('objectMedia.tile.unfavorite') : t('objectMedia.tile.favorite')}
             className={`rounded-full bg-black/45 p-1.5 transition-opacity focus:opacity-100 focus-visible:ring-2 focus-visible:ring-accent-500 ${
-              item.isFavorite ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+              item.isFavorite ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 touch:opacity-100'
             }`}
           >
             <Star className={`h-3.5 w-3.5 ${item.isFavorite ? 'fill-accent-400 text-accent-400' : 'text-white'}`} />

@@ -14,14 +14,15 @@ import { useTheme } from '../hooks/useTheme';
 import { HomeHeader } from '../components/home/HomeHeader';
 import { BoardControls, HomeBoard } from '../components/home/HomeBoard';
 import {
-  HOME_MAX_WIDGETS, HOME_WIDGETS, HOME_WIDGET_LIST,
-  cloneHomeLayout, widgetsWithoutLocation, type HomeWidgetType, type PlacedHomeWidget,
+  BUILT_IN_DASHBOARD_LAYOUTS, HOME_MAX_WIDGETS, HOME_WIDGETS, HOME_WIDGET_LIST,
+  cloneHomeLayout, sameLayout, widgetsWithoutLocation, type BuiltInDashboardId, type HomeWidgetType, type PlacedHomeWidget,
 } from '../components/home/homeWidgets';
 import {
-  HOME_DASHBOARDS_MAX, addDashboard, availableBuiltInDashboards, dashboardLayout, deleteDashboard, isBuiltInDashboard, isModified, loadHomeBoard, needsNameOnDone, saveHomeBoard,
+  HOME_DASHBOARDS_MAX, addDashboard, availableBuiltInDashboards, dashboardLayout, deleteDashboard, doneAction, duplicateDashboard, isBuiltInDashboard, isModified, loadHomeBoard, saveHomeBoard,
   overwriteDashboard, renameDashboard, saveDashboardState, unusedName, type DashboardState,
 } from '../components/home/homeDashboards';
 import { DashboardMenu, DashboardNameModal } from '../components/home/DashboardMenu';
+import type { NewDashboardStart } from '../components/home/NewDashboardModal';
 import { HOME_BASE_ZOOM, HOME_SCALE_MAX, HOME_SCALE_MIN, HOME_SCALE_STEP, useHomeScale } from '../components/home/useHomeScale';
 import { useHomeData } from '../components/home/useHomeData';
 import { useSetupProgress } from '../components/home/useSetupProgress';
@@ -36,6 +37,12 @@ interface ToastState {
   id: number;
   message: string;
   undo?: () => void;
+}
+
+/** The board and dashboards from before editing began, for Cancel to put back. */
+interface EditSession {
+  layout: PlacedHomeWidget[];
+  dashboards: DashboardState;
 }
 
 const TOAST_MS = 5000;
@@ -106,7 +113,7 @@ function AddWidgetModal({
             const added = placed.has(def.type);
             return (
               <li key={def.type} className="flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-slate-800/40">
-                <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${isDark ? 'bg-accent-500/10 text-accent-400' : 'bg-accent-500/10 text-accent-600'}`}><Icon className="h-4 w-4" /></span>
+                <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-600'}`}><Icon className="h-4 w-4" /></span>
                 <span className="min-w-0 flex-1">
                   <span className={`block truncate text-sm font-medium ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>{t(def.titleKey)}</span>
                   <span className="block text-[0.625rem] text-slate-500">{def.defaultSize.w} × {def.defaultSize.h}</span>
@@ -149,11 +156,15 @@ export function Home() {
   const md = useMediaQuery(`(min-width: ${Math.round(900 * zoom)}px)`);
   const breakpoint: 'lg' | 'md' | 'sm' = lg ? 'lg' : md ? 'md' : 'sm';
 
-  const [initial] = useState(() => loadHomeBoard(t('board.dashboards.migrated')));
+  const [initial] = useState(() => loadHomeBoard(
+    t('board.dashboards.migrated'),
+    id => (id ? t('board.dashboards.copyName', { name: t(`board.dashboards.${id}`) }) : t('board.dashboards.migrated')),
+  ));
   const [layout, setLayout] = useState<PlacedHomeWidget[]>(initial.layout);
   const data = useHomeData(activeSite, isAdmin, layout, siteFailed);
   const [dashboards, setDashboards] = useState<DashboardState>(initial.dashboards);
-  const [editMode, setEditMode] = useState(false);
+  const [session, setSession] = useState<EditSession | null>(null);
+  const editMode = session !== null;
   // Arranging always shows the whole board, so what is saved never loses the widgets left out here.
   const shownLayout = (noLocation || siteFailed) && !editMode ? widgetsWithoutLocation(layout) : layout;
   // On a new install there is nothing to arrange yet. With pictures, another dashboard still has something to show.
@@ -169,7 +180,7 @@ export function Home() {
   // Telescope is built around Control. Without a configured Seestar, a board that is still the shipped Telescope moves to Tonight;
   // one the person changed stays theirs.
   // Adjusted during render (not in an effect) so the board never draws once with the wrong dashboard.
-  if (controlScope === false && dashboards.active === 'imaging' && !isModified(dashboards, layout)) {
+  if (controlScope === false && !editMode && dashboards.active === 'imaging' && !isModified(dashboards, layout)) {
     const tonight = dashboardLayout(dashboards, 'tonight');
     if (tonight) {
       setLayout(tonight);
@@ -177,14 +188,20 @@ export function Home() {
     }
   }
 
-  useEffect(() => { saveHomeBoard(layout, dashboards); }, [layout, dashboards]);
-  useEffect(() => { saveDashboardState(dashboards); }, [dashboards]);
+  // Always together: at page load the stored board is taken to belong to the active dashboard.
+  useEffect(() => { saveHomeBoard(layout, dashboards); saveDashboardState(dashboards); }, [layout, dashboards]);
   useEffect(() => () => window.clearTimeout(toastTimer.current), []);
 
   const showToast = (message: string, undo?: () => void) => {
     window.clearTimeout(toastTimer.current);
     setToast({ id: Date.now(), message, undo });
     toastTimer.current = window.setTimeout(() => setToast(null), TOAST_MS);
+  };
+
+  /** An Undo is only right for the moment it was offered: pressed later, it would put back a board nothing saves, or an old name. */
+  const clearToast = () => {
+    window.clearTimeout(toastTimer.current);
+    setToast(null);
   };
 
   const add = (type: HomeWidgetType) => {
@@ -216,47 +233,103 @@ export function Home() {
     showToast(t('board.dashboards.openedToast', { name: dashboardName(id) }), () => { setLayout(previousLayout); setDashboards(previousDashboards); });
   };
 
-  const saveDashboard = () => {
-    const id = dashboards.active;
-    if (!id || !dashboards.saved.some(d => d.id === id)) return;
-    setDashboards(d => overwriteDashboard(d, id, layout));
-    showToast(t('board.dashboards.savedToast', { name: dashboardName(id) }));
+  const startEditing = () => {
+    clearToast();
+    setSession({ layout: cloneHomeLayout(layout), dashboards });
   };
 
-  const saveDashboardAs = (name: string) => {
-    if (dashboards.saved.length >= HOME_DASHBOARDS_MAX) return;
-    setDashboards(d => addDashboard(d, name, layout));
+  /** Cancel leaves the dashboard open as it was saved; it does not go back to the one before. */
+  const editDashboard = (id?: string) => {
+    const next = id && id !== dashboards.active ? dashboardLayout(dashboards, id) : null;
+    if (!id || !next) { startEditing(); return; }
+    const opened = { ...dashboards, active: id };
+    clearToast();
+    setLayout(next);
+    setDashboards(opened);
+    setSession({ layout: cloneHomeLayout(next), dashboards: opened });
+  };
+
+  const finishEditing = () => {
+    if (!session) return;
+    const action = doneAction(dashboards, layout, session.layout);
+    if (action === 'name') { setAskName(true); return; }
+    if (action === 'full') { showToast(t('board.dashboards.fullWhileEditing', { max: HOME_DASHBOARDS_MAX })); return; }
+    clearToast();
+    setSession(null);
+    if (action === 'save' && dashboards.active) {
+      setDashboards(overwriteDashboard(dashboards, dashboards.active, layout));
+      showToast(t('board.dashboards.savedToast', { name: dashboardName(dashboards.active) }));
+    }
+  };
+
+  const cancelEditing = () => {
+    if (!session) return;
+    const edited = { layout: cloneHomeLayout(layout), dashboards };
+    const changed = dashboards !== session.dashboards || !sameLayout(layout, session.layout);
+    setLayout(session.layout);
+    setDashboards(session.dashboards);
+    setSession(null);
+    if (!changed) { clearToast(); return; }
+    showToast(t('board.dashboards.discardedToast'), () => {
+      setLayout(edited.layout);
+      setDashboards(edited.dashboards);
+      setSession(session);
+    });
+  };
+
+  const saveCopy = (name: string) => {
+    setAskName(false);
+    setDashboards(addDashboard(dashboards, name, layout));
+    setSession(null);
     showToast(t('board.dashboards.savedToast', { name }));
   };
 
-  const toggleEdit = () => {
-    if (editMode && needsNameOnDone(dashboards, layout)) setAskName(true);
-    setEditMode(v => !v);
+  // The session is from before the new dashboard, so Cancel takes the dashboard away again.
+  const createDashboard = (name: string, start: NewDashboardStart) => {
+    if (dashboards.saved.length >= HOME_DASHBOARDS_MAX) return;
+    const first = start === 'copy' ? cloneHomeLayout(layout) : [];
+    startEditing();
+    setLayout(first);
+    setDashboards(addDashboard(dashboards, name, first));
   };
 
-  const renameActive = (name: string) => {
-    const id = dashboards.active;
-    if (id) setDashboards(d => renameDashboard(d, id, name));
+  const openAddWidget = () => {
+    if (!editMode) startEditing();
+    setAddOpen(true);
   };
 
-  const deleteActive = () => {
-    const id = dashboards.active;
-    if (!id) return;
+  const fillFromPreset = (id: BuiltInDashboardId) => {
+    if (!editMode) { openDashboard(id); return; }
+    clearToast();
+    setLayout(cloneHomeLayout(BUILT_IN_DASHBOARD_LAYOUTS[id]));
+  };
+
+  const rename = (id: string, name: string) => {
+    clearToast();
+    setDashboards(renameDashboard(dashboards, id, name));
+  };
+
+  const duplicate = (id: string) => {
+    const name = unusedName(dashboards, t('board.dashboards.copyName', { name: dashboardName(id) }));
+    const next = duplicateDashboard(dashboards, id, name);
+    const copy = dashboardLayout(next, next.active);
+    if (next === dashboards || !copy) return;
+    setLayout(copy);
+    setDashboards(next);
+    showToast(t('board.dashboards.savedToast', { name }));
+  };
+
+  const deleteOne = (id: string) => {
     const previous = dashboards;
     const previousLayout = cloneHomeLayout(layout);
-    const name = dashboardName(id);
-    const tonight = dashboardLayout(dashboards, 'tonight');
-    setDashboards(d => ({ ...deleteDashboard(d, id), active: 'tonight' }));
-    if (tonight) setLayout(tonight);
-    showToast(t('board.dashboards.deletedToast', { name }), () => { setDashboards(previous); setLayout(previousLayout); });
-  };
-
-  const revertDashboard = () => {
-    const base = dashboardLayout(dashboards, dashboards.active);
-    if (!base) return;
-    const previous = cloneHomeLayout(layout);
-    setLayout(base);
-    showToast(t('board.dashboards.revertedToast'), () => setLayout(previous));
+    const next = deleteDashboard(dashboards, id);
+    if (dashboards.active === id) {
+      setDashboards({ ...next, active: 'tonight' });
+      setLayout(cloneHomeLayout(BUILT_IN_DASHBOARD_LAYOUTS.tonight));
+    } else {
+      setDashboards(next);
+    }
+    showToast(t('board.dashboards.deletedToast', { name: dashboardName(id) }), () => { setDashboards(previous); setLayout(previousLayout); });
   };
 
   return (
@@ -283,21 +356,20 @@ export function Home() {
         boardControls={nothingToArrange ? null : (
           <BoardControls
             editMode={editMode}
-            onToggleEdit={toggleEdit}
-            onAdd={() => setAddOpen(true)}
+            name={dashboardName(dashboards.active)}
+            onAdd={openAddWidget}
+            onCancel={cancelEditing}
+            onDone={finishEditing}
             dashboards={(
               <DashboardMenu
                 state={dashboards}
-                layout={layout}
                 builtIns={builtIns}
-                editMode={editMode}
                 onOpen={openDashboard}
-                onSave={saveDashboard}
-                onSaveAs={saveDashboardAs}
-                onRename={renameActive}
-                onDelete={deleteActive}
-                onRevert={revertDashboard}
-                onEdit={() => setEditMode(true)}
+                onNew={createDashboard}
+                onRename={rename}
+                onDuplicate={duplicate}
+                onDelete={deleteOne}
+                onEdit={editDashboard}
               />
             )}
           />
@@ -319,9 +391,9 @@ export function Home() {
         breakpoint={breakpoint}
         editMode={editMode}
         onLayoutChange={setLayout}
-        onToggleEdit={toggleEdit}
-        onAdd={() => setAddOpen(true)}
-        onOpenDashboard={openDashboard}
+        onToggleEdit={editMode ? finishEditing : startEditing}
+        onAdd={openAddWidget}
+        onUsePreset={fillFromPreset}
         onRemove={remove}
       />
       </HomeNotifyContext.Provider>
@@ -335,9 +407,9 @@ export function Home() {
           state={dashboards}
           initial={unusedName(dashboards, t('board.dashboards.copyName', { name: dashboardName(dashboards.active) }))}
           hint={t('board.dashboards.builtInHint', { name: dashboardName(dashboards.active) })}
-          cancelLabel={t('board.dashboards.notNow')}
+          cancelLabel={t('board.dashboards.keepEditing')}
           onClose={() => setAskName(false)}
-          onSubmit={name => { setAskName(false); saveDashboardAs(name); }}
+          onSubmit={saveCopy}
         />
       )}
       <HomeToast toast={toast} onClose={() => setToast(null)} />

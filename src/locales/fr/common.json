@@ -1,5 +1,6 @@
 {
   "noPicture": "Pas encore d'image",
+  "referencePicture": "Image de référence",
   "notFoundPage": {
     "title": "Page introuvable",
     "body": "Il n'y a rien à cette adresse.",
@@ -131,10 +132,12 @@
   },
   "scoreRecommendation": {
     "partOfNight": "La prise de vue vaut la peine de {{start}} à {{end}}. Le reste de la nuit est moins bon.",
+    "windowPassed": "Le ciel dégagé a pris fin à {{end}}.",
     "overcast": "Restez chez vous : ciel couvert ou conditions très mauvaises.",
     "marginal": "Peut-être des planètes brillantes entre les trouées nuageuses.",
     "partlyCloudy": "Partiellement nuageux : essayez des cibles brillantes comme la Lune ou les planètes.",
     "brightMoon": "Lune brillante. Convient aux planètes, aux amas d’étoiles et aux nébuleuses avec un filtre à bande étroite. Évitez les galaxies et autres cibles faibles.",
+    "brightNight": "Une nuit claire : le mieux avec un filtre à bande étroite, ou pour la Lune et les planètes.",
     "darkSkies": "Ciel sombre : idéal pour le ciel profond : galaxies, nébuleuses et cibles faibles.",
     "excellent": "Conditions excellentes pour toute cible : objets du ciel profond, planètes et grand champ.",
     "good": "Bon pour la plupart des cibles : les galaxies et les nébuleuses les plus brillantes se verront bien.",
@@ -198,7 +201,7 @@
     "heading": "Note",
     "bandAtLeast": "{{threshold}}+ {{label}}",
     "bandBelow": "Moins de {{threshold}} {{label}}",
-    "explanation": "Couverture nuageuse 60 %, seeing et jet-stream 20 %, Lune 20 %, plus un bonus d'humidité. Cliquez ou utilisez les flèches le long du ruban pour afficher une heure."
+    "explanation": "La part de ciel dégagé, un peu réduite par le clair de lune, la brume et le vent fort en altitude. Cliquez ou utilisez les flèches le long du ruban pour afficher une heure."
   },
   "changeLocationModal": {
     "title": "Déplacer la bibliothèque vers un nouvel emplacement",
@@ -293,7 +296,7 @@
     "cancel": "Annuler",
     "tapToExpand": "toucher pour agrandir",
     "connectingShort": "Connexion…",
-    "waitingShort": "En attente de synchronisation…",
+    "waitingShort": "En attente…",
     "syncingPercent": "Synchronisation {{percent}} %",
     "syncingShort": "Synchronisation des sous-images…",
     "filesSyncedShort": "{{count}} fichiers synchronisés",
@@ -303,8 +306,8 @@
     "connectingToTelescope": "Connexion au télescope…",
     "requestingSession": "Demande des sous-images pour {{sessionId}}",
     "requestingAllNights": "Demande des sous-images pour chaque nuit",
-    "waitingTitle": "En attente de la fin de la synchronisation en cours…",
-    "waitingHint": "Une synchronisation de sauvegarde est en cours. La synchronisation des sous-images démarrera automatiquement une fois celle-ci terminée.",
+    "waitingTitle": "En attente que la bibliothèque soit libre…",
+    "waitingHint": "{{work}} La synchronisation des sous-images démarrera d'elle-même quand ce sera terminé.",
     "downloading": "Téléchargement des sous-images…",
     "percentComplete": "{{percent}} % terminé",
     "syncComplete": "Synchronisation terminée",
@@ -327,7 +330,7 @@
     "errorTitle": "Échec de la synchronisation",
     "closeConfirmMessage": "Arrêter la synchronisation des sous-images et fermer ?",
     "keepSyncing": "Continuer la synchronisation",
-    "lostConnectionWaiting": "Connexion perdue en attendant la fin de la synchronisation en cours.",
+    "lostConnectionWaiting": "La connexion à Nebulis a été perdue pendant l'attente.",
     "startFailed": "Échec du démarrage de la synchronisation",
     "lostConnectionStatus": "Connexion perdue lors de la vérification de l'état de la synchronisation."
   },
@@ -442,5 +445,94 @@
       "theme": "Thème : {{name}}",
       "helpHere": "Aide sur cette page"
     }
+  },
+  "lib": {
+    "loading": "Chargement",
+    "time": {
+      "justNow": "à l’instant",
+      "justNowStat": "À l’instant",
+      "justStarted": "tout juste commencé",
+      "underAMinute": "moins d'une minute",
+      "days_one": "{{count}} jour",
+      "days_other": "{{count}} jours"
+    },
+    "media": {
+      "stacked": "Empilée",
+      "subFrame": "Sous-image",
+      "thumbnail": "Vignette",
+      "video": "Vidéo",
+      "total": "{{duration}} au total",
+      "subs_one": "{{count}} sous-image",
+      "subs_other": "{{count}} sous-images",
+      "nights_one": "{{count}} nuit",
+      "nights_other": "{{count}} nuits"
+    },
+    "address": {
+      "url": "Saisissez uniquement l'adresse, pas une URL {{scheme}}:// complète.",
+      "unc": "Saisissez uniquement l'adresse, pas un chemin \\\\server\\share complet.",
+      "slash": "L'adresse ne peut pas contenir de barre oblique.",
+      "username": "L'adresse ne peut pas contenir de nom d'utilisateur.",
+      "spaces": "L'adresse ne peut pas contenir d'espaces.",
+      "port": "\"{{port}}\" n'est pas un numéro de port valide. Utilisez un nombre de 1 à 65535.",
+      "required": "Un nom d'hôte ou une adresse IP est requis.",
+      "invalid": "\"{{host}}\" n'est pas une adresse IP ni un nom d'hôte valide.",
+      "splitShare": "Mettez \"{{host}}\" ici et \"{{share}}\" dans le champ Nom du partage SMB.",
+      "splitUser": "Mettez \"{{host}}\" ici et \"{{user}}\" dans le champ Nom d'utilisateur."
+    },
+    "share": {
+      "url": "Saisissez uniquement le nom du partage, pas une URL {{scheme}}:// complète.",
+      "unc": "Saisissez uniquement le nom du partage, pas un chemin \\\\server\\share complet.",
+      "split": "Mettez \"{{host}}\" dans le champ Nom d'hôte et \"{{share}}\" ici.",
+      "required": "Le nom du partage est requis.",
+      "characters": "Caractères non valides dans le chemin : {{path}}",
+      "traversal": "Le chemin ne peut pas contenir \"..\"."
+    },
+    "telescope": {
+      "other": "Autre (partage SMB personnalisé)",
+      "keepShareName": "Laissez \"{{name}}\" ici.",
+      "seestarShare": "SeeStar partage son stockage de photos sous ce nom, avec un accès invité.",
+      "asiairShare": "ASIAIR partage son stockage sous ce nom, avec un accès invité en lecture seule.",
+      "asiairNoFtp": "ASIAIR n'a pas de serveur FTP. Utilisez le partage ou branchez sa clé USB sur cette machine.",
+      "asiairSubs": "Les images sont importées comme sous-images, car ASIAIR n'empile qu'en mode Live.",
+      "dwarfFtp": "Les télescopes Dwarf utilisent FTP, pas SMB.",
+      "dwarfWifi": "Connectez-vous au Wi-Fi du télescope et laissez l'adresse {{address}}.",
+      "dwarfStation": "En mode station, saisissez plutôt l'adresse attribuée par votre routeur.",
+      "otherShare": "Saisissez uniquement le nom du partage.",
+      "otherSubfolder": "Utilisez \"partage/dossier\" pour commencer dans un sous-dossier. Ne collez pas d'adresse smb:// complète.",
+      "otherLayout": "Consultez \"Sources SMB personnalisées\" dans l'Aide pour connaître l'arborescence attendue par Nebulis."
+    },
+    "request": {
+      "unexpected": "Réponse inattendue du serveur (HTTP {{status}}).",
+      "failed": "La requête a échoué : {{status}}",
+      "network": "Erreur réseau",
+      "invalid": "Réponse non valide du serveur",
+      "uploadFailed": "Échec de l'envoi ({{status}})"
+    }
+  },
+  "nightLevel": {
+    "bright": "Nuit claire",
+    "brightLine": "Le mieux avec un filtre à bande étroite. Le plus sombre vers {{time}}.",
+    "moonAndPlanets": "La Lune et les planètes restent possibles.",
+    "returns": "La nuit nautique revient le {{date}}.",
+    "sunDown": "Soleil {{degrees}}° sous l’horizon"
+  },
+  "nightVerdict": {
+    "clearAll": "Dégagé toute la nuit",
+    "clearFromTo": "Dégagé de {{from}} à {{to}}",
+    "clearParts": "{{hours}} heures de ciel dégagé, par moments",
+    "cloudy": "Nuageux",
+    "clearOver": "Le ciel dégagé a pris fin à {{time}}",
+    "noDarkness": "Trop clair pour le ciel profond cette nuit",
+    "brightClear": "Dégagé, mais la nuit reste claire",
+    "sunUp": "Le Soleil ne se couche pas ce soir",
+    "noWindowSettings": "Les réglages du site ne laissent aucune fenêtre d’imagerie cette nuit"
+  },
+  "cloudAgreement": {
+    "agree": "Les modèles concordent",
+    "mostly": "Les modèles concordent en gros",
+    "disagree": "Les modèles divergent",
+    "agreeTip": "Les six modèles donnent une couverture nuageuse proche. Sur un an de tests, la prévision était alors juste environ 97 % du temps.",
+    "mostlyTip": "Les six modèles diffèrent un peu. Sur un an de tests, la prévision était alors juste environ 85 % du temps.",
+    "disagreeTip": "Les six modèles donnent des couvertures nuageuses très différentes. Sur un an de tests, la prévision n'était alors juste qu'environ 75 % du temps."
   }
 }

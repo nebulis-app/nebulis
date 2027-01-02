@@ -11,11 +11,18 @@ import { HistoryTab } from '../../src/components/telescopeControl/HistoryTab';
 import { LastSessionLine } from '../../src/components/telescopeControl/LastSessionLine';
 import { hasItsFrames, wantsSubFrames, integrationSeconds, isUntargeted, lastFinishedSession, mergeRuns, mosaicPanelOf, nightGroups, nightSessions, nightSummary, sessionVerdict } from '../../src/lib/sessionHistory';
 import type { ScopeLogOverview, ScopeLogSession } from '../../src/lib/api/seestarScope';
-import { deleteScopeLogSession } from '../../src/lib/api/seestarScope';
+import { deleteScopeLogSession, syncScopeLogSession } from '../../src/lib/api/seestarScope';
+import { getImportStatus } from '../../src/lib/api/library';
 
 vi.mock('../../src/lib/api/seestarScope', async importOriginal => ({
   ...(await importOriginal<typeof import('../../src/lib/api/seestarScope')>()),
   deleteScopeLogSession: vi.fn().mockResolvedValue(undefined),
+  syncScopeLogSession: vi.fn().mockResolvedValue({ objectId: 'M81' }),
+}));
+
+vi.mock('../../src/lib/api/library', async importOriginal => ({
+  ...(await importOriginal<typeof import('../../src/lib/api/library')>()),
+  getImportStatus: vi.fn().mockResolvedValue({ running: false, error: null, canceled: false, filesTotal: 0, filesDone: 0 }),
 }));
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -28,7 +35,9 @@ function session(patch: Partial<ScopeLogSession>): ScopeLogSession {
     reason: 'capture', target: 'M 81', samples: 10, durationS: 3600, startBattery: 90, endBattery: 70, minBattery: 70, pluggedIn: false, maxCpuTempC: 45,
     minSignalDbm: -60, minFreeMb: 50000, latitude: null, longitude: null, siteName: null, polarTotalDeg: null, polarAzimuthDeg: null,
     polarAltitudeDeg: null, polarAt: null, exposureS: 30, framesStacked: 100, framesDropped: 2, picture: null, health: null, healthFrames: [],
-    objectId: 'M81', inLibrary: false, pictureUrl: null, ...patch,
+    inLibrary: false, pictureUrl: null,
+    // As the server does: the object follows the target.
+    objectId: patch.target === null ? null : (patch.target ?? 'M 81').replace(/\s+/g, ''), ...patch,
   };
 }
 
@@ -581,6 +590,30 @@ describe('the History tab', () => {
     expect(dialog()).toBeNull();
   });
 
+  const openDetails = () => { act(() => { host!.querySelector<HTMLButtonElement>('ul button')!.click(); }); return document.body.querySelector('[role="dialog"]')!; };
+
+  it('offers a first sync when only older nights of the object are in the library, and says so once synced', () => {
+    mount([session({ inLibrary: true, syncedSince: false })]);
+    expect(openDetails().textContent).toContain('Sync M81 to library');
+    expect(document.body.textContent).not.toContain('Synced to library');
+    act(() => root?.unmount());
+    host?.remove();
+    mount([session({ inLibrary: true, syncedSince: true })]);
+    const text = openDetails().textContent;
+    expect(text).toContain('Sync again');
+    expect(text).toContain('Synced to library');
+  });
+
+  it.each([[null, 'Synced to library'], ['The telescope did not answer', 'Sync failed: The telescope did not answer']])('says how a sync ended that was over before the first look (%s)', async (error, said) => {
+    vi.mocked(getImportStatus).mockResolvedValue({ running: false, error, canceled: false, filesTotal: 2, filesDone: 2 } as Awaited<ReturnType<typeof getImportStatus>>);
+    mount([session({})]);
+    const dialog = openDetails();
+    const button = [...dialog.querySelectorAll('button')].find(b => b.textContent?.includes('Sync M81 to library'))!;
+    await act(async () => { button.click(); await new Promise(r => setTimeout(r, 30)); });
+    expect(vi.mocked(syncScopeLogSession)).toHaveBeenCalled();
+    expect(dialog.textContent).toContain(said);
+  });
+
   it('shows the measured star figures when there are some', () => {
     mount([session({ health: { status: 'good', reasons: [], frameCount: 40, medianFwhm: 1.8, medianStars: 573, medianElongation: 1.12 } })]);
     act(() => { host!.querySelector<HTMLButtonElement>('ul button')!.click(); });
@@ -651,5 +684,28 @@ describe('wantsSubFrames', () => {
     expect(wantsSubFrames({ framesStacked: 40 }, false)).toBe(false);
     expect(wantsSubFrames({ framesStacked: 40 }, true)).toBe(true);
     expect(wantsSubFrames({ framesStacked: null }, false)).toBe(true);
+  });
+});
+
+describe('one object under two names', () => {
+  // A plan files a target under its common name, a run started by hand under its catalog number.
+  const byHand = () => session({ target: 'M42', objectId: 'M42', framesStacked: 9, startedAt: '2026-11-14T03:00:00Z', endedAt: '2026-11-14T03:10:00Z' });
+  const byPlan = () => session({ target: 'Orion Nebula', objectId: 'M42', framesStacked: 4, startedAt: '2026-11-14T03:12:00Z', endedAt: '2026-11-14T03:20:00Z' });
+
+  it('is one run, called by its catalog number', () => {
+    const runs = mergeRuns([byHand(), byPlan()]);
+    expect(runs).toHaveLength(1);
+    expect(runs[0]).toMatchObject({ label: 'M42', framesStacked: 13, target: 'Orion Nebula' });
+  });
+
+  it('is one target in the night, and one name on rows too far apart to merge', () => {
+    const late = session({ target: 'Orion Nebula', objectId: 'M42', startedAt: '2026-11-14T08:00:00Z', endedAt: '2026-11-14T08:10:00Z' });
+    const runs = mergeRuns([byHand(), late]);
+    expect(runs.map(r => r.label)).toEqual(['M42', 'M42']);
+    expect(nightSummary(runs).targets).toBe(1);
+  });
+
+  it('keeps two different objects apart', () => {
+    expect(mergeRuns([byHand(), session({ target: 'M43', objectId: 'M43', startedAt: '2026-11-14T03:12:00Z', endedAt: '2026-11-14T03:20:00Z' })])).toHaveLength(2);
   });
 });

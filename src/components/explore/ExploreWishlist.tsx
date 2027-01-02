@@ -19,7 +19,7 @@ import { useNavigate } from 'react-router-dom';
 import { AlertCircle, Check, Download, Ellipsis, Upload } from 'lucide-react';
 import { toolbarIdle } from '../filters/selection';
 import { setUiSetting } from '../../lib/uiSettings';
-import type { WishlistLayout } from '../planner/WishlistViewMenu';
+import type { ListLayout as WishlistLayout } from '../filters/ViewMenu';
 import { localDateKey } from '../../lib/nightWindow';
 import { formatNumber } from '../../lib/formatLocale';
 import { useClickOutside } from '../../hooks/useClickOutside';

@@ -16,11 +16,12 @@ import {
 import { useAuth } from '../../contexts/AuthContext';
 import { Sec, Seg, getInputClass } from './SettingsUI';
 import { formatRelativeDuration } from '../../lib/formatLocale';
+import { libText } from '../../lib/libText';
 
 function relativeTime(ms: number): string {
   const diff = Date.now() - ms;
   const sec = Math.round(diff / 1000);
-  if (sec < 60) return 'just now';
+  if (sec < 60) return libText('time.justNow');
   const min = Math.round(sec / 60);
   if (min < 60) return formatRelativeDuration(min, 'minute', 'narrow');
   const hr = Math.round(min / 60);

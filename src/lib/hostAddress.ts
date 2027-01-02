@@ -6,10 +6,13 @@
  * server/lib/smb.shared.ts runs on every write and rejects the same inputs.
  * This is the same hand-synced arrangement as shareName.ts, TELESCOPE_KINDS and
  * ConnectionType, which also cannot share a source without a monorepo. Keep the
- * rules and wording here in step with that function.
+ * rules here, and the English wording (`lib.address` in common.json), in step
+ * with that function.
  *
  * Returns null when the value is acceptable, or the reason it is not.
  */
+import { libText } from './libText';
+
 export function hostAddressError(raw: string): string | null {
   const trimmed = raw.trim();
   if (!trimmed) return null; // Emptiness is handled by the caller's own required check.
@@ -18,28 +21,28 @@ export function hostAddressError(raw: string): string | null {
     const [host, ...segments] = rest.replace(/\\/g, '/').split('/').filter(Boolean);
     const share = segments.join('/');
     return host && share
-      ? ` Put "${host}" here and "${share}" in the SMB Share Name field.`
+      ? ` ${libText('address.splitShare', { host, share })}`
       : '';
   };
 
   const scheme = /^([a-z][a-z0-9+.-]*):\/\//i.exec(trimmed);
   if (scheme) {
-    return `Enter the address only, not a full ${scheme[1]}:// URL.`
+    return libText('address.url', { scheme: scheme[1] })
       + splitAdvice(trimmed.slice(scheme[0].length));
   }
   if (/^[\\/]{2}/.test(trimmed)) {
-    return 'Enter the address only, not a full \\\\server\\share path.'
+    return libText('address.unc')
       + splitAdvice(trimmed.replace(/^[\\/]+/, ''));
   }
   if (/[\\/]/.test(trimmed)) {
-    return 'The address cannot contain a slash.' + splitAdvice(trimmed);
+    return libText('address.slash') + splitAdvice(trimmed);
   }
   if (trimmed.includes('@')) {
     const [user, host] = trimmed.split('@');
-    return 'The address cannot contain a username.'
-      + (user && host ? ` Put "${host}" here and "${user}" in the Username field.` : '');
+    return libText('address.username')
+      + (user && host ? ` ${libText('address.splitUser', { host, user })}` : '');
   }
-  if (/\s/.test(trimmed)) return 'The address cannot contain spaces.';
+  if (/\s/.test(trimmed)) return libText('address.spaces');
 
   // Optional :port, with bracketed and bare IPv6 both left intact.
   let host = trimmed;
@@ -59,15 +62,15 @@ export function hostAddressError(raw: string): string | null {
   if (portText !== null) {
     const port = Number(portText);
     if (!/^\d+$/.test(portText) || !Number.isInteger(port) || port < 1 || port > 65535) {
-      return `"${portText}" is not a valid port number. Use a number from 1 to 65535.`;
+      return libText('address.port', { port: portText });
     }
   }
-  if (!host) return 'Hostname or IP address is required.';
+  if (!host) return libText('address.required');
 
   if (host.includes(':')) {
     return /^[0-9a-f:.]+$/i.test(host)
       ? null
-      : `"${host}" is not a valid IP address or hostname.`;
+      : libText('address.invalid', { host });
   }
 
   // `_` is allowed because mDNS names contain it; a trailing root dot is a
@@ -77,5 +80,5 @@ export function hostAddressError(raw: string): string | null {
     label.length > 0 && label.length <= 63
     && /^[a-z0-9_-]+$/i.test(label)
     && !label.startsWith('-') && !label.endsWith('-');
-  return labels.every(labelOk) ? null : `"${host}" is not a valid IP address or hostname.`;
+  return labels.every(labelOk) ? null : libText('address.invalid', { host });
 }

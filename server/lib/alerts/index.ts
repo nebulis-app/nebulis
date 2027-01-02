@@ -3,7 +3,7 @@
  *
  * Events come from:
  *   - imports: writeImportHistory (library/importHistory.ts) emits
- *     `import.finished` / `import.failed` directly;
+ *     `import.finished` / `import.failed` directly, and an automatic import joins one summary for people (importDigest.ts);
  *   - the evening clear-night check (clearNight.ts);
  *   - dew warnings, each destination at its own lead time before the dew (dewWarning.ts);
  *   - a Seestar that stopped writing frames while capturing (imagingStalled.ts);
@@ -28,6 +28,7 @@ import { startAsiairTroubleScheduler } from './asiairTrouble.js';
 import { startGoalAlertScheduler } from './goalAlerts.js';
 import { startPoorNightScheduler } from './poorNight.js';
 import { startCalibrationMissingScheduler } from './calibrationMissing.js';
+import { startImportDigestScheduler } from './importDigest.js';
 import { startIssPassScheduler } from './issPass.js';
 import { startIssTransitScheduler } from './issTransit.js';
 import { emitAlert } from './delivery.js';
@@ -47,6 +48,7 @@ export function announceUpdate(status: UpdateStatus): void {
 
 export function startAlerts(): void {
   onUpdateAvailable(announceUpdate);
+  startImportDigestScheduler();
   startClearNightScheduler();
   startDewWarningScheduler();
   startImagingStalledScheduler();

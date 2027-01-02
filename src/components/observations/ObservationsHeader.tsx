@@ -1,12 +1,13 @@
 /**
- * Header of the Nights tab of Observations: its totals (nights, objects,
- * sessions, files, over what stretch of time) on one plain row. The lit tab
- * names the view, so the title is for screen readers only.
+ * Header of the Nights tab of Observations: its totals (objects, observations,
+ * nights, files, over what stretch of time) on one plain row. The lit tab
+ * names the view, so the title is for screen readers only. Objects and
+ * observations are the Library header's figures, with its words.
  */
 import { useTranslation } from 'react-i18next';
 import type { ObservationTotals } from '../../lib/observationStats';
 import { formatDate, formatNumber } from '../../lib/formatLocale';
-import { PageTitleRow } from '../ui/PageTitleRow';
+import { PageTitleRow, type HeaderStat } from '../ui/PageTitleRow';
 
 interface Props {
   /** The observations have not arrived (loading, or the request failed). The totals are zero then, and
@@ -28,7 +29,8 @@ function monthYear(date: string): string {
 
 export function ObservationsHeader({ pending, totals, isDark, filteredLabel }: Props) {
   const { t } = useTranslation('observations');
-  const hasData = !pending && totals.sessions > 0;
+  const empty = totals.observations === 0 && totals.withoutPictures === 0;
+  const hasData = !pending && !empty;
 
   let span: string | null = null;
   if (totals.firstDate && totals.lastDate) {
@@ -37,12 +39,12 @@ export function ObservationsHeader({ pending, totals, isDark, filteredLabel }: P
     span = from === to ? from : t('hero.spanRange', { from, to });
   }
 
-  const stats = [
-    { value: formatNumber(totals.nights), label: t('hero.nights', { count: totals.nights }) },
+  const stats: HeaderStat[] = [
     { value: formatNumber(totals.objects), label: t('hero.objects', { count: totals.objects }) },
-    { value: formatNumber(totals.sessions), label: t('hero.sessions', { count: totals.sessions }) },
+    { value: formatNumber(totals.observations), label: t('hero.observations', { count: totals.observations }) },
+    { value: formatNumber(totals.nights), label: t('hero.nights', { count: totals.nights }) },
   ];
-  if (totals.files > 0) stats.push({ value: formatNumber(totals.files), label: t('hero.files') });
+  if (totals.files > 0) stats.push({ value: formatNumber(totals.files), label: t('hero.files'), wideOnly: true });
 
   const note = (span || filteredLabel) && [span, filteredLabel].filter(Boolean).join(' · ');
 
@@ -55,7 +57,7 @@ export function ObservationsHeader({ pending, totals, isDark, filteredLabel }: P
       showStats={hasData}
       stats={stats}
       note={note || undefined}
-      emptyHint={!pending && totals.sessions === 0 ? t('hero.emptyHint') : undefined}
+      emptyHint={!pending && empty ? t('hero.emptyHint') : undefined}
     />
   );
 }

@@ -15,11 +15,11 @@ const TEST_DATA_DIR = vi.hoisted(() => {
 import { apiEnvelope } from '../../server/middleware/apiEnvelope';
 import { libraryRouter } from '../../server/routes/library';
 import db from '../../server/lib/db';
-import { acquireLibraryLock } from '../../server/lib/libraryBusy';
+import { acquireLibraryLock, isLibraryBusy } from '../../server/lib/libraryBusy';
 
 void TEST_DATA_DIR;
 
-// A delete or move runs synchronously, but it can still land between the awaits of an archive run, a restore or a
+// A delete or move can land between the awaits of an archive run, a restore or a
 // linked scan and rewrite the rows that operation is working on. Only the import flag was checked before.
 let server: http.Server;
 let baseUrl: string;
@@ -45,6 +45,7 @@ describe('destructive library routes while the library is busy', () => {
   const cases: Array<[string, string]> = [
     ['DELETE', '/objects/M33'],
     ['DELETE', '/objects/M33/sessions/2026-01-01'],
+    ['DELETE', '/objects/M33/sessions/2026-01-01/subframes'],
     ['DELETE', '/file?path=M33%2Fa.jpg'],
   ];
 
@@ -59,6 +60,13 @@ describe('destructive library routes while the library is busy', () => {
     } finally {
       release!();
     }
+  });
+
+  it('lets deletes sent together wait for each other instead of refusing them', async () => {
+    const urls = ['2026-01-01', '2026-01-02', '2026-01-03'].map(d => `${baseUrl}/objects/M33/sessions/${d}/subframes`);
+    const all = await Promise.all(urls.map(u => fetch(u, { method: 'DELETE' })));
+    expect(all.map(r => r.status)).toEqual([200, 200, 200]);
+    expect(isLibraryBusy()).toBe(false);
   });
 
   it('deletes normally once the library is free', async () => {

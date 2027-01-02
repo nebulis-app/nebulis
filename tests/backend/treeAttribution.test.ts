@@ -297,3 +297,24 @@ describe('attributeFiles: Dwarf STARTRAILS', () => {
     expect(file.excluded).toBe(true);
   });
 });
+
+describe('attributeFiles: notes and logs', () => {
+  const ids = (paths: string[]) => Object.fromEntries(attributeFiles(paths).files.map(f => [f.relPath, f.objectId]));
+
+  it('never makes an object out of text files alone', () => {
+    expect(ids(['readme.txt', 'papers/todo.txt', 'papers/data.json'])).toEqual({
+      'readme.txt': null, 'papers/todo.txt': null, 'papers/data.json': null,
+    });
+  });
+
+  it('does not file a stray note at the top under the one object in the folder', () => {
+    expect(ids(['readme.txt', 'M 31/a.fit'])).toEqual({ 'readme.txt': null, 'M 31/a.fit': 'M31' });
+  });
+
+  it('keeps the details file that sits with an object\'s pictures, in the catalog or not', () => {
+    expect(ids(['M 31/shotsInfo.json', 'M 31/a.fit'])['M 31/shotsInfo.json']).toBe('M31');
+    const custom = ids(['My Field/shotsInfo.json', 'My Field/a.jpg']);
+    expect(custom['My Field/shotsInfo.json']).toBe(custom['My Field/a.jpg']);
+    expect(custom['My Field/a.jpg']).toBeTruthy();
+  });
+});

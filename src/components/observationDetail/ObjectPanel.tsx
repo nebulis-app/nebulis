@@ -23,7 +23,7 @@ interface ObjectInfoLike {
   wikiUrl?: string | null;
 }
 
-export function ObjectPanel({ displayName, info, magnitude, distanceLy, alsoKnownAs, hideHeader = false }: {
+export function ObjectPanel({ displayName, info, magnitude, distanceLy, alsoKnownAs, hideHeader = false, bare = false }: {
   displayName: string;
   info: ObjectInfoLike | undefined;
   magnitude: number | null | undefined;
@@ -33,6 +33,8 @@ export function ObjectPanel({ displayName, info, magnitude, distanceLy, alsoKnow
   alsoKnownAs?: string[];
   /** Omit the "About X" heading when the caller already shows it. */
   hideHeader?: boolean;
+  /** Inside a dialog: no card of its own. */
+  bare?: boolean;
 }) {
   const { isDark } = useTheme();
   const { t } = useTranslation('observations');
@@ -56,7 +58,7 @@ export function ObjectPanel({ displayName, info, magnitude, distanceLy, alsoKnow
   const hasDescription = !!info?.description;
 
   return (
-    <SessionPanel title={t('observationDetail.objectPanel.about', { name: displayName })} icon={Info} hideHeader={hideHeader}>
+    <SessionPanel title={t('observationDetail.objectPanel.about', { name: displayName })} icon={Info} hideHeader={hideHeader} bare={bare}>
       {hasDescription && (
         <p className={`text-[0.8125rem] leading-relaxed ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
           {info?.description}

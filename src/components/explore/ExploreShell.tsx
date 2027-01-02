@@ -7,8 +7,8 @@ import type { ExploreRow, FovParam } from '../../lib/api/explore';
 import { TourAnchor } from '../tour/TourAnchor';
 import { ExploreHeader } from './ExploreHeader';
 import { ExploreSearch } from './ExploreSearch';
-import { TAB_COUNT_ACTIVE } from '../filters/selection';
 import { pageTabClass } from '../ui/pageTabClass';
+import { TabCount } from '../ui/TabCount';
 
 export type ExploreTab = 'discover' | 'wishlist' | 'catalogs';
 
@@ -86,9 +86,7 @@ export function ExploreShell({
                   >
                     {id === 'catalogs' ? tc('nav.catalogs') : t(`explore.tabs.${id}`)}
                     {id === 'wishlist' && wishlistCount > 0 && (
-                      <span className={`rounded-full px-1.5 py-0.5 text-[0.6875rem] font-semibold tabular-nums ${isActive ? TAB_COUNT_ACTIVE : isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-600'}`}>
-                        {formatNumber(wishlistCount)}
-                      </span>
+                      <TabCount active={isActive} isDark={isDark}>{formatNumber(wishlistCount)}</TabCount>
                     )}
                   </button>
                 );

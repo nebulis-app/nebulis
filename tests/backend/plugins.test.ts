@@ -131,13 +131,21 @@ describe('plugin scopes', () => {
     expect(scopeFor('HEAD', '/forecast/recorded/', ['location:read', 'forecast:read'])).toBe('forecast:read');
   });
 
+  it('lets a key read original files only with files:read and location:read', () => {
+    for (const path of ['/library/file', '/library/processed-images/proc_1']) {
+      expect(scopeFor('GET', path, ['files:read'])).toBeNull();
+      expect(scopeFor('GET', path, ['library:read', 'location:read'])).toBeNull();
+      expect(scopeFor('GET', path, ['files:read', 'location:read'])).toBe('files:read');
+    }
+  });
+
   it('never lets a key write, nor reach users, keys, plugins, storage or settings', () => {
     const all = [...PLUGIN_SCOPES];
     for (const [method, path] of [
       ['POST', '/notes'], ['PUT', '/object-notes/M31'], ['DELETE', '/library/objects/M31'],
       ['GET', '/auth/users'], ['GET', '/auth/api-keys'], ['GET', '/plugins'], ['POST', '/plugins'],
       ['GET', '/storage/browse'], ['GET', '/settings'], ['GET', '/storage/db-backups'],
-      ['GET', '/library/headers'], ['GET', '/library/file'],
+      ['GET', '/library/headers'], ['GET', '/telescope/files'], ['DELETE', '/library/file'],
     ] as const) {
       expect(scopeFor(method, path, all), `${method} ${path}`).toBeNull();
     }

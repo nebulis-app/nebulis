@@ -20,7 +20,8 @@
  * a date, so the answer does not change from night to night.
  */
 import { filterRecommendations, type FilterRecommendationKey } from './filterRecommendations';
-import { bandForFilterName } from './filterBands';
+import { bandForFilterName, type FilterType } from './filterBands';
+import type { BuiltInFilters } from './builtInFilters';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -47,13 +48,19 @@ export type BrightnessClass = 'bright' | 'moderate' | 'faint' | 'very-faint';
  *
  * Two sources with different weight. A custom rig's list is its owner's whole
  * inventory (`inventory: true`): a filter recommended but not on it is dropped
- * or replaced. A smart telescope's list is only the names it has used, which
- * says nothing about what else it could take, so it names buckets and never
- * removes any. An empty list always means "not said", never "owns nothing".
+ * or replaced. Any other list is only names seen on frames, which says nothing
+ * about what else could be used, so it names buckets and never removes any.
+ * An empty list always means "not said", never "owns nothing".
+ *
+ * The object decides broadband or narrowband. `builtIn` then says which of a
+ * smart telescope's own filters that is, whatever it has shot through so far.
  */
 export interface RigKit {
   filters: readonly string[];
   inventory: boolean;
+  builtIn?: BuiltInFilters | null;
+  /** What a filter passes, by its name in `filters`, where known. It says more than the name, so it wins over it. */
+  types?: Readonly<Record<string, FilterType>>;
 }
 
 export interface SuggestionInput {
@@ -63,6 +70,8 @@ export interface SuggestionInput {
   magnitude?: number | null;
   /** Major axis in arcminutes, when the catalog has one. */
   majorAxisArcmin?: number | null;
+  /** Width across the major axis in arcminutes; omitted or null when only one axis is known. */
+  minorAxisArcmin?: number | null;
   /** Bortle class 1–9 of the observing site; null when unknown. */
   bortle?: number | null;
   rig: SuggestionRig;
@@ -283,7 +292,8 @@ export function filterLine(name: string): string | null {
 }
 
 /** A filter that passes more than one narrow band (L-eXtreme, Duo-Band, ...), as opposed to a single line. */
-function isMultiBand(name: string): boolean {
+function isMultiBand(name: string, type: FilterType | undefined): boolean {
+  if (type) return type === 'dualBand' || type === 'triBand';
   return bandForFilterName(name) === 'narrowband' && filterLine(name) === null;
 }
 
@@ -304,7 +314,8 @@ const BROADBAND_FALLBACK: Plan = { key: 'no-filter-lrgb', split: [[null, 1]], fe
 /**
  * Turn what the object type calls for into what this kit can do.
  *
- * Color camera: one bucket. A narrowband plan needs a multi-band or Ha filter
+ * Color camera: one bucket. A smart telescope's built-in filter for the plan's
+ * band names it. Otherwise a narrowband plan needs a multi-band or Ha filter
  * and takes its name; with an inventory that has neither, it falls back to
  * broadband. Mono: only the lines owned are planned, the shares renormalised;
  * with none of them it falls back to the owned broadband filters, then to a
@@ -314,11 +325,20 @@ function resolvePlan(requested: FilterRecommendationKey, rig: SuggestionRig, kit
   const declared = SPLITS[requested];
   const names = kit?.filters ?? [];
   const asked: Plan = { key: requested, split: declared, fellBack: false, missing: [] };
+
+  if (rig === 'color' && kit?.builtIn) {
+    const { dualBand, broadband } = kit.builtIn;
+    return { ...asked, split: [[NARROWBAND_KEYS.has(requested) ? dualBand : broadband, 1]] };
+  }
   if (names.length === 0) return asked;
 
   if (rig === 'color') {
-    if (!NARROWBAND_KEYS.has(requested)) return asked;
-    const chosen = names.find(isMultiBand)
+    if (!NARROWBAND_KEYS.has(requested)) {
+      // Frames shot without a narrowband filter may still name one ("IRCUT"), and the goal has to land on their row.
+      const seen = kit?.inventory ? undefined : names.find(n => bandForFilterName(n) === 'broadband' && filterLine(n) === null);
+      return seen ? { ...asked, split: [[seen, 1]] } : asked;
+    }
+    const chosen = names.find(n => isMultiBand(n, kit?.types?.[n]))
       ?? names.find(n => filterLine(n) === 'Ha')
       // A telescope's own used names only decide what to call the bucket.
       ?? (kit?.inventory ? undefined : names.find(n => bandForFilterName(n) === 'narrowband'));
@@ -343,20 +363,23 @@ function resolvePlan(requested: FilterRecommendationKey, rig: SuggestionRig, kit
 // ─── Model ───────────────────────────────────────────────────────────────────
 
 /**
- * Mean surface brightness in mag/arcsec², treating the object as a disc whose
- * diameter is its major axis. The catalog has no minor axis, so elongated
- * objects come out slightly fainter than they are; the class edges are wide
- * enough that this rarely changes the class. Null when either input is
- * missing or not a positive number.
+ * Mean surface brightness in mag/arcsec² over the object's ellipse. Without a
+ * usable minor axis (missing, not positive, or not shorter than the major one)
+ * it is a disc as wide as the major axis. Null when the magnitude or the major
+ * axis is missing or not a positive number.
  */
 export function meanSurfaceBrightness(
   magnitude: number | null | undefined,
   majorAxisArcmin: number | null | undefined,
+  minorAxisArcmin?: number | null,
 ): number | null {
   if (typeof magnitude !== 'number' || !Number.isFinite(magnitude)) return null;
   if (typeof majorAxisArcmin !== 'number' || !Number.isFinite(majorAxisArcmin) || majorAxisArcmin <= 0) return null;
-  const diameterArcsec = Math.max(majorAxisArcmin, MIN_SIZE_ARCMIN) * 60;
-  const areaArcsec2 = (Math.PI / 4) * diameterArcsec * diameterArcsec;
+  const minor = typeof minorAxisArcmin === 'number' && minorAxisArcmin > 0 && minorAxisArcmin < majorAxisArcmin
+    ? minorAxisArcmin
+    : majorAxisArcmin;
+  const arcsec = (axis: number) => Math.max(axis, MIN_SIZE_ARCMIN) * 60;
+  const areaArcsec2 = (Math.PI / 4) * arcsec(majorAxisArcmin) * arcsec(minor);
   return magnitude + 2.5 * Math.log10(areaArcsec2);
 }
 
@@ -417,7 +440,7 @@ export function suggestIntegration(input: SuggestionInput): IntegrationSuggestio
   // assumed but nothing (no kit, no frame) has said what it is called.
   const dualBandUnnamed = band === 'narrowband' && plan.split.length === 1 && plan.split[0][0] === null;
 
-  const sb = meanSurfaceBrightness(input.magnitude, input.majorAxisArcmin);
+  const sb = meanSurfaceBrightness(input.magnitude, input.majorAxisArcmin, input.minorAxisArcmin);
   const sbClass = sb === null ? null : brightnessClassFor(sb);
   // The catalog magnitude is visual light over the whole catalog size, which
   // says little about an object that shines in Ha and OIII seen through a

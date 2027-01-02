@@ -1,9 +1,9 @@
 /**
  * Library — stream one already-resolved file to an HTTP client.
  *
- * Several routes serve library bytes without a credential (an <img> or <video>
- * cannot send an Authorization header, see the bypass list in
- * middleware/auth.ts). They used to read the whole file into a Buffer first,
+ * These are a file's own bytes, which can say where it was taken, so the routes
+ * need a login and the answer is cached only by the client that asked (never by
+ * a proxy in front of the server). They used to read the whole file into a Buffer first,
  * once synchronously, so a request for a large file cost its full size in
  * memory (or stalled the event loop) per concurrent caller. This streams from
  * disk with `res.sendFile` instead: constant memory, Range support, ETag and
@@ -19,6 +19,7 @@ import type { Request, Response } from 'express';
 import { fixedHeaderOf, type FitsHeaderFix } from '../fitsHeaderFix.js';
 import { statLibraryFileForServe, TimeoutError } from '../libraryPath.js';
 import { errnoCode } from '../errors.js';
+import { log } from '../logger.js';
 
 export interface ServeOptions {
   contentType: string;
@@ -45,6 +46,7 @@ export async function sendLibraryFile(res: Response, abs: string, opts: ServeOpt
     if (req && fix) header = await fixedHeaderOf(abs, fix);
   } catch (err) {
     if (err instanceof TimeoutError) {
+      log.warn({ path: abs }, 'library_file_busy');
       res.status(503).set('Retry-After', '2').type('text/plain').send('Library is busy, retry shortly');
     } else {
       res.status(404).type('text/plain').send('Not found');
@@ -53,7 +55,7 @@ export async function sendLibraryFile(res: Response, abs: string, opts: ServeOpt
   }
 
   res.set('Content-Type', opts.contentType);
-  res.set('Cache-Control', opts.cacheControl ?? 'public, max-age=3600');
+  res.set('Cache-Control', opts.cacheControl ?? 'private, max-age=3600');
   if (opts.contentDisposition) res.set('Content-Disposition', opts.contentDisposition);
 
   if (req && header) {

@@ -40,10 +40,11 @@ export function CompareSessionsModal({ objectId, onClose }: Props) {
     viewW: number;
   } | null>(null);
 
-  const { data: sessions } = useQuery({
+  const { data: allSessions } = useQuery({
     queryKey: ['library-sessions', objectId, 'includeVariants'],
     queryFn: () => getLibrarySessions(objectId, { includeVariants: true }),
   });
+  const sessions = allSessions?.filter(s => s.hasPicture !== false);
 
   // Auto-select oldest → left, newest → right
   const effectiveLeftId = leftId ?? sessions?.[sessions.length - 1]?.id ?? '';

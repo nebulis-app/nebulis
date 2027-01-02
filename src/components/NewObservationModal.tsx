@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
 import { Modal } from './ui/Modal';
+import { CloseConfirm } from './ui/CloseConfirm';
 import { useTheme } from '../hooks/useTheme';
 import { NewObservationForm, type NewObservationResult } from './observations/NewObservationForm';
 
@@ -15,6 +17,7 @@ export function NewObservationModal({
   onClose,
   objectId,
   objectName,
+  existingObjectId,
   onSuccess,
 }: {
   isOpen: boolean;
@@ -23,17 +26,25 @@ export function NewObservationModal({
    *  the user search for any object. */
   objectId?: string;
   objectName?: string;
+  /** Set when that object is in the library, so a save after it was deleted is refused. */
+  existingObjectId?: string;
   onSuccess: (result: NewObservationResult) => void;
 }) {
   const { isDark } = useTheme();
   const { t } = useTranslation('observations');
+  const [isDirty, setIsDirty] = useState(false);
+  const [confirmingClose, setConfirmingClose] = useState(false);
+  const requestClose = () => {
+    if (isDirty) setConfirmingClose(true);
+    else onClose();
+  };
 
   return (
     <Modal
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={requestClose}
       title={t('newObservationPage.title')}
-      className={`w-full max-w-lg max-h-[90vh] flex flex-col rounded-3xl border shadow-2xl ${
+      className={`w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden rounded-3xl border shadow-2xl ${
         isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
       }`}
     >
@@ -48,7 +59,7 @@ export function NewObservationModal({
           </p>
         </div>
         <button
-          onClick={onClose}
+          onClick={requestClose}
           className={`shrink-0 p-1.5 rounded-lg transition ${
             isDark ? 'text-slate-400 hover:text-slate-200 hover:bg-slate-800' : 'text-slate-400 hover:text-slate-600 hover:bg-slate-100'
           }`}
@@ -63,10 +74,20 @@ export function NewObservationModal({
         <NewObservationForm
           prefilledObjectId={objectId}
           prefilledObjectName={objectName}
+          existingObjectId={existingObjectId}
           onSuccess={onSuccess}
-          onCancel={onClose}
+          onCancel={requestClose}
+          onDirtyChange={setIsDirty}
         />
       </div>
+      {confirmingClose && (
+        <CloseConfirm
+          message={t('newObservationPage.discardUnsaved')}
+          onCancel={() => setConfirmingClose(false)}
+          onDiscard={() => { setConfirmingClose(false); onClose(); }}
+          isDark={isDark}
+        />
+      )}
     </Modal>
   );
 }

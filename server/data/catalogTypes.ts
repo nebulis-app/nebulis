@@ -28,6 +28,8 @@ export interface CatalogEntry {
   wikiUrl?: string | null;
   /** Major axis in arcminutes. Mirrors client src/types/index.ts CatalogEntry. */
   majorAxisArcmin?: number | null;
+  /** Short side in arcminutes, when the object is not round. */
+  minorAxisArcmin?: number | null;
   /** Formatted angular size string, e.g. "13.2' x 7.9'" (arcminutes). */
   size?: string | null;
   /** Other designations for this object: NGC cross-refs, Caldwell, Sharpless, common names. */

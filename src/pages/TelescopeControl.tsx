@@ -23,6 +23,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useControlClock } from '../hooks/useControlClock';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../hooks/useTheme';
 import { useAuth } from '../contexts/AuthContext';
@@ -80,6 +81,7 @@ import { NO_SPACE_MB } from '../lib/sessionHistory';
 import { OpsTabs } from '../components/telescopeControl/ops/OpsTabs';
 import { instrumentsAnchor, isOpsTab, panelId, tabId, useConnectionKey, type OpsTab } from '../components/telescopeControl/ops/helpers';
 import { TelemetryStrip } from '../components/telescopeControl/ops/TelemetryStrip';
+import { Modal } from '../components/ui/Modal';
 import { FreeUpSpaceModal } from '../components/telescopeControl/FreeUpSpaceModal';
 import { SetupTab } from '../components/telescopeControl/ops/SetupTab';
 import { ReadinessBoard } from '../components/telescopeControl/ops/ReadinessBoard';
@@ -115,16 +117,18 @@ const STORAGE_FLOOR_MB = NO_SPACE_MB;
  */
 /** The picture in a half-width pane. The window's width is no guide there, so the height and the pane's own width set it. */
 // Sized from the pane (cqw is a share of the pane's own width, not the window's) and, side by side, from the window's height.
-const COMPACT_PICTURE_WIDTH = 'w-[min(70cqw,max(14rem,calc((100dvh-18rem)*9/16)))] @min-[34rem]:w-[min(38cqw,calc((100dvh-19rem)*9/16))]';
+const COMPACT_PICTURE_WIDTH = 'w-[min(70cqw,max(14rem,calc((100dvh-18rem)*9/16)))] @min-[34rem]:w-full @min-[34rem]:max-w-[calc((100dvh-19rem)*9/16)]';
 const PICTURE_WIDTH = 'w-[min(100%,max(14rem,calc((100dvh-10rem)*9/16)))] sm:w-[min(calc(100vw-9rem),max(14rem,calc(62dvh*9/16)))] lg:w-[min(34vw,max(14rem,calc((100dvh-15rem)*9/16)))] xl:w-[min(28vw,44rem,max(14rem,calc((100dvh-var(--control-picture-reserve-xl,12.75rem))*9/16)))]';
 
 /** The control center for one telescope. `ControlCenter` (the page) picks which, and gives each its own instance. */
-export function TelescopeControl({ id, leading, compact = false, paneKey = '', keyLanding = true }: {
+export function TelescopeControl({ id, leading, compact = false, imageOnly = false, paneKey = '', keyLanding = true }: {
   id: string;
   /** Shown at the left of the top row, ahead of the tabs. The page puts its telescope switcher here. */
   leading?: ReactNode;
   /** Side by side with a second telescope: one narrow column, the night charts left out, and its own tab instead of the address's. */
   compact?: boolean;
+  /** Side by side image only: just the picture and its own tools, with no bar or cards. */
+  imageOnly?: boolean;
   /** Tells two panes apart in element ids, so two of these on one page never share one. */
   paneKey?: string;
   /** The connection key landing page. It is about the whole server, so side by side only one pane shows it. */
@@ -286,6 +290,7 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
     const fov = FOV_PROFILES.find(p => p.id === fovProfileIdForKind(profile?.kind)) ?? FOV_PROFILES[0];
     return { ra, dec, fovW: fov.widthDeg, fovH: fov.heightDeg, portrait: profile ? isSeestarKind(profile.kind) : false };
   })();
+  const { zone: timeZone, clock } = useControlClock();
   // A new object every poll would change the sky iframe's URL and reload it; keep it stable while the place is the same.
   const skySite = useMemo(
     () => (site && site.latitude !== null && site.longitude !== null
@@ -302,8 +307,10 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
   // Stop must never wait behind, or be disabled by, another command.
   const stop = useMutation({
     mutationFn: () => abortSeestar(id),
-    onSuccess: next => {
-      queryClient.setQueryData(statusKey, next);
+    // A Stop the telescope refused still ends some things, so the cards are read again whichever way it went.
+    onSettled: next => {
+      if (next) queryClient.setQueryData(statusKey, next);
+      else void queryClient.invalidateQueries({ queryKey: statusKey });
       // Each of these is asked on its own clock, up to 15 s apart: read them all now, so no card goes on imaging beside one that says Stopped.
       for (const key of [['seestar-target', id], NATIVE_IMAGING_KEY(id), ['telescope-plan', id], ['seestar-centring', id], ['seestar-telemetry', id]]) {
         void queryClient.invalidateQueries({ queryKey: key });
@@ -410,6 +417,7 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
     const readAtMs = Date.parse(telemetry.readAt);
     const points = Array.isArray(curve?.curve) ? curve.curve : [];
     const nightEnd = curve?.nightEnd ? Date.parse(curve.nightEnd) : NaN;
+    const minAlt = site?.minAlt ?? BEST_NOW_MIN_ALT;
     const ahead = (startForecast.data?.hourly ?? []).filter(h => { const at = Date.parse(h.time); return at >= readAtMs - 30 * 60_000 && at <= readAtMs + 2 * 3_600_000; });
     const heater = telemetry.settings.find(s => s.key === 'heater_enable');
     const concerns = startConcerns({
@@ -417,8 +425,8 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
       charging: telemetry.power.charging,
       batteryMinutesLeft: telemetry.power.minutesLeft ?? null,
       targetName,
-      window: points.length > 0 ? targetWindow(points, readAtMs, BEST_NOW_MIN_ALT) : null,
-      minAlt: BEST_NOW_MIN_ALT,
+      window: points.length > 0 ? targetWindow(points, readAtMs, minAlt) : null,
+      minAlt,
       nightEndMs: Number.isFinite(nightEnd) ? nightEnd : null,
       cloudNextHours: ahead.length > 0 ? ahead.reduce((sum, h) => sum + h.cloudCover, 0) / ahead.length : null,
       dewRisk: startConditions.data?.dewRisk ?? null,
@@ -465,13 +473,13 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
   // When this run or go to began: a picture older than that is of the previous target.
   const pictureRunStartedAt = nativeRun?.running === true ? nativeRun.startedAt : centeringQuery.data?.running ? centeringQuery.data.startedAt : null;
   const insights = (parts: InsightPart[], fit?: Partial<Record<InsightPart, number>>, skyNow?: ReactNode) => (
-    <SessionInsights isDark={isDark} parts={parts} objectId={aboutObject} telemetry={telemetry} siteId={site?.id ?? null} imaging={imaging} timeZone={site?.timezone} onPick={target => setPick(previous => ({ target, n: (previous?.n ?? 0) + 1 }))} fit={fit} skyNow={skyNow} />
+    <SessionInsights isDark={isDark} parts={parts} objectId={aboutObject} telemetry={telemetry} siteId={site?.id ?? null} imaging={imaging} onPick={target => setPick(previous => ({ target, n: (previous?.n ?? 0) + 1 }))} fit={fit} skyNow={skyNow} />
   );
 
   const missionCards = (
     <>
               {/* Without a connection the readiness check leads, since it says why. */}
-              {opsEnabled && !live && !waiting && <ReadinessBoard compact={compact} domId={`scope-readiness${paneKey}`} isDark={isDark} verdict={readiness.verdict} checks={readiness.checks} onSetup={() => goTab('setup')} />}
+              {opsEnabled && !live && !waiting && <ReadinessBoard id={id} siteName={site?.name} compact={compact} domId={`scope-readiness${paneKey}`} isDark={isDark} verdict={readiness.verdict} checks={readiness.checks} onSetup={() => goTab('setup')} />}
               <CapturePanel
                 isDark={isDark}
                 id={id}
@@ -483,6 +491,7 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
                 usable={live?.mount.connected === true}
                 recommendedLp={recommendedLp}
                 onBeforeStart={beforeStart}
+                unreachable={status?.reachable === false}
                 onOpenSky={done => { skyDone.current = done; setSkyScope(scopePointing); setSkyOpen(true); }}
                 aim={<GotoForm key={pick?.n ?? 0} initialTarget={pick?.target ?? null} isDark={isDark} id={id} run={run} usable={live?.mount.connected === true && isAdmin && !busy && live.mount.atPark !== true} armFolded={live?.mount.atPark === true} onOpenArm={openArm} openArmDisabled={!canOpenArm} onTargetChange={setGoTo} imaging={{
                   onBeforeStart: beforeStart,
@@ -510,7 +519,7 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
               />
               {/* While a run goes, how the frames are holding up sits under the run that makes them. Once it stops it moves to the middle, where there is room. */}
               {!compact && live && isAdmin && framesGoing && !solarView && <SessionHealthPanel isDark={isDark} id={id} fast run={nativeRun?.running ? nativeRun : null} />}
-              {opsEnabled && readinessOpen && live && <ReadinessBoard compact domId={`scope-readiness${paneKey}`} isDark={isDark} verdict={readiness.verdict} checks={readiness.checks} onSetup={() => goTab('setup')} />}
+              {opsEnabled && readinessOpen && live && <ReadinessBoard id={id} siteName={site?.name} compact domId={`scope-readiness${paneKey}`} isDark={isDark} verdict={readiness.verdict} checks={readiness.checks} onSetup={() => goTab('setup')} />}
               {/* The Best now tab is this same list, so it is not said twice. */}
               {/* Once the telescope stops imaging, what it finished tonight. It may give way when the column is short (useFitColumn). */}
               {!imaging && <div data-fit={compact ? '2' : '1'}><LastSessionLine isDark={isDark} id={id} onOpen={() => goTab('history')} /></div>}
@@ -522,13 +531,13 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
   // important first (useFitColumn). The run and its Stop never drop out. The night charts are left out; single view has them.
   const compactOperate = (
     <div className="@container min-[1200px]:h-full">
-      <div className="grid gap-3 min-[1200px]:h-full @min-[34rem]:grid-cols-[auto_minmax(0,1fr)] @min-[34rem]:grid-rows-[minmax(0,1fr)] @min-[34rem]:items-start">
+      <div className="grid gap-3 min-[1200px]:h-full @min-[34rem]:grid-cols-[minmax(0,38cqw)_minmax(0,1fr)] @min-[34rem]:grid-rows-[minmax(0,1fr)] @min-[34rem]:items-start">
         {/* The picture with its tools in a row under it, and under that what room is left: how the frames are holding up. */}
         <div ref={rightColumn} className="relative min-w-0 space-y-2 min-[1200px]:flex min-[1200px]:h-full min-[1200px]:max-h-full min-[1200px]:flex-col min-[1200px]:overflow-y-auto">
           <section aria-label={t('telescopeControl.stage.title')} className={`rounded-2xl border p-3 ${isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white'}`}>
             <StageRail horizontal isDark={isDark} id={id} status={railStatus} disabled={!isAdmin || busy} imaging={imaging} run={run} sources={railStatus ? <><PictureSourceToggle isDark={isDark} source={pictureSource} onChange={setPictureSource} />{imaging && <CameraSwitch isDark={isDark} id={id} isAdmin={isAdmin} />}</> : undefined} footer={null}>
               <div className={`mx-auto ${COMPACT_PICTURE_WIDTH}`}>
-                <LiveStackPanel isDark={isDark} id={id} canControl={isAdmin} centering={centeringQuery.data ?? null} caption={pictureCaption} target={targetQuery.data} imaging={imaging} runStartedAt={pictureRunStartedAt} stage={panelStage} telemetry={telemetry} destination={goTo ? { ra: goTo.ra, dec: goTo.dec } : null} parked={live?.mount.atPark === true} onOpenArm={isAdmin ? openArm : undefined} openArmDisabled={!canOpenArm} source={pictureSource} />
+                <LiveStackPanel isDark={isDark} id={id} canControl={isAdmin} centering={centeringQuery.data ?? null} caption={pictureCaption} target={targetQuery.data} imaging={imaging} runStartedAt={pictureRunStartedAt} stage={panelStage} telemetry={telemetry} destination={goTo ? { ra: goTo.ra, dec: goTo.dec } : null} parked={live?.mount.atPark === true} onOpenArm={isAdmin ? openArm : undefined} openArmDisabled={!canOpenArm} source={pictureSource} unreachable={status?.reachable === false} />
               </div>
             </StageRail>
           </section>
@@ -538,7 +547,7 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
           {missionCards}
           {live ? (
             <>
-              <div data-fit="3"><NowImagingCard isDark={isDark} id={id} telemetry={telemetry} timeZone={site?.timezone} /></div>
+              <div data-fit="3"><NowImagingCard isDark={isDark} id={id} telemetry={telemetry} timeZone={timeZone} /></div>
               <div data-fit="1">
                 <MountPanel isDark={isDark} id={id} status={live} telemetry={telemetry} disabled={!isAdmin || busy} run={run} imaging={imaging}
                   above={<QuickControls bare isDark={isDark} id={id} status={live} telemetry={telemetry} disabled={!isAdmin || busy} run={run} imaging={imaging} />}
@@ -570,7 +579,7 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
             footer={railVitals ? <TelemetryStrip layout="rail" isDark={isDark} telemetry={telemetry} history={history} verdict={readiness.verdict} issues={issues} onOpenReadiness={toggleReadiness} readinessOpen={readinessOpen} onFreeUpSpace={isAdmin ? () => setCleanupOpen(true) : undefined} storage={storageForecast} /> : null}
           >
             <div className={`mx-auto ${PICTURE_WIDTH}`}>
-              <LiveStackPanel isDark={isDark} id={id} canControl={isAdmin} centering={centeringQuery.data ?? null} caption={pictureCaption} target={targetQuery.data} imaging={imaging} runStartedAt={pictureRunStartedAt} stage={panelStage} telemetry={telemetry} destination={goTo ? { ra: goTo.ra, dec: goTo.dec } : null} parked={live?.mount.atPark === true} onOpenArm={isAdmin ? openArm : undefined} openArmDisabled={!canOpenArm} source={pictureSource} />
+              <LiveStackPanel isDark={isDark} id={id} canControl={isAdmin} centering={centeringQuery.data ?? null} caption={pictureCaption} target={targetQuery.data} imaging={imaging} runStartedAt={pictureRunStartedAt} stage={panelStage} telemetry={telemetry} destination={goTo ? { ra: goTo.ra, dec: goTo.dec } : null} parked={live?.mount.atPark === true} onOpenArm={isAdmin ? openArm : undefined} openArmDisabled={!canOpenArm} source={pictureSource} unreachable={status?.reachable === false} />
             </div>
           </StageRail>
         </section>
@@ -582,7 +591,7 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
             <div ref={middleColumn} className="relative min-w-0 space-y-2 [@media(max-height:760px)]:space-y-0.5 xl:flex xl:h-full xl:max-h-full xl:flex-col xl:overflow-y-auto">
               {live ? (
                 <>
-                  <NowImagingCard isDark={isDark} id={id} telemetry={telemetry} timeZone={site?.timezone} />
+                  <NowImagingCard isDark={isDark} id={id} telemetry={telemetry} timeZone={timeZone} />
                   {/* One card for the telescope: the filter, gain and heater above, the mount in the middle and the sky it sits under below. */}
                   <MountPanel
                     isDark={isDark}
@@ -612,7 +621,7 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
               {/* The sky now leads the sky card, with the hourly cloud under it; it stays when the window is short, the target's curve goes first. */}
               {insights(['sky', 'tonight'], { sky: 1, tonight: 2 }, live ? <ConditionsStrip isDark={isDark} id={id} /> : undefined)}
               {/* While idle the column would be mostly empty: tonight's plan and the best targets now fill it, and go first when the window is short. */}
-              {live && isAdmin && !imaging && <div data-fit="9"><TonightCard isDark={isDark} timeZone={site?.timezone} onPick={target => setPick(previous => ({ target, n: (previous?.n ?? 0) + 1 }))} /></div>}
+              {live && isAdmin && !imaging && <div data-fit="9"><TonightCard isDark={isDark} timeZone={timeZone} onPick={target => setPick(previous => ({ target, n: (previous?.n ?? 0) + 1 }))} /></div>}
             </div>
             {/* Stacked on a smaller screen, the card that starts a run comes first until something is being imaged. */}
             <div ref={rightColumn} className={`relative min-w-0 space-y-2 xl:flex xl:h-full xl:max-h-full xl:flex-col xl:overflow-y-auto ${imaging ? '' : 'order-first xl:order-none'}`}>
@@ -631,7 +640,7 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
         <div><PointingPanel isDark={isDark} telemetry={telemetry} tracking={live ? { id, mount: live.mount, disabled: !isAdmin || busy, run, imaging } : undefined} /></div>
         <div><OpticsPanel isDark={isDark} id={id} canEdit={isAdmin && !busy} telemetry={telemetry} /></div>
       </div>
-      <div id={instrumentsAnchor('health', paneKey)}><SystemPanel isDark={isDark} id={id} telemetry={telemetry} history={history} site={site ? { name: site.name, latitude: site.latitude, longitude: site.longitude } : null} /></div>
+      <div id={instrumentsAnchor('health', paneKey)}><SystemPanel isDark={isDark} id={id} telemetry={telemetry} history={history} site={site ? { name: site.name, latitude: site.latitude, longitude: site.longitude } : null} onFreeUpSpace={isAdmin ? () => setCleanupOpen(true) : undefined} /></div>
       <div id={instrumentsAnchor('hardware', paneKey)}><HardwarePanel isDark={isDark} telemetry={telemetry} /></div>
       <div id={instrumentsAnchor('events', paneKey)}><EventFeed events={telemetry.events} /></div>
     </div>
@@ -648,9 +657,33 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
       canEdit={isAdmin}
       settingsEditable={isAdmin && !busy}
       noTelemetry={needsKey ? null : noTelemetry}
-      readiness={opsEnabled && readinessOpen ? <ReadinessBoard compact domId={`scope-readiness${paneKey}`} isDark={isDark} verdict={readiness.verdict} checks={readiness.checks} onSetup={() => goTab('setup')} /> : null}
+      readiness={opsEnabled && readinessOpen ? <ReadinessBoard id={id} siteName={site?.name} compact domId={`scope-readiness${paneKey}`} isDark={isDark} verdict={readiness.verdict} checks={readiness.checks} onSetup={() => goTab('setup')} /> : null}
     />
   );
+
+  // Image only, side by side: the picture and its own tools, with nothing else on screen.
+  if (imageOnly) {
+    return (
+      <div className="flex min-h-0 w-full flex-col items-center justify-center">
+        <div className="w-full max-w-[min(100%,calc((100dvh-11rem)*9/16))]">
+          <StageRail
+            horizontal
+            isDark
+            id={id}
+            status={railStatus}
+            disabled={!isAdmin || busy}
+            imaging={imaging}
+            run={run}
+            sources={railStatus ? <><PictureSourceToggle isDark source={pictureSource} onChange={setPictureSource} />{imaging && <CameraSwitch isDark id={id} isAdmin={isAdmin} />}</> : undefined}
+          >
+            <div className="w-full">
+              <LiveStackPanel isDark id={id} canControl={isAdmin} centering={centeringQuery.data ?? null} caption={pictureCaption} target={targetQuery.data} imaging={imaging} runStartedAt={pictureRunStartedAt} stage={panelStage} telemetry={telemetry} destination={goTo ? { ra: goTo.ra, dec: goTo.dec } : null} parked={live?.mount.atPark === true} onOpenArm={isAdmin ? openArm : undefined} openArmDisabled={!canOpenArm} source={pictureSource} unreachable={status?.reachable === false} />
+            </div>
+          </StageRail>
+        </div>
+      </div>
+    );
+  }
 
   const notices: ControlNotice[] = [];
   const notice = (key: string, tone: ControlNotice['tone'], short: string, text: string, body?: ControlNotice['body']) => notices.push({ key, tone, short, text, body });
@@ -661,7 +694,7 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
   if (errorText) notice(`command:${errorText}`, 'error', t('telescopeControl.bar.short.command'), errorText);
   if (opsEnabled && !needsKey && telemetryError) notice(`telemetry:${telemetryError.message}`, 'info', t('telescopeControl.bar.short.telemetry'), telemetryError.message);
   if (nativeRun?.phase === 'ended') {
-    const at = nativeRun.endedAt ? new Date(nativeRun.endedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
+    const at = nativeRun.endedAt ? clock(new Date(nativeRun.endedAt)) : '';
     notice('stack-ended', 'warn', t('telescopeControl.bar.short.ended', { time: at }), t('telescopeControl.bar.ended', { time: at }));
   } else if (targetQuery.data?.stalled) {
     const minutes = Math.max(1, Math.round(targetQuery.data.stalled.sinceS / 60));
@@ -676,7 +709,7 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
 
   return (
     // On Operate the page is exactly the window's height from a small laptop up: the nav, the page's top padding and a small gap below are taken off, and the page's bottom padding is canceled.
-    <div className={`-mt-3 space-y-3 [--control-nav-height:4.0625rem] ${compact ? 'min-[1200px]:flex min-[1200px]:h-[calc(100dvh-var(--control-nav-height)-2rem)] min-[1200px]:min-h-[28rem] min-[1200px]:flex-col min-[1200px]:gap-3 min-[1200px]:space-y-0' : tab === 'operate' ? 'lg:-mb-8 lg:flex lg:h-[calc(100dvh-var(--control-nav-height)-2rem)] lg:min-h-[28rem] lg:flex-col lg:gap-3 lg:space-y-0' : ''}`}>
+    <div className={`-mt-3 space-y-3 [--control-nav-height:calc(4.0625rem+var(--safe-top))] ${compact ? 'min-[1200px]:flex min-[1200px]:h-[calc(100dvh-var(--control-nav-height)-2rem)] min-[1200px]:min-h-[28rem] min-[1200px]:flex-col min-[1200px]:gap-3 min-[1200px]:space-y-0' : tab === 'operate' ? 'lg:-mb-8 lg:flex lg:h-[calc(100dvh-var(--control-nav-height)-2rem)] lg:min-h-[28rem] lg:flex-col lg:gap-3 lg:space-y-0' : ''}`}>
       <ControlBar
         compact={compact}
         name={profile.name}
@@ -749,16 +782,16 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
       </div>
       {cleanupOpen && <FreeUpSpaceModal id={id} onClose={() => setCleanupOpen(false)} />}
       {pendingStorage && (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4" role="alertdialog" aria-modal="true" aria-labelledby={`storage-prompt-title${paneKey}`}>
-          <div className={`w-full max-w-md rounded-3xl p-5 shadow-2xl ring-1 ${isDark ? 'bg-slate-900 text-slate-100 ring-slate-700' : 'bg-white text-slate-900 ring-slate-200'}`}>
-            <h2 id={`storage-prompt-title${paneKey}`} className="font-display text-base font-semibold">{t('telescopeControl.storagePrompt.title')}</h2>
+        <Modal isOpen role="alertdialog" hideTitle title={t('telescopeControl.storagePrompt.title')} onClose={() => closeStorage(false)} className="w-full max-w-md">
+          <div className={`rounded-3xl p-5 shadow-2xl ring-1 ${isDark ? 'bg-slate-900 text-slate-100 ring-slate-700' : 'bg-white text-slate-900 ring-slate-200'}`}>
+            <h2 aria-hidden="true" className="font-display text-base font-semibold">{t('telescopeControl.storagePrompt.title')}</h2>
             <p className={`mt-2 text-sm ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
               {(pendingStorage.forecast.freeMb ?? 0) < STORAGE_FLOOR_MB
                 ? t('telescopeControl.storagePrompt.bodyFull', { free: ((pendingStorage.forecast.freeMb ?? 0) / 1024).toFixed(1) })
                 : t('telescopeControl.storagePrompt.bodyLow', { minutes: pendingStorage.forecast.minutesLeft ?? 0, free: ((pendingStorage.forecast.freeMb ?? 0) / 1024).toFixed(1) })}
             </p>
             <div className="mt-5 flex flex-wrap justify-end gap-2">
-              <button type="button" onClick={() => closeStorage(false)} className={`rounded-xl px-3 py-1.5 text-sm font-medium transition ${isDark ? 'text-slate-300 hover:bg-slate-800' : 'text-slate-600 hover:bg-slate-100'}`}>
+              <button type="button" data-autofocus onClick={() => closeStorage(false)} className={`rounded-xl px-3 py-1.5 text-sm font-medium transition ${isDark ? 'text-slate-300 hover:bg-slate-800' : 'text-slate-600 hover:bg-slate-100'}`}>
                 {t('telescopeControl.storagePrompt.cancel')}
               </button>
               {(pendingStorage.forecast.freeMb ?? 0) >= STORAGE_FLOOR_MB && (
@@ -773,12 +806,12 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
               )}
             </div>
           </div>
-        </div>
+        </Modal>
       )}
       {pendingConcerns && (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4" role="alertdialog" aria-modal="true" aria-labelledby={`start-check-title${paneKey}`}>
-          <div className={`w-full max-w-md rounded-3xl p-5 shadow-2xl ring-1 ${isDark ? 'bg-slate-900 text-slate-100 ring-slate-700' : 'bg-white text-slate-900 ring-slate-200'}`}>
-            <h2 id={`start-check-title${paneKey}`} className="font-display text-base font-semibold">{t('telescopeControl.startCheck.title')}</h2>
+        <Modal isOpen role="alertdialog" hideTitle title={t('telescopeControl.startCheck.title')} onClose={() => closeConcerns(false)} className="w-full max-w-md">
+          <div className={`rounded-3xl p-5 shadow-2xl ring-1 ${isDark ? 'bg-slate-900 text-slate-100 ring-slate-700' : 'bg-white text-slate-900 ring-slate-200'}`}>
+            <h2 aria-hidden="true" className="font-display text-base font-semibold">{t('telescopeControl.startCheck.title')}</h2>
             <p className={`mt-1 text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{t('telescopeControl.startCheck.intro')}</p>
             <ul className="mt-3 space-y-2 text-sm">
               {pendingConcerns.concerns.map(concern => (
@@ -789,7 +822,7 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
               ))}
             </ul>
             <div className="mt-5 flex justify-end gap-2">
-              <button type="button" onClick={() => closeConcerns(false)} className={`rounded-xl px-3 py-1.5 text-sm font-medium transition ${isDark ? 'text-slate-300 hover:bg-slate-800' : 'text-slate-600 hover:bg-slate-100'}`}>
+              <button type="button" data-autofocus onClick={() => closeConcerns(false)} className={`rounded-xl px-3 py-1.5 text-sm font-medium transition ${isDark ? 'text-slate-300 hover:bg-slate-800' : 'text-slate-600 hover:bg-slate-100'}`}>
                 {t('telescopeControl.startCheck.cancel')}
               </button>
               <button type="button" onClick={() => closeConcerns(true)} className="rounded-xl bg-action px-3 py-1.5 text-sm font-medium text-action-ink transition hover:bg-action-hover">
@@ -797,12 +830,12 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
               </button>
             </div>
           </div>
-        </div>
+        </Modal>
       )}
       {pendingImage && (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4" role="alertdialog" aria-modal="true" aria-labelledby={`image-prompt-title${paneKey}`}>
-          <div className={`w-full max-w-md rounded-3xl p-5 shadow-2xl ring-1 ${isDark ? 'bg-slate-900 text-slate-100 ring-slate-700' : 'bg-white text-slate-900 ring-slate-200'}`}>
-            <h2 id={`image-prompt-title${paneKey}`} className="font-display text-base font-semibold">{t('telescopeControl.imagePrompt.title')}</h2>
+        <Modal isOpen role="alertdialog" hideTitle title={t('telescopeControl.imagePrompt.title')} onClose={() => { if (!stop.isPending) keepImaging(); }} className="w-full max-w-md">
+          <div className={`rounded-3xl p-5 shadow-2xl ring-1 ${isDark ? 'bg-slate-900 text-slate-100 ring-slate-700' : 'bg-white text-slate-900 ring-slate-200'}`}>
+            <h2 aria-hidden="true" className="font-display text-base font-semibold">{t('telescopeControl.imagePrompt.title')}</h2>
             <p className={`mt-2 text-sm ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
               {t('telescopeControl.imagePrompt.body', {
                 current: targetQuery.data?.targetName ?? nativeRun?.target ?? t('telescopeControl.imagePrompt.theTarget'),
@@ -810,7 +843,7 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
               })}
             </p>
             <div className="mt-5 flex justify-end gap-2">
-              <button type="button" onClick={keepImaging} disabled={stop.isPending} className={`rounded-xl px-3 py-1.5 text-sm font-medium transition disabled:opacity-50 ${isDark ? 'text-slate-300 hover:bg-slate-800' : 'text-slate-600 hover:bg-slate-100'}`}>
+              <button type="button" data-autofocus onClick={keepImaging} disabled={stop.isPending} className={`rounded-xl px-3 py-1.5 text-sm font-medium transition disabled:opacity-50 ${isDark ? 'text-slate-300 hover:bg-slate-800' : 'text-slate-600 hover:bg-slate-100'}`}>
                 {t('telescopeControl.imagePrompt.keep')}
               </button>
               <button type="button" onClick={() => void stopAndImage()} disabled={stop.isPending} className="rounded-xl bg-danger-600 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-danger-500 disabled:opacity-50">
@@ -818,7 +851,7 @@ export function TelescopeControl({ id, leading, compact = false, paneKey = '', k
               </button>
             </div>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

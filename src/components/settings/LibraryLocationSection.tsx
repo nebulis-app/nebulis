@@ -170,6 +170,11 @@ export function LibraryLocationSection({ isDark }: { isDark: boolean }) {
               <p className={`text-xs font-mono mt-1.5 break-all px-2 py-1.5 rounded-lg ${isDark ? 'bg-slate-900 text-slate-300' : 'bg-white text-slate-600'}`}>
                 {migration.previousPath}
               </p>
+              {migration.setAsidePath && (
+                <p className={`text-xs leading-relaxed mt-2 ${body}`}>
+                  {t('libraryLocation.moveSetAside')} <span className="font-mono break-all">{migration.setAsidePath}</span>
+                </p>
+              )}
               <button
                 type="button"
                 onClick={dismissNotice}

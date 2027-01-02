@@ -2,11 +2,17 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight, Sparkles } from 'lucide-react';
+import { ChevronRight, Info, Sparkles } from 'lucide-react';
 import { useTheme } from '../../hooks/useTheme';
 import { listTelescopes } from '../../lib/api/telescopes';
+import { listGear } from '../../lib/api/gear';
+import { filterTypeOf, frameNameOf, rigGear } from '../../lib/opticalGear';
+import type { FilterType } from '../../lib/filterBands';
 import { Button } from '../ui/Button';
+import { Tip } from '../ui/Tip';
+import { builtInFiltersFor } from '../../lib/builtInFilters';
 import {
+  filterLine,
   suggestIntegration,
   MOON_PLANS,
   GOAL_TIERS,
@@ -39,6 +45,7 @@ export interface SuggestionTarget {
   objectType: string;
   magnitude: number | null;
   majorAxisArcmin: number | null;
+  minorAxisArcmin: number | null;
   /** Bortle class of the active observing site; null when not set. */
   bortleClass: number | null;
 }
@@ -54,18 +61,22 @@ export interface SuggestionTarget {
  */
 export function IntegrationSuggestionPanel({
   target,
-  defaultRig,
+  objectFilters,
   onApply,
   onClose,
 }: {
   target: SuggestionTarget;
-  defaultRig: SuggestionRig;
+  /** Filter names on the object's own frames. They never decide the advice, only what its filter is called. */
+  objectFilters: readonly string[];
   onApply: (filters: SuggestedFilter[]) => void;
   onClose: () => void;
 }) {
   const { isDark } = useTheme();
   const { t } = useTranslation('library');
-  const [pickedRig, setRig] = useState<SuggestionRig>(defaultRig);
+  const [pickedRig, setRig] = useState<SuggestionRig>(
+    // Single lines and colors (Ha, L, R) mean a filter wheel. A dual-band or cut filter (LP, IRCUT) does not.
+    () => (objectFilters.some(f => filterLine(f) !== null) ? 'mono' : 'color'),
+  );
   const [moon, setMoon] = useState<MoonPlan>('mixed');
   const [tier, setTier] = useState<GoalTier>('standard');
 
@@ -81,24 +92,34 @@ export function IntegrationSuggestionPanel({
   const telescope = telescopes.find(tel => tel.id === pickedTelescope)
     ?? (telescopes.length === 1 ? telescopes[0] : undefined);
 
-  // SeeStar and Dwarf are color cameras with fixed hardware, so nothing is asked and the filter names come
-  // from frames they have already shot. A custom rig (other, asiair) says for itself in Settings.
+  // SeeStar and Dwarf are color cameras with fixed hardware, so nothing is asked and the filters are the ones
+  // built in. A custom rig (other, asiair) says for itself in Settings.
   const isSmart = telescope !== undefined && telescope.kind !== 'other' && telescope.kind !== 'asiair';
   const customRig = telescope && !isSmart ? telescope.rig : undefined;
   const rig: SuggestionRig = isSmart ? 'color' : customRig?.sensorType ?? pickedRig;
   const rigIsFixed = isSmart || !!customRig?.sensorType;
+  const { data: gear } = useQuery({ queryKey: ['gear'], queryFn: listGear, enabled: telescope !== undefined && !isSmart });
   const kit = useMemo<RigKit | null>(() => {
-    if (!telescope) return null;
-    return isSmart
-      ? { filters: telescope.usedFilters ?? [], inventory: false }
-      : { filters: customRig?.filters ?? [], inventory: true };
-  }, [telescope, isSmart, customRig]);
+    if (!telescope) return { filters: objectFilters, inventory: false };
+    if (isSmart) return { filters: telescope.usedFilters ?? [], inventory: false, builtIn: builtInFiltersFor(telescope.kind) };
+    // The server names a rig's filter by what the frames call it, else by its own name (getRig in telescopeRig.ts).
+    // Read from the gear itself, so a filter just added in Settings counts at once.
+    const types: Record<string, FilterType> = {};
+    const owned = rigGear(telescope.id, Array.isArray(gear) ? gear : []).filters;
+    for (const f of owned) {
+      const type = filterTypeOf(f);
+      if (type) types[frameNameOf(f) ?? f.name] = type;
+    }
+    const names = [...new Set(owned.map(f => frameNameOf(f) ?? f.name))];
+    return { filters: names.length > 0 ? names : customRig?.filters ?? [], inventory: true, types };
+  }, [telescope, isSmart, customRig, objectFilters, gear]);
 
   // The suggestion for every Moon plan and tier, so each choice can show what it costs before it is picked.
   const run = useMemo(() => (m: MoonPlan, q: GoalTier) => suggestIntegration({
     objectType: target.objectType,
     magnitude: target.magnitude,
     majorAxisArcmin: target.majorAxisArcmin,
+    minorAxisArcmin: target.minorAxisArcmin,
     bortle: target.bortleClass,
     rig,
     kit,
@@ -143,10 +164,20 @@ export function IntegrationSuggestionPanel({
       ? t(`${p}.dualBand`)
       : t('objectDetail.integrationSection.noFilter'));
 
+  // Why this filter, behind the (i). A kit that fell back explains itself under "Why these hours".
+  const only = suggestion.filters[0].filter;
+  const filterWhy = rig !== 'color' || basis.fellBack
+    ? null
+    : basis.band === 'broadband'
+      ? t(`${p}.filterWhyBroadband`)
+      : only !== null && filterLine(only) !== null
+        ? null
+        : t(`${p}.filterWhyDualBand`, { filter: bucketLabel(only) });
+
   return (
     <div className={`rounded-xl border p-3 ${isDark ? 'border-slate-700/60 bg-slate-800/30' : 'border-slate-200 bg-slate-50'}`}>
       <div className="flex items-center gap-2">
-        <Sparkles className="h-3.5 w-3.5 shrink-0 text-accent-500" aria-hidden />
+        <Sparkles className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden />
         <p className={`flex-1 text-[0.6875rem] font-semibold ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
           {t(`${p}.title`)}
         </p>
@@ -205,7 +236,18 @@ export function IntegrationSuggestionPanel({
           <span className={`font-display text-lg font-semibold leading-none tracking-tight tabular-nums ${strong}`}>
             {t(`${p}.chipHours`, { hours: suggestion.totalHours })}
           </span>
-          {single && <span className={`text-sm ${subtle}`}>· {bucketLabel(suggestion.filters[0].filter)}</span>}
+          {single && <span className={`text-sm ${subtle}`}>· {bucketLabel(only)}</span>}
+          {filterWhy && (
+            <Tip text={filterWhy} className="inline-flex self-center">
+              <button
+                type="button"
+                aria-label={t(`${p}.filterWhyLabel`)}
+                className={`rounded-full p-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/60 ${muted} ${isDark ? 'hover:text-slate-200' : 'hover:text-slate-700'}`}
+              >
+                <Info className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </Tip>
+          )}
           {basis.capped && (
             <span className={`rounded-full px-1.5 py-0.5 text-[0.625rem] font-medium ${isDark ? 'bg-slate-800 text-slate-400' : 'bg-slate-200/70 text-slate-600'}`}>
               {t(`${p}.cappedBadge`)}

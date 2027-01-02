@@ -77,7 +77,7 @@ describe('POST /telescopes/:id/reassign-all', () => {
 
     expect(getLibraryFilesForObject('M27').filter(f => f.telescopeId === oldScope)).toHaveLength(0);
     expect(getLibraryFilesForObject('M31').every(f => f.telescopeId === newScope)).toBe(true);
-    expect(getLocalObservationDetail('M27', '2026-09-01')?.telescopeId).toBe(newScope);
+    expect((await getLocalObservationDetail('M27', '2026-09-01'))?.telescopeId).toBe(newScope);
   });
 
   it('drops an optical configuration chosen for the old telescope', () => {

@@ -49,7 +49,6 @@ export function UploadProjectArchiveModal({ isOpen, onClose, objectId, initialFi
   const fileInputRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
 
-  const accentText = 'text-accent-500';
 
   const handleSelectFile = useCallback((f: File) => {
     if (!/\.zip$/i.test(f.name)) {
@@ -136,8 +135,8 @@ export function UploadProjectArchiveModal({ isOpen, onClose, objectId, initialFi
       <div className={`w-full max-w-lg rounded-3xl border shadow-2xl ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'}`}>
         <div className={`flex items-center justify-between p-5 border-b ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
           <div className="flex items-center gap-3">
-            <div className={`p-2 rounded-full ${isDark ? 'bg-accent-500/10' : 'bg-accent-50'}`}>
-              <FileArchive className={`w-4 h-4 ${accentText}`} />
+            <div className={`p-2 rounded-full ${isDark ? 'bg-slate-800' : 'bg-slate-100'}`}>
+              <FileArchive className={`w-4 h-4 ${isDark ? 'text-slate-400' : 'text-slate-500'}`} />
             </div>
             <h3 className={`font-display font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>
               {t('objectDetail.uploadProjectArchiveModal.title')}
@@ -161,8 +160,8 @@ export function UploadProjectArchiveModal({ isOpen, onClose, objectId, initialFi
         </div>
 
         <div className="p-5 space-y-4">
-          <div
-            className={`rounded-xl border-2 border-dashed transition ${isUploading ? 'cursor-default' : 'cursor-pointer'} ${
+          <button type="button"
+            className={`block w-full rounded-xl border-2 border-dashed transition ${isUploading ? 'cursor-default' : 'cursor-pointer'} ${
               isDragging
                 ? isDark ? 'border-accent-500/60 bg-accent-500/10' : 'border-accent-400 bg-accent-50'
                 : file
@@ -181,49 +180,49 @@ export function UploadProjectArchiveModal({ isOpen, onClose, objectId, initialFi
             }}
           >
             {file ? (
-              <div className="flex flex-col items-center justify-center gap-2 py-8 px-4">
-                <div className={`px-3 py-2 rounded-xl font-mono text-sm font-bold ${isDark ? 'bg-slate-800 text-accent-400' : 'bg-slate-100 text-accent-600'}`}>
+              <span className="flex flex-col items-center justify-center gap-2 py-8 px-4">
+                <span className={`block px-3 py-2 rounded-xl font-mono text-sm font-bold ${isDark ? 'bg-slate-800 text-accent-400' : 'bg-slate-100 text-accent-600'}`}>
                   ZIP
-                </div>
-                <p className={`text-sm font-medium px-4 text-center break-all ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+                </span>
+                <span className={`block text-sm font-medium px-4 text-center break-all ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
                   {file.name}
-                </p>
+                </span>
                 {isUploading && progress ? (
-                  <div className="w-full max-w-xs space-y-1.5 pt-1">
-                    <div className={`h-1.5 w-full rounded-full overflow-hidden ${isDark ? 'bg-slate-800' : 'bg-slate-200'}`}>
-                      <div
-                        className={`h-full rounded-full transition-all bg-accent-500`}
+                  <span className="block w-full max-w-xs space-y-1.5 pt-1">
+                    <span className={`block h-1.5 w-full rounded-full overflow-hidden ${isDark ? 'bg-slate-800' : 'bg-slate-200'}`}>
+                      <span
+                        className={`block h-full rounded-full transition-all bg-accent-500`}
                         style={{ width: `${pct}%` }}
                       />
-                    </div>
-                    <p className={`text-xs text-center tabular-nums ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+                    </span>
+                    <span className={`block text-xs text-center tabular-nums ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
                       {t('objectDetail.uploadProjectArchiveModal.progressStatus', {
                         pct,
                         loaded: formatBytes(progress.loaded),
                         total: formatBytes(progress.total),
                       })}
-                    </p>
-                  </div>
+                    </span>
+                  </span>
                 ) : (
-                  <p className={`text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+                  <span className={`block text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
                     {formatBytes(file.size)}
-                  </p>
+                  </span>
                 )}
-              </div>
+              </span>
             ) : (
-              <div className="flex flex-col items-center justify-center gap-2 py-8">
-                <div className={`p-3 rounded-full ${isDark ? 'bg-slate-800' : 'bg-slate-100'}`}>
+              <span className="flex flex-col items-center justify-center gap-2 py-8">
+                <span className={`block p-3 rounded-full ${isDark ? 'bg-slate-800' : 'bg-slate-100'}`}>
                   <UploadCloud className={`w-6 h-6 ${isDark ? 'text-slate-500' : 'text-slate-400'}`} />
-                </div>
-                <p className={`text-sm font-medium ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                </span>
+                <span className={`block text-sm font-medium ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
                   {t('objectDetail.uploadProjectArchiveModal.dropHere')}
-                </p>
-                <p className={`text-xs ${isDark ? 'text-slate-600' : 'text-slate-400'}`}>
+                </span>
+                <span className={`block text-xs ${isDark ? 'text-slate-600' : 'text-slate-400'}`}>
                   {t('objectDetail.uploadProjectArchiveModal.acceptedFormatsHint')}
-                </p>
-              </div>
+                </span>
+              </span>
             )}
-          </div>
+          </button>
           <input
             ref={fileInputRef}
             type="file"

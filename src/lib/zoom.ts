@@ -15,10 +15,14 @@ export const FIT: Zoom = { scale: 1, x: 0, y: 0 };
 
 const within = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
-/** Keeps the scale in range, and the picture from being dragged off the stage. */
+/**
+ * Keeps the scale in range, and the picture from being dragged off the stage. Zoomed, a side shorter than the stage can be moved
+ * anywhere inside it, so a tall picture still follows the hand sideways. Fitted, it sits centered.
+ */
 export function clampZoom({ scale, x, y }: Zoom, frame: Frame, max: number): Zoom {
   const s = within(scale, 1, max);
-  const roomX = Math.max(0, (frame.boxWidth * s - frame.width) / 2), roomY = Math.max(0, (frame.boxHeight * s - frame.height) / 2);
+  const room = (box: number, stage: number) => (s > 1 ? Math.abs(box * s - stage) / 2 : 0);
+  const roomX = room(frame.boxWidth, frame.width), roomY = room(frame.boxHeight, frame.height);
   return { scale: s, x: within(x, -roomX, roomX), y: within(y, -roomY, roomY) };
 }
 

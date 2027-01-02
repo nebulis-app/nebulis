@@ -17,12 +17,14 @@ const TEST_DATA_DIR = vi.hoisted(() => {
 import db from '../../server/lib/db';
 import { getLibraryDir } from '../../server/lib/libraryPath';
 import { ensureLibraryDir } from '../../server/lib/library/objects';
+import { countFlatObjects } from '../../server/lib/library/libraryRenest';
 import { getLocalObjects } from '../../server/lib/library/objects';
 import { getObjectLocation } from '../../server/lib/library/objectLocation';
 import { getLocalObservations } from '../../server/lib/library/observations';
 import {
-  commitSource, rescanSource, deleteSource, renameSource, assertLinkableRoot, summarizeSources, scanSource, LinkSourceError,
+  commitSource, rescanSource, deleteSource, renameSource, assertLinkableRoot, summarizeSources, scanSource, LinkSourceError, removeOrphanedLinkedFiles,
 } from '../../server/lib/library/librarySources';
+import { stubFits } from './helpers/fitsBytes';
 
 const SETTINGS = { importJpg: true, importFits: true, importSubFrames: true };
 const roots: string[] = [];
@@ -39,6 +41,8 @@ beforeEach(async () => {
   db.prepare('DELETE FROM libraryFiles').run();
   db.prepare('DELETE FROM librarySources').run();
   db.prepare('DELETE FROM notes').run();
+  // The pictures too: an indexing pass still running from an earlier test adds whatever it finds there.
+  if (getLibraryDir().startsWith(TEST_DATA_DIR)) fs.rmSync(getLibraryDir(), { recursive: true, force: true });
   ensureLibraryDir();
 });
 
@@ -67,7 +71,7 @@ describe('rescanSource', () => {
     const root = makeRoot();
     const sub = path.join(root, 'Galaxies', 'M 31 - Andromeda', 'M 31_sub');
     fs.mkdirSync(sub, { recursive: true });
-    fs.writeFileSync(path.join(sub, 'Light_M 31_10.0s_IRCUT_20260101-200500.fit'), 'f'.repeat(80));
+    fs.writeFileSync(path.join(sub, 'Light_M 31_10.0s_IRCUT_20260101-200500.fit'), stubFits('f'.repeat(80)));
 
     const { sourceId } = await commitSource(root, SETTINGS, { label: 'x', importOptions: { importSubFrames: true } });
     expect(fileRows(sourceId)).toHaveLength(3);
@@ -114,6 +118,8 @@ describe('rescanSource', () => {
   it('counts only the files still there in the totals, so a renamed file is not counted twice (#180)', async () => {
     const root = makeRoot();
     const { sourceId } = await commitSource(root, SETTINGS, { label: 'x' });
+    // Asked before the change, so a total kept from here would show below.
+    expect((await summarizeSources())[0]).toMatchObject({ fileCount: 2, missingCount: 0 });
     const dir = path.join(root, 'Galaxies', 'M 31 - Andromeda');
     fs.renameSync(
       path.join(dir, 'Stacked_60_M 31_10.0s_IRCUT_20260102-200000.jpg'),
@@ -124,7 +130,7 @@ describe('rescanSource', () => {
     expect(r).toMatchObject({ added: 1, missing: 1 });
     expect(fileRows(sourceId)).toHaveLength(3); // the old row waits out its grace period
 
-    expect(summarizeSources()[0]).toMatchObject({ fileCount: 2, objectCount: 1, bytes: 200, missingCount: 1 });
+    expect((await summarizeSources())[0]).toMatchObject({ fileCount: 2, objectCount: 1, bytes: 200, missingCount: 1 });
     const stats = db.prepare<[string], { lastScanStats: string }>('SELECT lastScanStats FROM librarySources WHERE id = ?').get(sourceId);
     expect(JSON.parse(stats!.lastScanStats)).toMatchObject({ files: 2, objects: 1, bytes: 200, missing: 1 });
   });
@@ -199,7 +205,7 @@ describe('rescanSource', () => {
     expect(r.offline).toBe(true);
     expect(fileRows(sourceId)).toHaveLength(2);
     expect(fileRows(sourceId).every(f => f.missingSince === null)).toBe(true);
-    expect(summarizeSources()[0].offline).toBe(true);
+    expect((await summarizeSources())[0].offline).toBe(true);
   });
 });
 
@@ -282,7 +288,7 @@ describe('uncataloged objects', () => {
     const dir = path.join(root, 'Comets', 'C2099 Z9 - Test Comet');
     fs.mkdirSync(path.join(dir, 'C2099 Z9_sub'), { recursive: true });
     fs.writeFileSync(path.join(dir, 'Stacked_10_C2099 Z9_10.0s_IRCUT_20251020-210900.jpg'), 'x');
-    fs.writeFileSync(path.join(dir, 'C2099 Z9_sub', 'Light_C2099 Z9_10.0s_IRCUT_20251020-205000.fit'), 'x');
+    fs.writeFileSync(path.join(dir, 'C2099 Z9_sub', 'Light_C2099 Z9_10.0s_IRCUT_20251020-205000.fit'), stubFits('x'));
 
     await commitSource(root, SETTINGS, { label: 'x', importOptions: { importSubFrames: true } });
     const rows = db.prepare('SELECT objectId, objectName FROM libraryObjects').all();
@@ -476,5 +482,91 @@ describe('managed-copy detection when linking', () => {
     addManagedCopy('M31', path.basename(big), body + 'TAIL-B');
     const { filesAlreadyInLibrary } = await commitSource(root, SETTINGS, { label: 'x' });
     expect(filesAlreadyInLibrary).toBe(0);
+  });
+});
+
+describe('notes and logs beside no picture', () => {
+  const objects = () => db.prepare<[], { objectId: string }>('SELECT objectId FROM libraryObjects WHERE deleted = 0 ORDER BY objectId').all().map(o => o.objectId);
+
+  it('do not become an object of their own', async () => {
+    const root = makeRoot();
+    fs.writeFileSync(path.join(root, 'readme.txt'), 'hello');
+    const scan = await scanSource(root, SETTINGS);
+    expect(scan.objects.map(o => o.objectId)).toEqual(['M31']);
+    expect(scan.unresolved).toEqual([]);
+  });
+
+  it('that an earlier version linked go at the next rescan, and are not reported missing', async () => {
+    const root = makeRoot();
+    fs.writeFileSync(path.join(root, 'readme.txt'), 'hello');
+    const { sourceId } = await commitSource(root, SETTINGS, { label: 'x' });
+    db.prepare("INSERT INTO libraryObjects (objectId, folderName, lastImport) VALUES ('Unsorted', 'Unsorted', '2026-01-01')").run();
+    db.prepare(`INSERT INTO libraryFiles (relPath, objectId, fileName, originalName, role, bytes, captureDate, sourceId, sourcePath, importedAt)
+      VALUES (?, 'Unsorted', 'readme.txt', 'readme.txt', 'sidecar', 5, '2026-01-01', ?, 'readme.txt', '2026-01-01')`).run(`_linked/${sourceId}/readme.txt`, sourceId);
+
+    expect(await rescanSource(sourceId, SETTINGS)).toMatchObject({ missing: 0 });
+    expect(objects()).toEqual(['M31']);
+    expect(fileRows(sourceId)).toHaveLength(2);
+  });
+});
+
+describe('unlinking', () => {
+  it('during a rescan leaves no rows behind for the folder that is gone', async () => {
+    const root = makeRoot();
+    const { sourceId } = await commitSource(root, SETTINGS, { label: 'L', overrides: new Map() });
+    fs.writeFileSync(path.join(root, 'Galaxies', 'M 31 - Andromeda', 'Stacked_60_M 31_10.0s_IRCUT_20260103-200000.jpg'), 'c');
+
+    const scan = rescanSource(sourceId, SETTINGS);
+    deleteSource(sourceId);
+
+    await expect(scan).rejects.toMatchObject({ code: 'LINKED_SOURCE_NOT_FOUND' });
+    expect(fileRows(sourceId)).toEqual([]);
+  });
+
+  it('clears what an earlier version left behind that way, and nothing else', async () => {
+    const lost = (await commitSource(makeRoot(), SETTINGS, { label: 'lost', overrides: new Map() })).sourceId;
+    const kept = (await commitSource(makeRoot(), SETTINGS, { label: 'kept', overrides: new Map() })).sourceId;
+    db.prepare('DELETE FROM librarySources WHERE id = ?').run(lost);
+
+    expect(removeOrphanedLinkedFiles()).toBe(2);
+
+    expect(fileRows(lost)).toEqual([]);
+    expect(fileRows(kept)).toHaveLength(2);
+  });
+
+  const deleted = () => db.prepare<[], { deleted: number }>("SELECT deleted FROM libraryObjects WHERE objectId = 'M31'").get()?.deleted;
+
+  it.each([
+    ['a finished picture', () => db.prepare(
+      "INSERT INTO sessionProcessedImages (id, objectId, date, filename, originalName, title, notes, uploadedAt, size) VALUES ('p1', 'M31', '2026-01-01', 'p.jpg', 'p.jpg', '', '', '2026-01-02', 1)").run()],
+    ['a project file', () => db.prepare(
+      "INSERT INTO projectArchives (id, objectId, filename, originalName, title, notes, software, uploadedAt, size) VALUES ('a1', 'M31', 'a.zip', 'a.zip', '', '', '', '2026-01-02', 1)").run()],
+    ['a project', () => db.prepare(
+      "INSERT INTO projects (id, objectId, name, createdAt, updatedAt) VALUES ('j1', 'M31', 'Mine', '2026-01-02', '2026-01-02')").run()],
+  ])('keeps an object that has %s', async (_what, give) => {
+    for (const t of ['sessionProcessedImages', 'projectArchives', 'projects']) db.prepare(`DELETE FROM ${t}`).run();
+    const { sourceId } = await commitSource(makeRoot(), SETTINGS, { label: 'L', overrides: new Map() });
+    give();
+    expect(deleteSource(sourceId).objectsRetired).toEqual([]);
+    expect(deleted()).toBe(0);
+  });
+
+  it('does not ask for the one-time library update because of an object that was kept', async () => {
+    fs.rmSync(path.join(getLibraryDir(), 'M31'), { recursive: true, force: true }); // copied there by an earlier test
+    const { sourceId } = await commitSource(makeRoot(), SETTINGS, { label: 'L', overrides: new Map() });
+    db.prepare("INSERT INTO favorites (objectId) VALUES ('M31')").run();
+    try {
+      expect(deleteSource(sourceId).objectsRetired).toEqual([]);
+      await vi.waitFor(() => expect(countFlatObjects()).toBe(0));
+    } finally {
+      db.prepare('DELETE FROM favorites').run();
+    }
+  });
+
+  it('still retires an object with nothing left', async () => {
+    for (const t of ['sessionProcessedImages', 'projectArchives', 'projects']) db.prepare(`DELETE FROM ${t}`).run();
+    const { sourceId } = await commitSource(makeRoot(), SETTINGS, { label: 'L', overrides: new Map() });
+    expect(deleteSource(sourceId).objectsRetired).toEqual(['M31']);
+    expect(deleted()).toBe(1);
   });
 });

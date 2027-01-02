@@ -47,61 +47,46 @@ export function LibraryViewMenu({
     onVariedChange(false);
   };
   const muted = isDark ? 'text-slate-400' : 'text-slate-500';
-  const rowClass = `flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left transition ${
-    isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-100'
-  }`;
+  const hover = isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-100';
+  const rowText = (label: string, hint?: string) => (
+    <span className="min-w-0 flex-1">
+      <span className={`block text-xs ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>{label}</span>
+      {hint && <span className={`block text-[0.6875rem] leading-snug ${muted}`}>{hint}</span>}
+    </span>
+  );
 
-  const orderRow = (value: TargetOrder, label: string, hint: string) => (
+  /** One of a pick-one group: a fill and a trailing check on the chosen row. */
+  const choiceRow = (selected: boolean, onPick: () => void, label: string, hint?: string) => (
     <button
       type="button"
       role="menuitemradio"
-      aria-checked={order === value}
-      onClick={() => onOrderChange(order === value ? DEFAULT_ORDER : value)}
-      className={rowClass}
+      aria-checked={selected}
+      onClick={onPick}
+      className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left transition ${
+        selected ? (isDark ? 'bg-slate-800' : 'bg-slate-100') : hover
+      }`}
     >
-      <span className="mt-0.5 flex h-3.5 w-3.5 shrink-0 items-center justify-center">
-        {order === value && <Check className="h-3.5 w-3.5 text-accent-500" />}
-      </span>
-      <span className="min-w-0">
-        <span className={`block text-xs ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>{label}</span>
-        <span className={`block text-[0.6875rem] leading-snug ${muted}`}>{hint}</span>
-      </span>
+      {rowText(label, hint)}
+      {selected && <Check aria-hidden="true" className={`h-3.5 w-3.5 shrink-0 ${isDark ? 'text-slate-100' : 'text-slate-900'}`} />}
     </button>
   );
 
-  const scopeRow = (value: TargetScope, label: string, hint: string) => (
-    <button
-      type="button"
-      role="menuitemradio"
-      aria-checked={scope === value}
-      onClick={() => onScopeChange(scope === value ? DEFAULT_SCOPE : value)}
-      className={rowClass}
-    >
-      <span className="mt-0.5 flex h-3.5 w-3.5 shrink-0 items-center justify-center">
-        {scope === value && <Check className="h-3.5 w-3.5 text-accent-500" />}
-      </span>
-      <span className="min-w-0">
-        <span className={`block text-xs ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>{label}</span>
-        <span className={`block text-[0.6875rem] leading-snug ${muted}`}>{hint}</span>
-      </span>
-    </button>
-  );
-
+  /** An on/off option: drawn like ui/Checkbox, but a menu item, so the menu's arrow keys reach it. */
   const toggleRow = (checked: boolean, onChange: (next: boolean) => void, label: string, hint: string) => (
     <button
       type="button"
       role="menuitemcheckbox"
       aria-checked={checked}
       onClick={() => onChange(!checked)}
-      className={rowClass}
+      className={`flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left transition ${hover}`}
     >
-      <span className="mt-0.5 flex h-3.5 w-3.5 shrink-0 items-center justify-center">
-        {checked && <Check className="h-3.5 w-3.5 text-accent-500" />}
+      {/* eslint-disable-next-line local/no-off-scale-radius -- a 16px checkbox takes 4px corners, as in ui/Checkbox */}
+      <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] ring-1 ring-inset ${
+        checked ? 'bg-accent-500 ring-transparent' : isDark ? 'ring-slate-600' : 'ring-slate-300'
+      }`}>
+        {checked && <Check className="h-3 w-3 text-slate-950" strokeWidth={3.5} aria-hidden="true" />}
       </span>
-      <span className="min-w-0">
-        <span className={`block text-xs ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>{label}</span>
-        <span className={`block text-[0.6875rem] leading-snug ${muted}`}>{hint}</span>
-      </span>
+      {rowText(label, hint)}
     </button>
   );
 
@@ -155,12 +140,12 @@ export function LibraryViewMenu({
               </button>
             )}
           </div>
-          {scopeRow('all', t('libraryPanel.scopeAll'), t('libraryPanel.scopeAllHint'))}
-          {scopeRow('wishlist', t('libraryPanel.filterWishlist'), t('libraryPanel.scopeWishlistHint'))}
-          {scopeRow('notImaged', t('libraryPanel.scopeNotImaged'), t('libraryPanel.scopeNotImagedHint'))}
+          {choiceRow(scope === 'all', () => onScopeChange('all'), t('libraryPanel.scopeAll'))}
+          {choiceRow(scope === 'wishlist', () => onScopeChange('wishlist'), t('libraryPanel.filterWishlist'))}
+          {choiceRow(scope === 'notImaged', () => onScopeChange('notImaged'), t('libraryPanel.scopeNotImaged'))}
           {heading(t('libraryPanel.viewSort'))}
-          {orderRow('best', t('libraryPanel.orderBest'), t('libraryPanel.orderBestTitle'))}
-          {orderRow('conditions', t('libraryPanel.orderConditions'), t('libraryPanel.orderConditionsTitle'))}
+          {choiceRow(order === 'best', () => onOrderChange('best'), t('libraryPanel.orderBest'), t('libraryPanel.orderBestTitle'))}
+          {choiceRow(order === 'conditions', () => onOrderChange('conditions'), t('libraryPanel.orderConditions'), t('libraryPanel.orderConditionsTitle'))}
           {heading(t('libraryPanel.viewList'))}
           {toggleRow(hideBlocked, onHideBlockedChange, t('libraryPanel.hideBlocked'), t('libraryPanel.hideBlockedTitle'))}
           {toggleRow(varied, onVariedChange, t('libraryPanel.variedMix'), t('libraryPanel.variedMixTitle'))}

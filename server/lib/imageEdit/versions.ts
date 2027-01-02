@@ -10,6 +10,7 @@ export const versionsDir = (imageId: string): string => path.join(ROOT, imageId.
 
 export function removeEdit(imageId: string): void {
   db.prepare('DELETE FROM imageEdits WHERE imageId = ?').run(imageId);
+  db.prepare('DELETE FROM imageEditSnapshots WHERE imageId = ?').run(imageId);
   fs.rmSync(versionsDir(imageId), { recursive: true, force: true });
 }
 

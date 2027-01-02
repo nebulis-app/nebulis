@@ -30,7 +30,7 @@ describe('POST processed image with a non-ASCII filename', () => {
 
     const res = await request(app)
       .post('/objects/M31/processed-images')
-      .attach('image', Buffer.from('jpg'), 'Sky +31.5° café.jpg');
+      .attach('image', Buffer.from([0xff, 0xd8, 0xff, 0xd9]), 'Sky +31.5° café.jpg');
 
     expect(res.status).toBeLessThan(300);
     const [record] = getAllProcessedImagesForObject('M31');

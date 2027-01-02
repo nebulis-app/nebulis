@@ -1,3 +1,6 @@
+import { builtInFiltersFor } from '../../src/lib/builtInFilters';
+import type { FilterType } from '../../src/lib/filterBands';
+import type { TelescopeKind } from '../../src/lib/telescopePresets';
 import { describe, it, expect } from 'vitest';
 import {
   suggestIntegration,
@@ -33,6 +36,19 @@ describe('meanSurfaceBrightness', () => {
     expect(meanSurfaceBrightness(8, null)).toBeNull();
     expect(meanSurfaceBrightness(8, 0)).toBeNull();
     expect(meanSurfaceBrightness(Number.NaN, 10)).toBeNull();
+  });
+
+  it('spreads the light over the ellipse when the catalog has both axes', () => {
+    expect(meanSurfaceBrightness(9.77, 23.5, 6.85)).toBeCloseTo(23.9, 1); // NGC4236
+    const s = suggestIntegration({ ...base, objectType: 'Galaxy', magnitude: 9.77, majorAxisArcmin: 23.5, minorAxisArcmin: 6.85 });
+    expect(s.basis.brightness).toBe('faint');
+  });
+
+  it('treats the object as a disc when the short axis is missing or not shorter', () => {
+    const disc = meanSurfaceBrightness(8, 10)!;
+    for (const minor of [null, undefined, 0, -1, Number.NaN, 12]) {
+      expect(meanSurfaceBrightness(8, 10, minor)).toBe(disc);
+    }
   });
 
   it('gets fainter as the same light spreads over a larger object', () => {
@@ -371,6 +387,26 @@ describe('suggestIntegration with a kit', () => {
       expect(unnamed.basis.fellBack).toBe(false);
       expect(unnamed.basis.recommendation).toBe('ha-dual');
       expect(unnamed.basis.dualBandUnnamed).toBe(true);
+    });
+
+    it('lets the object decide between built-in filters, not what was used before', () => {
+      const kit = (kind: TelescopeKind, ...filters: string[]) => ({ ...used(...filters), builtIn: builtInFiltersFor(kind) });
+      const name = (input: typeof emission, k: ReturnType<typeof kit>) =>
+        suggestIntegration({ ...input, rig: 'color', kit: k }).filters.map(f => f.filter);
+      expect(name(emission, kit('seestar-s50-pro', 'IRCUT'))).toEqual(['LP']);
+      expect(name(galaxy, kit('seestar-s50-pro', 'LP'))).toEqual(['IRCUT']);
+      expect(name(emission, kit('dwarf-3', 'Astro'))).toEqual(['HO']);
+      expect(name(galaxy, kit('dwarf-3', 'HO'))).toEqual(['Astro']);
+      // No built-in filter: a clip-on one it has used still names the bucket.
+      expect(name(emission, kit('dwarf-2', 'L-eXtreme'))).toEqual(['L-eXtreme']);
+    });
+
+    it('believes the type its owner gave a filter over its name', () => {
+      const plan = (name: string, type: FilterType) =>
+        suggestIntegration({ ...emission, rig: 'color', kit: { ...inventory(name), types: { [name]: type } } });
+      expect(plan('SV220', 'dualBand').filters[0].filter).toBe('SV220');
+      expect(plan('SV220', 'dualBand').basis.fellBack).toBe(false);
+      expect(plan('L-eXtreme', 'broadband').basis.fellBack).toBe(true);
     });
 
     it('leaves a broadband object alone', () => {

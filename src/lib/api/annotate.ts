@@ -43,6 +43,8 @@ export interface SolarSystemData {
   annotations: FrameAnnotation[];
   fainter: number;
   message: string | null;
+  /** Set when `unavailable`: the service itself is failing, or the server could not connect to it. */
+  failure: 'failing' | 'unreachable' | null;
 }
 
 export interface SolverStatus {

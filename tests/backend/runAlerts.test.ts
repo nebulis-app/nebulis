@@ -150,10 +150,10 @@ describe('the check', () => {
 describe('the alert text', () => {
   it('names what it is about, in every language', () => {
     for (const lang of ['en', 'fr', 'de', 'es', 'nl', 'it', 'pl', 'pt'] as const) {
-      const battery = formatAlert({ type: 'battery.low', occurredAt: '2026-11-20T00:30:00Z', data: { telescopeName: 'Seestar', percent: 18, minutesLeft: 25 } }, lang);
+      const battery = formatAlert({ type: 'battery.low', occurredAt: '2026-11-20T00:30:00Z', data: { telescopeName: 'Seestar', percent: 18, minutesLeft: 25, timeZone: 'America/Chicago' } }, lang);
       expect(battery.title, lang).toContain('Seestar');
-      expect(battery.body, lang).toContain('18');
-      expect(battery.body, lang).toContain('25');
+      expect(battery.title, lang).toContain('18');
+      expect(battery.body, lang).toContain('18:55');
       const frames = formatAlert({ type: 'frames.dropping', occurredAt: '', data: { telescopeName: 'Seestar', target: 'IC 447', dropped: 131, total: 232, percent: 56, dawn: false } }, lang);
       expect(frames.title, lang).toContain('IC 447');
       expect(frames.body, lang).toContain('131');
@@ -161,7 +161,7 @@ describe('the alert text', () => {
       expect(dawn.body, lang).toContain('131');
       expect(dawn.body, lang).not.toBe(frames.body);
       const clouds = formatAlert({ type: 'clouds.arriving', occurredAt: '', data: { telescopeName: 'Seestar', siteName: 'Backyard', percent: 90, from: '2026-11-20T01:00:00.000Z', timeZone: 'America/Chicago' } }, lang);
-      expect(clouds.title, lang).toContain('Backyard');
+      expect(clouds.title, lang).toContain('19:00');
       expect(clouds.body, lang).toContain('90');
     }
   });

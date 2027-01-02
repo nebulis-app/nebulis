@@ -52,21 +52,21 @@ describe('names that differ only in capitals', () => {
     expect(resolve('my target')).toBe('MyTarget');
   });
 
-  it('deleting one of an existing pair leaves the other object its files', () => {
+  it('deleting one of an existing pair leaves the other object its files', async () => {
     const night = '20240115-220000';
     const dir = seed('Deneb', [`Stacked_10_Deneb_10.0s_IRCUT_${night}.jpg`]);
     seed('deneb', [`Stacked_10_deneb_10.0s_IRCUT_20240120-220000.jpg`], 'Deneb');
 
-    deleteLocalObject('deneb');
+    await deleteLocalObject('deneb');
 
     expect(fs.readdirSync(dir)).toEqual([`Stacked_10_Deneb_10.0s_IRCUT_${night}.jpg`]);
   });
 
-  it('deleting a night of one leaves the other object’s files of that night', () => {
+  it('deleting a night of one leaves the other object’s files of that night', async () => {
     const dir = seed('Altair', ['Stacked_10_Altair_10.0s_IRCUT_20240115-220000.jpg']);
     seed('altair', ['Stacked_11_altair_10.0s_IRCUT_20240115-230000.jpg'], 'Altair');
 
-    deleteLocalSession('altair', '2024-01-15');
+    await deleteLocalSession('altair', '2024-01-15');
 
     expect(fs.readdirSync(dir).filter(n => !n.startsWith('.'))).toEqual(['Stacked_10_Altair_10.0s_IRCUT_20240115-220000.jpg']);
   });
@@ -122,14 +122,14 @@ describe('the morning stack repair', () => {
 });
 
 describe('a deleted night whose files were renamed on import', () => {
-  it('is also remembered under the name the source uses', () => {
+  it('is also remembered under the name the source uses', async () => {
     seed('M56', []);
     const fileName = 'light_20240115-220000.jpg';
     fs.writeFileSync(path.join(LIBRARY_DIR, 'M56', fileName), 'x');
     recordLibraryFiles([{ objectId: 'M56', folderName: 'M56', fileName, originalName: 'light.jpg', bytes: 1 }]);
     stmts.addSession.run('M56', '2024-01-15');
 
-    deleteLocalSession('M56', '2024-01-15');
+    await deleteLocalSession('M56', '2024-01-15');
 
     expect(deletedFileKeys('M56').has(deletedFileKey('light.jpg', 1))).toBe(true);
   });

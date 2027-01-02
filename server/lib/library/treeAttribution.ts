@@ -21,7 +21,7 @@
  * exercise the exact logic that will run against a real 300 GB tree.
  */
 import { identifyObjectFromFolderName } from './objectIdentification.js';
-import { isSubFolder, normalizeObjectId } from '../telescopeFiles.js';
+import { isSidecarFile, isSubFolder, normalizeObjectId } from '../telescopeFiles.js';
 import { targetFromFileName, isNonObjectFolder, telescopeKindFromFolderName } from './objectDiscovery.js';
 import { extractTargetFromSessionFolder, isDwarfSessionFolder } from '../walkers/dwarfWalker.js';
 import { getStartrailsObjectId, isStartrailsFolder } from './dwarfStartrails.js';
@@ -312,7 +312,10 @@ export function attributeFiles(
     set.add(f.folderName);
     folderNames.set(f.objectId, set);
   }
-  for (const file of working) {
+  // Notes and logs (.txt, .json) are kept with the pictures they sit beside, and never make an object themselves: a
+  // folder of only a readme used to become an "Unsorted" observation. They go last, once the pictures are placed.
+  const pictures = working.filter(f => !isSidecarFile(f.fileName));
+  for (const file of pictures) {
     if (file.objectId !== null || file.excluded) continue;
 
     const dir = meaningfulAncestorDir(file.dirPath);
@@ -345,6 +348,21 @@ export function attributeFiles(
       customNames.set(objectId, uses === 1 ? baseName : `${baseName} (${uses})`);
     }
     file.objectId = objectId;
+    file.source = 'custom';
+  }
+
+  const picturesIn = new Map<string, Set<string>>();
+  for (const file of pictures) {
+    if (!file.objectId || file.excluded) continue;
+    const set = picturesIn.get(file.dirPath) ?? new Set<string>();
+    set.add(file.objectId);
+    picturesIn.set(file.dirPath, set);
+  }
+  for (const file of working) {
+    if (file.objectId !== null || file.excluded || !isSidecarFile(file.fileName)) continue;
+    const beside = ancestorsNearestFirst(file.dirPath).map(d => picturesIn.get(d)).find(s => s !== undefined);
+    if (beside?.size !== 1) continue;
+    file.objectId = [...beside][0];
     file.source = 'custom';
   }
 

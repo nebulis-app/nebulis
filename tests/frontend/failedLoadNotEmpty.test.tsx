@@ -31,7 +31,7 @@ vi.mock('../../src/lib/api/sites', async (original) => ({
 vi.mock('../../src/lib/api/planner', async (original) => ({
   ...(await original<typeof import('../../src/lib/api/planner')>()),
   getForecastForSite: answer('forecast', {
-    location: { lat: 40, lon: -100 }, timezone: 'UTC', daily: [],
+    location: { lat: 40, lon: -100 }, timezone: 'UTC', daily: [], nightRatings: [],
     hourly: Array.from({ length: 9 }, (_, i) => ({
       time: `2026-10-10T0${i + 1}:00:00Z`, cloudCover: 5, cloudCoverLow: 0, cloudCoverMid: 0, cloudCoverHigh: 0,
       humidity: 40, temperature: 10, dewPoint: 0, windSpeed: 1, windGusts: 2, precipitationProbability: 0, visibility: 20000,
@@ -58,7 +58,7 @@ vi.mock('../../src/lib/api/wishlist', async (original) => ({
 vi.mock('../../src/lib/api/projects', async (original) => ({
   ...(await original<typeof import('../../src/lib/api/projects')>()),
   listProjects: answer('projects', []),
-  listLooseObjects: answer('projects', { objects: [], total: 0 }),
+  listLooseObjects: answer('projects', { objects: [], total: 0, noSubs: [], noSubsTotal: 0 }),
 }));
 vi.mock('../../src/lib/api/library', async (original) => ({
   ...(await original<typeof import('../../src/lib/api/library')>()),

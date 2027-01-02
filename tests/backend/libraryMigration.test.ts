@@ -21,6 +21,7 @@ import {
   canRemoveLibraryTree,
 } from '../../server/lib/libraryPath';
 import { isLibraryMigrating } from '../../server/lib/libraryMaintenance';
+import { acquireLibraryLock, currentLibraryWork } from '../../server/lib/libraryBusy';
 
 afterAll(() => {
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true });
@@ -257,5 +258,88 @@ describe('canRemoveLibraryTree', () => {
 
   it('allows an ordinary library folder', () => {
     expect(canRemoveLibraryTree('/Volumes/Backup/Nebulis', ['/Users/someone', '/var/nebulis']).ok).toBe(true);
+  });
+});
+
+describe('what a move must not skip or overlap', () => {
+  it.skipIf(process.getuid?.() === 0)('stops and names a folder it cannot read, and keeps the old location', async () => {
+    seedLibrary();
+    const locked = path.join(getDefaultLibraryDir(), 'M42');
+    fs.mkdirSync(locked);
+    fs.writeFileSync(path.join(locked, 'stack.jpg'), 'x');
+    fs.chmodSync(locked, 0o000);
+    try {
+      startMigration(path.join(TEST_DATA_DIR, 'unreadable-target'));
+      const result = await waitForMigration();
+      expect(result.phase).toBe('error');
+      expect(result.error).toContain('M42');
+      expect(getLibraryDir()).toBe(getDefaultLibraryDir());
+    } finally {
+      fs.chmodSync(locked, 0o755);
+    }
+  });
+
+  it('stops for a link inside the library, whose files would not be copied', async () => {
+    seedLibrary();
+    const elsewhere = path.join(TEST_DATA_DIR, 'elsewhere');
+    fs.mkdirSync(elsewhere, { recursive: true });
+    fs.symlinkSync(elsewhere, path.join(getDefaultLibraryDir(), 'M45'));
+    startMigration(path.join(TEST_DATA_DIR, 'link-target'));
+    const result = await waitForMigration();
+    expect(result.phase).toBe('error');
+    expect(result.error).toContain('M45');
+  });
+
+  it('holds the library lock from start to finish', async () => {
+    seedLibrary();
+    startMigration(path.join(TEST_DATA_DIR, 'lock-target'));
+    expect(currentLibraryWork()).toBe('relocate');
+    await waitForMigration();
+    await vi.waitFor(() => expect(currentLibraryWork()).toBeNull());
+  });
+
+  it('will not start while other work holds it', () => {
+    const release = acquireLibraryLock('import')!;
+    try {
+      expect(() => startMigration(path.join(TEST_DATA_DIR, 'busy-target'))).toThrow(/import/i);
+    } finally {
+      release();
+    }
+  });
+
+  it('still brings the database in line when an existing library is used', async () => {
+    const target = path.join(TEST_DATA_DIR, 'existing-library');
+    fs.mkdirSync(path.join(target, 'M31'), { recursive: true });
+    fs.writeFileSync(path.join(target, 'M31', 'stack.jpg'), 'x');
+    startMigration(target, undefined, { adopt: true });
+    const result = await waitForMigration();
+    expect(result.phase).toBe('complete');
+    expect(result.adopted?.skipped).toBeNull();
+  });
+});
+
+describe('moving back to a folder the library was moved from', () => {
+  it('copies into a clean folder and keeps the old copy beside it', async () => {
+    seedLibrary();
+    const home = getDefaultLibraryDir();
+    fs.writeFileSync(path.join(home, 'M31', 'deleted-later.jpg'), 'gone');
+    const away = path.join(TEST_DATA_DIR, 'ext-drive-back', 'Nebulis');
+    fs.mkdirSync(path.dirname(away), { recursive: true });
+    startMigration(away);
+    await waitForMigration();
+    fs.rmSync(path.join(away, 'M31', 'deleted-later.jpg'));
+
+    startMigration(home);
+    const result = await waitForMigration();
+
+    expect(result.error).toBeNull();
+    expect(getLibraryDir()).toBe(home);
+    // The old copy is not merged in, or a picture deleted since the first move would come back.
+    expect(fs.readdirSync(path.join(home, 'M31'))).toEqual(['stack.jpg']);
+    const aside = fs.readdirSync(path.dirname(home)).filter(n => n.startsWith(`${path.basename(home)} (old copy`));
+    expect(aside).toHaveLength(1);
+    expect(fs.existsSync(path.join(path.dirname(home), aside[0], 'M31', 'deleted-later.jpg'))).toBe(true);
+    // The finished message names the renamed copy.
+    expect(result.setAsidePath).toBe(path.join(path.dirname(home), aside[0]));
   });
 });

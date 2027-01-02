@@ -59,8 +59,8 @@ export interface AlertDevice {
   lastError: string | null;
 }
 
-/** What a newly registered phone is subscribed to: everything worth a buzz, but not update notices. */
-export const DEFAULT_DEVICE_EVENTS: AlertEventType[] = ['night.clear', 'import.finished', 'import.failed'];
+/** What a newly registered phone is subscribed to: tonight's sky, what arrived, and the three that save a night while it runs. Not update notices. */
+export const DEFAULT_DEVICE_EVENTS: AlertEventType[] = ['night.clear', 'import.finished', 'import.failed', 'imaging.stalled', 'storage.low', 'battery.low'];
 
 /** Event data, by type. Times are ISO strings. */
 export interface ImportAlertData {
@@ -127,6 +127,8 @@ export interface DewAlertData {
   lowTempC: number | null;
   /** How long before `from` this warning was set to go out, as chosen for the destination. */
   leadMinutes: number;
+  /** The imaging telescope whose own dew heater is off, when one reports it. */
+  heaterOffOn?: string | null;
 }
 
 /** The telescope was capturing and has stopped writing frames: clouds, lost tracking, or its own app closed. */
@@ -138,6 +140,8 @@ export interface StalledAlertData {
   minutes: number;
   /** Frames of this target in the current observing night. */
   frames: number;
+  /** The site's zone, so the message can give a clock time. Absent on alerts made before this existed. */
+  timeZone?: string;
 }
 
 /** The telescope's storage will be full soon, and imaging stops saving frames then. */
@@ -147,6 +151,8 @@ export interface StorageLowAlertData {
   minutes: number;
   /** Free space on the telescope, in gigabytes. */
   freeGb: number;
+  /** The site's zone, so the message can give a clock time. Absent on alerts made before this existed. */
+  timeZone?: string;
 }
 
 /** The telescope's battery is low and it is not charging, while it images. */
@@ -155,6 +161,8 @@ export interface BatteryLowAlertData {
   percent: number;
   /** Minutes the battery lasts at the rate it has been falling, when known. */
   minutesLeft: number | null;
+  /** The site's zone, so the message can give a clock time. Absent on alerts made before this existed. */
+  timeZone?: string;
 }
 
 /** A large share of the frames of this run are being thrown away. */
@@ -177,6 +185,8 @@ export interface CloudsArrivingAlertData {
   /** When that hour begins (ISO). */
   from: string;
   timeZone: string;
+  /** What it is imaging, when known. */
+  target?: string | null;
 }
 
 /** What an ASIAIR's night can go wrong with, heard live (lib/alerts/asiairTrouble.ts). */
@@ -238,7 +248,7 @@ export interface GoalFilterProgress {
   /** Canonical filter name, or null for the "no filter" bucket. */
   filter: string | null;
   goalSec: number;
-  /** Integration the library holds for this filter. */
+  /** Integration the library holds for this filter; on a mosaic, what each panel has. */
   exposureSec: number;
 }
 
@@ -254,6 +264,8 @@ export interface GoalReachedAlertData {
 
 /** A goal whose time left fits in tonight's clear hours with the object up. */
 export interface GoalWithinReach extends GoalFilterProgress {
+  /** Seconds the telescope still has to shoot, over all panels of a mosaic. */
+  leftSec: number;
   objectId: string;
   objectName: string;
   /** Hours forecast clear, from the check on, while the object is above the site's floor inside tonight's imaging window. */
@@ -403,6 +415,10 @@ export interface AlertDetails {
   issMinAltitude: number;
   /** For ISS transits: only transits whose center line passes within this distance of the site, km. */
   issTransitRadiusKm: number;
+  /** For iPhones: urgent alerts may come through Sleep and other Focus modes. Off until the person turns it on. */
+  timeSensitive: boolean;
+  /** The clock times are written in: false for a phone set to 12 hours. */
+  clock24: boolean;
 }
 
 export const ISS_TRANSIT_RADIUS_DEFAULT_KM = 50;
@@ -428,6 +444,7 @@ export const POOR_NIGHT_MIN_POINTS = 10;
 export const POOR_NIGHT_MAX_POINTS = 60;
 export const NO_ALERT_DETAILS: AlertDetails = {
   dew: false, plan: false, dewLeadMinutes: DEW_LEAD_DEFAULT_MINUTES, poorNightPoints: POOR_NIGHT_DEFAULT_POINTS, issLeadMinutes: 10, issMinAltitude: 30, issTransitRadiusKm: 50,
+  timeSensitive: false, clock24: true,
 };
 
 export interface AlertConfig {

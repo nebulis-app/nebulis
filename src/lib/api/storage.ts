@@ -138,6 +138,8 @@ export interface MigrationStatus {
   startedAt: number | null;
   completedAt: number | null;
   previousPath: string | null;
+  /** Where an older copy already in the chosen folder was renamed to, or null. */
+  setAsidePath: string | null;
   /** Set after "use an existing library": what was registered and cleaned up. */
   adopted: {
     registeredObjects: number;
@@ -319,6 +321,7 @@ export type ArchiveScheduleMode = 'daily' | 'interval' | 'custom';
 export type ArchiveDestinationState =
   | 'unconfigured'
   | 'invalid-path'
+  | 'missing'
   /** A share that is configured and not mounted right now. Distinct from `absent`
    *  because `absent` is what the UI offers to adopt, and an unmounted share's mount
    *  directory is an ordinary empty folder. */
@@ -590,6 +593,9 @@ export const purgeAllSubframes = () =>
     method: 'DELETE',
   });
 
+/** One affected file or folder; `path` is relative to the library folder. */
+export interface AffectedPath { objectId: string; path: string }
+
 export interface LibraryAnalysis {
   staleRecords: { count: number; objects: number };
   missingObjects: Array<{ objectId: string; folderName: string; fileRecords: number }>;
@@ -600,8 +606,45 @@ export interface LibraryAnalysis {
   missingProcessed: { count: number; objects: number };
   /** Paths that could not be checked. While non-zero, repairs refuse to run. */
   unreadable: number;
+  /** What each count refers to. Each list is capped by the server; the counts are exact. */
+  affected: Record<'staleRecords' | 'missingProcessed' | 'missingObjects' | 'layoutDrift' | 'flatObjects', AffectedPath[]>;
+  /** Library folders no object uses, and the ones the user chose not to list. */
+  unknownFolders: { folders: UnknownFolder[]; ignored: string[] };
+  databaseFaults: number;
   ranAt: string;
 }
+
+export interface UnknownFolder {
+  name: string;
+  files: number;
+  bytes: number;
+  /** Measuring stopped early: `files` and `bytes` are the least it holds. */
+  partial: boolean;
+  objectId: string;
+  /** Only a `new` one can be added; otherwise the object already exists, in `usedFolder`. */
+  status: 'new' | 'in-library' | 'in-trash';
+  usedFolder: string | null;
+}
+export type UnknownFolderAction = 'add' | 'ignore' | 'unignore';
+
+export const updateUnknownFolder = (folder: string, action: UnknownFolderAction) =>
+  fetchJSON<{ folder: string; objectId?: string }>('/storage/analyze/folders', {
+    method: 'POST',
+    body: JSON.stringify({ folder, action }),
+  });
+
+export interface DamagedCheck {
+  running: boolean;
+  done: number;
+  total: number;
+  count: number;
+  files: Array<AffectedPath & { problem: 'empty' | 'not-fits' | 'truncated' }>;
+  error: string | null;
+}
+
+/** Starts the check in the background; `getDamagedCheck` follows it. */
+export const startDamagedCheck = () => fetchJSON<DamagedCheck>('/storage/analyze/damaged', { method: 'POST' });
+export const getDamagedCheck = () => fetchJSON<DamagedCheck>('/storage/analyze/damaged');
 
 export interface DuplicatePair { objectId: string; keep: string; remove: string; bytes: number }
 export interface DuplicateListing {
@@ -615,7 +658,7 @@ export interface DuplicateListing {
 /** The files "Remove duplicates" would delete, with the copy kept for each. Also written to the server log. */
 export const getDuplicateFiles = () => fetchJSON<DuplicateListing>('/storage/analyze/duplicates');
 
-export type RepairCategory = 'staleRecords' | 'missingObjects' | 'layoutDrift' | 'missingProcessed' | 'duplicateFiles';
+export type RepairCategory = 'staleRecords' | 'missingObjects' | 'layoutDrift' | 'missingProcessed' | 'duplicateFiles' | 'damagedFiles';
 
 export const analyzeLibrary = () => fetchJSON<LibraryAnalysis>('/storage/analyze');
 

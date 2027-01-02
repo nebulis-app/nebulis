@@ -16,18 +16,21 @@ export function CompareView() {
   const { isDark } = useTheme();
   const { t } = useTranslation('library');
 
-  const { data: sessions } = useQuery({
+  const { data } = useQuery({
     queryKey: ['library-sessions', objectId],
     queryFn: objectId ? () => getLibrarySessions(objectId) : skipToken,
   });
+
+  // A night without a picture carries the object's catalog photo, which must not pass for that night. Newest first.
+  const sessions = data?.filter(s => s.hasPicture !== false);
 
   const [leftSession, setLeftSession] = useState<string | null>(null);
   const [rightSession, setRightSession] = useState<string | null>(null);
   const [sliderPos, setSliderPos] = useState(50);
   const [mode, setMode] = useState<'side-by-side' | 'slider'>('side-by-side');
 
-  // Compute effective selections: use user choice if set, otherwise auto-select first two sessions
-  const effectiveLeft = leftSession ?? (sessions && sessions.length >= 2 ? sessionPictureUrl(sessions[sessions.length - 1]?.thumbnailUrl ?? '') : '');
+  // The user's choice, or the two newest nights with the older one on the left.
+  const effectiveLeft = leftSession ?? (sessions && sessions.length >= 2 ? sessionPictureUrl(sessions[1]?.thumbnailUrl ?? '') : '');
   const effectiveRight = rightSession ?? (sessions && sessions.length >= 2 ? sessionPictureUrl(sessions[0]?.thumbnailUrl ?? '') : '');
 
   const sessionOptions = sessions?.map(s => ({

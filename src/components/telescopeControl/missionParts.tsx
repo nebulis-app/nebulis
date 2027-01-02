@@ -26,12 +26,14 @@ interface ChoiceRowProps<T> {
   options: readonly { value: T; label: string }[];
   selected: T;
   onSelect: (value: T) => void;
+  /** For a place whose headings are not Control's small capitals. */
+  labelClassName?: string;
 }
 
-export function ChoiceRow<T>({ isDark, label, hint, aside, disabled, options, selected, onSelect }: ChoiceRowProps<T>) {
+export function ChoiceRow<T>({ isDark, label, hint, aside, disabled, options, selected, onSelect, labelClassName = `opacity-80 ${MICRO_LABEL}` }: ChoiceRowProps<T>) {
   return (
     <div className="space-y-1.5">
-      <div className={`flex items-baseline justify-between gap-2 opacity-80 ${MICRO_LABEL}`}>
+      <div className={`flex items-baseline justify-between gap-2 ${labelClassName}`}>
         <HintedLabel label={label} hint={hint} />
         {aside && <span className="font-display tabular-nums">{aside}</span>}
       </div>

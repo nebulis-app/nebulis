@@ -14,7 +14,7 @@
  * Per-target separation is the block-level check (moonProximity.ts); this is
  * the one-line answer for the night as a whole.
  */
-import { moonUpIntervals } from './plannerNight';
+import type { Interval } from './plannerNight';
 
 export type NightFilterAdvice =
   | { kind: 'broadband' }
@@ -36,15 +36,17 @@ const EDGE_MS = 15 * 60_000;
 export function nightFilterAdvice(opts: {
   darkStart: Date;
   darkEnd: Date;
-  lat: number;
-  lon: number;
   moonIllumination: number;
+  /** When the Moon is up, from the server. May reach outside the dark window. */
+  moonUp: Interval[];
 }): NightFilterAdvice {
-  const { darkStart, darkEnd, lat, lon, moonIllumination } = opts;
+  const { darkStart, darkEnd, moonIllumination } = opts;
   const span = darkEnd.getTime() - darkStart.getTime();
   if (span <= 0 || moonIllumination < FAINT_MOON_PERCENT) return { kind: 'broadband' };
 
-  const up = moonUpIntervals(darkStart, darkEnd, lat, lon);
+  const up = opts.moonUp
+    .map(i => ({ start: Math.max(i.start, darkStart.getTime()), end: Math.min(i.end, darkEnd.getTime()) }))
+    .filter(i => i.end > i.start);
   const upMs = up.reduce((n, i) => n + (i.end - i.start), 0);
   if (upMs < span * NEGLIGIBLE_UP) return { kind: 'broadband' };
   if (upMs > span * MOSTLY_UP) return { kind: 'narrowband' };

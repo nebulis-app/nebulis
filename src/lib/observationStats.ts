@@ -11,38 +11,63 @@ import type { ObservationSummary } from './api/observations';
  */
 
 export interface ObservationTotals {
-  /** Sessions. One object on one date. */
-  sessions: number;
-  /** Distinct dates. Two objects shot the same night is one night. */
+  /** One object on one night with at least one picture: the Library's "Observations". */
+  observations: number;
+  /** One object on one night that has no picture. Left out of `observations` and `files`; its night still counts. */
+  withoutPictures: number;
+  /** Distinct dates on record, with or without a picture, as Retrospective counts them. Two objects in a night is one. */
   nights: number;
+  /** The Library's objects when `libraryCount` is given, else the observed ones. */
   objects: number;
+  /** Objects with an observation, for words like "12 observations across 3 objects". */
+  observedObjects: number;
   files: number;
-  /** `YYYY-MM-DD`, or null when there is nothing recorded. */
+  /** `YYYY-MM-DD` of the first and last night on record, or null when there is none. */
   firstDate: string | null;
   lastDate: string | null;
 }
 
-/** `baseId` folds a mosaic folder into its object (lib/variantFamily.ts), so the count agrees with the Library. */
-export function summarize(observations: ObservationSummary[], baseId: (id: string) => string = id => id): ObservationTotals {
+/**
+ * `baseId` folds a mosaic folder into its object (lib/variantFamily.ts), so the counts agree with the Library.
+ * `libraryCount` is how many objects the Library shows, some of which may have no night at all; leave it out when a
+ * filter narrows the list.
+ */
+export function summarize(
+  rows: ObservationSummary[],
+  baseId: (id: string) => string = id => id,
+  libraryCount?: number,
+): ObservationTotals {
+  const key = (o: ObservationSummary) => JSON.stringify([baseId(o.objectId), o.date]);
+  // A server that predates `hasPicture` counts every night, as before.
+  const pictured = new Set(rows.filter(o => o.hasPicture !== false).map(key));
+  const without = new Set<string>();
   const nights = new Set<string>();
   const objects = new Set<string>();
+  const observed = new Set<string>();
   let files = 0;
   let firstDate: string | null = null;
   let lastDate: string | null = null;
 
-  for (const o of observations) {
-    nights.add(o.date);
+  for (const o of rows) {
     objects.add(baseId(o.objectId));
-    files += o.fileCount ?? 0;
+    nights.add(o.date);
     // `YYYY-MM-DD` compares lexicographically in date order, so no parsing.
     if (firstDate === null || o.date < firstDate) firstDate = o.date;
     if (lastDate === null || o.date > lastDate) lastDate = o.date;
+    if (!pictured.has(key(o))) {
+      without.add(key(o));
+      continue;
+    }
+    observed.add(baseId(o.objectId));
+    files += o.fileCount ?? 0;
   }
 
   return {
-    sessions: observations.length,
+    observations: pictured.size,
+    withoutPictures: without.size,
     nights: nights.size,
-    objects: objects.size,
+    objects: libraryCount ?? objects.size,
+    observedObjects: observed.size,
     files,
     firstDate,
     lastDate,

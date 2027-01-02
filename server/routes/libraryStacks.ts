@@ -36,7 +36,7 @@ router.post('/objects/:objectId/stacks/plan', strictRateLimiter, requireAdmin, a
   const body = StackPlanBodySchema.safeParse(req.body ?? {}), objectId = String(req.params.objectId);
   if (!body.success) { res.apiError(422, 'VALIDATION_ERROR', body.error.issues[0]?.message ?? 'Invalid request body'); return; }
   if (!await canStack(objectId, res)) return;
-  const [{ stacks, unmeasured }, bytesFree] = await Promise.all([planStacks(objectId, body.data.dates), freeForStacks()]);
+  const [{ stacks, unmeasured }, bytesFree] = await Promise.all([planStacks(objectId, body.data.dates, { combineGains: body.data.combineGains }), freeForStacks()]);
   const network = isNetworkLocation();
   res.apiSuccess({
     stacks: stacks.map(({ frames, calibrations, ...shown }): PlannedStack => ({ ...shown, bytesNeeded: spaceNeeded({ ...shown, frames, calibrations }, network) })),
@@ -50,8 +50,8 @@ router.post('/objects/:objectId/stacks', strictRateLimiter, requireAdmin, async 
   if (!body.success) { res.apiError(422, 'VALIDATION_ERROR', body.error.issues[0]?.message ?? 'Invalid request body'); return; }
   if (!await canStack(objectId, res)) return;
   try {
-    const { dates, stackIds, rejection } = body.data;
-    res.apiSuccess({ runs: (await startStacks(objectId, dates, stackIds, rejection)).map(view) });
+    const { dates, stackIds, rejection, combineGains } = body.data;
+    res.apiSuccess({ runs: (await startStacks(objectId, dates, stackIds, rejection, { combineGains })).map(view) });
   } catch (err) {
     if (err instanceof UnknownStackError) res.apiError(404, 'NOT_FOUND', err.message);
     else if (err instanceof StackingError && err.code === 'noSpace') res.apiError(507, 'INSUFFICIENT_SPACE', 'Not enough free disk space to make this stack');

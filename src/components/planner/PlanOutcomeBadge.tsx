@@ -54,20 +54,22 @@ export function PlanOutcomeChip({ outcome }: { outcome: PlanOutcome | null | und
           ? 'bg-red-500/15 text-red-200 ring-red-300/25'
           : 'bg-white/[0.07] text-white/60 ring-white/10';
 
-  const text = outcome.status === 'skipped' || outcome.status === 'awaiting_import'
-    ? t(`planOutcome.status.${outcome.status}`)
-    : outcome.status === 'missed'
-      ? t('planOutcome.status.missed')
-      : t('planOutcome.achieved', {
-        achieved: formatDuration(outcome.achievedSec),
-        planned: formatDuration(outcome.plannedSec),
-      });
+  const status = t(`planOutcome.status.${outcome.status}`);
+  // A shared night has no time of its own to show for this block.
+  const text = outcome.sharedNight || outcome.status === 'skipped' || outcome.status === 'awaiting_import' || outcome.status === 'missed'
+    ? status
+    : t('planOutcome.achieved', {
+      achieved: formatDuration(outcome.achievedSec),
+      planned: formatDuration(outcome.plannedSec),
+    });
 
   return (
     <Tip
       text={outcome.status === 'awaiting_import'
         ? t('planOutcome.awaitingImportHint')
-        : t('planOutcome.title', { status: t(`planOutcome.status.${outcome.status}`), count: outcome.frames })}
+        : outcome.sharedNight
+          ? t('planOutcome.sharedNight', { status })
+          : t('planOutcome.title', { status, count: outcome.frames })}
       className="inline-flex"
     >
       <span

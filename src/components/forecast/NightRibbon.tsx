@@ -22,7 +22,7 @@
  * so the HTML scrub tooltip can be positioned against the same coordinates.
  */
 import { formatHourLabel } from '../../lib/timeFormat';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ForecastHour } from '../../lib/api/planner';
 import {
@@ -37,6 +37,8 @@ import { formatDate } from '../../lib/formatLocale';
 import { localDateKey } from '../../lib/forecastNights';
 import { dateFromKey } from '../../lib/nightWindow';
 import { useTheme } from '../../hooks/useTheme';
+import { useMeasuredWidth } from '../../hooks/useMeasuredWidth';
+import { mulberry32 } from '../../lib/seededRandom';
 
 interface TonightInfo {
   moonIllumination: number;
@@ -115,38 +117,11 @@ function skyColor(d: number, isNight = false): string {
   return `rgb(${SKY_RAMP[SKY_RAMP.length - 1].c.join(',')})`;
 }
 
-/** Deterministic PRNG so the star field does not reshuffle on every render. */
-function mulberry32(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+/** How far down the sky band 100% total cloud reaches, the same as the low cloud deck. */
+const TOTAL_DEPTH = 0.78;
 
 /** Width the container has to reach before the ribbon draws itself. */
 const MIN_WIDTH = 240;
-
-function useMeasuredWidth<T extends HTMLElement>() {
-  const ref = useRef<T | null>(null);
-  const [width, setWidth] = useState(0);
-
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const ro = new ResizeObserver(entries => {
-      const w = entries[0]?.contentRect.width ?? 0;
-      setWidth(Math.round(w));
-    });
-    ro.observe(el);
-    setWidth(Math.round(el.getBoundingClientRect().width));
-    return () => ro.disconnect();
-  }, []);
-
-  return [ref, width] as const;
-}
 
 // ─── Component ───────────────────────────────────────────────────────
 
@@ -305,6 +280,21 @@ export function NightRibbon({
       area: `${line} L ${pts[pts.length - 1].x.toFixed(2)},${SKY_TOP} L ${pts[0].x.toFixed(2)},${SKY_TOP} Z`,
     };
   };
+
+  // Each unbroken stretch of hours with a range, drawn from its upper edge back along its lower one.
+  const depthY = (pct: number) => SKY_TOP + (Math.min(100, Math.max(0, pct)) / 100) * (SKY_BOTTOM - SKY_TOP) * TOTAL_DEPTH;
+  const bandAreas: string[] = [];
+  let stretch: typeof scored = [];
+  for (const s of [...scored, null]) {
+    if (s && s.hour.cloudP25 !== undefined && s.hour.cloudP75 !== undefined) { stretch.push(s); continue; }
+    if (stretch.length > 1) {
+      const top = stretch.map(r => `${xOf(r.ms).toFixed(2)},${depthY(r.hour.cloudP25!).toFixed(2)}`);
+      const bottom = [...stretch].reverse().map(r => `${xOf(r.ms).toFixed(2)},${depthY(r.hour.cloudP75!).toFixed(2)}`);
+      bandAreas.push(`M ${[...top, ...bottom].join(' L ')} Z`);
+    }
+    stretch = [];
+  }
+  const hasBand = bandAreas.length > 0;
 
   // Moon-up intervals inside the window. Shared with the imaging window table
   // so both shade the same moonlit stretch from the same rise and set times.
@@ -524,6 +514,14 @@ export function NightRibbon({
                 );
               })}
 
+              {/* Total cloud, with the range the weather models give around it. Nothing where the hours carry no range. */}
+              {bandAreas.map((d, i) => (
+                <path key={i} d={d} fill={isNight ? 'rgba(204,51,51,0.18)' : 'rgba(148,197,255,0.20)'} />
+              ))}
+              {hasBand && (
+                <path d={cloudDeck(h => h.cloudCover, TOTAL_DEPTH).line} fill="none" stroke={isNight ? 'rgba(204,51,51,0.85)' : 'rgba(186,230,253,0.85)'} strokeWidth="1.5" strokeDasharray="5 3" />
+              )}
+
               {/* Twilight boundaries. */}
               {boundaries.map(b => {
                 const x = xOf(b.ms);
@@ -681,13 +679,15 @@ export function NightRibbon({
             )}
           </svg>
 
+          {hasBand && <p className={`mt-1 px-3.5 text-[0.6875rem] ${onLight ? 'text-slate-500' : 'text-slate-400'}`}>{t('nightRibbon.bandNote')}</p>}
+
           {/* Scrub readout. HTML rather than SVG text so it picks up the app's
               font stack and rounded-pill styling for free. Dropped on narrow
               screens, where it would cover most of the chart and where the
               detail panel below is doing the same job anyway. */}
           {active && width >= 560 && (
             <div
-              className="pointer-events-none absolute z-10 -translate-x-1/2 rounded-xl bg-slate-950/85 px-3 py-2
+              className="pointer-events-none absolute z-10 -translate-x-1/2 rounded-2xl bg-slate-950/85 px-3 py-2
                 text-center ring-1 ring-inset ring-white/15 backdrop-blur-md shadow-xl"
               style={{
                 left: Math.min(width - 66, Math.max(66, xOf(active.ms))),
@@ -708,7 +708,9 @@ export function NightRibbon({
                 {active.vis.label}
               </div>
               <div className="mt-1 text-[0.6875rem] text-white/60 tabular-nums">
-                {t('nightRibbon.cloudTemp', { percent: active.hour.cloudCover, temp: formatTemp(active.hour.temperature, tempUnit) })}
+                {active.hour.cloudP25 !== undefined && active.hour.cloudP75 !== undefined
+                  ? t('nightRibbon.cloudTempRange', { percent: active.hour.cloudCover, low: active.hour.cloudP25, high: active.hour.cloudP75, temp: formatTemp(active.hour.temperature, tempUnit) })
+                  : t('nightRibbon.cloudTemp', { percent: active.hour.cloudCover, temp: formatTemp(active.hour.temperature, tempUnit) })}
               </div>
             </div>
           )}

@@ -17,6 +17,8 @@
  * Every other answer has names, email addresses, coordinates, time zones and home folders replaced before the page sees it,
  * and the browser runs in the made-up site's time zone. Look at every picture before --write all the same.
  *
+ * --reel v2-4 captures the pictures of that "What's new" reel instead (npm run whatsnew:shots, see whatsnew-24-shots.ts).
+ *
  * Options: --demo http://localhost:3399   --base http://localhost:5173   --object M16   --width 1400 --height 831
  * Every shot is independent. A failure is reported at the end and the rest still run.
  */
@@ -29,12 +31,11 @@ import os from 'node:os';
 import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { addSampleShots } from './help-sample-shots';
+import { addReelShots, REEL_SIZE } from './whatsnew-24-shots';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const WORK = path.join(ROOT, '.help-shots');
 const AUTH = path.join(WORK, 'auth.json');
-const OUT = path.join(WORK, 'out');
-const ASSETS = path.join(ROOT, 'src', 'assets', 'help');
 
 const args = process.argv.slice(2);
 const flag = (n: string) => args.includes(`--${n}`);
@@ -42,15 +43,23 @@ const opt = (n: string, d: string) => {
   const i = args.indexOf(`--${n}`);
   return i >= 0 && args[i + 1] ? args[i + 1] : d;
 };
+/** The What's new reel to capture, or '' for the Help pictures. */
+const REEL = opt('reel', '');
+if (REEL && REEL !== 'v2-4') throw new Error(`no pictures are set up here for the reel "${REEL}"`);
+const OUT = REEL ? path.join(ROOT, '.whatsnew-shots', REEL) : path.join(WORK, 'out');
+const ASSETS = REEL ? path.join(ROOT, 'public', 'whatsnew', REEL) : path.join(ROOT, 'src', 'assets', 'help');
 const BASE = opt('base', 'http://localhost:5173');
 const DEMO = opt('demo', 'http://localhost:3399');
 const OBJECT = opt('object', 'M16');
 /** For pictures with a Tonight panel: something that is up in the evening in the season of the capture. */
 const EVENING = opt('evening-object', 'M31');
-const WIDTH = Number(opt('width', '1400'));
-const HEIGHT = Number(opt('height', '831'));
+const WIDTH = Number(opt('width', REEL ? String(REEL_SIZE.width) : '1400'));
+const HEIGHT = Number(opt('height', REEL ? String(REEL_SIZE.height) : '831'));
 const TRIES = Number(opt('tries', '3'));
 const ONLY = opt('only', '').split(',').filter(Boolean);
+
+/** How the app saves its gray Dark theme. A saved 'dark' means the navy Dark (classic): see useTheme.ts. */
+const DARK_THEME = 'dark-neutral';
 
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
 
@@ -85,10 +94,13 @@ async function go(page: Page, url: string) {
   await wait(900);
 }
 
+/** Pages whose Help picture is only being staged for a reel: its steps run and nothing is saved. */
+let staging = false;
 async function save(dest: string, shot: Buffer) {
+  if (staging) return;
   const file = path.join(OUT, dest);
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  await sharp(shot).webp({ quality: 82 }).toFile(file);
+  await sharp(shot).webp({ quality: REEL ? 88 : 82 }).toFile(file);
   console.log(`  ok  ${dest}`);
 }
 
@@ -143,6 +155,8 @@ async function redact(page: Page) {
         .replace(/\/Users\/[^/\s]+/g, '/Users/you')
         .replace(/[a-z0-9]{10,}\.nebulis\.link/gi, 'ab12cdefgh34.nebulis.link')
         .replace(/\b192\.168\.\d+\.\d+\b/g, '192.168.1.20')
+        .replace(/\b192\.168\.1\.20\/[^\s/]+/g, '192.168.1.20/Astrophotos')
+        .replace(/https?:\/\/(?:localhost|127\.0\.0\.1):5173/gi, 'http://localhost:8080')
         .replace(/[0-9A-F]{2}(?::[0-9A-F]{2}){31}/g, 'AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99')
         .replace(/-?\d{1,2}\.\d{2}°,\s*-?\d{1,3}\.\d{2}°/g, coords)
         .replace(/-?\d{1,2}\.\d{3,5},\s*-?\d{1,3}\.\d{3,5}/g, coords)
@@ -233,6 +247,8 @@ const TIDY: Record<string, string> = {
 };
 function cleanText(v: string, key: string): string {
   if (TIDY[v] && !/url|path|^id$|Id$/i.test(key)) return TIDY[v];
+  // The network library's share name is the owner's; the picture only needs a made-up one.
+  if (key === 'share') return 'Astrophotos';
   let out = v;
   for (const [real, fake] of PLACES.names) {
     if (real.length >= 5) out = out.replace(new RegExp(`\\b${escapeRegExp(real)}\\b`, 'gi'), fake);
@@ -240,6 +256,8 @@ function cleanText(v: string, key: string): string {
   }
   for (const z of PLACES.zones) out = out.replaceAll(z, FAKE_ZONE);
   out = out.replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, 'you@example.com');
+  // A network library path can carry the real SMB share name after the server's address.
+  out = out.replace(/(\b\d{1,3}(?:\.\d{1,3}){3}\/)[^/\s]+/g, '$1Astrophotos');
   // An address the page has to call keeps its text: changing it would break the picture, and it is not shown.
   if (OWNER && !/url|path|^id$|Id$|href|src/i.test(key)) out = out.replace(OWNER, 'Sam');
   return out;
@@ -268,7 +286,8 @@ async function safeFetch(r: Route) {
   if (fromDemo && u.searchParams.has('telescopeId')) u.searchParams.set('telescopeId', DEMO_SCOPE);
   const resp = fromDemo
     ? await r.fetch({ url: DEMO + u.pathname + u.search, headers: { 'content-type': 'application/json', authorization: `Bearer ${DEMO_TOKEN}` } })
-    : await r.fetch();
+    // Drawing a picture with GraXpert can take minutes.
+    : await r.fetch({ timeout: 300_000 });
   const type = resp.headers()['content-type'] ?? '';
   if (!type.includes('json')) return { resp, json: null };
   const json = await resp.json();
@@ -288,7 +307,7 @@ async function cleanEveryAnswer(ctx: BrowserContext) {
     const where = new URL(r.request().url()).pathname;
     // The library shown is a real one. Nothing here may change it, so a write is answered and goes no further.
     // Drawing a processed picture is a POST that saves nothing.
-    if (r.request().method() !== 'GET' && !FROM_PLACE.test(where) && !/\/(preview|render|histogram|stages)$/.test(where)) {
+    if (r.request().method() !== 'GET' && !FROM_PLACE.test(where) && !/\/(preview|render|histogram|stages|stacking-export\/plan)$/.test(where)) {
       console.log(`  not sent: ${r.request().method()} ${where}`);
       return r.fulfill(envelope({}));
     }
@@ -297,6 +316,8 @@ async function cleanEveryAnswer(ctx: BrowserContext) {
     if (/\/auth\/users$/.test(where)) return r.fulfill(envelope([sam, { ...sam, id: 'demo2', username: 'alex', displayName: 'Alex', email: 'alex@example.com', role: 'viewer' }]));
     try {
       const { resp, json } = await safeFetch(r);
+      // Every picture shows the Dark theme, whatever the library's owner uses.
+      if (/\/preferences\/ui$/.test(where) && json) (json as { data: Record<string, unknown> }).data['nebulis-theme'] = DARK_THEME;
       await (json === null ? r.fulfill({ response: resp }) : r.fulfill({ response: resp, json }));
     } catch {
       // The page closed, or the call failed. Never let the uncleaned answer through instead.
@@ -463,6 +484,32 @@ async function mockPlanner(page: Page, kind: PlanKind) {
     if (Array.isArray(j.data?.nightRatings)) ratings = j.data.nightRatings;
     await r.fulfill({ response: resp, json: j });
   });
+  // The Plan My Night dialog asks the demo server for a fresh plan. Give it a fixed, made-up plan to show.
+  await page.route('**/api/planner/plan', async r => {
+    const body = r.request().postDataJSON() as { windowStart?: string; slotMinutes?: number };
+    const start0 = Date.parse(body.windowStart ?? new Date().toISOString());
+    const slot = (body.slotMinutes ?? 90) * 60_000;
+    const target = (id: string, name: string, type: string, ra: number, dec: number, magnitude: number, major: number, constellation: string, commonNames: string[]) => ({
+      id, name, type, ra, dec, magnitude, majorAxisArcmin: major, minorAxisArcmin: null, constellation, commonNames, isAlreadyImaged: false,
+    });
+    const rows = [
+      { target: target('NGC891', 'Silver Sliver Galaxy', 'Galaxy', 2.375, 42.35, 9.9, 13.5, 'Andromeda', ['Silver Sliver Galaxy']), meanAlt: 80, moonSeparation: 88, filterBand: 'broadband', cloud: 0, seeing: 1 },
+      { target: target('NGC1333', 'Embryo Nebula', 'Cluster + Nebula', 2.44, 31.27, 5.7, 6.0, 'Perseus', ['Embryo Nebula']), meanAlt: 78, moonSeparation: 79, filterBand: 'broadband', cloud: 33, seeing: 1 },
+      { target: target('IC417', 'Spider Nebula', 'Emission Nebula', 5.47, 34.45, 6.8, 21.0, 'Auriga', ['Spider Nebula']), meanAlt: 78, moonSeparation: 55, filterBand: 'narrowband', cloud: 33, seeing: 1 },
+      { target: target('SH2-232', 'Sh2-232', 'Emission Nebula', 5.64, 39.9, 11.0, 90.0, 'Auriga', []), meanAlt: 81, moonSeparation: 53, filterBand: 'narrowband', cloud: 6, seeing: 1 },
+      { target: target('SH2-224', 'Sh2-224', 'Emission Nebula', 5.92, 42.2, 12.0, 45.0, 'Auriga', []), meanAlt: 79, moonSeparation: 58, filterBand: 'narrowband', cloud: 5, seeing: 1 },
+      { target: target('M97', 'Owl Nebula', 'Planetary Nebula', 11.246, 55.019, 9.9, 3.4, 'Ursa Major', ['Owl Nebula']), meanAlt: 66, moonSeparation: 44, filterBand: 'narrowband', cloud: 6, seeing: 1 },
+      { target: target('M101', 'Pinwheel Galaxy', 'Spiral Galaxy', 14.053, 54.349, 7.9, 28.8, 'Ursa Major', ['Pinwheel Galaxy']), meanAlt: 67, moonSeparation: 40, filterBand: 'broadband', cloud: 5, seeing: 1 },
+    ];
+    const blocks = rows.map((row, i) => ({
+      target: row.target,
+      start: new Date(start0 + (i + 1) * 30 * 60_000 + i * slot).toISOString(),
+      end: new Date(start0 + (i + 1) * 30 * 60_000 + (i + 1) * slot).toISOString(),
+      meanAlt: row.meanAlt, moonSeparation: row.moonSeparation, moonVerdict: 'ok', filterBand: row.filterBand,
+      sky: { cloudCover: row.cloud, seeing: row.seeing, transparency: 2, dewRisk: false, usable: true },
+    }));
+    return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, data: blocks }) });
+  });
   await page.route('**/api/planned-sessions**', async r => {
     const method = r.request().method();
     const now = new Date().toISOString();
@@ -583,7 +630,12 @@ shot('tour/library/session-notes', async p => {
   await d.waitFor();
   await save('tour/library/session-notes.webp', await box(d));
 });
-shot('tour/library/storage-breakdown', async p => { await openSettings(p, 'storage'); await save('tour/library/storage-breakdown.webp', await view(p)); });
+shot('tour/library/storage-breakdown', async p => {
+  await openSettings(p, 'storage', 'cleanup');
+  await p.getByText('Largest by object').waitFor({ timeout: 30_000 });
+  await wait(400);
+  await save('tour/library/storage-breakdown.webp', await view(p));
+});
 
 /* ── Object Details ───────────────────────────────────────────────────────── */
 shot('tour/objects/overview', async p => { await go(p, `/object/${EVENING}`); await save('tour/objects/overview.webp', await view(p)); });
@@ -641,16 +693,26 @@ shot('tour/observations/map', async p => {
 });
 
 /* ── Forecast ─────────────────────────────────────────────────────────────── */
-shot('tour/forecast/tonight', async p => { await go(p, '/forecast'); await save('tour/forecast/tonight.webp', await view(p)); });
+shot('tour/forecast/tonight', async p => { await go(p, '/forecast?tab=tonight'); await save('tour/forecast/tonight.webp', await view(p)); });
 shot('tour/forecast/week', async p => {
-  await go(p, '/forecast');
-  const h = p.getByText(/the nights ahead/i).first();
-  await h.scrollIntoViewIfNeeded();
-  await wait(500);
+  await go(p, '/forecast?tab=ahead');
   await save('tour/forecast/week.webp', await view(p));
 });
+shot('tour/forecast/reliability', async p => {
+  await go(p, '/forecast?tab=ahead');
+  await p.getByRole('heading', { name: 'Forecast reliability' }).scrollIntoViewIfNeeded();
+  await wait(500);
+  await save('tour/forecast/reliability.webp', await view(p));
+});
+shot('tour/forecast/climate', async p => { await go(p, '/forecast?tab=site'); await save('tour/forecast/climate.webp', await view(p)); });
+shot('tour/forecast/sky', async p => {
+  await go(p, '/forecast?tab=site');
+  await p.getByRole('heading', { name: 'Your sky over the nights' }).scrollIntoViewIfNeeded();
+  await wait(500);
+  await save('tour/forecast/sky.webp', await view(p));
+});
 shot('tour/forecast/location', async p => {
-  await go(p, '/forecast');
+  await go(p, '/forecast?tab=tonight');
   // The picker is labelled with the real site's name; it is renamed only in the screenshot.
   const picker = p.getByRole('button').filter({ hasText: new RegExp(PLACES.names.map(([real]) => escapeRegExp(real)).join('|')) }).first();
   await picker.click();
@@ -742,18 +804,58 @@ shot('settings/devices', async p => { await openSettings(p, 'account', 'devices'
 shot('settings/account', async p => { await openSettings(p, 'account'); await save('settings/account.webp', await view(p)); });
 shot('settings/storage', async p => { await openSettings(p, 'storage'); await save('settings/storage.webp', await view(p)); });
 shot('settings/advanced', async p => { await openSettings(p, 'danger'); await save('settings/advanced.webp', await view(p)); });
-shot('settings/library', async p => { await openSettings(p, 'library', 'processing'); await save('settings/library.webp', await view(p)); });
-shot('settings/alerts', async p => { await openSettings(p, 'alerts'); await wait(800); await save('settings/alerts.webp', await view(p)); });
+shot('settings/library', async p => { await openSettings(p, 'library', 'analysis'); await save('settings/library.webp', await view(p)); });
+async function mockAlerts(p: Page) {
+  const details = { dew: true, plan: true, dewLeadMinutes: 60, poorNightPoints: 25, issLeadMinutes: 10, issMinAltitude: 30, issTransitRadiusKm: 50 };
+  const overview = {
+    channels: [{
+      id: 'ch1', name: 'Phone', kind: 'ntfy', urlPreview: 'ntfy.sh/backyard-skies-7f3a', hasSecret: false,
+      events: ['night.clear', 'night.dew', 'goal.reached', 'import.finished', 'import.failed'], details,
+      enabled: true, createdAt: '2026-12-20T18:00:00Z', lastSentAt: null, lastStatus: null, lastError: null,
+    }],
+    devices: [{
+      id: 'dev1', name: "Sam's iPhone", platform: 'ios', apnsEnv: 'production', language: 'en',
+      events: ['night.clear', 'night.dew', 'goal.reached', 'night.watchdog', 'import.finished'], details,
+      enabled: true, createdAt: '2026-12-21T18:00:00Z', lastSentAt: null, lastStatus: null, lastError: null,
+    }],
+    config: { language: 'en', clearNight: { checkTime: '20:00', minClearHours: 3, maxCloudCover: 30 } },
+    lastClearNightCheck: null,
+    nextClearNightCheck: { at: '2026-12-29T20:00:00-07:00', when: 'today', timeZone: 'America/Denver' },
+  };
+  await p.route(/\/api\/alerts(\?.*)?$/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, data: overview }) }));
+}
+shot('settings/alerts', async p => {
+  await mockAlerts(p);
+  await openSettings(p, 'alerts');
+  await wait(900);
+  await save('settings/alerts.webp', await view(p));
+});
+shot('settings/alert-events', async p => {
+  await mockAlerts(p);
+  await p.setViewportSize({ width: 1400, height: 1100 });
+  await openSettings(p, 'alerts');
+  await wait(800);
+  await p.getByRole('button', { name: 'Edit', exact: true }).first().click();
+  await p.getByRole('dialog').waitFor();
+  await wait(700);
+  await save('settings/alert-events.webp', await view(p));
+});
+shot('settings/alert-iphone', async p => {
+  await mockAlerts(p);
+  await openSettings(p, 'alerts');
+  await wait(900);
+  const list = p.locator('ul').filter({ hasText: "Sam's iPhone" }).first();
+  await save('settings/alert-iphone.webp', await box(list));
+});
 
 /* ── Frame quality, stacking, integration, rigs, annotate ─────────────────── */
-/** Expands the object page's Integration row and captures it down to the About row. */
+/** The object page scrolled to the Integration card beside the pictures. */
 async function integrationShot(p: Page, dest: string) {
   await mockIntegration(p, OBJECT, '2026-10-06');
   await go(p, `/object/${OBJECT}`);
-  const row = p.getByRole('button', { name: /^Integration/ }).first();
-  await row.scrollIntoViewIfNeeded();
-  if ((await row.getAttribute('aria-expanded')) !== 'true') await row.click();
-  await scrollTo(p, row, 200);
+  const card = p.locator('section[aria-label="Integration"]');
+  await card.getByRole('progressbar').first().waitFor();
+  await scrollTo(p, card, 200);
   await p.mouse.move(2, 2);
   await save(dest, await view(p));
 }
@@ -832,9 +934,17 @@ shot('integration/rig', async p => {
   await save('integration/rig.webp', await view(p));
 });
 shot('integration/group-by-rig', async p => {
+  await p.setViewportSize({ width: 1400, height: 1050 });
   await go(p, `/object/${EVENING}`);
-  await p.getByRole('tab', { name: /^Nights/ }).click();
-  await wait(800);
+  await p.getByRole('button', { name: 'View', exact: true }).first().click();
+  await p.getByRole('button', { name: 'Telescope', exact: true }).first().click();
+  await wait(1000);
+  await p.mouse.click(20, 600);
+  await p.getByText('Test-Seestar', { exact: true }).last().scrollIntoViewIfNeeded();
+  await p.evaluate(() => window.scrollBy(0, -430));
+  await wait(400);
+  await p.getByRole('button', { name: 'View', exact: true }).first().click();
+  await wait(700);
   await save('integration/group-by-rig.webp', await view(p));
 });
 async function openViewer(p: Page) {
@@ -880,25 +990,37 @@ shot('uploading/new-observation', async p => {
 });
 
 /* ── 2.4 features ─────────────────────────────────────────────────────────── */
-shot('home/dashboard', async p => { await go(p, '/'); await save('home/dashboard.webp', await view(p)); });
+/** Home with every telescope on and plainly named, whatever is switched off, or called a test, in the real library. */
+async function mockHomeTelescopes(p: Page) {
+  await p.route(/\/api\/telescopes\/status\/all(\?.*)?$/, async r => {
+    const { json } = await safeFetch(r);
+    const scopes = (json as { data: { name: string }[] }).data;
+    await r.fulfill(envelope(scopes.map(s => ({ ...s, name: s.name.replace(/^Test-/, ''), online: true }))));
+  });
+}
+shot('home/dashboard', async p => { await mockHomeTelescopes(p); await go(p, '/'); await save('home/dashboard.webp', await view(p)); });
 shot('home/edit-dashboard', async p => {
+  await mockHomeTelescopes(p);
   await go(p, '/');
   await p.getByRole('button', { name: /my dashboard|dashboards/i }).first().click();
   await wait(600);
-  await p.getByRole('menuitem', { name: /edit dashboard/i }).or(p.getByRole('button', { name: /edit dashboard/i })).first().click();
+  await p.getByRole('menuitem', { name: /^(edit widgets|customize a copy)$/i }).click();
   await wait(900);
   await save('home/edit-dashboard.webp', await view(p));
 });
 shot('projects/list', async p => { await go(p, '/projects'); await save('projects/list.webp', await view(p)); });
 shot('projects/detail', async p => {
   await go(p, '/projects');
-  const projects = await p.evaluate(async () => (await (await fetch('/api/projects')).json()).data.projects as { id: string }[]);
-  if (!projects[0]) throw new Error('no project in the library');
-  await go(p, `/projects/${encodeURIComponent(projects[0].id)}`);
+  const projects = await p.evaluate(async () => (await (await fetch('/api/projects')).json()).data.projects as { id: string; status: string; nights: string[]; subFrames: number }[]);
+  // One that is under way, with several nights and frames to review: anything less leaves parts of the page out.
+  const project = projects.find(x => x.status === 'stacked' && x.nights.length > 3 && x.subFrames > 0) ?? projects.find(x => x.status !== 'finished') ?? projects[0];
+  if (!project) throw new Error('no project in the library');
+  await go(p, `/projects/${encodeURIComponent(project.id)}`);
   await wait(1200);
   await save('projects/detail.webp', await view(p));
 });
-shot('process/darkroom', async p => {
+/** Opens the Process page on a FITS picture from the library. `setup` runs before the page loads. */
+async function openProcess(p: Page, setup?: (page: Page, pictureId: string) => Promise<void>) {
   await go(p, '/projects');
   const pictureId = await p.evaluate(async () => {
     const list = (await (await fetch('/api/projects')).json()).data.projects as { id: string }[];
@@ -910,9 +1032,59 @@ shot('process/darkroom', async p => {
     return null;
   });
   if (!pictureId) throw new Error('no FITS picture to process');
+  if (setup) await setup(p, pictureId);
+  // Choosing a step is kept as the one to open the picture on. Nothing chosen here may reach the owner's settings.
+  await p.route(/\/api\/preferences\/ui$/, r => r.request().method() === 'PATCH' ? r.fulfill(envelope({})) : r.fallback());
   await go(p, `/edit/${encodeURIComponent(pictureId)}`);
   await wait(9000);
+  return pictureId;
+}
+shot('process/darkroom', async p => {
+  await openProcess(p);
+  // A picture opens on the step it was left on; this one shows the crop settings.
+  await p.getByRole('navigation', { name: 'Processing steps' }).getByRole('button', { name: /^Crop/ }).click();
+  await wait(1500);
   await save('process/darkroom.webp', await view(p));
+});
+shot('process/auto-process', async p => {
+  await openProcess(p);
+  const auto = p.getByRole('button', { name: /^Auto process:/ });
+  const options = p.getByRole('button', { name: 'Auto process options' });
+  await options.click();
+  const menu = p.getByRole('group', { name: 'Look' }).locator('xpath=ancestor::div[contains(@class,"absolute")][1]');
+  await wait(600);
+  const boxes = [await auto.boundingBox(), await options.boundingBox(), await menu.boundingBox()];
+  if (boxes.some(b => !b)) throw new Error('Auto process controls not found');
+  const found = boxes as { x: number; y: number; width: number; height: number }[];
+  const x1 = Math.min(...found.map(b => b.x)) - 6, y1 = Math.min(...found.map(b => b.y)) - 6;
+  const x2 = Math.max(...found.map(b => b.x + b.width)) + 6, y2 = Math.max(...found.map(b => b.y + b.height)) + 6;
+  await redact(p);
+  await save('process/auto-process.webp', await p.screenshot({ type: 'png', clip: { x: x1, y: y1, width: x2 - x1, height: y2 - y1 } }));
+}, 2);
+shot('process/steps', async p => {
+  await openProcess(p);
+  await p.getByRole('navigation', { name: 'Processing steps' }).getByRole('button', { name: /^Stars/ }).click();
+  await wait(2500);
+  await save('process/steps.webp', await view(p));
+});
+shot('process/snapshots', async p => {
+  await openProcess(p, async (q, pictureId) => {
+    await q.route(/\/api\/image-edits\/[^/]+\/snapshots$/, r => r.request().method() === 'GET'
+      ? r.fulfill(envelope([{ id: 'demo-1', imageId: pictureId, name: 'First look', recipe: null, createdAt: '2026-09-01T00:00:00Z' }]))
+      : r.fulfill(envelope({})));
+  });
+  await p.getByRole('navigation', { name: 'Processing steps' }).getByRole('button', { name: /^Color/ }).click();
+  const panel = p.getByRole('heading', { name: 'Snapshots' }).locator('xpath=..');
+  await panel.scrollIntoViewIfNeeded();
+  await save('process/snapshots.webp', await box(panel));
+}, 2);
+shot('process/export', async p => {
+  await openProcess(p);
+  await p.getByRole('button', { name: 'Export', exact: true }).click();
+  // A picture with a kept recipe takes a while to draw.
+  await p.getByText('Working…').first().waitFor({ state: 'hidden', timeout: 300_000 });
+  await wait(2500);
+  await save('process/export.webp', await view(p));
 });
 shot('process/processing-tools', async p => { await openSettings(p, 'library', 'processing'); await save('process/processing-tools.webp', await view(p)); });
 /** Opens OBJECT with sample sub-frames, so the shot does not depend on what the library holds. */
@@ -1018,10 +1190,23 @@ shot('mobile/enter-code', p => mobileShot(p, async q => {
   await save('mobile/enter-code.webp', await q.getByRole('dialog').screenshot());
 }));
 
-addSampleShots({
-  shot, go, save, view, box, redact, mockFrames, mockStackingExport, latestNight,
-  patch: async (page, pattern, change) => { await page.route(pattern, async r => r.fulfill(envelope(change(((await safeFetch(r)).json as { data: unknown }).data)))); },
-});
+const patch = async (page: Page, pattern: RegExp, change: (data: unknown) => unknown) => {
+  await page.route(pattern, async r => r.fulfill(envelope(change(((await safeFetch(r)).json as { data: unknown }).data))));
+};
+addSampleShots({ shot, go, save, view, box, redact, mockFrames, mockStackingExport, latestNight, patch });
+
+/** Runs a Help picture's steps for a reel, and leaves the page as it was for the picture. */
+async function stage(page: Page, name: string) {
+  const help = helpShots.find(s => s.name === name);
+  if (!help) throw new Error(`no Help picture is called ${name}`);
+  staging = true;
+  try { await help.run(page); } finally { staging = false; }
+}
+const helpShots = [...shots];
+if (REEL) {
+  shots.length = 0;
+  addReelShots({ shot, go, stage, patch, capture: async (page, name) => save(`${name}.webp`, await view(page)) });
+}
 
 async function main() {
   const browser = await chromium.launch({ headless: !flag('login') });
@@ -1036,6 +1221,7 @@ async function main() {
   }
   const openContext = async (deviceScaleFactor: number): Promise<BrowserContext> => {
     const made = await browser.newContext({ storageState: AUTH, viewport: { width: WIDTH, height: HEIGHT }, deviceScaleFactor, colorScheme: 'dark', timezoneId: FAKE_ZONE });
+    await made.addInitScript(theme => localStorage.setItem('nebulis-theme', theme), DARK_THEME);
     await made.addInitScript(() => {
       const css = document.createElement('style');
       css.textContent = '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}::-webkit-scrollbar{display:none}';

@@ -7,6 +7,7 @@ import { formatBytes } from '../../lib/utils';
 import { Sec } from './SettingsUI';
 import { LibraryHealthSection } from './LibraryHealthSection';
 import { ConfirmModal } from '../ConfirmModal';
+import { formatNumber } from '../../lib/formatLocale';
 
 /**
  * What the library's removable extras cost in disk space, with a one-click purge.
@@ -82,8 +83,8 @@ export function LibraryCleanupSection({ isDark }: { isDark: boolean }) {
           <>
             <div className="grid grid-cols-3 gap-3">
               {stat(t('libraryCleanup.spaceUsed'), formatBytes(usage.bytes))}
-              {stat(t('libraryCleanup.files'), usage.files.toLocaleString())}
-              {stat(t('libraryCleanup.objects'), usage.objects.toLocaleString())}
+              {stat(t('libraryCleanup.files'), formatNumber(usage.files))}
+              {stat(t('libraryCleanup.objects'), formatNumber(usage.objects))}
             </div>
 
             <div>

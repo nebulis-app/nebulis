@@ -88,32 +88,32 @@ describe('observation coordinates for a nested-layout object', () => {
     seedNestedSession();
   });
 
-  it('reads the detail page location from the FITS header, not the default site', () => {
-    const detail = getLocalObservationDetail(OBJECT_ID, DATE);
+  it('reads the detail page location from the FITS header, not the default site', async () => {
+    const detail = await getLocalObservationDetail(OBJECT_ID, DATE);
     expect(detail.coordinates).toEqual({ lat: FITS_LAT, lon: FITS_LON });
   });
 
-  it('reads the map location from the FITS header, not the default site', () => {
-    const entry = getObservationLocations().find(o => o.objectId === OBJECT_ID && o.date === DATE);
+  it('reads the map location from the FITS header, not the default site', async () => {
+    const entry = (await getObservationLocations()).find(o => o.objectId === OBJECT_ID && o.date === DATE);
     expect(entry).toBeDefined();
     expect(entry).toMatchObject({ lat: FITS_LAT, lon: FITS_LON, source: 'fits' });
   });
 
-  it('caches the FITS coordinates on the session so the file is read once', () => {
-    getObservationLocations();
+  it('caches the FITS coordinates on the session so the file is read once', async () => {
+    await getObservationLocations();
     const cached = db
       .prepare('SELECT lat, lon, coordsResolved FROM librarySessions WHERE objectId = ? AND date = ?')
       .get(OBJECT_ID, DATE) as { lat: number | null; lon: number | null; coordsResolved: number };
     expect(cached).toEqual({ lat: FITS_LAT, lon: FITS_LON, coordsResolved: 1 });
   });
 
-  it('falls back to the session site when the FITS file carries no location', () => {
+  it('falls back to the session site when the FITS file carries no location', async () => {
     fs.writeFileSync(
       path.join(LIBRARY_DIR, OBJECT_ID, SESSION_FOLDER, FITS_NAME),
       // (0, 0) is the "GPS not acquired" sentinel, not a site in the Gulf of Guinea.
       fitsWithSite(0, 0),
     );
-    const entry = getObservationLocations().find(o => o.objectId === OBJECT_ID && o.date === DATE);
+    const entry = (await getObservationLocations()).find(o => o.objectId === OBJECT_ID && o.date === DATE);
     expect(entry).toMatchObject({ lat: SITE_LAT, lon: SITE_LON, source: 'settings' });
   });
 });

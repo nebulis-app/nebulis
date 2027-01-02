@@ -14,7 +14,9 @@ describe('picture zoom', () => {
   it('does not go below fit, past the maximum, or off the stage', () => {
     expect(zoomAt(FIT, 0.2, 50, 50, frame, 8)).toEqual(FIT);
     expect(zoomAt(FIT, 100, 0, 0, frame, 8).scale).toBe(8);
-    expect(clampZoom({ scale: 2, x: 500, y: 500 }, frame, 8)).toEqual({ scale: 2, x: 0, y: 300 });
+    // Zoomed, a side shorter than the stage moves inside it; fitted, it stays centered.
+    expect(clampZoom({ scale: 1, x: 500, y: 500 }, frame, 8)).toEqual(FIT);
+    expect(clampZoom({ scale: 2, x: 500, y: 500 }, frame, 8)).toEqual({ scale: 2, x: 100, y: 300 });
   });
 
   it('says which part is on the stage', () => {

@@ -84,7 +84,7 @@ test.describe('Night mode photography', () => {
     // and the gallery's 5% hover zoom slid the photograph under the cursor,
     // which through the red ladder reads as another change of shade. Hover
     // feedback is the card's border and lift, not the image.
-    await page.goto('/library/gallery');
+    await page.goto('/library/gallery?type=all');
     const card = page.locator('.grid > div').first();
     const image = card.locator('img').first();
     await expect(card).toBeVisible();

@@ -19,4 +19,8 @@ describe('the sandboxed sky page headers', () => {
     // No same-origin access to the app, and no framing by anyone else.
     expect(csp).not.toContain('allow-same-origin');
   });
+
+  it('isolates the page by itself, for when its address is opened straight in a tab', () => {
+    expect(headers['Content-Security-Policy'].split('; ')).toContain('sandbox allow-scripts');
+  });
 });

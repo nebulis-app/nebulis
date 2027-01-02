@@ -1,7 +1,7 @@
 /**
  * The Planner, Explore and the Wishlist agree on what "best tonight" is, and link to one another:
  *  - the Planner's target list defaults to the shared "Best tonight" order (the server's `tonightRank`), with
- *    "Best conditions" (the planner score alone) as the alternative;
+ *    "Most good hours" (the planner score alone) as the alternative;
  *  - the Planner sends its selected night to Explore, which shows what is up on that night;
  *  - Explore sends an object (and the night) back to the Planner;
  *  - a wishlist card links to the Planner and to the Explore tile it belongs to.
@@ -40,7 +40,7 @@ async function listed(page: Page): Promise<string[]> {
 }
 
 test.describe('One definition of best tonight', () => {
-  test('the Planner lists targets in the shared Best tonight order, and Best conditions is one click away', async ({ page }) => {
+  test('the Planner lists targets in the shared Best tonight order, and Most good hours is one click away', async ({ page }) => {
     await openPlanner(page);
     const chooseOrder = async (name: string) => {
       await page.getByRole('button', { name: 'View options', exact: true }).click();
@@ -51,15 +51,15 @@ test.describe('One definition of best tonight', () => {
       await expect(page.getByRole('menuitemradio', { name })).toHaveAttribute('aria-checked', 'true');
       await page.keyboard.press('Escape');
     };
-    await orderIs('Best tonight');
+    await orderIs('Best this night');
     await expect.poll(() => listed(page)).toEqual(['Bravo', 'Charlie', 'Alpha']);
 
-    await chooseOrder('Best conditions');
+    await chooseOrder('Most good hours');
     await expect.poll(() => listed(page)).toEqual(['Alpha', 'Charlie', 'Bravo']);
 
     // The choice is remembered.
     await page.reload();
-    await orderIs('Best conditions');
+    await orderIs('Most good hours');
   });
 
   test('an older server that sends neither field keeps its own order', async ({ page }) => {

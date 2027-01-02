@@ -48,6 +48,13 @@ function hexToRgba(hex: string, alpha: number): string {
   return `rgba(${r},${g},${b},${alpha})`;
 }
 
+/** A marker's paint. Red-light mode takes a dark red dot with a red ring and number, whatever the telescope's color. */
+function markerPaint(color: string, isDark: boolean, isNight: boolean) {
+  return isNight
+    ? { fill: '#2a0808', border: '#882222', ring: '#882222', ink: '#f04444' }
+    : { fill: `${color}cc`, border: isDark ? '#0f172a' : '#ffffff', ring: `${color}66`, ink: '#fff' };
+}
+
 interface SiteStyle {
   size: number;
   color: string;
@@ -193,14 +200,16 @@ export const ObservationsWorldMap = forwardRef<ObservationsWorldMapHandle, Obser
       const count = site.observations.length;
       const { size, color } = computeSiteStyle(site, maxCount, accent, telescopeById, showTelescopeUI);
 
+      const paint = markerPaint(color, isDark, isNight);
+
       const icon = L.divIcon({
         className: 'nebulis-site-marker',
         html: `<div style="
           width:${size}px;height:${size}px;border-radius:50%;
           display:flex;align-items:center;justify-content:center;
-          background:${color}cc;border:2px solid ${isDark ? '#0f172a' : '#ffffff'};
-          box-shadow:0 0 0 2px ${color}66, 0 2px 10px rgba(0,0,0,0.45);
-          color:#fff;font:600 ${Math.max(11, Math.min(15, size / 3))}px system-ui;
+          background:${paint.fill};border:2px solid ${paint.border};
+          box-shadow:0 0 0 2px ${paint.ring}, 0 2px 10px rgba(0,0,0,0.45);
+          color:${paint.ink};font:600 ${Math.max(11, Math.min(15, size / 3))}px system-ui;
           ${site.approximate ? 'opacity:0.85;border-style:dashed;' : ''}
         ">${count}</div>`,
         iconSize: [size, size],
@@ -266,7 +275,7 @@ export const ObservationsWorldMap = forwardRef<ObservationsWorldMapHandle, Obser
       map.remove();
       mapInstanceRef.current = null;
     };
-  }, [sites, telescopeById, showTelescopeUI, isDark, accent, t]);
+  }, [sites, telescopeById, showTelescopeUI, isDark, isNight, accent, t]);
 
   useImperativeHandle(captureRef, () => ({
     captureImage: async () => {
@@ -327,7 +336,8 @@ export const ObservationsWorldMap = forwardRef<ObservationsWorldMapHandle, Obser
         // Outer glow ring, matching the live marker's box-shadow.
         ctx.beginPath();
         ctx.arc(pt.x, pt.y, radius + 2, 0, Math.PI * 2);
-        ctx.strokeStyle = hexToRgba(color, 0.4);
+        const paint = markerPaint(color, isDark, isNight);
+        ctx.strokeStyle = isNight ? paint.ring : hexToRgba(color, 0.4);
         ctx.lineWidth = 2;
         ctx.setLineDash([]);
         ctx.stroke();
@@ -335,10 +345,10 @@ export const ObservationsWorldMap = forwardRef<ObservationsWorldMapHandle, Obser
         // Fill + border. Dashed border marks an approximate (non-FITS) location.
         ctx.beginPath();
         ctx.arc(pt.x, pt.y, radius, 0, Math.PI * 2);
-        ctx.fillStyle = hexToRgba(color, 0.8);
+        ctx.fillStyle = isNight ? paint.fill : hexToRgba(color, 0.8);
         ctx.fill();
         ctx.lineWidth = 2;
-        ctx.strokeStyle = bg;
+        ctx.strokeStyle = isNight ? paint.border : bg;
         ctx.setLineDash(site.approximate ? [3, 3] : []);
         ctx.stroke();
         ctx.setLineDash([]);
@@ -346,7 +356,7 @@ export const ObservationsWorldMap = forwardRef<ObservationsWorldMapHandle, Obser
         // Count, genuinely centered — textAlign/textBaseline are exact, unlike
         // the flex-centered HTML version html2canvas couldn't reproduce.
         ctx.font = `600 ${Math.max(11, Math.min(15, size / 3))}px system-ui, -apple-system, sans-serif`;
-        ctx.fillStyle = '#ffffff';
+        ctx.fillStyle = paint.ink;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(String(site.observations.length), pt.x, pt.y + 0.5);
@@ -372,7 +382,7 @@ export const ObservationsWorldMap = forwardRef<ObservationsWorldMapHandle, Obser
 
       return canvas;
     },
-  }), [isDark, sites, telescopeById, showTelescopeUI, accent]);
+  }), [isDark, isNight, sites, telescopeById, showTelescopeUI, accent]);
 
   return (
     <div className="relative w-full h-full" style={{ isolation: 'isolate', zIndex: 0 }}>

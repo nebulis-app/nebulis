@@ -5,7 +5,7 @@ import fs from 'fs';
 import path from 'path';
 import sharp from '../lib/sharp-optional.js';
 import { assertSafeRaster } from '../lib/imageSniff.js';
-import { getCatalogEntry, resolveCatalogId, searchCatalog, getAllCatalogEntries, getAlsoKnownAs } from '../lib/catalogLookup.js';
+import { getCatalogEntry, resolveCatalogId, searchCatalog, getAllCatalogEntries, getAlsoKnownAs, isShippedCatalogId } from '../lib/catalogLookup.js';
 import { parsePagination, paginate } from '../middleware/pagination.js';
 import { raToDegs, decToDegs } from '../lib/astroCalc.js';
 import { queryString } from '../lib/queryHelpers.js';
@@ -44,6 +44,7 @@ import { prefetchSkyImage, fetchSkyCutout, skyCacheHasRoom } from '../lib/skyIma
 import {
   enrichObjectData,
   applyCatalogMetaToLibraryObject,
+  catalogSizeText,
   resetEnrichmentCooldown,
   getLibraryObjectCoords,
   getObjectInfo,
@@ -57,6 +58,7 @@ import { getCuratedDescription, getSiblingDescription } from '../lib/curatedDesc
 import { lookupTimeZoneForCoordinates } from '../lib/observerTimezone.js';
 import { catalogImageCacheControl } from '../lib/catalogImageCache.js';
 import { getSkyDome, SkyDomeQuerySchema } from '../lib/skyDome.js';
+import { log } from '../lib/logger.js';
 
 /** Max requested thumbnail size — caps Sharp work and disk usage. */
 const MAX_REQUEST_DIMENSION = 1920;
@@ -442,7 +444,10 @@ router.get('/:id/image', async (req: Request, res: Response) => {
     res.setHeader('Last-Modified', lastModified);
     res.setHeader('Cache-Control', catalogImageCacheControl(master.source));
     const s = fs.createReadStream(master.path);
-    s.on('error', () => { if (!res.headersSent) res.status(500).end(); });
+    s.on('error', err => {
+      log.error({ err }, 'catalog_image_stream_failed');
+      if (!res.headersSent) res.status(500).end();
+    });
     s.pipe(res);
     return;
   }
@@ -467,7 +472,10 @@ router.get('/:id/image', async (req: Request, res: Response) => {
       res.setHeader('Last-Modified', lastModified);
       res.setHeader('Cache-Control', catalogImageCacheControl(master.source));
       const s = fs.createReadStream(resizedPath);
-      s.on('error', () => { if (!res.headersSent) res.status(500).end(); });
+      s.on('error', err => {
+      log.error({ err }, 'catalog_image_stream_failed');
+      if (!res.headersSent) res.status(500).end();
+    });
       s.pipe(res);
       return;
     }
@@ -479,7 +487,10 @@ router.get('/:id/image', async (req: Request, res: Response) => {
     res.setHeader('Content-Type', master.contentType);
     res.setHeader('Cache-Control', 'no-store');
     const s = fs.createReadStream(master.path);
-    s.on('error', () => { if (!res.headersSent) res.status(500).end(); });
+    s.on('error', err => {
+      log.error({ err }, 'catalog_image_stream_failed');
+      if (!res.headersSent) res.status(500).end();
+    });
     s.pipe(res);
     return;
   }
@@ -500,7 +511,10 @@ router.get('/:id/image', async (req: Request, res: Response) => {
     res.setHeader('Last-Modified', new Date(resizedStat.mtimeMs).toUTCString());
     res.setHeader('Cache-Control', catalogImageCacheControl(master.source));
     const s = fs.createReadStream(resizedPath);
-    s.on('error', () => { if (!res.headersSent) res.status(500).end(); });
+    s.on('error', err => {
+      log.error({ err }, 'catalog_image_stream_failed');
+      if (!res.headersSent) res.status(500).end();
+    });
     s.pipe(res);
   } catch (err) {
     console.error('[catalog] resize failed for', id, `${width}x${height}:`, err);
@@ -579,7 +593,10 @@ router.get('/sky', strictRateLimiter, async (req: Request, res: Response) => {
     res.setHeader('Content-Length', String(stat.size));
     res.setHeader('Cache-Control', 'public, max-age=2592000, immutable');
     const s = fs.createReadStream(file);
-    s.on('error', () => { if (!res.headersSent) res.status(500).end(); });
+    s.on('error', err => {
+      log.error({ err }, 'catalog_image_stream_failed');
+      if (!res.headersSent) res.status(500).end();
+    });
     s.pipe(res);
   } catch {
     res.apiError(404, 'NOT_CACHED', 'No sky image available for that position.');
@@ -615,7 +632,10 @@ router.get('/:id/sky', strictRateLimiter, async (req: Request, res: Response) =>
     res.setHeader('Content-Length', String(stat.size));
     res.setHeader('Cache-Control', 'public, max-age=2592000, immutable');
     const s = fs.createReadStream(file);
-    s.on('error', () => { if (!res.headersSent) res.status(500).end(); });
+    s.on('error', err => {
+      log.error({ err }, 'catalog_image_stream_failed');
+      if (!res.headersSent) res.status(500).end();
+    });
     s.pipe(res);
   } catch {
     res.apiError(404, 'NOT_CACHED', `No sky image available for "${rawId}".`);
@@ -752,19 +772,22 @@ router.get('/:id/info', (_req: Request, res: Response) => {
   // base merge inside getCatalogEntry can't do (the extract is only
   // consulted in this route).
   const override = getOverride(id);
+  // The library row is a copy taken at import, so the current catalog comes first. Not for an entry that exists only
+  // as an override: its blank fields are placeholders ("Unknown", the bare id), not catalog values.
+  const known = isShippedCatalogId(id) ? entry : undefined;
   const distanceLy = override?.distanceLy ?? entry?.distanceLy ?? obj?.distanceLy;
 
   const info = {
-    name: override?.name ?? obj?.objectName ?? entry?.name ?? id,
-    type: override?.type ?? obj?.objectType ?? entry?.type ?? 'Unknown',
+    name: override?.name ?? known?.name ?? obj?.objectName ?? entry?.name ?? id,
+    type: override?.type ?? known?.type ?? obj?.objectType ?? entry?.type ?? 'Unknown',
     constellation: override?.constellation ?? obj?.constellation ?? entry?.constellation ?? 'Unknown',
-    magnitude: override?.magnitude ?? obj?.magnitude ?? entry?.magnitude ?? null,
+    magnitude: override?.magnitude ?? (known ? known.magnitude : obj?.magnitude ?? entry?.magnitude) ?? null,
     description: override?.description ?? description,
     ra: override?.ra ?? obj?.ra ?? entry?.ra ?? null,
     dec: override?.dec ?? obj?.dec ?? entry?.dec ?? null,
     distance: distanceLy != null ? formatDistance(distanceLy) : null,
     distanceLy: distanceLy ?? null,
-    size: obj?.sizeArcmin || (entry?.majorAxisArcmin != null ? `${entry.majorAxisArcmin.toFixed(1)}'` : null),
+    size: catalogSizeText(id) || obj?.sizeArcmin || (entry?.majorAxisArcmin != null ? `${entry.majorAxisArcmin.toFixed(1)}'` : null),
     imageUrl: `/api/catalog/${encodeURIComponent(id)}/image`,
     wikiUrl,
     alsoKnownAs: getAlsoKnownAs(id),
@@ -1128,7 +1151,7 @@ interface ForwardGeocodeResult {
 const geocodeSearchCache = new Map<string, ForwardGeocodeResult[]>();
 const GEOCODE_SEARCH_CACHE_MAX = 200;
 
-async function forwardGeocode(query: string): Promise<ForwardGeocodeResult[]> {
+async function forwardGeocode(query: string): Promise<ForwardGeocodeResult[] | null> {
   const q = query.trim();
   if (q.length < 2) return [];
   const key = q.toLowerCase();
@@ -1140,7 +1163,7 @@ async function forwardGeocode(query: string): Promise<ForwardGeocodeResult[]> {
       signal: AbortSignal.timeout(8000),
       headers: { 'User-Agent': 'Nebulis/1.0 (astronomy observation app)' },
     });
-    if (!resp.ok) return [];
+    if (!resp.ok) return null;
     const data: unknown = await resp.json();
     const rawResults: unknown[] =
       data !== null && typeof data === 'object' && 'results' in data && Array.isArray(data.results)
@@ -1166,7 +1189,7 @@ async function forwardGeocode(query: string): Promise<ForwardGeocodeResult[]> {
     geocodeSearchCache.set(key, results);
     return results;
   } catch {
-    return []; // network error — caller shows "no results"
+    return null; // could not search, which is not the same as no such place
   }
 }
 
@@ -1177,7 +1200,8 @@ router.get('/geocode/search', async (req: Request, res: Response) => {
     return;
   }
   const results = await forwardGeocode(q);
-  res.apiSuccess(results);
+  if (results === null) res.apiError(502, 'GEOCODE_UNAVAILABLE', 'The place search could not be reached');
+  else res.apiSuccess(results);
 });
 
 // Get specific catalog entry by ID (must be after /:id/image and /:id/info)

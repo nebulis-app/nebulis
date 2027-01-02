@@ -1,8 +1,8 @@
 /**
- * A pinned, locally served copy of Stellarium Web in the sky panel. Because the page is served from our own origin,
- * the webUI can read the engine's center and selection and turn them into a target — no copy/paste and no injection.
- * For a production build the page belongs on its own origin with a small bridge, so third-party code cannot read the
- * app's storage; this copy is the spike for that.
+ * A pinned, locally served copy of Stellarium Web in the sky panel. Our overlay script in the page posts the engine's
+ * center and selection, which the panel turns into a target, with no copy and paste.
+ * The frame is sandboxed without `allow-same-origin`, so Stellarium's code cannot read the app's storage or use its
+ * sign-in; the two sides talk only by `postMessage`.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -15,6 +15,7 @@ import type { GoToTarget } from './MountPanel';
 import { isSolarBodyId, type SolarBodyId } from '../../lib/api/seestarControl';
 import { Tip } from '../ui/Tip';
 import { Modal } from '../ui/Modal';
+import { useControlClock } from '../../hooks/useControlClock';
 
 interface SkySite {
   name?: string;
@@ -76,6 +77,7 @@ interface Props {
 }
 
 export function SkyViewModal({ isDark, site, target, scope, onClose, onUseTarget }: Props) {
+  const { dateTime } = useControlClock();
   const { t } = useTranslation('settings');
   const frame = useRef<HTMLIFrameElement | null>(null);
   const [center, setCenter] = useState<SkyReading | null>(null);
@@ -128,7 +130,7 @@ export function SkyViewModal({ isDark, site, target, scope, onClose, onUseTarget
     return `/stellarium/index.html?${params.toString()}`;
   }, [latitude, longitude, now, viewCenter, scopePointing, scope]);
 
-  // The field overlay is same-origin and posts its J2000 center whenever the grip is dragged.
+  // The field overlay runs in the sandboxed page and posts its J2000 center whenever the grip is dragged.
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
       if (event.source !== frame.current?.contentWindow) return;
@@ -197,7 +199,7 @@ export function SkyViewModal({ isDark, site, target, scope, onClose, onUseTarget
 
   const surface = isDark ? 'bg-slate-950 text-slate-100 ring-white/10' : 'bg-white text-slate-900 ring-slate-200';
   const muted = isDark ? 'text-slate-400' : 'text-slate-500';
-  const clock = now.toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+  const clock = dateTime(now, { weekday: 'short', hour: '2-digit', minute: '2-digit' });
   const readout = center
     ? `${formatRaHms(center.ra)}  ${formatDecDms(center.dec)}  ·  az ${Math.round(center.az)}° alt ${Math.round(center.alt)}°`
     : t('telescopeControl.sky.reading');
@@ -214,7 +216,7 @@ export function SkyViewModal({ isDark, site, target, scope, onClose, onUseTarget
       className={`flex h-full w-full max-w-7xl flex-col overflow-hidden rounded-2xl ring-1 ${surface}`}
     >
         <div className={`flex flex-wrap items-center gap-3 border-b px-4 py-3 ${isDark ? 'border-white/10' : 'border-slate-200'}`}>
-          <Globe2 className="h-5 w-5 text-accent-400" aria-hidden="true" />
+          <Globe2 className="h-5 w-5 text-slate-400" aria-hidden="true" />
           <div className="min-w-0">
             <h2 className="font-display text-base font-semibold">{t('telescopeControl.sky.title')}</h2>
             <p className={`truncate text-xs ${muted}`}>

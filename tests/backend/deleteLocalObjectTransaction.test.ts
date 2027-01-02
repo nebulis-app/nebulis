@@ -43,7 +43,7 @@ afterAll(() => {
 // libraryFiles/captureInfo rows still present. Wrapping all three in one
 // transaction means a failure anywhere rolls all of them back together.
 describe('deleteLocalObject — transactional DB update', () => {
-  it('rolls back the tombstone and row deletes together when one step fails', () => {
+  it('rolls back the tombstone and row deletes together when one step fails', async () => {
     db.prepare('DELETE FROM libraryObjects WHERE objectId = ?').run(OBJECT_ID);
     db.prepare('DELETE FROM libraryFiles WHERE objectId = ?').run(OBJECT_ID);
     db.prepare('DELETE FROM captureInfo WHERE objectId = ?').run(OBJECT_ID);
@@ -61,7 +61,7 @@ describe('deleteLocalObject — transactional DB update', () => {
       target: null, sourceRelPath: null,
     });
 
-    expect(() => deleteLocalObject(OBJECT_ID)).toThrow('simulated captureInfo delete failure');
+    await expect(deleteLocalObject(OBJECT_ID)).rejects.toThrow('simulated captureInfo delete failure');
 
     // Nothing committed: the object must not be tombstoned, and the rows
     // deleteLibraryFileRowsForObject already ran (before the throwing step,

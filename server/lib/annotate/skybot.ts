@@ -7,7 +7,9 @@
  * never in a bulk or background pass, and its answer is kept per picture: the bodies a picture shows do not change.
  *
  * Two things the service does that the parser has to know:
- *  - an internal failure still answers HTTP 200, as `{ flag: -1, message }` (seen on 2026-11-26);
+ *  - its computers fail often, and it says so with HTTP 200: `{ flag: -1, message }`, or nothing at all. Other requests
+ *    are never answered. The same request works a moment later (5 of 15 failed on 2026-12-27), so a failure is never
+ *    held against the next picture: the viewer asks again after a while;
  *  - a field near the ecliptic holds dozens of bodies, most of them magnitude 22 to 25, far below an amateur
  *    picture: they are left out under `LIMIT_MAGNITUDE` and counted instead.
  *
@@ -22,15 +24,18 @@ export const SKYBOT_URL = 'https://ssp.imcce.fr/webservices/skybot/api/conesearc
 /** Bodies fainter than this are left out of the picture's marks (and counted). */
 export const LIMIT_MAGNITUDE = 20;
 const TIMEOUT_MS = 20_000;
-/** After a failure, the service is left alone this long, whatever picture asks. */
-const BACKOFF_MS = 10 * 60_000;
+/** Between a failed try and the one that follows it at once. */
+const RETRY_PAUSE_MS = 1_500;
 const USER_AGENT = 'Nebulis (https://nebulis.app)';
 const POINT_RING_FRACTION = 0.012;
 /** Bumped when what is stored changes, so older answers are asked again. */
 const CACHE_VERSION = 1;
 
+/** `failing`: SkyBoT answered badly or not in time. `unreachable`: this server could not connect to it at all. */
+export type SkybotFailure = 'failing' | 'unreachable';
+
 export class SkybotError extends Error {
-  constructor(message: string) {
+  constructor(message: string, readonly failure: SkybotFailure = 'failing') {
     super(message);
     this.name = 'SkybotError';
   }
@@ -125,15 +130,18 @@ export function skybotQueryUrl(epoch: Date, raDeg: number, decDeg: number, radiu
 
 export type SkybotFetch = (url: string) => Promise<unknown>;
 
-let backoffUntil = 0;
+function asSkybotError(err: unknown): SkybotError {
+  if (err instanceof SkybotError) return err;
+  const name = err instanceof Error ? err.name : '';
+  if (name === 'TimeoutError' || name === 'AbortError') return new SkybotError(`SkyBoT did not answer within ${TIMEOUT_MS / 1000} seconds`);
+  if (name === 'SyntaxError') return new SkybotError('SkyBoT sent an empty or broken answer');
+  return new SkybotError(`SkyBoT could not be reached: ${err instanceof Error ? err.message : String(err)}`, 'unreachable');
+}
 
-/** Asks SkyBoT, with a timeout and a pause after a failure. Throws SkybotError. */
+/** Asks SkyBoT, with a timeout and one more try when it failed quickly. Throws SkybotError. */
 export const fetchSkybot: SkybotFetch = async url => {
-  if (Date.now() < backoffUntil) throw new SkybotError('SkyBoT is resting after a failure; try again in a few minutes');
-  let lastError: SkybotError | null = null;
-  // Its internal failures are intermittent: the same request answered normally on the next try every time it was
-  // tried by hand, so one immediate second attempt before giving up.
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (let attempt = 0; ; attempt++) {
+    const started = Date.now();
     try {
       const res = await fetch(url, { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(TIMEOUT_MS) });
       if (!res.ok) throw new SkybotError(`SkyBoT answered HTTP ${res.status}`);
@@ -141,11 +149,11 @@ export const fetchSkybot: SkybotFetch = async url => {
       parseSkybotResponse(body); // throws on a reported failure
       return body;
     } catch (err) {
-      lastError = err instanceof SkybotError ? err : new SkybotError(`SkyBoT could not be reached: ${err instanceof Error ? err.message : String(err)}`);
+      // Someone is looking at the panel: after a slow failure say so now, the viewer asks again by itself.
+      if (attempt > 0 || Date.now() - started > TIMEOUT_MS / 2) throw asSkybotError(err);
+      await new Promise(resolve => setTimeout(resolve, RETRY_PAUSE_MS));
     }
   }
-  backoffUntil = Date.now() + BACKOFF_MS;
-  throw lastError ?? new SkybotError('SkyBoT failed');
 };
 
 export interface SolarSystemMarks {
@@ -255,8 +263,7 @@ export async function bodiesForPicture(
   return request;
 }
 
-/** Tests reset the pause after a failure. */
+/** Tests start with nothing in flight. */
 export function _resetSkybotForTests(): void {
-  backoffUntil = 0;
   inFlight.clear();
 }

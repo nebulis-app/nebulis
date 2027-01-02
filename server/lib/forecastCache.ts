@@ -10,6 +10,7 @@
  */
 
 import SunCalc from 'suncalc';
+import { brightTimes, sunStaysUp } from './astroCalc.js';
 import { moonTimesForNight, withMoonUp } from './moonTimes.js';
 import { getActiveSite } from './observingSites.js';
 import { getSettingsData } from './telescopes.js';
@@ -19,10 +20,11 @@ import { TEMPERATURE_UNITS, WIND_SPEED_UNITS } from './types/appSettings.js';
 import { isRecord } from './typeGuards.js';
 import { recordNightConditions, scoreObservingNight } from './nightConditions.js';
 import type { NightScore } from './nightScore.js';
+import { BLEND_MODELS, blendResponse, capAgreement, utcHourKey, type NightClouds } from './cloudBlend.js';
 
 export interface ForecastHour {
   time: string;          // ISO timestamp
-  cloudCover: number;    // 0-100%
+  cloudCover: number;    // 0-100%, the average of six models (cloudBlend.ts), else Open-Meteo's best match
   cloudCoverLow: number;
   cloudCoverMid: number;
   cloudCoverHigh: number;
@@ -34,9 +36,17 @@ export interface ForecastHour {
   wind: number;
   visibility: number | null;
   precipProb: number;
-  jetStream: number | null;  // 500hPa wind speed km/h — primary seeing predictor
-  cape: number | null;       // Convective Available Potential Energy J/kg — atmospheric instability
+  jetStream: number | null;  // 500hPa wind speed km/h. Shown by older apps, not scored
+  cape: number | null;       // Convective Available Potential Energy J/kg. Shown, not scored
+  upperWind?: number | null; // 250hPa wind speed km/h: fast upper wind blurs stars. These three are absent on hours stored before 2.4.0
+  gusts?: number | null;     // Strongest gust near the ground, km/h
+  aerosol?: number | null;   // Haze: aerosol optical depth. 0.1 is clean air, 0.6 thick haze or smoke
+  cloudP25?: number;         // The middle half of the models lies between these; absent when the hour is not a blend
+  cloudP75?: number;
+  cloudSpread?: number;      // Standard deviation between the models, percentage points
+  cloudModels?: number;      // How many models had the hour
   moonUp?: boolean;          // Moon above the horizon as the hour starts; absent on hours stored before 2.4.0, which count it as up
+  twilight?: number;         // Twilight relative to a full Moon (lib/imagingWindow.ts); absent counts as 0
 }
 
 export interface AstroConditions {
@@ -50,7 +60,12 @@ export interface AstroConditions {
   astronomicalTwilightStart: string; // When dawn begins (empty if never occurs)
   nauticalTwilightEnd: string;       // Nautical dusk fallback
   nauticalTwilightStart: string;     // Nautical dawn fallback
+  brightTwilightEnd?: string;        // The Sun 9 degrees down, for bright nights
+  brightTwilightStart?: string;
   darkHours: number;                 // Hours of astronomical dark (0 if never occurs)
+  /** Set only when the Sun stays up all night, when there is no sunset to draw and no score to give. */
+  sunUp?: boolean;
+  date?: string;                     // The observing night `tonight` describes, yyyy-MM-dd
   nauticalDarkHours: number;         // Hours of nautical dark (fallback for high-lat summers)
 }
 
@@ -150,18 +165,58 @@ async function fetchOpenMeteoOnce(lat: number, lon: number) {
   const params = [
     `latitude=${lat}`,
     `longitude=${lon}`,
-    'hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,relative_humidity_2m,temperature_2m,dew_point_2m,wind_speed_10m,visibility,precipitation_probability,wind_speed_500hPa,cape',
+    'hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,relative_humidity_2m,temperature_2m,dew_point_2m,wind_speed_10m,visibility,precipitation_probability,wind_speed_500hPa,cape,wind_speed_250hPa,wind_gusts_10m',
     // 5 days: tonight plus 3 rated nights ahead. The 3rd night ahead (d=3)
     // runs to ~06:00 on the 5th calendar day, so anything shorter would
     // average only its evening hours. Day 4-5 cloud forecasts carry less
     // skill, which is why those nights only get the coarse night rating.
     'forecast_days=5',
+    // And yesterday, so a night still holds its evening once midnight has passed.
+    'past_days=1',
     'timezone=auto',
   ].join('&');
   const url = `https://api.open-meteo.com/v1/forecast?${params}`;
   const res = await fetch(url, { signal: AbortSignal.timeout(10000) });
   if (!res.ok) throw new Error(`Open-Meteo API error: ${res.status}`);
   return res.json();
+}
+
+/** The clouds of the six models that are averaged (cloudBlend.ts), over the same days, in GMT. */
+async function fetchCloudModelsOnce(lat: number, lon: number) {
+  const params = [
+    `latitude=${lat}`,
+    `longitude=${lon}`,
+    'hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high',
+    `models=${BLEND_MODELS.join(',')}`,
+    'forecast_days=5',
+    'past_days=1',
+    'timezone=GMT',
+  ].join('&');
+  const res = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`, { signal: AbortSignal.timeout(10000) });
+  if (!res.ok) throw new Error(`Open-Meteo models error: ${res.status}`);
+  return res.json();
+}
+
+/** Haze over the same days, in GMT, from the Copernicus atmosphere model (CAMS). */
+async function fetchHazeOnce(lat: number, lon: number) {
+  const params = [`latitude=${lat}`, `longitude=${lon}`, 'hourly=aerosol_optical_depth', 'forecast_days=5', 'past_days=1', 'timezone=GMT'].join('&');
+  const res = await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?${params}`, { signal: AbortSignal.timeout(10000) });
+  if (!res.ok) throw new Error(`Open-Meteo air quality error: ${res.status}`);
+  return res.json();
+}
+
+/** Aerosol optical depth by `utcHourKey`. */
+function hazeByHour(answer: unknown): Map<number, number> {
+  const out = new Map<number, number>();
+  const hourly = isRecord(answer) && isRecord(answer.hourly) ? answer.hourly : null;
+  if (!hourly || !Array.isArray(hourly.time) || !Array.isArray(hourly.aerosol_optical_depth)) return out;
+  const depth: unknown[] = hourly.aerosol_optical_depth;
+  hourly.time.forEach((t: unknown, i) => {
+    const ms = typeof t === 'string' ? Date.parse(`${t}Z`) : Number.NaN;
+    const v = depth[i];
+    if (Number.isFinite(ms) && typeof v === 'number') out.set(utcHourKey(ms), v);
+  });
+  return out;
 }
 
 /**
@@ -171,13 +226,13 @@ async function fetchOpenMeteoOnce(lat: number, lon: number) {
  * miss, a brief 5xx/429, a network blip right after the server wakes from
  * sleep) that were otherwise poisoning the cache for a full hour.
  */
-async function fetchOpenMeteo(lat: number, lon: number) {
+async function withRetry<T>(once: () => Promise<T>): Promise<T> {
   try {
-    return await fetchOpenMeteoOnce(lat, lon);
+    return await once();
   } catch (first) {
     await new Promise(r => setTimeout(r, 800));
     try {
-      return await fetchOpenMeteoOnce(lat, lon);
+      return await once();
     } catch {
       throw first;
     }
@@ -239,7 +294,7 @@ export function interpolateSeeingTransparency(
   }
 }
 
-export interface NightRating extends NightScore {
+export interface NightRating extends NightScore, NightClouds {
   date: string;
   /**
    * `'low'` for the furthest-out rated night (~72-96 h). Cloud-cover skill
@@ -252,13 +307,18 @@ export interface NightRating extends NightScore {
 // ─── Core forecast builder ──────────────────────────────────────
 
 export async function buildForecast(lat: number, lon: number) {
-  // Fetch both APIs in parallel
-  const [openMeteoData, sevenTimerData] = await Promise.allSettled([
-    fetchOpenMeteo(lat, lon),
+  const [openMeteoData, cloudModelData, hazeData, sevenTimerData] = await Promise.allSettled([
+    withRetry(() => fetchOpenMeteoOnce(lat, lon)),
+    withRetry(() => fetchCloudModelsOnce(lat, lon)),
+    withRetry(() => fetchHazeOnce(lat, lon)),
     fetch7Timer(lat, lon),
   ]);
 
   const openMeteo = openMeteoData.status === 'fulfilled' ? openMeteoData.value : null;
+  // An extra request that failed costs the blend or the haze, never the forecast.
+  const cloudModels: unknown = cloudModelData.status === 'fulfilled' ? cloudModelData.value : null;
+  const blended = blendResponse(isRecord(cloudModels) && isRecord(cloudModels.hourly) ? cloudModels.hourly : {});
+  const haze = hazeByHour(hazeData.status === 'fulfilled' ? hazeData.value : null);
   const sevenTimer = sevenTimerData.status === 'fulfilled' ? sevenTimerData.value : null;
   // timeZoneOrLocal validates against Intl.DateTimeFormat and falls back to
   // the machine's own zone on anything it rejects. Every other use of a
@@ -278,31 +338,42 @@ export async function buildForecast(lat: number, lon: number) {
   // Build hourly forecast from Open-Meteo (primary)
   let hours: ForecastHour[] = [];
   // Cloud cover is the one field 7Timer is allowed to fill in below, and only
-  // when Open-Meteo had nothing for that hour. Tracked separately because
-  // `cloudCover === 0` cannot tell "clear sky" from the `?? 0` missing default.
+  // for an hour neither the blend nor best match has. Tracked separately because
+  // `cloudCover === 0` cannot tell "clear sky" from a missing value. An hour that
+  // is still unknown after 7Timer is dropped: it is never shown as clear.
   const cloudCoverKnown: boolean[] = [];
 
   if (openMeteo?.hourly) {
     const h = openMeteo.hourly;
     for (let i = 0; i < (h.time?.length || 0); i++) {
       const time = parseOpenMeteoHour(h.time[i], forecastTimezone);
-      cloudCoverKnown.push(typeof h.cloud_cover?.[i] === 'number');
+      const temperature: unknown = h.temperature_2m?.[i];
+      const dewPoint: unknown = h.dew_point_2m?.[i];
+      // Without these the hour would read 0 degrees and dew at once.
+      if (typeof temperature !== 'number' || typeof dewPoint !== 'number') continue;
+      const key = utcHourKey(time.getTime());
+      const blend = blended.get(key);
+      cloudCoverKnown.push(blend !== undefined || typeof h.cloud_cover?.[i] === 'number');
       hours.push({
         time: time.toISOString(),
-        cloudCover: h.cloud_cover?.[i] ?? 0,
-        cloudCoverLow: h.cloud_cover_low?.[i] ?? 0,
-        cloudCoverMid: h.cloud_cover_mid?.[i] ?? 0,
-        cloudCoverHigh: h.cloud_cover_high?.[i] ?? 0,
+        cloudCover: blend?.total.cloud ?? h.cloud_cover?.[i] ?? 0,
+        cloudCoverLow: blend?.low ?? h.cloud_cover_low?.[i] ?? 0,
+        cloudCoverMid: blend?.mid ?? h.cloud_cover_mid?.[i] ?? 0,
+        cloudCoverHigh: blend?.high ?? h.cloud_cover_high?.[i] ?? 0,
+        ...(blend ? { cloudP25: blend.total.p25, cloudP75: blend.total.p75, cloudSpread: blend.total.spread, cloudModels: blend.total.models } : {}),
         seeing: null,
         transparency: null,
         humidity: h.relative_humidity_2m?.[i] ?? 0,
-        temperature: h.temperature_2m?.[i] ?? 0,
-        dewPoint: h.dew_point_2m?.[i] ?? 0,
+        temperature,
+        dewPoint,
         wind: h.wind_speed_10m?.[i] ?? 0,
         visibility: h.visibility?.[i] ?? null,
         precipProb: h.precipitation_probability?.[i] ?? 0,
         jetStream: h.wind_speed_500hPa?.[i] ?? null,
         cape: h.cape?.[i] ?? null,
+        upperWind: h.wind_speed_250hPa?.[i] ?? null,
+        gusts: h.wind_gusts_10m?.[i] ?? null,
+        aerosol: haze.get(key) ?? null,
       });
     }
   }
@@ -336,6 +407,7 @@ export async function buildForecast(lat: number, lon: number) {
   // Without this, hours lacking a 7Timer hit default to null → "Average" in the UI,
   // creating artificial score swings every 3 hours.
   interpolateSeeingTransparency(hours);
+  hours = hours.filter((_, i) => cloudCoverKnown[i]);
   hours = withMoonUp(hours, lat, lon);
 
   // SunCalc returns Invalid Date (not null/undefined) when an event doesn't
@@ -372,7 +444,12 @@ export async function buildForecast(lat: number, lon: number) {
     nauticalDarkHours = Math.max(0, (nauticalStart.getTime() - nauticalEnd.getTime()) / 3600000);
   }
 
+  // A night with no sunset is either the polar night or the midnight sun; only the second is said so.
+  const sunUp = !sunset && sunStaysUp(zonedDateTimeToUtc(tonightDate, { hour: 12 }, forecastTimezone), lat, lon);
+
   const astro: AstroConditions = {
+    ...(sunUp ? { sunUp } : {}),
+    date: tonightDate,
     moonIllumination: Math.round(moonIllum.fraction * 100),
     moonPhase: getMoonPhaseName(moonIllum.phase),
     moonRise: safeIso(moonTimes.rise) || null,
@@ -383,18 +460,15 @@ export async function buildForecast(lat: number, lon: number) {
     astronomicalTwilightStart: safeIso(astroStart),
     nauticalTwilightEnd: safeIso(nauticalEnd),
     nauticalTwilightStart: safeIso(nauticalStart),
+    brightTwilightEnd: safeIso(validDate(brightTimes(sunTimes).brightDusk)),
+    brightTwilightStart: safeIso(validDate(brightTimes(tomorrowSunTimes).brightDawn)),
     darkHours: Math.round(darkHours * 10) / 10,
     nauticalDarkHours: Math.round(nauticalDarkHours * 10) / 10,
   };
 
-  // Rate tonight plus the next 3 nights. Base the date keys on the actual sunset,
-  // not tonightDate: before the 7am observing-night rollover `tonightDate` is
-  // still yesterday's calendar day, while the sun/twilight times above have
-  // already rolled forward to tonight (SunCalc.getTimes returns the sunset
-  // after solar noon of the anchor day). Keying the ratings off tonightDate
-  // then labels tonight's rating with yesterday's date, so a client that drops
-  // "the first night" as tonight leaves the real tonight in its outlook list,
-  // duplicated with the hero.
+  // Rate tonight plus the next 3 nights. Base the date keys on the sunset shown
+  // above, not on tonightDate, so the first rating is always the night the hero
+  // shows and a client that drops it never lists tonight twice.
   const ratingsBaseDate = sunset ? localDateKey(sunset, forecastTimezone) : tonightDate;
   // Every night is scored by the shared night score (nightScore.ts), over the
   // hours inside that night's dark window: the same hours, moon and formula the
@@ -407,7 +481,7 @@ export async function buildForecast(lat: number, lon: number) {
 
     // d=3 is the ~72-96 h night: real but noticeably less reliable, so the
     // clients dim its card. d=0 is tonight and the clients drop it (hero).
-    nightRatings.push({ date: ratingDate, ...night, confidence: d >= 3 ? 'low' : 'normal' });
+    nightRatings.push({ date: ratingDate, ...night, agreement: capAgreement(night.agreement, d), confidence: d >= 3 ? 'low' : 'normal' });
   }
 
   // Display units the clients should format temperature/wind in. Open-Meteo is
@@ -429,6 +503,7 @@ export async function buildForecast(lat: number, lon: number) {
     nightRatings,
     sources: {
       weather: openMeteo ? 'open-meteo' : null,
+      ...(openMeteo ? { clouds: blended.size > 0 ? 'six-models' : 'best-match', haze: haze.size > 0 ? 'cams' : null } : {}),
       seeing: sevenTimer ? '7timer' : null,
     },
   };

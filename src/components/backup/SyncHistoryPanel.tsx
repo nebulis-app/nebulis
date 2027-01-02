@@ -66,7 +66,7 @@ export function SyncHistoryPanel({ isDark }: { isDark: boolean }) {
           <h2 className={`font-display flex items-center gap-2 font-semibold ${
             isDark ? 'text-white' : 'text-slate-900'
           }`}>
-            <History className="h-4 w-4 text-accent-500" aria-hidden="true" />
+            <History className="h-4 w-4 text-slate-400" aria-hidden="true" />
             {t('syncHistoryPanel.title')}
             {total > 0 && (
               <span className={`text-xs font-normal tabular-nums ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>

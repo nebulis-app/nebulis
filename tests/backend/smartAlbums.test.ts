@@ -33,7 +33,7 @@ const rules = (patch: Partial<AlbumRules> = {}): AlbumRules => ({ ...AlbumRulesS
 
 describe('matchSmartPictures', () => {
   const pic = (id: string, patch: Partial<SmartCandidate> = {}): SmartCandidate => ({
-    id, objectId: 'M31', type: 'Galaxy', catalogId: 'M31', processed: true, favorite: false, taken: '2026-06-01', ...patch,
+    id, objectId: 'M31', type: 'Galaxy', catalogId: 'M31', processed: true, favorite: false, frames: 0, taken: '2026-06-01', ...patch,
   });
   const all = [
     pic('andromeda', { taken: '2026-06-03' }),

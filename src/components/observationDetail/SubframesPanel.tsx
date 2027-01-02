@@ -18,6 +18,7 @@ export function SubframesPanel({
   onOpenSync,
   onFramesDeleted,
   onStack = null,
+  onExport = null,
   status,
 }: {
   objectId: string;
@@ -31,6 +32,8 @@ export function SubframesPanel({
   onFramesDeleted: () => void;
   /** Opens the Stack dialog on this night. Null for a viewer and for targets that cannot be stacked. */
   onStack?: (() => void) | null;
+  /** Export for stacking, offered in the list when stacking in Nebulis is off. */
+  onExport?: (() => void) | null;
   /** The night's stacking progress, shown inside the list's card. */
   status?: ReactNode;
 }) {
@@ -49,6 +52,7 @@ export function SubframesPanel({
             isAdmin={isAdmin}
             onFramesDeleted={onFramesDeleted}
             onStack={onStack ?? undefined}
+            onExportForStacking={onExport ?? undefined}
             status={status}
           />
         </div>

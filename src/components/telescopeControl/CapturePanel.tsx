@@ -32,6 +32,7 @@ interface Props {
   recommendedLp?: boolean | null;
   /** Asked before a telescope run starts, so a run already going can be stopped instead of colliding with it. */
   onBeforeStart?: () => Promise<boolean>;
+  unreachable?: boolean;
   /** Opens the sky view, handing it a function that returns this card to its One target view once a target is picked. Without it the Sky tab is not offered. */
   onOpenSky?: (backToTarget: () => void) => void;
   /** The telescope is running a plan of its own. The card opens on it, since that is what the telescope is doing. */
@@ -42,7 +43,7 @@ interface Props {
  * The mission card: the target and one Start button, or tonight's plan. Imaging is always the telescope's own pipeline now:
  * it goes to the target, centers, focuses if asked, stacks and saves its files, so there is no method switch and no capture form here.
  */
-export function CapturePanel({ isDark, id, targetName, goTo, isAdmin, keyPresent, usable, aim, renderBest, recommendedLp = null, onBeforeStart, onOpenSky, planRunning = false, onModeChange }: Props) {
+export function CapturePanel({ isDark, id, targetName, goTo, isAdmin, keyPresent, usable, aim, renderBest, recommendedLp = null, onBeforeStart, onOpenSky, planRunning = false, onModeChange, unreachable }: Props) {
   const { t } = useTranslation('settings');
   // Until a tab is picked, the card shows the plan while the telescope runs one and the target form otherwise.
   const [picked, setMode] = useState<'target' | 'best' | 'sky' | 'plan' | null>(null);
@@ -113,6 +114,7 @@ export function CapturePanel({ isDark, id, targetName, goTo, isAdmin, keyPresent
           aim={aim}
           recommendedLp={recommendedLp}
           onBeforeStart={onBeforeStart}
+          unreachable={unreachable}
         />
       )}
       </div>

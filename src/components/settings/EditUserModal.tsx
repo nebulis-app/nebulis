@@ -91,8 +91,8 @@ export function EditUserModal({
     >
       <div className={`flex items-center justify-between p-5 border-b ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
         <div className="flex items-center gap-3">
-          <div className={`p-2 rounded-full ${isDark ? 'bg-accent-500/10' : 'bg-accent-50'}`}>
-            <Pencil className="w-4 h-4 text-accent-500" />
+          <div className={`p-2 rounded-full ${isDark ? 'bg-slate-800' : 'bg-slate-100'}`}>
+            <Pencil className="w-4 h-4 text-slate-400" />
           </div>
           <div>
             <h3 className={`font-display font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>

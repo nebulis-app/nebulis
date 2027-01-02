@@ -14,15 +14,27 @@ const TEST_DATA_DIR = vi.hoisted(() => {
   return dir;
 });
 
-// The hours of each object come from the object pages' breakdown, which is tested on its own; here it is given.
+// The nights of each object come from the night record, which is tested on its own; here they are given.
 const breakdowns = vi.hoisted(() => new Map<string, { filter: string | null; nights: { date: string; frames: number; exposureSec: number }[] }[]>());
 const unreadable = vi.hoisted(() => new Map<string, number>());
-vi.mock('../../server/lib/library/integration', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../server/lib/library/integration')>()),
-  getIntegrationBreakdownAsync: async (objectId: string) => ({
-    objectId, totalFrames: 0, totalExposureSec: 0, unreadableFrames: unreadable.get(objectId) ?? 0,
-    filters: (breakdowns.get(objectId) ?? []).map(f => ({ ...f, frames: 0, exposureSec: 0, goalSec: null })),
-  }),
+/** Nights on record without a picture. */
+const unpictured = vi.hoisted(() => new Map<string, { night: string; state: 'logged' | 'noPicture'; shotSec: number }[]>());
+vi.mock('../../server/lib/library/nightRecord', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../server/lib/library/nightRecord')>()),
+  readObjectNights: async (objectId: string) => {
+    const part = (filter: string | null, shotFrames: number, shotSec: number) => ({ telescopeId: null, filter, shotFrames, shotSec });
+    const byNight = new Map<string, ReturnType<typeof part>[]>();
+    for (const f of breakdowns.get(objectId) ?? []) for (const n of f.nights) {
+      byNight.set(n.date, [...byNight.get(n.date) ?? [], part(f.filter, n.frames, n.exposureSec)]);
+    }
+    return {
+      nights: [
+        ...[...byNight].map(([night, parts]) => ({ night, state: 'pictured', parts })),
+        ...(unpictured.get(objectId) ?? []).map(n => ({ night: n.night, state: n.state, parts: n.shotSec > 0 ? [part(null, 60, n.shotSec)] : [] })),
+      ],
+      unreadable: unreadable.get(objectId) ?? 0,
+    };
+  },
 }));
 const site = vi.hoisted(() => ({ latitude: 45 as number | null, longitude: 5 as number | null, timezone: 'Europe/Paris' }));
 vi.mock('../../server/lib/observingSites', async (importOriginal) => ({
@@ -382,6 +394,33 @@ describe('the pictures of a season', () => {
   });
 });
 
+describe('nights without a picture', () => {
+  it('count as nights out and make an object known, and add no hours', async () => {
+    invalidateSeasonMemo();
+    const before = await buildSeason('2026-01-01', '2026-12-31', '2026-12-04');
+    expect(before.totals.nightsWithoutTime).toBe(0);
+    unpictured.set('M42', [
+      { night: '2025-12-20', state: 'logged', shotSec: 0 },
+      { night: '2026-02-02', state: 'noPicture', shotSec: 600 },
+      { night: '2026-08-20', state: 'logged', shotSec: 0 },
+    ]);
+    unpictured.set('NGC891', [{ night: '2026-03-03', state: 'logged', shotSec: 0 }]);
+    try {
+      invalidateSeasonMemo();
+      const s = await buildSeason('2026-01-01', '2026-12-31', '2026-12-04');
+      expect(s.totals).toMatchObject({ exposureSec: before.totals.exposureSec, frames: before.totals.frames, nights: before.totals.nights + 2, nightsWithoutTime: 2 });
+      // A night with no hours is not among the best, however good its sky was.
+      expect(s.bestNights.map(n => n.night)).toEqual(before.bestNights.map(n => n.night));
+      expect(s.objects.find(o => o.objectId === 'NGC891')).toMatchObject({ nights: 1, exposureSec: 0, isNew: false });
+      // Logged in 2025, so 2026 was not its first time.
+      expect(s.objects.find(o => o.objectId === 'M42')).toMatchObject({ nights: 4, isNew: false });
+    } finally {
+      unpictured.clear();
+      invalidateSeasonMemo();
+    }
+  });
+});
+
 describe('what GET /season warns about', () => {
   it('counts the sub-frames it could not read', async () => {
     unreadable.set('M42', 4);
@@ -422,5 +461,26 @@ describe('looking back', () => {
     db.prepare("INSERT INTO imageFavorites (imagePath, userId) VALUES (?, '')").run(older.path);
     const loved = (await (await fetch(url)).json()).data;
     expect(loved.highlights).toContainEqual(expect.objectContaining({ objectId: 'M42', favorite: true }));
+  });
+});
+
+describe('the pictures of the objects', () => {
+  const objectsOf = async (from: string, to: string) => {
+    invalidateSeasonMemo();
+    const { objects } = (await (await fetch(`${baseUrl}/season?from=${from}&to=${to}`)).json()).data;
+    return new Map<string, { thumbnailUrl: string; previewUrl: string; isReference: boolean }>(objects.map((o: { objectId: string }) => [o.objectId, o]));
+  };
+
+  it('are the user\'s own first, also one made after the period', async () => {
+    // NGC 891 was imaged in November and its picture made in December.
+    const ngc891 = (await objectsOf('2025-11-01', '2025-11-30')).get('NGC891');
+    expect(ngc891).toMatchObject({ isReference: false });
+    expect(decodeURIComponent(ngc891!.thumbnailUrl)).toContain('NGC891/processed/b.jpg');
+  });
+
+  it('are the library thumbnail, marked as a reference, when the user has none', async () => {
+    // Pictures the tests above gave it.
+    db.prepare("DELETE FROM sessionProcessedImages WHERE objectId = 'M31'").run();
+    expect((await objectsOf('2026-01-01', '2026-12-31')).get('M31')).toMatchObject({ isReference: true, thumbnailUrl: expect.stringContaining('/objects/M31/thumbnail') });
   });
 });

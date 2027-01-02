@@ -18,6 +18,7 @@ import { ensureLibraryDir } from '../../server/lib/library/objects';
 import { scanImportFolder } from '../../server/lib/library/folderScan';
 import { scanSource, commitSource, rescanSource } from '../../server/lib/library/librarySources';
 import { getStartrailsObjectId, STARTRAILS_TARGET_NAME } from '../../server/lib/library/dwarfStartrails';
+import { contentFor } from './helpers/fitsBytes';
 
 // No thumbnails, no videos, sub-frames on (the Dwarf raw FITS are the observations here). The same object
 // goes to both scanners.
@@ -52,7 +53,7 @@ function dwarfCard(): string {
   const put = (rel: string) => {
     const abs = path.join(root, rel);
     fs.mkdirSync(path.dirname(abs), { recursive: true });
-    fs.writeFileSync(abs, 'x'.repeat(64));
+    fs.writeFileSync(abs, contentFor(rel, 'x'.repeat(64)));
   };
   put('DWARF_RAW_TELE_C 2025 R3 PANSTARRS_EXP_15_GAIN_60_2026-04-15-06-38-16-385/C 2025 R3 PANSTARRS_15s60_Astro_20260415-063816385_26C.fits');
   put('DWARF_RAW_TELE_C 2025 R3 PANSTARRS_EXP_30_GAIN_60_2026-04-16-06-21-17-383/C 2025 R3 PANSTARRS_30s60_Astro_20260416-062117383_26C.fits');

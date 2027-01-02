@@ -16,13 +16,18 @@ const LEGACY = { design: null, parts: ['picture', 'about', 'work', 'notes'] as c
 
 describe('a design', () => {
   it('has the same choices on the server', () => {
-    for (const list of ['BOOK_STYLES', 'BOOK_OBJECT_LAYOUTS', 'BOOK_NIGHTS', 'BOOK_FACTS', 'BOOK_FRONT_PAGES', 'BOOK_BACK_PAGES', 'BOOK_COVER_TITLES', 'BOOK_CONTENTS', 'BOOK_SECTIONS', 'BOOK_MARGINS'] as const) {
+    for (const list of ['BOOK_STYLES', 'BOOK_OBJECT_LAYOUTS', 'BOOK_NIGHTS', 'BOOK_FACTS', 'BOOK_FRONT_PAGES', 'BOOK_BACK_PAGES', 'BOOK_COVER_TITLES', 'BOOK_CONTENTS', 'BOOK_SECTIONS', 'BOOK_MARGINS', 'BOOK_BLEEDS_MM', 'BOOK_PRINT_PARTS', 'BOOK_BINDINGS'] as const) {
       expect(client[list], list).toEqual(server[list]);
     }
   });
 
   it.each(BOOK_STYLES)('of the %s style is one the server takes', style => {
     expect(server.BookDesignSchema.safeParse(newDesign(style)).success).toBe(true);
+  });
+
+  it('starts a photo book with print bleed and another style without it', () => {
+    expect(newDesign('photo').production).toMatchObject({ bleedMm: 3, binding: 'perfect', part: 'all' });
+    expect(newDesign('record').production).toMatchObject({ bleedMm: 0, binding: 'perfect', part: 'all' });
   });
 
   it('keeps the look of a book saved before designs', () => {
@@ -174,6 +179,17 @@ describe('the print check', () => {
     expect(check('My book', 24)).toEqual(['title']);
     expect(check('Winter', 9)).toEqual(['fewPages', 'oddPages']);
     expect(check('Winter', 24, 0)).toEqual(['bleed']);
+  });
+
+  it('asks for a bleed on a dark book even when no picture runs to the page edge', () => {
+    const d = newDesign('record');
+    d.look = { ...d.look, layout: 'words', facts: [] };
+    const objects = [{ id: 'M31', group: null, pieces: objectPieces(d, 'M31', { main: null, extras: [] }, false) }];
+    const kinds = bookIssues({
+      design: d, title: 'Winter', defaultTitle: 'My book', placed: placePieces(d, [], objects, [], () => 1, 2),
+      nameOf: id => id, bleedMm: 0, printedPages: 24, dark: true,
+    }).map(i => i.kind);
+    expect(kinds).toContain('bleed');
   });
 });
 

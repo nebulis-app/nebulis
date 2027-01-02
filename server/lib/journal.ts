@@ -19,6 +19,7 @@ import fs from 'fs';
 import path from 'path';
 import db from './db.js';
 import { DATA_DIR } from './paths.js';
+import { isPlausibleCalendarDate } from './telescopeFiles.js';
 
 export interface ChecklistItem {
   text: string;
@@ -226,9 +227,16 @@ export function getEntry(id: string): JournalEntry | null {
   return r ? entry(r) : null;
 }
 
+/** For a night a client is writing. A stored one goes unchecked, so an older impossible one can still be edited. */
+function assertRealNight(night: string): void {
+  if (!isPlausibleCalendarDate(night)) throw new JournalError('VALIDATION_ERROR', 'That night is not a date on the calendar');
+}
+
 /** `source` is for the server's own writers only; the API never takes it. */
 export function createEntry(input: JournalEntryInput, now = new Date(), source: string | null = null): JournalEntry {
   const c = clean(input);
+  // The server's own writers take nights from device logs; a damaged line there must not stop the rest being read.
+  if (source === null) assertRealNight(c.night);
   const stamp = now.toISOString();
   const id = randomUUID();
   stmts.insert.run({ id, ...c, checklistJson: JSON.stringify(c.checklist), source, createdAt: stamp, updatedAt: stamp });
@@ -239,6 +247,8 @@ export function updateEntry(id: string, input: JournalEntryInput, now = new Date
   const existing = getEntry(id);
   if (!existing) throw new JournalError('NOT_FOUND', 'Entry not found');
   const c = clean(input, existing);
+  // The Mac sends the whole entry back to change one thing, so the stored night coming back is not a new one.
+  if (c.night !== existing.night) assertRealNight(c.night);
   stmts.update.run({ id, ...c, checklistJson: JSON.stringify(c.checklist), updatedAt: now.toISOString() });
   return getEntry(id) as JournalEntry;
 }

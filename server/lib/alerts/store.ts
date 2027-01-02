@@ -107,6 +107,7 @@ export function parseDetails(raw: string | null | undefined): AlertDetails {
       issLeadMinutes: intInRange(v?.issLeadMinutes, ISS_LEAD_MIN_MINUTES, ISS_LEAD_MAX_MINUTES, ISS_LEAD_DEFAULT_MINUTES),
       issMinAltitude: intInRange(v?.issMinAltitude, ISS_MIN_ALTITUDE_MIN, ISS_MIN_ALTITUDE_MAX, ISS_MIN_ALTITUDE_DEFAULT),
       issTransitRadiusKm: intInRange(v?.issTransitRadiusKm, ISS_TRANSIT_RADIUS_MIN_KM, ISS_TRANSIT_RADIUS_MAX_KM, ISS_TRANSIT_RADIUS_DEFAULT_KM),
+      timeSensitive: v?.timeSensitive === true, clock24: v?.clock24 !== false,
     };
   } catch {
     return { ...NO_ALERT_DETAILS };
@@ -140,6 +141,8 @@ export function mergeDetails(current: AlertDetails, patch: Partial<AlertDetails>
       : intInRange(patch.issMinAltitude, ISS_MIN_ALTITUDE_MIN, ISS_MIN_ALTITUDE_MAX, ISS_MIN_ALTITUDE_DEFAULT),
     issTransitRadiusKm: patch?.issTransitRadiusKm === undefined ? current.issTransitRadiusKm
       : intInRange(patch.issTransitRadiusKm, ISS_TRANSIT_RADIUS_MIN_KM, ISS_TRANSIT_RADIUS_MAX_KM, ISS_TRANSIT_RADIUS_DEFAULT_KM),
+    timeSensitive: patch?.timeSensitive ?? current.timeSensitive,
+    clock24: patch?.clock24 ?? current.clock24,
   };
 }
 
@@ -226,6 +229,7 @@ export function updateAlertChannel(
 function forgetSentAlerts(id: string): void {
   stmts.removeState.run(`dew.sent.${id}`);
   stmts.removeState.run(`night.poor.sent.${id}`);
+  stmts.removeState.run(`mute.${id}`);
 }
 
 export function deleteAlertChannel(id: string): boolean {
@@ -261,10 +265,10 @@ const deviceStmts = {
   get: db.prepare<[string], DeviceRow>('SELECT * FROM alertDevices WHERE id = ?'),
   insert: db.prepare(
     `INSERT INTO alertDevices (id, name, platform, apnsEnv, token, credential, language, events, details, enabled, createdAt)
-     VALUES (@id, @name, @platform, @apnsEnv, @token, @credential, @language, @events, '{}', 1, @createdAt)`,
+     VALUES (@id, @name, @platform, @apnsEnv, @token, @credential, @language, @events, @details, 1, @createdAt)`,
   ),
   refresh: db.prepare(
-    'UPDATE alertDevices SET name = @name, platform = @platform, apnsEnv = @apnsEnv, token = @token, credential = @credential, language = @language WHERE id = @id',
+    'UPDATE alertDevices SET name = @name, platform = @platform, apnsEnv = @apnsEnv, token = @token, credential = @credential, language = @language, details = @details WHERE id = @id',
   ),
   update: db.prepare('UPDATE alertDevices SET name = @name, events = @events, details = @details, enabled = @enabled WHERE id = @id'),
   remove: db.prepare<[string]>('DELETE FROM alertDevices WHERE id = ?'),
@@ -326,6 +330,8 @@ export interface AlertDeviceRegistration {
   credential: string;
   name: string;
   language?: AlertLanguage | null;
+  /** The phone's clock setting; left out by apps that do not report it, which keeps what is stored. */
+  uses24Hour?: boolean;
 }
 
 /**
@@ -345,6 +351,7 @@ export function registerAlertDevice(input: AlertDeviceRegistration): { device: A
     token: encrypt(platform === 'android' ? input.token : input.token.toLowerCase()),
     credential: encrypt(input.credential),
     language: input.language ?? null,
+    details: JSON.stringify(mergeDetails(parseDetails(existing?.details), { clock24: input.uses24Hour })),
   };
   if (existing) deviceStmts.refresh.run(params);
   else deviceStmts.insert.run({ ...params, events: JSON.stringify(DEFAULT_DEVICE_EVENTS), createdAt: new Date().toISOString() });

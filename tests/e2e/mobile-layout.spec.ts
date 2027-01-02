@@ -49,6 +49,8 @@ test.describe('Phone layout', () => {
 
   test('forecast: the hourly table says it scrolls and can be reached', async ({ page }) => {
     await page.goto('/forecast');
+    // The hour-by-hour table is folded away on the Tonight tab until asked for.
+    await page.getByText('Hour by hour', { exact: true }).click();
     const table = page.locator('div[role="region"][tabindex="0"]').filter({ has: page.locator('table') });
     await expect(table).toBeVisible();
     await expect(page.getByText(/swipe sideways/i)).toBeVisible();

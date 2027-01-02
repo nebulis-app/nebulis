@@ -28,7 +28,6 @@ export function MoveObservationModal({ isOpen, onClose, objectId, date, displayN
   const [selectedTarget, setSelectedTarget] = useState<DsoEntry | null>(null);
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const accentText = 'text-accent-500';
 
   // Reset the form each time the modal opens. Done as a render-phase adjustment
   // (the sanctioned "reset state when a prop changes" pattern) rather than an
@@ -100,8 +99,8 @@ export function MoveObservationModal({ isOpen, onClose, objectId, date, displayN
     <Modal isOpen={isOpen} onClose={handleModalClose} title={t('observationDetail.moveObservationModal.title')} backdropClassName="bg-black/70">
       <div className={`w-full max-w-md mx-4 rounded-3xl border p-6 space-y-4 ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200 shadow-xl'}`}>
         <div className="flex items-center gap-3">
-          <div className={`p-2 rounded-full ${isDark ? 'bg-accent-500/10' : 'bg-accent-50'}`}>
-            <ArrowRightLeft className={`w-5 h-5 ${accentText}`} />
+          <div className={`p-2 rounded-full ${isDark ? 'bg-slate-800' : 'bg-slate-100'}`}>
+            <ArrowRightLeft className={`w-5 h-5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`} />
           </div>
           <h3 className={`font-display font-semibold text-lg ${isDark ? 'text-white' : 'text-slate-900'}`}>
             {t('observationDetail.moveObservationModal.title')}

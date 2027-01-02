@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ChevronRight, RefreshCw } from 'lucide-react';
 import { startLibraryRescan } from '../../lib/api/library';
 import { isIndexing, useLibraryIndexStatus } from '../../hooks/useLibraryIndexStatus';
-import { formatDate } from '../../lib/formatLocale';
+import { formatDate, formatNumber } from '../../lib/formatLocale';
 import { Sec } from './SettingsUI';
 import { MissingFilesModal } from './MissingFilesModal';
 import { Tip } from '../ui/Tip';
@@ -90,8 +90,8 @@ export function LibraryIndexSection({ isDark }: { isDark: boolean }) {
         {data && (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {stat(t('libraryIndex.foldersIndexed'), t('libraryIndex.foldersValue', { done: data.objectsIndexed, total: data.objectsTotal }))}
-            {stat(t('libraryIndex.filesIndexed'), data.filesIndexed.toLocaleString())}
-            {stat(t('libraryIndex.filesMissing'), data.filesMissing.toLocaleString(), data.filesMissing > 0 ? () => setShowMissing(true) : undefined)}
+            {stat(t('libraryIndex.filesIndexed'), formatNumber(data.filesIndexed))}
+            {stat(t('libraryIndex.filesMissing'), formatNumber(data.filesMissing), data.filesMissing > 0 ? () => setShowMissing(true) : undefined)}
           </div>
         )}
 

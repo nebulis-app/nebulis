@@ -238,3 +238,16 @@ test('folding sends the side panels to their screen edge and centers the bottom 
   await page.locator('[data-sky-edge="right"]').click();
   await expect(page.locator('[data-sky-panel]')).toBeVisible();
 });
+
+test('pressing a mark on the time bar picks the step it stands for, and dusk and dawn are named', async ({ page }) => {
+  await openSkyMap(page);
+  const scrubber = page.locator('[data-sky-scrubber]');
+  const marks = page.locator('[data-sky-mark]');
+  await expect(marks.filter({ hasText: 'Dark' })).toHaveCount(1);
+  await expect(marks.filter({ hasText: 'Dawn' })).toHaveCount(1);
+  for (const mark of await marks.all()) {
+    const box = (await mark.boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(scrubber).toHaveValue((await mark.getAttribute('data-step'))!);
+  }
+});

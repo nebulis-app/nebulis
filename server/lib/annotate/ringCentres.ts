@@ -3,8 +3,8 @@
  * person sees.
  *
  * OpenNGC numbers the patches of a big nebula separately, each at its own position and each carrying the whole
- * nebula's size. The Rosette is NGC 2237, 2238, 2239 and 2246: NGC 2238 sits on the north-west edge, so its 80'
- * ring floats beside the wreath. This table moves such an entry to the middle of the object. Only the ring's
+ * nebula's size. The Rosette is NGC 2237, 2238, 2239 and 2246: NGC 2237 is a patch on its western side, so its 80'
+ * ring would float beside the wreath. This table moves such an entry to the middle of the object. Only the ring's
  * position changes; the planner, search and every other reader of the catalog keep the catalog's own numbers.
  *
  * The same table is baked into the native clients' copy by `scripts/gen-annotate-catalog.ts`, so connected and
@@ -33,7 +33,6 @@ const CALIFORNIA: RingCenter = { ra: 4.018, dec: 36.4 };
 
 const CENTERS = new Map<string, RingCenter>([
   ['NGC2237', ROSETTE],
-  ['NGC2238', ROSETTE],
   ['NGC1499', CALIFORNIA],
 ]);
 

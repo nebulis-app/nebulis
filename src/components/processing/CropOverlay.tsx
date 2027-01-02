@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { CROP_CURSORS, cropHandleAt, dragCrop, type CropBox, type CropHandle } from '../../lib/cropBox';
+import { CROP_CURSORS, cropHandleAt, dragCrop, dragCropRatio, type CropBox, type CropHandle } from '../../lib/cropBox';
 
 /** How near a handle a press must be, in pixels: wide enough for a finger. */
 const REACH = 14;
@@ -8,8 +8,12 @@ const SMALLEST = 0.05;
 
 const HANDLES = [[0, 0], [0.5, 0], [1, 0], [1, 0.5], [1, 1], [0.5, 1], [0, 1], [0, 0.5]] as const;
 
-/** The crop box drawn over the picture. It fills its parent, which must be exactly the picture. With no box, the picture shows plain until one is drawn. */
-export function CropOverlay({ box, onChange, label }: { box: CropBox | null; onChange: (box: CropBox | null) => void; label: string }) {
+/**
+ * The crop box drawn over the picture. It fills its parent, which must be exactly the picture. With no box, the picture
+ * shows plain until one is drawn. `ratio`, when given, keeps the box's width over height at that share of the picture
+ * (for a page whose printed shape is fixed).
+ */
+export function CropOverlay({ box, onChange, label, ratio }: { box: CropBox | null; onChange: (box: CropBox | null) => void; label: string; ratio?: number }) {
   const drag = useRef<{ handle: CropHandle; x: number; y: number; from: CropBox; before: CropBox | null } | null>(null);
   const [cursor, setCursor] = useState('crosshair');
 
@@ -28,7 +32,8 @@ export function CropOverlay({ box, onChange, label }: { box: CropBox | null; onC
     const { px, py, width, height } = at(e);
     const held = drag.current;
     if (!held) { setCursor(CROP_CURSORS[box ? cropHandleAt(px, py, box, width, height, REACH) : 'new']); return; }
-    onChange(dragCrop(held.from, held.handle, px / width - held.x, py / height - held.y));
+    const dx = px / width - held.x, dy = py / height - held.y;
+    onChange(ratio ? dragCropRatio(held.from, held.handle, dx, dy, ratio) : dragCrop(held.from, held.handle, dx, dy));
   };
   const up = () => {
     const held = drag.current;

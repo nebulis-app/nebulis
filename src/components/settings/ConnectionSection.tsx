@@ -31,7 +31,7 @@ import {
 } from '../../lib/api/telescopes';
 import { QueryFailure } from '../ui/QueryFailure';
 import { triggerImport, getImportStatus, getLibraryArchive } from '../../lib/api/library';
-import { deviceNoun, isDwarfKind, isSeestarKind } from '../../lib/telescopePresets';
+import { isDwarfKind, isSeestarKind } from '../../lib/telescopePresets';
 import { AddTelescopeModal } from './AddTelescopeModal';
 import { ReassignTelescopeModal } from './ReassignTelescopeModal';
 import { useTheme } from '../../hooks/useTheme';
@@ -158,6 +158,10 @@ export function ConnectionSection({
     refetchInterval: (query) => (query.state.data?.running ? 2000 : false),
   });
 
+  // The mutation only starts the run: why it then failed is in the status. Shown for the telescope last synced from here.
+  const syncFailure = syncMutation.isSuccess && importStatus && !importStatus.running && !importStatus.canceled
+    && importStatus.telescopeId === syncMutation.variables ? importStatus.error : null;
+
   const isAnyPending = deleteMutation.isPending
     || toggleAutoImportMutation.isPending
     || archiveMutation.isPending
@@ -227,6 +231,8 @@ export function ConnectionSection({
           })()}
         </p>
       )}
+
+      {syncFailure && <p role="alert" className={`mb-3 text-sm break-words ${isDark ? 'text-red-400' : 'text-red-600'}`}>{syncFailure}</p>}
 
       <div className="space-y-2 mb-3">
         <QueryFailure queries={[telescopesQuery]} compact />
@@ -802,13 +808,13 @@ function TransportPills({ telescope, isDark, online }: { telescope: TelescopePro
 
   return (
     <div className="flex items-center gap-1 shrink-0">
-      {netKind && <TransportPill kind={netKind} active={!noActive && isNetActive} pinned={!!netTransport && netTransport.id === pinnedId} offline={!online} isDark={isDark} noun={deviceNoun(telescope.kind)} />}
-      {showLocal && <TransportPill kind="local" active={!noActive && isLocalActive} pinned={localTransport?.id === pinnedId} offline={!online} isDark={isDark} noun={deviceNoun(telescope.kind)} />}
+      {netKind && <TransportPill kind={netKind} active={!noActive && isNetActive} pinned={!!netTransport && netTransport.id === pinnedId} offline={!online} isDark={isDark} isServer={telescope.kind === 'other'} />}
+      {showLocal && <TransportPill kind="local" active={!noActive && isLocalActive} pinned={localTransport?.id === pinnedId} offline={!online} isDark={isDark} isServer={telescope.kind === 'other'} />}
     </div>
   );
 }
 
-function TransportPill({ kind, active, pinned, offline, isDark, noun }: { kind: ConnectionType; active: boolean; pinned: boolean; offline: boolean; isDark: boolean; noun: string }) {
+function TransportPill({ kind, active, pinned, offline, isDark, isServer }: { kind: ConnectionType; active: boolean; pinned: boolean; offline: boolean; isDark: boolean; isServer: boolean }) {
   const { t } = useTranslation('settings');
   const Icon = kind === 'local' ? Usb : Network;
   const label = kind === 'local' ? t('connectionSection.usb') : t('connectionSection.wifi');
@@ -826,12 +832,14 @@ function TransportPill({ kind, active, pinned, offline, isDark, noun }: { kind: 
   // Offline wins over the pinned/active wording: a pinned transport on an
   // unreachable telescope is still configured, but saying it's "the transport
   // to use" reads as a live connection.
+  // A NAS or PC sharing a folder is a server, not a telescope: each has its own sentence, since the grammar differs too.
+  const context = isServer ? 'server' : undefined;
   const title = offline
-    ? t('connectionSection.pillOffline', { detail, noun })
+    ? t('connectionSection.pillOffline', { detail, context })
     : pinned
       ? t('connectionSection.pillPinned', { detail })
       : active
-        ? t('connectionSection.pillActive', { detail, noun })
+        ? t('connectionSection.pillActive', { detail, context })
         : t('connectionSection.pillInactive', { detail });
   return (
     <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[0.625rem] font-medium border ${tone}`} title={title}>

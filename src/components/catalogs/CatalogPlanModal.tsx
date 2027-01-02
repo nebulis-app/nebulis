@@ -10,6 +10,7 @@
  * consistent with "Plan My Night" on the planner page, and with every other
  * client.
  */
+import { useBestSettings } from '../../hooks/useBestSettings';
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient, skipToken } from '@tanstack/react-query';
@@ -132,8 +133,10 @@ export function CatalogPlanModal({
 
   // Settings → Planner: the same preferences as Plan My Night.
   const preferences = plannerPreferencesForRequest(usePlannerPreferences());
+  // With the server's ranking each block is as long as its object needs, so no length is sent.
+  const ranked = useBestSettings().data?.ruleOn === true;
   const planQuery = useQuery({
-    queryKey: ['catalog-night-plan', planKey[0], planKey[1], n, candidateIds, observerLat, observerLon, minAlt, moonPct, preferences],
+    queryKey: ['catalog-night-plan', planKey[0], planKey[1], n, candidateIds, observerLat, observerLon, minAlt, moonPct, preferences, ranked],
     enabled: !!planWindow && candidates.length > 0,
     staleTime: 30_000,
     queryFn: planWindow ? () => {
@@ -145,7 +148,7 @@ export function CatalogPlanModal({
         observerLon,
         windowStart: planWindow.start,
         windowEnd: planWindow.end,
-        slotMinutes,
+        slotMinutes: ranked ? undefined : slotMinutes,
         maxObjects: n,
         minAlt,
         moonIllumination: moonPct,
@@ -241,7 +244,7 @@ export function CatalogPlanModal({
             <X className="w-5 h-5" />
           </button>
           <h2 className="text-xl font-semibold flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-accent-500" />
+            <Sparkles className="w-5 h-5 text-slate-400" />
             {t('catalogPlanModal.title', { catalogLabel })}
           </h2>
           <p className={`text-sm mt-1 ${subtle}`}>

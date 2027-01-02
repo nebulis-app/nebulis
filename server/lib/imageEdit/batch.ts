@@ -10,9 +10,9 @@ import { getSnapshot } from './snapshots.js';
 import type { Recipe } from './schemas.js';
 
 export interface BatchItem { imageId: string; name: string; state: 'waiting' | 'working' | 'done' | 'failed'; error?: string; savedId?: string }
-export interface BatchJob { id: string; objectId: string; format: 'jpeg' | 'tiff'; items: BatchItem[]; finished: boolean }
+export interface BatchJob { id: string; objectId: string; format: 'jpeg' | 'png' | 'tiff'; items: BatchItem[]; finished: boolean }
 
-export interface BatchRequest { objectId: string; imageIds?: string[]; use: 'auto' | 'vivid' | { snapshotId: string }; format: 'jpeg' | 'tiff' }
+export interface BatchRequest { objectId: string; imageIds?: string[]; use: 'auto' | 'vivid' | { snapshotId: string }; format: 'jpeg' | 'png' | 'tiff' }
 
 const jobs = new Map<string, BatchJob>();
 let running: BatchJob | null = null;

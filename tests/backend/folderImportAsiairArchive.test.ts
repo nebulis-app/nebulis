@@ -20,6 +20,7 @@ import { createProfile } from '../../server/lib/telescopes';
 import { addOpticalConfig } from '../../server/lib/telescopeOpticalConfigs';
 import { stmts } from '../../server/lib/library/objects';
 import { LIBRARY_DIR } from '../../server/lib/paths';
+import { contentFor, stubFits } from './helpers/fitsBytes';
 
 const DARK = 'Dark_60s_Bin1_20240320-235959_0018.fit';
 const FLAT = 'Flat_1.0ms_Bin1_S_gain100_20240320-233122_-10.5C_0001.fit';
@@ -57,7 +58,7 @@ describe('folder import of an ASIAIR tree', () => {
     const write = (rel: string, contents: string) => {
       const abs = path.join(root, rel);
       fs.mkdirSync(path.dirname(abs), { recursive: true });
-      fs.writeFileSync(abs, contents);
+      fs.writeFileSync(abs, contentFor(rel, contents));
     };
     write(path.join('Autorun', 'Light', 'M42', LIGHT), 'light');
     write(path.join('Autorun', 'Dark', DARK), 'dark');
@@ -103,7 +104,7 @@ describe('folder import of an ASIAIR tree', () => {
   it('stamps the chosen optical configuration on the imported nights, and only one of that telescope', async () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'asiair-optics-'));
     fs.mkdirSync(path.join(root, 'M42'), { recursive: true });
-    fs.writeFileSync(path.join(root, 'M42', LIGHT), 'light');
+    fs.writeFileSync(path.join(root, 'M42', LIGHT), stubFits('light'));
     const profile = createProfile({ name: 'Elendil', kind: 'asiair' });
     const other = createProfile({ name: 'Other', kind: 'asiair' });
     const reducer = addOpticalConfig(profile.id, { name: 'Reducer', focalLengthMm: 456, sensorWidthMm: 11.1, sensorHeightMm: 6.3 });

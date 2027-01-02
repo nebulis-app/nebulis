@@ -8,6 +8,8 @@
 import { randomUUID } from 'crypto';
 import fs from 'fs';
 import path from 'path';
+import { objectsWithFiles, readStored, rowsFingerprint, store } from './storedTotals.js';
+import { takeTurns } from '../takeTurns.js';
 import db from '../db.js';
 import { getCatalogEntry } from '../catalogLookup.js';
 import { nightHasUserContent, resolveCatalogMeta, stmts as objectStmts } from './objects.js';
@@ -26,13 +28,14 @@ import { isNonObjectFolder } from './objectDiscovery.js';
 import { STARTRAILS_FOLDER } from '../walkers/dwarfWalker.js';
 import { deriveFileDate, confidenceForSource, type DateSource } from './dateDerivation.js';
 import { countSkip, summarizeSkips, type ImportSkipSummary, type SkipTally } from './importFilter.js';
-import { observingNightDate } from '../telescopeFiles.js';
+import { isSidecarFile, observingNightDate } from '../telescopeFiles.js';
 import { activeSiteTimeZone } from '../siteTimeZone.js';
 import { LINKED_SOURCE_DIR_NAME } from './archiveFolders.js';
 import { nicknamesFromFolderNames, mergeNicknames } from './nicknames.js';
 import { getAliasesForCanonical } from '../catalogAliases.js';
 import type { CatalogMatch } from './folderScan.js';
 import { log } from '../logger.js';
+import { reconcileObjectLayouts } from './libraryLayout.js';
 import { getLibraryDir } from '../libraryPath.js';
 import { DATA_DIR } from '../paths.js';
 import { getArchiveConfig } from '../archive/archiveConfig.js';
@@ -344,22 +347,31 @@ function pruneEmptySessions(pairs: Iterable<LinkedDateFields>): void {
   }
 }
 
+const USER_DATA_TABLES = ['notes', 'favorites', 'objectNotes', 'sessionProcessedImages', 'projectArchives', 'projects'] as const;
+
 /**
  * Soft-delete each object that no longer has a single `libraryFiles` row of
- * any kind and carries no user data (notes, object note, favorites) — what is left after
- * a source's files are unlinked, per contract Open Question 1. An object that
- * still has any file, managed or from another source, is untouched.
+ * any kind and carries no user data (notes, object note, favorites, finished pictures,
+ * project files, projects) — what is left after a source's files are unlinked, per
+ * contract Open Question 1. An object that still has any file, managed or from another
+ * source, is untouched.
  */
 function retireEmptyObjects(objectIds: Iterable<string>): string[] {
   const retired: string[] = [];
+  const kept: string[] = [];
   for (const objectId of objectIds) {
     if (countLibraryFilesForObject(objectId) > 0) continue;
-    const hasNotes = db.prepare<[string], { n: number }>('SELECT COUNT(*) AS n FROM notes WHERE objectId = ?').get(objectId)?.n ?? 0;
-    const hasFavs = db.prepare<[string], { n: number }>('SELECT COUNT(*) AS n FROM favorites WHERE objectId = ?').get(objectId)?.n ?? 0;
-    const hasObjectNote = db.prepare<[string], { n: number }>('SELECT COUNT(*) AS n FROM objectNotes WHERE objectId = ?').get(objectId)?.n ?? 0;
-    if (hasNotes > 0 || hasFavs > 0 || hasObjectNote > 0) continue;
+    if (USER_DATA_TABLES.some(table => db.prepare(`SELECT 1 FROM ${table} WHERE objectId = ? LIMIT 1`).get(objectId) !== undefined)) {
+      kept.push(objectId);
+      continue;
+    }
     objectStmts.markObjectDeleted.run(new Date().toISOString(), objectId);
     retired.push(objectId);
+  }
+  // Only its linked files said a kept object needs no conversion. Without this the app asks to convert a library with
+  // nothing to convert.
+  if (kept.length > 0) {
+    reconcileObjectLayouts(kept).catch(err => log.warn({ err: err instanceof Error ? err.message : String(err) }, '[linked] layout check failed'));
   }
   return retired;
 }
@@ -641,6 +653,8 @@ export async function scanSource(rootPath: string, settings: Record<string, unkn
   };
   const unresolvedByDir = new Map<string, { fileCount: number; bytes: number }>();
   const disagreements: ScanSourceResult['disagreements'] = [];
+  /** Notes and logs beside no picture. Not offered for assignment: there is no observation in them. */
+  const strayNotes: SkipTally = new Map();
 
   const yielder = createYielder();
   for (const file of attribution.files) {
@@ -657,6 +671,10 @@ export async function scanSource(rootPath: string, settings: Record<string, unkn
     addOccupant(directOccupants, fileDir, occupant);
     for (const dir of dirAndAncestors(fileDir)) addOccupant(subtreeOccupants, dir, occupant);
 
+    if (!file.objectId && isSidecarFile(file.relPath)) {
+      countSkip(strayNotes, 'unsupported-type', 1, walkedFile.size, [file.relPath]);
+      continue;
+    }
     if (!file.objectId) {
       const dirPath = file.relPath.includes('/') ? file.relPath.slice(0, file.relPath.lastIndexOf('/')) : '';
       const acc = unresolvedByDir.get(dirPath) ?? { fileCount: 0, bytes: 0 };
@@ -719,6 +737,7 @@ export async function scanSource(rootPath: string, settings: Record<string, unkn
   const excludedFolders = Array.from(excluded).sort();
   const skipTally: SkipTally = new Map();
   for (const item of walked.skipped) countSkip(skipTally, item.reason, item.count, item.bytes, item.samples);
+  for (const [reason, v] of strayNotes) countSkip(skipTally, reason, v.count, v.bytes, v.samples);
   countSkip(skipTally, 'non-observation-folder', excludedFolders.length, 0, excludedFolders);
 
   return {
@@ -850,7 +869,7 @@ export type LinkErrorCode =
   | 'OVERLAPS_ARCHIVE'
   | 'ALREADY_LINKED'
   | 'ALREADY_IMPORTED'
-  | 'SOURCE_NOT_FOUND'
+  | 'LINKED_SOURCE_NOT_FOUND'
   | 'INVALID_LABEL'
   | 'INVALID_REFRESH'
   | 'INVALID_TELESCOPE';
@@ -930,7 +949,7 @@ export function renameSource(id: string, label: string): LibrarySourceRow {
   }
   const info = db.prepare('UPDATE librarySources SET label = ? WHERE id = ?').run(trimmed, id);
   const row = info.changes > 0 ? getLibrarySource(id) : null;
-  if (!row) throw new LinkSourceError('SOURCE_NOT_FOUND', 'That linked folder no longer exists.');
+  if (!row) throw new LinkSourceError('LINKED_SOURCE_NOT_FOUND', 'That linked folder no longer exists.');
   return row;
 }
 
@@ -941,18 +960,18 @@ export function setRefreshInterval(id: string, minutes: number | null): LibraryS
   }
   const info = db.prepare('UPDATE librarySources SET refreshIntervalMin = ? WHERE id = ?').run(minutes, id);
   const row = info.changes > 0 ? getLibrarySource(id) : null;
-  if (!row) throw new LinkSourceError('SOURCE_NOT_FOUND', 'That linked folder no longer exists.');
+  if (!row) throw new LinkSourceError('LINKED_SOURCE_NOT_FOUND', 'That linked folder no longer exists.');
   return row;
 }
 
 /** Switch the nightly frame analysis on or off for one linked folder, keeping its other link options. */
 export function setAnalyzeFrames(id: string, on: boolean): LibrarySourceRow {
   const row = getLibrarySource(id);
-  if (!row) throw new LinkSourceError('SOURCE_NOT_FOUND', 'That linked folder no longer exists.');
+  if (!row) throw new LinkSourceError('LINKED_SOURCE_NOT_FOUND', 'That linked folder no longer exists.');
   const options: LinkImportOptions = { ...parseImportOptions(row.importOptions), analyzeFrames: on };
   db.prepare('UPDATE librarySources SET importOptions = ? WHERE id = ?').run(JSON.stringify(options), id);
   const updated = getLibrarySource(id);
-  if (!updated) throw new LinkSourceError('SOURCE_NOT_FOUND', 'That linked folder no longer exists.');
+  if (!updated) throw new LinkSourceError('LINKED_SOURCE_NOT_FOUND', 'That linked folder no longer exists.');
   return updated;
 }
 
@@ -989,7 +1008,7 @@ function setSourceTelescope(source: LibrarySourceRow, change: Partial<LinkedTele
 export function updateSource(id: string, update: SourceUpdate): LibrarySourceRow {
   return db.transaction(() => {
     let row = getLibrarySource(id);
-    if (!row) throw new LinkSourceError('SOURCE_NOT_FOUND', 'That linked folder no longer exists.');
+    if (!row) throw new LinkSourceError('LINKED_SOURCE_NOT_FOUND', 'That linked folder no longer exists.');
     if (update.label !== undefined) row = renameSource(id, update.label);
     if (update.refreshIntervalMin !== undefined) row = setRefreshInterval(id, update.refreshIntervalMin);
     if (update.analyzeFrames !== undefined) row = setAnalyzeFrames(id, update.analyzeFrames);
@@ -1096,7 +1115,7 @@ export async function rescanSource(
   options: { removeMissingNow?: boolean } = {},
 ): Promise<RescanSourceResult> {
   const source = getLibrarySource(id);
-  if (!source) throw new LinkSourceError('SOURCE_NOT_FOUND', 'That linked folder no longer exists.');
+  if (!source) throw new LinkSourceError('LINKED_SOURCE_NOT_FOUND', 'That linked folder no longer exists.');
   // Read the tree with the options the link used, not whatever the app-wide
   // setting happens to be today.
   const settings = { ...baseSettings, ...parseImportOptions(source.importOptions) };
@@ -1119,7 +1138,13 @@ export async function rescanSource(
   try { rootIsDir = (await withDeadline(fs.promises.stat(source.rootPath), 15_000, 'stat')).isDirectory(); } catch { /* offline, or a mount that stopped answering */ }
   if (!rootIsDir) return goOffline();
 
-  const walked = await walkSource(source.rootPath, settings);
+  const storedRows = db.prepare<[string], StoredLinkedRow>(
+    'SELECT relPath, fileName, objectId, sourcePath, bytes, mtimeMs, missingSince, captureDate, captureTime, sessionDateOverride FROM libraryFiles WHERE sourceId = ?',
+  );
+  // Only read when the walk meets a damaged file, which most rescans never do.
+  let linked: Set<string | null> | null = null;
+  const walked = await walkSource(source.rootPath, settings, relPath =>
+    (linked ??= new Set(storedRows.all(id).map(r => r.sourcePath))).has(relPath));
   result.truncated = walked.truncated;
   result.depthLimited = walked.depthLimited;
 
@@ -1135,9 +1160,7 @@ export async function rescanSource(
   applyDesignationRedirects(attribution);
   const byRelPath = new Map(walked.files.map(f => [f.relPath, f]));
 
-  const stored = db.prepare<[string], StoredLinkedRow>(
-    'SELECT relPath, fileName, objectId, sourcePath, bytes, mtimeMs, missingSince, captureDate, captureTime, sessionDateOverride FROM libraryFiles WHERE sourceId = ?',
-  ).all(id);
+  const stored = storedRows.all(id);
   const storedByPath = new Map<string, StoredLinkedRow>();
   for (const r of stored) if (r.sourcePath) storedByPath.set(r.sourcePath, r);
 
@@ -1178,6 +1201,8 @@ export async function rescanSource(
     }
   }
 
+  // Unlinked while this scan was reading: nothing after this point waits, so the rows written below cannot outlive it.
+  if (!getLibrarySource(id)) throw new LinkSourceError('LINKED_SOURCE_NOT_FOUND', 'That linked folder no longer exists.');
   recordLinkedLibraryFiles(toRecord);
   // Every object this source still owns, not just the ones whose files changed:
   // it also un-deletes an object left tombstoned by an earlier run and refreshes
@@ -1205,7 +1230,17 @@ export async function rescanSource(
   if (!walked.truncated) {
     const isUnderUnreadable = (rel: string): boolean =>
       walked.unreadableDirs.some(dir => rel === dir || rel.startsWith(`${dir}/`));
-    const gone = stored.filter(r => r.sourcePath && !stillPresent.has(r.sourcePath) && !isUnderUnreadable(r.sourcePath));
+    const notPresent = stored.filter(r => r.sourcePath && !stillPresent.has(r.sourcePath) && !isUnderUnreadable(r.sourcePath));
+    // Notes an earlier version linked as an observation. They are still on disk, so they are not "missing": just dropped.
+    const strayNotes = notPresent.filter(r => r.sourcePath && byRelPath.has(r.sourcePath) && isSidecarFile(r.fileName));
+    if (strayNotes.length > 0) {
+      // The first call flags them, the second removes what is flagged.
+      markLinkedFilesMissing(strayNotes.map(r => r.relPath), 0);
+      markLinkedFilesMissing(strayNotes.map(r => r.relPath), 0);
+      pruneEmptySessions(strayNotes);
+      retireEmptyObjects(new Set(strayNotes.map(r => r.objectId)));
+    }
+    const gone = notPresent.filter(r => !strayNotes.includes(r));
     // A file already flagged that is *still* gone, and has been for the grace
     // period, is the second strike; one that was flagged and has come back was
     // un-flagged by the upsert above.
@@ -1259,11 +1294,30 @@ export interface DeleteSourceResult {
 
 /**
  * Unlink a folder: drop its index rows, never its files. An object left with
- * no files of any kind and no notes/favorites is soft-deleted (restorable);
+ * no files of any kind and nothing the person made (see retireEmptyObjects) is
+ * soft-deleted (restorable);
  * an object with a note, a favorite, or files from another source stays.
  */
 export function deleteSource(id: string): DeleteSourceResult {
-  if (!getLibrarySource(id)) throw new LinkSourceError('SOURCE_NOT_FOUND', 'That linked folder no longer exists.');
+  if (!getLibrarySource(id)) throw new LinkSourceError('LINKED_SOURCE_NOT_FOUND', 'That linked folder no longer exists.');
+  return dropSource(id);
+}
+
+/**
+ * Drop file rows whose linked folder is gone. A folder unlinked during its own rescan used to leave these: listed on the
+ * object's page with pictures that never load, and with no folder in Settings to unlink. Returns how many were dropped.
+ */
+export function removeOrphanedLinkedFiles(): number {
+  // One index step per folder, not a read of every file.
+  const next = db.prepare<[string], { id: string | null }>('SELECT MIN(sourceId) AS id FROM libraryFiles WHERE sourceId > ?');
+  let dropped = 0;
+  for (let id = next.get('')?.id; id; id = next.get(id)?.id) {
+    if (!getLibrarySource(id)) dropped += dropSource(id).filesUnlinked;
+  }
+  return dropped;
+}
+
+function dropSource(id: string): DeleteSourceResult {
   const nights = db.prepare<[string], LinkedDateFields>(
     'SELECT objectId, captureDate, captureTime, sessionDateOverride FROM libraryFiles WHERE sourceId = ?',
   ).all(id);
@@ -1295,28 +1349,43 @@ export interface LinkedSourceSummary extends LibrarySourceRow {
   offline: boolean;
 }
 
-export function summarizeSources(): LinkedSourceSummary[] {
-  const counts = db.prepare<[], { sourceId: string; files: number; objects: number; bytes: number; missing: number }>(
-    // Files, objects and bytes count what is still there; the missing rows are counted on their own (see rescanSource).
-    `SELECT sourceId,
-            SUM(CASE WHEN missingSince IS NULL THEN 1 ELSE 0 END) AS files,
-            COUNT(DISTINCT CASE WHEN missingSince IS NULL THEN objectId END) AS objects,
-            COALESCE(SUM(CASE WHEN missingSince IS NULL THEN bytes ELSE 0 END), 0) AS bytes,
-            SUM(CASE WHEN missingSince IS NOT NULL THEN 1 ELSE 0 END) AS missing
-       FROM libraryFiles WHERE sourceId IS NOT NULL GROUP BY sourceId`,
-  ).all();
-  const bySource = new Map(counts.map(c => [c.sourceId, c]));
-  return listLibrarySources().map(s => {
-    const c = bySource.get(s.id);
-    let offline = true;
-    try { offline = !fs.statSync(s.rootPath).isDirectory(); } catch { /* unreadable */ }
-    return {
-      ...s,
-      fileCount: c?.files ?? 0,
-      objectCount: c?.objects ?? 0,
-      bytes: c?.bytes ?? 0,
-      missingCount: c?.missing ?? 0,
-      offline,
-    };
-  });
+interface LinkedShare { sourceId: string; files: number; bytes: number; missing: number }
+// Files and bytes count what is still there; the missing rows are counted on their own (see rescanSource).
+const linkedSharesStmt = db.prepare<[string], LinkedShare>(
+  `SELECT sourceId, COUNT(CASE WHEN missingSince IS NULL THEN 1 END) AS files,
+          COALESCE(SUM(CASE WHEN missingSince IS NULL THEN bytes END), 0) AS bytes, COUNT(missingSince) AS missing
+     FROM libraryFiles INDEXED BY idx_libraryFiles_objectSource WHERE objectId = ? AND sourceId IS NOT NULL GROUP BY sourceId`,
+);
+
+/** What each linked folder holds of one object, stored until the object's files change. */
+function linkedShares(objectId: string): LinkedShare[] {
+  const fingerprint = rowsFingerprint(objectId, 'linked');
+  const stored = readStored(objectId, 'linked', fingerprint);
+  if (Array.isArray(stored)) return stored as LinkedShare[];
+  const shares = linkedSharesStmt.all(objectId);
+  store(objectId, 'linked', fingerprint, shares);
+  return shares;
+}
+
+export async function summarizeSources(): Promise<LinkedSourceSummary[]> {
+  const sources = listLibrarySources();
+  if (sources.length === 0) return [];
+  const totals = new Map(sources.map(s => [s.id, { fileCount: 0, objectCount: 0, bytes: 0, missingCount: 0 }]));
+  const turn = takeTurns();
+  for (const objectId of objectsWithFiles()) {
+    for (const share of linkedShares(objectId)) {
+      const total = totals.get(share.sourceId);
+      if (!total) continue;
+      total.fileCount += share.files;
+      total.bytes += share.bytes;
+      total.missingCount += share.missing;
+      if (share.files > 0) total.objectCount++;
+    }
+    await turn();
+  }
+  return Promise.all(sources.map(async s => ({
+    ...s,
+    ...totals.get(s.id)!,
+    offline: !(await fs.promises.stat(s.rootPath).then(st => st.isDirectory(), () => false)),
+  })));
 }

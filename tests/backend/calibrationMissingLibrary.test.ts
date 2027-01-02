@@ -97,10 +97,10 @@ describe('the calibration missing alert, from the library', () => {
     expect(await runCalibrationMissingAlert(EVENING)).toBe(1);
     expect(received).toHaveLength(1);
     const alert = received[0]!;
-    expect(alert).toMatchObject({ event: 'calibration.missing', title: 'Calibration missing for Crescent Nebula tonight' });
+    expect(alert).toMatchObject({ event: 'calibration.missing', title: 'Calibration missing for tonight' });
     const lines = String(alert.message).split('\n');
     expect(lines).toEqual([
-      'Darks: 300 s, gain 100, offset 50, -10 °C, ZWO ASI2600MM Pro (for Crescent Nebula)',
+      'Darks: 300 s, gain 100, offset 50, −10 °C, ZWO ASI2600MM Pro (for Crescent Nebula)',
       expect.stringMatching(/^Flats: Ha, .*ZWO ASI2600MM Pro \(for Crescent Nebula\)$/),
     ]);
     expect(String(alert.message)).not.toContain('OIII');

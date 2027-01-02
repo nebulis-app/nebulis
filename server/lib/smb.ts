@@ -21,7 +21,7 @@ import * as posix from './smb.posix.js';
 import * as local from './smb.local.js';
 import * as ftp from './smb.ftp.js';
 import { loadSettings } from './smb.shared.js';
-import { ensureSmbReachable, recordSmbOpResult } from './smbReachability.js';
+import { ensureSmbReachable, recordListingFailure, recordSmbOpResult } from './smbReachability.js';
 import { debugLog, isDebugLoggingEnabled } from './debugLogger.js';
 import type { TelescopeProfile } from './telescopes.js';
 import type { SmbEntry } from './smb.shared.js';
@@ -59,7 +59,7 @@ async function preflight(profile: AnyProfile): Promise<void> {
   } catch (err) {
     // Feed the status pill: without this a host that just failed preflight
     // still reads ONLINE until three status probes in a row fail.
-    recordSmbOpResult(hostname, false, err instanceof Error ? err.message : String(err));
+    recordSmbOpResult(hostname, false, err instanceof Error ? err.message : String(err), true);
     if (isDebugLoggingEnabled()) {
       debugLog('smb', `Preflight failed: ${hostname} not reachable on port 445 — ${err instanceof Error ? err.message : err}`);
     }
@@ -107,7 +107,8 @@ export async function smbListDir(path: string, profile?: AnyProfile): Promise<Sm
         recordSmbOpResult(hostname, true);
         return entries;
       } catch (err) {
-        recordSmbOpResult(hostname, false, err instanceof Error ? err.message : String(err));
+        const { host, port } = ftp.parseFtpHost(hostname ?? '');
+        await recordListingFailure(hostname, err instanceof Error ? err.message : String(err), host, port);
         throw err;
       }
     }
@@ -123,7 +124,7 @@ export async function smbListDir(path: string, profile?: AnyProfile): Promise<Sm
       recordSmbOpResult(hostname, true);
       return entries;
     } catch (err) {
-      recordSmbOpResult(hostname, false, err instanceof Error ? err.message : String(err));
+      await recordListingFailure(hostname, err instanceof Error ? err.message : String(err));
       throw err;
     }
   }, entries => `${entries.length} entr${entries.length === 1 ? 'y' : 'ies'}`);

@@ -17,6 +17,9 @@ import {
 import { ScoreDial } from '../ui/ScoreDial';
 import { useTheme } from '../../hooks/useTheme';
 
+/** Gusts at or above this shake a small mount. */
+const GUSTY_KMH = 35;
+
 interface Props {
   hour: ForecastHour;
   moonIllumination: number;
@@ -110,11 +113,16 @@ export function HourDetail({
 
           <div className="mt-4 flex flex-wrap gap-1.5">
             <Stat isDark={isDark}><Wind className="h-3 w-3" />{formatWind(hour.wind, windUnit)}</Stat>
+            {hour.gusts != null && (
+              <Stat isDark={isDark}>
+                <span className={hour.gusts >= GUSTY_KMH ? 'text-amber-500' : ''}>{t('hourDetail.gusts', { value: formatWind(hour.gusts, windUnit) })}</span>
+              </Stat>
+            )}
             <Stat isDark={isDark}>{t('hourDetail.temp', { value: formatTemp(hour.temperature, tempUnit) })}</Stat>
             <Stat isDark={isDark}><Droplets className="h-3 w-3" />{t('hourDetail.dewPt', { value: formatTemp(hour.dewPoint, tempUnit) })}</Stat>
-            {hour.jetStream != null && (
-              <Stat isDark={isDark} title={t('hourDetail.jetStreamTitle')}>
-                {t('hourDetail.jet', { value: formatWind(hour.jetStream, windUnit) })}
+            {hour.seeing != null && (
+              <Stat isDark={isDark} title={t('hourDetail.seeingNote')}>
+                {t('hourDetail.seeingGuess', { value: t(`hourDetail.seeingName.${SEEING_KEYS[hour.seeing] || 'average'}`) })}
               </Stat>
             )}
             {hour.cape != null && hour.cape > 50 && (
@@ -132,10 +140,27 @@ export function HourDetail({
       </div>
 
       <div className="relative mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <BreakdownBar isDark={isDark} label={t('hourDetail.clouds')} value={vis.breakdown.clouds} detail={t('hourDetail.coverPercent', { percent: hour.cloudCover })} />
-        <BreakdownBar isDark={isDark} label={t('hourDetail.seeing')} value={vis.breakdown.seeing} detail={hour.seeing ? t(`hourDetail.seeingName.${SEEING_KEYS[hour.seeing] || 'average'}`) : t('hourDetail.noData')} />
+        <BreakdownBar
+          isDark={isDark}
+          label={t('hourDetail.clouds')}
+          value={vis.breakdown.clouds}
+          detail={hour.cloudP25 !== undefined && hour.cloudP75 !== undefined
+            ? t('hourDetail.cloudRange', { percent: hour.cloudCover, low: hour.cloudP25, high: hour.cloudP75 })
+            : t('hourDetail.coverPercent', { percent: hour.cloudCover })}
+        />
         <BreakdownBar isDark={isDark} label={t('hourDetail.moon')} value={vis.breakdown.moon} detail={hour.moonUp === false ? t('hourDetail.moonDown') : t('hourDetail.litPercent', { percent: moonIllumination })} />
-        <BreakdownBar isDark={isDark} label={t('hourDetail.transparency')} value={vis.breakdown.transparency} detail={t('hourDetail.humidityPercent', { percent: hour.humidity })} />
+        <BreakdownBar
+          isDark={isDark}
+          label={t('hourDetail.haze')}
+          value={vis.breakdown.haze}
+          detail={hour.aerosol == null ? t('hourDetail.noData') : t(`hourDetail.hazeName.${hour.aerosol <= 0.15 ? 'clear' : hour.aerosol <= 0.4 ? 'some' : 'thick'}`)}
+        />
+        <BreakdownBar
+          isDark={isDark}
+          label={t('hourDetail.upperWind')}
+          value={vis.breakdown.upperWind}
+          detail={hour.upperWind == null ? t('hourDetail.noData') : formatWind(hour.upperWind, windUnit)}
+        />
       </div>
 
       {vis.dewWarning && (

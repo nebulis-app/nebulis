@@ -24,6 +24,8 @@ export interface ObservingSite {
    *  treated as visible). */
   visibleSkyMap: boolean[];
   bortleClass: number | null;
+  /** True when a person chose the class; it is then never replaced on its own. Absent from an older server. */
+  bortleManual?: boolean;
   /** The imaging window (src/lib/imagingWindow.ts): the twilight it starts from, and minutes after that dusk it
    *  opens and before that dawn it closes (negative moves it the other way). Absent from an older server, which
    *  means astronomical, 0 and 0. */
@@ -49,6 +51,8 @@ export interface ObservingSiteInput {
   horizonProfile?: number[];
   visibleSkyMap?: boolean[];
   bortleClass?: number | null;
+  /** False asks for the class to be looked up; the lookup itself is `lookupSiteBortle`. */
+  bortleManual?: boolean;
   darkness?: 'astronomical' | 'nautical';
   windowStartOffsetMin?: number;
   windowEndOffsetMin?: number;
@@ -98,7 +102,7 @@ export interface SiteBortleResult {
 }
 
 /**
- * Look the site's light pollution class up from satellite data.
+ * Look the site's light pollution class up from satellite data. The server saves it to the site.
  *
  * Admin only, and the one call in the app that sends the observer's exact
  * coordinates to a third party. The server enforces the admin check as well;

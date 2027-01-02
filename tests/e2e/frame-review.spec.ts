@@ -104,6 +104,12 @@ async function openSubframes(page: Page) {
   await page.goto('/observations/M42/2024-03-15');
   await page.getByRole('tab', { name: /sub-?frames/i }).or(page.getByRole('button', { name: /sub-?frames/i })).first().click();
   await expect(page.getByRole('status').filter({ hasText: /needs? a decision|frames decided|Checking/ })).toBeVisible();
+  // The list starts below the fold. Bring it up now and let the scroll finish, or the one Playwright does before a click
+  // arrives after it and closes the menu the click opened.
+  await page.getByRole('tablist').first().evaluate(async el => {
+    el.scrollIntoView({ block: 'center' });
+    await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+  });
 }
 
 const queue = (page: Page) =>
@@ -144,7 +150,7 @@ test.describe('Sub-frames review: the queue', () => {
     // One hover away, not a sentence on the page: the icon next to the filters carries it.
     const sentence = /A typical frame this night: 240 stars/;
     await expect(page.getByRole('tooltip')).toHaveCount(0);
-    await page.locator('[aria-describedby]').filter({ has: page.locator('svg') }).first().hover();
+    await page.locator('[aria-describedby]').filter({ has: page.locator('svg.lucide-info') }).first().hover();
     await expect(page.getByRole('tooltip')).toContainText(sentence);
   });
 
@@ -873,7 +879,7 @@ test.describe('Sub-frame viewer stretch slider', () => {
     await page.mouse.click(box.x + box.width / 2, box.y + 8);
     expect(Number(await slider.inputValue())).toBeGreaterThan(0.8);
     await slider.dblclick({ position: { x: box.width / 2, y: box.height - 8 } });
-    await expect(slider).toHaveValue('0.5');
+    await expect(slider).toHaveValue('0.25');
   });
 
   test('the keyboard works again after a mouse drag', async ({ page }) => {

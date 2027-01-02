@@ -231,7 +231,7 @@ export function BackupStatus() {
           <h2 className={`font-display flex items-center gap-2 font-semibold ${
             isDark ? 'text-white' : 'text-slate-900'
           }`}>
-            <Telescope className="h-4 w-4 text-accent-500" aria-hidden="true" />
+            <Telescope className="h-4 w-4 text-slate-400" aria-hidden="true" />
             {t('backupStatus.telescopes')}
           </h2>
         </header>

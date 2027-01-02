@@ -31,6 +31,8 @@ export type ImportSkipReason =
   | 'jpg-disabled'
   | 'fits-disabled'
   | 'videos-disabled'
+  | 'damaged-fits'
+  | 'damaged-image'
   | 'unsupported-type';
 
 /** Reads as "<count> <label>", e.g. "1184 sub-frames, because ...". */
@@ -56,6 +58,9 @@ export const SKIP_LABELS: Record<ImportSkipReason, string> = {
   'jpg-disabled': 'JPG images, because JPG import is off',
   'fits-disabled': 'FITS images, because FITS import is off',
   'videos-disabled': 'videos, because video import is off',
+  // Never returned by classifyImportFile, which sees only the name: the walks and the copy open the file (fitsIntegrity.ts).
+  'damaged-fits': 'damaged FITS files (empty, not FITS, or cut short)',
+  'damaged-image': 'damaged pictures (empty or cut short)',
   'unsupported-type': 'files of a type Nebulis cannot import',
 };
 

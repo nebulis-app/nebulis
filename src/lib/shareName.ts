@@ -6,10 +6,13 @@
  * server/lib/smb.shared.ts runs on every write and rejects the same inputs.
  * This is the same hand-synced arrangement as TELESCOPE_KINDS and
  * ConnectionType, which also cannot share a source without a monorepo. Keep
- * the rules and wording here in step with that function.
+ * the rules here, and the English wording (`lib.share` in common.json), in step
+ * with that function.
  *
  * Returns null when the value is acceptable, or the reason it is not.
  */
+import { libText } from './libText';
+
 export function shareNameError(raw: string): string | null {
   const trimmed = raw.trim();
   if (!trimmed) return null; // Emptiness is handled by the caller's own required check.
@@ -18,22 +21,22 @@ export function shareNameError(raw: string): string | null {
     const [host, ...segments] = rest.replace(/\\/g, '/').split('/').filter(Boolean);
     const share = segments.join('/');
     return host && share
-      ? ` Put "${host}" in the Hostname field and "${share}" here.`
+      ? ` ${libText('share.split', { host, share })}`
       : '';
   };
 
   const scheme = /^([a-z][a-z0-9+.-]*):\/\//i.exec(trimmed);
   if (scheme) {
-    return `Enter the share name only, not a full ${scheme[1]}:// URL.`
+    return libText('share.url', { scheme: scheme[1] })
       + splitAdvice(trimmed.slice(scheme[0].length));
   }
   if (/^[\\/]{2}/.test(trimmed)) {
-    return 'Enter the share name only, not a full \\\\server\\share path.'
+    return libText('share.unc')
       + splitAdvice(trimmed.replace(/^[\\/]+/, ''));
   }
 
   const segments = trimmed.replace(/\\/g, '/').split('/').filter(Boolean);
-  if (segments.length === 0) return 'Share name is required.';
+  if (segments.length === 0) return libText('share.required');
   const subpath = segments.slice(1).join('/');
   if (subpath) {
     // Mirrors sanitizePath + validatePathNoTraversal on the server. The
@@ -41,9 +44,9 @@ export function shareNameError(raw: string): string | null {
     // has to match the server's character class exactly.
     // eslint-disable-next-line no-control-regex
     if (/[\x00-\x1f\x7f`$\\";|&\r\n]/.test(subpath)) {
-      return `Invalid characters in path: ${subpath}`;
+      return libText('share.characters', { path: subpath });
     }
-    if (subpath.split('/').includes('..')) return 'Path traversal detected';
+    if (subpath.split('/').includes('..')) return libText('share.traversal');
   }
   return null;
 }

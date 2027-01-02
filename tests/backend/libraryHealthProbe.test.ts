@@ -80,6 +80,8 @@ describe('analyzeLibrary', () => {
     const analysis = await analyzeLibrary();
     expect(analysis.staleRecords.count).toBe(1);
     expect(analysis.unreadable).toBe(0);
+    expect(analysis.affected.staleRecords).toEqual([{ objectId: OBJECT_ID, path: `${FOLDER}/${SESSION}/${SUB}` }]);
+    expect(analysis.affected.missingObjects).toEqual([]);
   });
 
   it.each(['EACCES', 'EIO'])('does not list a file as stale when the check fails with %s', async code => {
@@ -87,6 +89,15 @@ describe('analyzeLibrary', () => {
     const analysis = await analyzeLibrary();
     expect(analysis.staleRecords.count).toBe(0);
     expect(analysis.unreadable).toBe(1);
+  });
+
+  it('names the folder of an object whose folder is gone, and of one still stored flat', async () => {
+    fs.rmSync(path.join(getLibraryDir(), FOLDER), { recursive: true, force: true });
+    db.prepare("UPDATE libraryObjects SET layout = 'flat' WHERE objectId = ?").run(OBJECT_ID);
+    const analysis = await analyzeLibrary();
+    expect(analysis.affected.missingObjects).toContainEqual({ objectId: OBJECT_ID, path: FOLDER });
+    expect(analysis.affected.flatObjects).toContainEqual({ objectId: OBJECT_ID, path: FOLDER });
+    expect(analysis.affected.flatObjects).toHaveLength(analysis.flatObjects);
   });
 
   it('does not flag an object that never had files', async () => {

@@ -44,7 +44,7 @@ import {
   type LibraryLayout,
   type ObjectFileEntry,
 } from './libraryLayout.js';
-import { objectRelativePath, recordLibraryFiles, roleForFile, type RecordFileInput } from './libraryFiles.js';
+import { objectRelativePath, recordLibraryFiles, resolverFor, roleForFile, sessionDateForRow, type RecordFileInput } from './libraryFiles.js';
 
 /** Mirrors the walk's depth cap inside a session folder (libraryLayout.ts MAX_SESSION_DEPTH). */
 const MAX_DIR_DEPTH = 4;
@@ -148,15 +148,28 @@ export async function deriveStaleFacts(): Promise<number> {
 const indexedAtStmt = db.prepare<[string], { indexedAt: string | null }>(
   'SELECT indexedAt FROM libraryObjects WHERE objectId = ?',
 );
-const liveRowsStmt = db.prepare<[string], {
+interface LiveRow {
   relPath: string; fileName: string; bytes: number; mtimeMs: number | null;
   parsedType: string | null; parsedExt: string | null; parsedStamp: string | null; parsedThumb: number | null; parserVersion: number | null;
-}>(
+}
+const liveRowsStmt = db.prepare<[string], LiveRow>(
   `SELECT relPath, fileName, bytes, mtimeMs, parsedType, parsedExt, parsedStamp, parsedThumb, parserVersion
      FROM libraryFiles WHERE objectId = ? AND sourceId IS NULL AND missingSince IS NULL ORDER BY relPath`,
 );
+/** Everything but the sub-frames, which are nearly all of a library and never a picture. */
+const livePicturesStmt = db.prepare<[string], LiveRow & { captureDate: string | null; captureTime: string | null; sessionDateOverride: string | null }>(
+  `SELECT relPath, fileName, bytes, mtimeMs, parsedType, parsedExt, parsedStamp, parsedThumb, parserVersion,
+          captureDate, captureTime, sessionDateOverride
+     FROM libraryFiles
+    WHERE objectId = ? AND role IN ('stacked', 'preview', 'thumbnail', 'video', 'metadata', 'unknown')
+      AND sourceId IS NULL AND missingSince IS NULL ORDER BY relPath`,
+);
 const folderSeenStmt = db.prepare<[string], { one: number }>(
   "SELECT 1 AS one FROM libraryDirScan WHERE objectId = ? AND dirRel = '' LIMIT 1",
+);
+
+const liveManagedRowStmt = db.prepare<[string], { one: number }>(
+  'SELECT 1 AS one FROM libraryFiles WHERE objectId = ? AND +sourceId IS NULL AND missingSince IS NULL LIMIT 1',
 );
 
 /** True once the reconciler has fully walked this object's folder at least once. */
@@ -179,13 +192,17 @@ export function indexedFolderExists(objectId: string): boolean {
  * indexed yet still asks the disk.
  */
 export function objectFolderPresent(objectId: string, objDir: string): boolean {
-  return isObjectIndexed(objectId) ? indexedFolderExists(objectId) : fs.existsSync(objDir);
+  if (!isObjectIndexed(objectId)) return fs.existsSync(objDir);
+  // Files can reach a folder the index last saw missing (a night moved onto an object that had only logged nights),
+  // and their rows are there before the next pass is. A pass marks the rows of a folder that is gone, so a live row
+  // means the folder is there.
+  return indexedFolderExists(objectId) || liveManagedRowStmt.get(objectId) !== undefined;
 }
 
-/** The files the walk would have returned for this object, taken from rows. */
-function entriesFromRows(objectId: string, layout: LibraryLayout): IndexedEntry[] {
-  const out: IndexedEntry[] = [];
-  for (const row of liveRowsStmt.all(objectId)) {
+/** The files the walk would have returned for this object, taken from rows. `extra` adds to each entry from its row. */
+function entriesFromRows<R extends LiveRow, X>(rows: R[], layout: LibraryLayout, extra: (row: R) => X): (IndexedEntry & X)[] {
+  const out: (IndexedEntry & X)[] = [];
+  for (const row of rows) {
     const rel = objectRelativePath(row.relPath);
     const segments = rel.split('/');
     if (segments.some(s => s.startsWith('.'))) continue;
@@ -193,7 +210,7 @@ function entriesFromRows(objectId: string, layout: LibraryLayout): IndexedEntry[
       ? { type: row.parsedType, extension: row.parsedExt ?? '', timestamp: row.parsedStamp ?? undefined, isThumbnail: row.parsedThumb === 1 }
       : undefined;
     if (segments.length === 1) {
-      out.push({ relPath: rel, fileName: row.fileName, sessionFolder: null, facts, stat: rowStat(row) });
+      out.push({ relPath: rel, fileName: row.fileName, sessionFolder: null, facts, stat: rowStat(row), ...extra(row) });
       continue;
     }
     // The walk never descends in a flat object, nor into processed/ and the other
@@ -201,7 +218,7 @@ function entriesFromRows(objectId: string, layout: LibraryLayout): IndexedEntry[
     if (layout !== 'nested') continue;
     if (!isSessionFolderEntry(segments[0])) continue;
     if (segments.length - 1 > MAX_DIR_DEPTH) continue;
-    out.push({ relPath: rel, fileName: row.fileName, sessionFolder: segments[0], facts, stat: rowStat(row) });
+    out.push({ relPath: rel, fileName: row.fileName, sessionFolder: segments[0], facts, stat: rowStat(row), ...extra(row) });
   }
   return out;
 }
@@ -212,7 +229,14 @@ function entriesFromRows(objectId: string, layout: LibraryLayout): IndexedEntry[
  */
 export function listIndexedEntries(objectId: string, objDir: string, layout: LibraryLayout): IndexedEntry[] {
   if (!isObjectIndexed(objectId)) return listObjectFiles(objDir, layout);
-  return entriesFromRows(objectId, layout);
+  return entriesFromRows(liveRowsStmt.all(objectId), layout, () => ({}));
+}
+
+/** The object's files other than sub-frames, each with its night: what a list of pictures needs. */
+export function listIndexedPictures(objectId: string, objDir: string, layout: LibraryLayout): (IndexedEntry & { night: string | null })[] {
+  if (isObjectIndexed(objectId)) return entriesFromRows(livePicturesStmt.all(objectId), layout, row => ({ night: sessionDateForRow(row) }));
+  const identity = resolverFor(objectId);
+  return listObjectFiles(objDir, layout).map(entry => ({ ...entry, night: identity.session(entry.relPath) }));
 }
 
 // ─── Status ──────────────────────────────────────────────────────────────────
@@ -251,16 +275,25 @@ function isResult(value: string | null): value is LibraryIndexResult {
   return value === 'ok' || value === 'partial' || value === 'unreachable' || value === 'busy';
 }
 
+/**
+ * The managed files a pass did not find. The `+` keeps SQLite off the sourceId index: nearly every row has a null
+ * sourceId, so that index means one table read per file, with the whole server waiting. Without it SQLite uses
+ * idx_libraryFiles_missing, which holds only the missing files.
+ */
+const MISSING_MANAGED_FILES = 'FROM libraryFiles WHERE +sourceId IS NULL AND missingSince IS NOT NULL';
+
 export function getLibraryIndexStatus(): LibraryIndexStatus {
   const state = stateStmt.get();
   const count = (sql: string): number => db.prepare<[], { n: number }>(sql).get()?.n ?? 0;
   const lastResult = state?.lastResult ?? null;
+  const filesMissing = count(`SELECT COUNT(*) AS n ${MISSING_MANAGED_FILES}`);
   return {
     running: inFlight !== null,
     objectsTotal: count('SELECT COUNT(*) AS n FROM libraryObjects WHERE deleted = 0'),
     objectsIndexed: count('SELECT COUNT(*) AS n FROM libraryObjects WHERE deleted = 0 AND indexedAt IS NOT NULL'),
-    filesIndexed: count('SELECT COUNT(*) AS n FROM libraryFiles WHERE sourceId IS NULL AND missingSince IS NULL'),
-    filesMissing: count('SELECT COUNT(*) AS n FROM libraryFiles WHERE sourceId IS NULL AND missingSince IS NOT NULL'),
+    // Counted from the sourceId index alone; asking for missingSince IS NULL here would read every row.
+    filesIndexed: count('SELECT COUNT(*) AS n FROM libraryFiles WHERE sourceId IS NULL') - filesMissing,
+    filesMissing,
     lastQuickAt: state?.lastQuickAt ?? null,
     lastFullAt: state?.lastFullAt ?? null,
     lastResult: isResult(lastResult) ? lastResult : null,
@@ -296,12 +329,11 @@ export const MISSING_FILES_LIMIT_MAX = 2000;
 export function listMissingFiles(limit: number = MISSING_FILES_LIMIT_DEFAULT): MissingFilesList {
   const capped = Math.min(Math.max(Math.trunc(limit) || MISSING_FILES_LIMIT_DEFAULT, 1), MISSING_FILES_LIMIT_MAX);
   const files = db.prepare<[number], MissingFileRow>(
-    `SELECT objectId, relPath, fileName, bytes, missingSince FROM libraryFiles
-     WHERE sourceId IS NULL AND missingSince IS NOT NULL
+    `SELECT objectId, relPath, fileName, bytes, missingSince ${MISSING_MANAGED_FILES}
      ORDER BY objectId, relPath LIMIT ?`,
   ).all(capped);
   const total = db.prepare<[], { n: number }>(
-    'SELECT COUNT(*) AS n FROM libraryFiles WHERE sourceId IS NULL AND missingSince IS NOT NULL',
+    `SELECT COUNT(*) AS n ${MISSING_MANAGED_FILES}`,
   ).get()?.n ?? 0;
   return { files, total };
 }

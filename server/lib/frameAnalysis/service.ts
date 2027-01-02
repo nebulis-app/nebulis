@@ -23,7 +23,7 @@ import { darkLevelFor } from './darkLevel.js';
 import { magnitudesBrighter, median as medianOf, skyFromDark } from './skyBackground.js';
 import { log } from '../logger.js';
 import { measureOffThread } from './measureOffThread.js';
-import { isDiscTarget } from '../discTargets.js';
+import { isUngradedObject } from '../ungradedObjects.js';
 import { cameraAngleFromName, cameraAngleOf } from '../cameraAngle.js';
 import { savedHeaderValues } from '../library/fitsHeaderCache.js';
 import { getFilterAliasMap, normalizeFilterName } from '../library/integration.js';
@@ -395,7 +395,7 @@ export interface FrameAnalysisReport {
   sky: NightSky | null;
   measured: number;
   total: number;
-  /** False for the Sun, Moon and planets: their frames are listed with no measurement and no verdict. */
+  /** False for objects that are not graded (`ungradedObjects.ts`): their frames are listed with no measurement and no verdict. */
   graded: boolean;
 }
 
@@ -432,7 +432,7 @@ export { bumpFrameAnalysisCache } from './cache.js';
  * The train of each frame a report touches, from the telescope that frame was imported for: a night shot with two rigs
  * holds two trains. Looked up once per object, night, telescope and focal length.
  */
-function trainLookup(): (objectId: string, date: string | null, frame: FrameOpticsHint) => string | null {
+export function trainLookup(): (objectId: string, date: string | null, frame: FrameOpticsHint) => string | null {
   const configs = opticalConfigsByProfile();
   const cache = new Map<string, string | null>();
   return (objectId, date, frame) => {
@@ -465,7 +465,7 @@ function otherNightsMetrics(objectIds: string[], exclude: Set<string>): OtherNig
 
 /** A sub's filter as the library names it (built-in and user aliases, as in the integration breakdown), so a set is
  *  not split by a renamed filter: the DWARF 3's "Duo-Band", later "HO". Null for no filter. */
-function filterNamer(): (raw: string | null | undefined) => string | null {
+export function filterNamer(): (raw: string | null | undefined) => string | null {
   const aliases = getFilterAliasMap();
   return raw => normalizeFilterName(raw, aliases) || null;
 }
@@ -506,7 +506,7 @@ export function keepDeletedFrame(frame: DeletedFrame): void {
 }
 
 /** The kept measurements of the objects' deleted frames, of one night or of all, as frames to rank against. */
-function readDeletedFrames(objectIds: string[], night?: string): OtherNightFrame[] {
+export function readDeletedFrames(objectIds: string[], night?: string): OtherNightFrame[] {
   if (objectIds.length === 0) return [];
   const trainOf = trainLookup();
   const filterOf = filterNamer();
@@ -545,10 +545,10 @@ function readOtherNights(objectIds: string[]): OtherNightFrame[] {
   const folders = new Set<string>();
   const wanted = new Set(objectIds);
   for (const o of getLibraryObjectNames()) if (wanted.has(o.objectId) && o.folderName) folders.add(o.folderName.replace(/\\/g, '/').replace(/\/+$/, ''));
-  const stmt = db.prepare("SELECT relPath, version, metricsJson FROM frameMetrics WHERE relPath LIKE ? ESCAPE '\\'");
+  // Everything under `<folder>/`: '0' is the character after '/'. A LIKE cannot use the path index and read every measurement.
+  const stmt = db.prepare('SELECT relPath, version, metricsJson FROM frameMetrics WHERE relPath > ? AND relPath < ?');
   for (const folder of folders) {
-    const like = `${folder.replace(/[\\%_]/g, c => `\\${c}`)}/%`;
-    for (const row of stmt.all(like)) {
+    for (const row of stmt.all(`${folder}/`, `${folder}0`)) {
       if (!isRecord(row) || typeof row.relPath !== 'string' || row.version !== FRAME_METRICS_VERSION || typeof row.metricsJson !== 'string') continue;
       const parsed = parseFilename(row.relPath.split('/').pop() ?? '');
       if (parsed.type !== 'sub') continue;
@@ -660,8 +660,8 @@ function buildReportCore(objectIds: string[], date: string): ReportCore {
   // file's size and time; only a file the index does not know (a linked folder, an object not indexed yet) is stat'ed.
   // On a network library the per-file stat was nearly all of this report's cost.
   const paths = files.map(f => f.path);
-  // A night of the Sun, Moon or a planet is only listed. Reading nothing stored also hides grades saved earlier.
-  const graded = !(holding.length > 0 ? holding : objectIds).every(isDiscTarget);
+  // A night of an ungraded object (`ungradedObjects.ts`) is only listed. Reading nothing stored also hides grades saved earlier.
+  const graded = !(holding.length > 0 ? holding : objectIds).every(isUngradedObject);
   const indexed = indexedFileStats(paths);
   const storedRows = graded ? readStoredRows(paths) : new Map<string, unknown>();
   const objectOfFile = new Map(perObject.flatMap(o => o.files.map(f => [f.path, o.id] as const)));

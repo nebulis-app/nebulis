@@ -109,7 +109,7 @@ export function ObservationsSection({
         <h2 className={`font-display flex items-center gap-2 text-lg font-semibold tracking-tight ${
           isDark ? 'text-slate-100' : 'text-slate-900'
         }`}>
-          <Calendar className="h-4 w-4 text-accent-500" />
+          <Calendar className="h-4 w-4 text-slate-400" />
           {t('objectDetail.observationsSection.heading')}
         </h2>
         <div className="flex items-center gap-3">

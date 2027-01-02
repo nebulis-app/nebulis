@@ -245,6 +245,23 @@ describe('buildForecast — display units', () => {
   });
 });
 
+describe('buildForecast — the Moon', () => {
+  afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
+
+  it('gives moonrise to the minute', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-26T19:00:00Z'));
+    vi.stubGlobal('fetch', async (url: string | URL) => ({
+      ok: true,
+      json: async () => (String(url).includes('open-meteo') ? { timezone: 'America/Phoenix', hourly: { time: ['2026-12-26T20:00'], cloud_cover: [10] } } : {}),
+    }) as Response);
+    const data = await buildForecast(35.198, -111.651) as { tonight: { moonRise: string; moonSet: string } };
+    // Flagstaff: MET Norway gives 20:45 local, and 10:32 the next morning for the set.
+    expect(data.tonight.moonRise.slice(0, 16)).toBe('2026-12-27T03:45');
+    expect(data.tonight.moonSet.slice(0, 16)).toBe('2026-12-27T17:32');
+  });
+});
+
 describe('buildForecast — timezone field is always Intl-parseable', () => {
   // Open-Meteo is a third-party API: its `timezone` field previously went
   // straight into the response with no validation. Every downstream client

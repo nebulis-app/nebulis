@@ -170,20 +170,14 @@ describe('the message', () => {
 
   it('says what, how bad, and what to check', () => {
     const en = formatAlert(event(data), 'en');
-    expect(en.title).toBe('NGC 6888: soft focus');
-    expect(en.body.split('\n')).toEqual([
-      '4 of the last 5 frames: soft focus',
-      'FWHM 3.4″ against 2.6″ earlier tonight',
-      'Check the focus.',
-      'Last frame: Light_NGC 6888_0108.fit',
-    ]);
-    expect(en.lead).toBe('4 of the last 5 frames: soft focus');
-    expect(formatAlert(event(data), 'fr').title).toBe('NGC 6888 : mise au point floue');
+    expect(en.title).toBe('NGC 6888 is out of focus');
+    expect(en.body).toBe('4 of the last 5 frames are soft: stars 3.4″, up from 2.6″. Check the focus.');
+    expect(formatAlert(event(data), 'fr').title).toBe('NGC 6888 : images floues');
   });
 
   it('says when the night is back to normal', () => {
     const msg = formatAlert(event({ ...data, kind: 'recovered', problem: 'clouds', count: 0, value: null, typical: null, unit: null }), 'en');
-    expect(msg.title).toBe('NGC 6888: back to normal');
-    expect(msg.body).toBe('The last 5 frames are good again: no more clouds.');
+    expect(msg.title).toBe('The sky over NGC 6888 is clear again');
+    expect(msg.body).toBe('The last 5 frames are good.');
   });
 });

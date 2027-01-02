@@ -24,7 +24,7 @@ function drawnSmall(content: BookContent): BookContent {
  * type, laid out at the paper's real size and scaled down to the column. A part that runs over shows its first page
  * only; how many pages it takes, and so the page numbers, are only known once the print view has laid the book out.
  */
-export function BookPagePreview({ piece, book, content: full, title, label }: {
+export function BookPagePreview({ piece, book, content: full, title, label, guides = false, pageOf = null }: {
   /** Null for the cover. */
   piece: BookPiece | null;
   book: BookDraft;
@@ -32,6 +32,10 @@ export function BookPagePreview({ piece, book, content: full, title, label }: {
   title: string;
   /** What the page is called, for a screen reader. */
   label: string;
+  /** Faint safe-area and, on a spread, gutter guides over the page (never printed). */
+  guides?: boolean;
+  /** The page each part starts on, when the preview can number them (omitted where pages are not counted). */
+  pageOf?: ((key: string) => number) | null;
 }) {
   const content = useMemo(() => drawnSmall(full), [full]);
   const { paper, design } = content;
@@ -74,8 +78,20 @@ export function BookPagePreview({ piece, book, content: full, title, label }: {
         } as CSSProperties}
       >
         {piece
-          ? <BookPageContent piece={piece} book={{ ...book, title }} content={content} design={design} pageOf={null} printedOn={today} />
+          ? <BookPageContent piece={piece} book={{ ...book, title }} content={content} design={design} pageOf={pageOf} printedOn={today} />
           : <BookCover title={title} subtitle={book.subtitle} design={design} picture={content.coverPicture} objectName={content.coverObject?.name ?? ''} />}
+        {guides && (
+          <div data-preview-guides className="pointer-events-none absolute inset-0 z-20">
+            <div className="absolute inset-0 border border-accent-500/60" />
+            <div className="absolute inset-[10mm] border border-dashed border-accent-400/70" />
+            {piece?.kind === 'picture' && (piece.view === 'left' || piece.view === 'right') && (
+              <>
+                <div className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-accent-400/70" />
+                <div className="absolute inset-y-0 left-1/2 w-[8mm] -translate-x-1/2 border-x border-dashed border-accent-400/40" />
+              </>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

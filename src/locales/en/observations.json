@@ -47,8 +47,8 @@
     "nights_other": "Nights out",
     "objects_one": "Object",
     "objects_other": "Objects",
-    "sessions_one": "Session",
-    "sessions_other": "Sessions",
+    "observations_one": "Observation",
+    "observations_other": "Observations",
     "files": "Files"
   },
   "yearActivity": {
@@ -153,6 +153,7 @@
     "removeImage": "Remove image",
     "dropImageHere": "Drop an image here, or",
     "browse": "browse",
+    "imageTypeRefused": "Nebulis can store JPG and PNG photos only. Convert this one and choose it again.",
     "imageFormatsHint": "JPG, PNG supported",
     "telescopeLabel": "Telescope",
     "noTelescopeOption": "Not sure / no telescope used",
@@ -166,12 +167,7 @@
   "observationDetail": {
     "nightFacts": {
       "gear": "Hardware",
-      "conditions": "Conditions",
       "moon": "Moon",
-      "location": "Location",
-      "cloud": "{{label}}, {{percent}}% cloud",
-      "humidity": "{{percent}}% humidity",
-      "wind": "Wind {{speed}}",
       "moonUp": "Moon {{percent}}% lit, {{degrees}}° from the target",
       "moonDown": "Moon {{percent}}% lit, below the horizon"
     },
@@ -324,6 +320,7 @@
       "rejectBadConfirmMessage": "Every frame graded Bad that you have not decided on is marked rejected. Nothing is deleted. You can undo this right after, or change any frame later.",
       "more": "More frame actions",
       "notGraded": "Sun, Moon and planet frames are not graded.",
+      "notGradedWide": "Star trail, Milky Way and meteor frames are not graded.",
       "exportForStacking": "Export for stacking",
       "keepBad": {
         "title_one": "Keep 1 frame graded bad?",
@@ -331,13 +328,23 @@
         "message_one": "1 of the {{total}} selected frames is graded bad. A kept frame goes into a stack. Use Reject or Follow grade to leave it out.",
         "message_other": "{{count}} of the {{total}} selected frames are graded bad. Kept frames go into a stack. Use Reject or Follow grade to leave them out.",
         "confirm": "Keep anyway"
+      },
+      "nights": {
+        "label": "Night",
+        "all": "All nights",
+        "scoreNote": "Each night is scored against its own typical frame. To compare nights, sort by stars, width or sky.",
+        "filterNote": "These frames were shot with more than one filter. Pick one filter to compare them fairly.",
+        "select": "Select all frames of {{date}}"
+      },
+      "lightFilter": {
+        "label": "Filter",
+        "all": "All filters"
       }
     },
     "tabs": {
       "telescopeLog": "Telescope log",
       "logbook": "Logbook",
       "sessionFiles": "Session files",
-      "images": "Images",
       "subframes": "Sub-frames",
       "processed": "Processed",
       "dropToMarkProcessed": "Drop to mark as processed",
@@ -359,8 +366,7 @@
       "irCut": "IR Cut",
       "filter": "Filter",
       "sensor": "Sensor",
-      "subframes": "Sub-frames",
-      "barAriaLabel": "{{percent}}% of attempted frames stacked"
+      "subframes": "Sub-frames"
     },
     "sitePanel": {
       "title": "Observed from",
@@ -424,7 +430,13 @@
       "bortleClass": "Class {{value}}",
       "seeing": "Seeing",
       "ratingOutOf5": "{{value}} / 5",
-      "transparency": "Transparency"
+      "transparency": "Transparency",
+      "vsFramesDayBefore": "Forecast the day before",
+      "vsFramesCloud": "{{percent}}% cloud",
+      "vsFramesBest": "Best model here",
+      "vsFramesYours": "Your frames",
+      "vsFramesCloudy_one": "{{cloudy}} of {{count}} hour cloudy",
+      "vsFramesCloudy_other": "{{cloudy}} of {{count}} hours cloudy"
     },
     "observedFromPanel": {
       "fromImageData": "From image data",
@@ -464,10 +476,6 @@
       "compareTitle": "Compare images side by side",
       "exitCompare": "Exit Compare",
       "compare": "Compare",
-      "viewModeLabel": "File types",
-      "viewModeAll": "All",
-      "viewModeImage": "Image",
-      "viewModeFits": "FITS",
       "noPreview": "No preview",
       "setAsSessionImage": "Set as session image",
       "download": "Download",
@@ -495,9 +503,62 @@
     "nightPanel": {
       "title": "That night",
       "title_sun": "That day",
-      "imaged": "Imaged {{range}}",
-      "cloud": "{{label}} · {{percent}}% cloud",
       "moon": "Moon {{percent}}%"
+    },
+    "nightPage": {
+      "position": "Night {{index}} of {{total}}",
+      "position_sun": "Day {{index}} of {{total}}",
+      "previous": "Previous night",
+      "previous_sun": "Previous day",
+      "next": "Next night",
+      "next_sun": "Next day",
+      "addNote": "Add a note: seeing, focus, anything to remember",
+      "inLibrary": "In your library",
+      "getOthers": "Get the other frames",
+      "getFrames": "Get sub-frames",
+      "stack_one": "Stack {{count}} frame",
+      "stack_other": "Stack {{count}} frames",
+      "sharePicture": "Share picture",
+      "sharePictureTitle": "Choose a layout and a size, then save or send the picture",
+      "printTitle": "A printable report of this night, to print or save as PDF",
+      "printTitle_sun": "A printable report of this day, to print or save as PDF",
+      "imaged": "Imaged",
+      "framesHere": "Frames in your library",
+      "imagedAll": "Imaged, all frames in your library",
+      "allConditions": "All conditions",
+      "noWeather": "No weather was recorded.",
+      "all": "All",
+      "fromThisNight": "From this night",
+      "fromThisNight_sun": "From this day",
+      "otherNights": "Other nights of {{name}}",
+      "otherNights_sun": "Other days of {{name}}",
+      "seeAll": "See all",
+      "fitsFiles_one": "{{count}} FITS file",
+      "fitsFiles_other": "{{count}} FITS files",
+      "addImage": "Add image",
+      "nights_one": "{{count}} night",
+      "nights_other": "{{count}} nights",
+      "frames": "Frames",
+      "haveOf": "{{have}} of {{total}} in your library",
+      "allReviewed_one": "The frame is reviewed",
+      "allReviewed_other": "All {{count}} are reviewed",
+      "reviewedOf": "{{done}} of {{total}} reviewed",
+      "onlyThese": "Stack and Export use only the frames in your library, {{time}} in all.",
+      "readyToStack": "All reviewed, ready to stack",
+      "telescopeOff": "Turn on the telescope to get the rest.",
+      "noFrames": "The sub-frames are not in your library, so this night cannot be stacked here.",
+      "noFrames_sun": "The sub-frames are not in your library, so this day cannot be stacked here.",
+      "includesNight": "Includes this night",
+      "includesNight_sun": "Includes this day",
+      "noProject": "This night is in no project yet.",
+      "noProject_sun": "This day is in no project yet.",
+      "place": "Place and setup",
+      "site": "Site",
+      "telescope": "Telescope",
+      "focalLength": "Focal length",
+      "sensorTemp": "Sensor temperature",
+      "change": "Change",
+      "showMap": "Show map"
     },
     "hero": {
       "breadcrumb": "Breadcrumb",
@@ -512,11 +573,7 @@
       "reset": "Reset",
       "noStackedImage": "No stacked image",
       "sessionNotes": "Session notes",
-      "addNotes": "Add notes",
-      "editSessionNotesTitle": "Edit session notes",
       "exportNight": "Export this night",
-      "addSessionNotesTitle": "Add session notes",
-      "viewSessionNotesTitle": "View session notes",
       "move": "Move to another object",
       "moveTitle": "Move this session's files to a different object",
       "delete": "Delete session",
@@ -524,7 +581,6 @@
       "print": "Print / PDF"
     },
     "page": {
-      "sessionDetails": "Session details",
       "unknownDate": "Unknown date",
       "rawFitsOnly": "Raw FITS frames only",
       "noImagesCaptured": "No images captured",
@@ -750,7 +806,7 @@
       "sky": {
         "value": "{{value}} e⁻/s",
         "adu": "{{value}} ADU/s",
-        "title": "Sky background in electrons per second per pixel, with the level of {{bundle}} taken off"
+        "title": "Sky background per second per pixel, with the level of {{bundle}} taken off"
       }
     },
     "frameList": {
@@ -858,6 +914,7 @@
     "jumpToClosest": "Jump to the closest night"
   },
   "newObservationPage": {
+    "discardUnsaved": "Discard this observation?",
     "backToObject": "Back to {{name}}",
     "backToLibrary": "Back to Library",
     "title": "Log Observation",
@@ -930,6 +987,7 @@
     "download": "Download ZIP",
     "noFilter": "No filter",
     "gain": "gain {{value}}",
+    "gains": "gains {{value}}",
     "lights_one": "{{count}} light",
     "lights_other": "{{count}} lights",
     "lightsKept": "{{kept}} / {{total}} kept",
@@ -973,6 +1031,8 @@
     "stacks": "Stacks",
     "title": "Stack {{object}}",
     "intro": "Combine the frames you keep into one picture. Your files are not changed.",
+    "combineGains": "Combine gains",
+    "combineGainsHelp": "Put frames taken at different gains into one stack. Each gain is still calibrated and balanced on its own before they are combined, so a change of gain between nights does not make a second stack.",
     "planFailed": "Could not work out the stacks.",
     "startFailed": "The stack could not be started.",
     "nothing": "These nights have no kept sub-frames to stack.",
@@ -993,6 +1053,7 @@
       "none": "Off"
     },
     "rejectionHint": "Leaves out satellites, planes and hot pixels that show up in only a few frames.",
+    "rejectionHelp": "Works pixel by pixel across your frames: a value far from the rest (a satellite trail, a plane or a hot pixel) is left out before the frames are averaged.\n\n• Auto (3σ): drops values more than three standard deviations from the pixel's typical value. Good for most stacks.\n• Stronger (2.5σ): drops more, for trails that still show with Auto, but can remove real faint detail.\n• Off: uses every frame as it is, so trails and hot pixels stay.",
     "space": "Needs about {{size}} free while it works.",
     "tooFull": "Not enough free space: this needs {{size}}, and {{free}} is free.",
     "progress": "Stacking {{nights}}: {{stage}}, {{done}} of {{total}}",
@@ -1073,7 +1134,6 @@
   "season": {
     "pageTitle": "Retrospective",
     "pageTitleYear": "{{year}} in Review",
-    "pageSubtitle": "Your imaging looked back on: the hours, the nights, the objects and the pictures.",
     "print": "Print",
     "rangeLabel": "Period",
     "from": "From",
@@ -1087,12 +1147,16 @@
     "loading": "Adding up the period…",
     "error": "Could not build the retrospective.",
     "empty": "Nothing was imaged in this range.",
+    "emptyYear": "Nothing imaged in {{year}} yet.",
+    "seeYear": "See {{year}}",
     "tiles": {
       "hours": "hours of integration",
       "frames_one": "{{formatted}} frame",
       "frames_other": "{{formatted}} frames",
       "nights_one": "night out",
       "nights_other": "nights out",
+      "nightsWithoutTime_one": "{{count}} of them adds no hours",
+      "nightsWithoutTime_other": "{{count}} of them add no hours",
       "objects_one": "object imaged",
       "objects_other": "objects imaged",
       "newObjects_one": "{{count}} for the first time",
@@ -1103,11 +1167,6 @@
       "images_other": "{{count}} processed pictures added",
       "finishedNotImaged_one": "{{count}} of them not imaged in this period",
       "finishedNotImaged_other": "{{count}} of them not imaged in this period"
-    },
-    "highlights": {
-      "busiestMonth": "Busiest month: {{month}}, {{hours}} h",
-      "topObject_one": "Most time on {{name}}: {{hours}} h over {{count}} night",
-      "topObject_other": "Most time on {{name}}: {{hours}} h over {{count}} nights"
     },
     "byMonth": "Hours by month",
     "byTelescope": "By telescope",
@@ -1122,14 +1181,18 @@
     "unknownTelescope": "Telescope not known",
     "noFilter": "No filter",
     "bestNights": "Best nights",
-    "bestNightsHint": "Imaged nights by their night score (cloud, Moon and humidity, as on the Forecast), then by hours.",
+    "bestNightsHint": "Imaged nights by their night score (cloud, Moon, twilight, haze and upper wind, as on the Forecast), then by hours.",
     "scoreTitle": "Night score",
     "objects_one": "{{count}} object",
     "objects_other": "{{count}} objects",
-    "new": "New",
     "finished": "Finished",
     "images_one": "{{count}} picture",
     "images_other": "{{count}} pictures",
+    "showAllObjects_one": "Show {{count}} object",
+    "showAllObjects_other": "Show all {{count}} objects",
+    "showAllImages_one": "Show {{count}} picture",
+    "showAllImages_other": "Show all {{count}} pictures",
+    "showFewer": "Show fewer",
     "weather": {
       "title": "Nights and weather",
       "coverage_one": "Weather known for {{known}} of {{count}} night, at the active site.",
@@ -1303,6 +1366,8 @@
       "kind": "Object",
       "summary": "Integration",
       "nights": "Nights",
+      "withoutPicture_one": "{{count}} more night has no picture and is not counted.",
+      "withoutPicture_other": "{{count}} more nights have no picture and are not counted.",
       "printTitle": "A printable report of this object, to print or save as PDF"
     },
     "integration": "Integration",

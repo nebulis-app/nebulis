@@ -95,6 +95,16 @@ function extractReferences(file: string, content: string): Reference[] {
     refs.push({ file, ns: nsOverride ? nsOverride[1] : defaultNs, key });
   }
 
+  // t(a ? 'one.key' : b ? 'other.key' : 'third.key'): every branch is a key. The
+  // pattern above wants a quote right after the bracket, so it sees none of them.
+  const ternaryRe = /\bt\(\s*([\w$.!]+(?:\s*&&\s*[\w$.!]+)*\s*\?\s*['"][^()]*?)(?:,\s*\{([^}]*)\})?\s*\)/g;
+  for (const m of content.matchAll(ternaryRe)) {
+    const nsOverride = (m[2] ?? '').match(/ns:\s*['"]([a-zA-Z0-9_]+)['"]/);
+    for (const branch of m[1].matchAll(/[?:]\s*['"]([a-zA-Z0-9_.]+)['"]/g)) {
+      refs.push({ file, ns: nsOverride ? nsOverride[1] : defaultNs, key: branch[1] });
+    }
+  }
+
   // <Trans i18nKey="key.path" ... ns="namespace" ... /> (ns may appear before
   // or after i18nKey, or be absent — absent means the default namespace).
   const transRe = /<Trans\b[^>]*?\/?>/gs;
@@ -140,6 +150,14 @@ function extractKeyProperties(content: string): string[] {
     .filter(key => key.includes('.'));
 }
 
+/** Literal keys passed to libText() (src/lib/libText.ts), which reads the `lib` group of common.json. */
+function extractLibTextKeys(content: string): string[] {
+  return [...content.matchAll(/\blibText\(\s*['"]([a-zA-Z0-9_.]+)['"]/g)].map(m => `lib.${m[1]}`);
+}
+
+/** Dates and numbers formatted in the browser's language instead of the one chosen in Nebulis. */
+const BROWSER_LOCALE = /\.toLocale(?:Date|Time)?String\(\s*(?:\)|\[\]|undefined)/;
+
 describe('i18n key resolution', () => {
   const files = walk(SRC_ROOT);
   const allRefs = files.flatMap(file => extractReferences(file, fs.readFileSync(file, 'utf-8')));
@@ -154,6 +172,17 @@ describe('i18n key resolution', () => {
       .map(m => `  ${path.relative(SRC_ROOT, m.file)}: [${m.ns}] ${m.key}`)
       .join('\n');
     expect(missing, `Unresolved i18n keys:\n${report}`).toHaveLength(0);
+  });
+
+  it('every libText() key resolves in common.json', () => {
+    const keys = files.flatMap(file => extractLibTextKeys(fs.readFileSync(file, 'utf-8')));
+    expect(keys.length).toBeGreaterThan(0);
+    expect(keys.filter(key => !resolves('common', key))).toEqual([]);
+  });
+
+  it('dates and numbers go through formatLocale.ts, not the browser\'s own language', () => {
+    const hits = files.filter(file => BROWSER_LOCALE.test(fs.readFileSync(file, 'utf-8')));
+    expect(hits.map(file => path.relative(SRC_ROOT, file))).toEqual([]);
   });
 
   it('every key named by a *Key property resolves in some namespace', () => {

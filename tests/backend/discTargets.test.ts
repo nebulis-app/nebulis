@@ -114,14 +114,14 @@ describe('a night of the Moon', () => {
 });
 
 describe('background measuring', () => {
-  it('skips these targets before the batch limit, so they cannot fill every batch', () => {
+  it('skips these targets before the batch limit, so they cannot fill every batch', async () => {
     db.prepare('DELETE FROM frameMetrics').run();
     indexSubs('M42');
     indexSubs('Moon'); // newer, so first in line if it were not left out
-    expect(pendingFrames(2).sort()).toEqual([frame('M42', '00'), frame('M42', '10')]);
+    expect((await pendingFrames(2)).sort()).toEqual([frame('M42', '00'), frame('M42', '10')]);
   });
 
-  it('skips them in a linked folder switched to analyze at night too', () => {
+  it('skips them in a linked folder switched to analyze at night too', async () => {
     const columns = db.prepare('PRAGMA table_info(librarySources)').all() as Array<{ name: string; notnull: number; dflt_value: unknown; type: string; pk: number }>;
     const required = columns.filter(c => (c.notnull && c.dflt_value === null) || c.pk);
     const names = [...new Set([...required.map(c => c.name), 'id', 'enabled', 'importOptions'])];
@@ -130,7 +130,7 @@ describe('background measuring', () => {
     db.prepare(`INSERT INTO librarySources (${names.join(',')}) VALUES (${names.map(() => '?').join(',')})`).run(...names.map(value));
     indexSubs('M42', 'src1');
     indexSubs('Moon', 'src1');
-    expect(pendingLinkedFrames(10).sort()).toEqual([frame('M42', '00'), frame('M42', '10')]);
+    expect((await pendingLinkedFrames(10)).sort()).toEqual([frame('M42', '00'), frame('M42', '10')]);
   });
 });
 

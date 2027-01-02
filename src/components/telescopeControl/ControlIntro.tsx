@@ -12,8 +12,8 @@ import { useTour } from '../tour/TourProvider';
 import { useWhatsNewGate } from '../../contexts/WhatsNewGateContext';
 import { useTheme } from '../../hooks/useTheme';
 import { getControlIntroSeen, setControlIntroSeen } from '../../lib/api/auth';
+import { ISSUES_URL } from '../../lib/support';
 
-const SUPPORT_EMAIL = 'support@nebulis.app';
 const QUERY_KEY = ['control-intro'];
 
 export function ControlIntro() {
@@ -90,7 +90,7 @@ export function ControlIntro() {
             </div>
             <p className={text}>
               <strong className={heading}>{t('telescopeControl.intro.bugs')}</strong>{' '}
-              <a href={`mailto:${SUPPORT_EMAIL}`} className={`font-medium underline ${link}`}>{SUPPORT_EMAIL}</a>
+              <a href={ISSUES_URL} target="_blank" rel="noopener noreferrer" className={`font-medium underline ${link}`}>{t('about.openIssue')}</a>
             </p>
           </div>
           <div className={`flex justify-end border-t px-5 py-3 ${divider}`}>

@@ -49,9 +49,9 @@
     "objects_one": "Objeto",
     "objects_many": "Objetos",
     "objects_other": "Objetos",
-    "sessions_one": "Sessão",
-    "sessions_many": "Sessões",
-    "sessions_other": "Sessões",
+    "observations_one": "Observação",
+    "observations_many": "Observações",
+    "observations_other": "Observações",
     "files": "Arquivos"
   },
   "yearActivity": {
@@ -163,6 +163,7 @@
     "removeImage": "Remover imagem",
     "dropImageHere": "Solte uma imagem aqui, ou",
     "browse": "procure",
+    "imageTypeRefused": "O Nebulis só pode salvar fotos JPG e PNG. Converta esta e escolha-a novamente.",
     "imageFormatsHint": "JPG e PNG aceitos",
     "telescopeLabel": "Telescópio",
     "noTelescopeOption": "Não sei / nenhum telescópio usado",
@@ -176,12 +177,7 @@
   "observationDetail": {
     "nightFacts": {
       "gear": "Hardware",
-      "conditions": "Condições",
       "moon": "Lua",
-      "location": "Localização",
-      "cloud": "{{label}}, {{percent}}% de nuvens",
-      "humidity": "{{percent}}% de umidade",
-      "wind": "Vento {{speed}}",
       "moonUp": "Lua {{percent}}% iluminada, a {{degrees}}° do alvo",
       "moonDown": "Lua {{percent}}% iluminada, abaixo do horizonte"
     },
@@ -353,6 +349,7 @@
       "rejectBadConfirmMessage": "Todo quadro classificado como Ruim que você ainda não decidiu é marcado como rejeitado. Nada é excluído. Você pode desfazer logo em seguida, ou alterar qualquer quadro depois.",
       "more": "Mais ações dos quadros",
       "notGraded": "Quadros do Sol, da Lua e de planetas não são classificados.",
+      "notGradedWide": "Quadros de rastros de estrelas, da Via Láctea e de meteoros não são classificados.",
       "exportForStacking": "Exportar para empilhamento",
       "keepBad": {
         "title_one": "Manter 1 quadro classificado como ruim?",
@@ -362,13 +359,23 @@
         "message_many": "{{count}} dos {{total}} quadros selecionados estão classificados como ruins. Quadros mantidos entram em um empilhamento. Use Rejeitar ou Seguir a nota para deixá-los de fora.",
         "message_other": "{{count}} dos {{total}} quadros selecionados estão classificados como ruins. Quadros mantidos entram em um empilhamento. Use Rejeitar ou Seguir a nota para deixá-los de fora.",
         "confirm": "Manter mesmo assim"
+      },
+      "nights": {
+        "label": "Noite",
+        "all": "Todas as noites",
+        "scoreNote": "Cada noite é pontuada em relação ao seu próprio sub-frame típico. Para comparar noites, ordene por estrelas, largura ou céu.",
+        "filterNote": "Estes sub-frames foram feitos com mais de um filtro. Escolha um para compará-los corretamente.",
+        "select": "Selecionar todos os sub-frames de {{date}}"
+      },
+      "lightFilter": {
+        "label": "Filtro",
+        "all": "Todos os filtros"
       }
     },
     "tabs": {
       "telescopeLog": "Log do telescópio",
       "logbook": "Diário de bordo",
       "sessionFiles": "Arquivos da sessão",
-      "images": "Imagens",
       "subframes": "Subquadros",
       "processed": "Processadas",
       "dropToMarkProcessed": "Solte para marcar como processada",
@@ -391,8 +398,7 @@
       "irCut": "Corte IR",
       "filter": "Filtro",
       "sensor": "Sensor",
-      "subframes": "Subquadros",
-      "barAriaLabel": "{{percent}}% dos quadros tentados foram empilhados"
+      "subframes": "Subquadros"
     },
     "sitePanel": {
       "title": "Observado de",
@@ -456,7 +462,13 @@
       "bortleClass": "Classe {{value}}",
       "seeing": "Seeing",
       "ratingOutOf5": "{{value}} / 5",
-      "transparency": "Transparência"
+      "transparency": "Transparência",
+      "vsFramesDayBefore": "Previsão do dia anterior",
+      "vsFramesCloud": "{{percent}}% de nuvens",
+      "vsFramesBest": "Melhor modelo aqui",
+      "vsFramesYours": "Seus quadros",
+      "vsFramesCloudy_one": "{{cloudy}} de {{count}} hora nublada",
+      "vsFramesCloudy_other": "{{cloudy}} de {{count}} horas nubladas"
     },
     "observedFromPanel": {
       "fromImageData": "Dos dados da imagem",
@@ -499,10 +511,6 @@
       "compareTitle": "Comparar imagens lado a lado",
       "exitCompare": "Sair da comparação",
       "compare": "Comparar",
-      "viewModeLabel": "Tipos de arquivo",
-      "viewModeAll": "Todos",
-      "viewModeImage": "Imagem",
-      "viewModeFits": "FITS",
       "noPreview": "Sem pré-visualização",
       "setAsSessionImage": "Definir como imagem da sessão",
       "download": "Baixar",
@@ -530,9 +538,66 @@
     "nightPanel": {
       "title": "Naquela noite",
       "title_sun": "Naquele dia",
-      "imaged": "Fotografado {{range}}",
-      "cloud": "{{label}} · {{percent}}% de nuvens",
       "moon": "Lua {{percent}}%"
+    },
+    "nightPage": {
+      "position": "Noite {{index}} de {{total}}",
+      "position_sun": "Dia {{index}} de {{total}}",
+      "previous": "Noite anterior",
+      "previous_sun": "Dia anterior",
+      "next": "Próxima noite",
+      "next_sun": "Próximo dia",
+      "addNote": "Adicione uma nota: seeing, foco, tudo o que quiser lembrar",
+      "inLibrary": "Na sua biblioteca",
+      "getOthers": "Buscar os outros quadros",
+      "getFrames": "Buscar os subquadros",
+      "stack_one": "Empilhar {{count}} quadro",
+      "stack_many": "Empilhar {{count}} quadros",
+      "stack_other": "Empilhar {{count}} quadros",
+      "sharePicture": "Compartilhar imagem",
+      "sharePictureTitle": "Escolha um layout e um tamanho e salve ou envie a imagem",
+      "printTitle": "Um relatório desta noite para imprimir ou salvar em PDF",
+      "printTitle_sun": "Um relatório deste dia para imprimir ou salvar em PDF",
+      "imaged": "Capturado",
+      "framesHere": "Quadros na sua biblioteca",
+      "imagedAll": "Capturado, todos os quadros na sua biblioteca",
+      "allConditions": "Todas as condições",
+      "noWeather": "Nenhum dado do tempo foi registrado.",
+      "all": "Tudo",
+      "fromThisNight": "Desta noite",
+      "fromThisNight_sun": "Deste dia",
+      "otherNights": "Outras noites de {{name}}",
+      "otherNights_sun": "Outros dias de {{name}}",
+      "seeAll": "Ver tudo",
+      "fitsFiles_one": "{{count}} arquivo FITS",
+      "fitsFiles_many": "{{count}} arquivos FITS",
+      "fitsFiles_other": "{{count}} arquivos FITS",
+      "addImage": "Adicionar imagem",
+      "nights_one": "{{count}} noite",
+      "nights_many": "{{count}} noites",
+      "nights_other": "{{count}} noites",
+      "frames": "Quadros",
+      "haveOf": "{{have}} de {{total}} na sua biblioteca",
+      "allReviewed_one": "O quadro foi revisado",
+      "allReviewed_many": "Todos os {{count}} foram revisados",
+      "allReviewed_other": "Todos os {{count}} foram revisados",
+      "reviewedOf": "{{done}} de {{total}} revisados",
+      "onlyThese": "Empilhar e Exportar usam só os quadros da sua biblioteca, {{time}} no total.",
+      "readyToStack": "Tudo revisado, pronto para empilhar",
+      "telescopeOff": "Ligue o telescópio para buscar o restante.",
+      "noFrames": "Os subquadros não estão na sua biblioteca, então esta noite não pode ser empilhada aqui.",
+      "noFrames_sun": "Os subquadros não estão na sua biblioteca, então este dia não pode ser empilhado aqui.",
+      "includesNight": "Inclui esta noite",
+      "includesNight_sun": "Inclui este dia",
+      "noProject": "Esta noite ainda não está em nenhum projeto.",
+      "noProject_sun": "Este dia ainda não está em nenhum projeto.",
+      "place": "Local e equipamento",
+      "site": "Local",
+      "telescope": "Telescópio",
+      "focalLength": "Distância focal",
+      "sensorTemp": "Temperatura do sensor",
+      "change": "Alterar",
+      "showMap": "Ver mapa"
     },
     "hero": {
       "breadcrumb": "Trilha de navegação",
@@ -547,11 +612,7 @@
       "reset": "Redefinir",
       "noStackedImage": "Sem imagem empilhada",
       "sessionNotes": "Notas da sessão",
-      "addNotes": "Adicionar notas",
-      "editSessionNotesTitle": "Editar notas da sessão",
       "exportNight": "Exportar esta noite",
-      "addSessionNotesTitle": "Adicionar notas da sessão",
-      "viewSessionNotesTitle": "Ver notas da sessão",
       "move": "Mover para outro objeto",
       "moveTitle": "Mover os arquivos desta sessão para outro objeto",
       "delete": "Excluir sessão",
@@ -559,7 +620,6 @@
       "print": "Imprimir / PDF"
     },
     "page": {
-      "sessionDetails": "Detalhes da sessão",
       "unknownDate": "Data desconhecida",
       "rawFitsOnly": "Só quadros FITS brutos",
       "noImagesCaptured": "Nenhuma imagem capturada",
@@ -794,7 +854,7 @@
       "sky": {
         "value": "{{value}} e⁻/s",
         "adu": "{{value}} ADU/s",
-        "title": "Fundo do céu em elétrons por segundo por pixel, descontado o nível de {{bundle}}"
+        "title": "Fundo do céu por segundo por pixel, descontado o nível de {{bundle}}"
       }
     },
     "frameList": {
@@ -906,6 +966,7 @@
     "jumpToClosest": "Ir para a noite mais próxima"
   },
   "newObservationPage": {
+    "discardUnsaved": "Descartar esta observação?",
     "backToObject": "Voltar para {{name}}",
     "backToLibrary": "Voltar para a Biblioteca",
     "title": "Registrar observação",
@@ -983,6 +1044,7 @@
     "download": "Baixar ZIP",
     "noFilter": "Sem filtro",
     "gain": "ganho {{value}}",
+    "gains": "ganhos {{value}}",
     "lights_one": "{{count}} light",
     "lights_many": "{{count}} lights",
     "lights_other": "{{count}} lights",
@@ -1030,6 +1092,8 @@
     "stacks": "Empilhamentos",
     "title": "Empilhar {{object}}",
     "intro": "Combine os quadros que você mantém em uma só imagem. Seus arquivos não são alterados.",
+    "combineGains": "Combinar ganhos",
+    "combineGainsHelp": "Reúne quadros obtidos com ganhos diferentes em um só empilhamento. Cada ganho continua sendo calibrado e equilibrado separadamente antes de serem combinados, então uma mudança de ganho entre noites não cria um segundo empilhamento.",
     "planFailed": "Não foi possível preparar os empilhamentos.",
     "startFailed": "Não foi possível iniciar o empilhamento.",
     "nothing": "Estas noites não têm subquadros mantidos para empilhar.",
@@ -1050,6 +1114,7 @@
       "none": "Não"
     },
     "rejectionHint": "Descarta satélites, aviões e pixels quentes que aparecem em apenas alguns quadros.",
+    "rejectionHelp": "Trabalha pixel a pixel nos seus quadros: um valor muito diferente do resto (um rastro de satélite, um avião ou um pixel quente) é descartado antes da média.\n\n• Automática (3σ): remove valores que se afastam mais de três desvios padrão do valor típico do pixel. Funciona bem na maioria dos empilhamentos.\n• Mais forte (2,5σ): remove mais, para rastros que ainda aparecem com Automática, mas pode apagar detalhes fracos reais.\n• Não: usa cada quadro como está, então rastros e pixels quentes permanecem.",
     "space": "Precisa de cerca de {{size}} livres enquanto trabalha.",
     "tooFull": "Espaço livre insuficiente: precisa de {{size}} e há {{free}} livres.",
     "progress": "Empilhando ({{nights}}): {{stage}}, {{done}} de {{total}}",
@@ -1132,7 +1197,6 @@
   "season": {
     "pageTitle": "Retrospectiva",
     "pageTitleYear": "{{year}} em revista",
-    "pageSubtitle": "Sua astrofotografia em retrospecto: as horas, as noites, os objetos e as imagens.",
     "print": "Imprimir",
     "rangeLabel": "Período",
     "from": "De",
@@ -1146,6 +1210,8 @@
     "loading": "Somando o período…",
     "error": "Não foi possível montar a retrospectiva.",
     "empty": "Nada foi fotografado neste intervalo.",
+    "emptyYear": "Nada foi fotografado em {{year}} ainda.",
+    "seeYear": "Ver {{year}}",
     "tiles": {
       "hours": "horas de integração",
       "frames_one": "{{formatted}} quadro",
@@ -1154,6 +1220,9 @@
       "nights_one": "noite fotografando",
       "nights_many": "noites fotografando",
       "nights_other": "noites fotografando",
+      "nightsWithoutTime_one": "{{count}} delas sem horas",
+      "nightsWithoutTime_many": "{{count}} delas sem horas",
+      "nightsWithoutTime_other": "{{count}} delas sem horas",
       "objects_one": "objeto fotografado",
       "objects_many": "objetos fotografados",
       "objects_other": "objetos fotografados",
@@ -1169,12 +1238,6 @@
       "finishedNotImaged_one": "{{count}} deles não fotografado neste período",
       "finishedNotImaged_many": "{{count}} deles não fotografados neste período",
       "finishedNotImaged_other": "{{count}} deles não fotografados neste período"
-    },
-    "highlights": {
-      "busiestMonth": "Mês mais movimentado: {{month}}, {{hours}} h",
-      "topObject_one": "Mais tempo em {{name}}: {{hours}} h em {{count}} noite",
-      "topObject_many": "Mais tempo em {{name}}: {{hours}} h em {{count}} noites",
-      "topObject_other": "Mais tempo em {{name}}: {{hours}} h em {{count}} noites"
     },
     "byMonth": "Horas por mês",
     "byTelescope": "Por telescópio",
@@ -1192,16 +1255,22 @@
     "unknownTelescope": "Telescópio desconhecido",
     "noFilter": "Sem filtro",
     "bestNights": "Melhores noites",
-    "bestNightsHint": "Noites fotografadas pela nota da noite (nuvens, Lua e umidade, como na Previsão) e depois pelas horas.",
+    "bestNightsHint": "Noites fotografadas pela nota da noite (nuvens, Lua, crepúsculo, névoa seca e vento em altitude, como na Previsão) e depois pelas horas.",
     "scoreTitle": "Nota da noite",
     "objects_one": "{{count}} objeto",
     "objects_many": "{{count}} objetos",
     "objects_other": "{{count}} objetos",
-    "new": "Novo",
     "finished": "Concluído",
     "images_one": "{{count}} imagem",
     "images_many": "{{count}} imagens",
     "images_other": "{{count}} imagens",
+    "showAllObjects_one": "Mostrar {{count}} objeto",
+    "showAllObjects_many": "Mostrar tudo ({{count}} objetos)",
+    "showAllObjects_other": "Mostrar tudo ({{count}} objetos)",
+    "showAllImages_one": "Mostrar {{count}} imagem",
+    "showAllImages_many": "Mostrar tudo ({{count}} imagens)",
+    "showAllImages_other": "Mostrar tudo ({{count}} imagens)",
+    "showFewer": "Mostrar menos",
     "weather": {
       "title": "Noites e clima",
       "coverage_one": "Clima conhecido para {{known}} de {{count}} noite, no local ativo.",
@@ -1380,6 +1449,9 @@
       "kind": "Objeto",
       "summary": "Integração",
       "nights": "Noites",
+      "withoutPicture_one": "Mais {{count}} noite não tem imagem e não é contada.",
+      "withoutPicture_many": "Mais {{count}} noites não têm imagem e não são contadas.",
+      "withoutPicture_other": "Mais {{count}} noites não têm imagem e não são contadas.",
       "printTitle": "Um relatório imprimível deste objeto, para imprimir ou salvar como PDF"
     },
     "integration": "Integração",

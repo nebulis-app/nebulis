@@ -177,12 +177,13 @@ async function computeNeeds(days: number, now: Date): Promise<CalibrationNeeds> 
   const rows = db.prepare<[string], { objectId: string; date: string; objectName: string | null }>(`
     SELECT s.objectId, s.date, o.objectName
     FROM librarySessions s JOIN libraryObjects o ON o.objectId = s.objectId
-    WHERE o.deleted = 0 AND s.date >= ?
+    WHERE o.deleted = 0 AND s.date >= ? AND COALESCE(o.objectType, '') != 'Star Trails'
       AND NOT EXISTS (SELECT 1 FROM libraryDeletedSessions d WHERE d.objectId = s.objectId AND d.date = s.date)
     ORDER BY s.objectId, s.date
   `).all(since);
   const byObject = new Map<string, { name: string | null; nights: string[] }>();
-  // The Sun, the Moon and the planets are not calibrated with darks and flats here (see NightsList).
+  // The Sun, the Moon and the planets are not calibrated with darks and flats here (see NightsList). Star Trails, left
+  // out by the query, are never stacked, so there is nothing to calibrate.
   for (const r of rows) {
     if (isDiscTarget(r.objectId)) continue;
     const o = byObject.get(r.objectId) ?? { name: r.objectName, nights: [] };

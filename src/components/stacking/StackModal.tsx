@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { Checkbox } from '../ui/Checkbox';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { SquareStack, Loader2, X } from 'lucide-react';
+import { SquareStack, Info, Loader2, X } from 'lucide-react';
 import { useNightsFrameAnalysis } from '../../hooks/useNightsFrameAnalysis';
 import { useStackableNights } from '../../hooks/useStackableNights';
 import { stacksKey } from '../../hooks/useStacks';
@@ -13,6 +13,7 @@ import { exposuresLabel, stackLabel } from '../../lib/stackLabels';
 import { formatBytes } from '../../lib/utils';
 import { segment, segmentGroup } from '../filters/selection';
 import { Modal } from '../ui/Modal';
+import { Tip } from '../ui/Tip';
 import { CalibrationLine } from './CalibrationLine';
 import { MeasureRow } from './MeasureRow';
 import { NightPicker } from './NightPicker';
@@ -20,16 +21,19 @@ import { NightPicker } from './NightPicker';
 const REJECTIONS: StackRejection[] = ['auto', 'strict', 'none'];
 
 /**
- * Combines an object's kept frames into one picture per filter, telescope and mosaic panel, on the server. The plan
- * comes first, so what goes in and what calibration was found is visible before anything runs. Admins only.
+ * Combines an object's kept frames into one picture per filter, telescope and mosaic panel, and per gain unless
+ * "Combine gains" is on. The plan comes first, so what goes in and what calibration was found is visible before
+ * anything runs. Admins only.
  */
-export function StackModal({ objectId, objectName, initialNights, initialStackId, onClose }: {
+export function StackModal({ objectId, objectName, initialNights, initialStackId, initialCombineGains, onClose }: {
   objectId: string;
   objectName: string;
   /** Start with only these nights ticked; every night otherwise. */
   initialNights?: string[];
   /** Start with only this stack ticked (Stack again); every stack otherwise. */
   initialStackId?: string;
+  /** Start with gains combined (Stack again); off otherwise. */
+  initialCombineGains?: boolean;
   onClose: () => void;
 }) {
   const { t } = useTranslation('observations');
@@ -40,10 +44,11 @@ export function StackModal({ objectId, objectName, initialNights, initialStackId
   // What the person changed. Everything else keeps its starting state, also when another night brings a new stack.
   const [ticks, setTicks] = useState<Record<string, boolean>>({});
   const [rejection, setRejection] = useState<StackRejection>('auto');
+  const [combineGains, setCombineGains] = useState(initialCombineGains ?? false);
 
   const { data: plan, isFetching, error: planError } = useQuery({
-    queryKey: ['stack-plan', objectId, dates.join(',')],
-    queryFn: () => getStackPlan(objectId, dates),
+    queryKey: ['stack-plan', objectId, dates.join(','), combineGains],
+    queryFn: () => getStackPlan(objectId, dates, combineGains),
     enabled: dates.length > 0,
     placeholderData: prev => prev,
     // Rebuilt on open: a frame kept or rejected since must count.
@@ -54,13 +59,15 @@ export function StackModal({ objectId, objectName, initialNights, initialStackId
 
   const stacks = dates.length > 0 ? plan?.stacks ?? [] : [];
   const possible = (s: PlannedStack) => s.totalFrames >= MIN_STACK_FRAMES;
+  // With one gain there is nothing to combine. A ticked box stays live, so it can always be unticked.
+  const nothingToCombine = !combineGains && new Set(stacks.flatMap(s => s.gains)).size < 2;
   const ticked = stacks.filter(s => possible(s) && (ticks[s.id] ?? (initialStackId === undefined || s.id === initialStackId)));
   // They run one after another, so the largest is what has to fit.
   const bytesNeeded = Math.max(0, ...ticked.map(s => s.bytesNeeded));
   const tooFull = plan?.bytesFree != null && bytesNeeded > plan.bytesFree;
 
   const start = useMutation({
-    mutationFn: () => startStacks(objectId, dates, ticked.map(s => s.id), rejection),
+    mutationFn: () => startStacks(objectId, dates, ticked.map(s => s.id), rejection, combineGains),
     onSuccess: started => {
       const ids = new Set(started.map(r => r.id));
       queryClient.setQueryData<StackRun[]>(stacksKey(objectId), (old = []) => [...started, ...old.filter(r => !ids.has(r.id))]);
@@ -83,7 +90,7 @@ export function StackModal({ objectId, objectName, initialNights, initialStackId
     >
       <div className={`flex items-center justify-between gap-3 border-b px-5 py-4 ${isDark ? 'border-slate-800' : 'border-slate-100'}`}>
         <div className="flex min-w-0 items-center gap-2">
-          <SquareStack className="h-4 w-4 shrink-0 text-accent-500" aria-hidden="true" />
+          <SquareStack className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
           <h2 className={`truncate font-display text-base font-semibold ${strong}`}>{title}</h2>
         </div>
         <button
@@ -100,6 +107,15 @@ export function StackModal({ objectId, objectName, initialNights, initialStackId
         <p className={`text-xs ${muted}`}>{t('stacking.intro')}</p>
         <NightPicker nights={nights} />
         {dates.length > 0 && <MeasureRow quality={quality} />}
+        {dates.length > 0 && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <Tip text={t('stacking.combineGainsHelp')} focusable className="inline-flex cursor-help items-center gap-1">
+              <span className={`text-xs font-medium ${nothingToCombine ? muted : strong}`}>{t('stacking.combineGains')}</span>
+              <Info className="h-3 w-3 opacity-50" aria-hidden="true" />
+            </Tip>
+            <Checkbox checked={combineGains} onChange={setCombineGains} disabled={nothingToCombine} ariaLabel={t('stacking.combineGains')} className="!min-h-0" />
+          </div>
+        )}
 
         {planError && <p role="alert" className={`text-xs ${bad}`}>{planError instanceof Error ? planError.message : t('stacking.planFailed')}</p>}
         {!plan && !planError && dates.length > 0 && (
@@ -127,7 +143,10 @@ export function StackModal({ objectId, objectName, initialNights, initialStackId
         {stacks.some(possible) && (
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-              <span className={`text-xs font-medium ${strong}`}>{t('stacking.rejection')}</span>
+              <Tip text={t('stacking.rejectionHelp')} focusable className="inline-flex cursor-help items-center gap-1">
+                <span className={`text-xs font-medium ${strong}`}>{t('stacking.rejection')}</span>
+                <Info className="h-3 w-3 opacity-50" aria-hidden="true" />
+              </Tip>
               <div className={segmentGroup(isDark)} role="group" aria-label={t('stacking.rejection')}>
                 {REJECTIONS.map(r => (
                   <button key={r} type="button" className={segment(isDark, rejection === r)} aria-pressed={rejection === r} onClick={() => setRejection(r)}>
@@ -165,7 +184,11 @@ function StackRow({ stack: s, possible, on, onChange }: { stack: PlannedStack; p
   const { t } = useTranslation('observations');
   const { isDark } = useTheme();
   const muted = isDark ? 'text-slate-400' : 'text-slate-500';
-  const settings = [exposuresLabel(s.exposures), s.gain !== null ? t('stackingExport.gain', { value: s.gain }) : null].filter(Boolean).join(', ');
+  const gains = s.gains.filter((g): g is number => g !== null);
+  const gainText = gains.length > 1
+    ? t('stackingExport.gains', { value: gains.join(' + ') })
+    : s.gain !== null ? t('stackingExport.gain', { value: s.gain }) : null;
+  const settings = [exposuresLabel(s.exposures), gainText].filter(Boolean).join(', ');
   return (
     <Checkbox
       checked={on}

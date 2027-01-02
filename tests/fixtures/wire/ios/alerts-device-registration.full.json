@@ -3,5 +3,6 @@
   "env" : "sandbox",
   "language" : "de",
   "name" : "iPhone",
-  "token" : "abababababababababababababababababababababababababababababababab"
+  "token" : "abababababababababababababababababababababababababababababababab",
+  "uses24Hour" : false
 }

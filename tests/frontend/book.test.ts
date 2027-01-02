@@ -127,6 +127,13 @@ describe('print shop options', () => {
     expect(printShopToParams(DEFAULT_PRINT_SHOP).toString()).toBe('');
   });
 
+  it('reads saved defaults and still lets the address override one', () => {
+    const saved = { bleedMm: 3 as const, marks: true, even: false, part: 'all' as const, spineMm: null };
+    expect(parsePrintShop(new URLSearchParams(''), saved)).toEqual(saved);
+    expect(parsePrintShop(new URLSearchParams('bleed=0&marks=0'), saved)).toEqual({ ...saved, bleedMm: 0, marks: false });
+    expect(printShopToParams({ ...saved, bleedMm: 0 }, saved).toString()).toBe('bleed=0');
+  });
+
   it('ignores values it does not know', () => {
     expect(parsePrintShop(new URLSearchParams('bleed=7&marks=yes&part=back'))).toEqual(DEFAULT_PRINT_SHOP);
   });

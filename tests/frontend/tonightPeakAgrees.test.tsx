@@ -48,11 +48,19 @@ describe('TonightPanel: the sentence and the chart name the same peak', () => {
     ['an overhead pass at another longitude (M13 from Spain)', 16.695, 36.46, site(36.5, 2.0, 'Europe/Madrid'), '2026-11-22T12:00:00Z'],
   ];
 
+  it('says a target that is already sinking when the night starts is highest then, not that it climbs (IC 1396 in December)', () => {
+    vi.setSystemTime(new Date('2026-12-27T20:00:00Z'));
+    const words = text(render(21.649, 57.49, site(40, -104, 'America/Denver')));
+    const sentence = /Best at nightfall: (\d+)° at (\d{2}:\d{2})/.exec(words);
+    expect(words).not.toContain('Climbs to');
+    expect(sentence![2]).toBe(/Peak tonight, (\d{2}:\d{2})/.exec(words)![1]);
+  });
+
   for (const [name, ra, dec, s, now] of cases) {
     it(`${name}`, () => {
       vi.setSystemTime(new Date(now));
       const words = text(render(ra, dec, s));
-      const sentence = /Climbs to (\d+)° around (\d{2}:\d{2})/.exec(words);
+      const sentence = /(?:Climbs to|Best at nightfall:) (\d+)° (?:around|at) (\d{2}:\d{2})/.exec(words);
       const caption = /Peak tonight, (\d{2}:\d{2})/.exec(words);
       expect(sentence, 'the sentence is on the card').not.toBeNull();
       expect(caption, 'the chart caption is on the card').not.toBeNull();

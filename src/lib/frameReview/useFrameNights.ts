@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import { getFrameNights, type NightQueueReport } from '../api/frameAnalysis';
 import { queueOf, type NightQueue } from './logic';
 
@@ -13,7 +13,12 @@ const isPending = (night: NightAnswer): boolean => !('error' in night) && night.
  * fresh on every visit rather than kept for half a minute.
  */
 export function useFrameNights(objectId: string, dates: string[], enabled = true, includeVariants = true) {
-  return useQuery({
+  return useQuery(frameNightsQuery(objectId, dates, enabled, includeVariants));
+}
+
+/** The query behind `useFrameNights`, for a caller that asks about several objects at once. */
+export function frameNightsQuery(objectId: string, dates: string[], enabled = true, includeVariants = true) {
+  return queryOptions({
     // A night page asks about its own folder only, under its own key so the two answers never mix.
     queryKey: includeVariants ? ['frame-analysis', objectId, 'nights', dates] : ['frame-analysis', objectId, 'nights', dates, 'own'],
     queryFn: ({ signal }) => getFrameNights(objectId, dates, { includeVariants, signal }),

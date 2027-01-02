@@ -21,12 +21,14 @@ import {
   scoreHex,
   scoreInkHex,
   scoreLabel,
-  type DarkWindow,
-} from '../../lib/forecastScore';
+  type DarkWindow, verdictText, } from '../../lib/forecastScore';
 import { scoreNight } from '../../lib/plannerNight';
+import { Tip } from '../ui/Tip';
 import { dateFromKey } from '../../lib/nightWindow';
-import { localDateKey, nextDateKey } from '../../lib/forecastNights';
-import { formatDate } from '../../lib/formatLocale';
+import { localDateKey, nextDateKey, resolveImagingWindow } from '../../lib/forecastNights';
+import type { ImagingWindowInfo } from '../../lib/api/planner';
+import type { ForecastData } from '../../lib/api/planner';
+import { formatDate, formatNumber } from '../../lib/formatLocale';
 import { MoonDisk } from '../ui/MoonDisk';
 import { NightRibbon } from './NightRibbon';
 import { ScoreDial } from '../ui/ScoreDial';
@@ -45,6 +47,8 @@ interface TonightInfo {
   nauticalTwilightStart: string;
   darkHours: number;
   nauticalDarkHours: number;
+  imagingWindow?: ImagingWindowInfo | null;
+  night?: ForecastData['tonight']['night'];
 }
 
 interface Props {
@@ -58,10 +62,9 @@ interface Props {
   /** The light-pollution cell. Built by the page, which owns the active site
    *  and the detect action, and rendered as a fifth cell in the key-times row. */
   lightPollution?: ReactNode;
+  /** False for a night picked on the Planner, which must not be called Tonight. */
+  isTonight?: boolean;
 }
-
-/** Minimum per-hour score for an hour to count as worth being outside for. */
-const USABLE_SCORE = 55;
 
 /** A key-facts cell in the hero. Exported so the light-pollution cell, which
  *  owns its own data, can sit in the same row rather than inventing a second
@@ -97,7 +100,7 @@ export function TonightHero(props: Props) {
 }
 
 function TonightPanel({
-  hours, tonight, timeZone, darkWindow, tempUnit, selectedTime, onSelect, lightPollution,
+  hours, tonight, timeZone, darkWindow, tempUnit, selectedTime, onSelect, lightPollution, isTonight = true,
 }: Props) {
   const { t } = useTranslation('forecast');
   const { isNight, isDark } = useTheme();
@@ -115,29 +118,43 @@ function TonightPanel({
     const id = setInterval(() => setNowMs(Date.now()), 60_000);
     return () => clearInterval(id);
   }, []);
-  const inProgress = morningKey != null && !!tonight.sunrise
-    && localDateKey(nowMs, timeZone) === morningKey && nowMs < new Date(tonight.sunrise).getTime();
+  const inProgress = !!tonight.sunset && !!tonight.sunrise
+    && nowMs >= Date.parse(tonight.sunset) && nowMs < Date.parse(tonight.sunrise);
 
   // The headline rating is the same roll-up the Planner strip and the outlook
   // cards use (scoreNight), so tonight cannot read differently on another page.
-  const night = scoreNight(hours, tonight.moonIllumination, timeZone, darkWindow, t);
+  const night = scoreNight(hours, tonight.moonIllumination, timeZone, darkWindow, t, nowMs);
   const nightScore = night?.score ?? 0;
 
   const best = night?.bestWindow ?? null;
+  const bestHour = night?.bestHour ?? null;
+  const leastBad = night?.leastBadHour ?? null;
+  const passed = night?.passedWindow ?? null;
   const hex = scoreHex(nightScore, isNight);
   // The panel is pale in the light theme, so the headline word takes the darker ink of its band.
   const headlineHex = !isDark && !isNight ? scoreInkHex(nightScore) : hex;
 
-  // The recommendation for the middle of the usable window says more about the
-  // night than the one for an arbitrary edge hour.
-  const headlineAdvice = night?.advice ?? null;
+  // The decision first: when it is clear. The score and what to point at come under it.
+  const reason = tonight.night?.reason;
+  const bright = tonight.night?.level === 'bright';
+  const headline = night?.verdict ? verdictText(night.verdict, timeZone, t, reason, bright) : scoreLabel(nightScore, t);
+  const darkest = tonight.night?.darkestAt ? formatTime(tonight.night.darkestAt, timeZone) : null;
+  const sunDown = bright && tonight.night?.sunDepth !== undefined
+    ? t('common:nightLevel.sunDown', { degrees: formatNumber(tonight.night.sunDepth, { maximumFractionDigits: 1 }) })
+    : null;
 
-  const darkLabel = tonight.darkHours > 0
-    ? { value: `${tonight.darkHours}h`, sub: t('tonightHero.astronomicalDark') }
-    : { value: `${tonight.nauticalDarkHours}h`, sub: t('tonightHero.nauticalDark') };
-
-  const astroDusk = fmt(tonight.astronomicalTwilightEnd) ?? fmt(tonight.nauticalTwilightEnd);
-  const astroDawn = fmt(tonight.astronomicalTwilightStart) ?? fmt(tonight.nauticalTwilightStart);
+  // The site's own window, the hours the score reads: not the raw twilight.
+  const win = resolveImagingWindow(tonight);
+  const darkLabel = win
+    ? {
+      value: `${formatNumber((win.endMs - win.startMs) / 3_600_000, { maximumFractionDigits: 1 })}h`,
+      sub: bright
+        ? [t('common:nightLevel.bright'), sunDown].filter(Boolean).join(', ')
+        : win.astronomical ? t('tonightHero.astronomicalDark') : t('tonightHero.nauticalDark'),
+    }
+    : { value: '—', sub: t('tonightHero.noDarkWindow') };
+  const windowOpens = win ? fmt(win.startIso) : null;
+  const windowCloses = win ? fmt(win.endIso) : null;
 
   return (
     <section className="relative overflow-hidden rounded-3xl bg-slate-950 hero-panel hero-soft">
@@ -153,25 +170,35 @@ function TonightPanel({
         {/* Rating + Moon */}
         <div className="flex flex-wrap items-start justify-between gap-8 sm:flex-nowrap sm:gap-6">
           <div className="flex items-center gap-5 sm:gap-6">
-            <ScoreDial score={nightScore} size={132} showLabel={false} />
+            {/* With no verdict the headline is the band name, so the dial does not say it again. */}
+            <ScoreDial score={nightScore} size={104} showLabel={false} caption={night?.verdict ? scoreLabel(nightScore, t) : undefined} />
             <div className="min-w-0">
               <div className="text-[0.6875rem] font-medium text-slate-500">
-                {eveningKey && morningKey
-                  ? `${t('tonightHero.tonight')} · ${dayOf(eveningKey)} → ${dayOf(morningKey)}`
-                  : t('tonightHero.tonight')}
+                {[isTonight && t('tonightHero.tonight'), eveningKey && `${dayOf(eveningKey)} → ${dayOf(morningKey)}`].filter(Boolean).join(' · ')}
                 {inProgress && <span className="ml-2 normal-case tracking-normal text-slate-500">{t('tonightHero.inProgress')}</span>}
               </div>
               <h2
-                className="font-display text-4xl font-bold leading-none tracking-tight sm:text-5xl"
+                className="mt-1 font-display text-2xl font-bold leading-tight tracking-tight sm:text-3xl"
                 style={{ color: headlineHex, textShadow: isDark || isNight ? `0 0 28px ${hex}4d` : 'none' }}
               >
-                {scoreLabel(nightScore, t)}
+                {headline}
               </h2>
-              {headlineAdvice && (
-                <p className="mt-3 max-w-md text-sm leading-relaxed text-white/70">
-                  {headlineAdvice}
+              {night?.agreement && (
+                <Tip text={t(`common:cloudAgreement.${night.agreement}Tip`)} focusable>
+                  <span className="mt-2 inline-block cursor-help text-sm text-white/70 underline decoration-white/30 decoration-dotted underline-offset-4">
+                    {t(`common:cloudAgreement.${night.agreement}`)}
+                  </span>
+                </Tip>
+              )}
+              {night && (bright || night.moonInDark) && night.narrowbandScore > nightScore && (
+                <p className="mt-2 text-sm font-medium tabular-nums text-white/70">
+                  {t('tonightHero.narrowband', { score: night.narrowbandScore })}
                 </p>
               )}
+              {reason === 'settings' && <p className="mt-2 text-sm text-white/70">{t('tonightHero.changeSettings')}</p>}
+              {bright && darkest
+                ? <p className="mt-2 max-w-md text-sm leading-relaxed text-white/70">{t('common:nightLevel.brightLine', { time: darkest })}</p>
+                : night?.tip && <p className="mt-2 max-w-md text-sm leading-relaxed text-white/70">{night.tip}</p>}
             </div>
           </div>
 
@@ -222,19 +249,31 @@ function TonightPanel({
             icon={<Sunset className="h-3.5 w-3.5" />}
             label={`${t('tonightHero.sunset')}${eveningKey ? ` · ${dayOf(eveningKey, true)}` : ''}`}
             value={formatTime(tonight.sunset, timeZone)}
-            sub={astroDusk ? t('tonightHero.darkBy', { time: astroDusk }) : t('tonightHero.noDarkWindow')}
+            sub={windowOpens ? t('tonightHero.darkBy', { time: windowOpens }) : t('tonightHero.noDarkWindow')}
           />
           <StatCell
             icon={<Sunrise className="h-3.5 w-3.5" />}
             label={`${t('tonightHero.sunrise')}${morningKey ? ` · ${dayOf(morningKey, true)}` : ''}`}
             value={formatTime(tonight.sunrise, timeZone)}
-            sub={astroDawn ? t('tonightHero.dawnFrom', { time: astroDawn }) : t('tonightHero.noDarkWindow')}
+            sub={windowCloses ? t('tonightHero.dawnFrom', { time: windowCloses }) : t('tonightHero.noDarkWindow')}
           />
           <StatCell
             icon={<Star className="h-3.5 w-3.5" />}
-            label={t('tonightHero.bestWindow')}
-            value={best ? t('tonightHero.windowRange', { start: fmt(best.start.toISOString()), end: fmt(best.end.toISOString()) }) : t('tonightHero.noneTonight')}
-            sub={best ? t('tonightHero.windowAverage', { hours: best.hours, avg: best.avg }) : t('tonightHero.nothingReaches', { score: USABLE_SCORE })}
+            label={t(passed && (best || bestHour) ? 'tonightHero.nextWindow' : bestHour ? 'tonightHero.bestHour' : 'tonightHero.bestWindow')}
+            value={best
+              ? t('tonightHero.windowRange', { start: fmt(best.start.toISOString()), end: fmt(best.end.toISOString()) })
+              : bestHour
+                ? t('tonightHero.windowRange', { start: fmt(bestHour.start.toISOString()), end: fmt(bestHour.end.toISOString()) })
+                : t(passed ? 'tonightHero.passed' : leastBad ? 'tonightHero.leastBad' : 'tonightHero.noneTonight')}
+            sub={passed
+              ? t(best ? 'tonightHero.bestPassed' : 'tonightHero.passedWas', { start: fmt(passed.start.toISOString()), end: fmt(passed.end.toISOString()) })
+              : best
+                ? t('tonightHero.windowAverage', { hours: best.hours, avg: best.avg })
+                : bestHour
+                  ? t('tonightHero.bestHourSub', { score: bestHour.score })
+                  : leastBad
+                    ? t('tonightHero.leastBadSub', { time: fmt(leastBad.start.toISOString()), score: leastBad.score })
+                    : t('tonightHero.noClearHour')}
           />
           {lightPollution}
         </div>

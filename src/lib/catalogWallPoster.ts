@@ -13,6 +13,7 @@ import { tileLabel } from './catalogWallTile';
 import { getLibraryFileThumbnailUrl } from './api/library';
 import { layoutWall, type LayoutItem, type WallLayout } from './catalogWallLayout';
 import type { WallOverrides } from './catalogWallOverrides';
+import { formatDate } from './formatLocale';
 
 export type PosterFormat = 'wide' | 'story' | 'square' | 'print';
 
@@ -237,7 +238,7 @@ export async function renderPoster(spec: PosterSpec, scale = 1): Promise<HTMLCan
   await Promise.all(pending);
 
   // Footer
-  const date = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+  const date = formatDate(new Date(), { year: 'numeric', month: 'long', day: 'numeric' });
   ctx.textBaseline = 'alphabetic';
   ctx.font = `500 ${22 * unit}px ${display}`;
   ctx.fillStyle = 'rgba(255,255,255,0.5)';

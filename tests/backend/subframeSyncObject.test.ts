@@ -20,6 +20,7 @@ import { syncObjectSubFrames, claimImportLock, getImportStatus } from '../../ser
 import { LIBRARY_DIR } from '../../server/lib/paths';
 import { createProfile } from '../../server/lib/telescopes';
 import { stmts } from '../../server/lib/library/objects';
+import { stubFits } from './helpers/fitsBytes';
 
 function tmpDir(prefix: string): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
@@ -57,7 +58,7 @@ describe('syncObjectSubFrames — every night in one pass', () => {
     for (const stamp of ['20260621-120000', '20260622-120000', '20260623-120000']) {
       fs.writeFileSync(
         path.join(deviceRoot, 'NGC7000_sub', `Light_NGC7000_10.0s_IRCUT_${stamp}.fit`),
-        `sub-${stamp}`,
+        stubFits(`sub-${stamp}`),
       );
     }
 
@@ -99,7 +100,7 @@ describe('syncObjectSubFrames — every night in one pass', () => {
     fs.mkdirSync(path.join(deviceRoot, 'NGC6888_sub'));
     fs.writeFileSync(
       path.join(deviceRoot, 'NGC6888_sub', 'Light_NGC6888_10.0s_IRCUT_20260621-120000.fit'),
-      'sub-21',
+      stubFits('sub-21'),
     );
 
     const profile = createProfile({
@@ -165,7 +166,7 @@ describe('syncObjectSubFrames — every night in one pass', () => {
     const deviceRoot = tmpDir('subsync-object-fail-');
     fs.mkdirSync(path.join(deviceRoot, 'NGC6960_sub'));
     const frame = path.join(deviceRoot, 'NGC6960_sub', 'Light_NGC6960_10.0s_IRCUT_20260621-120000.fit');
-    fs.writeFileSync(frame, 'sub-21');
+    fs.writeFileSync(frame, stubFits('sub-21'));
     // Discovery still lists + stats it (dir perms intact); the copy then fails.
     fs.chmodSync(frame, 0o000);
 
@@ -217,8 +218,8 @@ describe('syncObjectSubFrames — every night in one pass', () => {
     const rootB = tmpDir('subsync-two-scopes-b-');
     fs.mkdirSync(path.join(rootA, 'NGC7000X_sub'));
     fs.mkdirSync(path.join(rootB, 'NGC7000X_sub'));
-    fs.writeFileSync(path.join(rootA, 'NGC7000X_sub', 'Light_NGC7000X_10.0s_IRCUT_20260621-120000.fit'), 'a');
-    fs.writeFileSync(path.join(rootB, 'NGC7000X_sub', 'Light_NGC7000X_10.0s_IRCUT_20260622-120000.fit'), 'b');
+    fs.writeFileSync(path.join(rootA, 'NGC7000X_sub', 'Light_NGC7000X_10.0s_IRCUT_20260621-120000.fit'), stubFits('a'));
+    fs.writeFileSync(path.join(rootB, 'NGC7000X_sub', 'Light_NGC7000X_10.0s_IRCUT_20260622-120000.fit'), stubFits('b'));
     const a = createProfile({ name: 'Scope A', kind: 'other', connectionType: 'local', localPath: rootA });
     const b = createProfile({ name: 'Scope B', kind: 'other', connectionType: 'local', localPath: rootB });
     stmts.addSessionStamped.run('NGC7000X', '2026-06-21', a.id);

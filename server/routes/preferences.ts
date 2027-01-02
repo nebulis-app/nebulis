@@ -17,6 +17,8 @@ import {
   UiSettingsPatchSchema,
   WatermarkPresetsBodySchema,
 } from '../lib/userPreferences.js';
+import { bestRuleOn } from '../lib/best/switch.js';
+import { BestSettingsPatchSchema, getBestSettings, isDefaultBestSettings, saveBestSettings } from '../lib/best/settings.js';
 
 export const preferencesRouter = Router();
 
@@ -110,4 +112,26 @@ preferencesRouter.patch('/ui', (req, res) => {
     }
     throw err;
   }
+});
+
+/** GET /preferences/best — what this account wants "best" to lean toward, in every list and in Plan My Night. */
+preferencesRouter.get('/best', (req, res) => {
+  const settings = getBestSettings(resolveUserId(req));
+  res.apiSuccess({ settings, isDefault: isDefaultBestSettings(settings), ruleOn: bestRuleOn() });
+});
+
+/** PUT /preferences/best — change some of them; keys not sent are kept. Open to viewers, except `countStacked`, which
+ *  is one setting for the whole server. */
+preferencesRouter.put('/best', (req, res) => {
+  const parsed = BestSettingsPatchSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.apiError(422, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? 'Invalid settings');
+    return;
+  }
+  if (parsed.data.countStacked !== undefined && req.userRole !== 'admin') {
+    res.apiError(403, 'FORBIDDEN', 'Only an admin can change whether stacked hours count.');
+    return;
+  }
+  const settings = saveBestSettings(resolveUserId(req), parsed.data);
+  res.apiSuccess({ settings, isDefault: isDefaultBestSettings(settings), ruleOn: bestRuleOn() });
 });

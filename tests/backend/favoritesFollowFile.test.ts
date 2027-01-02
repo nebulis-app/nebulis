@@ -110,11 +110,11 @@ describe('a favorite follows its picture', () => {
     expect(getImageFavorites(USER)).toEqual([]);
   });
 
-  it('is forgotten when the user deletes the file, so a later file at that path starts unstarred', () => {
+  it('is forgotten when the user deletes the file, so a later file at that path starts unstarred', async () => {
     const rel = `${OBJECT_ID}/S/x.jpg`;
     fs.writeFileSync(path.join(LIBRARY_DIR, rel), 'pixels');
     setImageFavorite(rel, USER, true);
-    expect(deleteLocalFilesByRelPath(OBJECT_ID, ['S/x.jpg']).deleted).toBe(1);
+    expect((await deleteLocalFilesByRelPath(OBJECT_ID, ['S/x.jpg'])).deleted).toBe(1);
     expect(getImageFavorites(USER)).toEqual([]);
   });
 });

@@ -106,6 +106,14 @@ describe('the nights on the page', () => {
   });
 });
 
+describe('which nights a printed page counts', () => {
+  it('leaves out a night with no picture, as the object page does, and counts every night from an older server', () => {
+    const night = (date: string, hasPicture?: boolean) => ({ objectId: 'M31', date, telescopeId: null, subFrameCount: 1, hasPicture }) as unknown as ObservationSummary;
+    const list = [night('2026-10-02', true), night('2026-10-03', false), night('2026-10-04')];
+    expect(storyNights(list, ['M31'], undefined).map(n => n.date)).toEqual(['2026-10-02', '2026-10-04']);
+  });
+});
+
 describe('the Moon of a night', () => {
   it('is full around a full Moon and dark around a new Moon, with or without the imaging times', () => {
     // Full Moon 2026-10-26, new Moon 2026-11-09.

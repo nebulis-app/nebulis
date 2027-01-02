@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { getSeestarConditions, type SkyConditions } from '../../lib/api/seestarControl';
 import { VitalTile } from './VitalTile';
 import { formatHm } from '../../lib/timeFormat';
+import { useControlClock } from '../../hooks/useControlClock';
 
 interface Props {
   isDark: boolean;
@@ -25,6 +26,7 @@ function windText(kmh: number, unit: string): string {
 
 /** The sky now at the observing site, in one row: cloud, dew, wind, seeing, the Moon and when the dark ends. The detail behind each is in its tooltip. */
 export function ConditionsStrip({ isDark, id, load = getSeestarConditions }: Props) {
+  const { zone } = useControlClock();
   const { t } = useTranslation('settings');
   const conditions = useQuery({
     queryKey: ['seestar-conditions', id],
@@ -86,7 +88,7 @@ export function ConditionsStrip({ isDark, id, load = getSeestarConditions }: Pro
         <VitalTile
           isDark={isDark}
           label={t(darkOver ? 'telescopeControl.conditions.darkEnded' : 'telescopeControl.conditions.darkUntil')}
-          value={formatHm(new Date(c.darkEnd), c.timezone ?? undefined)}
+          value={formatHm(new Date(c.darkEnd), c.timezone ?? zone)}
           tip={t(darkOver ? 'telescopeControl.conditions.darkEndedTip' : 'telescopeControl.conditions.darkUntilTip')}
         />
       )}

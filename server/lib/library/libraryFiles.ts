@@ -43,6 +43,7 @@ import {
   parseFilename,
   isRealFile,
   observingNightDate,
+  observingNightGroupingEnabled,
   sessionNightFor,
   FITS_EXTENSIONS,
 } from '../telescopeFiles.js';
@@ -372,7 +373,9 @@ export function copiedSourceFileNames(files: ReadonlyArray<{ name: string; size?
     const marks = chunk.map(() => '?').join(',');
     const rows = db
       .prepare<string[], { fileName: string; originalName: string; bytes: number }>(
-        `SELECT fileName, originalName, bytes FROM libraryFiles WHERE originalName IN (${marks}) OR fileName IN (${marks})`,
+        `SELECT fileName, originalName, bytes FROM libraryFiles WHERE fileName IN (${marks})
+         UNION ALL SELECT fileName, originalName, bytes FROM libraryFiles INDEXED BY idx_libraryFiles_originalName
+                    WHERE originalName <> fileName AND originalName IN (${marks})`,
       )
       .all(...chunk, ...chunk);
     for (const row of rows) {
@@ -428,32 +431,18 @@ export function dominantTelescopeForSession(objectId: string, date: string): str
   return dominantTelescopeByDate(objectId).get(date) ?? null;
 }
 
-/** The per-date telescope attribution is memoized per objectId keyed by its current row count rather
- *  than rescanned on every observation-detail or session-list read. Adding or removing files changes
- *  that count, so it is a reliable proxy for "this object's attribution data changed" — EXCEPT for an
- *  in-place change to a row's `telescopeId`, which keeps the count. The one path that does that
- *  (`reassignSessionTelescope`, `reassignAllSessionsTelescope`) must drop the cache. */
-const dominantTelescopeCache = new Map<string, { count: number; map: Map<string, string> }>();
-
-/** Forget an object's cached per-date telescope map. Needed by any path that edits
- *  `libraryFiles.telescopeId` in place: the cache is keyed on the row count, which does not move. */
-export function invalidateDominantTelescopeCache(objectId: string): void {
-  dominantTelescopeCache.delete(objectId);
-}
-
-/** Forget every object's cached per-date telescope map, for an edit of `libraryFiles.telescopeId`
- *  across the whole library (reassigning every night of one telescope to another). */
-export function clearDominantTelescopeCache(): void {
-  dominantTelescopeCache.clear();
-}
+/** Each object's telescope per night, kept until one of its files changes. */
+const dominantTelescopeCache = new Map<string, { state: string; map: Map<string, string> }>();
+const objectChangeStmt = db.prepare<[string], { number: number }>('SELECT number FROM libraryFileChanges WHERE scope = ?');
 
 /** Same as {@link dominantTelescopeForSession} but for every night of an
  *  object in a single pass over its file rows — for list views that resolve
  *  many sessions at once. */
 export function dominantTelescopeByDate(objectId: string): Map<string, string> {
-  const count = countByObjectStmt.get(objectId)?.n ?? 0;
+  // The calendar stores this answer (observations.ts), so it has to follow every change, not only the number of files.
+  const state = `${objectChangeStmt.get(`object:${objectId}`)?.number ?? 0}|${observingNightGroupingEnabled()}`;
   const cached = dominantTelescopeCache.get(objectId);
-  if (cached && cached.count === count) return cached.map;
+  if (cached && cached.state === state) return cached.map;
 
   const counts = new Map<string, Map<string, number>>();
   for (const row of selectByObjectStmt.all(objectId)) {
@@ -473,7 +462,7 @@ export function dominantTelescopeByDate(objectId: string): Map<string, string> {
     }
     if (winner) out.set(date, winner);
   }
-  dominantTelescopeCache.set(objectId, { count, map: out });
+  dominantTelescopeCache.set(objectId, { state, map: out });
   return out;
 }
 

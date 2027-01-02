@@ -80,7 +80,8 @@ const isRed = ([r, g, b]: [number, number, number]) => r > 200 && g < 60 && b < 
 async function openEditor(page: Page, title: string): Promise<void> {
   await openApp(page, token, `/object/${OBJECT}`);
   await page.getByRole('tab', { name: /^Processed/ }).click();
-  await page.getByRole('button', { name: 'Processed image' }).filter({ hasText: title }).click();
+  // The title is a caption under the picture's button, so the card is found by it first.
+  await page.getByRole('listitem').filter({ hasText: title }).getByRole('button', { name: /^Processed image/ }).click();
   await page.getByRole('button', { name: 'Edit image' }).click();
   await expect(page.getByText('Edit Image', { exact: true })).toBeVisible();
   // The preview is a blob: image. When the policy refuses it the editor says so instead of drawing a canvas.

@@ -8,7 +8,7 @@
 import db from '../db.js';
 import { CALDWELL_TO_NGC } from '../caldwellCatalog.js';
 import { classOfType } from '../objectCategories.js';
-import { objectSharePictures } from './pictures.js';
+import { framesInName, objectSharePictures } from './pictures.js';
 import { ALBUM_MAX_IMAGES, type AlbumRules } from './schemas.js';
 
 /** One picture, with what the rules look at. */
@@ -19,6 +19,8 @@ export interface SmartCandidate {
   catalogId: string;
   processed: boolean;
   favorite: boolean;
+  /** Frames in a telescope's stack, 0 for a processed picture or a stack that does not say. */
+  frames: number;
   /** `YYYY-MM-DD`: the observing night, else the day it was added. */
   taken: string;
 }
@@ -49,6 +51,10 @@ function objectMatches(object: ObjectFacts, rules: AlbumRules): boolean {
 const rank = (c: SmartCandidate) => (c.favorite ? 2 : 0) + (c.processed ? 1 : 0);
 const newestFirst = (a: SmartCandidate, b: SmartCandidate) => b.taken.localeCompare(a.taken) || a.id.localeCompare(b.id);
 
+/** Whether `a` stands for its object before `b`: the higher rank, then the stack with more frames, then the newer. */
+const isBetter = (a: SmartCandidate, b: SmartCandidate) =>
+  (rank(a) - rank(b) || a.frames - b.frames || newestFirst(b, a)) > 0;
+
 /** The ids of the pictures the rules hold, newest first, at most an album's worth. */
 export function matchSmartPictures(candidates: SmartCandidate[], rules: AlbumRules): string[] {
   let matches = candidates.filter(c =>
@@ -60,7 +66,7 @@ export function matchSmartPictures(candidates: SmartCandidate[], rules: AlbumRul
     const best = new Map<string, SmartCandidate>();
     for (const c of matches) {
       const held = best.get(c.objectId);
-      if (!held || rank(c) > rank(held) || (rank(c) === rank(held) && newestFirst(c, held) < 0)) best.set(c.objectId, c);
+      if (!held || isBetter(c, held)) best.set(c.objectId, c);
     }
     matches = [...best.values()];
   }
@@ -88,6 +94,7 @@ export function resolveSmartAlbum(rules: AlbumRules): string[] {
         objectId: row.objectId,
         processed: picture.kind === 'processed',
         favorite: favorites.has(picture.path),
+        frames: picture.kind === 'stacked' ? framesInName(picture.filename) : 0,
         taken: picture.date ?? picture.uploadedAt.slice(0, 10),
       });
     }

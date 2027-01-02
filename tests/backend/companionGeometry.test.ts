@@ -1,3 +1,5 @@
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { KIND_FOV_DEG, UNKNOWN_FRAME_RADIUS_DEG, MAX_COMPANION_SEP_DEG, frameRadiusDeg, companionKey } from '../../server/lib/companionGeometry';
 import { companionsInFrame, companionsOf, hostsOf } from '../../server/lib/companions';
@@ -12,6 +14,14 @@ describe('server FOV table matches the client one', () => {
       expect(fov).toEqual({ widthDeg: client!.widthDeg, heightDeg: client!.heightDeg });
     }
   });
+});
+
+describe('the saved companion table', () => {
+  it('matches the catalog it was made from (npm run catalog:companions)', () => {
+    const root = path.resolve(import.meta.dirname, '../..');
+    const script = [path.join(root, 'node_modules/tsx/dist/cli.mjs'), 'scripts/build-catalog-companions.ts', '--check'];
+    expect(() => execFileSync(process.execPath, script, { cwd: root, stdio: 'pipe' })).not.toThrow();
+  }, 30_000);
 });
 
 describe('frameRadiusDeg', () => {

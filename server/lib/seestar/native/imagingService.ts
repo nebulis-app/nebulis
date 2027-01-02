@@ -5,7 +5,7 @@
  *
  * The camera is shared with autofocus and polar alignment, so the camera claim keeps them from running together.
  */
-import type { ScopeEvent, ScopeLink } from '../scopeLink.js';
+import { ScopeLinkError, type ScopeEvent, type ScopeLink } from '../scopeLink.js';
 import { claimCamera } from '../cameraGuard.js';
 import { ControlError } from '../controlTypes.js';
 import { log } from '../../logger.js';
@@ -53,6 +53,8 @@ export interface NativeImagingState {
   watch: WatchState | null;
   /** The telescope's own stack counters, read with the run monitor (about every 30 s). Null before the first reading. */
   stack: { stacked: number | null; dropped: number | null } | null;
+  /** Another app replaced the stack this server was following, and this is the one it started. */
+  takenOver?: boolean;
   /** Set while the telescope shows a Moon, Sun or planet view. */
   planet: PlanetViewState | null;
 }
@@ -115,6 +117,12 @@ export function setNativeWatching(id: string, on: boolean): void {
   else stopWatching(id);
 }
 
+const runNumbers = new Map<string, number>();
+
+/** Goes up each time a run begins or is taken up, so the session log can tell a restart from the run it was already logging. */
+export const nativeRunNumber = (id: string): number => runNumbers.get(id) ?? 0;
+const beginRun = (id: string): void => { runNumbers.set(id, nativeRunNumber(id) + 1); };
+
 export function nativeImagingState(id: string): NativeImagingState {
   return states.get(id) ?? IDLE;
 }
@@ -163,6 +171,7 @@ export async function startNativeImaging(id: string, link: ScopeLink, request: N
   requests.set(id, request);
   const generation = (generations.get(id) ?? 0) + 1;
   generations.set(id, generation);
+  beginRun(id);
   const solar = request.solarSystem;
   // The first step is checking the arm, which is quick and needs no words. The state says "arm" only once the arm is found folded and is
   // being raised; claiming it up front told people the arm was moving when it was already up.
@@ -170,7 +179,7 @@ export async function startNativeImaging(id: string, link: ScopeLink, request: N
     running: true, phase: 'aiming', message: null,
     target: solar ? solarBodyName(solar) : request.target?.name ?? null,
     exposureS: solar ? null : request.exposureS,
-    startedAt: new Date().toISOString(), endedAt: null, watch: null, stack: null, planet: null,
+    startedAt: new Date().toISOString(), endedAt: null, watch: null, stack: null, planet: null, takenOver: false,
   });
   stopWatching(id);
   // The steps take a minute or more, so the request answers now and the page follows the state.
@@ -271,6 +280,14 @@ function armStackChecks(id: string, link: ScopeLink, generation: number, watchBa
         releases.get(id)?.();
         releases.delete(id);
       },
+      // What was followed is gone. Say so, and take up what the telescope is doing now, so its frames are not counted as this run's.
+      onReplaced: () => {
+        retireWatching(id);
+        update(id, { running: false, phase: 'ended', message: null, takenOver: true, endedAt: new Date().toISOString() });
+        releases.get(id)?.();
+        releases.delete(id);
+        void adoptRunningStack(id, link, { takenOver: true });
+      },
     });
     watchers.set(id, () => { stopWatch(); stopMonitor(); });
   };
@@ -293,6 +310,14 @@ const finite = (v: unknown): number | null => (typeof v === 'number' && Number.i
 const adopting = new Set<string>();
 const lastLook = new Map<string, number>();
 const LOOK_EVERY_MS = 15_000;
+/** When each telescope last accepted a stop from here. */
+const stoppedAt = new Map<string, number>();
+/**
+ * How long after a stop the telescope is not looked at for a run to take up. It accepts the stop at once, then saves its picture and
+ * reports the stack as working for a few seconds more; a look in that time took the stopped run up again, and the page said "Stacking"
+ * until the monitor gave up on it. A stack still going after this really is running, and is shown.
+ */
+const STOP_SETTLE_MS = 30_000;
 
 /**
  * Takes up a stack the telescope is running that this server has no record of: the server restarted while it imaged (the run state is only
@@ -301,7 +326,7 @@ const LOOK_EVERY_MS = 15_000;
  * Returns whether a run was taken up. It leaves alone a telescope that is running its own plan (the plan runner owns that), one this
  * server is already tracking, and one whose camera something else holds.
  */
-export async function adoptRunningStack(id: string, link: ScopeLink): Promise<boolean> {
+export async function adoptRunningStack(id: string, link: ScopeLink, { takenOver = false }: { takenOver?: boolean } = {}): Promise<boolean> {
   if (nativeImagingState(id).running || adopting.has(id)) return false;
   adopting.add(id);
   try {
@@ -345,6 +370,7 @@ export async function adoptRunningStack(id: string, link: ScopeLink): Promise<bo
       watch: { ...FRESH_WATCH },
       stack: { stacked: finite(stack.stacked_frame), dropped: finite(stack.dropped_frame) },
       planet: null,
+      takenOver,
     });
     stopWatching(id);
     // The target is not known now, so the watch has no position to hold the mount to; it still restores tracking and reports dropped frames.
@@ -404,6 +430,7 @@ async function adoptSolarView(id: string, link: ScopeLink, view: RunningView): P
 export function lookForRunningStack(id: string, link: ScopeLink): void {
   if (nativeImagingState(id).running) return;
   const now = Date.now();
+  if (now - (stoppedAt.get(id) ?? 0) < STOP_SETTLE_MS) return;
   if (now - (lastLook.get(id) ?? 0) < LOOK_EVERY_MS) return;
   lastLook.set(id, now);
   void adoptRunningStack(id, link);
@@ -601,22 +628,73 @@ async function confirmStackStarted(id: string, link: ScopeLink, generation: numb
   }
 }
 
+/** How long a stop is given to end the stack (the telescope saves its picture first), and how often it is read. Tests shorten them. */
+export const stopTiming = { settleMs: 6000, pollMs: 750 };
+
+/** Whether the stack ended in time. A telescope that cannot be read is given the benefit of the doubt: it accepted the stop. */
+async function stackEnds(link: ScopeLink): Promise<boolean> {
+  const deadline = performance.now() + stopTiming.settleMs;
+  for (;;) {
+    let going: boolean | null = null;
+    try {
+      const view = ((await scope.readAppState(link)).result as { View?: RunningView } | undefined)?.View;
+      going = view?.state === 'working' && (view.Stack?.state === 'working' || view.Stack?.state === 'frame_complete');
+    } catch { /* read again */ }
+    if (going === false) return true;
+    if (performance.now() >= deadline) return going === null;
+    await new Promise(resolve => setTimeout(resolve, stopTiming.pollMs));
+  }
+}
+
+async function stopAndConfirm(id: string, link: ScopeLink, stacking: boolean): Promise<void> {
+  if (stacking) {
+    try {
+      await scope.stopView(link, 'Stack');
+      if (await stackEnds(link)) return;
+      log.warn({ id }, '[native-imaging] the telescope accepted a stop of its stack and went on stacking; ending the whole view');
+    } catch (err) {
+      if (!(err instanceof ScopeLinkError && err.kind === 'command')) throw err;
+      log.warn({ id, code: err.code, err: err.message }, '[native-imaging] the telescope refused to stop its stack; ending the whole view');
+    }
+  }
+  await scope.stopView(link);
+  if (await stackEnds(link)) return;
+  log.warn({ id }, '[native-imaging] the telescope is still stacking after its view was stopped');
+  throw new ControlError(409, 'STILL_IMAGING', 'The telescope accepted the stop but is still imaging. Press Stop All, or stop it in the Seestar app.');
+}
+
+async function readFinalCounts(id: string, link: ScopeLink): Promise<void> {
+  const app = (await scope.readAppState(link).catch(() => null))?.result as { View?: RunningView } | undefined;
+  const stacked = finite(app?.View?.Stack?.stacked_frame);
+  const dropped = finite(app?.View?.Stack?.dropped_frame);
+  const known = nativeImagingState(id).stack;
+  // A stack that is gone from the reply keeps what was last read.
+  if (stacked !== null || dropped !== null) update(id, { stack: { stacked: stacked ?? known?.stacked ?? null, dropped: dropped ?? known?.dropped ?? null } });
+}
+
 /**
  * Ends the imaging run. A deep-sky stack is stopped on its own and the telescope's view is left running, so the page keeps a live preview
  * as the Seestar app does; Stop all is what puts the camera away. A run still aiming, and the Moon, Sun and planet views, have no stack to
  * stop and end with the whole view. It is only recorded as stopped once the telescope has accepted the stop: if it did not, the run stays
  * marked as running with a message, so the page does not say "stopped" over a telescope that is still stacking.
+ *
+ * `confirm` is for the person's own Stop: it reads the telescope until the stack is really over, and ends the whole view if stopping the
+ * stack alone did not do it. Stop all and the focus guard leave it off: they do not wait, and send their own steps after this one.
  */
-export async function stopNativeImaging(id: string, link: ScopeLink): Promise<NativeImagingState> {
+export async function stopNativeImaging(id: string, link: ScopeLink, { confirm = false }: { confirm?: boolean } = {}): Promise<NativeImagingState> {
   // A recording that is still going would be left running on the telescope, with nothing on the page to stop it.
   if (nativeImagingState(id).planet?.recording) await scope.stopVideoRecording(link).catch(() => undefined);
   const stacking = nativeImagingState(id).phase === 'stacking';
   try {
-    await (stacking ? scope.stopView(link, 'Stack') : scope.stopView(link));
+    if (confirm) await stopAndConfirm(id, link, stacking);
+    else await (stacking ? scope.stopView(link, 'Stack') : scope.stopView(link));
   } catch (err) {
     update(id, { message: 'The telescope did not confirm the stop. Try again, or stop it in the Seestar app.' });
     throw err;
   }
+  stoppedAt.set(id, Date.now());
+  // The monitor reads now and then, so ask once more: these are the run's totals. Only for a person's own Stop, which waits anyway.
+  if (confirm && stacking) await readFinalCounts(id, link);
   // A new generation retires the background run, so its late "aim canceled" error cannot overwrite this.
   generations.set(id, (generations.get(id) ?? 0) + 1);
   retireWatching(id);
@@ -705,6 +783,7 @@ export function resetNativeImaging(): void {
   loggedSettingEvents = 0;
   adopting.clear();
   lastLook.clear();
+  stoppedAt.clear();
   requests.clear();
   states.clear();
   generations.clear();

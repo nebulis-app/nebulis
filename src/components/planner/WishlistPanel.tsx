@@ -51,7 +51,7 @@ export function WishlistPanel({ onExpand, onClose, listQuery, planQuery, ...list
         {/* Header */}
         <div className={`shrink-0 px-5 py-4 border-b ${border} bg-gradient-to-r from-accent-500/10 to-transparent`}>
           <div className="flex items-center gap-3">
-            <Star className="w-5 h-5 text-accent-500 fill-accent-500 shrink-0" />
+            <Star className="w-5 h-5 text-slate-400 shrink-0" />
             <div className="min-w-0">
               <h2 className="text-lg font-semibold">{t('wishlistPanel.title')}</h2>
               {!listFailed && <p className={`text-xs ${subtle}`}>{t('wishlistPanel.subtitle', { count: items.length })}</p>}

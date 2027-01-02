@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Calendar, ImagePlus, Loader2, RefreshCw, RotateCcw } from 'lucide-react';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useTheme } from '../../hooks/useTheme';
@@ -19,7 +19,6 @@ import {
   deleteObjectProcessedImage, deleteLibraryFile, markFileAsProcessed, unmarkProcessedImage, setGalleryImage, toggleImageFavorite, uploadObjectProcessedImage,
   getLibraryFileThumbnailUrl, type LibraryImage, type MediaItem,
 } from '../../lib/api/library';
-import { getObjectMedia } from '../../lib/api/library';
 import { isLinkedPath } from '../../lib/linkedPaths';
 import { isRenderableProcessed, PROCESSED_UPLOAD_EXTENSIONS } from '../../lib/processedFormats';
 import { ConfirmModal } from '../ConfirmModal';
@@ -30,11 +29,9 @@ import { FEATURED_MAX, FeaturedProcessed } from './FeaturedProcessed';
 import { SubframeNights } from './SubframeNights';
 import { NightStepper } from './NightStepper';
 import { NightsList } from './NightsList';
-import { ObjectNightTimeline } from './ObjectNightTimeline';
 import { isDiscTarget, isSunObject } from '../../lib/solarObject';
 import { SolarObjectContext } from './solarObjectContext';
 import { ObjectProjectArchivesSection } from '../objectDetail/ObjectProjectArchivesSection';
-import { mediaAside } from './mediaAside';
 import { MediaFilterChips, MediaTabs, MediaToolbar, type NightsLayout } from './MediaToolbar';
 import { canMarkAsProcessed, canUnmarkAsProcessed, FIRST_PICTURES, isFinishedPicture, MORE_PICTURES, TILE_DEFAULT, opensInViewer, parseTileSize, type TileSize } from './tileSizing';
 import { useObjectMedia } from './useObjectMedia';
@@ -77,12 +74,12 @@ interface Props {
   onSyncSubframes: (() => void) | null;
   /** The telescope the sync would reach, for the button's label. */
   syncTelescopeName: string | null;
-  /** Integration known without sub-frames (sidecar or stacked file names), for the goals card. */
-  fallbackIntegrationSec: number | null;
-  /** Opens the integration goals editor. Null for a viewer. */
-  onSetGoal: (() => void) | null;
-  /** The integration card. Sits in the column beside the content (every tab but Projects), else at the bottom. */
-  integration?: ReactNode;
+  /** The All tab's cards: beside the pictures on a wide window, above them on a narrower one. */
+  cards?: ReactNode;
+  /** The same place on the Nights tab: what is still needed and when it can be shot. */
+  nightCards?: ReactNode;
+  /** Under the pictures on the All tab. */
+  season?: ReactNode;
   /** Opens stacking export, set to these nights. Offered on a night whose frames are all decided. */
   onStackingExport?: ((dates: string[]) => void) | null;
   /** Opens the Stack dialog on these nights. */
@@ -93,8 +90,8 @@ interface Props {
 }
 
 export function ObjectMediaView({
-  objectId, objectName, isAdmin, onAddObservation, trashCount, onOpenTrash, onSyncSubframes, syncTelescopeName, fallbackIntegrationSec, onSetGoal,
-  integration = null, onStackingExport = null, onStack = null,
+  objectId, objectName, isAdmin, onAddObservation, trashCount, onOpenTrash, onSyncSubframes, syncTelescopeName,
+  cards = null, nightCards = null, season = null, onStackingExport = null, onStack = null,
   reviewNight = null, onReviewStarted,
 }: Props) {
   const { t } = useTranslation('library');
@@ -104,17 +101,7 @@ export function ObjectMediaView({
   const solar = isSunObject(objectId);
   const disc = isDiscTarget(objectId);
   const { state, groups } = media;
-  // The Nights panel beside the pictures covers the whole object, whatever the tab or filter. On the unfiltered All
-  // tab grouped by night those are the page's own groups; anywhere else it asks the server, one row of items only.
-  const ownNightGroups = state.tab === 'all' && media.activeFilterCount === 0 && state.group === 'night';
-  const wantsNightGroups = state.tab !== 'project' && !ownNightGroups;
-  const { data: nightGroupData } = useQuery({
-    queryKey: ['object-media-night-groups', objectId],
-    queryFn: () => getObjectMedia(objectId, { kind: 'all', group: 'night', sort: 'newest', limit: 1 }),
-    enabled: !!objectId && wantsNightGroups,
-    staleTime: 15_000,
-  });
-  const timelineNights = ownNightGroups ? groups : (nightGroupData?.groups ?? []);
+  const onAll = state.tab === 'all';
   // All is the pictures and videos: processed ones, the telescope's own and its stacked files. Sub-frames and project
   // archives each have a tab of their own, so they are left out here.
   const items = useMemo(
@@ -152,7 +139,7 @@ export function ObjectMediaView({
 
   const refresh = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: ['object-media', objectId] });
-    // The nights beside the pictures, and the banner's Processed count.
+    // The banner's Processed count.
     void queryClient.invalidateQueries({ queryKey: ['object-media-night-groups', objectId] });
   }, [queryClient, objectId]);
 
@@ -404,11 +391,6 @@ export function ObjectMediaView({
     const processed = items.filter(i => isFinishedPicture(i) && (i.isImage || i.isFits));
     return [...processed.filter(i => !i.isFits), ...processed.filter(i => i.isFits)].slice(0, FEATURED_MAX);
   }, [items, showFeatured]);
-  // The campaign beside the pictures: only on the plain All tab, where there is a night story to tell.
-  const aside = mediaAside({
-    tab: state.tab, filtered: media.activeFilterCount > 0,
-    hasNights: timelineNights.some(g => g.date), hasIntegration: !!integration,
-  });
   const byGroup = useMemo(() => {
     const featuredIds = new Set(featured.map(i => i.id));
     const m = new Map<string, MediaItem[]>();
@@ -467,6 +449,9 @@ export function ObjectMediaView({
   // "nothing matched": the nights it lists are the match.
   const noMatch = !media.isLoading && items.length === 0 && !nothingAtAll && !subEmpty && !showNightOverview && state.tab !== 'project';
   const muted = 'text-slate-500';
+  // Only the frame review and a list of project archives stand in a panel: pictures and cards have edges of their own.
+  const bare = state.tab !== 'sub' && !(state.tab === 'project' && tabCounts?.project !== 0);
+  const sideCards = onAll ? cards : state.tab === 'nights' ? nightCards : null;
 
   const showGroups = !showNightOverview && state.tab !== 'nights' && state.tab !== 'project';
   const nightsHeader = groups.length > 1 || singleSubNight;
@@ -534,13 +519,14 @@ export function ObjectMediaView({
     <section
       aria-label={t('objectMedia.heading', { name: objectName })}
       className="space-y-4"
-      onDragOver={isAdmin ? e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setDragging(true); } } : undefined}
+      onDragOver={isAdmin ? e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setDragging(state.tab !== 'project'); } } : undefined}
       onDragLeave={isAdmin ? e => { if (e.currentTarget === e.target) setDragging(false); } : undefined}
       onDrop={isAdmin ? e => {
         e.preventDefault();
         setDragging(false);
         const f = e.dataTransfer.files[0];
-        if (f) void upload(f);
+        // The Processing files tab takes a .zip on its own drop zone; anything beside it is not a picture for this object.
+        if (f && state.tab !== 'project') void upload(f);
       } : undefined}
     >
       <MediaTabs
@@ -570,10 +556,12 @@ export function ObjectMediaView({
           />
         ) : undefined}
       />
-      <div ref={panel} style={holdStyle} className={`rounded-2xl border p-3 sm:p-4 ${
+      {/* The pictures stand on the page itself, beside cards that have edges of their own; the empty Processing files tab
+          is one drop zone with its own edge. */}
+      <div ref={panel} style={holdStyle} className={`rounded-2xl ${bare ? dragging ? 'ring-1' : '' : 'border p-3 sm:p-4'} ${
         dragging
-          ? isDark ? 'border-accent-500/60 bg-accent-500/10' : 'border-accent-400 bg-accent-50'
-          : isDark ? 'border-slate-800 bg-slate-900/40' : 'border-slate-200 bg-white/60'
+          ? isDark ? 'border-accent-500/60 bg-accent-500/10 ring-accent-500/60' : 'border-accent-400 bg-accent-50 ring-accent-400'
+          : bare ? '' : isDark ? 'border-slate-800 bg-slate-900/40' : 'border-slate-200 bg-white/60'
       }`}>
         {chipCount > 0 && (
           <div className="mb-3 space-y-3">
@@ -598,8 +586,14 @@ export function ObjectMediaView({
           </p>
         )}
 
-        <div className={`${chipCount > 0 || uploading || uploadError ? 'mt-4' : ''} transition-opacity ${media.isPlaceholder ? 'opacity-60' : ''} ${aside.show ? 'xl:grid xl:grid-cols-[minmax(0,1fr)_17rem] xl:items-start xl:gap-5' : ''}`}>
-        <div className="min-w-0">
+        <div className={`${chipCount > 0 || uploading || uploadError ? 'mt-4' : ''} transition-opacity ${media.isPlaceholder ? 'opacity-60' : ''} ${sideCards ? 'xl:grid xl:grid-cols-[minmax(0,1fr)_22.5rem] xl:items-start xl:gap-4' : ''}`}>
+        {sideCards && (
+          // Sticky only in a window tall enough to show them all, or the last card would be out of reach until the end.
+          <div className="mb-4 grid grid-cols-1 items-start gap-2 sm:grid-cols-2 xl:col-start-2 xl:row-start-1 xl:mb-0 xl:grid-cols-1 xl:gap-3 xl:[@media(min-height:52rem)]:sticky xl:[@media(min-height:52rem)]:top-20">
+            {sideCards}
+          </div>
+        )}
+        <div className="min-w-0 xl:col-start-1 xl:row-start-1">
           {media.isLoading && (
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6" aria-busy="true" aria-label={t('objectMedia.loading')}>
               {Array.from({ length: 12 }, (_, i) => (
@@ -745,22 +739,9 @@ export function ObjectMediaView({
               </button>
             </div>
           )}
+          {onAll && season}
         </div>
 
-        {aside.show && (
-          <ObjectNightTimeline
-            objectId={objectId}
-            nights={timelineNights}
-            isAdmin={isAdmin}
-            fallbackIntegrationSec={fallbackIntegrationSec}
-            onShowNights={() => updateView({ tab: 'nights' })}
-            onSetGoal={onSetGoal}
-            integration={integration}
-            nightList={aside.nightList}
-            solar={solar}
-            showIntegration={!disc}
-          />
-        )}
         </div>
 
         {trashCount > 0 && onOpenTrash && (
@@ -775,9 +756,6 @@ export function ObjectMediaView({
           </div>
         )}
       </div>
-
-      {/* No column (an object with no dated night): the card goes under the content. */}
-      {!aside.show && aside.card && integration}
 
       {markError && (
         <p role="alert" className="text-sm text-red-400">{markError}</p>

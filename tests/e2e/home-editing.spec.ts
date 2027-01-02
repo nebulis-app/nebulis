@@ -24,7 +24,7 @@ async function open(page: Page, board: Placed[]) {
 
 async function edit(page: Page) {
   await page.locator('button[aria-haspopup="menu"]:not([aria-label])').first().click();
-  await page.getByRole('menuitem', { name: 'Edit dashboard' }).click();
+  await page.getByRole('menuitem', { name: /^(Edit widgets|Customize a copy)$/ }).click();
   await expect(page.getByRole('button', { name: 'Done', exact: true })).toBeVisible();
 }
 

@@ -164,7 +164,8 @@ function darkWindowFor(
   night: string, lat: number, lon: number, timeZone: string, prefs: ImagingWindowPrefs,
 ): { start: number; end: number } | null {
   const w = getNightWindow(zonedDateTimeToUtc(night, { hour: 12 }, timeZone), lat, lon, prefs).imaging;
-  return w ? { start: w.start.getTime(), end: w.end.getTime() } : null;
+  // A bright night is never counted among the clear dark ones.
+  return w && w.darkness !== 'bright' ? { start: w.start.getTime(), end: w.end.getTime() } : null;
 }
 
 /**

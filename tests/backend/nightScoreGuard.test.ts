@@ -36,10 +36,10 @@ describe('there is one night score', () => {
   });
 
   it('no other server file weighs the weather into a score', () => {
-    // The signature of the night score: cloud weighed at 0.6, or its cloudScore term.
+    // The signature of the night score: the Moon turned into light.
     const offenders = sourceFiles('server', /\.ts$/)
       .filter((f) => f !== 'server/lib/nightScore.ts')
-      .filter((f) => /cloud\w*\s*\*\s*0\.6\b|\bcloudScore\b/.test(read(f)));
+      .filter((f) => /\bmoonLight\(/.test(read(f)));
     expect(offenders, 'a second night-score formula: use server/lib/nightScore.ts').toEqual([]);
   });
 
@@ -64,7 +64,7 @@ describe('there is one night score', () => {
     expect(unknown, 'to score a night, call scoreNight (src/lib/plannerNight.ts) instead of averaging hours').toEqual([]);
   });
 
-  it('the hero and the outlook cards take their number and word from the shared engine', () => {
+  it('the hero and the night cards take their number and word from the shared engine', () => {
     expect(read('src/components/forecast/TonightHero.tsx')).toContain('scoreNight(');
     const card = read('src/components/forecast/NightOutlookCard.tsx');
     expect(card).toContain('scoreLabel(night.score');

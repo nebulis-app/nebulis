@@ -2,10 +2,10 @@ import { test, expect, type Page, type Route } from '@playwright/test';
 import { MOCK, json, ok } from './fixtures/mocks';
 import { catalogs, events, images, isoAt, laDateKey, mockHome, objects, plan, targets } from './fixtures/home';
 
-/** Edit dashboard lives in the dashboard menu, so open the menu and pick it. */
+/** Editing starts from the dashboard menu, so open the menu and pick it. */
 async function startEditing(page: Page) {
   await page.locator('button[aria-haspopup="menu"]:not([aria-label])').first().click();
-  await page.getByRole('menuitem', { name: 'Edit dashboard' }).click();
+  await page.getByRole('menuitem', { name: /^(Edit widgets|Customize a copy)$/ }).click();
 }
 
 test.describe('Home', () => {
@@ -20,6 +20,8 @@ test.describe('Home', () => {
     await expect(page.getByRole('button', { name: /^Tonight/ })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Add widget' })).toHaveCount(0);
     await expect(page.getByText('Shoot tonight')).toBeVisible();
+    // Four targets on the board as it ships leave room, so their rows are drawn larger.
+    await expect.poll(() => page.locator('[data-shoot-row]').first().evaluate(el => parseFloat(getComputedStyle(el).getPropertyValue('--row-unit')))).toBeGreaterThan(0.0625);
     await expect(page.getByText('Sky forecast')).toBeVisible();
     await expect(page.getByText('Night timeline')).toBeVisible();
     await expect(page.getByText('Light pollution')).toBeVisible();
@@ -156,7 +158,7 @@ test.describe('Home', () => {
     await page.mouse.up();
   });
 
-  test('dashboards: open a built-in, change it, save as, come back after a reload, delete', async ({ page }) => {
+  test('dashboards: open a built-in, change it, name the copy, come back after a reload', async ({ page }) => {
     await page.setViewportSize({ width: 1600, height: 1000 });
     await mockHome(page);
     await page.goto('/');
@@ -165,64 +167,27 @@ test.describe('Home', () => {
     await expect(page.getByRole('button', { name: /^Gallery/ })).toBeVisible();
     await expect(page.locator('[data-home-widget="spotlight"]')).toBeVisible();
 
-    // A change shows as Modified, and a built-in can only be saved as something new.
+    // A built-in can only be saved as something new.
     await startEditing(page);
     await page.getByRole('button', { name: 'Add widget', exact: true }).click();
     await page.getByRole('dialog').locator('li', { hasText: 'Suggested target' }).getByRole('button', { name: 'Add', exact: true }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click();
-    await expect(page.getByRole('button', { name: /^Gallery\s*Modified/ })).toBeVisible();
-    await page.getByRole('button', { name: /^Gallery/ }).click();
-    await expect(page.getByRole('menuitem', { name: 'Save', exact: true })).toHaveCount(0);
-    await page.getByRole('menuitem', { name: 'Save as…' }).click();
-    await page.getByRole('textbox', { name: 'Name' }).fill('Night rig');
-    await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click();
+    await page.getByRole('button', { name: 'Done', exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toContainText('Gallery is built in and can’t be changed.');
+    await dialog.getByRole('textbox', { name: 'Name' }).fill('Night rig');
+    await dialog.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByRole('button', { name: /^Night rig/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Modified/ })).toHaveCount(0);
 
     await page.reload();
     await expect(page.getByRole('button', { name: /^Night rig/ })).toBeVisible();
     await expect(page.getByText('Suggested target')).toBeVisible();
 
-    // Out of edit mode the menu only opens dashboards.
+    // The built-in is as it ships.
     await page.getByRole('button', { name: /^Night rig/ }).click();
-    await expect(page.getByRole('menuitem', { name: 'Save as…' })).toHaveCount(0);
-    await expect(page.getByRole('menuitem', { name: 'Delete' })).toHaveCount(0);
-    await page.keyboard.press('Escape');
-    await startEditing(page);
-
-    // Deleting the open dashboard returns Home to Tonight, so the board never sits on a layout nothing names.
-    await page.getByRole('button', { name: /^Night rig/ }).click();
-    await page.getByRole('menuitem', { name: 'Delete' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
-    await expect(page.getByRole('button', { name: /^Tonight/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: /^Night rig/ })).toHaveCount(0);
-  });
-
-  test('Done on a changed built-in asks for a name, once', async ({ page }) => {
-    await page.setViewportSize({ width: 1600, height: 1000 });
-    await mockHome(page);
-    await page.goto('/');
-    await startEditing(page);
-    await page.locator('[data-home-widget="moon"]').getByRole('button', { name: /^Remove/ }).click();
-    await page.getByRole('button', { name: 'Done', exact: true }).click();
-    const dialog = page.getByRole('dialog');
-    await expect(dialog).toContainText('Tonight is built in and can’t be changed.');
-    await expect(dialog.getByRole('textbox', { name: 'Name' })).toHaveValue('Tonight copy');
-    await page.screenshot({ path: test.info().outputPath('done-prompt.png') });
-    await dialog.getByRole('button', { name: 'Save', exact: true }).click();
-    await expect(page.getByRole('button', { name: /^Tonight copy/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Modified/ })).toHaveCount(0);
-
-    // Their own dashboard is not asked about, and "Not now" leaves a built-in marked as changed.
-    await page.getByRole('button', { name: /^Tonight copy/ }).click();
     await page.getByRole('menuitemradio', { name: /Gallery/ }).click();
-    await startEditing(page);
-    await page.locator('[data-home-widget="spotlight"]').getByRole('button', { name: /^Remove/ }).click();
-    await page.getByRole('button', { name: 'Done', exact: true }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Not now' }).click();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Add widget' })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /^Gallery\s*Modified/ })).toBeVisible();
+    await expect(page.locator('[data-home-widget="spotlight"]')).toBeVisible();
+    await expect(page.getByText('Suggested target')).toHaveCount(0);
   });
 
   test('tile size starts at 100%', async ({ page }) => {
@@ -286,6 +251,9 @@ test.describe('Home tonight widgets', () => {
     await expect(grid.locator('[data-home-target]')).toHaveCount(10);
     for (const type of FAMILIES) await expect(grid.getByText(type).first()).toBeVisible();
     await expect(page.locator('[data-home-widget="shoot"]').getByRole('button', { name: /^Plan .* tonight$/ })).toHaveCount(10);
+    // Ten targets fill the card, so the rows stay at their smallest.
+    const size = await page.locator('[data-home-widget="shoot"] [data-home-object-name]').first().evaluate(el => parseFloat(getComputedStyle(el).fontSize) / parseFloat(getComputedStyle(document.documentElement).fontSize));
+    expect(size).toBeLessThan(0.8125 * 1.1);
     await expect(page.locator('[data-home-widget="lightPollution"]')).toContainText('Bortle');
     await expect(page.locator('[data-home-widget="hourly"]')).toBeVisible();
 
@@ -314,12 +282,96 @@ test.describe('Home audit fixes', () => {
   }
   const widget = (page: Page, type: string) => page.locator(`[data-home-widget="${type}"]`);
 
+  test('System health names the telescope that is off, not the first one', async ({ page }) => {
+    const scope = MOCK.allTelescopeStatusList[0];
+    await open(page, [['health', 6, 1]], () => page.route('**/api/telescopes/status/all', r => r.fulfill(json(ok([
+      { ...scope, id: 'a', name: 'Seestar', online: true }, { ...scope, id: 'b', name: 'Dwarf 3', online: false },
+    ])))));
+    await expect(widget(page, 'health')).toContainText('1/2 Dwarf 3 offline');
+    await expect(widget(page, 'health')).not.toContainText('Seestar');
+  });
+
+  test('a New Moon gets no verdict, because the server gives it none', async ({ page }) => {
+    const moon = { ...events.events[0], id: 'new', kind: 'moonPhase', title: 'New Moon', details: { phase: 0 }, local: { ...events.events[0].local, verdict: 'unknown', reason: 'The darkest nights of the month are the few around this one.' } };
+    await open(page, [['events', 6, 2]], () => page.route(/\/api\/sky-events\?/, r => r.fulfill(json(ok({ ...events, events: [moon] })))));
+    await expect(widget(page, 'events')).toContainText('New Moon');
+    await expect(widget(page, 'events')).not.toContainText(/Marginal|Good/);
+  });
+
   test('System health does not say nominal when it could not check', async ({ page }) => {
     await open(page, [['health', 8, 1]], () => page.route('**/api/storage/system', boom));
     await expect(widget(page, 'health')).toContainText('Couldn’t check', { timeout: 20_000 });
     await expect(widget(page, 'health')).toContainText('Needs attention');
     await expect(widget(page, 'health')).not.toContainText('All systems nominal');
   });
+
+  for (const bars of [true, false]) test(`Shoot tonight draws larger rows when the card has room, and never past its edge (${bars ? 'with' : 'without'} progress)`, async ({ page }) => {
+    const measure = () => widget(page, 'shoot').locator('[data-shoot-row]').evaluateAll(els => {
+      const scroller = els[0].parentElement!.parentElement!;
+      const name = els[0].querySelector('[data-home-object-name]')!;
+      return { rows: els.length, font: parseFloat(getComputedStyle(name).fontSize), spill: scroller.scrollHeight - scroller.clientHeight, row: els[0].getBoundingClientRect().height, room: scroller.getBoundingClientRect().height };
+    });
+    await open(page, [['shoot', 6, 3], ['weather', 3, 3], ['lightPollution', 3, 2]], async () => { if (!bars) await page.route(/\/api\/.*(progress|goals)/, r => /catalog/.test(r.request().url()) ? r.fallback() : r.fulfill(json(ok([])))); });
+    await expect(widget(page, 'shoot').locator('[data-shoot-row]')).toHaveCount(4);
+    const root = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
+    for (const width of [1100, 1280, 1456, 1920, 2560]) {
+      await page.setViewportSize({ width, height: 1100 });
+      await page.waitForTimeout(150);
+      const m = await measure();
+      if (process.env.SHOT_DIR) { console.log(width, JSON.stringify(m)); await widget(page, 'shoot').screenshot({ path: `${process.env.SHOT_DIR}/shoot-${test.info().project.name}-${bars ? 'bars' : 'plain'}-${width}.png` }); }
+      expect(m.spill, `spill at ${width}`).toBeLessThanOrEqual(1);
+      expect(m.font / root, `name size at ${width}`).toBeGreaterThan(0.8125 * (bars ? 1.05 : 1.2));
+    }
+    // One column: the card is as tall as its rows, so there is nothing to fill.
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.waitForTimeout(150);
+    const phone = await measure();
+    if (process.env.SHOT_DIR) await widget(page, 'shoot').screenshot({ path: `${process.env.SHOT_DIR}/shoot-phone-${bars ? 'bars' : 'plain'}.png` });
+    expect(phone.font / root).toBeCloseTo(0.8125, 2);
+    expect(phone.room).toBeGreaterThan(phone.row * 4 - 2);
+  });
+
+  for (const lang of ['en', 'de']) {
+    test(`System health keeps its times and free space on one line (${lang})`, async ({ page }) => {
+      await page.addInitScript(l => localStorage.setItem('nebulis-language', l), lang);
+      await open(page, [['spotlight', 6, 3], ['processing', 6, 2], ['health', 6, 1]], () => page.route('**/api/library/import/status', r =>
+        r.fulfill(json(ok({ running: false, lastRun: isoAt(-30), filesDone: 0, filesTotal: 0, error: null })))));
+      const times = widget(page, 'health').getByText(lang === 'de' ? 'gestern' : 'yesterday', { exact: true });
+      for (const width of [1024, 1152, 1280, 1440, 1728, 1920]) {
+        await page.setViewportSize({ width, height: 1000 });
+        await expect(times).toHaveCount(2);
+        const fit = await times.evaluateAll(els => els.map(el => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          const row = el.closest('a')!.parentElement!;
+          return { lines: range.getClientRects().length, cut: el.scrollWidth - el.clientWidth, spill: row.scrollWidth - row.clientWidth };
+        }));
+        for (const f of fit) {
+          expect(f.lines, `lines at ${width}`).toBe(1);
+          expect(f.cut, `cut at ${width}`).toBeLessThanOrEqual(1);
+          expect(f.spill, `spill at ${width}`).toBeLessThanOrEqual(1);
+        }
+        // What the times no longer give up must not be cut from the telescope or the free space instead.
+        const cut = await widget(page, 'health').locator('.line-clamp-2').evaluateAll(els => els.filter(el => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1).map(el => el.textContent));
+        expect(cut, `cut text at ${width}`).toEqual([]);
+        const split = await widget(page, 'health').locator('.line-clamp-2').evaluateAll(els => els.flatMap(el => {
+          const words: string[] = [];
+          const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+          for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+            for (const m of node.textContent!.matchAll(/\S+/g)) {
+              const range = document.createRange();
+              range.setStart(node, m.index);
+              range.setEnd(node, m.index + m[0].length);
+              if (range.getClientRects().length > 1) words.push(m[0]);
+            }
+          }
+          return words;
+        }));
+        expect(split, `split words at ${width}`).toEqual([]);
+        if (process.env.SHOT_DIR) await widget(page, 'health').screenshot({ path: `${process.env.SHOT_DIR}/${lang}-${width}.png` });
+      }
+    });
+  }
 
   for (const [name, type, url] of [
     ['planner', 'shoot', /\/api\/planner\/tonight\?siteId/],
@@ -451,4 +503,27 @@ test.describe('Home audit fixes', () => {
     await open(page, [['processing', 4, 2]]);
     await expect(widget(page, 'processing').locator('[data-home-object-name]').first()).toHaveCSS('font-family', /Space Grotesk/);
   });
+});
+
+test.describe('Home suggested target', () => {
+  for (const size of [{ w: 6, h: 2 }, { w: 3, h: 1 }]) {
+    test(`says what its score is, and opens the Planner on that target (${size.w}x${size.h})`, async ({ page }) => {
+      await page.setViewportSize({ width: 1600, height: 1000 });
+      await mockHome(page);
+      await page.addInitScript(l => localStorage.setItem('nebulis-home-layout-v2', l), JSON.stringify([{ type: 'suggested', size }]));
+      await page.route('**/api/planner/tonight**', r => r.fulfill(json(ok({
+        locationSet: true, targets: [{ ...targets[1], isInWishlist: false, isAlreadyImaged: false }], totalVisible: 1,
+        observerTimezone: 'America/Los_Angeles', siteId: 'site-1',
+      }))));
+      await page.goto('/');
+      const card = page.locator('[data-home-widget="suggested"]');
+      await expect(card).toContainText('Target score');
+      await card.getByText('86', { exact: true }).hover();
+      await expect(page.getByRole('tooltip')).toContainText('The weather is not included');
+      await card.getByRole('link').first().click();
+      await expect(page).toHaveURL(/\/planner$/);
+      await expect.poll(() => page.evaluate(() => (history.state as { usr?: { searchQuery?: string } }).usr?.searchQuery
+        ?? [...document.querySelectorAll('input')].map(i => i.value).find(v => v === 'M45'))).toBe('M45');
+    });
+  }
 });

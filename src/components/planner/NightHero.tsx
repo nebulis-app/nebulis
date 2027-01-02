@@ -14,7 +14,10 @@ import type { ReactNode } from 'react';
 import { Tip } from '../ui/Tip';
 import { CloudSun, Droplets, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { formatTime, scoreHex, scoreInkHex, scoreLabel } from '../../lib/forecastScore';
+import type { NoWindowReason } from '../../lib/imagingWindow';
+import type { NightLevel } from '../../lib/api/planner';
+import { useReturnsText } from '../../hooks/useReturnsText';
+import { formatTime, scoreHex, scoreInkHex, scoreLabel, verdictText } from '../../lib/forecastScore';
 import type { NightConditions } from '../../lib/plannerNight';
 import { MoonDisk } from '../ui/MoonDisk';
 import { ScoreDial } from '../ui/ScoreDial';
@@ -24,10 +27,16 @@ import { formatDate } from '../../lib/formatLocale';
 import { useTheme } from '../../hooks/useTheme';
 
 interface Props {
-  date: Date;
-  isToday: boolean;
+  /** The night's date, given only when the night picker cannot say it alone: a
+   *  night in another month, whose chip shows just the day. */
+  date?: Date;
   /** Null past the forecast horizon, or when no weather could be fetched. */
   conditions: NightConditions | null;
+  /** Why the night has no imaging window, when it has none. */
+  noWindowReason?: NoWindowReason | null;
+  /** How dark the night gets, and when it is next dark. */
+  level?: NightLevel | null;
+  nextDarkDate?: string | null;
   moonIllumination: number;
   moonPhase: string;
   moonRise: Date | null;
@@ -43,16 +52,14 @@ interface Props {
   onOpenWeather?: () => void;
   /** Slot for the save indicator and anything else status-shaped. */
   status?: ReactNode;
-  /** The night picker in its slim form, given the verdict block to show as the
-   *  selected night. Shown in the bar from 1440px up, where the verdict stops
-   *  standing alone; the page keeps its own row everywhere else. */
-  nightPicker?: (verdict: ReactNode) => ReactNode;
+  /** The night picker in its slim form, shown before the verdict from 1440px
+   *  up. The page keeps its own row everywhere else. */
+  nightPicker?: ReactNode;
 }
 
 export function NightHero({
   date,
-  isToday,
-  conditions,
+  conditions, noWindowReason,
   moonIllumination,
   moonPhase,
   moonRise,
@@ -64,6 +71,8 @@ export function NightHero({
   onOpenWeather,
   status,
   nightPicker,
+  level,
+  nextDarkDate,
 }: Props) {
   const { t } = useTranslation('planner');
   const { isNight, isDark } = useTheme();
@@ -71,15 +80,14 @@ export function NightHero({
   // On a pale light panel the band's dark-panel colors are too bright to read as text.
   const verdictHex = conditions ? (isDark || isNight ? hex : scoreInkHex(conditions.score, isNight)) : hex;
   const fmt = (d: Date | null) => (d ? formatTime(d.toISOString(), timeZone) : null);
+  const returns = useReturnsText(level === 'too_bright' || level === 'sun_up' ? nextDarkDate : null);
 
-  const dateLabelShort = formatDate(date, { month: 'short', day: 'numeric' });
   const moonTimes = [
     fmt(moonRise) && t('nightHero.rises', { time: fmt(moonRise) }),
     fmt(moonSet) && t('nightHero.sets', { time: fmt(moonSet) }),
   ].filter(Boolean).join(' · ');
 
-  // The night's verdict with the Moon and cloud beside it. On a wide screen it
-  // becomes the selected chip inside the night picker instead of standing alone.
+  // The night's verdict with the Moon and cloud beside it.
   const verdictBlock = (
       <div
         role={onOpenWeather ? 'button' : undefined}
@@ -105,11 +113,12 @@ export function NightHero({
               className="text-sm font-bold"
               style={conditions ? { color: verdictHex } : { color: isNight ? '#cc3434' : 'var(--color-slate-300)' }}
             >
-              {conditions ? scoreLabel(conditions.score, t) : t('nightHero.noForecastYet')}
+              {conditions ? (conditions.verdict ? verdictText(conditions.verdict, timeZone, t, noWindowReason, level === 'bright') : scoreLabel(conditions.score, t))
+                : level === 'sun_up' ? t('common:nightVerdict.sunUp')
+                  : level === 'too_bright' ? t('common:nightVerdict.noDarkness') : t('nightHero.noForecastYet')}
             </span>
             <span className="flex items-center gap-1.5 text-[0.6875rem] text-slate-300">
-              {isToday ? t('nightHero.tonight') : t('nightHero.planning')}
-              <span className="text-slate-300">{dateLabelShort}</span>
+              {date && <span>{formatDate(date, { month: 'short', day: 'numeric' })}</span>}
               {status}
             </span>
           </div>
@@ -128,17 +137,15 @@ export function NightHero({
             )}
             {filterAdvice && (
               <Tip text={t('nightHero.filterAdviceTitle')} describe={false} className="inline-flex">
-                <span
-                  className={`font-medium ${
-                    filterAdvice.kind === 'broadband' ? 'text-emerald-300' : filterAdvice.kind === 'narrowband' ? 'text-violet-300' : 'text-sky-300'
-                  }`}
-                >
+                <span>
                   {filterAdvice.kind === 'broadbandUntil' || filterAdvice.kind === 'broadbandFrom'
                     ? t(`nightHero.filterAdvice.${filterAdvice.kind}`, { time: fmt(filterAdvice.at) })
                     : t(`nightHero.filterAdvice.${filterAdvice.kind}`)}
                 </span>
               </Tip>
             )}
+            {level === 'bright' && <span>{t('nightHero.bright')}</span>}
+            {returns && <span>{returns}</span>}
             {conditions?.dewRisk && (
               <span className="inline-flex items-center gap-1 text-amber-300">
                 <Droplets className="h-3 w-3" />
@@ -155,10 +162,8 @@ export function NightHero({
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         {/* The nav already says Planner; keep the heading for screen readers only. */}
         <h1 className="sr-only">{t('nightHero.title')}</h1>
-        <div className={nightPicker ? 'min-w-0 min-[1440px]:hidden' : 'min-w-0'}>{verdictBlock}</div>
-        {nightPicker && (
-          <div className="hidden min-w-0 flex-1 min-[1440px]:flex">{nightPicker(verdictBlock)}</div>
-        )}
+        {nightPicker && <div className="hidden shrink-0 min-[1440px]:block">{nightPicker}</div>}
+        <div className="min-w-0 min-[1440px]:flex-1">{verdictBlock}</div>
         <div className="ml-auto flex items-center gap-2">
           {canAutoPlan && (
             <button

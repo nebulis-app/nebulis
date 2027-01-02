@@ -9,6 +9,7 @@ import { ConfirmModal } from '../ConfirmModal';
 import { EditUserModal } from './EditUserModal';
 import { formatDate } from '../../lib/formatLocale';
 import { Select } from '../ui/Select';
+import { Button } from '../ui/Button';
 
 interface NewUserDraft {
   username: string;
@@ -254,13 +255,14 @@ export function UsersSection({ isDark }: { isDark: boolean }) {
                       describe={false}
                       className="inline-flex"
                     >
-                      <button
+                      <Button
+                        variant="danger"
+                        size="sm"
                         onClick={() => setDeletingUser({ id: user.id, label: user.displayName || user.username })}
                         disabled={deleteUserMutation.isPending || (user.role === 'admin' && adminCount <= 1)}
-                        className={`text-xs px-3 py-1.5 rounded-lg transition-all duration-150 disabled:opacity-40 disabled:cursor-not-allowed ${isDark ? 'text-red-400 hover:bg-red-500/10' : 'text-red-700 hover:bg-red-50'}`}
                       >
                         {t('usersSection.delete')}
-                      </button>
+                      </Button>
                     </Tip>
                   </div>
                 </div>

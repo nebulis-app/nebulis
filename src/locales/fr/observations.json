@@ -47,8 +47,8 @@
     "nights_other": "Nuits d'observation",
     "objects_one": "Objet",
     "objects_other": "Objets",
-    "sessions_one": "Session",
-    "sessions_other": "Sessions",
+    "observations_one": "Observation",
+    "observations_other": "Observations",
     "files": "Fichiers"
   },
   "yearActivity": {
@@ -153,6 +153,7 @@
     "removeImage": "Retirer l'image",
     "dropImageHere": "Déposez une image ici, ou",
     "browse": "parcourir",
+    "imageTypeRefused": "Nebulis ne peut enregistrer que des photos JPG et PNG. Convertissez celle-ci et choisissez-la de nouveau.",
     "imageFormatsHint": "JPG, PNG pris en charge",
     "telescopeLabel": "Télescope",
     "noTelescopeOption": "Pas sûr / aucun télescope utilisé",
@@ -166,12 +167,7 @@
   "observationDetail": {
     "nightFacts": {
       "gear": "Matériel",
-      "conditions": "Conditions",
       "moon": "Lune",
-      "location": "Lieu",
-      "cloud": "{{label}}, {{percent}} % de nuages",
-      "humidity": "{{percent}} % d'humidité",
-      "wind": "Vent {{speed}}",
       "moonUp": "Lune éclairée à {{percent}} %, à {{degrees}}° de la cible",
       "moonDown": "Lune éclairée à {{percent}} %, sous l'horizon"
     },
@@ -324,6 +320,7 @@
       "rejectBadConfirmMessage": "Chaque image notée Mauvaise sans décision est marquée comme rejetée. Rien n’est supprimé. Vous pouvez annuler juste après, ou changer chaque image plus tard.",
       "more": "Plus d’actions sur les images",
       "notGraded": "Les images du Soleil, de la Lune et des planètes ne sont pas notées.",
+      "notGradedWide": "Les images de filés d’étoiles, de la Voie lactée et de météores ne sont pas notées.",
       "exportForStacking": "Exporter pour l'empilement",
       "keepBad": {
         "title_one": "Garder 1 image jugée mauvaise ?",
@@ -331,13 +328,23 @@
         "message_one": "1 des {{total}} images sélectionnées est jugée mauvaise. Une image gardée entre dans l'empilement. Utilisez Rejeter ou Suivre la note pour l'en écarter.",
         "message_other": "{{count}} des {{total}} images sélectionnées sont jugées mauvaises. Les images gardées entrent dans l'empilement. Utilisez Rejeter ou Suivre la note pour les en écarter.",
         "confirm": "Garder quand même"
+      },
+      "nights": {
+        "label": "Nuit",
+        "all": "Toutes les nuits",
+        "scoreNote": "Chaque nuit est notée par rapport à sa propre pose typique. Pour comparer les nuits, triez par étoiles, largeur ou ciel.",
+        "filterNote": "Ces poses ont été prises avec plusieurs filtres. Choisissez-en un pour bien les comparer.",
+        "select": "Sélectionner toutes les poses du {{date}}"
+      },
+      "lightFilter": {
+        "label": "Filtre",
+        "all": "Tous les filtres"
       }
     },
     "tabs": {
       "telescopeLog": "Journal du télescope",
       "logbook": "Journal de bord",
       "sessionFiles": "Fichiers de la session",
-      "images": "Images",
       "subframes": "Sous-poses",
       "processed": "Traitées",
       "dropToMarkProcessed": "Déposer pour marquer comme traité",
@@ -359,8 +366,7 @@
       "irCut": "Filtre IR",
       "filter": "Filtre",
       "sensor": "Capteur",
-      "subframes": "Sous-poses",
-      "barAriaLabel": "{{percent}}% des poses tentées sont empilées"
+      "subframes": "Sous-poses"
     },
     "sitePanel": {
       "title": "Observé depuis",
@@ -424,7 +430,13 @@
       "bortleClass": "Classe {{value}}",
       "seeing": "Seeing",
       "ratingOutOf5": "{{value}} / 5",
-      "transparency": "Transparence"
+      "transparency": "Transparence",
+      "vsFramesDayBefore": "Prévision de la veille",
+      "vsFramesCloud": "{{percent}}% de nuages",
+      "vsFramesBest": "Meilleur modèle ici",
+      "vsFramesYours": "Vos poses",
+      "vsFramesCloudy_one": "{{cloudy}} heure nuageuse sur {{count}}",
+      "vsFramesCloudy_other": "{{cloudy}} heures nuageuses sur {{count}}"
     },
     "observedFromPanel": {
       "fromImageData": "D'après les données de l'image",
@@ -464,10 +476,6 @@
       "compareTitle": "Comparer les images côte à côte",
       "exitCompare": "Quitter la comparaison",
       "compare": "Comparer",
-      "viewModeLabel": "Types de fichier",
-      "viewModeAll": "Tout",
-      "viewModeImage": "Image",
-      "viewModeFits": "FITS",
       "noPreview": "Aucun aperçu",
       "setAsSessionImage": "Définir comme image de la session",
       "download": "Télécharger",
@@ -495,9 +503,62 @@
     "nightPanel": {
       "title": "Cette nuit-là",
       "title_sun": "Ce jour-là",
-      "imaged": "Capturé {{range}}",
-      "cloud": "{{label}} · {{percent}}% de nuages",
       "moon": "Lune {{percent}}%"
+    },
+    "nightPage": {
+      "position": "Nuit {{index}} sur {{total}}",
+      "position_sun": "Jour {{index}} sur {{total}}",
+      "previous": "Nuit précédente",
+      "previous_sun": "Jour précédent",
+      "next": "Nuit suivante",
+      "next_sun": "Jour suivant",
+      "addNote": "Ajouter une note : seeing, mise au point, tout ce qui est à retenir",
+      "inLibrary": "Dans votre bibliothèque",
+      "getOthers": "Récupérer les autres poses",
+      "getFrames": "Récupérer les sous-poses",
+      "stack_one": "Empiler {{count}} pose",
+      "stack_other": "Empiler {{count}} poses",
+      "sharePicture": "Partager l'image",
+      "sharePictureTitle": "Choisissez une mise en page et une taille, puis enregistrez ou envoyez l'image",
+      "printTitle": "Un rapport de cette nuit à imprimer ou à enregistrer en PDF",
+      "printTitle_sun": "Un rapport de ce jour à imprimer ou à enregistrer en PDF",
+      "imaged": "Prise de vue",
+      "framesHere": "Poses dans votre bibliothèque",
+      "imagedAll": "Prise de vue, toutes les poses dans votre bibliothèque",
+      "allConditions": "Toutes les conditions",
+      "noWeather": "Aucune météo enregistrée.",
+      "all": "Tout",
+      "fromThisNight": "De cette nuit",
+      "fromThisNight_sun": "De ce jour",
+      "otherNights": "Autres nuits de {{name}}",
+      "otherNights_sun": "Autres jours de {{name}}",
+      "seeAll": "Tout voir",
+      "fitsFiles_one": "{{count}} fichier FITS",
+      "fitsFiles_other": "{{count}} fichiers FITS",
+      "addImage": "Ajouter une image",
+      "nights_one": "{{count}} nuit",
+      "nights_other": "{{count}} nuits",
+      "frames": "Poses",
+      "haveOf": "{{have}} sur {{total}} dans votre bibliothèque",
+      "allReviewed_one": "La pose est examinée",
+      "allReviewed_other": "Les {{count}} sont examinées",
+      "reviewedOf": "{{done}} sur {{total}} examinées",
+      "onlyThese": "Empiler et Exporter n'utilisent que les poses de votre bibliothèque, {{time}} au total.",
+      "readyToStack": "Tout est examiné, prêt à empiler",
+      "telescopeOff": "Allumez le télescope pour récupérer le reste.",
+      "noFrames": "Les sous-poses ne sont pas dans votre bibliothèque, cette nuit ne peut donc pas être empilée ici.",
+      "noFrames_sun": "Les sous-poses ne sont pas dans votre bibliothèque, ce jour ne peut donc pas être empilé ici.",
+      "includesNight": "Contient cette nuit",
+      "includesNight_sun": "Contient ce jour",
+      "noProject": "Cette nuit n'est encore dans aucun projet.",
+      "noProject_sun": "Ce jour n'est encore dans aucun projet.",
+      "place": "Lieu et matériel",
+      "site": "Lieu",
+      "telescope": "Télescope",
+      "focalLength": "Distance focale",
+      "sensorTemp": "Température du capteur",
+      "change": "Modifier",
+      "showMap": "Voir la carte"
     },
     "hero": {
       "breadcrumb": "Fil d'Ariane",
@@ -512,11 +573,7 @@
       "reset": "Réinitialiser",
       "noStackedImage": "Aucune image empilée",
       "sessionNotes": "Notes de la session",
-      "addNotes": "Ajouter des notes",
-      "editSessionNotesTitle": "Modifier les notes de la session",
       "exportNight": "Exporter cette nuit",
-      "addSessionNotesTitle": "Ajouter des notes de session",
-      "viewSessionNotesTitle": "Voir les notes de la session",
       "move": "Déplacer vers un autre objet",
       "moveTitle": "Déplacer les fichiers de cette session vers un autre objet",
       "delete": "Supprimer la session",
@@ -524,7 +581,6 @@
       "print": "Imprimer / PDF"
     },
     "page": {
-      "sessionDetails": "Détails de la session",
       "unknownDate": "Date inconnue",
       "rawFitsOnly": "Poses FITS brutes uniquement",
       "noImagesCaptured": "Aucune image capturée",
@@ -750,7 +806,7 @@
       "sky": {
         "value": "{{value}} e⁻/s",
         "adu": "{{value}} ADU/s",
-        "title": "Fond de ciel en électrons par seconde et par pixel, niveau de {{bundle}} retiré"
+        "title": "Fond de ciel par seconde et par pixel, niveau de {{bundle}} retiré"
       }
     },
     "frameList": {
@@ -858,6 +914,7 @@
     "jumpToClosest": "Aller à la nuit la plus proche"
   },
   "newObservationPage": {
+    "discardUnsaved": "Abandonner cette observation ?",
     "backToObject": "Retour à {{name}}",
     "backToLibrary": "Retour à la bibliothèque",
     "title": "Enregistrer une observation",
@@ -930,6 +987,7 @@
     "download": "Télécharger le ZIP",
     "noFilter": "Sans filtre",
     "gain": "gain {{value}}",
+    "gains": "gains {{value}}",
     "lights_one": "{{count}} light",
     "lights_other": "{{count}} lights",
     "lightsKept": "{{kept}} / {{total}} gardées",
@@ -973,6 +1031,8 @@
     "stacks": "Empilements",
     "title": "Empiler {{object}}",
     "intro": "Combinez les poses que vous gardez en une seule image. Vos fichiers ne sont pas modifiés.",
+    "combineGains": "Combiner les gains",
+    "combineGainsHelp": "Réunit dans un même empilement des poses prises avec des gains différents. Chaque gain reste calibré et équilibré séparément avant d'être combiné, pour qu'un changement de gain entre deux nuits ne crée plus un second empilement.",
     "planFailed": "Impossible de préparer les empilements.",
     "startFailed": "Impossible de lancer l’empilement.",
     "nothing": "Ces nuits n’ont aucune sous-pose gardée à empiler.",
@@ -993,6 +1053,7 @@
       "none": "Non"
     },
     "rejectionHint": "Écarte les satellites, les avions et les pixels chauds présents sur quelques poses seulement.",
+    "rejectionHelp": "Travaille pixel par pixel sur vos poses : une valeur très différente des autres (une trace de satellite, un avion ou un pixel chaud) est écartée avant la moyenne.\n\n• Automatique (3σ) : retire les valeurs à plus de trois écarts-types de la valeur typique du pixel. Convient à la plupart des empilements.\n• Plus fort (2,5σ) : retire davantage, pour les traces encore visibles avec Automatique, mais peut effacer de vrais détails faibles.\n• Non : utilise chaque pose telle quelle ; traces et pixels chauds restent.",
     "space": "Nécessite environ {{size}} libres pendant le traitement.",
     "tooFull": "Espace libre insuffisant : il faut {{size}}, et {{free}} sont libres.",
     "progress": "Empilement ({{nights}}) : {{stage}}, {{done}} sur {{total}}",
@@ -1073,7 +1134,6 @@
   "season": {
     "pageTitle": "Rétrospective",
     "pageTitleYear": "Rétrospective {{year}}",
-    "pageSubtitle": "Le bilan de votre imagerie : les heures, les nuits, les objets et les images.",
     "print": "Imprimer",
     "rangeLabel": "Période",
     "from": "Du",
@@ -1087,12 +1147,16 @@
     "loading": "Calcul de la période…",
     "error": "Impossible de calculer la rétrospective.",
     "empty": "Rien n'a été imagé sur cette période.",
+    "emptyYear": "Rien n'a encore été imagé en {{year}}.",
+    "seeYear": "Voir {{year}}",
     "tiles": {
       "hours": "heures d'intégration",
       "frames_one": "{{formatted}} pose",
       "frames_other": "{{formatted}} poses",
       "nights_one": "nuit dehors",
       "nights_other": "nuits dehors",
+      "nightsWithoutTime_one": "dont {{count}} sans heures",
+      "nightsWithoutTime_other": "dont {{count}} sans heures",
       "objects_one": "objet imagé",
       "objects_other": "objets imagés",
       "newObjects_one": "{{count}} pour la première fois",
@@ -1103,11 +1167,6 @@
       "images_other": "{{count}} images traitées ajoutées",
       "finishedNotImaged_one": "dont {{count}} sans image sur cette période",
       "finishedNotImaged_other": "dont {{count}} sans image sur cette période"
-    },
-    "highlights": {
-      "busiestMonth": "Mois le plus chargé : {{month}}, {{hours}} h",
-      "topObject_one": "Le plus de temps sur {{name}} : {{hours}} h en {{count}} nuit",
-      "topObject_other": "Le plus de temps sur {{name}} : {{hours}} h en {{count}} nuits"
     },
     "byMonth": "Heures par mois",
     "byTelescope": "Par télescope",
@@ -1122,14 +1181,18 @@
     "unknownTelescope": "Télescope inconnu",
     "noFilter": "Sans filtre",
     "bestNights": "Meilleures nuits",
-    "bestNightsHint": "Les nuits imagées classées par leur score (nuages, Lune et humidité, comme dans les Prévisions), puis par heures.",
+    "bestNightsHint": "Les nuits imagées classées par leur score (nuages, Lune, crépuscule, brume et vent en altitude, comme dans les Prévisions), puis par heures.",
     "scoreTitle": "Score de la nuit",
     "objects_one": "{{count}} objet",
     "objects_other": "{{count}} objets",
-    "new": "Nouveau",
     "finished": "Terminé",
     "images_one": "{{count}} image",
     "images_other": "{{count}} images",
+    "showAllObjects_one": "Afficher {{count}} objet",
+    "showAllObjects_other": "Tout afficher ({{count}} objets)",
+    "showAllImages_one": "Afficher {{count}} image",
+    "showAllImages_other": "Tout afficher ({{count}} images)",
+    "showFewer": "Afficher moins",
     "weather": {
       "title": "Nuits et météo",
       "coverage_one": "Météo connue pour {{known}} nuit sur {{count}}, au site actif.",
@@ -1303,6 +1366,8 @@
       "kind": "Objet",
       "summary": "Intégration",
       "nights": "Nuits",
+      "withoutPicture_one": "{{count}} autre nuit n'a pas d'image et n'est pas comptée.",
+      "withoutPicture_other": "{{count}} autres nuits n'ont pas d'image et ne sont pas comptées.",
       "printTitle": "Un rapport imprimable de cet objet, à imprimer ou enregistrer en PDF"
     },
     "integration": "Intégration",

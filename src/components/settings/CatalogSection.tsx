@@ -26,6 +26,7 @@ import { formatDate, formatRelativeDuration } from '../../lib/formatLocale';
 import { Button } from '../ui/Button';
 import { ConfirmModal } from '../ConfirmModal';
 import { Modal } from '../ui/Modal';
+import { libText } from '../../lib/libText';
 
 export function CatalogSection({
   isDark,
@@ -342,7 +343,7 @@ function PackStatesRow({ isDark, packStates, activePhase, processed, total }: {
 
 function formatShortDate(ms: number): string {
   const diff = Date.now() - ms;
-  if (diff < 60_000) return 'just now';
+  if (diff < 60_000) return libText('time.justNow');
   if (diff < 3_600_000) return formatRelativeDuration(Math.floor(diff / 60_000), 'minute', 'narrow');
   if (diff < 86_400_000) return formatRelativeDuration(Math.floor(diff / 3_600_000), 'hour', 'narrow');
   if (diff < 7 * 86_400_000) return formatRelativeDuration(Math.floor(diff / 86_400_000), 'day', 'narrow');

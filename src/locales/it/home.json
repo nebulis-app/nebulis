@@ -4,9 +4,10 @@
     "title": "Notte {{verdict}} per riprendere.",
     "titleNoForecast": "La tua notte a colpo d'occhio.",
     "summary": "{{advice}}",
-    "summaryNoAdvice": "La notte è tutta da pianificare.",
     "dark": "Buio astronomico",
     "best": "Finestra migliore",
+    "nextWindow": "Prossima finestra",
+    "windowPassed": "Passata",
     "moon": "Luna",
     "darkSub": "{{hours}}h di cielo buio",
     "moonSub": "{{phase}} · tramonta alle {{time}}",
@@ -27,7 +28,9 @@
   },
   "board": {
     "count": "{{count}} di {{max}} widget",
-    "customize": "Modifica dashboard",
+    "widgetCount_one": "{{count}} widget",
+    "widgetCount_many": "{{count}} widget",
+    "widgetCount_other": "{{count}} widget",
     "done": "Fine",
     "add": "Aggiungi widget",
     "remove": "Rimuovi {{name}}",
@@ -35,7 +38,7 @@
     "moveLater": "Sposta dopo",
     "size": "Dimensione",
     "open": "Apri la pagina completa",
-    "customizeBoard": "Modifica dashboard",
+    "customizeBoard": "Modifica widget",
     "addTitle": "Aggiungi un widget",
     "addSubtitle": "{{count}} di {{max}} inseriti",
     "search": "Cerca widget",
@@ -72,28 +75,34 @@
       "imaging": "Telescopio",
       "custom": "Layout personalizzato",
       "migrated": "La mia dashboard",
-      "modified": "Modificata",
-      "save": "Salva",
-      "saveAs": "Salva come…",
       "saveShort": "Salva",
       "rename": "Rinomina",
       "delete": "Elimina",
       "deleteConfirm": "Elimina",
-      "revert": "Annulla le modifiche",
       "nameLabel": "Nome",
       "taken": "Hai già una dashboard con questo nome.",
       "full": "Puoi conservare fino a {{max}} dashboard. Eliminane una per salvarne un'altra.",
       "saveAsTitle": "Salva come nuova dashboard",
       "builtInHint": "{{name}} è inclusa e non può essere modificata. Dai un nome alla tua versione per conservarla.",
-      "notNow": "Non ora",
       "renameTitle": "Rinomina dashboard",
       "deleteTitle": "Eliminare «{{name}}»?",
       "deleteBody": "La dashboard viene rimossa e Home torna a Tonight.",
+      "deleteBodyOther": "La dashboard viene rimossa. Quella aperta resta com'è.",
       "copyName": "Copia di {{name}}",
       "openedToast": "{{name}} aperta",
       "savedToast": "{{name}} salvata",
       "deletedToast": "{{name}} eliminata",
-      "revertedToast": "Modifiche annullate"
+      "keepEditing": "Continua a modificare",
+      "discardedToast": "Modifiche scartate",
+      "fullWhileEditing": "Hai già {{max}} dashboard. Scegli Annulla, poi eliminane una per fare spazio.",
+      "new": "Nuova dashboard",
+      "startFrom": "Parti da",
+      "startCopy": "Una copia di {{name}}",
+      "startBlank": "Vuota",
+      "create": "Crea",
+      "duplicate": "Duplica",
+      "rowOptions": "Opzioni di {{name}}",
+      "customizeCopy": "Personalizza una copia"
     },
     "cancel": "Annulla"
   },
@@ -164,6 +173,7 @@
       "backup": "Backup",
       "online": "Online",
       "offline": "Offline",
+      "offlineNamed": "{{name}} offline",
       "none": "Non configurato",
       "running": "Sincronizzazione",
       "never": "Mai",
@@ -198,9 +208,12 @@
       "rises": "Sorge alle {{time}}",
       "sets": "Tramonta alle {{time}}"
     },
+    "targetScore": {
+      "label": "Punteggio dell’oggetto",
+      "hint": "Quanto è adatto questo oggetto stanotte, su 100. Conta l’altezza che raggiunge, per quanto tempo è visibile, luminosità e dimensioni, la Luna e quanto vale la pena fotografarlo. Il meteo non è incluso."
+    },
     "suggested": {
       "title": "Oggetto consigliato",
-      "eyebrow": "Consigliato per il tuo catalogo",
       "add": "Aggiungi alla lista dei desideri",
       "added": "Nella lista dei desideri",
       "empty": "Nessun nuovo oggetto da consigliare.",
@@ -253,7 +266,7 @@
     },
     "hourly": {
       "title": "Ora per ora",
-      "empty": "Nessuna ora di buio nelle previsioni di stanotte."
+      "empty": "Nessuna ora di previsione nella finestra di ripresa di stanotte."
     },
     "targetGrid": {
       "title": "Oggetti di stanotte",
@@ -269,7 +282,7 @@
       "planned": "{{name}} è in programma stanotte",
       "done": "{{name}} pianificato {{start}}–{{end}}",
       "noRoom": "Stanotte non resta tempo libero per {{name}}.",
-      "noWindow": "Stanotte non c'è una finestra di buio.",
+      "noWindow": "Stanotte non c’è una finestra di ripresa.",
       "failed": "Impossibile pianificare {{name}}."
     },
     "control": {

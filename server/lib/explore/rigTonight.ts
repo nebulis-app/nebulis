@@ -60,6 +60,8 @@ export interface RigTonightInput {
   limit: number;
   /** The Planner preferences that bear on a suggestion, weighed as Plan My Night weighs them. */
   preferences?: PlannerPreferencesInput;
+  /** The shared ranking's picks, already in order. Given, they are the answer and this only says why each suits the rig. */
+  order?: readonly DsoEntry[];
 }
 
 export interface RigTonightReason {
@@ -113,23 +115,23 @@ export function rankRigTonight(input: RigTonightInput): RigTonightPick[] {
 
   type Pre = { entry: DsoEntry; fit: FitAssessment | null; from: Date; to: Date; hours: number; flip: Date | null; pre: number; started: number; goals: GoalLeft[] };
   const pre: Pre[] = [];
-  for (const entry of input.entries) {
+  for (const entry of input.order ?? input.entries) {
     const up = tonight.byId.get(entry.id);
     if (!up) continue;
     const fit = rig.fov ? classifyFit(rig.fov, entry.majorAxisArcmin, entry.minorAxisArcmin) : null;
     // With a known field, only what one frame holds well (and mosaics for someone who shoots them); without one, the
     // size cannot be judged.
     const wanted = fit && (fit.tag === 'fits' || fit.tag === 'tight' || (fit.tag === 'mosaic' && prefs.framing === 'mosaics'));
-    if (rig.fov && !wanted) continue;
+    if (!input.order && rig.fov && !wanted) continue;
     const goals = (input.goalsLeft.get(entry.id) ?? []).filter(g => g.remainingSec > 0);
     const started = input.nightsWithRig.get(entry.id) ?? 0;
     const showpiece = showpieceScore(entry);
-    if (goals.length === 0 && showpiece < MIN_RAIL_SHOWPIECE) continue;
+    if (!input.order && goals.length === 0 && showpiece < MIN_RAIL_SHOWPIECE) continue;
     const w = visibilityWindow(entry.ra, entry.dec, site.lat, site.lon, tonight.start, tonight.end, site.minAlt, site.horizonProfile);
     if (!w.rises || !w.sets) continue;
     const flip = rig.flipPauseMinutes !== null ? meridianTransit(entry.ra, site.lon, w.rises, w.sets) : null;
     const hours = (w.sets.getTime() - w.rises.getTime()) / 3_600_000 - (flip ? (rig.flipPauseMinutes ?? 0) / 60 : 0);
-    if (hours < minHours) continue;
+    if (!input.order && hours < minHours) continue;
     const score = tonightRank(up.score, showpiece) * 100
       + (fit ? FIT_BONUS[fit.tag] * (prefs.framing === 'strict' ? 2 : 1) : 0)
       + Math.min(hours, 8)
@@ -140,8 +142,8 @@ export function rankRigTonight(input: RigTonightInput): RigTonightPick[] {
   }
 
   // Objects with goals are all checked; of the rest, only the best few per result asked for.
-  const withGoals = pre.filter(p => p.goals.length > 0);
-  const others = pre.filter(p => p.goals.length === 0).sort((a, b) => b.pre - a.pre).slice(0, input.limit * MOON_CHECKED_PER_RESULT);
+  const withGoals = input.order ? [] : pre.filter(p => p.goals.length > 0);
+  const others = input.order ? pre : pre.filter(p => p.goals.length === 0).sort((a, b) => b.pre - a.pre).slice(0, input.limit * MOON_CHECKED_PER_RESULT);
 
   const picks: RigTonightPick[] = [];
   for (const p of [...withGoals, ...others]) {
@@ -166,10 +168,11 @@ export function rankRigTonight(input: RigTonightInput): RigTonightPick[] {
     } else {
       // Not in progress tonight (no goal, or the Moon rules every open filter out): judged like any target, and it
       // must still be one worth a rail on its own.
-      if (showpieceScore(entry) < MIN_RAIL_SHOWPIECE) continue;
+      if (!input.order && showpieceScore(entry) < MIN_RAIL_SHOWPIECE) continue;
       band = rig.narrowbandCapable ? bandForObjectType(entry.type) : 'broadband';
       moon = moonFor(band);
-      if (moon.verdict === 'warning') continue;
+      // The ranking has its own nearest distance to the Moon, and has already counted what its light costs.
+      if (!input.order && moon.verdict === 'warning') continue;
     }
 
     const inProgress = goal !== null;
@@ -196,6 +199,7 @@ export function rankRigTonight(input: RigTonightInput): RigTonightPick[] {
     });
   }
 
+  if (input.order) return picks.slice(0, input.limit);
   return picks
     .sort((a, b) => Number(b.reason.inProgress) - Number(a.reason.inProgress) || b.score - a.score)
     .slice(0, input.limit);

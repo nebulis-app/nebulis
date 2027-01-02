@@ -36,6 +36,7 @@ import { syncSessionSubFrames, claimImportLock, getImportStatus } from '../../se
 import { LIBRARY_DIR } from '../../server/lib/paths';
 import { createProfile } from '../../server/lib/telescopes';
 import { stmts } from '../../server/lib/library/objects';
+import { stubFits } from './helpers/fitsBytes';
 
 describe('syncSessionSubFrames — streamed copy on local transport (High-2)', () => {
   beforeAll(() => {
@@ -59,7 +60,7 @@ describe('syncSessionSubFrames — streamed copy on local transport (High-2)', (
     const deviceRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'subframe-streamed-device-'));
     fs.mkdirSync(path.join(deviceRoot, 'NGC7293_sub'));
     // > 1 MB, the workload where buffering-in-RAM matters.
-    const big = Buffer.alloc(1024 * 1024 + 512, 7);
+    const big = stubFits(Buffer.alloc(1024 * 1024 + 512, 7));
     fs.writeFileSync(path.join(deviceRoot, 'NGC7293_sub', 'Light_NGC7293_10.0s_IRCUT_20260621-120000.fit'), big);
 
     const profile = createProfile({

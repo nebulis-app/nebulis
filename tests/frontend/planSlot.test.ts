@@ -73,5 +73,6 @@ describe('remainingGoalSec', () => {
     expect(remainingGoalSec({ complete: true, filters: [{ remainingSec: 3600 }] })).toBeNull();
     expect(remainingGoalSec({ complete: false, filters: [{ remainingSec: 1800 }, { remainingSec: 7200 }] })).toBe(7200);
     expect(remainingGoalSec({ complete: false, filters: [{ remainingSec: 0 }] })).toBeNull();
+    expect(remainingGoalSec({ complete: false, filters: [{ remainingSec: 1800, panels: 4 }, { remainingSec: 3600 }] })).toBe(7200);
   });
 });

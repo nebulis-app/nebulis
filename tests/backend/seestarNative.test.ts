@@ -95,8 +95,19 @@ describe('native jobs wait for the scope to say how they ended', () => {
 
   it('says the connection dropped when it does mid-job', async () => {
     const { scope: s, link: l } = await connect(frame => (frame.method === 'scope_goto' ? { result: 0 } : { result: 0 }));
+    // Drop the connection once the scope has accepted the job, not after a fixed delay: under load the handshake can
+    // take longer than that, and then the connection drops before the job starts instead of mid-job.
+    let accepted!: () => void;
+    const jobAccepted = new Promise<void>(resolve => { accepted = resolve; });
+    const request = l.request.bind(l);
+    vi.spyOn(l, 'request').mockImplementation(async (method, params, options) => {
+      const reply = await request(method, params, options);
+      if (method === 'scope_goto') accepted();
+      return reply;
+    });
     const pending = gotoCoordinates(l, 1, 1);
-    setTimeout(() => s.dropAll(), 30);
+    await jobAccepted;
+    s.dropAll();
     expect((await pending).state).toBe('closed');
   });
 

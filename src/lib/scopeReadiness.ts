@@ -10,7 +10,7 @@ import type { ScopeTelemetry } from './api/seestarScope';
 export type CheckLevel = 'ok' | 'warn' | 'fail' | 'info';
 
 export type CheckId =
-  | 'link' | 'control' | 'battery' | 'storage' | 'wifi' | 'arm' | 'polar' | 'filter' | 'clock' | 'thermal' | 'busy' | 'location';
+  | 'link' | 'control' | 'battery' | 'storage' | 'wifi' | 'polar' | 'filter' | 'clock' | 'thermal' | 'busy' | 'location';
 
 export interface ReadinessCheck {
   id: CheckId;
@@ -20,6 +20,8 @@ export interface ReadinessCheck {
   /** Which hint explains it: the check's own, or the one for a telescope that does not answer, where "press Connect"
    *  or "import the app file" would send the reader to a button that cannot help. */
   hint?: 'unreachable';
+  /** How far the telescope's own position is from the observing site, for the page to write in the reader's unit. */
+  awayKm?: number;
 }
 
 export type Verdict = 'ready' | 'check' | 'blocked' | 'unknown';
@@ -71,6 +73,9 @@ export function freeGb(t: ScopeTelemetry): number | null {
   return volume?.freeMb == null ? null : volume.freeMb / 1024;
 }
 
+/** One degree along the Earth's surface. */
+const KM_PER_DEGREE = 111.195;
+
 const round1 = (n: number) => (Math.round(n * 10) / 10).toString();
 
 export function evaluateReadiness({ telemetry: t, status, keyPresent, site, imaging = false }: ReadinessInput): { verdict: Verdict; checks: ReadinessCheck[] } {
@@ -107,8 +112,6 @@ export function evaluateReadiness({ telemetry: t, status, keyPresent, site, imag
       add('wifi', dbm >= THRESHOLDS.wifiWarnDbm ? 'ok' : dbm >= THRESHOLDS.wifiFailDbm ? 'warn' : 'fail', `${Math.round(dbm)} dBm`);
     }
 
-    if (t.mount.armClosed !== null) add('arm', t.mount.armClosed ? 'warn' : 'ok');
-
     if (t.mount.eqMode === true) {
       const total = t.polar?.totalDeg ?? null;
       if (total === null) add('polar', 'info');
@@ -133,7 +136,7 @@ export function evaluateReadiness({ telemetry: t, status, keyPresent, site, imag
     const { latitude, longitude } = t.location;
     if (latitude !== null && longitude !== null && site?.latitude != null && site.longitude != null) {
       const apart = separationDegrees({ latitude, longitude }, { latitude: site.latitude, longitude: site.longitude });
-      add('location', apart <= THRESHOLDS.siteWarnDegrees ? 'ok' : 'warn', `${round1(apart)}°`);
+      checks.push({ id: 'location', level: apart <= THRESHOLDS.siteWarnDegrees ? 'ok' : 'warn', value: null, awayKm: apart * KM_PER_DEGREE });
     }
   }
 
@@ -141,6 +144,14 @@ export function evaluateReadiness({ telemetry: t, status, keyPresent, site, imag
     : checks.some(c => c.level === 'fail') ? 'blocked'
       : checks.some(c => c.level === 'warn') ? 'check' : 'ready';
   return { verdict, checks };
+}
+
+/** Checks with nothing to read when they pass, so the list shows them only when they need a look. */
+const QUIET_WHEN_PASSING: readonly CheckId[] = ['link', 'control', 'clock', 'location'];
+
+/** The passing checks worth listing: the ones that carry a figure. */
+export function passingOf(checks: ReadinessCheck[]): ReadinessCheck[] {
+  return checks.filter(c => c.level === 'info' || (c.level === 'ok' && !QUIET_WHEN_PASSING.includes(c.id)));
 }
 
 /** The checks to look at first: failures, then warnings. */

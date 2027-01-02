@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { vi, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import net from 'node:net';
@@ -213,10 +213,12 @@ describe('ScopeLink', () => {
     const link = await linkTo(scope, KEY_A, { keepaliveMs: 30 });
     await link.request('a');
     const release = link.hold();
-    await new Promise(resolve => setTimeout(resolve, 200));
+    // Waited for, not counted after a fixed time: a busy machine runs the timer late.
+    await vi.waitFor(() => expect(scope.received.filter(f => f.method === 'test_connection').length).toBeGreaterThanOrEqual(3), { timeout: 5_000 });
     release();
+    // One ping may already be on the wire; let it arrive before counting.
+    await new Promise(resolve => setTimeout(resolve, 50));
     const pings = scope.received.filter(f => f.method === 'test_connection').length;
-    expect(pings).toBeGreaterThanOrEqual(3);
     await new Promise(resolve => setTimeout(resolve, 150));
     expect(scope.received.filter(f => f.method === 'test_connection')).toHaveLength(pings);
   });

@@ -91,6 +91,8 @@ const STEP_MS = 10 * 60 * 1000;
 const HOUR = 3_600_000;
 /** Below this Sun altitude the sky is dark enough for anything but the brightest sights. */
 const DARK_SUN_ALT = -3;
+/** Above this Sun altitude it is still twilight, so a sentence must not call the sky dark. */
+const TWILIGHT_SUN_ALT = -18;
 
 const toDeg = (r: number) => (r * 180) / Math.PI;
 
@@ -275,7 +277,12 @@ function judgeConjunction(e: RawSkyEvent, s: SkySite): Judgment {
   }
   const together = best.sep <= 5;
   const verdict = !together ? 'marginal' : byAltitude(best.alt, 20, 8);
-  const reason = `${round(best.sep, 1)}° apart around ${clock(best.time, s.timezone)}, the closest while the sky is dark. Both are at least ${Math.round(best.alt)}° up.`;
+  const apart = `${round(best.sep, 1)}° apart around ${clock(best.time, s.timezone)}`;
+  const up = `at least ${Math.round(best.alt)}° up.`;
+  // Worded the same in the Mac app (SkyEvents.swift); the sky-events golden compares them.
+  const reason = sunAlt(best.time, s) > TWILIGHT_SUN_ALT
+    ? `${apart}, the closest outside daylight. The sky is in twilight then, and both are ${up}`
+    : `${apart}, the closest while the sky is dark. Both are ${up}`;
   return { verdict, reason, best: { time: best.time, altitude: best.alt }, nightOf: best.time };
 }
 

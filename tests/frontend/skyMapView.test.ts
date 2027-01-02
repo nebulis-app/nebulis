@@ -6,7 +6,7 @@ import { describe, it, expect } from 'vitest';
 import {
   clampView, domeToScreen, screenToDome, zoomAbout, panBy, hitTest, glareCircle,
   scrubSteps, timeAtStep, stepAtTime, SKY_VIEW_HOME, SKY_MAX_ZOOM, STATUS_FILTER_ALL,
-  parseSkyMapFolds, baseScale, dragMinutes,
+  parseSkyMapFolds, baseScale, dragMinutes, darkStep, thumbPosition,
 } from '../../src/lib/skyMapView';
 import { buildScene, projectScene, objectStates, frameAltAz, OBJECT_BLOCKED, OBJECT_HIDDEN, OBJECT_SHOWN } from '../../src/lib/skyMapScene';
 import { horizonMatrix, projectAltAz, unprojectToAltAz, separationDeg } from '../../src/lib/skyProjection';
@@ -182,5 +182,28 @@ describe('dome size', () => {
     expect(baseScale(1000, 800)).toBeCloseTo(328, 6);
     // 390 px wide: half is 195, and at least 28 px stay outside the horizon for the letters.
     expect(baseScale(390, 600)).toBeCloseTo(159.9, 6);
+  });
+});
+
+describe('the marks on the time bar', () => {
+  const start = new Date('2026-12-31T23:00:00Z');
+  const end = new Date('2027-01-01T13:00:00Z'); // 168 five-minute steps
+  const dusk = new Date('2027-01-01T00:56:00Z');
+  const dawn = new Date('2027-01-01T11:52:00Z');
+
+  it('puts dusk on the first step that is dark and dawn on the last', () => {
+    expect(timeAtStep(start, end, darkStep(start, end, dusk, 'up')).toISOString()).toBe('2027-01-01T01:00:00.000Z');
+    expect(timeAtStep(start, end, darkStep(start, end, dawn, 'down')).toISOString()).toBe('2027-01-01T11:50:00.000Z');
+  });
+
+  it('draws a step where the slider thumb sits for it, so a press on the mark picks that step', () => {
+    // A range input moves its thumb's center from half a thumb in to half a thumb short of the far end.
+    const width = 500;
+    const steps = 168;
+    for (const step of [0, 23, 84, 154, 168]) {
+      const { percent, px } = thumbPosition(step / steps);
+      const x = (percent / 100) * width + px;
+      expect(x).toBeCloseTo(3 + (step / steps) * (width - 6), 6);
+    }
   });
 });

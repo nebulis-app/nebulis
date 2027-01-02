@@ -20,6 +20,8 @@ import { getFolderName } from './objects.js';
 import { pinnedLibraryLooksUnmounted } from './analyze.js';
 import { deleteLocalFilesByRelPath, refreshObjectFileCount } from './observations.js';
 import { deleteLibraryFileRow } from './libraryFiles.js';
+import { collectFromWindows } from './fileWindows.js';
+import { takeTurns } from '../takeTurns.js';
 
 export interface SubframeUsage {
   files: number;
@@ -39,18 +41,14 @@ interface SubRow { objectId: string; relPath: string; bytes: number }
 const TOP_OBJECTS = 8;
 const STAT_BATCH = 64;
 
-const subRows = () =>
-  db
-    .prepare<[], SubRow>(
-      `SELECT objectId, relPath, bytes FROM libraryFiles WHERE role = 'sub' AND sourceId IS NULL`,
-    )
-    .all();
+const subRowsStmt = db.prepare<[number, number], SubRow>(
+  `SELECT objectId, relPath, bytes FROM libraryFiles NOT INDEXED WHERE id > ? AND id <= ? AND role = 'sub' AND sourceId IS NULL`,
+);
 
 /** Split rows by what the disk said. Only a definite "no such file" is stale; a
  *  row whose path could not be checked is left out of both lists and untouched. */
-async function partitionByExistence(
-  rows: SubRow[],
-): Promise<{ present: SubRow[]; stale: SubRow[]; unreadable: number }> {
+async function subsByExistence(): Promise<{ present: SubRow[]; stale: SubRow[]; unreadable: number }> {
+  const rows = await collectFromWindows((above, upTo) => subRowsStmt.all(above, upTo), Infinity, 'oldest');
   const present: SubRow[] = [];
   const stale: SubRow[] = [];
   let unreadable = 0;
@@ -69,7 +67,7 @@ async function partitionByExistence(
 }
 
 export async function getSubframeUsage(): Promise<SubframeUsage> {
-  const { present, stale, unreadable } = await partitionByExistence(subRows());
+  const { present, stale, unreadable } = await subsByExistence();
   const perObject = new Map<string, { files: number; bytes: number }>();
   let bytes = 0;
   for (const r of present) {
@@ -103,7 +101,7 @@ export interface PurgeResult {
  * row, the file count and the manifest, so the records stay consistent with disk.
  */
 export async function purgeAllSubframes(): Promise<PurgeResult> {
-  const { present, stale, unreadable } = await partitionByExistence(subRows());
+  const { present, stale, unreadable } = await subsByExistence();
 
   const byObject = new Map<string, SubRow[]>();
   for (const r of present) {
@@ -117,11 +115,13 @@ export async function purgeAllSubframes(): Promise<PurgeResult> {
   );
   let deleted = 0;
   let freedBytes = 0;
+  const turn = takeTurns();
   for (const [objectId, files] of byObject) {
+    await turn();
     // Rows store '<folderName>/<file>'; the delete helper wants it object-relative.
     const prefix = `${getFolderName(objectId)}/`;
     const rel = files.filter(f => f.relPath.startsWith(prefix));
-    deleted += deleteLocalFilesByRelPath(objectId, rel.map(f => f.relPath.slice(prefix.length))).deleted;
+    deleted += (await deleteLocalFilesByRelPath(objectId, rel.map(f => f.relPath.slice(prefix.length)))).deleted;
     // The helper drops a row only once its file is gone, so a vanished row is
     // the honest "freed" signal: a file that failed to unlink is not counted.
     for (const f of rel) if (!stillThere.get(f.relPath)?.n) freedBytes += f.bytes;
@@ -129,6 +129,7 @@ export async function purgeAllSubframes(): Promise<PurgeResult> {
 
   const staleObjects = new Set<string>();
   for (const r of stale) {
+    await turn();
     deleteLibraryFileRow(r.relPath);
     staleObjects.add(r.objectId);
   }

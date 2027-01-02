@@ -7,22 +7,28 @@ const night = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'dates must be YYYY-MM-DD'
 const dates = z.array(night).min(1).max(366);
 const RejectionSchema = z.enum(['auto', 'strict', 'none']);
 
-export const StackPlanBodySchema = z.object({ dates });
+export const StackPlanBodySchema = z.object({
+  dates,
+  combineGains: z.boolean().default(false).describe('Put frames taken at different gains into one stack instead of one stack per gain'),
+});
 export const StackStartBodySchema = z.object({
   dates,
   stackIds: z.array(z.string().min(1).max(64)).min(1).max(100),
   rejection: RejectionSchema.default('auto').describe('How outliers (satellites, planes, hot pixels) are left out: auto, strict for more of them, none to keep everything'),
+  combineGains: z.boolean().default(false).describe('Put frames taken at different gains into one stack instead of one stack per gain'),
 });
 
 const CalibrationStateSchema = z.enum(['matched', 'partial', 'missing', 'notNeeded']);
 const CalibrationSchema = z.object({ dark: CalibrationStateSchema, flat: CalibrationStateSchema, bias: CalibrationStateSchema.describe('Covers flat darks too') });
 
 export const PlannedStackSchema = z.object({
-  id: z.string().describe('The same for the same telescope, filter, gain and panel, so it can be sent back to start the stack'),
+  id: z.string().describe('The same for the same telescope, filter, gain (or combined gains) and panel, so it can be sent back to start the stack'),
   filter: z.string().nullable(),
   rigLabel: z.string().nullable().describe('The telescope, when the nights hold frames of several'),
   panel: z.string().nullable().describe('Row-column of a mosaic panel'),
-  gain: z.number().nullable(),
+  gain: z.number().nullable().describe('The gain when every frame has the same one, otherwise null'),
+  gains: z.array(z.number().nullable()).describe('Distinct gains in the stack, sorted. More than one when gains were combined.'),
+  combineGains: z.boolean().describe('Whether frames of different gains were combined into this stack'),
   binning: z.number().nullable(),
   exposures: z.array(z.object({ seconds: z.number().nullable(), frames: z.number().int() })),
   nights: z.array(z.string()),
@@ -69,6 +75,7 @@ export const StackRunResponseSchema = z.object({
   panel: z.string().nullable(),
   rigLabel: z.string().nullable(),
   rejection: RejectionSchema,
+  combineGains: z.boolean().describe('Whether frames of different gains were combined in this run'),
   state: z.enum(['queued', 'running', 'done', 'failed', 'canceled', 'interrupted']).describe('interrupted: the server stopped during the run'),
   stage: z.enum(['preparing', 'masters', 'stars', 'aligning', 'stacking', 'saving']).nullable().describe('Only while running'),
   done: z.number().int(),

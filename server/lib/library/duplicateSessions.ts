@@ -43,6 +43,7 @@ import {
   writeObjectManifest,
   type LibraryFileRow,
 } from './libraryFiles.js';
+import { fileWindows } from './fileWindows.js';
 import { classifyExistingCopy } from './existingCopy.js';
 import { rewritePathReferences } from './libraryRenest.js';
 import { refreshObjectFileCount } from './observations.js';
@@ -74,6 +75,13 @@ export interface DuplicateRepair {
   skipped: number;
 }
 
+type FileRow = Pick<LibraryFileRow,
+  'objectId' | 'relPath' | 'fileName' | 'bytes' | 'captureDate' | 'captureTime' | 'sessionDateOverride' | 'importedAt'>;
+const rowsStmt = db.prepare<[number, number], FileRow>(
+  `SELECT objectId, relPath, fileName, bytes, captureDate, captureTime, sessionDateOverride, importedAt
+     FROM libraryFiles NOT INDEXED WHERE id > ? AND id <= ? AND sourceId IS NULL AND bytes > 0`,
+);
+
 function sessionFolderOf(relPath: string): string {
   const rel = objectRelativePath(relPath);
   const slash = rel.indexOf('/');
@@ -86,31 +94,29 @@ function isGeneratedFolder(folder: string): boolean {
 }
 
 /** Lower is better: a device-named folder beats a date-named one, then the older import wins. */
-function keeperRank(row: LibraryFileRow): [number, string] {
+function keeperRank(row: FileRow): [number, string] {
   return [isGeneratedFolder(sessionFolderOf(row.relPath)) ? 1 : 0, row.importedAt];
 }
 
-function compareRank(a: LibraryFileRow, b: LibraryFileRow): number {
+function compareRank(a: FileRow, b: FileRow): number {
   const [ag, ai] = keeperRank(a);
   const [bg, bi] = keeperRank(b);
   return ag - bg || (ai < bi ? -1 : ai > bi ? 1 : 0);
 }
 
 /** Database-only candidates: same night, name and size in different folders. Not yet checked against the bytes. */
-function findDuplicateCandidates(): DuplicateScan {
-  const rows = db.prepare<[], LibraryFileRow>(
-    'SELECT * FROM libraryFiles WHERE sourceId IS NULL AND bytes > 0',
-  ).all();
-
-  const groups = new Map<string, LibraryFileRow[]>();
-  for (const row of rows) {
-    const folder = sessionFolderOf(row.relPath);
-    if (!folder) continue;
-    const night = sessionDateForRow(row);
-    if (!night) continue;
-    const key = `${row.objectId}\u0000${night}\u0000${row.fileName}\u0000${row.bytes}`;
-    const list = groups.get(key);
-    if (list) list.push(row); else groups.set(key, [row]);
+async function findDuplicateCandidates(): Promise<DuplicateScan> {
+  const groups = new Map<string, FileRow[]>();
+  for await (const { above, upTo } of fileWindows('oldest')) {
+    for (const row of rowsStmt.all(above, upTo)) {
+      // A file loose in the object folder is in no session, so it has no twin.
+      if (!sessionFolderOf(row.relPath)) continue;
+      const night = sessionDateForRow(row);
+      if (!night) continue;
+      const key = `${row.objectId}\u0000${night}\u0000${row.fileName}\u0000${row.bytes}`;
+      const list = groups.get(key);
+      if (list) list.push(row); else groups.set(key, [row]);
+    }
   }
 
   const pairs: DuplicatePair[] = [];
@@ -181,7 +187,7 @@ async function looksIdentical(pair: DuplicatePair, libraryDir: string): Promise<
  * not merely same-named, same-sized neighbors. Reads at most three small samples per file.
  */
 export async function findDuplicateSessionFiles(): Promise<DuplicateScan> {
-  const candidates = findDuplicateCandidates();
+  const candidates = await findDuplicateCandidates();
   const libraryDir = getLibraryDir();
   const kept: DuplicatePair[] = [];
   for (let i = 0; i < candidates.pairs.length; i += VERIFY_CONCURRENCY) {

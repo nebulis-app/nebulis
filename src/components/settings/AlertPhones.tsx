@@ -12,6 +12,7 @@ import {
   deleteAlertDevice,
   testAlertDevice,
   updateAlertDevice,
+  webPhoneDetails,
   type AlertDetails,
   type AlertDevice,
   type AlertEventType,
@@ -51,7 +52,7 @@ export function AlertPhoneRows({ isDark, devices, onChanged }: { isDark: boolean
     onError: fail,
   });
   const saveDraft = useMutation({
-    mutationFn: (d: PhoneDraft) => updateAlertDevice(d.id, { name: d.name.trim(), events: d.events, details: d.details }),
+    mutationFn: (d: PhoneDraft) => updateAlertDevice(d.id, { name: d.name.trim(), events: d.events, details: webPhoneDetails(d.details) }),
     onSuccess: () => { setDraft(null); onChanged(); },
     onError: (err, d) => setDraft(cur => (cur && cur.id === d.id ? { ...cur, error: err instanceof Error ? err.message : t('alerts.saveFailed') } : cur)),
   });

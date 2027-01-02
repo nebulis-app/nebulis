@@ -38,6 +38,8 @@ export interface StackRun {
   panel: string | null;
   rigLabel: string | null;
   rejection: StackSettings['rejection'];
+  /** Whether frames of different gains were put in this stack. */
+  combineGains: boolean;
   state: StackState;
   stage: StackStage | null;
   done: number;
@@ -52,15 +54,20 @@ export interface StackRun {
 }
 
 type Progress = Pick<StackRun, 'stage' | 'done' | 'total'>;
-type Row = Omit<StackRun, keyof Progress | 'nights' | 'error' | 'report'> & { nights: string; error: string | null; report: string | null };
+type Row = Omit<StackRun, keyof Progress | 'nights' | 'error' | 'report' | 'combineGains'> & {
+  combineGains: number;
+  nights: string;
+  error: string | null;
+  report: string | null;
+};
 
 const IDLE: Progress = { stage: null, done: 0, total: 0 };
 /** Progress is only worth something while the server that makes it is up, so it is not written to the database. */
 const progress = new Map<string, Progress>();
 
 const stmts = {
-  insert: db.prepare(`INSERT INTO stackRuns (id, objectId, specId, nights, filter, panel, rigLabel, rejection, state, createdAt)
-    VALUES (@id, @objectId, @specId, @nights, @filter, @panel, @rigLabel, @rejection, 'queued', @createdAt)`),
+  insert: db.prepare(`INSERT INTO stackRuns (id, objectId, specId, nights, filter, panel, rigLabel, rejection, combineGains, state, createdAt)
+    VALUES (@id, @objectId, @specId, @nights, @filter, @panel, @rigLabel, @rejection, @combineGains, 'queued', @createdAt)`),
   get: db.prepare<[string], Row>('SELECT * FROM stackRuns WHERE id = ?'),
   list: db.prepare<[], Row>('SELECT * FROM stackRuns ORDER BY createdAt DESC, rowid DESC LIMIT 50'),
   listForObject: db.prepare<[string], Row>('SELECT * FROM stackRuns WHERE objectId = ? ORDER BY createdAt DESC, rowid DESC LIMIT 50'),
@@ -76,6 +83,7 @@ const toRun = (row: Row): StackRun => ({
   ...row,
   ...(row.state === 'running' ? progress.get(row.id) ?? IDLE : IDLE),
   // Written by this module only.
+  combineGains: row.combineGains === 1,
   nights: JSON.parse(row.nights) as string[],
   error: row.error ? JSON.parse(row.error) as StackRun['error'] : null,
   report: row.report ? JSON.parse(row.report) as StackReport : null,
@@ -85,7 +93,7 @@ export function insertRun(objectId: string, spec: StackSpec, rejection: StackSet
   const id = crypto.randomUUID();
   stmts.insert.run({
     id, objectId, specId: spec.id, nights: JSON.stringify(spec.nights), filter: spec.filter, panel: spec.panel, rigLabel: spec.rigLabel,
-    rejection, createdAt: new Date().toISOString(),
+    rejection, combineGains: spec.combineGains ? 1 : 0, createdAt: new Date().toISOString(),
   });
   return getStack(id)!;
 }

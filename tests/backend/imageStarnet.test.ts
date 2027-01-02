@@ -52,7 +52,7 @@ import { LIBRARY_DIR } from '../../server/lib/paths';
 import { imageEditsRouter } from '../../server/routes/imageEdits';
 import { addProcessedImage } from '../../server/lib/library/processed';
 import { createProcessingRun } from '../../server/lib/library/processingRuns';
-import { autoRecipe } from '../../server/lib/imageEdit/service';
+import { withOwnStarStretch, autoRecipe } from '../../server/lib/imageEdit/service';
 import { midFor, starLayer, stretchedForStarnet, withStarLayer } from '../../server/lib/imageEdit/starnetStretch';
 import { mtf, type LinearImage } from '../../server/lib/imageEdit/pipeline';
 
@@ -111,6 +111,23 @@ async function preview(id: string, recipe: unknown): Promise<{ status: number; b
 }
 
 const base = () => ({ ...autoRecipe(true, true, false), background: null, denoise: null });
+
+describe('Auto with StarNet', () => {
+  it('stretches the stars on their own, except on a star cluster or with no StarNet', () => {
+    const auto = autoRecipe(true, true, false);
+    expect(withOwnStarStretch(auto, true, 'standard').stars).toEqual({ reduce: 0, method: 'starnet', putBack: 0.7 });
+    expect(withOwnStarStretch(auto, true, 'cluster').stars).toBeNull();
+    expect(withOwnStarStretch(auto, false, 'standard').stars).toBeNull();
+  });
+
+  it('is what the edit view offers, while the picture still opens without it', async () => {
+    const id = seed();
+    const view = (await (await fetch(`${baseUrl}/${id}`)).json()).data;
+    expect(view.autoRecipe.stars).toEqual({ reduce: 0, method: 'starnet', putBack: 0.7 });
+    expect(view.vividRecipe.stars).toEqual({ reduce: 0, method: 'starnet', putBack: 0.7 });
+    expect(view.recipe.stars).toBeNull();
+  });
+});
 
 describe('the stretch StarNet is given', () => {
   const image = (): LinearImage => ({

@@ -202,7 +202,7 @@ export const ScheduledImagingBlock = memo(function ScheduledImagingBlock({
             ? `0 8px 22px -16px rgba(0,0,0,0.9), 0 0 0 2px ${isNight ? '#dd3333' : '#fbbf24'}, 0 0 14px 1px ${isNight ? 'rgba(221,51,51,0.45)' : 'rgba(251,191,36,0.4)'}`
             : `0 8px 22px -16px rgba(0,0,0,0.9), inset 0 0 0 1px ${edgeGlow}`,
       }}
-      className={`group absolute select-none rounded-xl bg-slate-900/85 text-slate-100 backdrop-blur-sm transition-shadow ${
+      className={`group on-dark absolute select-none rounded-xl bg-slate-900/85 text-slate-100 backdrop-blur-sm transition-shadow ${
         isDragging ? 'z-20 opacity-80 ring-2 ring-accent-400' : resizing ? 'z-10' : ''
       } ${isSaving ? 'opacity-60' : ''}`}
     >
@@ -242,7 +242,8 @@ export const ScheduledImagingBlock = memo(function ScheduledImagingBlock({
           />
         )}
 
-        <div className="flex min-w-0 flex-1 flex-col justify-start gap-0.5">
+        {/* Too short for two lines: the time stands beside the name. */}
+        <div className={`flex min-w-0 flex-1 ${tiny ? 'items-start gap-2' : 'flex-col justify-start gap-0.5'}`}>
           <div className="flex min-w-0 items-center gap-1.5">
             <GripVertical className="h-3 w-3 shrink-0 opacity-40" />
             <PlanOutcomeIcon outcome={session.outcome} />
@@ -250,7 +251,7 @@ export const ScheduledImagingBlock = memo(function ScheduledImagingBlock({
             {isSaving && <span className="shrink-0 text-[0.625rem] opacity-60">{t('scheduledImagingBlock.saving')}</span>}
           </div>
 
-          <div className="flex min-w-0 items-center gap-1.5 text-[0.6875rem] text-white/60 tabular-nums">
+          <div className={`flex items-center gap-1.5 text-[0.6875rem] text-white/60 tabular-nums ${tiny ? 'mt-0.5 shrink-0' : 'min-w-0'}`}>
             <span className="shrink-0">
               {t('scheduledImagingBlock.timeRange', { start: formatHm(start, observerTimezone), end: formatHm(end, observerTimezone) })}
             </span>
@@ -446,7 +447,7 @@ function ResizeHandle({ edge, pxPerMinute, onResize, onEngage, disabled }: Resiz
 
   return (
     <div
-      className={`group/handle absolute left-0 right-0 z-20 flex cursor-ns-resize justify-center ${edge === 'top' ? '-top-1 items-end' : '-bottom-1 items-start'} h-4`}
+      className={`group/handle touch-none absolute left-0 right-0 z-20 flex cursor-ns-resize justify-center ${edge === 'top' ? '-top-1 items-end' : '-bottom-1 items-start'} h-4`}
       onPointerEnter={() => setHovered(true)}
       onPointerLeave={() => setHovered(false)}
       onPointerDown={handlePointerDown}

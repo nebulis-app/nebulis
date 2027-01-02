@@ -81,9 +81,8 @@ export function ObjectPictures({ objectId, design, paper, printed, all, chosen, 
                 </span>
               </div>
               {framing === p.id && (
-                <div className="mt-3">
-                  <PictureFramer src={smallPicture(p, 1200)} aspect={shapeOf(i)} frame={frameOf(design, objectId, p.id)} onChange={f => onFrame(p.id, f)} />
-                </div>
+                <PictureFramer src={smallPicture(p, 1200)} aspect={shapeOf(i)} frame={frameOf(design, objectId, p.id)}
+                  onChange={f => onFrame(p.id, f)} onClose={() => setFraming(null)} />
               )}
             </li>
           );

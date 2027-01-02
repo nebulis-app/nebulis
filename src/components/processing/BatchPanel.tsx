@@ -14,7 +14,7 @@ export function BatchPanel({ objectId, snapshots, quiet }: Props) {
   const [use, setUse] = useState<string>('auto');
   const [jobId, setJobId] = useState<string | null>(null);
   const start = useMutation({
-    mutationFn: (format: 'jpeg' | 'tiff') => startBatch(objectId, use === 'auto' || use === 'vivid' ? use : { snapshotId: use }, format),
+    mutationFn: (format: 'jpeg' | 'png' | 'tiff') => startBatch(objectId, use === 'auto' || use === 'vivid' ? use : { snapshotId: use }, format),
     onSuccess: job => setJobId(job.id),
   });
   const job = useQuery({
@@ -36,11 +36,12 @@ export function BatchPanel({ objectId, snapshots, quiet }: Props) {
         <option value="vivid">{t('edit.batchVivid')}</option>
         {snapshots.map(s => <option key={s.id} value={s.id}>{t('edit.batchSnapshot', { name: s.name })}</option>)}
       </Select>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-1">
         <Button variant="secondary" size="sm" disabled={running} onClick={() => start.mutate('jpeg')}>
           {running ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Layers className="h-3.5 w-3.5" aria-hidden="true" />}
           {t('edit.batchJpeg')}
         </Button>
+        <Button variant="secondary" size="sm" disabled={running} onClick={() => start.mutate('png')}>{t('edit.batchPng')}</Button>
         <Button variant="secondary" size="sm" disabled={running} onClick={() => start.mutate('tiff')}>{t('edit.batchTiff')}</Button>
       </div>
       {start.isError && <p role="alert" className="text-sm text-red-500">{t('edit.batchFailed')}</p>}

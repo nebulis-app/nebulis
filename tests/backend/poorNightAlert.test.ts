@@ -16,13 +16,15 @@ const TEST_DATA_DIR = vi.hoisted(() => {
 import fs from 'fs';
 import { _setRetryDelayForTests } from '../../server/lib/alerts/delivery';
 import {
-  isPoorNight, nightQuality, runPoorNightCheck, usualQuality, _resetPoorNightForTests, type NightReport, type PoorNightSources,
+  isPoorNight, libraryPoorNightSources, nightQuality, runPoorNightCheck, usualQuality, _resetPoorNightForTests, type NightReport, type PoorNightSources,
 } from '../../server/lib/alerts/poorNight';
 import { formatAlert } from '../../server/lib/alerts/messages';
 import {
   createAlertChannel, deleteAlertChannel, getAlertState, listAlertChannels, setAlertState, updateAlertChannel,
 } from '../../server/lib/alerts/store';
 import type { AlertEventType } from '../../server/lib/alerts/types';
+import db from '../../server/lib/db';
+import { FRAME_METRICS_VERSION } from '../../server/lib/frameAnalysis/measure';
 
 let receiver: http.Server;
 let base: string;
@@ -135,8 +137,8 @@ describe('the poor-night check', () => {
     expect(await runPoorNightCheck(NOW, sources)).toBe(1);
     expect(sentTo()).toEqual(['/default']);
     expect(received[0]!.body).toMatchObject({
-      title: 'Poor night: NGC 891',
-      message: 'November 27: 50% of 60 frames kept, against 87% on its other nights\nFrame score 70, usually 78.',
+      title: 'NGC 891 had a poor night',
+      message: '50% of 60 frames kept on November 27, usually 87%.',
       data: { objectId: 'NGC891', night: '2026-11-27', keptPercent: 50, usualKeptPercent: 87, otherNights: 2 },
     });
     // Measured again (a forced re-measure): still not sent twice.
@@ -192,6 +194,36 @@ describe('the poor-night check', () => {
     expect(received.map(r => r.url)).toEqual(['/a', '/b', '/a']);
   });
 
+  it("looks past measurements that do not count, and picks up a recent sub-frame's night", async () => {
+    channel(['night.poor'], 'default');
+    const measure = (name: string, at: string, { version = FRAME_METRICS_VERSION, importedAt = NOW.toISOString(), role = 'sub', file = true } = {}) => {
+      const rel = `NGC891/${name}`;
+      if (file) {
+        db.prepare(`INSERT INTO libraryFiles (objectId, relPath, fileName, originalName, role, captureDate, captureTime, bytes, importedAt)
+          VALUES ('NGC891', ?, ?, ?, ?, '2026-11-27', '220000', 1, ?)`).run(rel, name, name, role, importedAt);
+      }
+      db.prepare("INSERT INTO frameMetrics (relPath, size, mtimeMs, version, metricsJson, measuredAt) VALUES (?, 1, 0, ?, '{}', ?)").run(rel, version, at);
+    };
+    const seen: string[] = [];
+    // The real look at the database; only the judging is fixed.
+    const real: Partial<PoorNightSources> = { report: (id, night) => { seen.push(`${id}|${night}`); return report(0, 0, 0); } };
+    const check = () => runPoorNightCheck(NOW, { ...libraryPoorNightSources, ...real });
+    setAlertState('night.poor.watermark', '2026-11-28T08:00:00.000Z');
+
+    measure('old-version.fit', '2026-11-28T08:01:00.000Z', { version: FRAME_METRICS_VERSION - 1 });
+    measure('long-ago.fit', '2026-11-28T08:02:00.000Z', { importedAt: '2025-01-01T00:00:00.000Z' });
+    measure('stack.fit', '2026-11-28T08:03:00.000Z', { role: 'stacked' });
+    measure('gone.fit', '2026-11-28T08:04:00.000Z', { file: false });
+    await check();
+    expect(seen).toEqual([]);
+    expect(getAlertState('night.poor.watermark')).toBe('2026-11-28T08:04:00.000Z');
+
+    measure('fresh.fit', '2026-11-28T08:05:00.000Z');
+    await check();
+    expect(seen).toEqual(['NGC891|2026-11-27']);
+    expect(getAlertState('night.poor.watermark')).toBe('2026-11-28T08:05:00.000Z');
+  });
+
   it('forgets what a removed destination was sent', async () => {
     const c = channel(['night.poor'], 'default');
     await start();
@@ -211,8 +243,7 @@ describe('the poor-night text', () => {
       }, lang);
       expect(m.title, lang).toContain('NGC 891');
       expect(m.body, lang).toContain('27');
-      for (const n of ['50', '60', '87', '41', '78']) expect(m.body, lang).toContain(n);
-      expect(m.lead, lang).toBe(m.body.split('\n')[0]);
+      for (const n of ['50', '60', '87']) expect(m.body, lang).toContain(n);
     }
   });
 });

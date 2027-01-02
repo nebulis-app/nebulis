@@ -10,7 +10,6 @@
   "help:customSmb.metaJsonTerm": "A file name",
   "help:mobileAppsPromo.title": "Product name",
   "help:mobileAppsPromo.appleLine1": "Apple product names",
-  "help:mobileAppsPromo.supportEmail": "An email address",
   "help:connectionMethodTabs.wifi": "Wi-Fi is the same word in every language here",
   "help:tourObjects.step3Caption": "UI path of two nouns that read the same in French",
   "library:objectDetail.processedSection.dwarfRestack": "Dwarf software term",
@@ -79,12 +78,13 @@
   "settings:archiveDisk.objectSubframes_one": "A count and \"sub-frame\", the term Italian imagers use",
   "settings:telescopeControl.mount.solving": "\"Plate solving\" is the term Italian imagers use",
   "settings:telescopeControl.liveStack.banner.solving": "\"Plate solving\" is the term Italian imagers use",
-  "help:customSmb.introCode": "The telescope type label as the app shows it, written in English in src/lib/telescopePresets.ts",
+  "common:lib.media.subFrame": "Italian imagers say \"sub-frame\", as the rest of the Italian text does",
   "settings:alerts.groups.nebulis": "Product name",
   "onboarding:step3.stackedImagesDescription": "File formats, written the same in every language",
   "onboarding:chrome.stepName.account": "Account is the same word in Dutch",
   "settings:sharingSection.publicUrlExample": "An example address, the same in every language",
   "library:syncHistoryPanel.allFiles_one": "Italian 'file' is the same word as English, and the count carries no other text",
   "home:widgets.control.starTrails": "The Seestar's own mode name, the same in every language",
-  "help:dwarfPlan.step2Caption": "A navigation path to a product name; Control and DWARF 3 are the same in Spanish"
+  "help:dwarfPlan.step2Caption": "A navigation path to a product name; Control and DWARF 3 are the same in Spanish",
+  "settings:telescopeControl.ops.cleanup.frames_one": "A count and \"sub-frame\", the term Italian imagers use"
 }

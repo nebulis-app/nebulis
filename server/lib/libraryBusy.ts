@@ -2,8 +2,8 @@
  * One exclusive "the library is being worked on" lock, shared by everything that
  * reads or rewrites a lot of the library at once: copy import and sub-frame sync,
  * linked-folder scans, the archive run, archive restore and pruning, sub-frame
- * purge, Library Health repair and reorganize, deleting a calibration set, and saving a
- * finished stack.
+ * purge, deleting a night or an object, Library Health repair and reorganize, deleting a calibration set, and saving a
+ * finished stack, and moving the library.
  *
  * Each of those used to check only the parts it knew about (the archive looked at
  * the import flag when it started, nothing looked at the archive), so an archive
@@ -13,7 +13,7 @@
  * Dependency-free on purpose, like `libraryMaintenance.ts`: import, the archive and
  * the routes all use it and none of them may end up in an import cycle through it.
  * `libraryMaintenance.ts` (the migration flag) stays separate because it also
- * drives a 503 middleware; a migration is not something to queue behind.
+ * drives a 503 middleware. A move holds this lock too, from its first check to its last write.
  */
 
 export type LibraryWork =
@@ -23,10 +23,12 @@ export type LibraryWork =
   | 'retention'
   | 'linked-scan'
   | 'purge'
+  | 'delete'
   | 'repair'
   | 'reorganize'
   | 'calibration-delete'
   | 'stack-save'
+  | 'relocate'
   | 'edit-save';
 
 interface Holder {
@@ -66,10 +68,12 @@ const WORK_LABEL: Record<LibraryWork, string> = {
   retention: 'Archive pruning',
   'linked-scan': 'A linked folder scan',
   purge: 'A sub-frame purge',
+  delete: 'A delete',
   repair: 'A library repair',
   reorganize: 'A library reorganize',
   'calibration-delete': 'A calibration delete',
   'stack-save': 'Saving a stack',
+  relocate: 'A library move',
   'edit-save': 'Saving a processed picture',
 };
 
@@ -82,10 +86,11 @@ export function libraryBusyMessage(work: LibraryWork | null = currentLibraryWork
 /**
  * The 409 body for a refused request. An import keeps the `IMPORT_RUNNING` code the
  * clients already handle; any other holder is `LIBRARY_BUSY` with its own wording,
- * so a scan or an archive run is never reported as an import.
+ * so a scan or an archive run is never reported as an import. `work` names the holder,
+ * so a client can say it in its own language.
  */
-export function libraryBusyRefusal(importMessage: string): { code: string; message: string } {
+export function libraryBusyRefusal(importMessage: string): { code: string; message: string; work?: LibraryWork } {
   const work = currentLibraryWork();
   if (work === null || work === 'import') return { code: 'IMPORT_RUNNING', message: importMessage };
-  return { code: 'LIBRARY_BUSY', message: libraryBusyMessage(work) };
+  return { code: 'LIBRARY_BUSY', message: libraryBusyMessage(work), work };
 }

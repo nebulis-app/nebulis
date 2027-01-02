@@ -209,7 +209,7 @@
       "luminance": {
         "label": "Luminanz- oder Klarglasfilter",
         "short": "Lum",
-        "rationale": "Beginne mit Luminanz für die Details und ergänze Ha oder OIII nur, wenn der Himmel stark lichtverschmutzt ist oder du mehr Kontrast möchtest."
+        "rationale": "Nimm Luminanz für die Details auf und danach RGB für die Farbe. Eine Galaxie leuchtet im gesamten Spektrum, daher blockieren Schmalbandfilter den größten Teil ihres Lichts. Ha ergänzt nur ihre Sternentstehungsgebiete."
       },
       "ha-dual": {
         "label": "Ha oder Dual-Schmalband",
@@ -238,7 +238,7 @@
     "close": "Schließen",
     "title": "Heute Nacht planen · {{catalogLabel}}",
     "subtitle": "Die noch nicht aufgenommenen {{catalogLabel}}-Objekte, die in der Nacht auf {{nightLabel}} am höchsten steigen, ausgewählt um dem Mond auszuweichen ({{moonPct}}% beleuchtet). Wählen Sie, wie viele einbezogen werden sollen, und wir verteilen sie über das Dunkelfenster.",
-    "noDarkWindow": "Für Ihren Standort ist derzeit kein Dunkelfenster verfügbar.",
+    "noDarkWindow": "Für Ihren Standort ist derzeit kein Aufnahmefenster verfügbar.",
     "allImagedNiceWork": "Sie haben bereits jedes Objekt in diesem Katalog aufgenommen. Gut gemacht.",
     "noPlannableCoords": "Keines der verbleibenden Objekte in diesem Katalog hat Koordinaten, mit denen wir planen können.",
     "howManyObjects": "Wie viele Objekte?",
@@ -416,7 +416,7 @@
       "placeholder": "Name oder Nummer suchen: Pelikan, M42, NGC 7000, C14, Sh2-155",
       "clear": "Suche löschen",
       "results": "Suchergebnisse",
-      "bestOfConstellation": "Beste Objekte in {{name}}",
+      "bestOfConstellation": "Top-Empfehlungen in {{name}}",
       "constellationCount_one": "{{count}} Objekt",
       "constellationCount_other": "{{count}} Objekte",
       "noResults": "Nichts gefunden für „{{query}}“",
@@ -449,6 +449,11 @@
       "scheduledAt": "Heute Nacht: {{range}}",
       "notUpTonight": "Heute Nacht von deinem Standort aus nicht sichtbar",
       "noRoom": "Heute Nacht kein freier Platz",
+      "planOn": "{{date}} planen",
+      "addAnotherOnTitle": "Einen weiteren Block an der höchsten freien Stelle am {{date}} hinzufügen",
+      "scheduledOn": "Am {{date}}: {{range}}",
+      "notUpOn": "Am {{date}} von deinem Standort aus nicht sichtbar",
+      "noRoomOn": "Kein freier Platz am {{date}}",
       "planFailed": "Planen fehlgeschlagen",
       "openPlanner": "Im Planer öffnen",
       "openPlannerNamed": "{{name}} im Planer anzeigen"
@@ -515,21 +520,7 @@
       "configOption": "{{name}} · {{focal}} mm",
       "loading": "Suche, was heute Nacht zu diesem Setup passt…",
       "empty": "Heute Nacht passt von deinem Standort aus nichts gut zu {{name}}.",
-      "noOptics": "{{name}} hat noch keine optische Konfiguration, daher lässt sich nicht beurteilen, was in sein Feld passt: Hier stehen die besten Ziele heute Nacht, offene Integrationsziele zuerst. Lege eine unter Einstellungen → Teleskope an.",
-      "why": {
-        "goal": "In Arbeit: Ziel {{filter}}, noch {{left}}",
-        "goalNoFilter": "In Arbeit: noch {{left}} bis zum Ziel",
-        "started_one": "{{count}} Nacht mit diesem Setup aufgenommen",
-        "started_other": "{{count}} Nächte mit diesem Setup aufgenommen",
-        "up": "Sichtbar {{range}}, {{hours}} h",
-        "upFlip": "Sichtbar {{range}}, {{hours}} h, Meridianflip um {{flip}} ({{pause}} min)",
-        "narrowband": "Schmalband: geht beim Mond zu {{moon}} %",
-        "narrowbandThrough": "Schmalband mit {{filters}}: geht beim Mond zu {{moon}} %",
-        "dark": "Breitband in einer dunklen Nacht",
-        "darkThrough": "Breitband mit {{filters}} in einer dunklen Nacht",
-        "broadbandMoon": "Breitband: Mond zu {{moon}} %, {{separation}}° entfernt",
-        "broadbandMoonDown": "Breitband: der Mond zu {{moon}} % ist währenddessen untergegangen"
-      }
+      "noOptics": "{{name}} hat noch keine optische Konfiguration, daher lässt sich nicht beurteilen, was in sein Feld passt: Hier stehen die besten Ziele heute Nacht, offene Integrationsziele zuerst. Lege eine unter Einstellungen → Teleskope an."
     },
     "browse": {
       "title": "Nach Art durchsuchen",
@@ -537,7 +528,7 @@
     },
     "results": {
       "forQuery": "Ergebnisse für „{{query}}“",
-      "inConstellation": "Die Besten in {{name}}",
+      "inConstellation": "Top-Empfehlungen in {{name}}",
       "all": "Alles",
       "count": "{{formatted}} Objekte",
       "loading": "Wird geladen",
@@ -579,7 +570,7 @@
       "catalogAll": "Alle Kataloge"
     },
     "sort": {
-      "best": "Beste",
+      "best": "Top-Empfehlungen",
       "tonight": "Beste heute Nacht",
       "bright": "Hellste",
       "large": "Größte",
@@ -605,7 +596,7 @@
       "plan": "Planen",
       "planned": "Eingeplant",
       "noRoom": "Kein freier Platz",
-      "noWindow": "Kein dunkles Zeitfenster",
+      "noWindow": "Kein Aufnahmefenster",
       "failed": "Planen fehlgeschlagen",
       "geometryNote": "Basiert nur auf Höhe und Mond. Prüfe die Vorhersage auf Wolken.",
       "openPlanner": "Planer öffnen",
@@ -742,7 +733,8 @@
       "label": "Vorschau des Titelbilds",
       "badge": "Titelbild",
       "useAsCover": "{{name}} als Titelbild verwenden",
-      "noCover": "Kein Bild auf dem Titel. Tippe auf den Stern bei einem Objekt, um sein Bild dorthin zu setzen."
+      "noCover": "Kein Bild auf dem Titel. Tippe auf den Stern bei einem Objekt, um sein Bild dorthin zu setzen.",
+      "guides": "Hilfslinien"
     },
     "moveEarlier": "{{name}} nach vorn schieben",
     "moveLater": "{{name}} nach hinten schieben",
@@ -855,6 +847,9 @@
       "introductionText": "Text der Einleitung",
       "authorText": "Ein paar Worte über dich",
       "closingText": "Text des Schlusssatzes",
+      "backText": "Rückseitentext",
+      "spineText": "Rückentext",
+      "spineHint": "Leer druckt den Titel.",
       "emptyPage": "Wird nicht gedruckt, solange es leer ist.",
       "contentsAs": "Inhalt als",
       "indexBy": "Register sortiert",
@@ -865,6 +860,10 @@
       "sectionTitle": "Abschnittstitel: {{name}}",
       "margins": "Seitenränder",
       "tint": "Seiten jedes Objekts in der Himmelsfarbe seines Bildes",
+      "bookOrder": "Reihenfolge und Abschnitte",
+      "pageGroup": "Seite",
+      "colorGroup": "Farbe",
+      "pageColor": "Seitenfarbe",
       "coverTitle": "Titel auf dem Umschlag",
       "crop": "Ausschnitt"
     },
@@ -925,7 +924,8 @@
     },
     "contentsAs": {
       "list": "Liste",
-      "pictures": "Bilder mit Entfernungen"
+      "pictures": "Bilder mit Entfernungen",
+      "picturesPlain": "Bilder ohne Entfernungen"
     },
     "sections": {
       "none": "Keine Abschnitte",

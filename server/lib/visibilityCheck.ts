@@ -46,7 +46,7 @@ function locateCell(az: number, alt: number): { azSlice: number; band: number } 
   return { azSlice, band };
 }
 
-function isPointVisible(map: VisibleSkyMap | null | undefined, az: number, alt: number): boolean {
+export function isPointVisible(map: VisibleSkyMap | null | undefined, az: number, alt: number): boolean {
   if (isEmptyMap(map) || !map) return true; // no map set = treat everything as visible
   if (alt < 0) return false; // below horizon
   if (alt >= 80) return true; // zenith always visible

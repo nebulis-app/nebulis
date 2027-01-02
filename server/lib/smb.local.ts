@@ -89,15 +89,14 @@ export async function localListDir(relPath: string, profile?: ProfileArg): Promi
     const full = path.join(absPath, d.name);
     let size: number | undefined;
     let mtime: string | undefined;
-    if (d.isFile()) {
-      try {
-        const stat = await fs.stat(full);
-        size = stat.size;
-        mtime = stat.mtime.toISOString();
-      } catch {
-        // Race condition: file removed between readdir and stat. Skip.
-        continue;
-      }
+    try {
+      // Folders are dated too, as on a share: the newest capture folder is told by it.
+      const stat = await fs.stat(full);
+      if (d.isFile()) size = stat.size;
+      mtime = stat.mtime.toISOString();
+    } catch {
+      // Race condition: file removed between readdir and stat. Skip a file, keep an unreadable folder listed.
+      if (d.isFile()) continue;
     }
     entries.push({
       name: d.name,

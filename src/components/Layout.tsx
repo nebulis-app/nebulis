@@ -969,7 +969,7 @@ export function Layout({ children }: LayoutProps) {
       {mobileNavOpen && (
         <div
           ref={mobileNavRef}
-          className={`lg:hidden sticky top-16 z-40 border-b shadow-lg ${
+          className={`lg:hidden sticky top-(--nav-h) z-40 border-b shadow-lg ${
             isNight
               ? 'bg-black/98 border-[#2a0808]'
               : isSpace

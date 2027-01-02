@@ -1,5 +1,6 @@
 {
   "noPicture": "Nog geen afbeelding",
+  "referencePicture": "Referentiebeeld",
   "notFoundPage": {
     "title": "Pagina niet gevonden",
     "body": "Op dit adres staat niets.",
@@ -131,10 +132,12 @@
   },
   "scoreRecommendation": {
     "partOfNight": "Fotograferen loont van {{start}} tot {{end}}. De rest van de nacht is slechter.",
+    "windowPassed": "De heldere hemel verdween om {{end}}.",
     "overcast": "Blijf binnen - geheel bewolkt of zeer slechte omstandigheden.",
     "marginal": "Misschien zijn heldere planeten te zien tussen de wolken.",
     "partlyCloudy": "Gedeeltelijk bewolkt - probeer heldere objecten zoals de maan of planeten.",
     "brightMoon": "Heldere maan. Geschikt voor planeten, sterrenhopen en nevels met een smalbandfilter. Vermijd sterrenstelsels en andere zwakke objecten.",
+    "brightNight": "Een lichte nacht: het beste met een smalbandfilter, of voor de Maan en planeten.",
     "darkSkies": "Donkere hemel - ideaal voor deepsky: sterrenstelsels, nevels en zwakke objecten.",
     "excellent": "Uitstekende omstandigheden voor alle objecten - deepskyobjecten, planeten en opnamen met een groot beeldveld.",
     "good": "Goed voor de meeste objecten - sterrenstelsels en helderdere nevels komen goed tot hun recht.",
@@ -198,7 +201,7 @@
     "heading": "Beoordeling",
     "bandAtLeast": "{{threshold}}+ {{label}}",
     "bandBelow": "Onder {{threshold}} {{label}}",
-    "explanation": "De score weegt bewolking voor 60%, seeing en straalstroom voor 20% en maanlicht voor 20%, met een extra bonus voor luchtvochtigheid. Klik op de tijdlijn of gebruik de pijltjestoetsen om een uur te kiezen."
+    "explanation": "Hoe helder de lucht is, met een kleine aftrek voor maanlicht, nevel en harde bovenwind. Klik op de tijdlijn of gebruik de pijltjestoetsen om een uur te kiezen."
   },
   "changeLocationModal": {
     "title": "Bibliotheek naar een nieuwe locatie verplaatsen",
@@ -293,7 +296,7 @@
     "cancel": "Annuleren",
     "tapToExpand": "tik om uit te vouwen",
     "connectingShort": "Verbinden...",
-    "waitingShort": "Wachten op synchronisatie...",
+    "waitingShort": "Wachten...",
     "syncingPercent": "Synchroniseren {{percent}}%",
     "syncingShort": "Subframes synchroniseren...",
     "filesSyncedShort": "{{count}} bestanden gesynchroniseerd",
@@ -303,8 +306,8 @@
     "connectingToTelescope": "Verbinden met de telescoop...",
     "requestingSession": "Subframes voor {{sessionId}} opvragen",
     "requestingAllNights": "Subframes voor alle nachten opvragen",
-    "waitingTitle": "Wachten tot de huidige synchronisatie klaar is...",
-    "waitingHint": "Er loopt een back-upsynchronisatie. Het synchroniseren van subframes start automatisch zodra die klaar is.",
+    "waitingTitle": "Wachten tot de bibliotheek vrij is...",
+    "waitingHint": "{{work}} Het synchroniseren van subframes start vanzelf zodra dat klaar is.",
     "downloading": "Subframes downloaden...",
     "percentComplete": "{{percent}}% voltooid",
     "syncComplete": "Synchronisatie voltooid",
@@ -327,7 +330,7 @@
     "errorTitle": "Synchronisatie mislukt",
     "closeConfirmMessage": "Het synchroniseren van subframes stoppen en sluiten?",
     "keepSyncing": "Verder synchroniseren",
-    "lostConnectionWaiting": "Verbinding verbroken tijdens het wachten op de lopende synchronisatie.",
+    "lostConnectionWaiting": "De verbinding met Nebulis is tijdens het wachten verbroken.",
     "startFailed": "De synchronisatie kon niet worden gestart",
     "lostConnectionStatus": "Verbinding verbroken tijdens het controleren van de synchronisatiestatus."
   },
@@ -442,5 +445,94 @@
       "theme": "Thema: {{name}}",
       "helpHere": "Help bij deze pagina"
     }
+  },
+  "lib": {
+    "loading": "Laden",
+    "time": {
+      "justNow": "zojuist",
+      "justNowStat": "Zojuist",
+      "justStarted": "net begonnen",
+      "underAMinute": "minder dan een minuut",
+      "days_one": "{{count}} dag",
+      "days_other": "{{count}} dagen"
+    },
+    "media": {
+      "stacked": "Gestapeld",
+      "subFrame": "Subframe",
+      "thumbnail": "Miniatuur",
+      "video": "Video",
+      "total": "{{duration}} totaal",
+      "subs_one": "{{count}} subframe",
+      "subs_other": "{{count}} subframes",
+      "nights_one": "{{count}} nacht",
+      "nights_other": "{{count}} nachten"
+    },
+    "address": {
+      "url": "Vul alleen het adres in, geen volledige {{scheme}}://-URL.",
+      "unc": "Vul alleen het adres in, geen volledig pad zoals \\\\server\\share.",
+      "slash": "Het adres mag geen schuine streep bevatten.",
+      "username": "Het adres mag geen gebruikersnaam bevatten.",
+      "spaces": "Het adres mag geen spaties bevatten.",
+      "port": "\"{{port}}\" is geen geldig poortnummer. Gebruik een getal van 1 tot en met 65535.",
+      "required": "Een hostnaam of IP-adres is verplicht.",
+      "invalid": "\"{{host}}\" is geen geldig IP-adres of geldige hostnaam.",
+      "splitShare": "Zet \"{{host}}\" hier en \"{{share}}\" in het veld Naam van de gedeelde SMB-map.",
+      "splitUser": "Zet \"{{host}}\" hier en \"{{user}}\" in het veld Gebruikersnaam."
+    },
+    "share": {
+      "url": "Vul alleen de naam van de gedeelde map in, geen volledige {{scheme}}://-URL.",
+      "unc": "Vul alleen de naam van de gedeelde map in, geen volledig pad zoals \\\\server\\share.",
+      "split": "Zet \"{{host}}\" in het veld Hostnaam en \"{{share}}\" hier.",
+      "required": "De naam van de gedeelde map is verplicht.",
+      "characters": "Ongeldige tekens in het pad: {{path}}",
+      "traversal": "Het pad mag geen \"..\" bevatten."
+    },
+    "telescope": {
+      "other": "Overig (eigen SMB-share)",
+      "keepShareName": "Laat dit op \"{{name}}\" staan.",
+      "seestarShare": "SeeStar deelt zijn foto-opslag onder die naam, met gasttoegang.",
+      "asiairShare": "ASIAIR deelt zijn opslag onder die naam, met gasttoegang en alleen-lezen.",
+      "asiairNoFtp": "ASIAIR heeft geen FTP-server. Gebruik de gedeelde map of steek de USB-stick in deze computer.",
+      "asiairSubs": "Opnamen worden als subframes geïmporteerd, omdat ASIAIR alleen in de Live-modus stapelt.",
+      "dwarfFtp": "Dwarf-telescopen gebruiken FTP, geen SMB.",
+      "dwarfWifi": "Maak verbinding met de wifi van de telescoop en laat het adres op {{address}} staan.",
+      "dwarfStation": "Vul in stationsmodus het adres in dat je router heeft toegewezen.",
+      "otherShare": "Vul alleen de naam van de gedeelde map in.",
+      "otherSubfolder": "Gebruik \"share/map\" om in een submap te beginnen. Plak geen volledig smb://-adres.",
+      "otherLayout": "Zie \"Aangepaste SMB-bronnen\" in Help voor de mapindeling die Nebulis verwacht."
+    },
+    "request": {
+      "unexpected": "Onverwacht antwoord van de server (HTTP {{status}}).",
+      "failed": "Verzoek mislukt: {{status}}",
+      "network": "Netwerkfout",
+      "invalid": "Ongeldig antwoord van de server",
+      "uploadFailed": "Uploaden mislukt ({{status}})"
+    }
+  },
+  "nightLevel": {
+    "bright": "Lichte nacht",
+    "brightLine": "Het beste met een smalbandfilter. Het donkerst rond {{time}}.",
+    "moonAndPlanets": "De Maan en planeten kunnen nog wel.",
+    "returns": "Nautische duisternis keert terug op {{date}}.",
+    "sunDown": "Zon {{degrees}}° onder de horizon"
+  },
+  "nightVerdict": {
+    "clearAll": "De hele nacht helder",
+    "clearFromTo": "Helder van {{from}} tot {{to}}",
+    "clearParts": "{{hours}} uur heldere hemel, af en toe",
+    "cloudy": "Bewolkt",
+    "clearOver": "De heldere hemel verdween om {{time}}",
+    "noDarkness": "Vannacht te licht voor deepsky",
+    "brightClear": "Helder, maar een lichte nacht",
+    "sunUp": "De zon gaat vannacht niet onder",
+    "noWindowSettings": "De locatie-instellingen laten vannacht geen opnamevenster over"
+  },
+  "cloudAgreement": {
+    "agree": "Modellen zijn het eens",
+    "mostly": "Modellen zijn het grotendeels eens",
+    "disagree": "Modellen zijn het oneens",
+    "agreeTip": "De zes weermodellen geven ongeveer dezelfde bewolking. In een jaar testen klopte de verwachting dan in ongeveer 97% van de gevallen.",
+    "mostlyTip": "De zes weermodellen verschillen een beetje. In een jaar testen klopte de verwachting dan in ongeveer 85% van de gevallen.",
+    "disagreeTip": "De zes weermodellen geven heel verschillende bewolking. In een jaar testen klopte de verwachting dan maar in ongeveer 75% van de gevallen."
   }
 }

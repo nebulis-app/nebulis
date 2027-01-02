@@ -1,10 +1,12 @@
 import { useTranslation } from 'react-i18next';
 import { useSunWording } from '../objectMedia/solarObjectContext';
-import { Upload, ImagePlus, Crown, Download, Star, Trash2, Loader2, FileDown, Layers, Undo2 } from 'lucide-react';
+import { Upload, ImagePlus, Crown, Download, Star, Trash2, Loader2, FileDown, Undo2 } from 'lucide-react';
 import { useTheme } from '../../hooks/useTheme';
 import { ProcessLink } from '../ui/ProcessLink';
 import { isRenderableProcessed, isFitsProcessed, processedFormatLabel } from '../../lib/processedFormats';
 import { formatDate } from '../../lib/formatLocale';
+import { formatDuration } from '../../lib/captureMetrics';
+import { FEATURED_MAX } from '../objectMedia/FeaturedProcessed';
 import { Tip } from '../ui/Tip';
 import type { ProcessedImage } from '../../types';
 import { FitsThumbnail } from '../FitsThumbnail';
@@ -33,6 +35,8 @@ export function ProcessedImagesGrid({
   setIsDragging,
   onUploadClick,
   onDropFile,
+  origins,
+  featured = false,
 }: {
   processedImages: ProcessedImage[];
   compareMode: boolean;
@@ -53,36 +57,34 @@ export function ProcessedImagesGrid({
   setIsDragging: (dragging: boolean) => void;
   onUploadClick: () => void;
   onDropFile: (file: File) => void;
+  /** The time in the stack each picture was made from, by picture id, when it is known. */
+  origins: ReadonlyMap<string, number>;
+  /** The All tab: the picture the banner shows large and the next two beside it, with no upload tiles. */
+  featured?: boolean;
 }) {
   const { isDark } = useTheme();
   const { t } = useTranslation('observations');
   const sun = useSunWording();
 
-  return (
-    <div className={`rounded-2xl border ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'}`}>
-      {/* Header */}
-      {/* No title row: the selected tab immediately above already names this
-          panel and carries its count, so the bar is only its controls. */}
-      <div className={`flex items-center justify-end p-4 border-b ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
-        {isAdmin && (
-          <button
-            onClick={onUploadClick}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
-              isDark
-                ? 'bg-accent-500/10 text-accent-400 hover:bg-accent-500/20 border border-accent-500/20'
-                : 'bg-accent-300 text-accent-700 hover:bg-accent-400 border border-accent-400'
-            }`}
-          >
-            <Upload className="w-3.5 h-3.5" />
-            {t('observationDetail.processedImagesGrid.upload')}
-          </button>
-        )}
-      </div>
+  // Opening a picture goes by its place in the full list, whatever order it is shown in.
+  const lead = processedImages.find(img => img.path === sessionImagePath);
+  const shown = !featured ? processedImages
+    : [...(lead ? [lead] : []), ...processedImages.filter(img => img !== lead)].slice(0, FEATURED_MAX);
+  const grid = !featured ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4'
+    : shown.length === 1 ? 'max-w-[640px]'
+      : shown.length === 2 ? 'max-w-[64rem] grid-cols-2'
+        // The large picture sets the height of both rows, and the two beside it fill half each.
+        : 'max-w-[64rem] grid-cols-2 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] md:grid-rows-[repeat(2,minmax(0,1fr))]';
 
+  const Zone = isAdmin ? 'button' : 'div';
+
+  return (
+    <div>
       {processedImages.length === 0 ? (
         /* Empty state */
-        <div
-          className={`m-4 rounded-xl border-2 border-dashed flex flex-col items-center justify-center gap-3 py-10 transition ${isAdmin ? 'cursor-pointer' : ''} ${
+        <Zone
+          type={isAdmin ? 'button' : undefined}
+          className={`w-full rounded-xl border-2 border-dashed flex flex-col items-center justify-center gap-3 py-10 transition ${isAdmin ? 'cursor-pointer' : ''} ${
             isDragging && isAdmin
               ? isDark ? 'border-accent-500/60 bg-accent-500/10' : 'border-accent-400 bg-accent-50'
               : isDark ? 'border-slate-700 hover:border-slate-600' : 'border-slate-200 hover:border-slate-300'
@@ -98,36 +100,40 @@ export function ProcessedImagesGrid({
             if (file) onDropFile(file);
           }}
         >
-          <div className={`p-3 rounded-full ${isDark ? 'bg-slate-800' : 'bg-slate-100'}`}>
+          <span className={`block p-3 rounded-full ${isDark ? 'bg-slate-800' : 'bg-slate-100'}`}>
             <ImagePlus className={`w-6 h-6 ${isDark ? 'text-slate-500' : 'text-slate-400'}`} />
-          </div>
-          <div className="text-center">
-            <p className={`text-sm font-medium ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+          </span>
+          <span className="block text-center">
+            <span className={`block text-sm font-medium ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
               {isAdmin ? t('observationDetail.processedImagesGrid.uploadPrompt') : t('observationDetail.processedImagesGrid.empty')}
-            </p>
+            </span>
             {isAdmin && (
-              <p className={`text-xs mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-400'}`}>
+              <span className={`block text-xs mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-400'}`}>
                 {t('observationDetail.processedImagesGrid.uploadHint')}
-              </p>
+              </span>
             )}
-          </div>
-        </div>
+          </span>
+        </Zone>
       ) : (
         /* Processed images grid */
-        <div className="p-4 space-y-4">
+        <div>
           {/* Drop zone hint when grid has content */}
           <div
-            className={`grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3`}
-            onDragOver={e => { e.preventDefault(); setIsDragging(true); }}
+            className={`grid gap-3 ${grid}`}
+            onDragOver={e => { if (!isAdmin) return; e.preventDefault(); setIsDragging(true); }}
             onDragLeave={() => setIsDragging(false)}
             onDrop={e => {
+              if (!isAdmin) return;
               e.preventDefault();
               setIsDragging(false);
               const file = e.dataTransfer.files[0];
               if (file) onDropFile(file);
             }}
           >
-            {processedImages.map((img, idx) => {
+            {shown.map((img, place) => {
+              const isLead = featured && place === 0 && shown.length > 2;
+              const beside = featured && place > 0 && shown.length > 2;
+              const integrationSec = origins.get(img.id);
               const procCompareSlot = compareItems[0]?.key === img.id ? 1 : compareItems[1]?.key === img.id ? 2 : null;
               const isProcSessionImage = img.path === sessionImagePath;
               // Stored-only formats (XISF, FITS, PSD, RAW) can be downloaded and
@@ -142,7 +148,7 @@ export function ProcessedImagesGrid({
               return (
               <div
                 key={img.id}
-                className={`group rounded-xl overflow-hidden border ${canOpen ? 'cursor-pointer' : ''} ${
+                className={`group min-w-0 rounded-xl overflow-hidden border ${isLead ? 'col-span-2 md:col-span-1 md:row-span-2' : ''} ${beside ? 'flex min-h-0 flex-col' : ''} ${canOpen ? 'cursor-pointer' : ''} ${
                   procCompareSlot === 1
                     ? 'border-accent-500 ring-2 ring-accent-500/40'
                     : procCompareSlot === 2
@@ -159,17 +165,17 @@ export function ProcessedImagesGrid({
                       thumbUrl: img.thumbUrl ?? undefined,
                     });
                   } else {
-                    openProcessedGallery(idx);
+                    openProcessedGallery(processedImages.indexOf(img));
                   }
                 }}
               >
                 {/* Image area */}
-                <div className="relative aspect-square">
+                <div className={`relative ${beside ? 'aspect-square md:aspect-auto md:min-h-0 md:flex-1' : featured ? 'aspect-[4/3]' : 'aspect-square'}`}>
                   {isRenderableProcessed(img.originalName) ? (
                     <img
                       src={img.previewUrl ?? img.url}
                       alt={img.title || img.originalName}
-                      className="w-full h-full object-cover"
+                      className="absolute inset-0 w-full h-full object-cover"
                     />
                   ) : isFits ? (
                     <FitsThumbnail url={img.url} thumbUrl={img.previewUrl ?? img.thumbUrl ?? undefined} alt={img.title || img.originalName} stretch={1.0} isDark={isDark} />
@@ -200,7 +206,7 @@ export function ProcessedImagesGrid({
                         onClick={e => { e.stopPropagation(); handleSetSessionImage(img.path); }}
                         disabled={settingSessionImage}
                         aria-label={t('observationDetail.processedImagesGrid.setAsSessionImage')}
-                        className="p-1 rounded-lg bg-black/60 text-white/70 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black/80 hover:text-accent-400"
+                        className="p-1 rounded-lg bg-black/60 text-white/70 opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity hover:bg-black/80 hover:text-accent-400"
                       >
                         <Crown className="w-3 h-3" />
                       </button>
@@ -208,7 +214,7 @@ export function ProcessedImagesGrid({
                   ))}
 
                   {/* Hover action overlay — only covers image, not footer */}
-                  <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-start justify-end gap-1 p-2">
+                  <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 touch:opacity-100 touch:bg-transparent transition-opacity flex flex-wrap content-start items-start justify-end gap-1 p-2">
                     {/* Download */}
                     <Tip text={t('observationDetail.processedImagesGrid.download')} describe={false} className="inline-flex">
                       <a
@@ -216,7 +222,7 @@ export function ProcessedImagesGrid({
                         download={img.originalName}
                         onClick={e => e.stopPropagation()}
                         aria-label={t('observationDetail.processedImagesGrid.download')}
-                        className="p-1.5 rounded-lg bg-white/20 text-white hover:bg-white/30 transition"
+                        className="p-1.5 rounded-lg bg-white/20 touch:bg-black/60 text-white hover:bg-white/30 transition"
                       >
                         <Download className="w-3.5 h-3.5" />
                       </a>
@@ -226,7 +232,7 @@ export function ProcessedImagesGrid({
                       <ProcessLink
                         picture={{ name: img.originalName, recordId: img.id, path: img.path }}
                         wrapClass="inline-flex"
-                        className="p-1.5 rounded-lg bg-white/20 text-white hover:bg-white/30 transition"
+                        className="p-1.5 rounded-lg bg-white/20 touch:bg-black/60 text-white hover:bg-white/30 transition"
                       />
                     )}
 
@@ -239,7 +245,7 @@ export function ProcessedImagesGrid({
                           onClick={e => { e.stopPropagation(); handleSetProcessedAsGallery(img); }}
                           disabled={!!settingGalleryId}
                           aria-label={t('observationDetail.processedImagesGrid.setAsGalleryImage')}
-                          className="p-1.5 rounded-lg bg-white/20 text-white hover:bg-white/30 transition disabled:opacity-50"
+                          className="p-1.5 rounded-lg bg-white/20 touch:bg-black/60 text-white hover:bg-white/30 transition disabled:opacity-50"
                         >
                           {settingGalleryId === img.id
                             ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -256,7 +262,7 @@ export function ProcessedImagesGrid({
                       <Tip text={t('observationDetail.processedImagesGrid.moveToImages')} describe={false} className="inline-flex">
   <button
                           onClick={e => { e.stopPropagation(); onRequestUnmark(img.id); }}
-                          className="p-1.5 rounded-lg bg-white/20 text-white hover:bg-white/30 transition"
+                          className="p-1.5 rounded-lg bg-white/20 touch:bg-black/60 text-white hover:bg-white/30 transition"
                           aria-label={t('observationDetail.processedImagesGrid.moveToImages')}
                         >
                           <Undo2 className="w-3.5 h-3.5" />
@@ -322,13 +328,10 @@ export function ProcessedImagesGrid({
                       <Tip
                         text={t('observationDetail.processedImagesGrid.combinesNights', { count: img.runDates.length, list: img.runDates.join(', '), ...sun })}
                         describe={false}
-                        className="inline-flex"
+                        className="ml-auto inline-flex"
                       >
-                        <span className={`inline-flex items-center gap-0.5 px-1 py-0.5 rounded-lg text-[0.625rem] font-medium ${
-                          isDark ? 'bg-accent-500/10 text-accent-400' : 'bg-accent-50 text-accent-600'
-                        }`}>
-                          <Layers className="w-2.5 h-2.5" />
-                          {img.runDates.length}
+                        <span className={`text-[0.625rem] tabular-nums ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                          {[t('observationDetail.nightPage.nights', { count: img.runDates.length }), integrationSec ? formatDuration(integrationSec) : null].filter(Boolean).join(' · ')}
                         </span>
                       </Tip>
                     )}
@@ -339,7 +342,7 @@ export function ProcessedImagesGrid({
             })}
 
             {/* Add more card */}
-            <button
+            {isAdmin && !featured && <button
               onClick={onUploadClick}
               className={`aspect-square rounded-xl border-2 border-dashed flex flex-col items-center justify-center gap-2 transition ${
                 isDark ? 'border-slate-700 hover:border-accent-500/50 hover:bg-accent-500/5 text-slate-600 hover:text-accent-400' : 'border-slate-200 hover:border-accent-400 hover:bg-accent-50 text-slate-400 hover:text-accent-500'
@@ -347,7 +350,7 @@ export function ProcessedImagesGrid({
             >
               <Upload className="w-5 h-5" />
               <span className="text-[0.6875rem] font-medium">{t('observationDetail.processedImagesGrid.addMore')}</span>
-            </button>
+            </button>}
           </div>
         </div>
       )}

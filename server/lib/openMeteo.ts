@@ -35,6 +35,8 @@ export interface OpenMeteoHourlyOptions {
   timeoutMs?: number;
   /** Zone the hours are given in; the point's own (`auto`) by default. `GMT` gives UTC hours, which need no conversion. */
   timezone?: string;
+  /** One weather model by its Open-Meteo name; the API's own choice, which changes over the years, by default. */
+  model?: string;
 }
 
 /**
@@ -56,6 +58,8 @@ export async function openMeteoHourly(
   if (opts.startDate) params.set('start_date', opts.startDate);
   if (opts.endDate) params.set('end_date', opts.endDate);
   if (opts.forecastDays != null) params.set('forecast_days', String(opts.forecastDays));
+
+  if (opts.model) params.set('models', opts.model);
 
   const base = opts.archive
     ? 'https://archive-api.open-meteo.com/v1/archive'

@@ -37,6 +37,7 @@ import { currentRunStep } from '../../lib/stageProgress';
 import { getFocusGuard } from '../../lib/api/seestarControl';
 import type { ScopeTelemetry } from '../../lib/api/seestarScope';
 import { STREAM_SAFETY_POLL_MS, useStreamLive } from '../../hooks/useControlStream';
+import { useControlClock } from '../../hooks/useControlClock';
 
 interface Props {
   isDark: boolean;
@@ -67,6 +68,8 @@ interface Props {
   onOpenArm?: () => void;
   /** The arm cannot be opened right now (busy, imaging, not connected). */
   openArmDisabled?: boolean;
+  /** The telescope has stopped answering: what is on the picture is the last it sent, not what is happening now. */
+  unreachable?: boolean;
 }
 
 /** A picture newer than this counts as live. The scope's picture changes once per exposure (up to 60 s) and the status is asked for every second while it runs. */
@@ -77,9 +80,9 @@ const NO_WIDE_PICTURE_AFTER_S = 50;
 const STATUS_POLL_MS = 1_000;
 const STATUS_IDLE_POLL_MS = 3_000;
 
-/** When a frame arrived, on this device's clock. A frame from another day names the day, so last night does not read as tonight. */
-const frameTime = (at: Date, now: Date): string =>
-  at.toLocaleString([], { ...(at.toDateString() === now.toDateString() ? {} : { month: 'short', day: 'numeric' }), hour: 'numeric', minute: '2-digit' });
+/** When a frame arrived. A frame from another day names the day, so last night does not read as tonight. */
+const frameTime = (at: Date, now: Date, { day, dateTime }: ReturnType<typeof useControlClock>): string =>
+  dateTime(at, { ...(day(at) === day(now) ? {} : { month: 'short', day: 'numeric' }), hour: 'numeric', minute: '2-digit' });
 
 /** The time, refreshed every `intervalMs`, so how old the picture is keeps moving without anything else changing. */
 function useNowMs(intervalMs: number): number {
@@ -107,7 +110,8 @@ const ON_PICTURE_TOGGLE = `${ON_PICTURE} relative rounded-xl ${PICTURE_GLASS} ${
  *
  * Only the telescope's own cameras are shown.
  */
-export function LiveStackPanel({ isDark, id, canControl, centering = null, caption = null, target = null, imaging = false, source, runStartedAt = null, stage = null, telemetry = null, destination = null, parked = false, onOpenArm, openArmDisabled = false }: Props) {
+export function LiveStackPanel({ isDark, id, canControl, centering = null, caption = null, target = null, imaging = false, source, runStartedAt = null, stage = null, telemetry = null, destination = null, parked = false, onOpenArm, openArmDisabled = false, unreachable = false }: Props) {
+  const siteClock = useControlClock();
   const { t } = useTranslation('settings');
   const queryClient = useQueryClient();
   // The picture on screen and which camera it came from, so one that has just been switched away from is never shown under the other's name.
@@ -229,8 +233,8 @@ export function LiveStackPanel({ isDark, id, canControl, centering = null, capti
 
   // Whether what is on screen is happening now. A scope that has been parked or stopped keeps its last picture, and this says it is old.
   const imageAgeS = s?.imageAt ? (nowMs - Date.parse(s.imageAt)) / 1000 : null;
-  const lastFrameTime = s?.imageAt ? frameTime(new Date(s.imageAt), new Date(nowMs)) : '';
-  const liveness: 'live' | 'stale' | 'unknown' = imageAgeS === null ? 'unknown' : s?.running && imageAgeS <= LIVE_WITHIN_S ? 'live' : 'stale';
+  const lastFrameTime = s?.imageAt ? frameTime(new Date(s.imageAt), new Date(nowMs), siteClock) : '';
+  const liveness: 'live' | 'stale' | 'unknown' = imageAgeS === null ? 'unknown' : !unreachable && s?.running && imageAgeS <= LIVE_WITHIN_S ? 'live' : 'stale';
 
   // The picture is named for the session that made it. The wide camera and the live view show what is in front of them now.
   const nameOnPicture = !showPicture || active !== 'scope' ? caption
@@ -240,7 +244,7 @@ export function LiveStackPanel({ isDark, id, canControl, centering = null, capti
   // (a fetch can take up to 20 s, twice) instead of leaving a spinner that never ends.
   const noWidePicture = active === 'wide' && running && !hasImage && !s?.error && s?.startedAt != null && nowMs - Date.parse(s.startedAt) > NO_WIDE_PICTURE_AFTER_S * 1000;
 
-  const updatedAt = s?.imageAt ? t('telescopeControl.liveStack.updated', { time: new Date(s.imageAt).toLocaleTimeString() }) : t('telescopeControl.liveStack.state.unknownHint');
+  const updatedAt = s?.imageAt ? t('telescopeControl.liveStack.updated', { time: siteClock.dateTime(new Date(s.imageAt), { timeStyle: 'medium' }) }) : t('telescopeControl.liveStack.state.unknownHint');
 
   // What the centering job is saying: the round and, for a native job, the stage.
   const centeringNote = (() => {
@@ -326,14 +330,14 @@ export function LiveStackPanel({ isDark, id, canControl, centering = null, capti
           )}
           <div className="pointer-events-none absolute inset-x-2 bottom-12 space-y-1.5 text-white sm:bottom-10">
             {stage && showPicture && <StageBanner stage={stage} target={caption} telemetry={telemetry} destination={destination} refocus={refocus} />}
-            {centering && showProgress && <div className="rounded-xl bg-black/70 backdrop-blur-sm"><CenteringProgress isDark centering={centering} /></div>}
-            {centeringNote && <p role="status" className="rounded-lg bg-black/70 px-2.5 py-1.5 text-xs backdrop-blur-sm">{centeringNote}</p>}
-            {s?.error && <p role="alert" className="rounded-lg bg-black/70 px-2.5 py-1.5 text-xs text-red-300 backdrop-blur-sm">{t('telescopeControl.liveStack.error', { message: s.error })}</p>}
+            {centering && showProgress && <div className="on-dark rounded-xl bg-black/70 backdrop-blur-sm"><CenteringProgress isDark centering={centering} /></div>}
+            {centeringNote && <p role="status" className="on-dark rounded-lg bg-black/70 px-2.5 py-1.5 text-xs backdrop-blur-sm">{centeringNote}</p>}
+            {s?.error && <p role="alert" className="on-dark rounded-lg bg-black/70 px-2.5 py-1.5 text-xs text-red-300 backdrop-blur-sm">{t('telescopeControl.liveStack.error', { message: s.error })}</p>}
           </div>
           {/* Whether the picture is live, at the foot. Which camera it is from is the switch in the tool rail. */}
           <div className="pointer-events-none absolute inset-x-2 bottom-2 flex items-center justify-end gap-2">
             <div className="mr-auto flex min-w-0 items-center gap-2">
-            {!stage && showPicture && stack && <FrameChip stacked={stack.stackedFrames} dropped={stack.droppedFrames} exposureS={stack.exposureSec} />}
+            {!unreachable && !stage && showPicture && stack && <FrameChip stacked={stack.stackedFrames} dropped={stack.droppedFrames} exposureS={stack.exposureSec} />}
             {showPreviewButton && (
               <Tip text={t('telescopeControl.liveStack.previewHint')} className="pointer-events-auto inline-flex min-w-0">
                 <button
@@ -348,18 +352,18 @@ export function LiveStackPanel({ isDark, id, canControl, centering = null, capti
               </Tip>
             )}
             </div>
-            {togglePreview.isError && <p role="alert" className="pointer-events-auto rounded-lg bg-black/70 px-2.5 py-1 text-xs text-red-300 backdrop-blur-sm">{togglePreview.error instanceof Error ? togglePreview.error.message : ''}</p>}
+            {togglePreview.isError && <p role="alert" className="on-dark pointer-events-auto rounded-lg bg-black/70 px-2.5 py-1 text-xs text-red-300 backdrop-blur-sm">{togglePreview.error instanceof Error ? togglePreview.error.message : ''}</p>}
             {/* Whether the picture is happening now, at the foot opposite the camera buttons. */}
             {showPicture && (
               <Tip text={updatedAt} className="pointer-events-auto inline-flex min-w-0">
                 <span className={`inline-flex max-w-full items-center gap-1.5 rounded-full ${PICTURE_GLASS} px-2.5 py-1 text-xs font-semibold text-white`}>
-                  <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${liveness === 'live' ? 'animate-pulse bg-emerald-400' : imaging ? 'bg-amber-400' : 'bg-slate-400'}`} />
+                  <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${liveness === 'live' ? 'animate-pulse bg-emerald-400' : imaging && !unreachable ? 'bg-amber-400' : 'bg-slate-400'}`} />
                   <span className="truncate">
                     {liveness === 'live' ? t('telescopeControl.liveStack.state.live')
                       : liveness === 'unknown' ? t('telescopeControl.liveStack.state.unknown')
                         
                         // Old only matters while a run should be adding frames. With nothing imaging it is simply the last one.
-                        : t(imaging ? 'telescopeControl.liveStack.state.stale' : 'telescopeControl.liveStack.state.last', { time: lastFrameTime })}
+                        : t(imaging && !unreachable ? 'telescopeControl.liveStack.state.stale' : 'telescopeControl.liveStack.state.last', { time: lastFrameTime })}
                   </span>
                 </span>
               </Tip>

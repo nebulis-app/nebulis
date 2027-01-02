@@ -4,6 +4,7 @@
  * Serves objects/sessions/files from the locally-imported copy of the image
  * library (any supported telescope), and provides endpoints to trigger imports.
  */
+import { advanceObjectProjects, type WorkStage } from '../lib/board.js';
 import { markGeometryEdited } from '../lib/annotate/geometryEdits.js';
 import { isUnreadablePicture } from '../lib/imageIntegrity.js';
 import { geometryEditSchema } from '../lib/annotate/geometryEditSchema.js';
@@ -167,6 +168,8 @@ import {
   getProcessedImageRecord,
   addProcessedImage,
   replaceProcessedImageFile,
+  setProcessedImageNotes,
+  setProcessedImagePublication,
   restoreProcessedFileVersion,
   deleteProcessedImage,
   dropMissingProcessedImages,
@@ -291,6 +294,11 @@ const upload = multer({
 });
 
 const router = Router();
+
+/** Moves the object's projects on the board; the work itself is done, so a failure here only logs. */
+function advanceProjects(objectId: string, to: WorkStage): void {
+  void advanceObjectProjects(objectId, to).catch(err => log.warn({ err, objectId, to }, '[library] could not move the projects on the board'));
+}
 
 /**
  * True (after answering 409) when an import, an archive run, a restore or a linked scan holds the library. The moves
@@ -4217,6 +4225,8 @@ router.put('/objects/:objectId/processing-status', requireAdmin, (req: Request, 
       res.apiError(404, 'NOT_FOUND', `Library object "${objectId}" not found`);
       return;
     }
+    if (status === 'processing') advanceProjects(objectId, 'processing');
+    else if (status === 'processed') advanceProjects(objectId, 'review');
     res.apiSuccess({ objectId, processingStatus: status });
   } catch (err) {
     res.apiError(500, 'SET_FAILED', err instanceof Error ? err.message : 'Failed');
@@ -4445,6 +4455,7 @@ router.post('/objects/:objectId/sessions/:date/processed-images', requireAdmin, 
 
   try {
     const record = addProcessedImage(objectId, date, file.path, file.originalname, mimeType, title, notes, runId);
+    advanceProjects(objectId, 'review');
     // A renderable upload can now appear in the all-images gallery walk (see
     // gallery.ts), which is cached for 15s — without this the new image would
     // not show up there until the TTL happened to expire.
@@ -4545,6 +4556,52 @@ router.post('/objects/:objectId/sessions/:date/processed-images/:id/unmark', req
 // and id — the image editor's "Save" (vs the POST above, "Save as new
 // version"). Not scoped by session date so it also covers an object-level
 // processed image (date NULL).
+// The notes of one publication: how this picture was processed. Each processed image has its own, so two
+// processings of the same object keep two texts (the AstroBin/Reddit guide reads them).
+// Where the picture was published: its AstroBin page and its Reddit post (https, on that site). Null or empty clears.
+const siteUrl = (hosts: RegExp, site: string) => z.string().max(500).refine(v => {
+  if (!v.trim()) return true;
+  try {
+    const url = new URL(v.trim());
+    return url.protocol === 'https:' && hosts.test(url.hostname);
+  } catch { return false; }
+}, `Not an address on ${site}`);
+const ProcessedImageNotesSchema = z.object({
+  notes: z.string().max(20_000).nullable().optional(),
+  astrobinUrl: siteUrl(/^(www\.|app\.)?astrobin\.com$/, 'AstroBin').nullable().optional(),
+  redditUrl: siteUrl(/^((www|old|new|np)\.)?reddit\.com$|^redd\.it$/, 'Reddit').nullable().optional(),
+});
+
+router.patch('/objects/:objectId/processed-images/:id', requireAdmin, (req: Request, res: Response) => {
+  const objectId = String(req.params.objectId);
+  const id = String(req.params.id);
+  const parsed = ProcessedImageNotesSchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    res.apiError(422, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? 'Invalid request body');
+    return;
+  }
+  const existing = getProcessedImageRecord(id);
+  if (!existing || existing.objectId !== objectId) {
+    res.apiError(404, 'NOT_FOUND', 'Processed image not found');
+    return;
+  }
+  const { notes, astrobinUrl, redditUrl } = parsed.data;
+  if (notes === undefined && astrobinUrl === undefined && redditUrl === undefined) {
+    res.apiSuccess(existing);
+    return;
+  }
+  if (notes !== undefined) setProcessedImageNotes(id, (notes ?? '').trim());
+  const record = astrobinUrl !== undefined || redditUrl !== undefined
+    ? setProcessedImagePublication(id, { astrobinUrl, redditUrl })
+    : getProcessedImageRecord(id);
+  if (!record) {
+    res.apiError(404, 'NOT_FOUND', 'Processed image not found');
+    return;
+  }
+  invalidateAllImagesCache();
+  res.apiSuccess(record);
+});
+
 router.put('/objects/:objectId/processed-images/:id', requireAdmin, ...processedImageUpload, (req: Request, res: Response) => {
   const objectId = String(req.params.objectId);
   const id = String(req.params.id);
@@ -4687,6 +4744,7 @@ router.post(
 
     try {
       const record = addProjectArchive(objectId, file.path, file.originalname, projectArchiveMimeType(file.originalname), title, notes, software);
+      advanceProjects(objectId, 'review');
       res.apiSuccess(record);
     } catch (err) {
       try { fs.unlinkSync(file.path); } catch { /* ignore */ }
@@ -5208,6 +5266,7 @@ router.post('/objects/:objectId/processed-images', requireAdmin, ...processedIma
 
   try {
     const record = addProcessedImage(objectId, null, file.path, file.originalname, mimeType, title, notes, null);
+    advanceProjects(objectId, 'review');
     invalidateAllImagesCache();
     res.apiSuccess(record);
   } catch (err) {

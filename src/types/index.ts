@@ -343,6 +343,16 @@ export interface ProcessedImage {
   /** True when the picture has recoverable prior states (see the History item in
    *  the viewer). Absent on older responses, which is treated as "no history". */
   hasHistory?: boolean;
+  /** Where it was published (its AstroBin page, its Reddit post), each with the time it was given; null or absent
+   *  when nothing says so. */
+  publication?: ProcessedImagePublication | null;
+}
+
+export interface ProcessedImagePublication {
+  astrobinUrl: string | null;
+  astrobinAt: string | null;
+  redditUrl: string | null;
+  redditAt: string | null;
 }
 
 /** A user-uploaded archive of the *working project* behind a processed image

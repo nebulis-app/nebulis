@@ -281,6 +281,22 @@ describe('status', () => {
     expect((await call('PATCH', `/${project.id}`, { finalImageId: 'proc_nope' })).status).toBe(422);
   });
 
+  it('shows a picture filed under no night, so it can be the final one, without counting a night as stacked', async () => {
+    addNight('M31', '2026-10-01');
+    const project = await create({ objectId: 'M31' });
+    const loose = addPicture('M31', null);
+    const read1 = await read(project.id);
+    expect(read1.pictures.map((p: { id: string }) => p.id)).toEqual([loose]);
+    expect(read1).toMatchObject({ status: 'ready', unstackedNights: 1 });
+    const chosen = (await call('PATCH', `/${project.id}`, { finalImageId: loose })).body.data;
+    expect(chosen.finalImageId).toBe(loose);
+    // A picture of another night stays out.
+    addNight('M31', '2026-10-05');
+    const other = await create({ objectId: 'M31', nights: ['2026-10-05'] });
+    addPicture('M31', '2026-10-01');
+    expect((await read(other.id)).pictures.map((p: { id: string }) => p.id)).toEqual([loose]);
+  });
+
   it('is picture ready once an edit is the final picture, until a newer stack or its deletion', async () => {
     addNight('M31', '2026-10-01');
     const project = await create({ objectId: 'M31' });

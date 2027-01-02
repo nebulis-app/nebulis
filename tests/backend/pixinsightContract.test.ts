@@ -148,7 +148,9 @@ describe('connector → server contract: endpoint list', () => {
   it('only builds object sub-paths the server has (sessions, files, thumbnail, project-archives, subframes)', () => {
     const subs = [...SCRIPT.matchAll(/"\/api\/v1\/library\/(?:objects|download\/objects)\/" \+ [^;]*?\+ "(\/[a-z/-]+)"/g)].map(m => m[1]);
     expect(new Set(subs)).toEqual(new Set(['/sessions', '/files', '/thumbnail', '/project-archives', '/subframes', '/subframes/list', '/stacking-export/plan',
-      '/processing-runs', '/processed-images', '/processing-status', '/sessions/', '/integration/snr']));
+      '/processing-runs', '/processed-images', '/processed-images/', '/processing-status', '/sessions/', '/integration/snr']));
+    // `/processed-images/` + id: setNotes, the notes of one published picture.
+    expect(SCRIPT).toContain('"/processed-images/" +\n');
     // `/sessions/` + date + `/processed-images`: the per-night upload.
     expect(SCRIPT).toContain('"/sessions/" + encodeURIComponent(date) + "/processed-images"');
   });
@@ -952,7 +954,12 @@ describe('script API (NebulisAPI)', () => {
       expect(stopped.lights.downloaded).toBeLessThan(3);
       expect(stopped.manifests).toEqual([]);
       expect(progress.some(v => v.filesTotal === 3 && v.filesDone === 0)).toBe(true);
+      // Stopped: the object is not marked as processing, so the board leaves its projects where they were.
+      expect(sentBodies.filter(b => b.endpoint.endsWith('/M76/processing-status'))).toEqual([]);
 
+      // The run is replayed until every answer is known; the status comes after the files, so its answer is asked for
+      // first, and the run below goes through once instead of finding its own files on a second round.
+      await run(api => api.client().setProcessingStatus('M76', 'processing'));
       const again = await run(api => api.download('M76', { dest: dest(), calibrations: false }));
       expect(again.stopped).toBe(false);
       expect(again.lights).toMatchObject({ total: 3 - stopped.lights.downloaded, skipped: stopped.lights.downloaded, failed: [] });
@@ -962,6 +969,7 @@ describe('script API (NebulisAPI)', () => {
         expect(fs.readFileSync(local)).toEqual(library.get(f.path));
       }
       expect(partsLeft(dest())).toEqual([]);
+      expect((await api('GET', '/library/objects/M76')).body.data.processingStatus).toBe('processing');
     });
 
     it('fetches the matched calibration into calibrations/<type>/<set>/ and reports what is missing', async () => {
@@ -1159,6 +1167,8 @@ describe('script API (NebulisAPI)', () => {
       expect(res.progress.text).not.toMatch(/Preparing/);
       expect(uploads).toEqual([{ endpoint: '/api/v1/library/objects/M31/sessions/2026-01-01/processed-images',
         fields: { title: 'Final', runId: res.runId } }]);
+      // Read afresh: an earlier test's answer for the same list may be kept from before a download marked it Processing.
+      for (const key of [...answers.keys()]) if (key.startsWith('GET /api/v1/library/objects')) answers.delete(key);
       const objects = await run(api => api.objects('M31'));
       expect(objects[0].processingStatus).toBe('processed');
     });
@@ -1191,6 +1201,9 @@ describe('script API (NebulisAPI)', () => {
       const without = await publish({ history: false });
       expect(without.history).toBe('');
       expect(uploads).toEqual([{ title: 'Final', runId: '' }]);
+      const own = await publish({ notes: 'WBPP (ESD)\nSPCC\nGHS stretch' });
+      expect(own.history).toBe('WBPP (ESD)\nSPCC\nGHS stretch');
+      expect(uploads).toEqual([{ title: 'Final', runId: '', notes: 'WBPP (ESD)\nSPCC\nGHS stretch' }]);
     });
 
     it('refuses a linear view unless asked', () => {

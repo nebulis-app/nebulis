@@ -18,12 +18,15 @@ import { ViewMenu, type ListLayout } from '../components/filters/ViewMenu';
 import { Button } from '../components/ui/Button';
 import { StackModal } from '../components/stacking/StackModal';
 import { StatusChip } from '../components/projects/StatusChip';
+import { StageChip } from '../components/projects/ProjectStage';
+import { useProjectStages } from '../hooks/useProjectStages';
 import { useProjectsToReview } from '../hooks/useProjectsToReview';
 import { ProjectPicture } from '../components/projects/ProjectPicture';
 import { GoalBar } from '../components/projects/GoalBar';
 import { NewProjectModal } from '../components/projects/NewProjectModal';
 import { AddToProjectModal } from '../components/projects/AddToProjectModal';
 import { LooseObjectList } from '../components/projects/LooseObjectList';
+import { ProjectBoard } from '../components/projects/ProjectBoard';
 import { LOOSE_SORTS, type LooseSort } from '../components/projects/looseSorts';
 import { ProjectRow, ProjectTable } from '../components/projects/ProjectRows';
 import { objectAbout } from '../components/projects/objectAbout';
@@ -102,12 +105,13 @@ export function ProjectsPage() {
   const known = useMemo(() => new Map((objects.data ?? []).map(o => [o.id, o])), [objects.data]);
 
   const list = projects.data ?? [];
+  const stages = useProjectStages();
   const toReview = useProjectsToReview(list);
   const open = list.filter(p => p.status !== 'finished');
   const finished = list.filter(p => p.status === 'finished');
   // The Finished tab only exists while something is finished; reopening the last one drops back to Projects.
   const requested = params.get('tab');
-  const view: 'projects' | 'loose' | 'finished' = requested === 'loose' ? 'loose' : requested === 'finished' && finished.length > 0 ? 'finished' : 'projects';
+  const view: 'projects' | 'loose' | 'finished' | 'board' = requested === 'loose' ? 'loose' : requested === 'board' ? 'board' : requested === 'finished' && finished.length > 0 ? 'finished' : 'projects';
   const loose = view === 'loose';
   const quiet = isDark ? 'text-slate-400' : 'text-slate-500';
   const surface = `rounded-2xl border ${isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white'}`;
@@ -115,6 +119,7 @@ export function ProjectsPage() {
     { id: 'projects' as const, label: t('tabProjects'), count: projects.data ? open.length : undefined },
     ...(finished.length > 0 ? [{ id: 'finished' as const, label: t('tabFinished'), count: finished.length }] : []),
     { id: 'loose' as const, label: t('tabLoose'), count: unassigned.data?.total },
+    { id: 'board' as const, label: t('tabBoard'), count: undefined },
   ];
   const stackButton = (p: ProjectSummary) => isAdmin && toStack(p) > 0 && (
     <Button size="sm" variant="quiet" onClick={() => setDialog({ kind: stacking ? 'stack' : 'export', project: p })}>
@@ -147,6 +152,7 @@ export function ProjectsPage() {
         >
           {p.name}
         </Link>
+        {stages?.get(p.id) && <StageChip stage={stages.get(p.id)!.stage} />}
         {statusLine(p)}
         <p className={`text-xs tabular-nums ${quiet}`}>{nightsNote(p)} · {formatDuration(p.exposureSec)}</p>
         {p.goal && <GoalBar goal={p.goal} />}
@@ -155,6 +161,7 @@ export function ProjectsPage() {
     </li>
   );
 
+  const board = view === 'board';
   const row = (p: ProjectSummary) => (
     <ProjectRow
       key={p.id}
@@ -248,10 +255,18 @@ export function ProjectsPage() {
         </div>
       </TabbedPageHeader>
 
-      <QueryFailure queries={[heldFailure(active)]} />
-      {active.isLoading && <Loader2 className="h-5 w-5 animate-spin text-slate-400" />}
+      {!board && <QueryFailure queries={[heldFailure(active)]} />}
+      {!board && active.isLoading && <Loader2 className="h-5 w-5 animate-spin text-slate-400" />}
 
-      {!loose && projects.data && (
+      {board && (
+        <ProjectBoard
+          isAdmin={isAdmin}
+          onStart={row => setDialog({ kind: 'new', object: { id: row.objectId, name: row.objectName } })}
+          onAdd={row => setDialog({ kind: 'add', row })}
+        />
+      )}
+
+      {!loose && !board && projects.data && (
         <>
           {shown.length === 0 && <p className={`text-sm ${quiet}`}>{t(list.length === 0 ? 'empty' : 'allFinished')}</p>}
           {shown.length > 0 && (

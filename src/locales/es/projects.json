@@ -185,7 +185,8 @@
     "noPicture": "Aún sin imagen",
     "addPicture": "Añadir imagen",
     "addPictureHint": "Añade una imagen que hayas creado en otro programa, como PixInsight o Siril.",
-    "downloadStack": "Descargar apilado"
+    "downloadStack": "Descargar apilado",
+    "noNight": "Sin noche asociada"
   },
   "object": {
     "heading": "Proyectos",
@@ -422,5 +423,44 @@
   "nightsUnpictured_one": "{{nights}}, {{count}} sin imagen",
   "nightsUnpictured_other": "{{nights}}, {{count}} sin imagen",
   "withoutPicture_one": "{{count}} noche sin imagen",
-  "withoutPicture_other": "{{count}} noches sin imagen"
+  "withoutPicture_other": "{{count}} noches sin imagen",
+  "tabBoard": "Tablero",
+  "board": {
+    "intro": "Cada proyecto en una columna del flujo. Las tarjetas avanzan solas cuando Nebulis lo sabe: objetivo alcanzado, foto añadida, proyecto terminado, foto publicada. Para lo demás, arrastre una tarjeta o elija su columna en su menú.",
+    "stage": {
+      "new": "Noches nuevas",
+      "collecting": "Adquiriendo",
+      "ready": "Listo para procesar",
+      "processing": "Procesando",
+      "review": "Por revisar",
+      "publish": "Por publicar",
+      "published": "Publicado",
+      "paused": "En pausa"
+    },
+    "hint": {
+      "new": "Datos en ningún proyecto",
+      "collecting": "Capturando hacia el objetivo",
+      "ready": "Datos suficientes, noches por procesar",
+      "processing": "En proceso",
+      "review": "Hay una foto, aún no final",
+      "publish": "Final, aún no en línea",
+      "published": "En AstroBin o Reddit",
+      "paused": "Apartado"
+    },
+    "emptyColumn": "Nada aquí",
+    "showAll_one": "Mostrar {{count}} más",
+    "showAll_other": "Mostrar {{count}} más",
+    "lastNight": "Última noche: {{date}}",
+    "drag": "Mover {{name}}",
+    "startProcessing": "Empezar a procesar",
+    "since": "Desde el {{date}}",
+    "markFinal": "Marcar como final",
+    "toPublish": "Abrir para publicar",
+    "nightsSince_one": "+{{count}} noche desde entonces",
+    "nightsSince_other": "+{{count}} noches desde entonces",
+    "reprocess": "Reprocesar: volver a Listo",
+    "moveTo": "Columna de {{name}}",
+    "auto": "Auto",
+    "autoHint": "Dejar que el tablero la coloque de nuevo"
+  }
 }

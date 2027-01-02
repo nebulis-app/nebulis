@@ -1006,7 +1006,7 @@ function NebulisClient(config) {
 
          var verb = method.toUpperCase();
          if (verb !== "GET" && verb !== "POST") curlArgs.push("-X", verb);
-         if ((verb === "POST" || verb === "PUT") && body) {
+         if ((verb === "POST" || verb === "PUT" || verb === "PATCH") && body) {
             curlArgs.push("-H", "Content-Type: application/json");
             var bodyStr = typeof body === "string" ? body : JSON.stringify(body);
             curlArgs.push("-d", bodyStr);
@@ -1571,6 +1571,18 @@ function NebulisClient(config) {
       var fields = { title: title || "", runId: runId || "" };
       if (notes) fields.notes = notes;
       return this.uploadWhole(endpoint, "image", filePath, fields, hooks);
+   };
+
+   /** Replaces the notes of one processed image (how it was processed). Needs an admin key. */
+   this.setProcessedImageNotes = function(objectId, imageId, notes) {
+      var res = this.request("PATCH", "/api/v1/library/objects/" + encodeURIComponent(objectId) + "/processed-images/" +
+                             encodeURIComponent(imageId), { notes: notes });
+      if (!res.ok) {
+         var err = new Error(res.error || "The server could not change the notes");
+         err.code = res.code;
+         throw err;
+      }
+      return res.data;
    };
 
    /** Unprocessed, processing or processed, as on the object page. */
@@ -2553,6 +2565,18 @@ function runDownload(client, obj, pick, options, hooks) {
    var calibration = calPlan ? dl.fetchCalibrations(calPlan) : null;
    var stopped = dl.isCancelled();
 
+   // The lights are here to be processed: the object says so, and the board moves its projects to Processing.
+   // Not when the download was stopped: nothing is being processed yet.
+   if (!stopped) {
+      try {
+         client.setProcessingStatus(objId, "processing");
+      } catch (e) {
+         // Only a failed request is left behind; anything else is not ours to swallow.
+         if (!e || typeof e.message !== "string") throw e;
+         dl.log("Could not mark " + (obj.name || objId) + " as processing: " + e.message);
+      }
+   }
+
    var manifests = [];
    if (plan && !stopped) {
       var meta = { objectName: obj.name || objId, connectorVersion: NEBULIS_VERSION, downloadedAt: new Date().toISOString() };
@@ -3308,6 +3332,37 @@ function processHistoryText(ids) {
    return text;
 }
 
+/** The most a publication's own processing text takes. */
+var PUBLISH_NOTES_MAX = 8000;
+
+/**
+ * Text for the notes: ASCII, as the history is (curl's command line on Windows may garble past it). The usual
+ * typographic signs become their ASCII form, anything else left goes; line breaks stay, one step or stage a line.
+ */
+function asciiNotes(text) {
+   var map = { "\u00d7": "x", "\u00b5": "u", "\u03bc": "u", "\u00b0": " deg ", "\u2032": "'", "\u2033": "\"",
+               "\u2018": "'", "\u2019": "'", "\u201c": "\"", "\u201d": "\"", "\u2013": "-", "\u2014": "-",
+               "\u2192": ">", "\u00b7": "-", "\u2026": "...", "\u2248": "~", "\u00b1": "+/-", "\u00a0": " " };
+   var out = String(text || "").replace(/\r\n?/g, "\n").replace(/[^\x00-\x7f]/g, function(c) {
+      if (map[c] !== undefined) return map[c];
+      var plain = c.normalize ? c.normalize("NFD").replace(/[^\x00-\x7f]/g, "") : "";
+      return plain;
+   });
+   out = out.replace(/[\x00-\x09\x0b-\x1f\x7f]/g, " ").replace(/[ ]{2,}/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+   return out.length > PUBLISH_NOTES_MAX ? out.substring(0, PUBLISH_NOTES_MAX - 3) + "..." : out;
+}
+
+/**
+ * The notes one publication goes with. `opts.notes` (or `opts.history` given as text) is how this picture was
+ * processed, written by the caller: it is used as it is. Otherwise the view's own process history, unless
+ * `history` is false. Each publication keeps its own notes, so two processings of an object keep two texts.
+ */
+function publishNotesText(opts, view) {
+   var given = typeof opts.notes === "string" ? opts.notes : (typeof opts.history === "string" ? opts.history : "");
+   if (given.replace(/\s+/g, "") !== "") return asciiNotes(given);
+   return opts.history === false ? "" : processHistoryText(viewProcessHistory(view));
+}
+
 /**
  * A copy of `view`'s image in a temporary file: JPEG 8-bit, or TIFF 16-bit. The copy goes
  * through a hidden window, so the user's own window keeps its file and its history.
@@ -3333,7 +3388,8 @@ function exportImageForUpload(view, asTiff) {
  * Publishes `view` to `obj` as a processed image, as Project Sync's Publish does: exported from a hidden
  * copy (JPEG, or TIFF 16-bit with `format: "tiff"`), filed under the night when `nights` has one, under the
  * last with a processing run tying them all when it has several, under the object when none.
- * `options`: { title, nights, format, markProcessed, allowLinear }. A linear view is refused (code
+ * `options`: { title, nights, format, markProcessed, allowLinear, notes, history }. `notes` is this picture's
+ * processing, in a few lines; without it the view's own history goes. A linear view is refused (code
  * LINEAR_IMAGE) unless `allowLinear`. Returns { object, view, nights, format, runId, image, processed }.
  */
 function runPublish(client, obj, view, options, hooks) {
@@ -3354,7 +3410,7 @@ function runPublish(client, obj, view, options, hooks) {
    var dates = (opts.nights || []).slice().sort();
    var asTiff = String(opts.format || "jpeg").toLowerCase() === "tiff";
    var title = String(opts.title || obj.name || objId);
-   var notes = opts.history === false ? "" : processHistoryText(viewProcessHistory(view));
+   var notes = publishNotesText(opts, view);
    var file = null;
    try {
       log("Exporting " + view.id + " as " + (asTiff ? "TIFF 16-bit" : "JPEG") + "...");
@@ -3859,8 +3915,9 @@ var NebulisAPI = {
 
    /**
     * Publishes a view (by id; the active window's when left out) to the object, as Publish the finished
-    * picture does. Options: { title, nights, format ("jpeg" or "tiff"), markProcessed, history (default true: the
-    * processes applied to the view go as the picture's notes), allowLinear, allowOtherObject,
+    * picture does. Options: { title, nights, format ("jpeg" or "tiff"), markProcessed, notes (how this picture
+    * was processed, in a few lines, one step a line: the picture's notes in Nebulis), history (default true: without
+    * notes, the processes applied to the view go as the picture's notes), allowLinear, allowOtherObject,
     * onProgress, isCancelled, onLog }. Needs an admin key: a viewer key gets FORBIDDEN.
     */
    publish: function(viewId, ref, options) {
@@ -3870,6 +3927,16 @@ var NebulisAPI = {
       return withProgress(opts, function(hooks) {
          return runPublish(found.client, found.object, view, opts, hooks);
       });
+   },
+
+   /**
+    * Replaces the notes of a processed image already published (`imageId`: the `id` in `images(ref)` or in
+    * publish's `image`), e.g. to give it the processing a publication went without. Each image keeps its own
+    * notes. ASCII, as publish sends them. Returns the image. Needs an admin key.
+    */
+   setNotes: function(ref, imageId, notes) {
+      var found = this.lookup(ref);
+      return found.client.setProcessedImageNotes(found.object.id, String(imageId), asciiNotes(notes));
    },
 
    /**
@@ -4096,6 +4163,8 @@ if (typeof module !== "undefined" && module.exports) {
       publishTargetCheck: publishTargetCheck,
       viewProcessHistory: viewProcessHistory,
       processHistoryText: processHistoryText,
+      publishNotesText: publishNotesText,
+      asciiNotes: asciiNotes,
       exportImageForUpload: exportImageForUpload,
       copyFileRange: copyFileRange,
       fileSha256: fileSha256,

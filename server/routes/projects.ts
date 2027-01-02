@@ -6,6 +6,7 @@ import { isLibraryAvailable } from '../lib/libraryPath.js';
 import { createProject, deleteProject, getProject, listLooseObjects, listProjects, ProjectError, setProjectNights, updateProject } from '../lib/projects.js';
 import { ProjectNightsBodySchema, ProjectPatchBodySchema, ProjectPostBodySchema } from '../lib/projectSchemas.js';
 import { requireAdmin } from '../middleware/auth.js';
+import { syncBoardWithFinished } from '../lib/board.js';
 
 const router = Router();
 
@@ -51,7 +52,14 @@ router.post('/', requireAdmin, async (req: Request, res: Response) => {
 
 router.patch('/:id', requireAdmin, async (req: Request, res: Response) => {
   const body = parsed(ProjectPatchBodySchema, req, res);
-  if (body) await answer(res, () => updateProject(String(req.params.id), body));
+  if (body) await answer(res, async () => {
+    const id = String(req.params.id);
+    const project = await updateProject(id, body);
+    if (body.finished === undefined) return project;
+    // The board shows the project's state: finishing or reopening here moves its card too.
+    await syncBoardWithFinished(id, body.finished);
+    return getProject(id);
+  });
 });
 
 router.put('/:id/nights', requireAdmin, async (req: Request, res: Response) => {

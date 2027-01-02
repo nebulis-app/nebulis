@@ -185,7 +185,8 @@
     "noPicture": "Noch kein Bild",
     "addPicture": "Bild hinzufügen",
     "addPictureHint": "Lade das Bild hoch, das du in einem anderen Programm erstellt hast.",
-    "downloadStack": "Stack herunterladen"
+    "downloadStack": "Stack herunterladen",
+    "noNight": "Keiner Nacht zugeordnet"
   },
   "object": {
     "heading": "Projekte",
@@ -421,5 +422,44 @@
   "nightsUnpictured_one": "{{nights}}, {{count}} ohne Bild",
   "nightsUnpictured_other": "{{nights}}, {{count}} ohne Bild",
   "withoutPicture_one": "{{count}} Nacht ohne Bild",
-  "withoutPicture_other": "{{count}} Nächte ohne Bild"
+  "withoutPicture_other": "{{count}} Nächte ohne Bild",
+  "tabBoard": "Board",
+  "board": {
+    "intro": "Jedes Projekt in einer Spalte des Ablaufs. Karten wandern von selbst, sobald Nebulis es weiß: Ziel erreicht, Bild hinzugefügt, Projekt abgeschlossen, Bild veröffentlicht. Für alles andere ziehen Sie eine Karte oder wählen ihre Spalte im Menü.",
+    "stage": {
+      "new": "Neue Nächte",
+      "collecting": "Sammeln",
+      "ready": "Bereit zur Bearbeitung",
+      "processing": "In Bearbeitung",
+      "review": "Zu prüfen",
+      "publish": "Zu veröffentlichen",
+      "published": "Veröffentlicht",
+      "paused": "Pausiert"
+    },
+    "hint": {
+      "new": "Daten in keinem Projekt",
+      "collecting": "Aufnahmen auf das Ziel hin",
+      "ready": "Genug Daten, Nächte zu bearbeiten",
+      "processing": "Wird bearbeitet",
+      "review": "Ein Bild existiert, noch nicht final",
+      "publish": "Final, noch nicht online",
+      "published": "Auf AstroBin oder Reddit",
+      "paused": "Zurückgestellt"
+    },
+    "emptyColumn": "Nichts hier",
+    "showAll_one": "{{count}} weitere anzeigen",
+    "showAll_other": "{{count}} weitere anzeigen",
+    "lastNight": "Letzte Nacht: {{date}}",
+    "drag": "{{name}} verschieben",
+    "startProcessing": "Bearbeitung beginnen",
+    "since": "Seit {{date}}",
+    "markFinal": "Als final markieren",
+    "toPublish": "Zum Veröffentlichen öffnen",
+    "nightsSince_one": "+{{count}} Nacht seitdem",
+    "nightsSince_other": "+{{count}} Nächte seitdem",
+    "reprocess": "Neu bearbeiten: zurück zu Bereit",
+    "moveTo": "Spalte für {{name}}",
+    "auto": "Automatisch",
+    "autoHint": "Das Board sie wieder selbst einordnen lassen"
+  }
 }

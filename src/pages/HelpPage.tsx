@@ -83,6 +83,7 @@ import tourObjectsIntegrationShot from '../assets/help/tour/objects/integration.
 import tourGalleryOverviewShot from '../assets/help/tour/gallery/overview.webp';
 import tourGalleryViewerShot from '../assets/help/tour/gallery/viewer.webp';
 import tourGalleryManageShot from '../assets/help/tour/gallery/manage.webp';
+import tourGalleryPublishShot from '../assets/help/tour/gallery/publish.webp';
 import tourObservationsCalendarShot from '../assets/help/tour/observations/calendar.webp';
 import tourObservationsListShot from '../assets/help/tour/observations/list.webp';
 import tourObservationsDetailShot from '../assets/help/tour/observations/detail.webp';
@@ -157,6 +158,7 @@ import homeDashboardShot from '../assets/help/home/dashboard.webp';
 import homeEditShot from '../assets/help/home/edit-dashboard.webp';
 import projectsListShot from '../assets/help/projects/list.webp';
 import projectsDetailShot from '../assets/help/projects/detail.webp';
+import projectsBoardShot from '../assets/help/projects/board.webp';
 import processDarkroomShot from '../assets/help/process/darkroom.webp';
 import processAutoShot from '../assets/help/process/auto-process.webp';
 import processStepsShot from '../assets/help/process/steps.webp';
@@ -703,7 +705,7 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
     case 'projects':
       return (
         <GuideCard icon={FolderKanban} title={t('projects.title')} lead={t('projects.lead')} isDark={isDark}>
-          <TourSteps isDark={isDark} steps={stepsFor('projects', 2, t, [projectsListShot, projectsDetailShot])} />
+          <TourSteps isDark={isDark} steps={stepsFor('projects', 3, t, [projectsListShot, projectsDetailShot, projectsBoardShot])} />
           <Note isDark={isDark}>{t('projects.note')}</Note>
         </GuideCard>
       );
@@ -884,6 +886,13 @@ function renderSection(id: SectionId, isDark: boolean, navigate: (id: SectionId)
                 body: t('tourGallery.step4Body'),
                 alt: t('tourGallery.step4Alt'),
                 caption: t('tourGallery.step4Caption'),
+              },
+              {
+                title: t('tourGallery.step5Title'),
+                body: t('tourGallery.step5Body'),
+                img: tourGalleryPublishShot,
+                alt: t('tourGallery.step5Alt'),
+                caption: t('tourGallery.step5Caption'),
               },
             ]}
           />

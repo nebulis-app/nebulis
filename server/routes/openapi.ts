@@ -37,6 +37,7 @@ import {
   LooseObjectsResponseSchema, ProjectDetailResponseSchema, ProjectNightsBodySchema, ProjectPatchBodySchema,
   ProjectPostBodySchema, ProjectSummaryResponseSchema,
 } from '../lib/projectSchemas.js';
+import { BoardMoveBodySchema, BoardProjectResponseSchema, BoardResponseSchema } from '../lib/boardSchemas.js';
 import { BatchBodySchema, ColorLookupBodySchema, ExportBodySchema, FromFileBodySchema, PreviewBodySchema, RecipeBodySchema, SnapshotBodySchema, ToolPathBodySchema } from '../lib/imageEdit/schemas.js';
 import { FILE_CATEGORIES } from '../lib/telescopeFiles.js';
 import { CATALOG_TIERS, CREDIT_SOURCES } from '../lib/catalogPack/manifest.js';
@@ -2673,6 +2674,14 @@ export const spec = {
           runDates:     { oneOf: [{ type: 'array', items: { type: 'string' } }, { type: 'null' }] },
           source:       { type: 'string', description: 'user, dwarf-restack, nebulis-stack (made on this server from sub-frames, linear and not processed), or another recorded source' },
           hasHistory:   { type: 'boolean', description: 'The picture has recoverable prior states, so the viewer offers History.' },
+          publication: {
+            type: ['object', 'null'],
+            description: 'Where the picture was published, or null when nothing says so. Each address comes with the time (ISO) it was given.',
+            properties: {
+              astrobinUrl: { type: ['string', 'null'] }, astrobinAt: { type: ['string', 'null'] },
+              redditUrl: { type: ['string', 'null'] }, redditAt: { type: ['string', 'null'] },
+            },
+          },
           isFavorite:   { type: 'boolean' },
           movedOriginal: { type: 'boolean', description: 'Set by the from-file route when the original was moved into the processed folder' },
         },
@@ -3276,6 +3285,9 @@ export const spec = {
       ProjectBody: jsonSchemaOf(ProjectPostBodySchema, 'input'),
       ProjectPatchBody: jsonSchemaOf(ProjectPatchBodySchema, 'input'),
       ProjectNightsBody: jsonSchemaOf(ProjectNightsBodySchema, 'input'),
+      Board: jsonSchemaOf(BoardResponseSchema),
+      BoardProject: jsonSchemaOf(BoardProjectResponseSchema),
+      BoardMoveBody: jsonSchemaOf(BoardMoveBodySchema, 'input'),
       BookBody: jsonSchemaOf(BookPostBodySchema, 'input'),
       BookPatchBody: jsonSchemaOf(BookPatchBodySchema, 'input'),
       BookPictureSize: jsonSchemaOf(BookPictureSizeResponseSchema),
@@ -8118,6 +8130,26 @@ export const spec = {
       },
     },
     '/library/objects/{objectId}/processed-images/{id}': {
+      patch: {
+        summary: 'Change the notes of a processed image, or where it was published',
+        tags: ['Library (Local)'],
+        description: 'Admin only. `notes` is how this picture was processed: each processed image keeps its own. `astrobinUrl` and `redditUrl` are where it was published (an https address on astrobin.com, on reddit.com or redd.it); the record\'s `publication` gives them back with the time each was given. Each field: missing leaves it as it is; null or empty clears it.',
+        parameters: [subIdParam('objectId'), subIdParam('id')],
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: { type: 'object', properties: {
+            notes: { type: ['string', 'null'], maxLength: 20000 },
+            astrobinUrl: { type: ['string', 'null'], maxLength: 500 },
+            redditUrl: { type: ['string', 'null'], maxLength: 500 },
+          } } } },
+        },
+        responses: {
+          200: jsonResponse('The updated record', 'LibraryProcessedImage'),
+          403: { description: 'FORBIDDEN. Admin only.' },
+          404: { description: 'NOT_FOUND' },
+          422: { description: 'VALIDATION_ERROR' },
+        },
+      },
       put: {
         summary: 'Replace a processed image file',
         tags: ['Library (Local)'],
@@ -10128,6 +10160,25 @@ export const spec = {
         parameters: [idParam],
         requestBody: jsonBody('ProjectNightsBody'),
         responses: { 200: jsonResponse('The changed project', 'ProjectDetail'), 404: { description: 'Project not found' }, 422: { description: 'A date the object has no night for' } },
+      },
+    },
+
+    '/board': {
+      get: {
+        summary: 'Get the board',
+        tags: ['Projects'],
+        description: 'Every project in a column of the processing flow (collecting, ready, processing, review, publish, published, paused), and the data no project holds yet. A project is placed from its own state unless the owner moved it by hand; a hand-picked column holds until something later happens after the move (a picture added, the project finished, a picture published).',
+        responses: { 200: jsonResponse('The board', 'Board') },
+      },
+    },
+    '/board/projects/{id}': {
+      put: {
+        summary: 'Move a project on the board',
+        tags: ['Projects'],
+        description: 'Admin only. stage null gives the project back to the board, which places it from the project itself. Changes nothing in the project.',
+        parameters: [idParam],
+        requestBody: jsonBody('BoardMoveBody'),
+        responses: { 200: jsonResponse('The project as it now shows', 'BoardProject'), 404: { description: 'Project not found' }, 422: { description: 'Invalid body' } },
       },
     },
 

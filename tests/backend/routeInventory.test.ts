@@ -48,6 +48,7 @@ import { wishlistRouter } from '../../server/routes/wishlist';
 import { pluginsRouter } from '../../server/routes/plugins';
 import { booksRouter } from '../../server/routes/books';
 import { projectsRouter } from '../../server/routes/projects';
+import { boardRouter } from '../../server/routes/board';
 import { imageEditsRouter } from '../../server/routes/imageEdits';
 import { clientMetricsRouter } from '../../server/routes/clientMetrics';
 
@@ -112,6 +113,7 @@ const V1_MOUNTS: Array<[prefix: string, routerName: string]> = [
   ['/plugins', 'pluginsRouter'],
   ['/books', 'booksRouter'],
   ['/projects', 'projectsRouter'],
+  ['/board', 'boardRouter'],
   ['/image-edits', 'imageEditsRouter'],
   ['/planned-sessions', 'plannedSessionsRouter'],
   ['/reports', 'reportsRouter'],
@@ -173,6 +175,7 @@ const ROUTERS: Record<string, Router> = {
   pluginsRouter,
   booksRouter,
   projectsRouter,
+  boardRouter,
   imageEditsRouter,
   clientMetricsRouter,
 };

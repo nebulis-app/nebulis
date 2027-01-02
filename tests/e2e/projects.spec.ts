@@ -1,6 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 import { mockAdminAuth, mockAllRoutes, ok, PROJECTS_API } from './fixtures/mocks';
 
+const BOARD_API = /^https?:\/\/[^/]+\/api(\/v1)?\/board([/?]|$)/;
+
 const json = (data: unknown) => ({ status: 200, contentType: 'application/json', body: JSON.stringify(ok(data)) });
 
 const night = (date: string, included: boolean, pictured = false) =>
@@ -475,6 +477,66 @@ test.describe('Projects', () => {
   });
 });
 
+test.describe('Projects board', () => {
+  test.beforeEach(async ({ page }) => {
+    await mockAllRoutes(page);
+  });
+
+  test('shows each project in its column and moves one from its menu', async ({ page }) => {
+    const card = {
+      ...project, stage: 'ready', autoStage: 'ready', movedAt: null, publication: null, nightsSincePublished: 0,
+    };
+    const sent: { path: string; body: unknown }[] = [];
+    await page.route(BOARD_API, async route => {
+      const request = route.request();
+      const url = new URL(request.url());
+      if (request.method() === 'PUT') {
+        sent.push({ path: url.pathname.slice(url.pathname.indexOf('/board')), body: request.postDataJSON() });
+        return route.fulfill(json({ ...card, stage: 'processing', movedAt: '2026-10-11T10:00:00.000Z' }));
+      }
+      return route.fulfill(json({
+        stages: ['new', 'collecting', 'ready', 'processing', 'review', 'publish', 'published', 'paused'],
+        projects: [card],
+        loose: { total: 1, objects: [{ objectId: 'M45', objectName: 'Pleiades', nights: ['2026-09-01'], subFrames: 500, exposureSec: 18000, goals: [], projects: [] }] },
+      }));
+    });
+    await mockProjects(page);
+    await page.goto('/projects?tab=board');
+
+    await expect(page.getByRole('tab', { name: 'Board' })).toHaveAttribute('aria-selected', 'true');
+    const ready = page.locator('section[aria-label="ready"]');
+    await expect(ready.getByRole('link', { name: 'Orion, winter' })).toBeVisible();
+    await expect(page.locator('section[aria-label="new"]').getByText('Pleiades')).toBeVisible();
+
+    await ready.getByRole('button', { name: 'Start processing' }).click();
+    await expect.poll(() => sent).toEqual([{ path: '/board/projects/p1', body: { stage: 'processing' } }]);
+
+    await ready.getByRole('combobox', { name: 'Column for Orion, winter' }).selectOption('paused');
+    await expect.poll(() => sent.at(-1)).toEqual({ path: '/board/projects/p1', body: { stage: 'paused' } });
+  });
+
+  test('shows the same column on the list and on the project, and moves it from its page', async ({ page }) => {
+    const card = { ...project, stage: 'publish', autoStage: 'publish', movedAt: null, publication: null, nightsSincePublished: 0 };
+    const sent: unknown[] = [];
+    await page.route(BOARD_API, async route => {
+      const request = route.request();
+      if (request.method() === 'PUT') {
+        sent.push(request.postDataJSON());
+        return route.fulfill(json({ ...card, stage: 'review', movedAt: '2026-10-11T10:00:00.000Z' }));
+      }
+      return route.fulfill(json({ stages: ['new', 'collecting', 'ready', 'processing', 'review', 'publish', 'published', 'paused'], projects: [card], loose: { total: 0, objects: [] } }));
+    });
+    await mockProjects(page);
+    await page.goto('/projects');
+    await expect(page.getByText('To publish', { exact: true })).toBeVisible();
+
+    await page.goto('/projects/p1');
+    const column = page.getByRole('combobox', { name: 'Column for Orion, winter' });
+    await expect(column).toHaveValue('publish');
+    await column.selectOption('review');
+    await expect.poll(() => sent).toEqual([{ stage: 'review' }]);
+  });
+});
 test.describe('Projects on the object and night pages', () => {
   test.beforeEach(async ({ page }) => {
     await mockAllRoutes(page);

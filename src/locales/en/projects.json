@@ -185,7 +185,8 @@
     "noPicture": "No picture yet",
     "addPicture": "Add picture",
     "addPictureHint": "Add a picture you made in another program, such as PixInsight or Siril.",
-    "downloadStack": "Download stack"
+    "downloadStack": "Download stack",
+    "noNight": "Filed under no night"
   },
   "object": {
     "heading": "Projects",
@@ -421,5 +422,44 @@
   "nightsUnpictured_one": "{{nights}}, {{count}} without a picture",
   "nightsUnpictured_other": "{{nights}}, {{count}} without a picture",
   "withoutPicture_one": "{{count}} night without a picture",
-  "withoutPicture_other": "{{count}} nights without a picture"
+  "withoutPicture_other": "{{count}} nights without a picture",
+  "tabBoard": "Board",
+  "board": {
+    "intro": "Every project in a column of the flow. Cards move by themselves when Nebulis knows: a goal reached, a picture added, the project finished, a picture published. Drag a card, or pick a column from its menu, for the rest.",
+    "stage": {
+      "new": "New nights",
+      "collecting": "Collecting",
+      "ready": "Ready to process",
+      "processing": "Processing",
+      "review": "To review",
+      "publish": "To publish",
+      "published": "Published",
+      "paused": "Paused"
+    },
+    "hint": {
+      "new": "Data in no project yet",
+      "collecting": "Shooting toward the goal",
+      "ready": "Enough data, nights to process",
+      "processing": "Being processed",
+      "review": "A picture exists, not final",
+      "publish": "Final, not online yet",
+      "published": "On AstroBin or Reddit",
+      "paused": "Set aside"
+    },
+    "emptyColumn": "Nothing here",
+    "showAll_one": "Show {{count}} more",
+    "showAll_other": "Show {{count}} more",
+    "lastNight": "Last night: {{date}}",
+    "drag": "Move {{name}}",
+    "startProcessing": "Start processing",
+    "since": "Since {{date}}",
+    "markFinal": "Mark as final",
+    "toPublish": "Open to publish",
+    "nightsSince_one": "+{{count}} night since",
+    "nightsSince_other": "+{{count}} nights since",
+    "reprocess": "Reprocess: back to Ready",
+    "moveTo": "Column for {{name}}",
+    "auto": "Auto",
+    "autoHint": "Let the board place it again"
+  }
 }

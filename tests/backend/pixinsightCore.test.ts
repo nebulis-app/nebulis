@@ -284,6 +284,15 @@ describe('NebulisConnector.js', () => {
     }
   });
 
+  it('marks the object as processing once the lights are down, not when the download was stopped', () => {
+    const run = CORE_SOURCE.slice(CORE_SOURCE.indexOf('function runDownload('), CORE_SOURCE.indexOf('function existingFolderOf('));
+    const mark = run.indexOf('client.setProcessingStatus(objId, "processing")');
+    expect(mark).toBeGreaterThan(run.indexOf('var stopped = dl.isCancelled();'));
+    expect(run).toMatch(/if \(!stopped\) \{\s*try \{\s*client\.setProcessingStatus\(objId, "processing"\);/);
+    // A server that refuses the status does not fail the download.
+    expect(run).toMatch(/catch \(e\) \{[\s\S]*?dl\.log\("Could not mark /);
+  });
+
   it('adds the dialog to the core exports', () => {
     const all = loadConnector();
     expect(typeof all.NebulisClient).toBe('function');
@@ -824,6 +833,18 @@ describe('a picture\'s processing history, sent with it (jjmartres/nebulis#101)'
     expect(long).toMatch(/^Processed in PixInsight: \(\d+ earlier step\(s\)\) > Process\d+ > /);
     expect(long.endsWith('Process399')).toBe(true);
     expect(/^[\x20-\x7e]*$/.test(long)).toBe(true);
+  });
+
+  it('sends the processing the caller wrote for this publication instead of the view\'s history', () => {
+    const view = { processing: history(['Script', 'Script', 'ICCProfileTransformation']) };
+    const own = 'WBPP (ESD, PSF Signal Weight)\nSPCC \u00d7 2\nGHS stretch \u2192 0.15';
+    expect(m.publishNotesText({ notes: own }, view)).toBe('WBPP (ESD, PSF Signal Weight)\nSPCC x 2\nGHS stretch > 0.15');
+    // astroagent passes its text as `history`: taken as the notes too.
+    expect(m.publishNotesText({ history: 'BlurXTerminator\nNoiseXTerminator' }, view)).toBe('BlurXTerminator\nNoiseXTerminator');
+    expect(m.publishNotesText({ notes: '  ' }, view)).toBe('Processed in PixInsight: Script x2 > ICCProfileTransformation');
+    expect(m.publishNotesText({ history: false }, view)).toBe('');
+    expect(m.asciiNotes('caf\u00e9 \u00b5m 1.30\u2033/px -8\u00a0\u00b0C')).toBe('cafe um 1.30"/px -8 deg C');
+    expect(m.asciiNotes('x'.repeat(9000)).length).toBe(8000);
   });
 
   it('has a tick in Publish, kept in Settings, and sends it', () => {

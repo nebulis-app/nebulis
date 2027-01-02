@@ -3,6 +3,7 @@ import { Tip } from '../ui/Tip';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Check, Heart, Images, Pencil, Sparkles } from 'lucide-react';
+import { PublishedLinks } from '../share/PublishedLinks';
 import type { LibraryImage } from '../../lib/api/library';
 import { formatDate } from '../../lib/formatLocale';
 import { ObjectIdentity } from '../ui/ObjectIdentity';
@@ -28,6 +29,8 @@ export const ImageCard = memo(function ImageCard({ image, isDark, onOpen, onTogg
       isDark ? 'bg-slate-900 border-slate-800 hover:border-accent-400'
              : 'bg-white border-slate-200 hover:border-accent-400 hover:shadow-md'
     }`}>
+      {/* The picture and, on it, a link per site it is published on: links cannot sit inside the button. */}
+      <div className="relative">
       <button
         type="button"
         onClick={() => onOpen(image)}
@@ -64,6 +67,8 @@ export const ImageCard = memo(function ImageCard({ image, isDark, onOpen, onTogg
           </div>
         )}
       </button>
+      {!picking && <PublishedLinks publication={image.publication} className="absolute bottom-2 right-2" />}
+      </div>
       {picking && image.albumImageId && (
         <span aria-hidden="true" className={`pointer-events-none absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full ring-2 ring-white/80 ${selected ? 'bg-accent-500 text-slate-950' : 'bg-black/40'}`}>
           {selected && <Check className="w-4 h-4" />}

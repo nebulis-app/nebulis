@@ -56,6 +56,7 @@ const RULES: Rule[] = [
       'src/lib/captureMetrics.ts': 'one stack, for a server too old to send the night\'s figures',
       'src/lib/pictureShareFacts.ts': 'what one stacked file holds',
       'src/lib/sessionHistory.ts': 'one run on the Control page',
+      'src/lib/publishGuide.ts': 'the frames the stacking plan keeps, per night and filter, for what a publication says was stacked',
     },
   },
   {

@@ -185,7 +185,8 @@
     "noPicture": "Pas encore d’image",
     "addPicture": "Ajouter une image",
     "addPictureHint": "Ajoutez l’image que vous avez créée dans un autre programme.",
-    "downloadStack": "Télécharger l’empilement"
+    "downloadStack": "Télécharger l’empilement",
+    "noNight": "Rattachée à aucune nuit"
   },
   "object": {
     "heading": "Projets",
@@ -422,5 +423,44 @@
   "nightsUnpictured_one": "{{nights}}, {{count}} sans image",
   "nightsUnpictured_other": "{{nights}}, {{count}} sans image",
   "withoutPicture_one": "{{count}} nuit sans image",
-  "withoutPicture_other": "{{count}} nuits sans image"
+  "withoutPicture_other": "{{count}} nuits sans image",
+  "tabBoard": "Tableau",
+  "board": {
+    "intro": "Chaque projet dans une colonne du flux. Les cartes avancent seules quand Nebulis le sait : objectif atteint, photo ajoutée, projet terminé, photo publiée. Pour le reste, faites glisser une carte ou choisissez sa colonne dans son menu.",
+    "stage": {
+      "new": "Nouvelles nuits",
+      "collecting": "En acquisition",
+      "ready": "Prêt à traiter",
+      "processing": "En traitement",
+      "review": "À valider",
+      "publish": "À publier",
+      "published": "Publié",
+      "paused": "En pause"
+    },
+    "hint": {
+      "new": "Données dans aucun projet",
+      "collecting": "On shoote vers l'objectif",
+      "ready": "Assez de données, des nuits à traiter",
+      "processing": "En cours de traitement",
+      "review": "Une photo existe, pas encore finale",
+      "publish": "Finale, pas encore en ligne",
+      "published": "Sur AstroBin ou Reddit",
+      "paused": "Mis de côté"
+    },
+    "emptyColumn": "Rien ici",
+    "showAll_one": "Afficher {{count}} de plus",
+    "showAll_other": "Afficher {{count}} de plus",
+    "lastNight": "Dernière nuit : {{date}}",
+    "drag": "Déplacer {{name}}",
+    "startProcessing": "Commencer le traitement",
+    "since": "Depuis le {{date}}",
+    "markFinal": "Marquer comme finale",
+    "toPublish": "Ouvrir pour publier",
+    "nightsSince_one": "+{{count}} nuit depuis",
+    "nightsSince_other": "+{{count}} nuits depuis",
+    "reprocess": "Retraiter : retour à Prêt",
+    "moveTo": "Colonne de {{name}}",
+    "auto": "Auto",
+    "autoHint": "Laisser le tableau la placer à nouveau"
+  }
 }

@@ -405,6 +405,21 @@
   },
   {
     "method": "GET",
+    "path": "/board",
+    "guards": [
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/board/projects/:id",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/books",
     "guards": [
       "<anonymous>"
@@ -1845,6 +1860,14 @@
   },
   {
     "method": "DELETE",
+    "path": "/library/objects/:objectId/processed-images/:id",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
+    "method": "PATCH",
     "path": "/library/objects/:objectId/processed-images/:id",
     "guards": [
       "requireAdmin",

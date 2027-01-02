@@ -125,10 +125,13 @@ const stmts = {
   byId: db.prepare<[string], Row>('SELECT * FROM projects WHERE id = ?'),
   insert: db.prepare(`INSERT INTO projects (id, objectId, name, includeNewNights, createdAt, updatedAt)
     VALUES (@id, @objectId, @name, @includeNewNights, @now, @now)`),
+  finish: db.prepare('UPDATE projects SET finishedAt = ?, updatedAt = ? WHERE id = ? AND finishedAt IS NULL'),
+  reopen: db.prepare('UPDATE projects SET finishedAt = NULL, updatedAt = ? WHERE id = ? AND finishedAt IS NOT NULL'),
   save: db.prepare(`UPDATE projects SET name = @name, notes = @notes, includeNewNights = @includeNewNights,
     finalImageId = @finalImageId, finishedAt = @finishedAt, updatedAt = @updatedAt WHERE id = @id`),
   remove: db.prepare('DELETE FROM projects WHERE id = ?'),
   removeNights: db.prepare('DELETE FROM projectNights WHERE projectId = ?'),
+  removeBoardStage: db.prepare('DELETE FROM projectBoardStages WHERE projectId = ?'),
   nights: db.prepare<[string], { date: string; included: number }>('SELECT date, included FROM projectNights WHERE projectId = ?'),
   setNight: db.prepare(`INSERT INTO projectNights (projectId, date, included) VALUES (?, ?, ?)
     ON CONFLICT(projectId, date) DO UPDATE SET included = excluded.included`),
@@ -229,7 +232,10 @@ function build(row: Row, objectName: string, facts: ObjectFacts): ProjectDetail 
   const included = objectNights.filter(n => n.included);
   const dates = new Set(included.map(n => n.date));
   const final = facts.pictures.find(p => p.id === row.finalImageId) ?? null;
-  const pictures = facts.pictures.filter(p => p === final || [p.date, ...(p.runDates ?? [])].some(d => d !== null && dates.has(d)));
+  // A picture filed under no night (uploaded as it is, with no processing run) belongs to every project of its object:
+  // without it, it could not be chosen as the final picture, nor its publication found by the board.
+  const noNight = (p: ProcessedImageRecord) => !p.date && !(p.runDates?.length);
+  const pictures = facts.pictures.filter(p => p === final || noNight(p) || [p.date, ...(p.runDates ?? [])].some(d => d !== null && dates.has(d)));
   // The preview, not `thumbUrl`: a FITS thumbnail is 256 px, a blur across a card.
   const shown = (p: ProcessedImageRecord) => p.previewUrl;
   // A JPG or PNG is usually the finished edit and a FITS a stack still to be processed, so a FITS is the last resort.
@@ -262,7 +268,7 @@ function build(row: Row, objectName: string, facts: ObjectFacts): ProjectDetail 
   };
 }
 
-function summaryOf(d: ProjectDetail): ProjectSummary {
+export function summaryOf(d: ProjectDetail): ProjectSummary {
   return {
     id: d.id, objectId: d.objectId, objectName: d.objectName, name: d.name, status: d.status, finishedAt: d.finishedAt,
     includeNewNights: d.includeNewNights, nights: d.nights, frames: d.frames, exposureSec: d.exposureSec,
@@ -271,18 +277,24 @@ function summaryOf(d: ProjectDetail): ProjectSummary {
   };
 }
 
-/** Projects of live objects, newest activity first. */
-export async function listProjects(objectId?: string): Promise<ProjectSummary[]> {
+/** Every project of a live object (or of one object), with its nights and pictures, in no set order. */
+export async function listProjectDetails(objectId?: string): Promise<ProjectDetail[]> {
   const rows = objectId === undefined ? stmts.all.all() : stmts.forObject.all(objectId);
   const facts = new Map<string, ObjectFacts>();
-  const out: ProjectSummary[] = [];
+  const out: ProjectDetail[] = [];
   for (const row of rows) {
     const object = liveObject(row.objectId);
     if (!object) continue;
     let known = facts.get(row.objectId);
     if (!known) facts.set(row.objectId, known = await objectFacts(row.objectId));
-    out.push(summaryOf(build(row, object.objectName, known)));
+    out.push(build(row, object.objectName, known));
   }
+  return out;
+}
+
+/** Projects of live objects, newest activity first. */
+export async function listProjects(objectId?: string): Promise<ProjectSummary[]> {
+  const out = (await listProjectDetails(objectId)).map(summaryOf);
   const activity = (p: ProjectSummary) => [p.updatedAt.slice(0, 10), p.nights[0] ?? ''].sort()[1];
   return out.sort((a, b) => activity(b).localeCompare(activity(a)) || b.updatedAt.localeCompare(a.updatedAt));
 }
@@ -347,6 +359,19 @@ export async function updateProject(id: string, patch: ProjectPatchBody): Promis
   return getProject(id);
 }
 
+/**
+ * Marks a project finished at `at`, unless it already is. The board calls it when a project reaches Published, so a
+ * picture online ends the project here too. Answers whether anything changed.
+ */
+export function finishProject(id: string, at: string): boolean {
+  return stmts.finish.run(at, new Date().toISOString(), id).changes > 0;
+}
+
+/** Opens a finished project again (the board moved it back before To publish). Answers whether anything changed. */
+export function reopenProject(id: string): boolean {
+  return stmts.reopen.run(new Date().toISOString(), id).changes > 0;
+}
+
 export async function setProjectNights(id: string, dates: string[], included: boolean): Promise<ProjectDetail> {
   const { row } = find(id);
   const known = new Set((await objectFacts(row.objectId)).nights.map(n => n.date));
@@ -365,6 +390,7 @@ export function deleteProject(id: string): boolean {
     const row = stmts.byId.get(id);
     if (!row) return false;
     stmts.removeNights.run(id);
+    stmts.removeBoardStage.run(id);
     stmts.remove.run(id);
     followProjects(row.objectId);
     return true;

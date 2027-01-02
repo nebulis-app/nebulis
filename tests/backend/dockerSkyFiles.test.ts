@@ -9,8 +9,12 @@ const dockerfile = fs.readFileSync(path.join(process.cwd(), 'docker/Dockerfile')
 // COPY of a wildcard that matches a folder copies what is inside it, not the folder. The sky's vendored files were
 // unpacked into scripts/ that way, the download step could not find them, and the image shipped a blank Sky map.
 describe("the Docker build has the Sky map's files", () => {
-  it('copies the vendored folder as a folder, and no wildcard matches it', () => {
+  // The public repo has neither the vendored folder nor its COPY line: it tracks public/stellarium itself.
+  it.skipIf(!fs.existsSync('scripts/stellarium-vendor'))('copies the vendored folder as a folder', () => {
     expect(dockerfile).toMatch(/^COPY scripts\/stellarium-vendor\/ \.\/scripts\/stellarium-vendor\/$/m);
+  });
+
+  it('copies no wildcard that matches the vendored folder', () => {
     expect(dockerfile).toMatch(/^COPY scripts\/stellarium-\*\.\* \.\/scripts\/$/m);
     expect(dockerfile).not.toMatch(/^COPY scripts\/stellarium-\* /m);
   });

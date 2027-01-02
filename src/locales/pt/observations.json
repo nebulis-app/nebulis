@@ -1085,7 +1085,27 @@
     "measure_one": "Medir {{count}} subquadro",
     "measure_many": "Medir {{count}} subquadros",
     "measure_other": "Medir {{count}} subquadros",
-    "measuring": "Medindo a qualidade dos subquadros {{done}} / {{total}}"
+    "measuring": "Medindo a qualidade dos subquadros {{done}} / {{total}}",
+    "rename": "Renomear as exposições nas cópias",
+    "nameTemplate": "Nome de cada exposição",
+    "tokens": "Inserir uma parte do nome",
+    "insertToken": "Inserir {{token}}: {{meaning}}",
+    "token": {
+      "object": "o objeto",
+      "night": "a noite",
+      "filter": "o filtro",
+      "exposure": "a exposição, como 300s",
+      "gain": "o ganho, como gain100",
+      "bin": "o binning, como bin1",
+      "temp": "a temperatura do sensor, como -10C",
+      "n": "o número da exposição no seu grupo, como 0001",
+      "name": "o nome original do arquivo"
+    },
+    "unknownToken": "{{token}} não é uma parte que o Nebulis conheça.",
+    "needsCounter": "Adicione {n} ou {name}, para que cada arquivo tenha um nome próprio.",
+    "tooLong": "No máximo {{max}} caracteres.",
+    "example": "Por exemplo: {{name}}",
+    "renameHint": "Só as exposições do ZIP são renomeadas, mantendo a extensão. Os seus arquivos mantêm o nome, assim como os darks, flats e bias."
   },
   "stacking": {
     "stack": "Empilhar",

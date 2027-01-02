@@ -1024,7 +1024,27 @@
     "notMeasuredViewer": "Een beheerder kan ze meten.",
     "measure_one": "{{count}} subframe meten",
     "measure_other": "{{count}} subframes meten",
-    "measuring": "Kwaliteit van de subframes meten {{done}} / {{total}}"
+    "measuring": "Kwaliteit van de subframes meten {{done}} / {{total}}",
+    "rename": "Lights in de kopieën hernoemen",
+    "nameTemplate": "Naam van elke light",
+    "tokens": "Een deel van de naam invoegen",
+    "insertToken": "{{token}} invoegen: {{meaning}}",
+    "token": {
+      "object": "het object",
+      "night": "de nacht",
+      "filter": "het filter",
+      "exposure": "de belichting, zoals 300s",
+      "gain": "de gain, zoals gain100",
+      "bin": "de binning, zoals bin1",
+      "temp": "de sensortemperatuur, zoals -10C",
+      "n": "het nummer van de frame in zijn groep, zoals 0001",
+      "name": "de eigen naam van het bestand"
+    },
+    "unknownToken": "{{token}} is geen deel dat Nebulis kent.",
+    "needsCounter": "Voeg {n} of {name} toe, zodat elk bestand een eigen naam krijgt.",
+    "tooLong": "Hoogstens {{max}} tekens.",
+    "example": "Bijvoorbeeld: {{name}}",
+    "renameHint": "Alleen de lights in de ZIP worden hernoemd, met behoud van de extensie. Uw bestanden houden hun naam, net als de darks, flats en bias."
   },
   "stacking": {
     "stack": "Stacken",

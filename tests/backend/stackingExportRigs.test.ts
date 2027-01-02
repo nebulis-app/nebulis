@@ -173,6 +173,19 @@ describe('an object shot through two optical trains of one telescope', () => {
     expect(plan.totals.calibrationFrames).toBe(native.totals.calibrationFrames + reducer.totals.calibrationFrames);
   });
 
+  it('names the lights from the template in the copies, and leaves calibration names alone', async () => {
+    const data = await buildStackingPlan('NGC6888', [NATIVE_NIGHT]);
+    const names = buildExportEntries(data, 'wbpp', 'out', { nameTemplate: '{object}_{night}_{filter}_{exposure}_{gain}_{n}' }).map(e => e.name);
+    expect(names.filter(n => n.includes('/Lights/')).map(n => n.split('/').pop())).toEqual([
+      `NGC6888_${NATIVE_NIGHT}_H_180s_gain200_0001.fit`,
+      `NGC6888_${NATIVE_NIGHT}_H_180s_gain200_0002.fit`,
+    ]);
+    expect(names.filter(n => n.includes('/Flats/')).every(n => n.includes('_80.0ms_'))).toBe(true);
+    // No template: the files keep their own names.
+    const plain = buildExportEntries(data, 'siril', 'out', { nameTemplate: null }).map(e => e.name).filter(n => n.includes('/lights/'));
+    expect(plain.every(n => n.split('/').pop()!.startsWith('Light_NGC 6888_'))).toBe(true);
+  });
+
   it('exports each set in its own folder, with its own calibration, manifest and README', async () => {
     const data = await buildStackingPlan('NGC6888', [NATIVE_NIGHT, REDUCER_NIGHT]);
     const entries = buildExportEntries(data, 'wbpp', 'out');

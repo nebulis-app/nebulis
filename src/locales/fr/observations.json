@@ -1024,7 +1024,27 @@
     "notMeasuredViewer": "Un administrateur peut la mesurer.",
     "measure_one": "Mesurer {{count}} sous-pose",
     "measure_other": "Mesurer {{count}} sous-poses",
-    "measuring": "Mesure de la qualité des sous-poses {{done}} / {{total}}"
+    "measuring": "Mesure de la qualité des sous-poses {{done}} / {{total}}",
+    "rename": "Renommer les poses dans les copies",
+    "nameTemplate": "Nom de chaque pose",
+    "tokens": "Insérer une partie du nom",
+    "insertToken": "Insérer {{token}} : {{meaning}}",
+    "token": {
+      "object": "l'objet",
+      "night": "la nuit",
+      "filter": "le filtre",
+      "exposure": "la pose, comme 300s",
+      "gain": "le gain, comme gain100",
+      "bin": "le binning, comme bin1",
+      "temp": "la température du capteur, comme -10C",
+      "n": "le numéro de la pose dans son groupe, comme 0001",
+      "name": "le nom d'origine du fichier"
+    },
+    "unknownToken": "{{token}} n'est pas une partie connue de Nebulis.",
+    "needsCounter": "Ajoutez {n} ou {name}, pour que chaque fichier ait un nom à lui.",
+    "tooLong": "{{max}} caractères au plus.",
+    "example": "Par exemple : {{name}}",
+    "renameHint": "Seules les poses du ZIP sont renommées, avec leur extension. Vos fichiers gardent leur nom, comme les darks, flats et bias."
   },
   "stacking": {
     "stack": "Empiler",

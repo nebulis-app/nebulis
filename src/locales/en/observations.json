@@ -1024,7 +1024,27 @@
     "notMeasuredViewer": "An admin can measure it.",
     "measure_one": "Measure {{count}} sub-frame",
     "measure_other": "Measure {{count}} sub-frames",
-    "measuring": "Measuring sub-frame quality {{done}} / {{total}}"
+    "measuring": "Measuring sub-frame quality {{done}} / {{total}}",
+    "rename": "Rename the lights in the copies",
+    "nameTemplate": "Name of each light",
+    "tokens": "Insert a part of the name",
+    "insertToken": "Insert {{token}}: {{meaning}}",
+    "token": {
+      "object": "the object",
+      "night": "the night",
+      "filter": "the filter",
+      "exposure": "the exposure, as 300s",
+      "gain": "the gain, as gain100",
+      "bin": "the binning, as bin1",
+      "temp": "the sensor temperature, as -10C",
+      "n": "the frame's number in its group, as 0001",
+      "name": "the file's own name"
+    },
+    "unknownToken": "{{token}} is not a part Nebulis knows.",
+    "needsCounter": "Add {n} or {name}, so each file gets a name of its own.",
+    "tooLong": "At most {{max}} characters.",
+    "example": "For example: {{name}}",
+    "renameHint": "Only the lights in the ZIP are renamed, with their extension kept. Your files keep their names, and the darks, flats and bias keep theirs."
   },
   "stacking": {
     "stack": "Stack",

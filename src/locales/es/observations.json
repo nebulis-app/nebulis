@@ -1024,7 +1024,27 @@
     "notMeasuredViewer": "Un administrador puede medirla.",
     "measure_one": "Medir {{count}} subtoma",
     "measure_other": "Medir {{count}} subtomas",
-    "measuring": "Midiendo la calidad de las subtomas {{done}} / {{total}}"
+    "measuring": "Midiendo la calidad de las subtomas {{done}} / {{total}}",
+    "rename": "Renombrar las tomas en las copias",
+    "nameTemplate": "Nombre de cada toma",
+    "tokens": "Insertar una parte del nombre",
+    "insertToken": "Insertar {{token}}: {{meaning}}",
+    "token": {
+      "object": "el objeto",
+      "night": "la noche",
+      "filter": "el filtro",
+      "exposure": "la exposición, como 300s",
+      "gain": "la ganancia, como gain100",
+      "bin": "el binning, como bin1",
+      "temp": "la temperatura del sensor, como -10C",
+      "n": "el número de la toma en su grupo, como 0001",
+      "name": "el nombre original del archivo"
+    },
+    "unknownToken": "{{token}} no es una parte que Nebulis conozca.",
+    "needsCounter": "Añada {n} o {name}, para que cada archivo tenga un nombre propio.",
+    "tooLong": "Como máximo {{max}} caracteres.",
+    "example": "Por ejemplo: {{name}}",
+    "renameHint": "Solo se renombran las tomas del ZIP, conservando su extensión. Sus archivos conservan su nombre, igual que los darks, flats y bias."
   },
   "stacking": {
     "stack": "Apilar",

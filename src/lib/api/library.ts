@@ -1969,10 +1969,11 @@ export const getStackingPlan = (objectId: string, dates: string[], includeNotKep
   });
 
 /** Starts the ZIP build; poll it with getSubframesArchiveStatus like the sub-frame download. */
-export const startStackingExport = (objectId: string, dates: string[], includeNotKept: boolean, layout: StackingLayout, precalibrated = false) =>
+/** `nameTemplate` names the lights in the copies (server/lib/library/exportNames.ts); null keeps the files' own names. */
+export const startStackingExport = (objectId: string, dates: string[], includeNotKept: boolean, layout: StackingLayout, precalibrated = false, nameTemplate: string | null = null) =>
   fetchJSON<{ jobId: string; filesTotal: number }>(`/library/objects/${encodeURIComponent(objectId)}/stacking-export`, {
     method: 'POST',
-    body: JSON.stringify({ dates, includeNotKept, precalibrated, layout }),
+    body: JSON.stringify({ dates, includeNotKept, precalibrated, layout, ...(nameTemplate ? { nameTemplate } : {}) }),
   });
 
 

@@ -1827,6 +1827,14 @@
     ]
   },
   {
+    "method": "PUT",
+    "path": "/library/objects/:objectId/night-filter",
+    "guards": [
+      "requireAdmin",
+      "<anonymous>"
+    ]
+  },
+  {
     "method": "GET",
     "path": "/library/objects/:objectId/processed-images",
     "guards": [

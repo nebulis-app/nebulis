@@ -154,6 +154,8 @@ export interface LibrarySessionRow {
   /** FOCALLEN from the session's FITS, cached once `focalResolved` is 1. */
   fileFocalMm: number | null;
   focalResolved: number;
+  /** The filter the user says the night was shot through; NULL = the files decide. See library/nightFilter.ts. */
+  filterOverride: string | null;
 }
 
 export interface LibraryMetaRow {

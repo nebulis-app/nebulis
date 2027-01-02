@@ -964,6 +964,26 @@
       },
       "timelineHint": "Kliknij, aby przejść do tej godziny",
       "targetEmpty": "Puste: nie udało się umiejscowić obiektu w tej klatce. Wymaga to plate solvingu albo wycentrowanego celu, który jest w katalogu."
+    },
+    "filterChip": {
+      "setByHand": "Filtr ustawiony ręcznie dla tej nocy",
+      "fromFiles": "Filtr podany w plikach",
+      "noneInFiles": "Pliki nie podają filtra.",
+      "none": "Brak filtra",
+      "editTitle": "Ustaw filtr",
+      "title": "Filtr użyty tej nocy",
+      "explain": "Dla każdej klatki light tej nocy zastępuje filtr podany w plikach: integracja według filtra, cele, stackowanie i karta FILTER eksportowanych kopii, aby WBPP je pogrupował. Twoje pliki nie są zmieniane.",
+      "filesSay": "Pliki podają: {{filters}}",
+      "placeholder": "np. L-eNhance",
+      "alsoFor": "Także dla tych nocy",
+      "pickUnset": "Zaznacz te bez ustawionego filtra",
+      "clear": "Niech zdecydują pliki",
+      "save": "Zapisz",
+      "saveMany_one": "Zapisz dla {{count}} nocy",
+      "saveMany_few": "Zapisz dla {{count}} nocy",
+      "saveMany_many": "Zapisz dla {{count}} nocy",
+      "saveMany_other": "Zapisz dla {{count}} nocy",
+      "failed": "Nie udało się zapisać filtra."
     }
   },
   "calendarShare": {

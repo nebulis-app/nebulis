@@ -475,6 +475,14 @@ export interface ImportHistoryEntry {
 export const getImportHistory = (limit = 10, offset = 0) =>
   fetchJSON<{ entries: ImportHistoryEntry[]; total: number }>(`/library/import/history?limit=${limit}&offset=${offset}`);
 
+/** Say which filter some nights of an object were shot through, where their files do not say; null lets the files
+ *  decide again. The library's files are not changed. */
+export const setNightFilter = (objectId: string, dates: string[], filter: string | null) =>
+  fetchJSON<{ updated: string[]; nights: { date: string; filter: string | null }[] }>(
+    `/library/objects/${encodeURIComponent(objectId)}/night-filter`,
+    { method: 'PUT', body: JSON.stringify({ dates, filter }) },
+  );
+
 export const getLibrarySessions = (objectId: string, opts?: { includeVariants?: boolean }) =>
   fetchJSON<Session[]>(
     `/library/objects/${encodeURIComponent(objectId)}/sessions${opts?.includeVariants ? '?includeVariants=true' : ''}`

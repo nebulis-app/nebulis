@@ -27,6 +27,8 @@ export interface ObservationSummary {
   optics?: import('../../types').SessionOptics;
   /** Groups nights shot through the same telescope + optical train. */
   rigKey?: string;
+  /** The filter the night was shot through, set by hand (PUT night-filter); null when its files decide. Absent from an older server. */
+  filterOverride?: string | null;
 }
 
 export interface ObservationDetail extends ObservationSummary {

@@ -1,4 +1,8 @@
 # Changelog
+## Unreleased
+### New
+- **Filter of a night, set by hand:** for nights whose files name no filter or the wrong one (an OSC camera with a clip-in filter), the night's page lets you pick the filter, for several nights at once. It counts in the integration per filter and goals, matches flats, and goes into the FILTER card of exported copies so WBPP groups the frames by it. Your files are not changed. Web and Mac. See **Help -> Frame quality and stacking**. (thanks [@jjmartres](https://github.com/jjmartres))
+
 ## 2.4.0 (350) - December 16th, 2026
 ### New
 - **One Best list:** Planner, Explore, Best now and Plan My Night now share one ranking, which says why it picked each target and counts the frames you already have. Adjust it in **Settings -> Planner**.

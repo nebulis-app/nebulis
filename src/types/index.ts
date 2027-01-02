@@ -245,6 +245,9 @@ export interface Session {
   optics?: SessionOptics;
   /** Groups nights shot through the same telescope + optical train. */
   rigKey?: string;
+  /** The filter the night was shot through, set by hand where its files do not say; null when the files decide.
+   *  Absent from servers that predate it. */
+  filterOverride?: string | null;
 }
 
 /** Which optical configuration of its telescope shot a night. Mirrors

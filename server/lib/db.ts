@@ -1942,6 +1942,12 @@ addBookColumns(db);
   // the lookup was done even when it found nothing. No foreign key, like
   // siteId: deleting a config must degrade its sessions to "not set", never
   // touch observation history.
+  // The filter a night was shot through, set by hand when its files do not say (an OSC camera with a clip-in
+  // filter: no FILTER card, or the same generic one for two filters). NULL = the files decide. See
+  // library/nightFilter.ts.
+  if (!lsCols.some(c => c.name === 'filterOverride')) {
+    db.prepare('ALTER TABLE librarySessions ADD COLUMN filterOverride TEXT').run();
+  }
   if (!lsCols.some(c => c.name === 'opticalConfigId')) {
     db.prepare('ALTER TABLE librarySessions ADD COLUMN opticalConfigId TEXT').run();
   }

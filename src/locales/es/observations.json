@@ -866,6 +866,24 @@
       },
       "timelineHint": "Haz clic para ir a esa hora",
       "targetEmpty": "Vacío: no se pudo situar el objeto en esta imagen. Hace falta una resolución astrométrica o un objetivo centrado que esté en el catálogo."
+    },
+    "filterChip": {
+      "setByHand": "Filtro elegido a mano para esta noche",
+      "fromFiles": "Filtro indicado en los archivos",
+      "noneInFiles": "Los archivos no indican ningún filtro.",
+      "none": "Sin filtro",
+      "editTitle": "Elegir el filtro",
+      "title": "Filtro usado esta noche",
+      "explain": "Para cada light de la noche, sustituye el filtro que indican los archivos: integración por filtro, objetivos, apilado y la tarjeta FILTER de las copias exportadas, para que WBPP las agrupe. Sus archivos no se modifican.",
+      "filesSay": "Los archivos indican: {{filters}}",
+      "placeholder": "p. ej. L-eNhance",
+      "alsoFor": "También para estas noches",
+      "pickUnset": "Marcar las que no tienen filtro elegido",
+      "clear": "Dejar que decidan los archivos",
+      "save": "Guardar",
+      "saveMany_one": "Guardar para {{count}} noche",
+      "saveMany_other": "Guardar para {{count}} noches",
+      "failed": "No se pudo guardar el filtro."
     }
   },
   "calendarShare": {

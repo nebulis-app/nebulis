@@ -2337,6 +2337,7 @@ export const spec = {
           telescopeColor: nullable({ type: 'string' }),
           optics:        { $ref: '#/components/schemas/ObservationOptics' },
           rigKey:        { type: 'string' },
+          filterOverride: nullable({ type: 'string', description: 'The filter the night was shot through, set by hand (PUT /library/objects/{objectId}/night-filter); null when its files decide.' }),
           integrationSec: nullable({ type: 'number', description: 'How long the night was shot, the same figure on every page. Null when it is not known.' }),
           framesStacked: nullable({ type: 'integer', description: 'Frames shot that night, sub-frames included. Null when it is not known.' }),
           hasNote:       { type: 'boolean' },
@@ -3169,6 +3170,25 @@ export const spec = {
         type: 'object',
         required: ['opticalConfigId'],
         properties: { opticalConfigId: nullable({ type: 'string', minLength: 1 }) },
+      },
+      LibraryNightFilterInput: {
+        type: 'object',
+        required: ['dates'],
+        properties: {
+          dates:  { type: 'array', minItems: 1, maxItems: 1000, items: { type: 'string' }, description: 'The object\u2019s nights, as YYYY-MM-DD.' },
+          filter: nullable({ type: 'string', maxLength: 64, description: 'The filter they were shot through; null lets the files decide again; omitted changes nothing.' }),
+        },
+      },
+      LibraryNightFilterResult: {
+        type: 'object',
+        required: ['updated', 'nights'],
+        properties: {
+          updated: { type: 'array', items: { type: 'string' }, description: 'The nights changed.' },
+          nights: {
+            type: 'array',
+            items: { type: 'object', required: ['date', 'filter'], properties: { date: { type: 'string' }, filter: nullable({ type: 'string' }) } },
+          },
+        },
       },
       LibrarySiteInput: {
         type: 'object',
@@ -4351,6 +4371,7 @@ export const spec = {
           telescopeId:   nullable({ type: 'string' }),
           optics:        { $ref: '#/components/schemas/ObservationOptics' },
           rigKey:        { type: 'string' },
+          filterOverride: nullable({ type: 'string', description: 'The filter the night was shot through, set by hand (PUT /library/objects/{objectId}/night-filter); null when its files decide.' }),
           siteId:        nullable({ type: 'string', description: 'Null when the location was not explicitly tagged' }),
           locationSource: { type: 'string', enum: ['fits', 'exif', 'site'], description: "'exif' = the GPS a DWARF writes into stacked.jpg" },
           locationLabel: { type: 'string' },
@@ -7317,6 +7338,21 @@ export const spec = {
           403: { description: 'FORBIDDEN. Admin only.' },
           404: { description: 'NOT_FOUND' },
           422: { description: 'That configuration does not belong to the session\u2019s telescope' },
+        },
+      },
+    },
+    '/library/objects/{objectId}/night-filter': {
+      put: {
+        summary: 'Set the filter some nights were shot through',
+        tags: ['Library (Local)'],
+        description: 'Admin only. For nights whose files do not name their filter (an OSC camera with a clip-in filter). Replaces the files\u2019 filter for every light of those nights in the integration per filter, the goals, the stacking plan and the FILTER card of exported copies. The library\u2019s files are not changed. `null` lets the files decide again.',
+        parameters: [subIdParam('objectId')],
+        requestBody: jsonBody('LibraryNightFilterInput'),
+        responses: {
+          200: jsonResponse('Updated', 'LibraryNightFilterResult'),
+          403: { description: 'FORBIDDEN. Admin only.' },
+          404: { description: 'NOT_FOUND. None of the dates is a night of the object.' },
+          422: { description: 'VALIDATION_ERROR' },
         },
       },
     },

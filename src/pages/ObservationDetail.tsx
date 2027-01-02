@@ -1,5 +1,6 @@
 import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { isDiscTarget, isSunObject, isWideCaptureType } from '../lib/solarObject';
+import { namedFileFilters } from '../lib/nightFilter';
 import { SolarObjectContext, useSunWording } from '../components/objectMedia/solarObjectContext';
 import { useQuery, useQueryClient, useMutation, useMutationState } from '@tanstack/react-query';
 import { isImageFavoriteVars, type ImageFavoriteVars } from '../lib/favoriteMutations';
@@ -873,6 +874,7 @@ if (isLoading) {
         objectId, objectName: displayName, date, isProcessed: false,
       }
       : null;
+  const nightFileFilters = namedFileFilters(subFrames.map(f => f.filter));
   const shareItems: ShareMenuItem[] = [
     ...(heroPicture ? [{ id: 'picture', icon: Share2, label: t('observationDetail.nightPage.sharePicture'), title: t('observationDetail.nightPage.sharePictureTitle'), onSelect: () => setShareOpen(true) }] : []),
     {
@@ -996,6 +998,8 @@ if (isLoading) {
         } : undefined}
         onMove={observation && isAdmin ? () => setShowMoveModal(true) : null}
         onDelete={observation && isAdmin ? () => setShowDeleteModal(true) : null}
+        filterOverride={observation?.filterOverride}
+        fileFilters={observation && (subFrames.length > 0 || observation.filterOverride) ? nightFileFilters : undefined}
       />
 
       {/* Compare mode page-level banner */}

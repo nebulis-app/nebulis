@@ -49,6 +49,7 @@ import { activeSiteTimeZone } from '../siteTimeZone.js';
 import { getFilterAliasMap, normalizeFilterName } from './integration.js';
 import { indexedFileStats } from './libraryIndex.js';
 import { headerValuesOf, type HeaderValues } from './fitsHeaderCache.js';
+import { getNightFilter } from './nightFilter.js';
 
 /** Canonical filter name (built-in and user aliases, as in the integration
  *  breakdown), so a light shot through "H" finds flats labeled "Ha" when the
@@ -237,6 +238,7 @@ async function nightLights(
   fileTelescopes: Map<string, string>,
 ): Promise<{ lights: LightInfo[]; unmeasured: number }> {
   const report = buildSessionReport([objectId], night);
+  const nightFilter = getNightFilter(objectId, night) ?? null;
   // Size and date come from the library index where it has them, so a saved header costs no disk call at all.
   const indexed = indexedFileStats(report.frames.map(row => row.path));
   const read = await mapLimit(report.frames, READ_AT_ONCE, async (row): Promise<LightInfo | null> => {
@@ -254,7 +256,9 @@ async function nightLights(
       bytes: stamp.size,
       night,
       ...settings,
-      filter: normalize(settings.filter),
+      // A filter set by hand for the night (nightFilter.ts) wins over the files: the plan groups, matches flats and
+      // writes the copies' FILTER card by it.
+      filter: normalize(nightFilter ?? settings.filter),
       kept: row.kept,
       rig: rigFromHeader(header),
       offset: offsetFromHeader(header),

@@ -17,6 +17,9 @@
  *
  * Trivy runs from its own container, so nothing is installed; it needs only Docker. The image
  * reaches it through the Docker socket, so it scans exactly what was built here.
+ *
+ * The image is built from the public copy of the code, as GitHub builds it: a file the Dockerfile needs that is not
+ * published fails here, not after a release. A checkout that is already the public one builds from itself.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -89,11 +92,25 @@ const secretScan = scanForSecrets();
 if (secretScan === 3) fail('a committed file looks like it holds a key or token (see above). Remove it, and replace the key: it is in the git history.');
 if (secretScan !== 0) fail('the committed files could not be searched for secrets (see the error above).');
 
+/** Builds the image from the tree sync-public.mjs would publish, or from this folder when there is no sync script. */
+function buildImage() {
+  const build = cwd => run('docker', ['build', '--pull', '--build-arg', `APT_REFRESH=${new Date().toISOString()}`, '-f', 'docker/Dockerfile', '-t', SCAN_TAG, '.'], cwd);
+  const sync = path.join(ROOT, 'scripts', 'sync-public.mjs');
+  if (!fs.existsSync(sync)) return build(ROOT);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nebulis-public-image-'));
+  try {
+    const made = spawnSync(process.execPath, [sync, '--check'], { stdio: 'inherit', cwd: ROOT, env: { ...process.env, NEBULIS_PUBLIC_TREE_IN: dir } }).status;
+    return made === 0 ? build(path.join(dir, 'public')) : 1;
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 let target = imageRef;
 if (!target) {
   target = SCAN_TAG;
-  if (run('docker', ['build', '--pull', '--build-arg', `APT_REFRESH=${new Date().toISOString()}`, '-f', 'docker/Dockerfile', '-t', SCAN_TAG, '.']) !== 0) {
-    fail('the Docker image did not build.');
+  if (buildImage() !== 0) {
+    fail('the public copy of the code, or the Docker image built from it, failed (see above).');
   }
 }
 

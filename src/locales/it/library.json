@@ -113,7 +113,16 @@
       "valid": "Valido",
       "validTitle": "Entro la finestra di validità configurata (Impostazioni → Telescopi → Validità di dark/bias).",
       "unknown": "Sconosciuto",
-      "unknownTitle": "Nessuna data di ripresa leggibile da questi nomi di file, quindi la validità non può essere verificata."
+      "unknownTitle": "Nessuna data di ripresa leggibile da questi nomi di file, quindi la validità non può essere verificata.",
+      "until": "Valido fino al {{date}}.",
+      "expiredToday": "Scaduto oggi",
+      "expiredAgo_one": "Scaduto da {{count}} giorno",
+      "expiredAgo_other": "Scaduto da {{count}} giorni",
+      "expiresIn_one": "Scade tra {{count}} giorno",
+      "expiresIn_other": "Scade tra {{count}} giorni",
+      "daysLeft_one": "Valido · ancora {{count}} giorno",
+      "daysLeft_other": "Valido · ancora {{count}} giorni",
+      "expiredOn": "Scaduto il {{date}}."
     },
     "attachment": {
       "sessionTitle": "Sessione: {{date}}",

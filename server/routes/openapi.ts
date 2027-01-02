@@ -2061,6 +2061,7 @@ export const spec = {
           files:       { type: 'array', items: { $ref: '#/components/schemas/LibraryCalibrationFile' } },
           capturedAt:  nullable({ type: 'string' }),
           isExpired:   { type: 'boolean' },
+          expiresAt:   { type: ['string', 'null'], format: 'date-time', description: 'When a bias or dark set stops being valid: its capture date plus Settings → Library → Dark/bias validity. Null for flats and flat-darks, and when the capture date is unknown.' },
           attachments: { type: 'array', items: { $ref: '#/components/schemas/LibraryCalibrationAttachment' } },
           shares:      {
             type: 'array',

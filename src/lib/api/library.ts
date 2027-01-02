@@ -228,6 +228,9 @@ export interface CalibrationSettingsGroup {
    *  dark bundles only (resolved per-bundle for a `mixed` group), always
    *  false for flat/flat-dark. */
   isExpired: boolean;
+  /** When a bias/dark set stops being valid (capture date + Settings → Library → Dark/bias validity); null for flats,
+   *  flat-darks and an unknown capture date. Absent from an older server. */
+  expiresAt?: string | null;
   /** Where this bundle is attached — flat/flat-dark bundles only. Absent
    *  (not just empty) for bias/dark/mixed groups, which can't be attached at
    *  all — see calibrationAttachments.ts. */

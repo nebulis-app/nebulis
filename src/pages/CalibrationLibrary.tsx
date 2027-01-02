@@ -52,6 +52,7 @@ import { Select } from '../components/ui/Select';
 import { AttachCalibrationModal } from '../components/AttachCalibrationModal';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { CalibrationNeedsCard } from '../components/calibrations/CalibrationNeedsCard';
+import { calibrationExpiry } from '../lib/calibrationExpiry';
 
 /** Only flats and their matching flat-darks are session-specific enough to
  *  need attaching to an object at all — bias/darks stay valid across
@@ -83,6 +84,34 @@ function resolveRowType(group: CalibrationGroup, set: CalibrationSettingsGroup):
  *  matching flat-darks, with Dwarf's blended folder last since it isn't one
  *  type. */
 const TYPE_ORDER: CalibrationFrameType[] = ['bias', 'dark', 'flat', 'flatDark', 'mixed'];
+
+/** A dark or bias set's validity: days left (amber in the last two weeks), or how long ago it expired, with the date
+ *  in the tip. An older server sends no `expiresAt`: then only Valid or Expired, as before. */
+function ExpiryStatus({ set, isDark, t }: { set: CalibrationSettingsGroup; isDark: boolean; t: TFunction }) {
+  const expiry = calibrationExpiry(set.expiresAt);
+  const date = expiry ? formatDate(expiry.expiresAt, { dateStyle: 'long' }) : '';
+  const until = !expiry ? '' : ` ${expiry.state === 'expired' ? t('calibrations.status.expiredOn', { date }) : t('calibrations.status.until', { date })}`;
+  const tone = { amber: isDark ? 'text-amber-400' : 'text-amber-700', emerald: isDark ? 'text-emerald-400' : 'text-emerald-700', slate: isDark ? 'text-slate-500' : 'text-slate-400' };
+  const dot = { amber: 'bg-amber-500', emerald: 'bg-emerald-500', slate: 'bg-slate-500' };
+  const badge = (color: keyof typeof tone, label: string, tip: string) => (
+    <Tip text={tip} describe={false} className="inline-flex">
+      <span className={`inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-medium ${tone[color]}`}>
+        <span className={`h-1.5 w-1.5 rounded-full ${dot[color]}`} aria-hidden="true" />
+        {label}
+      </span>
+    </Tip>
+  );
+  if (set.isExpired || expiry?.state === 'expired') {
+    const label = expiry?.state === 'expired'
+      ? (expiry.daysAgo === 0 ? t('calibrations.status.expiredToday') : t('calibrations.status.expiredAgo', { count: expiry.daysAgo }))
+      : t('calibrations.status.expired');
+    return badge('amber', label, t('calibrations.status.expiredTitle') + until);
+  }
+  if (expiry?.state === 'soon') return badge('amber', t('calibrations.status.expiresIn', { count: expiry.daysLeft }), t('calibrations.status.validTitle') + until);
+  if (expiry?.state === 'valid') return badge('emerald', t('calibrations.status.daysLeft', { count: expiry.daysLeft }), t('calibrations.status.validTitle') + until);
+  if (set.capturedAt) return badge('emerald', t('calibrations.status.valid'), t('calibrations.status.validTitle'));
+  return badge('slate', t('calibrations.status.unknown'), t('calibrations.status.unknownTitle'));
+}
 
 function formatDateTime(iso: string | null): string {
   if (!iso) return '–';
@@ -335,40 +364,7 @@ function SettingsGroupTable({
                   )}
                   {showStatusColumn && (
                     <td className="px-4 py-3">
-                      {!rowAges ? null : set.isExpired ? (
-                        <Tip text={t('calibrations.status.expiredTitle')} describe={false} className="inline-flex">
-                          <span
-                            className={`inline-flex items-center gap-1.5 text-xs font-medium ${
-                              isDark ? 'text-amber-400' : 'text-amber-700'
-                            }`}
-                          >
-                            <span className="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden="true" />
-                            {t('calibrations.status.expired')}
-                          </span>
-                        </Tip>
-                      ) : set.capturedAt ? (
-                        <Tip text={t('calibrations.status.validTitle')} describe={false} className="inline-flex">
-                          <span
-                            className={`inline-flex items-center gap-1.5 text-xs font-medium ${
-                              isDark ? 'text-emerald-400' : 'text-emerald-700'
-                            }`}
-                          >
-                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
-                            {t('calibrations.status.valid')}
-                          </span>
-                        </Tip>
-                      ) : (
-                        <Tip text={t('calibrations.status.unknownTitle')} describe={false} className="inline-flex">
-                          <span
-                            className={`inline-flex items-center gap-1.5 text-xs font-medium ${
-                              isDark ? 'text-slate-500' : 'text-slate-400'
-                            }`}
-                          >
-                            <span className="h-1.5 w-1.5 rounded-full bg-slate-500" aria-hidden="true" />
-                            {t('calibrations.status.unknown')}
-                          </span>
-                        </Tip>
-                      )}
+                      {!rowAges ? null : <ExpiryStatus set={set} isDark={isDark} t={t} />}
                     </td>
                   )}
                   <td className="px-4 py-3">

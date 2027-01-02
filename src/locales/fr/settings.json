@@ -1979,6 +1979,11 @@
           "short": "Calibration manquante",
           "label": "Calibration manquante pour cette nuit",
           "help": "À l’heure du contrôle du soir, les darks, flats et flat-darks ou bias dont les cibles planifiées de la nuit auront besoin et qui manquent dans la bibliothèque de calibration. Déduit de la dernière nuit imagée de chaque cible, comme l’appariement de l’export pour l’empilement ; une cible jamais imagée est ignorée. Une fois par nuit, seulement s’il manque quelque chose."
+        },
+        "expiring": {
+          "short": "Darks ou bias qui expirent",
+          "label": "Darks ou bias bientôt expirés",
+          "help": "À l'heure de la vérification du soir, les lots de darks et de bias qui expirent dans les deux semaines, et ceux qui viennent d'expirer (Paramètres → Bibliothèque → Validité des dark/bias). Chaque lot est annoncé une fois à l'approche de sa date et une fois quand il la dépasse ; un lot remplacé par un plus récent aux mêmes réglages est ignoré. Une fois par jour, seulement s'il y a du nouveau."
         }
       }
     },

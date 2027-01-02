@@ -377,7 +377,7 @@ test.describe('Settings → Alerts: add, test, pause, delete', () => {
     const dialog = page.getByRole('dialog');
     const group = (name: string) => dialog.getByRole('button', { name: new RegExp(`^${name}`) });
     await expect(group('Before the night')).toHaveAttribute('aria-expanded', 'true');
-    await expect(group('Before the night')).toContainText('2 of 6');
+    await expect(group('Before the night')).toContainText('2 of 7');
     await expect(group('After the night')).toHaveAttribute('aria-expanded', 'true');
     await expect(group('After the night')).toContainText('1 of 4');
     await expect(group('While imaging')).toHaveAttribute('aria-expanded', 'false');
@@ -385,7 +385,7 @@ test.describe('Settings → Alerts: add, test, pause, delete', () => {
 
     // Ticking in a group updates its count and does not fold it.
     await dialog.getByRole('checkbox', { name: /Calibration missing for tonight/ }).check();
-    await expect(group('Before the night')).toContainText('3 of 6');
+    await expect(group('Before the night')).toContainText('3 of 7');
     await expect(group('Before the night')).toHaveAttribute('aria-expanded', 'true');
 
     // A folded group opens, and what is ticked inside it is saved.

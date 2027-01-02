@@ -129,7 +129,22 @@
       "valid": "Ważny",
       "validTitle": "W skonfigurowanym okresie ważności (Ustawienia → Teleskopy → Ważność darków/biasów).",
       "unknown": "Nieznany",
-      "unknownTitle": "Z nazw tych plików nie da się odczytać daty wykonania, więc nie można sprawdzić ważności."
+      "unknownTitle": "Z nazw tych plików nie da się odczytać daty wykonania, więc nie można sprawdzić ważności.",
+      "until": "Ważne do {{date}}.",
+      "expiredToday": "Wygasło dzisiaj",
+      "expiredAgo_one": "Wygasło {{count}} dzień temu",
+      "expiredAgo_few": "Wygasło {{count}} dni temu",
+      "expiredAgo_many": "Wygasło {{count}} dni temu",
+      "expiredAgo_other": "Wygasło {{count}} dnia temu",
+      "expiresIn_one": "Wygasa za {{count}} dzień",
+      "expiresIn_few": "Wygasa za {{count}} dni",
+      "expiresIn_many": "Wygasa za {{count}} dni",
+      "expiresIn_other": "Wygasa za {{count}} dnia",
+      "daysLeft_one": "Ważne · jeszcze {{count}} dzień",
+      "daysLeft_few": "Ważne · jeszcze {{count}} dni",
+      "daysLeft_many": "Ważne · jeszcze {{count}} dni",
+      "daysLeft_other": "Ważne · jeszcze {{count}} dnia",
+      "expiredOn": "Wygasło {{date}}."
     },
     "attachment": {
       "sessionTitle": "Sesja: {{date}}",

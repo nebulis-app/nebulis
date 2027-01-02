@@ -1,4 +1,8 @@
 # Changelog
+## Unreleased
+### New
+- **Dark and bias validity in days:** the Calibrations page shows how many days each dark and bias set has left before it expires, or how long ago it did, and a new alert, Darks or bias expiring, warns two weeks ahead. Web and Mac. See **Help -> Frame quality and stacking** and **Help -> Alerts**. (thanks [@jjmartres](https://github.com/jjmartres))
+
 ## 2.4.0 (350) - December 16th, 2026
 ### New
 - **One Best list:** Planner, Explore, Best now and Plan My Night now share one ranking, which says why it picked each target and counts the frames you already have. Adjust it in **Settings -> Planner**.

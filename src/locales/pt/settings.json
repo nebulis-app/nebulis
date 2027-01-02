@@ -2021,6 +2021,11 @@
           "short": "Calibração ausente",
           "label": "Calibração ausente para esta noite",
           "help": "No horário da verificação noturna, os darks, flats e flat darks ou bias de que os alvos planejados para esta noite vão precisar e que a Biblioteca de calibração não tem. Calculado a partir da última noite capturada de cada alvo, da mesma forma que Exportar para empilhamento faz a correspondência; um alvo nunca capturado fica de fora. Uma vez por noite, somente quando falta algo."
+        },
+        "expiring": {
+          "short": "Darks ou bias a expirar",
+          "label": "Darks ou bias prestes a expirar",
+          "help": "Na hora da verificação da noite, os conjuntos de darks e bias que expiram nas próximas duas semanas e os que acabaram de expirar (Configurações → Biblioteca → Validade de dark/bias). Cada conjunto é avisado uma vez ao se aproximar da data e outra ao ultrapassá-la; um conjunto substituído por outro mais recente com as mesmas configurações é ignorado. Uma vez por dia, só quando há novidades."
         }
       }
     },

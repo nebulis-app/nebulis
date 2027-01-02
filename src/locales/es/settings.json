@@ -1979,6 +1979,11 @@
           "short": "Falta calibración",
           "label": "Falta calibración para esta noche",
           "help": "A la hora de la comprobación de la tarde, los darks, flats y flat darks o bias que necesitarán los objetivos planificados de esta noche y que faltan en la biblioteca de calibración. Se deduce de la última noche fotografiada de cada objetivo, como empareja la exportación para apilar; un objetivo nunca fotografiado se omite. Una vez por noche y solo si falta algo."
+        },
+        "expiring": {
+          "short": "Darks o bias que caducan",
+          "label": "Darks o bias a punto de caducar",
+          "help": "A la hora de la comprobación de la tarde, los conjuntos de darks y bias que caducan en las próximas dos semanas y los que acaban de caducar (Configuración → Biblioteca → Validez de dark/bias). Cada conjunto se avisa una vez al acercarse su fecha y otra al pasarla; se omite un conjunto sustituido por otro más reciente con los mismos ajustes. Una vez al día, solo si hay novedades."
         }
       }
     },

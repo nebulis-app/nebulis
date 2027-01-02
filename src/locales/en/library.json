@@ -113,7 +113,16 @@
       "valid": "Valid",
       "validTitle": "Within the configured validity window (Settings → Telescopes → Dark/bias validity).",
       "unknown": "Unknown",
-      "unknownTitle": "No capture date could be read from these filenames, so validity can't be checked."
+      "unknownTitle": "No capture date could be read from these filenames, so validity can't be checked.",
+      "until": "Valid until {{date}}.",
+      "expiredToday": "Expired today",
+      "expiredAgo_one": "Expired {{count}} day ago",
+      "expiredAgo_other": "Expired {{count}} days ago",
+      "expiresIn_one": "Expires in {{count}} day",
+      "expiresIn_other": "Expires in {{count}} days",
+      "daysLeft_one": "Valid · {{count}} day left",
+      "daysLeft_other": "Valid · {{count}} days left",
+      "expiredOn": "Expired on {{date}}."
     },
     "attachment": {
       "sessionTitle": "Session: {{date}}",

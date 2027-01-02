@@ -8,7 +8,7 @@
  */
 import { localDateKey } from '../timezone.js';
 import type {
-  AlertDetails, AlertEvent, AlertLanguage, AsiairTroubleAlertData, CalibrationMissingAlertData, CalibrationMissingSet, ClearNightAlertData, GoalCloseAlertData,
+  AlertDetails, AlertEvent, AlertLanguage, AsiairTroubleAlertData, CalibrationExpiringSet, CalibrationMissingAlertData, CalibrationMissingSet, ClearNightAlertData, GoalCloseAlertData,
   GoalReachedAlertData, ImportAlertData, IssTransitAlertData, WatchdogAlertData,
 } from './types.js';
 
@@ -59,6 +59,15 @@ const STRINGS = {
     calGain: 'gain {v}',
     calOffset: 'offset {v}',
     calFor: 'for {objects}',
+    expTitle: 'Darks or bias to shoot again',
+    expTitleOne: '{kind} to shoot again',
+    expBias: 'Bias',
+    expSoon: 'expire in {days} days ({date})',
+    expTomorrow: 'expire tomorrow',
+    expToday: 'expired today',
+    expYesterday: 'expired yesterday',
+    expAgo: 'expired {days} days ago',
+    expFiles: '{n} files',
     watchdogSoftAdvice: 'Check the focus.',
     seeing1: 'excellent', seeing2: 'good', seeing3: 'average', seeing4: 'poor', seeing5: 'bad',
     updateTitle: 'Nebulis {version} is available',
@@ -185,6 +194,15 @@ const STRINGS = {
     calGain: 'gain {v}',
     calOffset: 'offset {v}',
     calFor: 'pour {objects}',
+    expTitle: 'Darks ou bias à refaire',
+    expTitleOne: '{kind} à refaire',
+    expBias: 'Bias',
+    expSoon: 'expirent dans {days} jours ({date})',
+    expTomorrow: 'expirent demain',
+    expToday: 'expirés aujourd\'hui',
+    expYesterday: 'expirés hier',
+    expAgo: 'expirés depuis {days} jours',
+    expFiles: '{n} fichiers',
     watchdogSoftAdvice: 'Vérifiez la mise au point.',
     seeing1: 'excellent', seeing2: 'bon', seeing3: 'moyen', seeing4: 'médiocre', seeing5: 'mauvais',
     updateTitle: 'Nebulis {version} est disponible',
@@ -311,6 +329,15 @@ const STRINGS = {
     calGain: 'Gain {v}',
     calOffset: 'Offset {v}',
     calFor: 'für {objects}',
+    expTitle: 'Darks oder Bias neu aufnehmen',
+    expTitleOne: '{kind} neu aufnehmen',
+    expBias: 'Bias',
+    expSoon: 'laufen in {days} Tagen ab ({date})',
+    expTomorrow: 'laufen morgen ab',
+    expToday: 'heute abgelaufen',
+    expYesterday: 'gestern abgelaufen',
+    expAgo: 'seit {days} Tagen abgelaufen',
+    expFiles: '{n} Dateien',
     watchdogSoftAdvice: 'Prüfen Sie den Fokus.',
     seeing1: 'ausgezeichnet', seeing2: 'gut', seeing3: 'mittel', seeing4: 'schlecht', seeing5: 'sehr schlecht',
     updateTitle: 'Nebulis {version} ist verfügbar',
@@ -437,6 +464,15 @@ const STRINGS = {
     calGain: 'ganancia {v}',
     calOffset: 'offset {v}',
     calFor: 'para {objects}',
+    expTitle: 'Darks o bias para repetir',
+    expTitleOne: '{kind} para repetir',
+    expBias: 'Bias',
+    expSoon: 'caducan en {days} días ({date})',
+    expTomorrow: 'caducan mañana',
+    expToday: 'caducados hoy',
+    expYesterday: 'caducados ayer',
+    expAgo: 'caducados hace {days} días',
+    expFiles: '{n} archivos',
     watchdogSoftAdvice: 'Revisa el enfoque.',
     seeing1: 'excelente', seeing2: 'bueno', seeing3: 'medio', seeing4: 'malo', seeing5: 'muy malo',
     updateTitle: 'Nebulis {version} está disponible',
@@ -563,6 +599,15 @@ const STRINGS = {
     calGain: 'gain {v}',
     calOffset: 'offset {v}',
     calFor: 'voor {objects}',
+    expTitle: 'Darks of bias opnieuw maken',
+    expTitleOne: '{kind} opnieuw maken',
+    expBias: 'Bias',
+    expSoon: 'verlopen over {days} dagen ({date})',
+    expTomorrow: 'verlopen morgen',
+    expToday: 'vandaag verlopen',
+    expYesterday: 'gisteren verlopen',
+    expAgo: '{days} dagen geleden verlopen',
+    expFiles: '{n} bestanden',
     watchdogSoftAdvice: 'Controleer de focus.',
     seeing1: 'uitstekend', seeing2: 'goed', seeing3: 'gemiddeld', seeing4: 'slecht', seeing5: 'zeer slecht',
     updateTitle: 'Nebulis {version} is beschikbaar',
@@ -689,6 +734,15 @@ const STRINGS = {
     calGain: 'gain {v}',
     calOffset: 'offset {v}',
     calFor: 'per {objects}',
+    expTitle: 'Dark o bias da rifare',
+    expTitleOne: '{kind} da rifare',
+    expBias: 'Bias',
+    expSoon: 'scadono tra {days} giorni ({date})',
+    expTomorrow: 'scadono domani',
+    expToday: 'scaduti oggi',
+    expYesterday: 'scaduti ieri',
+    expAgo: 'scaduti da {days} giorni',
+    expFiles: '{n} file',
     watchdogSoftAdvice: 'Controlla la messa a fuoco.',
     seeing1: 'eccellente', seeing2: 'buono', seeing3: 'medio', seeing4: 'scarso', seeing5: 'pessimo',
     updateTitle: 'Nebulis {version} è disponibile',
@@ -815,6 +869,15 @@ const STRINGS = {
     calGain: 'gain {v}',
     calOffset: 'offset {v}',
     calFor: 'dla: {objects}',
+    expTitle: 'Darki lub biasy do ponownego wykonania',
+    expTitleOne: '{kind} do ponownego wykonania',
+    expBias: 'Biasy',
+    expSoon: 'wygasają za {days} dni ({date})',
+    expTomorrow: 'wygasają jutro',
+    expToday: 'wygasły dzisiaj',
+    expYesterday: 'wygasły wczoraj',
+    expAgo: 'wygasły {days} dni temu',
+    expFiles: 'plików: {n}',
     watchdogSoftAdvice: 'Sprawdź ostrość.',
     seeing1: 'doskonały', seeing2: 'dobry', seeing3: 'przeciętny', seeing4: 'słaby', seeing5: 'zły',
     updateTitle: 'Dostępny jest Nebulis {version}',
@@ -941,6 +1004,15 @@ const STRINGS = {
     calGain: 'ganho {v}',
     calOffset: 'offset {v}',
     calFor: 'para {objects}',
+    expTitle: 'Darks ou bias para refazer',
+    expTitleOne: '{kind} para refazer',
+    expBias: 'Bias',
+    expSoon: 'expiram em {days} dias ({date})',
+    expTomorrow: 'expiram amanhã',
+    expToday: 'expiraram hoje',
+    expYesterday: 'expiraram ontem',
+    expAgo: 'expiraram há {days} dias',
+    expFiles: '{n} arquivos',
     watchdogSoftAdvice: 'Verifique o foco.',
     seeing1: 'excelente', seeing2: 'bom', seeing3: 'médio', seeing4: 'fraco', seeing5: 'ruim',
     updateTitle: 'Nebulis {version} está disponível',
@@ -1410,6 +1482,12 @@ function eventMessage(event: AlertEvent, lang: AlertLanguage, options: AlertForm
     }
     case 'calibration.missing':
       return calibrationMessage(event.data, s);
+    case 'calibration.expiring': {
+      const lines = event.data.sets.map(set => expiringSetLine(set, s, lang));
+      const kinds = [...new Set(event.data.sets.map(set => set.kind))];
+      const title = kinds.length === 1 ? fill(s.expTitleOne, { kind: kinds[0] === 'dark' ? s.calDark : s.expBias }) : s.expTitle;
+      return { title, body: lines.join('\n'), tags: ['hourglass'], url: null };
+    }
     case 'night.poor': {
       const d = event.data;
       const body = fill(s.poorBody, { date: formatNight(d.night, lang), kept: d.keptPercent, frames: d.frames, usual: d.usualKeptPercent });
@@ -1434,6 +1512,21 @@ function eventMessage(event: AlertEvent, lang: AlertLanguage, options: AlertForm
   }
 }
 
+/** "Darks 120 s, gain 100, -10 °C, ASI2600MM (Redcat): expire in 9 days (8 January)". */
+function expiringSetLine(set: CalibrationExpiringSet, s: Strings, lang: AlertLanguage): string {
+  const parts: string[] = [];
+  if (set.kind === 'dark' && set.exposureSec !== null) parts.push(`${set.exposureSec} s`);
+  if (set.gain !== null) parts.push(fill(s.calGain, { v: set.gain }));
+  if (set.kind === 'dark' && set.sensorTempC !== null) parts.push(`${Math.round(set.sensorTempC)} °C`);
+  if (set.camera) parts.push(set.camera);
+  if (set.binning !== null && set.binning !== 1) parts.push(`bin ${set.binning}`);
+  parts.push(fill(s.expFiles, { n: set.fileCount }));
+  const when = set.stage === 'soon'
+    ? (set.days <= 1 ? s.expTomorrow : fill(s.expSoon, { days: set.days, date: formatNight(set.expiresAt.slice(0, 10), lang) }))
+    : set.days === 0 ? s.expToday : set.days === 1 ? s.expYesterday : fill(s.expAgo, { days: set.days });
+  const where = set.telescope ? ` (${set.telescope})` : '';
+  return `${set.kind === 'dark' ? s.calDark : s.expBias}: ${parts.join(', ')}${where}: ${when}`;
+}
 /** What to set for a missing set, without its camera: "300 s, gain 100, offset 50, −10 °C". */
 function calibrationSettings(set: CalibrationMissingSet, s: Strings): string[] {
   const parts: string[] = [];

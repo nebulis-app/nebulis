@@ -120,7 +120,16 @@
       "valid": "Valide",
       "validTitle": "Dans la fenêtre de validité configurée (Paramètres → Télescopes → Validité dark/bias).",
       "unknown": "Inconnu",
-      "unknownTitle": "Aucune date de capture n'a pu être lue dans ces noms de fichiers, la validité ne peut donc pas être vérifiée."
+      "unknownTitle": "Aucune date de capture n'a pu être lue dans ces noms de fichiers, la validité ne peut donc pas être vérifiée.",
+      "until": "Valide jusqu'au {{date}}.",
+      "expiredToday": "Expiré aujourd'hui",
+      "expiredAgo_one": "Expiré depuis {{count}} jour",
+      "expiredAgo_other": "Expiré depuis {{count}} jours",
+      "expiresIn_one": "Expire dans {{count}} jour",
+      "expiresIn_other": "Expire dans {{count}} jours",
+      "daysLeft_one": "Valide · encore {{count}} jour",
+      "daysLeft_other": "Valide · encore {{count}} jours",
+      "expiredOn": "Expiré le {{date}}."
     },
     "attachment": {
       "sessionTitle": "Session : {{date}}",

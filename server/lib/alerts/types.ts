@@ -11,7 +11,7 @@ export type AlertChannelKind = (typeof ALERT_CHANNEL_KINDS)[number];
 
 /** Events a channel can subscribe to. `test` is not subscribable: it goes to
  *  the one channel being tested. */
-export const ALERT_EVENTS = ['import.finished', 'import.failed', 'night.clear', 'night.dew', 'night.watchdog', 'imaging.stalled', 'storage.low', 'battery.low', 'frames.dropping', 'clouds.arriving', 'goal.reached', 'goal.close', 'night.poor', 'calibration.missing', 'update.available', 'iss.pass', 'iss.transit', 'asiair.trouble'] as const;
+export const ALERT_EVENTS = ['import.finished', 'import.failed', 'night.clear', 'night.dew', 'night.watchdog', 'imaging.stalled', 'storage.low', 'battery.low', 'frames.dropping', 'clouds.arriving', 'goal.reached', 'goal.close', 'night.poor', 'calibration.missing', 'calibration.expiring', 'update.available', 'iss.pass', 'iss.transit', 'asiair.trouble'] as const;
 export type AlertEventType = (typeof ALERT_EVENTS)[number];
 
 export const ALERT_LANGUAGES = ['en', 'fr', 'de', 'es', 'nl', 'it', 'pl', 'pt'] as const;
@@ -309,6 +309,29 @@ export interface CalibrationMissingAlertData {
   sets: CalibrationMissingSet[];
 }
 
+/** A dark or bias set close to its validity date, or just past it (Settings → Library → Dark/bias validity). */
+export interface CalibrationExpiringSet {
+  kind: 'dark' | 'bias';
+  camera: string | null;
+  /** The telescope whose library holds it, or null for the shared pool. */
+  telescope: string | null;
+  exposureSec: number | null;
+  gain: number | null;
+  binning: number | null;
+  sensorTempC: number | null;
+  fileCount: number;
+  capturedAt: string;
+  expiresAt: string;
+  /** `soon`: expires within two weeks, `days` left. `expired`: expired `days` ago (0 today). */
+  stage: 'soon' | 'expired';
+  days: number;
+}
+
+/** Dark and bias sets about to expire or just expired, sent once a day at the evening check when there is news. */
+export interface CalibrationExpiringAlertData {
+  sets: CalibrationExpiringSet[];
+}
+
 /** A night whose frames came out well below the object's other nights, once they were measured. */
 export interface PoorNightAlertData {
   objectId: string;
@@ -346,6 +369,7 @@ export type AlertEvent =
   | { type: 'goal.reached'; occurredAt: string; data: GoalReachedAlertData }
   | { type: 'goal.close'; occurredAt: string; data: GoalCloseAlertData }
   | { type: 'calibration.missing'; occurredAt: string; data: CalibrationMissingAlertData }
+  | { type: 'calibration.expiring'; occurredAt: string; data: CalibrationExpiringAlertData }
   | { type: 'night.poor'; occurredAt: string; data: PoorNightAlertData }
   | { type: 'update.available'; occurredAt: string; data: UpdateAlertData }
   | { type: 'iss.pass'; occurredAt: string; data: IssPassAlertData }

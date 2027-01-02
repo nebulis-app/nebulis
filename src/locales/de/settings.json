@@ -1979,6 +1979,11 @@
           "short": "Kalibrierung fehlt",
           "label": "Kalibrierung fehlt für heute Nacht",
           "help": "Zur Uhrzeit der Abendprüfung die Darks, Flats und Flat-Darks oder Bias, die die für heute Nacht geplanten Ziele brauchen und die in der Kalibrierungsbibliothek fehlen. Abgeleitet aus der letzten aufgenommenen Nacht jedes Ziels, so wie der Export zum Stacken zuordnet; ein noch nie aufgenommenes Ziel bleibt außen vor. Einmal pro Nacht und nur, wenn etwas fehlt."
+        },
+        "expiring": {
+          "short": "Darks oder Bias laufen ab",
+          "label": "Darks oder Bias laufen bald ab",
+          "help": "Zur abendlichen Prüfzeit die Dark- und Bias-Sätze, die innerhalb von zwei Wochen ablaufen, und die gerade abgelaufenen (Einstellungen → Bibliothek → Gültigkeit von Dark/Bias). Jeder Satz wird einmal vor seinem Datum und einmal danach gemeldet; ein Satz, den ein neuerer mit denselben Einstellungen ersetzt, wird übergangen. Einmal am Tag, nur wenn es etwas Neues gibt."
         }
       }
     },

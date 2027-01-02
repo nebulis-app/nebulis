@@ -12,6 +12,7 @@
  *   - an integration goal reached, or within reach of tonight's imaging (goalAlerts.ts);
  *   - a night whose measured frames came out well below the object's other nights (poorNight.ts);
  *   - calibration sets tonight's planned targets will need and the library lacks (calibrationMissing.ts);
+ *   - dark and bias sets about to expire or just expired (calibrationExpiring.ts);
  *   - ISS passes, each destination at its own lead time and minimum altitude (issPass.ts);
  *   - ISS transits of the Moon and the Sun, a day and two hours ahead, within each destination's radius (issTransit.ts);
  *   - the update checker, through onUpdateAvailable (appUpdate/state.ts),
@@ -28,6 +29,7 @@ import { startAsiairTroubleScheduler } from './asiairTrouble.js';
 import { startGoalAlertScheduler } from './goalAlerts.js';
 import { startPoorNightScheduler } from './poorNight.js';
 import { startCalibrationMissingScheduler } from './calibrationMissing.js';
+import { startCalibrationExpiringScheduler } from './calibrationExpiring.js';
 import { startImportDigestScheduler } from './importDigest.js';
 import { startIssPassScheduler } from './issPass.js';
 import { startIssTransitScheduler } from './issTransit.js';
@@ -59,6 +61,7 @@ export function startAlerts(): void {
   startGoalAlertScheduler();
   startPoorNightScheduler();
   startCalibrationMissingScheduler();
+  startCalibrationExpiringScheduler();
   startIssPassScheduler();
   startIssTransitScheduler();
 }

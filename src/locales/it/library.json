@@ -1936,7 +1936,8 @@
       "favorite": "Preferita",
       "unfavorite": "Rimuovi dai preferiti",
       "download": "Scarica",
-      "mosaic": "Mosaico"
+      "mosaic": "Mosaico",
+      "publishedOn": "Pubblicata il {{date}}"
     },
     "loading": "Caricamento dei contenuti",
     "loadingMore": "Caricamento di altri elementi",

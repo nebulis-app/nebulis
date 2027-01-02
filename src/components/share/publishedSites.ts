@@ -10,3 +10,9 @@ export function publishedSites(publication: ProcessedImagePublication | null | u
     ...(publication.redditUrl ? [{ site: 'reddit' as const, url: publication.redditUrl, at: publication.redditAt }] : []),
   ];
 }
+
+/** When the picture was first published, on whichever site came first: an ISO time, or null when no site has a day. */
+export function firstPublishedAt(publication: ProcessedImagePublication | null | undefined): string | null {
+  const days = publishedSites(publication).map(p => p.at).filter((at): at is string => !!at).sort();
+  return days[0] ?? null;
+}

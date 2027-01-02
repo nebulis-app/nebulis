@@ -1935,7 +1935,8 @@
       "favorite": "Favorit",
       "unfavorite": "Favorit entfernen",
       "download": "Herunterladen",
-      "mosaic": "Mosaik"
+      "mosaic": "Mosaik",
+      "publishedOn": "Veröffentlicht am {{date}}"
     },
     "loading": "Medien werden geladen",
     "loadingMore": "Weitere werden geladen",

@@ -2191,7 +2191,8 @@
       "favorite": "Ulubione",
       "unfavorite": "Usuń z ulubionych",
       "download": "Pobierz",
-      "mosaic": "Mozaika"
+      "mosaic": "Mozaika",
+      "publishedOn": "Opublikowano {{date}}"
     },
     "loading": "Wczytywanie multimediów",
     "loadingMore": "Wczytywanie kolejnych",

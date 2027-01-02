@@ -5,7 +5,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import i18n from '../../src/i18n';
 import { ThemeProvider } from '../../src/hooks/useTheme';
 import { PublishedLinks } from '../../src/components/share/PublishedLinks';
-import { publishedSites } from '../../src/components/share/publishedSites';
+import { firstPublishedAt, publishedSites } from '../../src/components/share/publishedSites';
 import { MediaTile } from '../../src/components/objectMedia/MediaTile';
 import type { MediaItem } from '../../src/lib/api/library';
 import type { ProcessedImagePublication } from '../../src/types';
@@ -33,6 +33,14 @@ describe('publishedSites', () => {
     expect(publishedSites({ astrobinUrl: null, astrobinAt: null, redditUrl: null, redditAt: null })).toEqual([]);
     expect(publishedSites({ ...both, astrobinUrl: null }).map(s => s.site)).toEqual(['reddit']);
     expect(publishedSites(both).map(s => [s.site, s.url])).toEqual([['astrobin', AB], ['reddit', RD]]);
+  });
+
+  it('gives the first day the picture was published, whichever site came first', () => {
+    expect(firstPublishedAt(null)).toBeNull();
+    expect(firstPublishedAt({ ...both, astrobinAt: null, redditAt: null })).toBeNull();
+    expect(firstPublishedAt(both)).toBe('2027-01-01T08:49:28.499Z');
+    expect(firstPublishedAt({ ...both, redditAt: '2026-12-30T08:00:00.000Z' })).toBe('2026-12-30T08:00:00.000Z');
+    expect(firstPublishedAt({ ...both, astrobinUrl: null })).toBe('2027-01-01T08:50:00.243Z');
   });
 });
 
@@ -66,6 +74,19 @@ describe('PublishedLinks', () => {
     reddit.addEventListener('click', e => e.preventDefault());
     act(() => { reddit.click(); });
     expect(onOpen).not.toHaveBeenCalled();
-    expect(host.textContent).toContain('Sep 22, 2026');
+    expect(host.textContent).toContain('Published Jan 1, 2027');
+  });
+
+  it('dates a tile by its first publication, and by its night while it is not published', () => {
+    const base = {
+      id: 'p', kind: 'processed', objectId: 'NGC6888', recordId: 'proc_1', name: 'crescent.jpg', date: '2026-09-22',
+      telescope: null, exposure: null, filter: null, size: 1, format: 'JPEG', isImage: true, isFits: false,
+      previewable: true, thumbUrl: '/t.jpg', previewUrl: '/p.jpg', downloadUrl: '/d.jpg', isFavorite: false,
+    };
+    const published = render(<MediaTile item={{ ...base, processed: { publication: both } } as unknown as MediaItem} size={240} onOpen={vi.fn()} onToggleFavorite={vi.fn()} />);
+    expect(published.textContent).toContain('Published Jan 1, 2027');
+    const notYet = render(<MediaTile item={{ ...base, processed: { publication: null } } as unknown as MediaItem} size={240} onOpen={vi.fn()} onToggleFavorite={vi.fn()} />);
+    expect(notYet.textContent).toContain('Sep 22, 2026');
+    expect(notYet.textContent).not.toContain('Published');
   });
 });

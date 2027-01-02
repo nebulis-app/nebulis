@@ -4,7 +4,7 @@ import { Tip } from '../ui/Tip';
 import { useTranslation } from 'react-i18next';
 import { Download, FileDown, Layers, Play, Sparkles, Star, Trash2, Undo2 } from 'lucide-react';
 import { PublishedLinks } from '../share/PublishedLinks';
-import { publishedSites } from '../share/publishedSites';
+import { firstPublishedAt, publishedSites } from '../share/publishedSites';
 import { FitsThumbnail } from '../FitsThumbnail';
 import { StackBadge } from '../stacking/StackBadge';
 import { useTheme } from '../../hooks/useTheme';
@@ -60,7 +60,12 @@ export const MediaTile = memo(function MediaTile({
   const kindLabel = t(`objectMedia.kind.${item.kind}`);
   const night = nightLabel(item.date);
   // The small date in the corner: the night, else the day a processed file or project was added. Left off the compact tiles.
-  const cornerDate = size >= TILE_DATE_FROM && !captioned ? nightLabel(item.date ?? localDateKeyOfTimestamp(item.capturedAt)) : null;
+  const nightCorner = size >= TILE_DATE_FROM && !captioned ? nightLabel(item.date ?? localDateKeyOfTimestamp(item.capturedAt)) : null;
+  // A published picture is dated by its first publication; any other by its night.
+  const publishedAt = firstPublishedAt(item.processed?.publication);
+  const cornerDate = nightCorner && publishedAt
+    ? t('objectMedia.tile.publishedOn', { date: formatDate(new Date(publishedAt), { month: 'short', day: 'numeric', year: 'numeric' }) })
+    : nightCorner;
   const seconds = item.frameCount && item.exposure ? item.frameCount * Number.parseFloat(item.exposure) : 0;
   const label = [kindLabel, night, item.telescope?.name].filter(Boolean).join(', ');
   const showFormat = item.format === 'FITS' || item.format === 'TIFF';
@@ -116,7 +121,7 @@ export const MediaTile = memo(function MediaTile({
   // One line on hover: which picture (title, else the night) and which light filter. Exposure, size and format are in
   // the viewer. A small tile gets no line at all: it sits in a night's row that already says these things, and has
   // room only for its buttons.
-  const hoverName = item.title || cornerDate || item.name;
+  const hoverName = item.title || nightCorner || item.name;
   const published = publishedSites(item.processed?.publication).length > 0;
   const hoverBar = size >= TILE_DATE_FROM && !captioned && (
     <div className={`pointer-events-none absolute inset-x-0 bottom-0 flex items-center gap-1.5 bg-gradient-to-t from-black/75 to-transparent p-2 pt-6 ${published ? 'pr-14' : ''} text-[0.6875rem] leading-tight text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100`}>

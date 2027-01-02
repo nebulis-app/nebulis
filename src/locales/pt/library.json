@@ -2060,7 +2060,8 @@
       "favorite": "Favoritar",
       "unfavorite": "Remover dos favoritos",
       "download": "Baixar",
-      "mosaic": "Mosaico"
+      "mosaic": "Mosaico",
+      "publishedOn": "Publicada em {{date}}"
     },
     "loading": "Carregando mídia",
     "loadingMore": "Carregando mais",

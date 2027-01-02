@@ -1944,7 +1944,8 @@
       "favorite": "Favori",
       "unfavorite": "Retirer des favoris",
       "download": "Télécharger",
-      "mosaic": "Mosaïque"
+      "mosaic": "Mosaïque",
+      "publishedOn": "Publiée le {{date}}"
     },
     "loading": "Chargement des médias",
     "loadingMore": "Chargement de la suite",
